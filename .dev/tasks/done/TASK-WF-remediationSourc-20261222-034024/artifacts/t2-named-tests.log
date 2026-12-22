@@ -1,0 +1,31 @@
+uv run pytest tests/cli/reflect/test_ensemble_stub_integration.py::test_i11_production_audit_once_routes_tier2_to_ensemble tests/cli/reflect/test_ensemble_stub_integration.py::test_i11b_tier1_audit_once_does_not_call_ensemble tests/cli/reflect/test_no_nesting_guard.py tests/cli/reflect/test_cli_smoke.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-563/.venv/bin/python
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-563
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collecting ... collected 19 items
+
+tests/cli/reflect/test_ensemble_stub_integration.py::test_i11_production_audit_once_routes_tier2_to_ensemble PASSED [  5%]
+tests/cli/reflect/test_ensemble_stub_integration.py::test_i11b_tier1_audit_once_does_not_call_ensemble PASSED [ 10%]
+tests/cli/reflect/test_no_nesting_guard.py::test_layer_b_wrapper_module_has_no_agent_imports PASSED [ 15%]
+tests/cli/reflect/test_no_nesting_guard.py::test_no_sprint_or_roadmap_import_anywhere_in_reflect_pkg PASSED [ 21%]
+tests/cli/reflect/test_no_nesting_guard.py::test_no_async_await_anywhere_in_reflect_pkg PASSED [ 26%]
+tests/cli/reflect/test_no_nesting_guard.py::test_apply_remediation_launches_only_via_claudeprocess PASSED [ 31%]
+tests/cli/reflect/test_no_nesting_guard.py::test_ensemble_launches_only_via_claudeprocess_no_raw_subprocess PASSED [ 36%]
+tests/cli/reflect/test_cli_smoke.py::test_group_help_shows_run PASSED    [ 42%]
+tests/cli/reflect/test_cli_smoke.py::test_run_help_shows_all_spec9_flags PASSED [ 47%]
+tests/cli/reflect/test_cli_smoke.py::test_dry_run_never_launches PASSED  [ 52%]
+tests/cli/reflect/test_cli_smoke.py::test_print_command_prints_and_never_launches PASSED [ 57%]
+tests/cli/reflect/test_cli_smoke.py::test_nonexistent_tasklist_is_nonzero PASSED [ 63%]
+tests/cli/reflect/test_cli_smoke.py::test_print_command_argv_preview_matches_build_command PASSED [ 68%]
+tests/cli/reflect/test_cli_smoke.py::test_tmux_inner_command_forwards_isolate_reviewers PASSED [ 73%]
+tests/cli/reflect/test_cli_smoke.py::test_tmux_inner_command_forwards_no_isolate_reviewers PASSED [ 78%]
+tests/cli/reflect/test_cli_smoke.py::test_config_stop_writes_blocked_sidecar PASSED [ 84%]
+tests/cli/reflect/test_cli_smoke.py::test_config_error_sidecar_carries_error_detail PASSED [ 89%]
+tests/cli/reflect/test_cli_smoke.py::test_base_unresolved_message_is_actionable PASSED [ 94%]
+tests/cli/reflect/test_cli_smoke.py::test_runner_crash_writes_blocked_runner_error_sidecar PASSED [100%]
+
+============================== 19 passed in 0.93s ==============================

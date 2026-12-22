@@ -1,0 +1,29 @@
+input_tree_sha256: 12d716562098d798918531119a99962baa271a9db8739d6138a085d1a811a09a
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261222-073653/TASK-WF-designSpec-20261222-073653.md
+    sha256: ebf016b08cf93030ea6094745845a1865011132d3ceb33ba79b450706bb42f49
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261222-073653/source.md
+    sha256: f84beea38e86e97c9d0d77ca7f733e1561ebac49b84e927f6894d589f5529437
+  - path: docs/designs/issue-watcher-setup.md
+    sha256: 310d6c115ba888e2584ce9d440fa513557db28216227bdf1badeb27571c0d995
+  - path: docs/designs/issue-watcher.md
+    sha256: f709cd1cbc92ff7632cf956674dd2ee234f30b167bb93e8c99525aa8dbc15069
+  - path: src/superclaude/cli/issue_watch/audit.py
+    sha256: 8c5454fa7ec950063f36b74727d5fccbf2294aa3ff3644aa52b1259dc69094c2
+  - path: src/superclaude/cli/issue_watch/cli.py
+    sha256: 2f79a6b854bd4cd6a519bb08c0cc1c51eb9b19ac908e55c1c9430edcaf8f6237
+  - path: src/superclaude/cli/issue_watch/cycle.py
+    sha256: 78a2eab8c8c90b8e91401e7b144b746530e8b28c7babcec25e6753e7e8314242
+  - path: src/superclaude/cli/issue_watch/record.py
+    sha256: 0e9b3b36e17da1782981459cf725904382214d63700a80f77b68559340b0a73a
+  - path: tests/issue_pipeline/test_discover.py
+    sha256: 81ba5ec53d234ffdf17b9e373cebb659e2fbc0f19611e648480bf8eeff3b8918
+  - path: tests/issue_watch/conftest.py
+    sha256: a6fc4038aca129880dfbcae7238c100ce877a905ccdd0c9116a24487c5231a3b
+  - path: tests/issue_watch/test_audit.py
+    sha256: 2cce2698d7f5ef4ea26d3acefe0039c5e17f27d7cae7a6bf8a3da72c6be829c3
+  - path: tests/issue_watch/test_cycle.py
+    sha256: 02902b3e283f019015d12473f419bf135c9d7d396049315fb452add000eaffd0
+  - path: tests/issue_watch/test_record.py
+    sha256: d10aa7427b3637ab9a9535d4cec700ce12da3fe9c9f83e93eab8aaf8e13d2d44
+file_count: 13

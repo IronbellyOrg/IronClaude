@@ -37,7 +37,7 @@ def at(seconds: int) -> str:
     return (T0 + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def row(row_id, *, cls="working", kind=None, rule="running"):
+def row(row_id, *, cls="finished", kind=None, rule="running"):
     return Row(
         row_id=row_id,
         class_name=cls,
@@ -198,6 +198,17 @@ def test_the_first_complete_tick_after_incomplete_ones_seeds_and_is_no_longer_na
 
     assert first.outcome == pending.NOT_SEEDED and second.outcome is None
     assert stored(folder).seeded is True
+
+
+def test_a_not_seeded_tick_without_a_known_run_counts_nothing(folder, root):
+    """No coordinator Run means no notice can go: the tick is not counted (the start-up health read sees it)."""
+    send = Sender()
+    for n in range(4):
+        no_run = replace(obs(n, row("orca:d1"), complete=False), run="")
+        result = tick(folder, root, no_run, send=send, now=at(n))
+        assert result.outcome == pending.NOT_SEEDED
+
+    assert send.calls == [] and not (folder / pending.FAULT_NAME).exists()
 
 
 def test_a_quiet_unchanged_tick_does_not_write(folder, root):
@@ -965,7 +976,8 @@ def test_a_new_epoch_after_a_quarantined_file_sends_one_full_state_bootstrap(
     assert change["kind"] == "bootstrap" and change["full_state"] is True
     assert [r["row_id"] for r in change["rows"]] == ["orca:d1", "orca:d2"]
     names = sorted(p.name for p in folder.iterdir())
-    assert names == ["watch.json", "watch.json.recovered-20261214T100000Z"]
+    # the saved full event sits in ``events/`` (Task 6)
+    assert names == ["events", "watch.json", "watch.json.recovered-20261214T100000Z"]
     assert stored(folder).epoch == 2
 
 
@@ -1237,3 +1249,197 @@ def test_a_damaged_pending_slot_ends_as_state_invalid_and_is_not_touched(folder,
 
     assert result.outcome == STATE_INVALID and send.calls == []
     assert path.read_bytes() == before
+
+
+# --- the pull-request and inbox kinds (issue 1347, stage 2, Task 5) -------------------------------------
+
+
+def test_the_new_kinds_are_obligations_like_new_row_and_row_gone():
+    for kind in ("pr_new", "inbox_new"):
+        assert kind in pending.OBLIGATION_KINDS
+    # the merged pull request check moved to issue 1593 (owner ruling of 2026-12-22): no pr_gone kind
+    assert "pr_gone" not in pending.OBLIGATION_KINDS
+    assert pending.GONE_KINDS == ("row_gone",)
+
+
+def test_a_pr_new_in_a_rebuilt_slot_is_not_dropped(folder, root):
+    """H1: a pull request announced in a slot that is later rebuilt stays owed until a send carries it."""
+
+    def scan(seconds, *rows):
+        return Observation(
+            observed_at=at(seconds),
+            run=RUN,
+            window="6h",
+            rows={r.row_id: r for r in rows},
+            complete=True,
+            scanned=frozenset({"workers", "pr"}),
+        )
+
+    seed_quiet = Sender()
+    tick(folder, root, scan(0, row("orca:d1")), send=seed_quiet, now=at(0))
+    send = Sender(REFUSED, REFUSED, ACCEPTED)
+    open_pr = row("pr:1", cls="open_pr")
+
+    tick(folder, root, scan(300, row("orca:d1"), open_pr), send=send, now=at(300))
+    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["pr_new"]
+    # the pull request is gone from the read before any send was accepted, and a new row arrives
+    tick(
+        folder,
+        root,
+        scan(600, row("orca:d1"), row("orca:d4", cls="finished")),
+        send=send,
+        now=at(600),
+    )
+    kept = stored(folder)
+    assert [(c["kind"], c["row_id"]) for c in kept.obligations] == [("pr_new", "pr:1")]
+
+    tick(
+        folder,
+        root,
+        scan(900, row("orca:d1"), row("orca:d4", cls="finished")),
+        send=send,
+        now=at(900),
+    )
+
+    carried = sorted((c["kind"], c["row_id"]) for c in send.calls[-1][2]["changes"])
+    assert carried == [("new_row", "orca:d4"), ("pr_new", "pr:1")]
+    assert stored(folder).obligations == []
+
+
+# --- the bounded wire copy and the saved full event (issue 1347, stage 2, Task 6) ---------------------------
+
+
+def _wire_size(subject, body, payload):
+    return len(
+        json.dumps(
+            {"subject": subject, "body": body, "payload": payload},
+            separators=(",", ":"),
+        ).encode()
+    )
+
+
+def _many(seconds, count, *, prefix="w", **kw):
+    return obs(
+        seconds,
+        row("orca:d1"),
+        *[row(f"orca:{prefix}{i:04d}", **kw) for i in range(count)],
+    )
+
+
+def test_wire_byte_bounds_and_priority(folder, root):
+    seed(folder, root, row("orca:d1"))
+    send = Sender()
+
+    tick(folder, root, _many(300, 3000), send=send, now=at(300))
+
+    [(subject, body, payload)] = send.calls
+    assert _wire_size(subject, body, payload) <= pending.MAX_WIRE_BYTES
+    assert len(payload["changes"]) == pending.MAX_WIRE_CHANGES
+    assert payload["omitted"] == {"new_row": 3000 - pending.MAX_WIRE_CHANGES}
+    assert body.splitlines()[-1] == f"and {3000 - BOOTSTRAP_LINES} more"
+    # urgent kinds come first even when thousands of new rows sort before them in the stored order
+    s = state.WatchState(run=RUN, root="/r")
+    flood = [
+        {"kind": "new_row", "row_id": f"orca:w{i:04d}", "from": None, "to": {}}
+        for i in range(3000)
+    ]
+    urgent = [
+        {"kind": "result_changed", "row_id": "orca:d1", "from": {}, "to": {}},
+        {"kind": "row_gone", "row_id": "orca:d2", "from": {}, "to": None},
+    ]
+    slot = pending.build_event(
+        s,
+        [*flood, *urgent],
+        {},
+        observed_at=at(0),
+        complete=True,
+        now=at(0),
+    )
+    assert [c["kind"] for c in slot["payload"]["changes"][:2]] == [
+        "result_changed",
+        "row_gone",
+    ]
+    assert slot["body"].splitlines()[1].startswith("result_changed orca:d1")
+    assert (
+        len(slot["changes"]) == 3002 and s.seq == 0
+    )  # the stored order and list are whole
+
+
+def test_overflow_remains_readable_after_acceptance(folder, root):
+    seed(folder, root, row("orca:d1"))
+    seen: list[bool] = []
+
+    class Checking(Sender):
+        def __call__(self, subject, body, payload):
+            # the full event is on disk before the send
+            seen.append((folder / payload["full_event"]).is_file())
+            return super().__call__(subject, body, payload)
+
+    send = Checking()
+
+    result = tick(folder, root, _many(300, 120), send=send, now=at(300))
+
+    assert result.outcome is None and seen == [True]
+    payload = send.calls[0][2]
+    assert payload["full_event"] == f"events/{result.event_id}.json"
+    saved = json.loads((folder / payload["full_event"]).read_text())
+    assert saved["event_id"] == result.event_id
+    assert [c["row_id"] for c in saved["changes"]] == [
+        f"orca:w{i:04d}" for i in range(120)
+    ]
+    assert len(saved["lines"]) == 120
+    assert payload["omitted"] == {"new_row": 70}
+    assert stored(folder).pending is None  # accepted, and the file stays
+
+
+def test_a_single_oversized_change_is_left_to_the_saved_event(folder, root):
+    seed(folder, root, row("orca:d1"))
+    send = Sender()
+    huge = row("orca:big", rule="x" * 40000)
+
+    result = tick(folder, root, obs(300, row("orca:d1"), huge), send=send, now=at(300))
+
+    [(subject, body, payload)] = send.calls
+    assert _wire_size(subject, body, payload) <= pending.MAX_WIRE_BYTES
+    assert payload["changes"] == [] and payload["omitted"] == {"new_row": 1}
+    assert body.splitlines() == [f"{pending.HEADER} {result.event_id}", "and 1 more"]
+    saved = json.loads((folder / payload["full_event"]).read_text())
+    assert saved["changes"][0]["to"]["rule"] == "x" * 40000
+
+
+def test_a_retry_and_a_superseding_event_carry_the_same_caps(folder, root):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(UNCERTAIN, REFUSED, ACCEPTED)
+
+    tick(folder, root, _many(300, 120), send=send, now=at(300))
+    tick(folder, root, _many(600, 130), send=send, now=at(600))  # 10 more rows arrive
+    tick(folder, root, _many(900, 130), send=send, now=at(900))
+
+    first, retry, superseding = send.calls
+    assert retry[2]["event_id"] == first[2]["event_id"]
+    assert retry[2]["duplicate_possible"] is True  # the retry adds its flag
+    assert superseding[2]["supersedes"] == first[2]["event_id"]
+    for subject, body, payload in (first, retry, superseding):
+        assert _wire_size(subject, body, payload) <= pending.MAX_WIRE_BYTES
+        assert len(payload["changes"]) <= pending.MAX_WIRE_CHANGES
+        assert (folder / payload["full_event"]).is_file()
+    assert len(superseding[2]["changes"]) == pending.MAX_WIRE_CHANGES
+    assert superseding[2]["omitted"] == {"new_row": 130 - pending.MAX_WIRE_CHANGES}
+
+
+def test_only_the_newest_twenty_saved_events_are_kept(folder, root):
+    seed(folder, root, row("orca:d1"))
+    send = Sender()
+
+    for i in range(1, 26):
+        tick(
+            folder,
+            root,
+            obs(300 * i, row("orca:d1"), row(f"orca:n{i:02d}")),
+            send=send,
+            now=at(300 * i),
+        )
+
+    kept = sorted(p.name for p in (folder / pending.EVENTS_DIR).glob("*.json"))
+    assert len(send.calls) == 25 and len(kept) == pending.KEEP_EVENTS
+    assert {f"{c[2]['event_id']}.json" for c in send.calls[-20:]} == set(kept)

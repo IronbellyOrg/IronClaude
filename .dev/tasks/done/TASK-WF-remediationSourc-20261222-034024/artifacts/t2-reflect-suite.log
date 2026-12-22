@@ -1,0 +1,76 @@
+uv run pytest tests/cli/reflect -q -p no:cacheprovider --deselect tests/cli/reflect/test_preview_matches_process.py
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-563
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 421 items / 32 deselected / 389 selected
+
+tests/cli/reflect/test_base_precedence.py ......                         [  1%]
+tests/cli/reflect/test_classify_fix.py ...........                       [  4%]
+tests/cli/reflect/test_claudeprocess_reflect_children_restricted.py .... [  5%]
+.                                                                        [  5%]
+tests/cli/reflect/test_cli_smoke.py ............                         [  8%]
+tests/cli/reflect/test_contract_fallback_metadata.py ........            [ 10%]
+tests/cli/reflect/test_contract_status_cli.py ........                   [ 12%]
+tests/cli/reflect/test_docs_cli_parity.py ..                             [ 13%]
+tests/cli/reflect/test_ensemble_fallback_engage.py ...                   [ 14%]
+tests/cli/reflect/test_ensemble_fallback_stub.py ............            [ 17%]
+tests/cli/reflect/test_ensemble_stub_integration.py .................    [ 21%]
+tests/cli/reflect/test_ensemble_unit.py ..........................       [ 28%]
+tests/cli/reflect/test_fallback_classify.py ......                       [ 29%]
+tests/cli/reflect/test_fallback_config.py .....                          [ 31%]
+tests/cli/reflect/test_fallback_plan.py .............                    [ 34%]
+tests/cli/reflect/test_fallback_select.py ..........                     [ 37%]
+tests/cli/reflect/test_fallback_slot_factory.py ..                       [ 37%]
+tests/cli/reflect/test_fix_loop.py .............                         [ 40%]
+tests/cli/reflect/test_grader_yaml_root.py .                             [ 41%]
+tests/cli/reflect/test_isolate_reviewers_cli.py .......                  [ 42%]
+tests/cli/reflect/test_marker_suppression.py ......                      [ 44%]
+tests/cli/reflect/test_no_nesting_guard.py .....                         [ 45%]
+tests/cli/reflect/test_panel_contract_lint.py .......................... [ 52%]
+................                                                         [ 56%]
+tests/cli/reflect/test_panel_engine.py ...................               [ 61%]
+tests/cli/reflect/test_preflight_phase_complete.py ........              [ 63%]
+tests/cli/reflect/test_promote_plumbing.py .........                     [ 65%]
+tests/cli/reflect/test_remediation_route_table.py ..........             [ 68%]
+tests/cli/reflect/test_remediation_source_template.py .....              [ 69%]
+tests/cli/reflect/test_reviewer_brief_constraints.py ...                 [ 70%]
+tests/cli/reflect/test_reviewer_finding_parity.py .....                  [ 71%]
+tests/cli/reflect/test_reviewer_isolation_gate.py ....                   [ 72%]
+tests/cli/reflect/test_reviewer_readonly_tools.py .....                  [ 74%]
+tests/cli/reflect/test_reviewer_swarm_target_grounding.py ..             [ 74%]
+tests/cli/reflect/test_runner_e2e.py ..........                          [ 77%]
+tests/cli/reflect/test_shadow_exit_script.py ....................        [ 82%]
+tests/cli/reflect/test_shadow_skill_contract.py ...........              [ 85%]
+tests/cli/reflect/test_verdict_mapping.py .............................. [ 92%]
+........                                                                 [ 94%]
+tests/cli/reflect/test_verdict_replay_script.py .............            [ 98%]
+tests/cli/reflect/test_verify_denylist_git_mutations.py ...              [ 98%]
+tests/cli/reflect/test_writeback.py ....                                 [100%]
+
+=============================== warnings summary ===============================
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_runs_without_tasklist
+  /home/coder/workspaces/worktrees/IronClaude/issue-563/tests/cli/reflect/test_contract_status_cli.py:90: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_does_not_launch_reflect_audit_machinery
+  /home/coder/workspaces/worktrees/IronClaude/issue-563/tests/cli/reflect/test_contract_status_cli.py:109: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_does_not_write_lock_by_default
+  /home/coder/workspaces/worktrees/IronClaude/issue-563/tests/cli/reflect/test_contract_status_cli.py:133: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_output_is_metadata_only
+  /home/coder/workspaces/worktrees/IronClaude/issue-563/tests/cli/reflect/test_contract_status_cli.py:157: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_output_redacts_raw_payload_body
+  /home/coder/workspaces/worktrees/IronClaude/issue-563/tests/cli/reflect/test_contract_status_cli.py:259: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============== 389 passed, 32 deselected, 5 warnings in 53.13s ================

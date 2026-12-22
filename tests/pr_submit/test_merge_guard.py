@@ -2156,9 +2156,45 @@ def test_resume_rows_1_2_and_3_still_win_before_rows_3a_and_3b():
     assert decision.action is A.RECONCILE, decision
 
 
+# --- merged_read (issue 1593): a verified merge is an ok read of exactly MERGED -------
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({"state": "MERGED"}, True),
+        ({"state": "MERGED", "is_draft": False, "transitions": 4}, True),
+        ({"state": "CLOSED"}, False),
+        ({"state": "OPEN"}, False),
+        ({"state": None}, False),
+        ({"state": "merged"}, False),
+        ({"state": " MERGED"}, False),
+        ({"state": "MERGED\n"}, False),
+        ({"ok": False, "state": "MERGED"}, False),
+        ({"ok": False, "state": None}, False),
+    ],
+)
+def test_merged_read_is_true_only_for_an_ok_read_of_exactly_merged(overrides, expected):
+    assert mg.merged_read(rd(**overrides)) is expected
+
+
+@pytest.mark.parametrize("state", ["MERGED", "CLOSED"])
+def test_a_merged_or_closed_read_still_halts_every_whole_run_decision(state):
+    # Regression fence (issue 1593): reporting a merge adds a predicate and changes no row.
+    read = rd(state=state, is_draft=False, transitions=4)
+    for decision in (
+        engage(read=read),
+        checkpoint(read=read),
+        final(read=read),
+        window(outcome="clean", guard=window_guard(), read=read),
+    ):
+        check(decision, A.HALT_PR_NOT_OPEN, "pr_not_open")
+
+
 # --- the package exports --------------------------------------------------------
 
 NEW_EXPORTS = (
+    "merged_read",
     "RUN_CYCLE",
     "FinalEvidence",
     "final_release_decision",

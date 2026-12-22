@@ -10,11 +10,16 @@ from pathlib import Path
 
 import pytest
 
+from tests.ci_support.lanes import exclusions
+from tests.ci_support.record import Recorder
 from tests.paid.budget import SKIP_REASON, switches_on
 
-# Exclude tests that require optional dependencies not in the project's declared deps.
+# Exclude tests that require optional dependencies not in the project's declared deps
+# ("sprint/test_property_based.py" requires 'hypothesis', which is not a declared dependency).
+# The list is built from the exclusion source tests/ci_support/lanes.yaml, which stores paths
+# relative to the repository root; pytest wants them relative to this folder (issue 1420, N-13).
 collect_ignore = [
-    "sprint/test_property_based.py",  # requires 'hypothesis' (not a declared dependency)
+    path.removeprefix("tests/") for path in exclusions("ignore-everywhere")
 ]
 
 # Repo paths used by the FU-002 pollution-snapshot guard. Defined here (not in
@@ -37,6 +42,50 @@ def pytest_addoption(parser):
         help="Allow tests marked paid_real (real model sessions that cost money). "
         "They also need IRONCLAUDE_PAID_RUN=1.",
     )
+    parser.addoption(
+        "--ci-record",
+        action="store",
+        default=None,
+        metavar="DIR",
+        help="Write record.json (collected and deselected ids) and timing-<worker>.json "
+        "into DIR (issue 1420). Without it nothing is created.",
+    )
+
+
+# The recorder of --ci-record (tests/ci_support/record.py). The hooks below are thin wrappers that
+# delegate only when the option is set, so a run without it creates no file and changes nothing.
+_RECORDER = None
+
+
+def pytest_configure(config):
+    global _RECORDER
+    folder = config.getoption("--ci-record")
+    _RECORDER = Recorder(folder, config) if folder else None
+
+
+def pytest_deselected(items):
+    if _RECORDER is not None:
+        _RECORDER.pytest_deselected(items)
+
+
+def pytest_collectreport(report):
+    if _RECORDER is not None:
+        _RECORDER.pytest_collectreport(report)
+
+
+def pytest_collection_finish(session):
+    if _RECORDER is not None:
+        _RECORDER.pytest_collection_finish(session)
+
+
+def pytest_runtest_logreport(report):
+    if _RECORDER is not None:
+        _RECORDER.pytest_runtest_logreport(report)
+
+
+def pytest_sessionfinish(session):
+    if _RECORDER is not None:
+        _RECORDER.pytest_sessionfinish(session)
 
 
 def pytest_collection_modifyitems(config, items):

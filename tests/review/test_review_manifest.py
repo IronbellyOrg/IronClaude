@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -84,6 +85,204 @@ def test_all_states_are_advanced_in_order_with_none_skipped():
     assert m["state"] == "published" and list(m["stages"]) == list(mf.STATES)
     assert mf.validate(m) == []
     assert (m["reviewers_requested"], m["reviewers_resolved"]) == (3, 3)
+
+
+# ------------------------------------------------------------ pins that stand on literals (issue 1041)
+# The tests above build their stages from `mf.STATES`, so they cannot notice an edit of the stage tuple.
+
+
+def test_stage_tuple_is_pinned():
+    assert mf.STATES == (
+        "frozen",
+        "resolved",
+        "dispatched",
+        "collected",
+        "calibrated",
+        "clustered",
+        "debated",
+        "validated",
+        "published",
+    )
+
+
+# Captured once on the untouched base (branch head 7efa22639, base gate green) by
+# capture_base_constants.py of the plan package TASK-WF-designSpecRegen1-20261222-053854;
+# never regenerated from edited code.
+DEFAULT_MANIFEST_SHA256 = (
+    "a1722320b365f3adb1f84a45a59f562b542e96526ea1661b32d25610f7333398"
+)
+
+
+def test_default_manifest_shape_is_pinned():
+    m = fresh()
+    assert sorted(m) == sorted(
+        [
+            "schema",
+            "run_id",
+            "invocation",
+            "history",
+            "t2_engine_requested",
+            "t2_engine_effective",
+            "frozen",
+            "input_tree_sha256",
+            "policy_sha256",
+            "state",
+            "stages",
+            "attempts",
+            "reviewers_requested",
+            "reviewers_resolved",
+            "reviewers_complete",
+        ]
+    )
+    assert m["schema"] == "review-panel-manifest/1"
+    assert m["state"] == "frozen"
+    assert list(m["stages"]) == ["frozen"]
+    assert sorted(m["frozen"]) == sorted(
+        [
+            "snapshot_ref",
+            "snapshot_sha256",
+            "input_tree_sha256",
+            "template_sha256",
+            "tiers_sha256",
+            "brief_template_sha256",
+            "schema_ids",
+        ]
+    )
+    assert mf.sha256_json(fresh()) == DEFAULT_MANIFEST_SHA256
+
+
+RECORDED_SHADOW_RUNS = [
+    "detachTheCcsessi-20261102-034618-shadow03",
+    "addTheSharedCode-20261111-193909-shadow04",
+    "fixTheScIssueWor-20261104-162205-shadow05",
+    "authorizedNarrow-20261106-214325-shadow06",
+    "renameTheScIssue-20261104-174359-shadow07",
+    "planTheExplicitl-20261110-024937-shadow08",
+    "implementIronbel-20261104-130647-shadow09",
+    "implementFrOnb1O-20261023-180618-shadow10",
+    "implementTheDesi-20261031-182028-shadow11",
+    "devGuideFenceFix-20261104-204854-shadow12",
+    "fixIssue412SVeri-20261106-215543-shadow13",
+    "designOutput-20261111-193642-shadow14",
+    "analyzeCodegraph-20261111-193557-shadow15",
+]
+
+
+def test_recorded_shadow_manifests_still_validate():
+    reflect = Path(__file__).resolve().parents[2] / ".dev" / "reflect"
+    if not reflect.is_dir():
+        pytest.skip("no .dev/reflect folder (source archive or trimmed checkout)")
+    for name in RECORDED_SHADOW_RUNS:
+        path = reflect / f"pre-TASK-WF-{name}" / "panel" / "manifest.json"
+        assert path.is_file(), f"recorded manifest missing: {path}"
+        m = json.loads(path.read_text())
+        assert mf.validate(m) == [], name
+        assert set(m["stages"]) == set(mf.STATES), name
+
+
+# ---- engine-edit guard: the content of the recorded runs, the default manifest and the stage tuple ----
+# Item 15 of the Decide spec test plan: an engine edit must leave the default manifest output, the pinned
+# stage tuple and the 13 recorded manifests unchanged. The tests above check the shape of each; these pin
+# the bytes of the 13 recorded files, and prove (on changed copies) that each pin fails when its subject
+# changes. Digests are the sha256 of each tracked `panel/manifest.json` as of the base of this change.
+
+PINNED_STATES = (
+    "frozen",
+    "resolved",
+    "dispatched",
+    "collected",
+    "calibrated",
+    "clustered",
+    "debated",
+    "validated",
+    "published",
+)
+RECORDED_MANIFEST_SHA256 = {
+    "detachTheCcsessi-20261102-034618-shadow03": "83aef4640c73bfcf1fc79973d6c15c64e9f8c4e8d94168b6fa7f76a335b069ac",
+    "addTheSharedCode-20261111-193909-shadow04": "a3651f9f632dd97fe600c6e8e6cecb859ce3deb6eb0e827f486e02443349433a",
+    "fixTheScIssueWor-20261104-162205-shadow05": "908bf1e198f6d54c7b41a8824a3fc9a23987d344671c1cc5b0cecffd3b810f36",
+    "authorizedNarrow-20261106-214325-shadow06": "5486fe8b4470e666a1b977c182f277bb90295b7dffcb22c79558dfa47d6e415b",
+    "renameTheScIssue-20261104-174359-shadow07": "eed26045e5fb064b558f50cc24a77aba8e3ccc91e552490796455bf403b9522a",
+    "planTheExplicitl-20261110-024937-shadow08": "a4f5e6edde34d2c4eef8efb35b4a6aafecf905bc97563295927a4d73139c6a87",
+    "implementIronbel-20261104-130647-shadow09": "62cec6657fab97df8337c6f2b646928392d40375d30089ba27900fb4b4d3fcf7",
+    "implementFrOnb1O-20261023-180618-shadow10": "cc86da2abef908985996832a831b177670212646d3ca3434d97f4682ae0518ba",
+    "implementTheDesi-20261031-182028-shadow11": "82cca0ab1cc8fe43d16b7f0fc65881b0c4852a52dbac19c20e3d05661acc0674",
+    "devGuideFenceFix-20261104-204854-shadow12": "2e37b3669c7f4443812ebeeb5cb9768efe5c65cf310631f4e272207bfb9418f3",
+    "fixIssue412SVeri-20261106-215543-shadow13": "d65d8b42706970a1bdb7e673ebc71c2a2fef5260dc96509fdbc28d376316f9bb",
+    "designOutput-20261111-193642-shadow14": "14fc5b7e5344d9fc1661d5df2e9b6f24088227b6ebe8c193c9ee4d2f6a8f05ea",
+    "analyzeCodegraph-20261111-193557-shadow15": "fe5aa329258cb2928960694b561969984c08c9674b82f6e694053cceb899b59e",
+}
+
+
+def _recorded_manifest_problems(reflect: Path) -> list[str]:
+    problems = []
+    for name, want in RECORDED_MANIFEST_SHA256.items():
+        path = reflect / f"pre-TASK-WF-{name}" / "panel" / "manifest.json"
+        if not path.is_file():
+            problems.append(f"{name}: missing")
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != want:
+            problems.append(f"{name}: content changed")
+    return problems
+
+
+def _stage_tuple_problems(states) -> list[str]:
+    return [] if tuple(states) == PINNED_STATES else [f"stage tuple is {tuple(states)}"]
+
+
+def _default_manifest_problems(manifest: dict) -> list[str]:
+    changed = mf.sha256_json(manifest) != DEFAULT_MANIFEST_SHA256
+    return ["default manifest output changed"] if changed else []
+
+
+def _real_reflect_dir() -> Path:
+    reflect = Path(__file__).resolve().parents[2] / ".dev" / "reflect"
+    if not reflect.is_dir():
+        pytest.skip("no .dev/reflect folder (source archive or trimmed checkout)")
+    return reflect
+
+
+def test_the_pinned_recorded_runs_are_the_13_named_ones():
+    assert list(RECORDED_MANIFEST_SHA256) == RECORDED_SHADOW_RUNS
+
+
+def test_engine_guard_passes_on_the_real_tree():
+    assert _recorded_manifest_problems(_real_reflect_dir()) == []
+    assert _stage_tuple_problems(mf.STATES) == []
+    assert _default_manifest_problems(fresh()) == []
+
+
+def test_engine_guard_fails_on_a_deliberately_changed_copy(tmp_path, monkeypatch):
+    real = _real_reflect_dir()
+    copy_dir = tmp_path / "reflect"
+    for name in RECORDED_MANIFEST_SHA256:
+        src = real / f"pre-TASK-WF-{name}" / "panel" / "manifest.json"
+        dst = copy_dir / f"pre-TASK-WF-{name}" / "panel" / "manifest.json"
+        dst.parent.mkdir(parents=True)
+        dst.write_bytes(src.read_bytes())
+    assert _recorded_manifest_problems(copy_dir) == []  # an unchanged copy passes
+
+    names = list(RECORDED_MANIFEST_SHA256)
+    first = copy_dir / f"pre-TASK-WF-{names[0]}" / "panel" / "manifest.json"
+    first.write_bytes(first.read_bytes() + b" ")  # one extra byte in one recorded run
+    last = copy_dir / f"pre-TASK-WF-{names[-1]}" / "panel" / "manifest.json"
+    last.unlink()  # one recorded run removed
+    assert _recorded_manifest_problems(copy_dir) == [
+        f"{names[0]}: content changed",
+        f"{names[-1]}: missing",
+    ]
+
+    m = fresh()
+    m["state"] = "published"  # the default manifest output changes
+    assert _default_manifest_problems(m) == ["default manifest output changed"]
+    extra = fresh()
+    extra["added_by_an_engine_edit"] = True
+    assert _default_manifest_problems(extra) != []
+
+    assert _stage_tuple_problems(PINNED_STATES[:-1]) != []  # a stage dropped
+    assert _stage_tuple_problems(PINNED_STATES + ("archived",)) != []  # a stage added
+    assert _stage_tuple_problems(tuple(reversed(PINNED_STATES))) != []  # order changed
+    monkeypatch.setattr(mf, "STATES", PINNED_STATES[:-1])
+    assert _stage_tuple_problems(mf.STATES) != []  # the real module attribute, changed
 
 
 def test_replaying_an_identical_advance_is_a_no_op():

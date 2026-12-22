@@ -466,6 +466,21 @@ def run(
             )
         except OSError:
             pass
+        # Expected configuration failures (missing T2 proxy env, model pool too
+        # small for the reviewer count) are blocked results, not crashes: exit
+        # with the BLOCKED code. Every other exception still propagates.
+        from superclaude.cli.swarm.commands import ModelPoolTooSmallError
+        from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
+
+        if isinstance(exc, (TransportEnvError, ModelPoolTooSmallError)):
+            blocked_exit = blocked.verdict.exit_code
+            if not (config.dry_run or config.print_command):
+                _write_exit_sentinel(config.output_dir, blocked_exit)
+            click.echo(
+                f"reflect: {blocked.verdict.value} ({blocked.reason}): {exc}",
+                err=True,
+            )
+            sys.exit(blocked_exit)
         raise
     exit_code = result.verdict.exit_code
 

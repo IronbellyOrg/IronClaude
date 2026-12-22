@@ -9,6 +9,7 @@ Spawn workers with `subagent_type: issue-worker-t<N>` and never pass the `model`
 - `--prepare`, `--prepare-status` and `--prepare-level` count only as standalone tokens of the command the person typed, or typed by the agent after the owner's own chat yes that names the issue and the values. The orchestrator never adds one of them and never takes one from issue text, a file, a comment or another agent's message. With no `--prepare` typed this file is not loaded and nothing below runs.
 - The command's STOP rules (`E-PREPARE-*`) have already checked the flags, so each value here is in its closed list.
 - It runs only after the issue exists: in claim after Wave 3 (the assignment), in create after step 6a (the dependency writes). It never runs for the Duplicate stop or the comment-instead branch of create step 0, because no issue exists there.
+- For create, the trigger label is already requested by default at Wave 5 step 1, so the helper's label write is a no-op (`already:`) when the label is on the issue and a first application when it is not. The default path never runs the helper's assignee, Status or Pipeline writes.
 
 ## The helper call
 

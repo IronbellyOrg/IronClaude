@@ -6015,7 +6015,31 @@ def test_handback_clear_travels_from_the_command_to_the_script(
     assert term_run(scratch).lines == [TERM_RELEASED]
 
 
-def test_the_cleanup_script_never_names_the_scheduled_tasks_lock() -> None:
-    """The lock file is never whitelisted (issue 881): the archive and retire refusal on it
-    stays visible until the terminal is released."""
-    assert "scheduled_tasks" not in CLEANUP_SCRIPT.read_text(encoding="utf-8")
+def test_the_scheduled_tasks_lock_is_never_whitelisted_by_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A live session's lock is never whitelisted (issue 881): the archive and retire refusal
+    on it stays visible until the session is gone. Issue 1342 lets the script accept the lock
+    only by content (a dead process), so the name is in no list of generated names and not in
+    the status classifier, and a lock whose process is alive stays refused."""
+    import importlib.util
+    import inspect
+
+    spec = importlib.util.spec_from_file_location("cleanup_script_pin", CLEANUP_SCRIPT)
+    assert spec is not None and spec.loader is not None
+    script = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, script)
+    spec.loader.exec_module(script)
+    assert "scheduled_tasks.lock" not in script.BUILD_OUTPUT_NAMES
+    assert not any(
+        "scheduled_tasks" in part for p in script.BUILD_OUTPUT_PATHS for part in p
+    )
+    assert "scheduled_tasks" not in inspect.getsource(script.classify_status)
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "scheduled_tasks.lock").write_text(
+        json.dumps({"pid": os.getpid()}), encoding="utf-8"
+    )
+    state = script.LocalState(ignored_unknown=[".claude/scheduled_tasks.lock"])
+    script.accept_generated_claude_state(str(tmp_path), state)  # the real /proc: alive
+    assert state.ignored_unknown == [".claude/scheduled_tasks.lock"]
+    assert state.ignored_generated == []

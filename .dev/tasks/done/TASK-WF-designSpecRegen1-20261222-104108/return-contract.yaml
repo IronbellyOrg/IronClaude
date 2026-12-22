@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecRegen1-20261222-104108
+plan_path: ./TASK-WF-designSpecRegen1-20261222-104108.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-060229-ci-py310-speedup/design-spec-regen1.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1420/.dev/issues/1420/worker-plan/nested/final-review/REPORT.md
+unresolved:
+  - "reflect_status records the final scoped review (changed lines plus prior blockers, review outside the 4-review cap: scoped PASS, 0 blocking); the full second review of the plan before repair is /home/coder/workspaces/worktrees/IronClaude/issue-1420/.dev/reflect/pre-TASK-WF-designSpecRegen1-20261222-090400-20261222090939/REPORT.md (status partial, one citation dropped, blocking 5, medium 15, note 5)."
+  - "The 15 Medium ids of that second report (N-06 to N-20) were unreadable as a findings block; they were repaired in the one Medium pass through the register /home/coder/workspaces/worktrees/IronClaude/issue-1420/.dev/issues/1420/worker-plan/nested/medium-register/REPORT.md (15 of 15 applied)."
+  - "Follow-up candidates of the final review, not repaired (Medium findings outside the one Medium pass): F1 the job phase does not say which files a marker-selected swarm leg plans (Task 10); F2 Task 11's trials reader has no rule for # header lines of the manifests (Tasks 11 and 15). Notes F3 to F8 are in /home/coder/workspaces/worktrees/IronClaude/issue-1420/.dev/issues/1420/worker-plan/nested/final-review/REPORT.md."
+  - "Open owner decision D1 (does splitting the job count toward the fivefold target) is not settled by this plan; two build decisions are recorded in its Constraints (serial hook lane recorded; earlier-attempt records count for successful jobs)."
+supersedes: TASK-WF-designSpecRegen1-20261222-101948
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 15, "note": 5}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 2cd80d00404088a14273bc8363055e481963d8d2185dc1d85380458b8d3d6526

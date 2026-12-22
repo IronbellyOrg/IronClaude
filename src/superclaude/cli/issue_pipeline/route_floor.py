@@ -2,8 +2,12 @@
 
 The step parser, the summary reader, the floor rule and the design carry are
 pure functions of text: this module reads no file and makes no network, GitHub or
-subprocess call. ``cli.py`` (``route-floor check``, ``handoff-create``) and the
-``launch`` script of the sc-issue-protocol skill read the files and pass the text in.
+subprocess call. The floor covers a feature that is not simple unless the summary shows
+a Project status of Plan, or enough evidence for the start rule of the routing guide
+(a medium feature with evidence, a complex feature with an official spec); the floor is
+only ever loosened by those words, never tightened. ``cli.py`` (``route-floor check``,
+``handoff-create``) and the ``launch`` script of the sc-issue-protocol skill read the
+files and pass the text in.
 It imports nothing from ``superclaude.cli.issue_watch`` (the GitHub code), so the check
 stays offline.
 
@@ -89,6 +93,16 @@ _SUMMARY_TYPE = re.compile(r"^- Type: (feature|bug)(?=\s|$)", re.MULTILINE)
 _SUMMARY_COMPLEXITY = re.compile(
     r"^- Complexity: (simple|medium|complex)(?=\s|$)", re.MULTILINE
 )
+# The two lines the claim summary carries for the start rule of the routing guide. The word
+# ``none`` and any other word read as no word, the same as an absent line.
+_SUMMARY_STATUS = re.compile(
+    r"^- Project status: (research|spec|plan|none)(?=\s|$)",
+    re.MULTILINE | re.IGNORECASE,
+)
+_SUMMARY_EVIDENCE = re.compile(
+    r"^- Spec evidence: (official-spec|spec|design|root-cause|none)(?=\s|$)",
+    re.MULTILINE | re.IGNORECASE,
+)
 # A stage block line of templates/launch-prompt.md. The render step writes it for a stage
 # claim; a line typed by hand reads the same, and nothing here can tell the two apart.
 _STAGE_BLOCK = re.compile(
@@ -116,10 +130,13 @@ class ParsedSteps:
 
 @dataclass(frozen=True)
 class SummaryFacts:
-    """Type and complexity read from ``issue-summary.md``; ``None`` when unreadable."""
+    """Type, complexity, Project status and spec evidence read from ``issue-summary.md``;
+    ``None`` when unreadable, absent or the word ``none``."""
 
     type: str | None
     complexity: str | None
+    status: str | None = None
+    evidence: str | None = None
 
 
 @dataclass(frozen=True)
@@ -183,25 +200,48 @@ def parse_steps(next_steps_text: str) -> ParsedSteps:
 
 
 def read_summary(summary_text: str) -> SummaryFacts:
-    """Read the ``- Type:`` and ``- Complexity:`` lines of ``issue-summary.md``.
+    """Read the type, complexity, Project status and spec evidence lines of ``issue-summary.md``.
 
     The real summary writes the complexity word first, then a parenthetical. An absent
-    line, or a word outside the allowed set, reads as ``None`` (unreadable).
+    line, or a word outside the allowed set, reads as ``None`` (unreadable); the status and
+    evidence word ``none`` reads as ``None`` too.
     """
     type_match = _SUMMARY_TYPE.search(summary_text)
     complexity_match = _SUMMARY_COMPLEXITY.search(summary_text)
+    status_match = _SUMMARY_STATUS.search(summary_text)
+    evidence_match = _SUMMARY_EVIDENCE.search(summary_text)
+    status = status_match.group(1).lower() if status_match else None
+    evidence = evidence_match.group(1).lower() if evidence_match else None
     return SummaryFacts(
         type_match.group(1) if type_match else None,
         complexity_match.group(1) if complexity_match else None,
+        None if status == "none" else status,
+        None if evidence == "none" else evidence,
     )
 
 
-def applies(facts: SummaryFacts) -> bool:
-    """The floor applies to a feature of medium, complex or unreadable complexity, and to an
-    unreadable type; it does not apply to a bug (any complexity) or a simple feature."""
-    if facts.type is None:
-        return True
-    return facts.type == "feature" and facts.complexity != "simple"
+def exempt_reason(facts: SummaryFacts) -> str | None:
+    """The reason the floor does not apply, or ``None`` when it applies.
+
+    First match wins: a Project status of Plan (any type, any complexity); a bug (on its
+    type alone, whatever its complexity); a simple feature; a medium feature with evidence;
+    a complex feature with an official spec. An unreadable type never reaches the bug and
+    feature rows, and a feature with an unreadable complexity never reaches the last
+    three, so both keep the floor. No status word and no evidence word tightens the floor.
+    """
+    if facts.status == "plan":
+        return "status-plan"
+    if facts.type == "bug":
+        return "bug"
+    if facts.type != "feature":
+        return None
+    if facts.complexity == "simple":
+        return "simple"
+    if facts.complexity == "medium" and facts.evidence is not None:
+        return "evidence"
+    if facts.complexity == "complex" and facts.evidence == "official-spec":
+        return "evidence"
+    return None
 
 
 def stage_of_prompt(launch_prompt_text: str | None) -> str | None:
@@ -306,12 +346,11 @@ def decide(
             VIOLATED, parsed.problems[0], commands, digest, parsed.problems
         )
     facts = read_summary(summary_text)
-    floor_reason = _floor_violation(parsed.steps) if applies(facts) else None
+    exempt = exempt_reason(facts)
+    floor_reason = _floor_violation(parsed.steps) if exempt is None else None
     found = ((floor_reason,) if floor_reason else ()) + design_carry(parsed)
     if found:
         return FloorResult(VIOLATED, found[0], commands, digest, found)
-    if not applies(facts):
-        return FloorResult(
-            NOT_APPLICABLE, "bug" if facts.type == "bug" else "simple", commands, digest
-        )
+    if exempt is not None:
+        return FloorResult(NOT_APPLICABLE, exempt, commands, digest)
     return FloorResult(HELD, None, commands, digest)

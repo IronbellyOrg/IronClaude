@@ -1,0 +1,89 @@
+name: CI trial
+
+# Manual only (issue 1420): runs one saved batch of tests, one strategy at a time, so a before and after
+# time can be compared on the same runner type. Started only by the coordinator, never by a push or a pull
+# request; the change under test is the commit this workflow is dispatched on, so there is no other input.
+# The install and mirror steps below repeat those of the `test` job in test.yml exactly
+# (tests/identity/test_ci_trial_workflow.py checks that), so both arms stay comparable.
+
+on:
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: "Strategy under trial (or the unchanged baseline, or the combined candidate)"
+        type: choice
+        required: false
+        default: baseline
+        options: [baseline, S-01, S-02, S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-10, candidate]
+      arm:
+        description: "Which side of the comparison this run is"
+        type: choice
+        required: false
+        default: baseline
+        options: [baseline, candidate]
+      manifest:
+        description: "Saved manifest of the batch, tests/ci_support/trials/S-xx.txt (one node id, file or folder per line); the default is the smallest batch"
+        type: string
+        required: false
+        default: tests/ci_support/trials/S-03.txt
+
+jobs:
+  trial:
+    name: Trial ${{ inputs.strategy }} (${{ inputs.arm }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.10
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          python-version: "3.10"
+          activate-environment: true
+
+      - name: Install dependencies
+        # pytest-xdist is installed here, not in the `dev` extra, so uv.lock and
+        # scripts/dependency_baseline.txt (the `make verify-deps` allow-list) stay unchanged.
+        run: |
+          uv pip install -e ".[dev]" "pytest-xdist>=3.5,<4"
+          uv pip list
+
+      - name: Sync src/superclaude/ → .claude/ mirrors
+        # Required: several audit tests assert byte-identical parity between
+        # src/superclaude/{skills,agents,commands,hooks,templates} and the
+        # .claude/ mirrors. Mirrors are gitignored, so CI must materialise them
+        # before pytest runs.
+        run: |
+          make sync-dev
+
+      - name: Run the manifest
+        # One pytest invocation per trial, reading the manifest through a pytest argument file (`@file`,
+        # one argument per line): node ids may contain spaces, so no shell word splitting, and one process
+        # keeps the timing comparable. Blank lines and `#` lines (the header of a manifest) are dropped, the
+        # serial hook-rewrite file is never passed, and an empty list fails here because pytest with no
+        # path would run the whole suite. No --maxfail=3 on purpose: a trial runs to the end, so its record
+        # is complete and holds no not-run id.
+        env:
+          CI_LANE: trial
+          MANIFEST: ${{ inputs.manifest }}
+        run: |
+          case "$MANIFEST" in
+            tests/ci_support/trials/S-[0-9][0-9].txt) ;;
+            *) echo "manifest must be tests/ci_support/trials/S-xx.txt, got: $MANIFEST"; exit 1 ;;
+          esac
+          grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$MANIFEST" | grep -v -F 'tests/cli/test_verify_sync_hooks.py' > "$RUNNER_TEMP/trial-args.txt" || true
+          if [ ! -s "$RUNNER_TEMP/trial-args.txt" ]; then
+            echo "the manifest lists no test: $MANIFEST"
+            exit 1
+          fi
+          pytest -v --tb=short --color=yes -n auto --durations=0 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record" "@$RUNNER_TEMP/trial-args.txt"
+
+      - name: Upload the record of this trial
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-trial-record-${{ inputs.strategy }}-${{ inputs.arm }}
+          path: ${{ runner.temp }}/ci-record
+          if-no-files-found: error
+          overwrite: true

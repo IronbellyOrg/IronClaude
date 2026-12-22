@@ -1,0 +1,4 @@
+================== 185 passed, 2 skipped, 5 warnings in 8.54s ==================
+make ci-check: exit 0 (ledger ok: 191 row(s); check plan: ok)
+make ci-lane LANE=swarm-imm ARGS="--collect-only -qq" lists the same 84 ids as uv run pytest tests/swarm -m imm --collect-only -qq (cmp: identical)
+make -n test prints: uv run pytest (recipe unchanged)

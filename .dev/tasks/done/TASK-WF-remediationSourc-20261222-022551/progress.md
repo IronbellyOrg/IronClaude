@@ -1,0 +1,10 @@
+# implement ledger — source: ./TASK-WF-remediationSourc-20261222-022551.md — created: 2026-12-22T02:32:30Z
+PLAN: sha256=6df6855ca64b486d2bdf2e5a3b952c0926823e5cfddd958a17dcde2bfcf4604f source_sha256=9259c811a569fa78ae9149ab208ccbfc0621a2e648d8647aaf686ef28910c62d
+T1: start sha=38a1a34bad82ebd2d598ec3ce142d9750723a8e1
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@src/superclaude/cli/sweep/classify.py:159-164,T1.AC2@src/superclaude/cli/sweep/classify.py:159-166,T1.AC3@src/superclaude/cli/sweep/classify.py:167-191,T1.AC4@src/superclaude/cli/sweep/classify.py:530,T1.AC5@src/superclaude/cli/sweep/classify.py:139 extras=lint:pass,typecheck:pass,test:fail files=src/superclaude/cli/sweep/classify.py
+T2: start sha=51702b3056689decbe82cfdffdef5a89a5f12234
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@tests/sweep/test_classify.py:967-993,T2.AC1@./artifacts/t2-extras.log:7,T2.AC2@tests/sweep/test_classify.py:1099-1116,T2.AC3@./artifacts/t2-extras.log:12,T2.AC4@./artifacts/t2-extras.log:14,T2.AC4@./artifacts/t2-extras.log:16,T2.AC5@./artifacts/t2-extras.log:18 extras=lint:pass,typecheck:fail,test:pass files=tests/sweep/test_classify.py
+T3: start sha=f3a69d80003439d8c76ea75f229135352bf183d8
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4,T3.AC5 evidence=T3.AC1@src/superclaude/core/WORKER-CONTRACT.md:34-36,T3.AC2@./artifacts/t3-checks.log:7,T3.AC3@./artifacts/t3-checks.log:28,T3.AC4@./artifacts/t3-checks.log:31-33,T3.AC5@src/superclaude/core/WORKER-CONTRACT.md:35 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md
+FINAL: pass evidence=src/superclaude/cli/sweep/classify.py:159-164,tests/sweep/test_classify.py:967-993,src/superclaude/core/WORKER-CONTRACT.md:35,./artifacts/t2-extras.log:7,./artifacts/t3-checks.log:7 state=08a6a20b318dac47b335ed04a92e091182ca9b0ea1fbb0632d0391727ea4d29b
+ARCHIVE: start id=TASK-WF-remediationSourc-20261222-022551 token=b7866c74bb1d313b

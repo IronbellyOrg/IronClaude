@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261222-085946
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 8}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: f5e099b5e9d233c3afe88a83407b099ab5c4e10aa3d8f5475fbde9ecd0dd846e
+status: success
+slug: TASK-WF-designSpec-20261222-090414
+plan_path: ./TASK-WF-designSpec-20261222-090414.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-063952-w13-dispatch-store-size-bound/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/pre-designSpec-20261222074216/REPORT.md
+unresolved:
+  - "Reflect review 1 (Tier 2, tasklist graded FAIL: 1 blocking, 6 medium, 8 note) was repaired in two placed packages; the re-review of the blocking repair was a scoped PASS (changed lines plus the prior blocker) and the one final review after the Medium pass found nothing; reflect_status records those scoped reviews, not a full review of the plan."
+  - "The eight Note findings N-1 to N-8 were not repaired (Note findings are never repaired); they are listed in .dev/reflect/pre-designSpec-20261222074216/adversarial/merged-output.md."
+  - "./source.md section 3.3 step 2 and its failure row at line 150 keep the original wording; Task 4 and the Goal of the plan override them (findings B-1 and M-6)."

@@ -1,0 +1,30 @@
+== decision record exists ==
+9468 Dec 22 06:17 /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/decision-record.md
+== headings ==
+3:## In plain words
+11:## Chosen option and reason
+21:## Pin sites
+35:## CI and outside-Coder contributor
+41:## Flagged Markdown files
+58:## Release order
+69:## Matching Coder change
+75:## Open items
+== open items named ==
+Direction of the version flow: 1
+First use of a version needs the network: 1
+need `uvx`: 1
+CRLF known limit: 1
+literal command: 1
+Re-run both format checks after the mandatory rebase: 1
+`lint` job log: 1
+== release order and statements ==
+27:| `uv.lock` | not tracked (`.gitignore` lists it; `git ls-files uv.lock` prints nothing), so it has no edit. A local copy exist
+52:Six named files no longer exist: `src/superclaude/skills/sc-cli-portify-protocol/refs/code-templates.md`, `src/superclaude/skil
+60:When the Coder ruff version is bumped, IronClaude changes first and Coder follows:
+64:So CI (which reads `.ruff-version`) and the workspaces never disagree on a gate. There are three windows of disagreement, none 
+71:Described only. The private Coder repository (IronbellyOrg/Coder) was not edited by this change.
+== files changed since the task-12 snapshot, tree against tree ==
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/decision-record.md
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/retries/T12/q0-head
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/t12-checks.log
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/progress.md

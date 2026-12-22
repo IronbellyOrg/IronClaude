@@ -1,0 +1,46 @@
+#!/bin/bash
+# Temporary mutations for Task 5. Each one edits a copy-backed file, runs the named tests, restores, and cmp-checks.
+cd /home/coder/workspaces/worktrees/IronClaude/issue-1347-2 || exit 9
+export PYTHONDONTWRITEBYTECODE=1
+CH=src/superclaude/cli/coord_watch/changes.py
+PE=src/superclaude/cli/coord_watch/pending.py
+OB=src/superclaude/cli/coord_watch/observation.py
+mkdir -p /tmp/t5-rg/orig
+cp $CH /tmp/t5-rg/orig/changes.py
+cp $PE /tmp/t5-rg/orig/pending.py
+cp $OB /tmp/t5-rg/orig/observation.py
+
+restore() {
+  cp /tmp/t5-rg/orig/changes.py $CH
+  cp /tmp/t5-rg/orig/pending.py $PE
+  cp /tmp/t5-rg/orig/observation.py $OB
+  for p in "changes.py $CH" "pending.py $PE" "observation.py $OB"; do
+    set -- $p
+    cmp -s /tmp/t5-rg/orig/$1 $2 && echo "  $1 RESTORED_IDENTICAL" || echo "  $1 NOT_RESTORED"
+  done
+}
+
+run() { # name, file-to-mutate, python-expression on text, tests (-k)
+  local name="$1" file="$2" old="$3" new="$4" ksel="$5"
+  python_edit "$file" "$old" "$new" || { echo "$name: MUTATION_NOT_APPLIED"; restore; return; }
+  echo "== $name"
+  uv run pytest -p no:cacheprovider tests/coord_watch/test_changes.py tests/coord_watch/test_pending.py -k "$ksel" -q --tb=no 2>&1 | grep -E "^FAILED|passed|failed" | sed 's/^/  /'
+  echo "  exit=${PIPESTATUS[0]}"
+  restore
+}
+
+python_edit() {
+  uv run python -I - "$1" "$2" "$3" <<'EOF'
+import sys
+path, old, new = sys.argv[1:4]
+text = open(path).read()
+if text.count(old) != 1:
+    sys.exit(1)
+open(path, "w").write(text.replace(old, new))
+EOF
+}
+
+run "M4 no carry-over on a resend" "$PE" "_accept(s, slot, carry=True)" "_accept(s, slot)" "test_accepted_resend_keeps_held_and_late_join_records or test_hold_written_while_a_send_slot_retries"
+
+run "M8 the terminal-ask guard no longer covers a held row (held branch decides first)" "$CH" "        if row.terminal_ask:  # frozen: the ask itself moves nothing" "        if row.terminal_ask and prev.get(\"held_at\") is None:  # frozen: the ask itself moves nothing" "test_held_row_entering_terminal_ask_stays_frozen"
+echo ALL_DONE

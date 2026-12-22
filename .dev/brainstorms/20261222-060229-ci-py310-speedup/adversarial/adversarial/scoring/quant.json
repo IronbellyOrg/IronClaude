@@ -1,0 +1,188 @@
+{
+  "A": {
+    "DC": 1.0,
+    "IC": 0.9862,
+    "RC": 0.875,
+    "SC": 1.0,
+    "SR": 1.0,
+    "counts": {
+      "DC": {
+        "id_refs": 119,
+        "id_resolved": 119,
+        "resolved": 141,
+        "section_refs": 22,
+        "section_resolved": 22,
+        "total": 141,
+        "unresolved": []
+      },
+      "IC": {
+        "claims": 145,
+        "contradictions": 2,
+        "ic_if_external_errors_counted": 0.9793
+      },
+      "RC": {
+        "detail": {
+          "REQ-1420001": true,
+          "REQ-1420002": true,
+          "REQ-1420003": true,
+          "REQ-1420004": true,
+          "success_bullet_1": {
+            "matched": true,
+            "ngram_hits": "16/26"
+          },
+          "success_bullet_2": {
+            "matched": true,
+            "ngram_hits": "6/21"
+          },
+          "success_bullet_3": {
+            "matched": true,
+            "ngram_hits": "1/5"
+          },
+          "success_bullet_4": {
+            "matched": false,
+            "ngram_hits": "0/11"
+          }
+        },
+        "matched": 7,
+        "total": 8
+      },
+      "SC": {
+        "h2_sections": 10,
+        "max_h2_sections": 10
+      },
+      "SR": {
+        "both": 0,
+        "claims": 145,
+        "concrete": 145,
+        "sr_alt_concrete_over_substantive": 0.4849,
+        "statements": 299,
+        "vague": 0
+      }
+    },
+    "quant_score": 0.9591
+  },
+  "B": {
+    "DC": 1.0,
+    "IC": 0.9934,
+    "RC": 1.0,
+    "SC": 1.0,
+    "SR": 1.0,
+    "counts": {
+      "DC": {
+        "id_refs": 110,
+        "id_resolved": 110,
+        "resolved": 128,
+        "section_refs": 18,
+        "section_resolved": 18,
+        "total": 128,
+        "unresolved": []
+      },
+      "IC": {
+        "claims": 152,
+        "contradictions": 1,
+        "ic_if_external_errors_counted": 0.9803
+      },
+      "RC": {
+        "detail": {
+          "REQ-1420001": true,
+          "REQ-1420002": true,
+          "REQ-1420003": true,
+          "REQ-1420004": true,
+          "success_bullet_1": {
+            "matched": true,
+            "ngram_hits": "9/26"
+          },
+          "success_bullet_2": {
+            "matched": true,
+            "ngram_hits": "6/21"
+          },
+          "success_bullet_3": {
+            "matched": true,
+            "ngram_hits": "1/5"
+          },
+          "success_bullet_4": {
+            "matched": true,
+            "ngram_hits": "5/11"
+          }
+        },
+        "matched": 8,
+        "total": 8
+      },
+      "SC": {
+        "h2_sections": 10,
+        "max_h2_sections": 10
+      },
+      "SR": {
+        "both": 0,
+        "claims": 152,
+        "concrete": 152,
+        "sr_alt_concrete_over_substantive": 0.505,
+        "statements": 301,
+        "vague": 0
+      }
+    },
+    "quant_score": 0.9984
+  },
+  "C": {
+    "DC": 1.0,
+    "IC": 1.0,
+    "RC": 1.0,
+    "SC": 1.0,
+    "SR": 1.0,
+    "counts": {
+      "DC": {
+        "id_refs": 18,
+        "id_resolved": 18,
+        "resolved": 18,
+        "section_refs": 0,
+        "section_resolved": 0,
+        "total": 18,
+        "unresolved": []
+      },
+      "IC": {
+        "claims": 46,
+        "contradictions": 0,
+        "ic_if_external_errors_counted": 1.0
+      },
+      "RC": {
+        "detail": {
+          "REQ-1420001": true,
+          "REQ-1420002": true,
+          "REQ-1420003": true,
+          "REQ-1420004": true,
+          "success_bullet_1": {
+            "matched": true,
+            "ngram_hits": "4/26"
+          },
+          "success_bullet_2": {
+            "matched": true,
+            "ngram_hits": "5/21"
+          },
+          "success_bullet_3": {
+            "matched": true,
+            "ngram_hits": "1/5"
+          },
+          "success_bullet_4": {
+            "matched": true,
+            "ngram_hits": "2/11"
+          }
+        },
+        "matched": 8,
+        "total": 8
+      },
+      "SC": {
+        "h2_sections": 10,
+        "max_h2_sections": 10
+      },
+      "SR": {
+        "both": 0,
+        "claims": 46,
+        "concrete": 46,
+        "sr_alt_concrete_over_substantive": 0.1655,
+        "statements": 278,
+        "vague": 0
+      }
+    },
+    "quant_score": 1.0
+  }
+}

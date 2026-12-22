@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261222074216/adversarial/merged-output.md"
+  convergence_score: 1.0          # 17 of 17 diff points agreed after Round 2 (88.2 percent after Round 1)
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261222074216/adversarial/adversarial"
+  status: "success"
+  base_variant: "haiku:analyzer"  # variant-1, reviewer 1; selected by tiebreaker level 1 (combined 0.8424 against 0.8561)
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []      # invariant probe: 29 findings, 0 HIGH open, 2 Medium open (merged as M-5 and M-6), 6 Low open (merged as notes)

@@ -1,0 +1,33 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.808
+base_variant: variant-1-original
+merged_output_path: .dev/reflect/pre-designSpec-20261222022423/adversarial/merged-output.md
+source_cards:
+  - .dev/reflect/pre-designSpec-20261222022423/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-designSpec-20261222022423/reviewer-cards/reviewer-2-card.yaml
+finding_counts:
+  blocking: 4
+  medium: 7
+  note: 8
+unresolved_conflicts: 5
+merged_findings:
+  - {id: 1, grade: "Blocking (Decision)", location: "plan:116", summary: "Task 5 reformat check runs before the Task 11 reformat; hook also reformats SKILL.md before Task 8"}
+  - {id: 2, grade: "Blocking (Decision)", location: "plan:77", summary: "Task 3 pull-request job-log check cannot exist at Task 3 and does not prove version 0.17.7"}
+  - {id: 3, grade: "Blocking (Missing)", location: "plan:149, 166, 211", summary: "No task runs the full suite (make test)"}
+  - {id: 4, grade: "Blocking (Missing)", location: "plan:164-166", summary: "VG-4 gate never exercised in both forms; Task 8 third bullet is circular"}
+  - {id: 5, grade: "Medium", location: "plan:57", summary: "No git ls-files mode check for scripts/ruff.sh (100755)"}
+  - {id: 6, grade: "Medium", location: "plan:48-50, 57-60", summary: "Launcher behaviours (symlink root, no cd, exit 127, message length) unchecked"}
+  - {id: 7, grade: "Medium", location: "plan:126-128, 159, 203, 208", summary: "Python edits of Tasks 6 and 8 have no format-check owner before Task 11"}
+  - {id: 8, grade: "Medium", location: "plan:218, 223-225", summary: "Task 12 does not require the owner-confirmation item (unresolved)"}
+  - {id: 9, grade: "Medium", location: "plan:126-128", summary: "Tests now need the uv cache or package index"}
+  - {id: 10, grade: "Medium", location: "plan:157 with plan:48", summary: "CRLF handling differs between launcher and VG-4 text"}
+  - {id: 11, grade: "Medium", location: "plan:208", summary: "Format baseline can drift after the pre-PR rebase"}
+  - {id: 12, grade: "Note", location: "plan:209", summary: "git diff --stat names no baseline"}
+  - {id: 13, grade: "Note", location: "plan:139, 146", summary: "Task 7 lacks Depends on Task 5"}
+  - {id: 14, grade: "Note", location: "plan:210", summary: "python -m py_compile wording; no token-stream command"}
+  - {id: 15, grade: "Note", location: "plan:39, 61, 118, 167", summary: "Bullets that state nothing runnable"}
+  - {id: 16, grade: "Note", location: "spec:16", summary: "Spec says four documentation files but lists three"}
+  - {id: 17, grade: "Note", location: "plan:203", summary: "Staging sentence leaves launcher and version file to the launch step"}
+  - {id: 18, grade: "Note", location: "plan:48, 58", summary: "Any well-formed version passes the launcher pattern"}
+  - {id: 19, grade: "Note", location: "coverage matrix", summary: "REQ-1 and REQ-13 reference tokens counted as requirements (unresolved)"}

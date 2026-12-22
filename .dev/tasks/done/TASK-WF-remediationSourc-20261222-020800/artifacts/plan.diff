@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-020120
++slug: TASK-WF-remediationSourc-20261222-020800
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -51,7 +51,7 @@
+ - All existing assertions in both tests are kept, including the exit code 2 check and the uncovered-pattern check, and the roster split on `uncovered matcher patterns:` at line 191 still passes.
+ - The tests run with click's CliRunner and the existing `clean_host`, `allowlisted_output_dir`, `SETTINGS_MISSING` and `SUITE_FIXTURE` fixtures only; no subprocess, no live Claude process.
+ - `uv run pytest tests/cli/eval/test_coverage_gate.py tests/cli/eval/test_coverage_gate_integration.py -q` passes with 34 tests, and `uv run ruff check` and `uv run ruff format --check` on `tests/cli/eval/test_coverage_gate_integration.py` report no error (B1).
+-- `make test` (runs `uv run pytest`) and `make lint` (runs `lint-architecture`, then `uv run ruff check .`) pass once Task 2's edits are made, because Task 2 is the last task that touches code (B2).
++- After `make sync-dev` (this worktree has no `.claude/` mirrors, which the audit and hook-sync tests expect), `make test` (runs `uv run pytest`) and `make lint` (runs `lint-architecture`, then `uv run ruff check .`) are run once Task 2's edits are made, because Task 2 is the last task that touches code (B2). Before Task 1, run `make sync-dev` and `make test` and save the ids of any failing tests; the check passes when no failing test id is new compared with that saved list, and `make lint` reports no new error (R1:F1). No repository gate runs a type checker (R1:F1).
+ 
+ ## Phase 3: Correct the testing guide
+ 

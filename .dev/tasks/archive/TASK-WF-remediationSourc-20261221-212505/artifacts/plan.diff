@@ -1,0 +1,41 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261221-203714
++slug: TASK-WF-remediationSourc-20261221-212505
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-21"
+@@ -138,7 +138,7 @@
+ 
+ Acceptance criteria:
+ - tests/worktree_cleanup/test_safety.py's Spy (lines 54 to 59) is rewritten with an independent oracle in test_clean_paths_are_saved_or_dropped_and_never_other: the dropped set is the git clean stdin paths minus the union of all saved-paths.txt files; assert the dropped paths are disjoint from saved-paths.txt, each is in the test's own pre-run git status --porcelain --ignored --untracked-files=all listing (files inside a nested repo must lie under a listed nested root), each is untracked or ignored, and each is under .dev or .superclaude or in the run's skip list.
+-- test_register_dropped_refuses_a_saved_a_tracked_or_a_foreign_path, test_dropped_paths_never_reach_git_restore and test_all_dropped_worktree_is_cleared_and_removed (every candidate dropped or skipped, nothing kept, the worktree is cleared and removed) pass; a retire test with skip through Setup.remove(skip=...) shows the worktree removed, the xargs stdin paths equal digests plus dropped, and an edit to a dropped file during on_close does not keep the worktree while an edit to a saved file does.
++- test_register_dropped_refuses_a_saved_a_tracked_or_a_foreign_path, test_dropped_paths_never_reach_git_restore and test_all_dropped_worktree_is_cleared_and_removed (every candidate dropped or skipped, nothing kept, the worktree is cleared and removed) pass; a retire test with SAVE_MAX_FILES lowered by monkeypatch (--skip comes in Task 13) shows the worktree removed, the xargs stdin paths equal digests plus dropped, and an edit to a dropped file during on_close does not keep the worktree while an edit to a saved file does.
+ - test_unsafe_dropped_paths_are_left_in_place_and_keep_the_worktree: an untracked file with a newline in its name among 300 dropped files, the save succeeds and the worktree is kept with the could not be cleared message (the test builds the facts for a fifo and a symlink pointing outside directly, because git status does not list a fifo).
+ - The existing tests/worktree_cleanup/test_removal.py tests (including lines 200 to 204, 392 to 394, 345 to 360 and 559 to 573) pass unchanged.
+ 
+@@ -157,13 +157,14 @@
+ 
+ Depends on: Task 10
+ 
+-Edit scripts/worktree_cleanup.py. In parse_args (line 4579) add --skip PATH with action append to the loop over archive and retire only (the loop at lines 4612 to 4622); validate with normalize_skips and exit with EXIT_USAGE (64) through the UsageParser for a bad value; list and prune reject --skip with exit 64. Pass skip=args.skip from _one_worktree (lines 5229 and 5249) through _apply_removal and remove_worktree, adding skip as the last parameter of remove_worktree (passed by keyword, after before_removal, because _apply_removal passes its other arguments positionally) and of _apply_removal. prune never passes skip. A skip given to retire for a worktree with no .dev files is accepted and unused. The help text says --skip is for a person only.
++Edit scripts/worktree_cleanup.py. In parse_args (line 4579) add --skip PATH with action append to the loop over archive and retire only (the loop at lines 4612 to 4622); validate with normalize_skips and exit with EXIT_USAGE (64) through the UsageParser for a bad value; list and prune reject --skip with exit 64. Pass skip=args.skip from _one_worktree (lines 5229 and 5249) through _apply_removal and remove_worktree, adding skip as the last parameter of remove_worktree (passed by keyword, after before_removal, because _apply_removal passes its other arguments positionally) and of _apply_removal. prune never passes skip. A skip that matches no enumerated candidate refuses with nothing written, on archive and on retire, even when no save runs: archive_worktree matches skips before its nothing to save return (the Task 10 order), and remove_worktree with no reason and no .dev files refuses any skip with the same saved copy failed text before the first close or clear. A dry run (no --apply) does not reach either path, so it checks only the value shape and a no-match skip refuses on --apply. The help text says --skip is for a person only.
+ 
+ Acceptance criteria:
+ - Start state: none, reads no runtime id at start: scripts/worktree_cleanup.py:4612
+ - tests/worktree_cleanup/test_verbs.py: a parse test (beside lines 700 to 706) shows --skip is repeatable and lands in the namespace; list --skip x and prune --skip x exit 64 (beside lines 727 to 744); empty, ".", "./", "/", "..", "../x", an absolute path, ".dev/../README.md" and a path with NUL or newline exit 64; prune never passes skip (copy the helper at lines 1147 to 1151).
+ - test_a_skipped_secret_named_file_no_longer_stops_the_save: .dev/troubleshoot/gw-key.pem refuses without --skip with possible secret in that path and succeeds with --skip .dev/troubleshoot/, the file absent from saved-paths.txt and the clone; retire --skip clears it and removes the worktree; retire without --skip refuses before any close or clear.
+ - Skip is not remembered: after a skip archive, archive without --skip refuses again; a nested git folder named in --skip with a password in its remote URL still refuses unless the whole folder is skipped.
++- A skip that matches no candidate refuses with nothing written in four cases: retire without --as for a worktree with no .dev files, retire --as with no .dev files, archive with no candidates, and retire with only filtered .dev files (gate logs); the same skip in a dry run exits 0.
+ 
+ ## Task 14: Let --as save a person's untracked files outside .dev, with the URL-password check
+ 
+@@ -199,3 +200,4 @@
+ - tests/commands/test_worktrees_command.py passes with updated OPTION_ROWS (line 15, checked near 117), the argument-hint pin (lines 96 to 99), RULES_UNDER_AS (lines 34 to 43) and a new pin for the --skip Will Not bullet; the 110-line cap (lines 293 to 294), the em dash rule and the forbidden src/superclaude text still pass.
+ - make verify-sync passes after make sync-dev, and git status shows no staged path under .claude/.
+ - docs/user-guide/commands.md describes the same option, limit and rules as worktrees.md, and docs/designs/issue-closeout-coordinator-route.md is not edited (the coordinator route stays archive then retire --apply with no new flag).
++- Against a baseline taken before Task 1 (make lint, make test and uv run mypy on scripts/worktree_cleanup.py, tests/hooks/test_launch_job_identity.py and the new test files): make lint and make test show no failure the baseline did not, and mypy shows no new error on those files.

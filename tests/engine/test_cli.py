@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import re
 import subprocess
 import time
 from datetime import datetime, timedelta, timezone
@@ -21,11 +22,13 @@ from click.testing import CliRunner
 
 from superclaude.cli.asks import commands as asks_commands
 from superclaude.cli.asks import relay
+from superclaude.cli.engine import cli as engine_cli
 from superclaude.cli.engine import registry, schedule, state, worker
 from superclaude.cli.engine.clock import iso_utc, parse_time, utc_now
 from superclaude.cli.main import main
 
 from . import fake_modules
+from .test_worker import trusted_root_or_skip
 
 HERE = Path(__file__).resolve().parent
 LEDGER_BYTES = b'{"last_scan_at": "2026-01-01T00:00:00Z"}\n'
@@ -543,6 +546,237 @@ def test_the_text_form_names_each_module(where):
     assert "coord_watch: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
 
 
+# --- liveness: last attempt, age and running-since (issue 1347, Task 8) ---------------------------
+
+
+def liveness_record(where, **fields):
+    began = fields.pop("started_at", iso_utc(utc_now() - timedelta(seconds=5)))
+    record = state.ModuleState(
+        module_id="sweep",
+        root_key=state.root_key(where.root),
+        attempt_id="a",
+        started_at=began,
+        cycle_started_at=began,
+        **fields,
+    )
+    path = state.module_state_path(state.root_key(where.root), "sweep", where.xdg)
+    state.write_module_state(path, record)
+
+
+def sweep_line(where):
+    out = run("status", "--root", str(where.root)).stdout
+    [line] = [ln for ln in out.splitlines() if ln.startswith("sweep:")]
+    return line
+
+
+def test_a_recent_degraded_attempt_shows_its_finish_and_age(where):
+    finished = iso_utc(utc_now() - timedelta(seconds=90))
+    liveness_record(
+        where, status="degraded", finished_at=finished, reason_code="send_refused"
+    )
+
+    row = status_json(where)["modules"][0]
+    line = sweep_line(where)
+
+    assert 90 <= row["age_s"] < 150
+    assert f"last_attempt_finished_at={finished} age=" in line
+    assert "status=degraded reason_code=send_refused" in line
+    assert "running_since" not in line
+
+
+def test_a_killed_attempt_left_running_shows_running_since_and_a_large_age(where):
+    began = iso_utc(utc_now() - timedelta(seconds=7200))
+    liveness_record(where, status="running", started_at=began)
+
+    row = status_json(where)["modules"][0]
+    line = sweep_line(where)
+
+    assert row["state"]["status"] == "running"
+    assert row["age_s"] >= 7200
+    assert row["health"]["healthy"] is False  # healthy keeps its 600 s rule
+    assert f"running_since={began}" in line
+    assert "last_attempt_finished_at=None" in line
+    assert int(re.search(r"age=(\d+)s", line).group(1)) >= 7200
+
+
+def test_a_module_with_no_record_shows_no_age_and_no_running_since(where):
+    row = status_json(where)["modules"][0]
+    line = sweep_line(where)
+
+    assert row["state"] is None and row["age_s"] is None
+    assert "age=" not in line and "running_since" not in line
+    assert "last_attempt_finished_at" not in line
+
+
+# --- status --workspace: one block per project (issue 1347, Task 9) -------------------------------------
+# Uses the ``wspace`` fixture of the tick tests: ``ORCA_CLI_COMMAND`` is a missing file, ``HOME`` is under
+# ``tmp_path`` and the working folder is no checkout, so discovery never reaches a real Orca.
+
+NOW = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
+
+
+def put_record(where, root: Path, **fields):
+    began = fields.pop("started_at", iso_utc(utc_now() - timedelta(seconds=5)))
+    key = state.root_key(root)
+    record = state.ModuleState(
+        module_id="sweep",
+        root_key=key,
+        attempt_id="a",
+        started_at=began,
+        cycle_started_at=began,
+        **fields,
+    )
+    state.write_module_state(state.module_state_path(key, "sweep", where.xdg), record)
+    return record
+
+
+def wstatus(folder: Path, *extra: str):
+    return run("status", "--workspace", str(folder), *extra)
+
+
+def test_status_workspace_with_one_project_prints_one_block(where, wspace):
+    a = clone(wspace, "a")
+    finished = iso_utc(utc_now() - timedelta(seconds=90))
+    put_record(where, a, status="degraded", finished_at=finished, reason_code="x")
+
+    body = json.loads(wstatus(wspace, "--json").stdout)
+    text = wstatus(wspace).stdout
+
+    [project] = body["projects"]
+    assert project["root"] == str(a)
+    assert [m["name"] for m in project["modules"]] == ["sweep", "asks", "coord_watch"]
+    assert 90 <= project["modules"][0]["age_s"] < 150
+    assert project["modules"][1]["age_s"] is None
+    lines = text.splitlines()
+    assert lines[0] == f"project: {a}"
+    assert f"last_attempt_finished_at={finished} age=" in lines[1]
+    assert len(lines) == 4
+
+
+def test_status_workspace_with_many_projects_prints_a_block_each(where, wspace):
+    a, b = clone(wspace, "a"), clone(wspace, "b")
+    put_record(where, a, status="success", finished_at=iso_utc(utc_now()))
+
+    body = json.loads(wstatus(wspace, "--json").stdout)
+    text = wstatus(wspace).stdout
+
+    assert [p["root"] for p in body["projects"]] == [str(a), str(b)]
+    assert body["projects"][0]["modules"][0]["state"]["status"] == "success"
+    assert body["projects"][1]["modules"][0]["state"] is None  # no record: no age
+    assert [ln for ln in text.splitlines() if ln.startswith("project: ")] == [
+        f"project: {a}",
+        f"project: {b}",
+    ]
+
+
+def test_status_workspace_writes_nothing(where, wspace):
+    clone(wspace, "a")
+    before = (tree(where.xdg), tree(wspace))
+
+    assert wstatus(wspace).exit_code == 0
+    assert wstatus(wspace, "--json").exit_code == 0
+
+    assert (tree(where.xdg), tree(wspace)) == before
+
+
+def test_status_workspace_with_no_project_is_a_fault_and_exits_nonzero(where, wspace):
+    result = wstatus(wspace)
+
+    assert result.exit_code == 1
+    assert "no_project" in result.stderr
+    assert result.stdout == ""  # never an empty table
+    assert wstatus(wspace, "--json").stdout == ""
+
+
+def test_status_workspace_on_a_missing_folder_is_a_fault(where, wspace):
+    result = wstatus(wspace / "absent")
+
+    assert result.exit_code == 1
+    assert "NoWorkspace" in result.stderr and result.stdout == ""
+
+
+def test_status_takes_root_or_workspace_not_both(where, wspace):
+    result = run("status", "--root", str(where.root), "--workspace", str(wspace))
+
+    assert result.exit_code == 2
+    assert "--root" in result.stderr and "--workspace" in result.stderr
+
+
+@pytest.mark.parametrize("planted_in", ["checkout", "workspace", "elsewhere"])
+def test_status_workspace_never_runs_a_planted_orca(
+    where, wspace, tmp_path, monkeypatch, planted_in
+):
+    """Discovery runs only through ``_isolated_orca``: an ``orca`` in the working folder or the workspace is never run."""
+    trusted_root_or_skip()
+    a = clone(wspace, "a")
+    folder = {
+        "checkout": a,
+        "workspace": wspace,
+        "elsewhere": clone(tmp_path, "elsewhere"),
+    }[planted_in]
+    marker = tmp_path / "ran-the-planted-orca"
+    planted = folder / "orca"
+    planted.write_text(
+        f"#!/bin/sh\n/bin/touch {marker}\necho '{{}}'\n", encoding="utf-8"
+    )
+    planted.chmod(0o755)
+    trusted = tmp_path / "trusted-bin"
+    trusted.mkdir()
+    monkeypatch.delenv(
+        "ORCA_CLI_COMMAND"
+    )  # the default lookup: orca-ide, then orca, on PATH
+    monkeypatch.setenv("PATH", os.pathsep.join([".", str(folder), str(trusted)]))
+    monkeypatch.chdir(folder)
+
+    result = wstatus(wspace, "--json")
+
+    assert not marker.exists()
+    assert result.exit_code == 0, result.stderr
+    assert [p["root"] for p in json.loads(result.stdout)["projects"]] == [str(a)]
+
+
+def test_status_root_output_is_byte_identical_to_the_task_8_output(where, monkeypatch):
+    monkeypatch.setattr(engine_cli, "utc_now", lambda: NOW)
+    began, done = (iso_utc(NOW - timedelta(seconds=s)) for s in (61, 30))
+    scan = iso_utc(NOW - timedelta(seconds=300))
+    record = put_record(
+        where,
+        where.root,
+        status="degraded",
+        started_at=began,
+        finished_at=done,
+        reason_code="send_refused",
+        last_complete_scan_at=scan,
+    )
+
+    text = run("status", "--root", str(where.root))
+    as_json = run("status", "--root", str(where.root), "--json")
+
+    assert text.stdout == (
+        "sweep: trigger=engine-tick cadence_s=300 healthy status=degraded "
+        f"reason_code=send_refused last_attempt_finished_at={done} age=30s\n"
+        "asks: trigger=engine-tick cadence_s=300 UNHEALTHY (no state file)\n"
+        "coord_watch: trigger=engine-tick cadence_s=300 UNHEALTHY (no state file)\n"
+    )
+    body = json.loads(as_json.stdout)
+    assert list(body) == ["checked_at", "modules", "root", "schema_version"]
+    assert (body["checked_at"], body["root"]) == (iso_utc(NOW), str(where.root))
+    assert as_json.stdout.endswith("\n") and as_json.stdout.count("\n") == 1
+    sweep, asks, watch = body["modules"]
+    assert sweep == {
+        "name": "sweep",
+        "trigger": "engine-tick",
+        "cadence_s": 300,
+        "state": dataclasses.asdict(record),
+        "state_problem": "",
+        "health": {"healthy": True, "problem": ""},
+        "age_s": 30,
+    }
+    for row in (asks, watch):
+        assert row["state"] is None and row["age_s"] is None
+        assert row["health"] == {"healthy": False, "problem": "no state file"}
+
+
 # --- the change watcher in a real tick (issue 1347, Task 10) -------------------------------------------
 # The sweep is a stand-in that hands on a complete scan whose rows a test sets; ``coord_watch`` is the
 # real module and its send goes to a fake Orca executable that refuses. The module finds the coordinator
@@ -562,7 +796,7 @@ FAKE_GIT = """#!/bin/sh
 echo "https://github.com/IronbellyOrg/IronClaude.git"
 """
 BASE = [["orca:d1", "working", None]]
-ASKING = [*BASE, ["orca:d2", "waiting", "a"]]
+ASKING = [*BASE, ["orca:d2", "waiting on a person", "a"]]
 
 
 @pytest.fixture
@@ -666,6 +900,7 @@ def test_the_json_form_of_status_keeps_its_shape(where, refused):
             "state",
             "state_problem",
             "health",
+            "age_s",
         }
 
 

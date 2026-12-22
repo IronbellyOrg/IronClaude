@@ -1,0 +1,38 @@
+#!/bin/bash
+# Task 12 temporary mutations, second set: the tests the first set (mutate.sh) did not fail.
+set -u
+cd /home/coder/workspaces/worktrees/IronClaude/issue-1347-2 || exit 9
+export PYTHONDONTWRITEBYTECODE=1
+BK=/tmp/t12-rg/backup
+mkdir -p "$BK"
+TESTS="tests/engine/test_allowlist_inbox.py tests/sweep/test_inbox_source.py tests/engine/test_callsite_static.py tests/coord_watch/test_changes.py"
+S=src/superclaude/cli
+FILES="$S/engine/allowlist.py $S/sweep/probes.py $S/sweep/inbox_source.py $S/coord_watch/changes.py $S/coord_watch/observation.py $S/coord_watch/target.py tests/sweep/test_inbox_source.py"
+SUM_BEFORE=$(md5sum $FILES)
+
+mut() {
+  local id=$1 file=$2 expr=$3
+  cp "$file" "$BK/2-$(basename "$file")"
+  sed -i "$expr" "$file"
+  if cmp -s "$file" "$BK/2-$(basename "$file")"; then echo "$id: NO CHANGE MADE (bad expression)"; return; fi
+  echo "=== $id: $file :: $expr"
+  uv run pytest -p no:cacheprovider -q $TESTS > "/tmp/t12-rg/mut-$id.txt" 2>&1
+  local code=$?
+  echo "exit $code"
+  grep -E "^FAILED|^ERROR| passed| failed" "/tmp/t12-rg/mut-$id.txt" | sed 's/ - .*//' | head -30
+  cp "$BK/2-$(basename "$file")" "$file"
+}
+
+mut M14 $S/sweep/probes.py '/^def inbox_peek/,/^def _call/ s#^            timeout=timeout,$##'
+mut M15 $S/sweep/inbox_source.py 's#^SOURCE_NAME = .*#SOURCE_NAME = "zzz"#'
+mut M16 $S/sweep/inbox_source.py '0,/^    if budget.call_timeout() is None:$/ s##    if False:#'
+mut M17 $S/coord_watch/target.py 's#^    return call_timeout(ctx, wanted) < wanted$#    return False#'
+mut M18 tests/sweep/test_inbox_source.py 's#if "--peek" not in argv:#if False:#'
+mut M19 $S/engine/allowlist.py 's#^RUN_ID = .*#RUN_ID = r"run_[0-9a-f]{13}"#'
+mut M20 $S/coord_watch/changes.py 's#SOURCE_INBOX: "inbox_new"#SOURCE_INBOX: "new_row"#'
+mut M21 $S/coord_watch/observation.py 's#^INBOX_SOURCE = .*#INBOX_SOURCE = "zzz"#'
+mut M22 $S/sweep/inbox_source.py 's#^LINE_MAX = 120#LINE_MAX = 5000#'
+mut M23 $S/sweep/probes.py '/^def inbox_peek/,/^def _call/ s#"\[binary, \*argv\]"##; /^def inbox_peek/,/^def _call/ s#\[binary, \*argv\]#[binary, *argv, "--ack"]#'
+
+SUM_AFTER=$(md5sum $FILES)
+if [ "$SUM_BEFORE" = "$SUM_AFTER" ]; then echo RESTORED_IDENTICAL; else echo "RESTORE_MISMATCH"; fi

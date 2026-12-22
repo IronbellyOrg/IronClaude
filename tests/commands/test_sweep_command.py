@@ -647,6 +647,18 @@ def test_style_decision_view_exception_applies_only_to_an_automated_clean_check(
         '"What stays ordinary" and "Scope" apply to it as written for the sweep '
         "exception." in decision
     )
+    # issue 1593: a turn that raises a merge or cleanup question shows it in full, and the
+    # sentence sits before the closing sentence, in the same one-line bullet.
+    question = (
+        "A turn that raises a question of the coordinator contract's Post-merge finish "
+        "(the merge question or the cleanup question) also uses ordinary formatting and "
+        "shows that question in full."
+    )
+    assert question in decision
+    assert decision.index(question) < decision.index(
+        "This exception covers no other coordinator message"
+    )
+    assert "\n" not in decision
 
 
 def test_style_old_unqualified_table_sentence_is_gone():

@@ -1,0 +1,44 @@
+== before: format check (files flagged) ==
+-- src/ tests/
+    |
+
+unformatted: File would be reformatted
+   --> src/superclaude/templates/documents/release-spec-template.md:140:18
+    |
+139 | ```python
+    - {{SC_PLACEHOLDER:data_model_code}}
+140 + {{SC_PLACEHOLDER: data_model_code}}
+141 | ```
+    |
+
+6 files would be reformatted, 2189 files already formatted
+-- .
+    |
+
+unformatted: File would be reformatted
+   --> src/superclaude/templates/documents/release-spec-template.md:140:18
+    |
+139 | ```python
+    - {{SC_PLACEHOLDER:data_model_code}}
+140 + {{SC_PLACEHOLDER: data_model_code}}
+141 | ```
+    |
+
+7 files would be reformatted, 2383 files already formatted
+== before: SC_PLACEHOLDER counts ==
+src/superclaude/examples/release-spec-template.md:57
+src/superclaude/templates/documents/release-spec-template.md:57
+== format the seven paths ==
+7 files reformatted
+format rc=0
+== after: SC_PLACEHOLDER counts ==
+src/superclaude/examples/release-spec-template.md:57
+src/superclaude/templates/documents/release-spec-template.md:57
+src/superclaude/examples/release-spec-template.md:142:{{SC_PLACEHOLDER: data_model_code}}
+src/superclaude/templates/documents/release-spec-template.md:140:{{SC_PLACEHOLDER: data_model_code}}
+== make sync-dev ==
+   Commands:  46 files
+   Hooks:     21 files
+   Templates: 52 files
+   Output styles: 2 files
+sync-dev rc=0

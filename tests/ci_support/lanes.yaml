@@ -1,0 +1,51 @@
+# The lane table and the exclusion source of the CI selection tooling (issue 1420).
+#
+# exclusions: paths that never run in a parallel or shared run. Every path is stored relative to
+#   the repository root; that is the base of the missing-path warning and of the inventory
+#   subtraction. kind is "ignore-everywhere" (collect_ignore in tests/conftest.py) or
+#   "serial-only" (run once, without xdist, by the serial step of the lint job).
+# shards: the shard count K of the held-back split job graph (null while no split is enabled).
+# lanes: the recorded test lanes. approved_assignment is used only by later-trigger lanes.
+exclusions:
+  # The folder tests/sprint/ does not exist in this checkout, so this entry is stale and harmless.
+  - path: tests/sprint/test_property_based.py
+    kind: ignore-everywhere
+  - path: tests/cli/test_verify_sync_hooks.py
+    kind: serial-only
+
+shards: null
+
+lanes:
+  # The job named "Test on Python 3.10" (.github/workflows/test.yml, job "test").
+  - name: big
+    trigger: per-push
+    runs_on_event: [push, pull_request, workflow_dispatch]
+    selection:
+      paths: [tests]
+    artifact: ci-record-big
+    approved_assignment: []
+  # The two legs of the swarm-marker-matrix job (.github/workflows/test.yml line 80).
+  - name: swarm-imm
+    trigger: per-push
+    runs_on_event: [push, pull_request, workflow_dispatch]
+    selection:
+      paths: [tests/swarm]
+      marker_expression: imm
+    artifact: ci-record-swarm-imm
+    approved_assignment: []
+  - name: swarm-inv
+    trigger: per-push
+    runs_on_event: [push, pull_request, workflow_dispatch]
+    selection:
+      paths: [tests/swarm]
+      marker_expression: inv
+    artifact: ci-record-swarm-inv
+    approved_assignment: []
+  # The serial step of the lint job (.github/workflows/test.yml lines 137-142).
+  - name: lint-serial
+    trigger: per-push
+    runs_on_event: [push, pull_request, workflow_dispatch]
+    selection:
+      paths: [tests/cli/test_verify_sync_hooks.py]
+    artifact: ci-record-lint-serial
+    approved_assignment: []

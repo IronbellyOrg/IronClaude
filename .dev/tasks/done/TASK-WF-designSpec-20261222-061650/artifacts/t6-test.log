@@ -1,0 +1,4 @@
+uv run pytest tests/skills/test_worker_contract.py -q
+============================= 1569 passed in 6.85s ==============================
+other tests that read the contract (coordinator startup, implement commit rules, sweep, issue_pipeline brief and start fault, worktrees command, routing table): 1862 passed, 2 xfailed
+ruff check and ruff format --check: All checks passed

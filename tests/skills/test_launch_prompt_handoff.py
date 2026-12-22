@@ -67,8 +67,9 @@ CLOSING_WORDS = (
 )
 
 PUSH_STEP = (
-    "6. Push the current feature branch with `git push origin <branch>`, never "
-    "`master` or `main`, and never with `--force` or `--force-with-lease`."
+    "6. Push the current feature branch with `git push origin <branch>`, never to "
+    "the default branch or to a development, staging or release branch, and never "
+    "with `--force` or `--force-with-lease`."
 )
 
 # Issue 1147: the plan gate runs after the commit and before the push, so the gate, the
@@ -397,6 +398,58 @@ def test_c9_result_block_still_three_lines():
 
 def test_c9_skill_states_no_script_checks_the_choice():
     assert SKILL_SENTENCE in SKILL.read_text(encoding="utf-8")
+
+
+# --- issue 1593: a merge the monitor saw travels in the one completion message ----
+
+MERGE_BODY_START = f"Pull request <number> in {REPO} merged."
+
+
+def test_1593_the_merge_sentence_has_its_own_line_after_step_seven():
+    lines = _render("full", True).splitlines()
+    at = lines.index(PR_SUBMIT_STEP)  # step 7 stays a whole unchanged line
+    assert lines[at + 1] == ""  # the merge sentence is a paragraph of its own
+    line = lines[at + 2]
+    assert line.startswith("If the report of that last run prints a `merge_seen` line")
+    assert MERGE_BODY_START in line
+    assert "`pull_request:` line" in line
+    assert "nothing else is run for the merge" in line
+    # the line sits outside step 7 and holds none of the words the prompt keeps in submit
+    for token in (*PR_TOKENS, "orca"):
+        assert token not in line, token
+
+
+def test_1593_the_completion_call_is_sent_once_and_an_unclear_send_stays_visible():
+    text = _render("full", True)
+    added = text[
+        text.index("when that is the truth.") : text.index("The coordinator reads this")
+    ]
+    assert "Send the completion call once" in added
+    assert "do not send it again" in added
+    assert "`completion send uncertain: exit <code>`" in added
+    assert "writing the code only when you observed one" in added
+
+
+def test_1593_a_seen_merge_alone_never_makes_the_outcome_failed_or_blocked():
+    text = _render("full", True)
+    rule = "never writes `failed` or `blocked` for the merge alone"
+    assert rule in text
+    assert text.index("when that is the truth.") < text.index(rule)
+    assert "it writes `succeeded` when the acceptance criteria are met" in text
+    assert "`partial` when criteria remain" in text
+    assert "a separate real failure keeps its truthful outcome" in text
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_1593_the_added_result_text_keeps_the_plain_words_rule(level):
+    text = _render(level, level == "full")
+    added = text[
+        text.index("when that is the truth.") : text.index("The coordinator reads this")
+    ]
+    rest = added.replace(f"`{_call_in(added)}`", "")
+    for word in ("orca", *PR_TOKENS):
+        assert word not in rest, word
+    assert text.rstrip().endswith("does everything on GitHub itself.")
 
 
 # --- issue 1446: the completion call of the brief and of the prompt are one text ---

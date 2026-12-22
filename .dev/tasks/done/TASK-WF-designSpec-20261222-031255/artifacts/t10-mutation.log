@@ -1,0 +1,3 @@
+a write path (prepare) reached from --read-status: (1, ['__ test_read_status_after_a_failed_read_is_none_and_never_a_stop[projectsV2] ___', 'tests/skills/test_issue_prepare.py:514: in test_read_status_after_a_failed_read_is_none_and_never_a_stop', '_ test_read_status_after_a_failed_read_is_none_and_never_a_stop[projectItems] __'
+Done read as a status word: (1, ['FAILED tests/skills/test_issue_prepare.py::test_read_status_maps_the_status_option_and_makes_only_read_calls[Done-none]', '================= 1 failed, 23 passed, 100 deselected in 1.70s ================='])
+restored: (0, ['====================== 24 passed, 100 deselected in 1.42s ======================'])

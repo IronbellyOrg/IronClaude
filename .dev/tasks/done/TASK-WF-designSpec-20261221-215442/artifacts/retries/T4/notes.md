@@ -1,0 +1,4 @@
+d9151316786560b11d3cbb6d7636f9e31bedca86
+A1 r1-1 F1.2 note src/superclaude/cli/coord_watch/state.py:187-192 ac=T4.AC3 n,n,n,n state.py stamps the workers marker only on an old file that is already seeded; the plan says for every old file, the behaviour is the same because _seed sets it for an unseeded file and detect reads a missing workers marker as set (pinned by test_an_old_file_that_was_never_seeded_gets_no_marker).
+A1 r1-1 F1.3 note src/superclaude/cli/coord_watch/state.py:26 ac=T4.AC3 n,n,n,n the workers marker value on an old file is the text before-source-markers, not an observed-at time; nothing in src reads the marker values.
+A1 r1-1 F1.4 note tests/coord_watch/test_changes.py:438 ac=T4.AC1 n,n,n,n test_new_row_in_first_tick_after_upgrade_is_announced builds DetectorState directly and does not go through state.load then detect; the two halves are covered separately in test_state.py and in the three upgrade cases.

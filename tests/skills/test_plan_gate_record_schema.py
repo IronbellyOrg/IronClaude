@@ -201,3 +201,52 @@ def test_a_row_the_cli_reader_rejects_never_lifts_the_refusal(tmp_path, name):
         "reason": "the publish-ok record is malformed",
     }
     assert "E-PLAN-RECORD" in err
+
+
+# --------------------------------------------------------------------------
+# Issue 1215: the identity of origin is read from every push address.
+# --------------------------------------------------------------------------
+def test_the_origin_identity_asks_git_for_every_push_address(monkeypatch):
+    calls = []
+
+    def fake_git(root, *args):
+        calls.append(args)
+        return "https://github.com/acme/demo.git\n"
+
+    monkeypatch.setattr(rm, "_git", fake_git)
+    assert rm._origin_repository("unused") == "acme/demo"
+    assert calls == [("remote", "get-url", "--push", "--all", "origin")]
+
+
+@pytest.mark.parametrize(
+    "output, expected",
+    [
+        # Controls: the same result before and after the change.
+        ("", None),
+        ("\n\n", None),
+        ("https://github.com/acme/demo.git\nhttps://github.com/evil/other.git\n", None),
+        ("https://github.com/acme/demo.git\nnot-a-github-url\n", None),
+        ("\nssh://git@github.com:22/acme/demo\n\n", "acme/demo"),
+        # Fails before the change: only a per-line reduction gives one identity for two lines.
+        (
+            "https://github.com/acme/demo.git\ngit@github.com:acme/demo.git\n",
+            "acme/demo",
+        ),
+    ],
+)
+def test_the_origin_identity_is_one_repository_or_none(monkeypatch, output, expected):
+    """Control for the first five cases (empty output, blank lines, two different repositories,
+    one unreadable line, one address): the same result before and after the change. Only the
+    last case (two forms of one repository) fails before it."""
+    monkeypatch.setattr(rm, "_git", lambda root, *args: output)
+    assert rm._origin_repository("unused") == expected
+
+
+def test_the_origin_identity_is_none_when_git_cannot_run(monkeypatch):
+    """Control: None before and after the change."""
+
+    def failing_git(root, *args):
+        raise rm.RemediateError("E-PLAN-CONTRACT", "git remote failed")
+
+    monkeypatch.setattr(rm, "_git", failing_git)
+    assert rm._origin_repository("unused") is None

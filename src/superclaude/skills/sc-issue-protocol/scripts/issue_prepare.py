@@ -40,6 +40,16 @@ Output: the item lines, then ``note:`` and ``fix:`` lines, then
 ``prepare: complete|partial|failed``. ``--out`` receives the same facts as JSON.
 Exit codes: 0 the helper ran, 1 the issue could not be read (nothing written),
 2 bad arguments (no ``gh`` call was made).
+
+``--read-status`` is a read-only mode for the claim (the start rule of the routing
+guide): ``issue_prepare.py --repo <owner/repo> --issue <N> --read-status``. It reads the
+issue's Project Status through the two read queries and writes nothing; it cannot be
+combined with ``--status``, ``--level``, ``--assignee``, ``--no-assign``, ``--no-label``,
+``--complexity``, ``--priority``, ``--iteration`` or ``--out`` (exit 2, no ``gh`` call).
+It prints one line, ``project-status: <word> - <reason or option name>``, where the word
+is ``research``, ``spec`` or ``plan`` for the Status option of that name (any case) and
+``none`` for every other option and for a failed or unresolved read; it exits 0 whenever
+the helper ran, and a failed read is never a stop.
 """
 
 from __future__ import annotations
@@ -365,6 +375,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--complexity", default=None)
     parser.add_argument("--priority", default=None)
     parser.add_argument("--iteration", default=None)
+    parser.add_argument("--read-status", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -399,6 +410,21 @@ def validate(args: argparse.Namespace) -> str | None:
         return f"--priority must be one of {', '.join(PRIORITY_WORDS)}"
     if args.iteration not in (None, "current"):
         return "--iteration must be current"
+    if args.read_status:
+        writers = (
+            ("--status", args.status is not None),
+            ("--level", args.level is not None),
+            ("--assignee", args.assignee is not None),
+            ("--no-assign", args.no_assign),
+            ("--no-label", args.no_label),
+            ("--complexity", args.complexity is not None),
+            ("--priority", args.priority is not None),
+            ("--iteration", args.iteration is not None),
+            ("--out", args.out is not None),
+        )
+        used = [name for name, given in writers if given]
+        if used:
+            return f"--read-status is read-only and cannot be combined with {used[0]}"
     return None
 
 
@@ -1246,6 +1272,35 @@ def prepare(ctx: Context, report: Report) -> None:
         sync_project(ctx, report, settings)
 
 
+READ_STATUS_WORDS = ("research", "spec", "plan")
+"""The Project Status options the start rule reads; every other option reads as none."""
+
+
+def read_status(ctx: Context) -> str:
+    """The ``project-status:`` line for ``--read-status``; reads only, never writes.
+
+    Uses the watcher settings, the Project resolution and the issue's Project items (the
+    two read queries). A failed or unresolved read, an issue that is not on the Project
+    and every Status option other than Research, Spec and Plan give the word ``none``.
+    """
+    settings = load_watcher_settings(ctx.config_dir, ctx.repo)
+    project_id, reason = resolve_project(ctx, settings)
+    if project_id is None:
+        return f"project-status: none - {reason or 'lookup failed'}"
+    nodes = read_project_items(ctx)
+    if nodes is None:
+        return "project-status: none - lookup failed"
+    item, why = select_live(nodes, project_id)
+    if item is None:
+        return f"project-status: none - {why or 'lookup failed'}"
+    name = item.status
+    if name is None:
+        return "project-status: none - no Status set"
+    shown = name if _SHOWN.fullmatch(name) else "an option that cannot be shown"
+    word = name.casefold() if name.casefold() in READ_STATUS_WORDS else "none"
+    return f"project-status: {word} - option {shown}"
+
+
 def write_out(path: str, report: Report, repo: str, issue: int) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -1286,6 +1341,9 @@ def main(
         iteration=args.iteration == "current",
         today=today,
     )
+    if args.read_status:
+        print(read_status(ctx))
+        return 0
     report = Report()
     prepare(ctx, report)
     for line in report.lines():

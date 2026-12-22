@@ -1341,3 +1341,77 @@ def test_the_skill_never_merges_or_enables_auto_merge():
         text = path.read_text(encoding="utf-8", errors="ignore")
         hits += [(str(path), word) for word in forbidden if word in text]
     assert not hits, hits
+
+
+# --- The exit report names a merge only on a verified read (issue 1593) -----------
+
+MERGE_SEEN_LINE = "merge_seen: pr=<N> repo=<REPO> state=MERGED observed=<UTC time>"
+NOT_OPEN_ROW = "| `terminal_halted` | `pr_not_open` |"
+
+
+def test_the_exit_table_splits_the_not_open_row_into_merged_and_closed_or_unreadable():
+    text = _text()
+    assert "| PR closed or merged |" not in text
+    rows = [line for line in text.splitlines() if NOT_OPEN_ROW in line]
+    assert len(rows) == 2, rows
+    assert rows[0].startswith("| PR merged (a read of this run passes `merged_read`) |")
+    assert rows[1].startswith(
+        "| PR closed without a merge, or its live state unreadable |"
+    )
+
+
+def test_the_output_table_has_one_merge_seen_row_right_after_merge_guard_live():
+    lines = _skill().splitlines()
+    rows = [n for n, line in enumerate(lines) if line.startswith("| `merge_seen` |")]
+    assert len(rows) == 1, rows
+    live = [n for n, ln in enumerate(lines) if ln.startswith("| `merge_guard_live` |")]
+    assert rows == [live[0] + 1]
+    assert MERGE_SEEN_LINE in lines[rows[0]]
+
+
+def test_the_exit_report_names_the_merge_line_and_neither_waits_nor_cleans_up():
+    report = _section("Exit report")
+    assert f"`{MERGE_SEEN_LINE}`" in report
+    assert "only when a read of this run passes `merged_read`" in report
+    assert "the exit's live read, or an earlier read of the same run" in report
+    assert "a failed read never prints it" in report
+    assert "never waits for a merge after its existing windows" in report
+    assert "never runs `/sc:closeout` or `/sc:worktrees`" in report
+    assert (
+        "the first successful merged read is remembered for the exit report" in report
+    )
+    assert "a resume assumes nothing survived" in report
+
+
+def test_the_output_row_and_the_ref_say_the_same_about_an_earlier_merged_read():
+    # Greptile review of pull request 1606: the row and the ref must not disagree on whether
+    # a merge seen earlier in the run is reported when the exit's own read fails.
+    row = next(
+        line for line in _skill().splitlines() if line.startswith("| `merge_seen` |")
+    )
+    for text in (row, " ".join(_section("Exit report").split())):
+        assert "only when a read of this run passes `merged_read`" in text
+        assert "an earlier read of the same run" in text
+    assert "a later failed exit read does not erase" in row
+    assert (
+        "a later failed live read is reported apart and does not erase it"
+        in " ".join(_section("Exit report").split())
+    )
+    assert "the exit's live read is a successful read" not in row
+
+
+def test_the_ref_writes_the_state_words_merged_and_closed_without_backticks():
+    # test_every_action_name_in_the_tables_is_a_guard_action treats a backticked
+    # upper-case word as an action name, so a PR state word is written plain.
+    assert not re.search(r"`(MERGED|CLOSED)`", _text())
+
+
+@pytest.mark.parametrize(
+    "path",
+    [SKILL, *sorted((SKILL_DIR / "refs").glob("*.md"))],
+    ids=lambda path: path.name,
+)
+def test_every_line_naming_closeout_or_worktrees_says_never(path):
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if "/sc:closeout" in line or "/sc:worktrees" in line:
+            assert "never" in line, (path.name, line)

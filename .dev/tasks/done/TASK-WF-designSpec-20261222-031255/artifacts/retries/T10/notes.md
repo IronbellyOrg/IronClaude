@@ -1,0 +1,2 @@
+385d980f16f436f47760d5f3ad615e4d2357de5d
+A1 r1-1 F1.1 minor tests/skills/test_issue_prepare.py:508-531 ac=T10.AC1 n,n,n,n the failed-read, ambiguous-project, no-project and mismatch tests check only world.mutations and issue_edits(), not that every call was one of the two read queries; the all-calls guard (assert_only_the_two_read_queries) runs for the success and no-status cases and the write-flag test already asserts world.calls == [], so no acceptance check rests on the gap

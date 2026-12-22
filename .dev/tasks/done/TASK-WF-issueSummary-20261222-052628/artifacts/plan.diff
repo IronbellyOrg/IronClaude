@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-issueSummary-20261222-051733
++slug: TASK-WF-issueSummary-20261222-052628
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -21,6 +21,7 @@
+ - Do not edit `src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py` or anything under `src/superclaude/cli/issue_watch/`; the watcher's eligibility rules (assignment, human approval, eligible Status, nonempty Pipeline for Ready and Implement) stay unchanged. Do not call `issue_prepare.py` by default to obtain the label, because it also assigns the issue.
+ - Do not add a `gh label create` line anywhere: the skill never creates a label, and an existing test pins the one-time creation lines to `bug` and `enhancement`.
+ - Edit only under `src/` and `tests/`; the `.claude/` copies are regenerated from `src/` by the repository's sync step and are not edited or staged.
++- Known follow-up, not edited here (R1:F3): `docs/user-guide/flags.md` (line 259) and `docs/designs/sc-issue-command.md` (line 228) describe create as applying only the mode label and will be stale; mention both in the pull request description.
+ 
+ ## Phase 1: Default creation requests the trigger label
+ 
+@@ -92,7 +93,7 @@
+ - In `tests/commands/test_issue_command.py`, next to `test_prepare_boundaries_keep_every_old_will_not_line`, add one test that the `--create` bullet and the create `**Will:**` line name `issue-watch:trigger`, while the `--prepare` Will line and every `**Will Not:**` phrase are still present.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/skills/test_issue_protocol.py -v` passes with the new tests, and each new test fails when its target text is reverted (check by running the new tests against a temporary copy of the seven files as they stand on `origin/integration`, obtained with `git show origin/integration:<path>`, and keep in the plan package's `artifacts/` only the pass and fail summary lines of that run).
++- `uv run pytest tests/skills/test_issue_protocol.py -v` passes with the new tests, and each new test fails when its target text is reverted (check by exporting the whole `origin/integration` tree into a temporary directory (for example with `git archive`), copying the two edited test files over it, running the new tests there; keep in the plan package's `artifacts/` only the pass and fail summary lines of that run).
+ - `uv run pytest tests/commands/test_issue_command.py -v` passes, including the new command-file test.
+-- The repository's lint and sync checks named in `CLAUDE.md` (`make lint`, `make sync-dev`, `make verify-sync`) pass or are shown to fail identically on a clean copy of `origin/integration`.
++- `uv run pytest` and the repository's lint and sync checks named in `CLAUDE.md` (`make lint`, `make sync-dev`, `make verify-sync`) pass or are shown to fail identically on a clean copy of `origin/integration`.
+ - The diff touches only the seven files listed under Constraints.

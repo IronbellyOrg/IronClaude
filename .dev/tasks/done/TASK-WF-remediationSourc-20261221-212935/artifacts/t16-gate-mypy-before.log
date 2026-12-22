@@ -1,0 +1,39 @@
+warning: `VIRTUAL_ENV=/home/coder/workspaces/worktrees/IronClaude/issue-1342/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.11.15
+Creating virtual environment at: .venv
+   Building superclaude @ file:///tmp/sc-gate-base
+  × Failed to build `superclaude @ file:///tmp/sc-gate-base`
+  ├─▶ The build backend returned an error
+  ╰─▶ Call to `hatchling.build.build_editable` failed (exit status: 1)
+
+      [stderr]
+      Traceback (most recent call last):
+        File "<string>", line 11, in <module>
+        File
+      "/home/coder/.cache/uv/builds-v0/.tmpwNFShV/lib/python3.11/site-packages/hatchling/build.py",
+      line 83, in build_editable
+          return os.path.basename(next(builder.build(directory=wheel_directory,
+      versions=["editable"])))
+      
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        File
+      "/home/coder/.cache/uv/builds-v0/.tmpwNFShV/lib/python3.11/site-packages/hatchling/builders/plugin/interface.py",
+      line 101, in build
+          self.metadata.validate_fields()
+        File
+      "/home/coder/.cache/uv/builds-v0/.tmpwNFShV/lib/python3.11/site-packages/hatchling/metadata/core.py",
+      line 283, in validate_fields
+          self.core.validate_fields()
+        File
+      "/home/coder/.cache/uv/builds-v0/.tmpwNFShV/lib/python3.11/site-packages/hatchling/metadata/core.py",
+      line 1460, in validate_fields
+          getattr(self, attribute)
+        File
+      "/home/coder/.cache/uv/builds-v0/.tmpwNFShV/lib/python3.11/site-packages/hatchling/metadata/core.py",
+      line 553, in readme
+          raise OSError(message)
+      OSError: Readme file does not exist: README.md
+
+      hint: This usually indicates a problem with the package or the build
+      environment.
+rc=1

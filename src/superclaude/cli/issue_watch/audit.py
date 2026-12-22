@@ -124,6 +124,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "reset_refused": ("warning", 2),
     "approver_roles_unreadable": ("warning", 0),
     "approvers_stale": ("warning", 0),
+    "store_size_limit": ("warning", 0),
     # Operator reset: decision line for an entry, warning line for the rate limit.
     "operator_reset": ("skip/warning", 0),
 }
@@ -403,6 +404,8 @@ _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
                 "wait_s",
                 "approvers_commit",
                 "approvers_age_s",
+                "store_bytes",
+                "trimmed_entries",
             }
         ),
     ),
@@ -434,6 +437,8 @@ _TYPES: dict[str, tuple[type, bool]] = {
     "wait_s": (int, False),
     "approvers_commit": (str, False),
     "approvers_age_s": (int, False),
+    "store_bytes": (int, False),
+    "trimmed_entries": (int, False),
 }
 
 # Closed value sets of the approver keys. audit.py imports nothing, so these are
@@ -513,6 +518,8 @@ _RULES: dict[str, Callable[[Any], bool]] = {
     "role_read_kind": lambda v: v in _ROLE_READ_KINDS,
     "approvers_commit": lambda v: _COMMIT_SHAPE.fullmatch(v) is not None,
     "approvers_age_s": lambda v: v >= 0,
+    "store_bytes": lambda v: v >= 0,
+    "trimmed_entries": lambda v: v >= 0,
 }
 
 
@@ -653,6 +660,8 @@ def warning_line(
     wait_s: int | None = None,
     approvers_commit: str | None = None,
     approvers_age_s: int | None = None,
+    store_bytes: int | None = None,
+    trimmed_entries: int | None = None,
 ) -> dict:
     """Build a ``warning`` line."""
     return line(
@@ -671,6 +680,8 @@ def warning_line(
             wait_s=wait_s,
             approvers_commit=approvers_commit,
             approvers_age_s=approvers_age_s,
+            store_bytes=store_bytes,
+            trimmed_entries=trimmed_entries,
         ),
     )
 

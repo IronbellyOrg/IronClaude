@@ -1,0 +1,7 @@
+# T5 checks 2026-12-22T02:18:46Z
+## git diff --stat for the guide
+ docs/testing/v5.0.0/user/D12-reflect.md | 3 +++
+ 1 file changed, 3 insertions(+)
+## tests
+
+============================= 179 passed in 3.52s ==============================

@@ -4,6 +4,15 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the launch-level pre-push hook refuses a committed ignored file (issue 1169)
+
+- The pre-push hook (`launch-level-pre-push.sh`) is bumped from version 4 to version 5. For a governed push it runs one new read-only check on the paths the push carries, with a cleared git environment, never over the network and writing no file. An ordinary actor, an unknown actor and a delete-only push still run no git.
+- The check looks at the paths themselves against the ignore rules instead of parsing the shape of a `git add` command. A file staged by quoted separators, ANSI-C quoting, process substitution, intent-to-add, standard input feeding or plumbing commands is therefore refused as `L2-IGNORED`.
+- There are three new refusal codes. `L2-IGNORED`: a pushed commit adds a path the ignore rules match. `L2-IGNORE-RULES`: the ignore rules cannot be proved equal to the pushed tips, or the push weakens them, so the rule files are checked too. `L2-PATHS-UNKNOWN`: the hook could not list or judge the pushed paths, so a push it cannot judge is refused.
+- Rollout step: a worktree that still has the version 4 hook reports the hook as stale at its next claim, with the exact command `rm <git-common-dir>/hooks/pre-push <git-common-dir>/hooks/pre-push.launch-level`. A person runs that command and claims again; the claim never deletes the files itself.
+- The claim also records, per worktree, the exclude files git reads besides the `.gitignore` files (`.git/info/exclude` and the global excludes file) in `<git-common-dir>/hooks/pre-push.launch-level.exclude-<key>`, and the hook refuses a push after they differ from that record or when no record exists (`L2-IGNORE-RULES`). A person who edits them re-claims, which records the new state. The hook also refuses a rule file that is in the index but missing from a pushed tip, checks again after the ignore decision that no rule file changed meanwhile, and switches off `info/grafts` for every git call.
+- Version 5 protects a push only where the claim reports the hook as owned. A version 4 hook, a foreign hook, a missing hook, an ordinary or unknown actor and a push that skips hooks stay outside this protection.
+
 ### Changed: release testing runs the live-session tests itself (issue 1479)
 
 - The Coder test workspace moves to the candidate's template version with no person step: `scripts/live-session.sh ready` reads the installed commit, runs `coder update --template-version` only when it differs from the staging head, and restarts the port forward when the paired Orca server stops answering. The template's active version is never changed.

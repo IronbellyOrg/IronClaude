@@ -1,0 +1,2 @@
+======================= 117 passed, 3 warnings in 9.01s ========================
+command: uv run pytest tests/identity -q

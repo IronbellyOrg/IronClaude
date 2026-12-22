@@ -1,0 +1,196 @@
+uv run pytest tests/cli/reflect/test_preview_matches_process.py -q -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-563
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 32 items
+
+tests/cli/reflect/test_preview_matches_process.py FFFFFFFFFFFFFFFFFF.FFF [ 68%]
+.FFFFFFFFF                                                               [100%]
+
+=================================== FAILURES ===================================
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-1---print-command] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...bl0/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl0/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-1---dry-run] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...bl1/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl1/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-2---print-command] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...bl2/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl2/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-2---dry-run] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...bl3/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl3/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-3---print-command] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...bl4/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl4/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-3---dry-run] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...bl5/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl5/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-1---print-command] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...nsembl6/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl6/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-1---dry-run] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...nsembl7/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl7/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-2---print-command] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...nsembl8/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl8/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-2---dry-run] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...nsembl9/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl9/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-3---print-command] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...embl10/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl10/out\n'
+_ test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-3---dry-run] _
+tests/cli/reflect/test_preview_matches_process.py:208: in test_preview_arm_shows_ensemble_route_and_launches_nothing
+    assert "[1/2] REVIEWERS" in text
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...embl11/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_arm_shows_ensembl11/out\n'
+______________ test_preview_equals_real_process_input[standard-1] ______________
+tests/cli/reflect/test_preview_matches_process.py:246: in test_preview_equals_real_process_input
+    assert fake_process.sent[0] == _brief(text)
+                                   ^^^^^^^^^^^^
+tests/cli/reflect/test_preview_matches_process.py:169: in _brief
+    assert BRIEF_OPEN in text and BRIEF_CLOSE in text
+E   AssertionError: assert ('--- reviewer brief ---\n' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...ce0/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_equals_real_proce0/out\n')
+______________ test_preview_equals_real_process_input[standard-2] ______________
+tests/cli/reflect/test_preview_matches_process.py:246: in test_preview_equals_real_process_input
+    assert fake_process.sent[0] == _brief(text)
+                                   ^^^^^^^^^^^^
+tests/cli/reflect/test_preview_matches_process.py:169: in _brief
+    assert BRIEF_OPEN in text and BRIEF_CLOSE in text
+E   AssertionError: assert ('--- reviewer brief ---\n' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...ce1/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_equals_real_proce1/out\n')
+______________ test_preview_equals_real_process_input[standard-3] ______________
+tests/cli/reflect/test_preview_matches_process.py:246: in test_preview_equals_real_process_input
+    assert fake_process.sent[0] == _brief(text)
+                                   ^^^^^^^^^^^^
+tests/cli/reflect/test_preview_matches_process.py:169: in _brief
+    assert BRIEF_OPEN in text and BRIEF_CLOSE in text
+E   AssertionError: assert ('--- reviewer brief ---\n' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...ce2/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_equals_real_proce2/out\n')
+________________ test_preview_equals_real_process_input[deep-1] ________________
+tests/cli/reflect/test_preview_matches_process.py:246: in test_preview_equals_real_process_input
+    assert fake_process.sent[0] == _brief(text)
+                                   ^^^^^^^^^^^^
+tests/cli/reflect/test_preview_matches_process.py:169: in _brief
+    assert BRIEF_OPEN in text and BRIEF_CLOSE in text
+E   AssertionError: assert ('--- reviewer brief ---\n' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle..._proce3/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_equals_real_proce3/out\n')
+________________ test_preview_equals_real_process_input[deep-2] ________________
+tests/cli/reflect/test_preview_matches_process.py:246: in test_preview_equals_real_process_input
+    assert fake_process.sent[0] == _brief(text)
+                                   ^^^^^^^^^^^^
+tests/cli/reflect/test_preview_matches_process.py:169: in _brief
+    assert BRIEF_OPEN in text and BRIEF_CLOSE in text
+E   AssertionError: assert ('--- reviewer brief ---\n' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle..._proce4/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_equals_real_proce4/out\n')
+________________ test_preview_equals_real_process_input[deep-3] ________________
+tests/cli/reflect/test_preview_matches_process.py:246: in test_preview_equals_real_process_input
+    assert fake_process.sent[0] == _brief(text)
+                                   ^^^^^^^^^^^^
+tests/cli/reflect/test_preview_matches_process.py:169: in _brief
+    assert BRIEF_OPEN in text and BRIEF_CLOSE in text
+E   AssertionError: assert ('--- reviewer brief ---\n' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle..._proce5/TASK-TEST-0001.md --depth deep --output /tmp/pytest-of-coder/pytest-1088/test_preview_equals_real_proce5/out\n')
+______________________ test_preview_needs_no_credentials _______________________
+tests/cli/reflect/test_preview_matches_process.py:352: in test_preview_needs_no_credentials
+    assert "[1/2] REVIEWERS" in result.output
+E   AssertionError: assert '[1/2] REVIEWERS' in 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...ti0/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_needs_no_credenti0/out\n'
+E    +  where 'claude --print --verbose --no-session-persistence --max-turns 250 --output-format stream-json --model opus\n/sc:refle...ti0/TASK-TEST-0001.md --depth standard --output /tmp/pytest-of-coder/pytest-1088/test_preview_needs_no_credenti0/out\n' = <Result okay>.output
+______________ test_unreadable_tasklist_gives_an_empty_brief_body ______________
+tests/cli/reflect/test_preview_matches_process.py:366: in test_unreadable_tasklist_gives_an_empty_brief_body
+    text = ReflectRunner(gone)._preview_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_preview_text'
+______________________ test_large_tasklist_prints_in_full ______________________
+tests/cli/reflect/test_preview_matches_process.py:379: in test_large_tasklist_prints_in_full
+    text = ReflectRunner(config)._preview_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_preview_text'
+_____________ test_options_line_names_no_reachability_from_the_cli _____________
+tests/cli/reflect/test_preview_matches_process.py:414: in test_options_line_names_no_reachability_from_the_cli
+    line = next(ln for ln in result.output.splitlines() if ln.startswith(OPTIONS_LINE))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   StopIteration
+______________ test_options_line_names_every_config_only_setting _______________
+tests/cli/reflect/test_preview_matches_process.py:431: in test_options_line_names_every_config_only_setting
+    text = ReflectRunner(replaced)._preview_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_preview_text'
+______ test_header_shows_depth_transport_reviewers_fallback_and_isolation ______
+tests/cli/reflect/test_preview_matches_process.py:448: in test_header_shows_depth_transport_reviewers_fallback_and_isolation
+    text = ReflectRunner(config)._preview_text()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_preview_text'
+_____________ test_uses_ensemble_route_truth_table[standard-True] ______________
+tests/cli/reflect/test_preview_matches_process.py:479: in test_uses_ensemble_route_truth_table
+    assert ReflectRunner(config)._uses_ensemble_route() is expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_uses_ensemble_route'
+_____________ test_uses_ensemble_route_truth_table[standard-False] _____________
+tests/cli/reflect/test_preview_matches_process.py:479: in test_uses_ensemble_route_truth_table
+    assert ReflectRunner(config)._uses_ensemble_route() is expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_uses_ensemble_route'
+_______________ test_uses_ensemble_route_truth_table[deep-True] ________________
+tests/cli/reflect/test_preview_matches_process.py:479: in test_uses_ensemble_route_truth_table
+    assert ReflectRunner(config)._uses_ensemble_route() is expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_uses_ensemble_route'
+_______________ test_uses_ensemble_route_truth_table[deep-False] _______________
+tests/cli/reflect/test_preview_matches_process.py:479: in test_uses_ensemble_route_truth_table
+    assert ReflectRunner(config)._uses_ensemble_route() is expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_uses_ensemble_route'
+_______________ test_uses_ensemble_route_truth_table[quick-True] _______________
+tests/cli/reflect/test_preview_matches_process.py:479: in test_uses_ensemble_route_truth_table
+    assert ReflectRunner(config)._uses_ensemble_route() is expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_uses_ensemble_route'
+______________ test_uses_ensemble_route_truth_table[quick-False] _______________
+tests/cli/reflect/test_preview_matches_process.py:479: in test_uses_ensemble_route_truth_table
+    assert ReflectRunner(config)._uses_ensemble_route() is expected
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ReflectRunner' object has no attribute '_uses_ensemble_route'
+=========================== short test summary info ============================
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-1---print-command]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-1---dry-run]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-2---print-command]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-2---dry-run]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-3---print-command]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[standard-3---dry-run]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-1---print-command]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-1---dry-run]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-2---print-command]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-2---dry-run]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-3---print-command]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_arm_shows_ensemble_route_and_launches_nothing[deep-3---dry-run]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_equals_real_process_input[standard-1]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_equals_real_process_input[standard-2]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_equals_real_process_input[standard-3]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_equals_real_process_input[deep-1]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_equals_real_process_input[deep-2]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_equals_real_process_input[deep-3]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_preview_needs_no_credentials
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_unreadable_tasklist_gives_an_empty_brief_body
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_large_tasklist_prints_in_full
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_options_line_names_no_reachability_from_the_cli
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_options_line_names_every_config_only_setting
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_header_shows_depth_transport_reviewers_fallback_and_isolation
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_uses_ensemble_route_truth_table[standard-True]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_uses_ensemble_route_truth_table[standard-False]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_uses_ensemble_route_truth_table[deep-True]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_uses_ensemble_route_truth_table[deep-False]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_uses_ensemble_route_truth_table[quick-True]
+FAILED tests/cli/reflect/test_preview_matches_process.py::test_uses_ensemble_route_truth_table[quick-False]
+========================= 30 failed, 2 passed in 1.16s =========================

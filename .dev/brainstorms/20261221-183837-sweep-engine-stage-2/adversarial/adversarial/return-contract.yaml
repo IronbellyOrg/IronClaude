@@ -1,0 +1,21 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261221-183837-sweep-engine-stage-2/adversarial/adversarial/merged-output.md"
+  convergence_score: 1.0          # 53 of 53 diff points with a majority winner after Round 2 (40 unanimous); probe gate cleared after Round 3
+  artifacts_dir: ".dev/brainstorms/20261221-183837-sweep-engine-stage-2/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:architect"   # Variant A; combined score 0.905921, debate tiebreaker 12 points won against 9 and 6
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    # One HIGH row is an accepted, recorded risk (not fixed): see debate/final-resolutions.txt and merged-output.md section 7.
+    - id: "INV-024"
+      category: "interaction_effects"
+      assumption: "A hand-installed cron line, the boot rewrite and the retired in-chat prompt are ordered so a fallback exists until persistence is proven"
+      severity: "HIGH"
+      resolution: "ACCEPT-RISK (all three advocates): a reboot silences the watcher until Coder issue 725 ships; recorded as the runbook LC9 row"
+notes:
+  scoring_validated: "scoring/ and validated-scoring.json (validate_scoring.py --report exit 0)"
+  rounds: "Round 1, Round 2, Round 2.5 invariant probe (29 findings, 9 HIGH unaddressed), Round 3 (resolutions)"
+  new_inputs_during_run: "owner-answers.md (3 owner decisions answered, relayed by the coordinator) and coordinator-notes.md (NR-1 watcher noise), both applied in the merge"

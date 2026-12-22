@@ -1,0 +1,855 @@
+diff --git a/src/superclaude/cli/coord_watch/changes.py b/src/superclaude/cli/coord_watch/changes.py
+index dcc933465..0f6aa2b61 100644
+--- a/src/superclaude/cli/coord_watch/changes.py
++++ b/src/superclaude/cli/coord_watch/changes.py
+@@ -11,7 +11,10 @@ bookkeeping only (the seed, a row first seen in a terminal ask, a row that vanis
+ announced). ``Detection.snapshot`` is what the baseline becomes once the changes of this detection
+ are delivered; the pending-slot code adopts it on an accepted send.
+ 
+-Rules (section 7.2): ``new_row`` at once; a difference in a watched field, a disappearance of a row
++Rules (section 7.2): ``new_row`` at once for a worker row first seen in a class of ``WAKE_NOW_CLASSES``
++(issue 1347, stage 2: a row first seen as "could not determine" is held for ``GRACE_S`` first, recorded
++as ``held_at`` in both the baseline and the snapshot; any other class joins silently; a ``pr:`` or
++``inbox:`` row skips this class rule and is announced as ``pr_new`` or ``inbox_new``); a difference in a watched field, a disappearance of a row
+ (only with the positive proof that the scan was complete) and a revert need two distinct observations
+ at least ``HYSTERESIS_S`` apart; an unread row neither advances nor resets its candidate; a first seed
+ keeps every row silently and reports nothing (a recovery seed reports the full state). A source whose
+@@ -33,6 +36,8 @@ from typing import Any
+ 
+ from .observation import (
+     INPUT_UNUSABLE,
++    SOURCE_INBOX,
++    SOURCE_PR,
+     SOURCE_WORKERS,
+     TERMINAL_ASK,
+     Observation,
+@@ -56,9 +61,21 @@ KIND_ORDER = (
+     "class_changed",
+     "result_changed",
+     "row_gone",
++    "pr_new",  # the three kinds of the pull-request and inbox sources are urgent (Task 6 sorts them first)
++    "pr_gone",
++    "inbox_new",
+     "watch_degraded",
+     "watch_recovered",
+ )
++# The grace hold (issue 1347, stage 2, Task 5): a worker row first seen as "could not determine" waits this
++# long before it wakes the coordinator; one first seen in a class of ``WAKE_NOW_CLASSES`` wakes at once, and
++# one first seen in any other class joins the baseline silently. The names are exact members of
++# ``sweep.models.CLASSES``.
++GRACE_S = 600
++WAKE_NOW_CLASSES = ("waiting on a person", "finished", "stalled (proved)")
++UNKNOWN_CLASS = "could not determine"
++# The kind a new row is announced as, by the source of its id; every other source is ``new_row``.
++NEW_KINDS = {SOURCE_PR: "pr_new", SOURCE_INBOX: "inbox_new"}
+ _STAMP = "%Y-%m-%dT%H:%M:%SZ"
+ 
+ 
+@@ -288,7 +305,8 @@ def detect(
+         }
+ 
+     def announce(row: Row) -> None:
+-        changes.append(_change("new_row", row.row_id, None, row.fields()))
++        kind = NEW_KINDS.get(source_of(row.row_id), "new_row")
++        changes.append(_change(kind, row.row_id, None, row.fields()))
+ 
+     for row_id in sorted(obs.rows):
+         row = obs.rows[row_id]
+@@ -303,14 +321,18 @@ def detect(
+             unread_ticks.pop(row_id, None)
+ 
+         if prev is None:
+-            if source_of(row_id) not in markers:
++            source = source_of(row_id)
++            if source not in markers:
+                 # the first rows of a source that had no complete read at the seed: they join the
+-                # baseline silently, like the seed; rows of a source not read complete now wait
+-                if source_of(row_id) in scanned:
++                # baseline silently, like the seed; rows of a source not read complete now wait. Every
++                # silent record is written to both maps and says when it joined (``joined_at``, kept out
++                # of the fingerprint), so an accepted resend of an older slot can carry it over.
++                if source in scanned:
+                     record = {
+                         **fold(None, row, now),
+                         "entered_in_ask": False,
+                         "seeded_in_ask": row.terminal_ask,
++                        "joined_at": obs.observed_at,
+                     }
+                     baseline[row_id] = snapshot[row_id] = record
+                 continue
+@@ -319,9 +341,16 @@ def detect(
+             ):  # stored frozen; its new_row waits until it leaves the ask
+                 record = fold(None, row, now)
+                 baseline[row_id] = snapshot[row_id] = record
+-            else:
++            elif source != SOURCE_WORKERS or row.class_name in WAKE_NOW_CLASSES:
++                # a pull request or inbox message never goes through the class rule; a worker row in a
++                # wake-now class is announced at once
+                 announce(row)
+                 snapshot[row_id] = fold(None, row, now)
++            else:
++                # any other worker class joins silently; "could not determine" is held for GRACE_S
++                stamp = "held_at" if row.class_name == UNKNOWN_CLASS else "joined_at"
++                record = {**fold(None, row, now), stamp: obs.observed_at}
++                baseline[row_id] = snapshot[row_id] = record
+             continue
+         if prev.get("entered_in_ask"):
+             if not row.terminal_ask:  # it left the ask: announce it now
+@@ -330,6 +359,20 @@ def detect(
+             continue
+         if row.terminal_ask:  # frozen: the ask itself moves nothing
+             continue
++        if prev.get("held_at") is not None:
++            # a held row (after the terminal-ask guard: a held row in an ask stays frozen and keeps its
++            # original ``held_at``). The time is read only through ``obs.observed_at``.
++            held = epoch(prev["held_at"])
++            expired = held is None or at - held >= GRACE_S
++            if row.class_name in WAKE_NOW_CLASSES or (
++                row.class_name == UNKNOWN_CLASS and expired
++            ):
++                # a real change, or a stuck row: announce once; the snapshot clears the hold
++                announce(row)
++                snapshot[row_id] = fold(prev, row, now)
++            elif row.class_name != UNKNOWN_CLASS:
++                baseline[row_id] = snapshot[row_id] = fold(prev, row, now)  # promoted
++            continue
+         if prev.get("seeded_in_ask") and not row.decision:
+             # seeded while in a terminal ask: its fields from before the ask are unknown, so what
+             # it looks like after the ask is adopted silently, not reported as a class change
+@@ -364,7 +407,8 @@ def detect(
+     for row_id in sorted(set(state.baseline) - set(obs.rows)):
+         prev = state.baseline[row_id]
+         candidates.pop(f"diff:{row_id}", None)
+-        if prev.get("entered_in_ask"):  # it was never announced, so it is not "gone"
++        if prev.get("entered_in_ask") or prev.get("held_at") is not None:
++            # it was never announced, so it is not "gone" (a held row just drops its hold)
+             baseline.pop(row_id, None)
+             snapshot.pop(row_id, None)
+             continue
+diff --git a/src/superclaude/cli/coord_watch/pending.py b/src/superclaude/cli/coord_watch/pending.py
+index f21d71dfe..6b353a293 100644
+--- a/src/superclaude/cli/coord_watch/pending.py
++++ b/src/superclaude/cli/coord_watch/pending.py
+@@ -50,9 +50,16 @@ OBLIGATION_KINDS = (
+     "new_row",
+     "result_changed",
+     "row_gone",
++    "pr_new",
++    "pr_gone",
++    "inbox_new",
+     "watch_degraded",
+     "watch_recovered",
+ )
++# The kinds that remove a row from the baseline once delivered.
++GONE_KINDS = ("row_gone", "pr_gone")
++# The baseline records that say a row was admitted silently in a tick (the grace hold and the late join).
++CARRY_KEYS = ("held_at", "joined_at")
+ HEADER = "[SWEEP-CHANGE]"
+ 
+ Sender = Callable[
+@@ -160,19 +167,35 @@ def build_event(
+     }
+ 
+ 
+-def _accept(s: WatchState, slot: dict[str, Any]) -> WatchState:
++def _accept(s: WatchState, slot: dict[str, Any], *, carry: bool = False) -> WatchState:
+     """State (b): the baseline of the event's snapshot, ``seq`` plus one, the obligations cleared.
+ 
+     A candidate for a row the new baseline does not hold is dropped: it has nothing to compare with.
++
++    ``carry`` is set for an accepted resend of an older slot, whose snapshot lacks the records this
++    tick wrote (issue 1347, stage 2, F2). Only a record of the live baseline (``s.baseline``) that carries
++    ``held_at`` or ``joined_at`` and is missing from the slot's snapshot is kept: never every missing
++    key, and never a row that a gone kind of the slot removed (it must not come back).
+     """
++    baseline = slot["snapshot"]
++    if carry:
++        removed = {c["row_id"] for c in slot["changes"] if c["kind"] in GONE_KINDS}
++        baseline = {
++            **baseline,
++            **{
++                k: v
++                for k, v in s.baseline.items()
++                if k not in baseline
++                and k not in removed
++                and any(key in v for key in CARRY_KEYS)
++            },
++        }
+     return replace(
+         s,
+         candidates={
+-            k: v
+-            for k, v in s.candidates.items()
+-            if k.split(":", 1)[1] in slot["snapshot"]
++            k: v for k, v in s.candidates.items() if k.split(":", 1)[1] in baseline
+         },
+-        baseline=slot["snapshot"],
++        baseline=baseline,
+         seq=s.seq + 1,
+         pending=None,
+         obligations=[],
+@@ -287,7 +310,7 @@ def _combined_snapshot(
+         ):
+             snapshot[row_id] = {**snapshot[row_id], **to}
+     for change in merged:
+-        if change["kind"] == "row_gone":
++        if change["kind"] in GONE_KINDS:
+             snapshot.pop(change["row_id"], None)
+     return snapshot
+ 
+@@ -351,8 +374,9 @@ def deliver(
+             # This tick's own changes were dropped with the resend. Row changes come back from the
+             # baseline, but a health change is emitted only on the flag moving, so keep the
+             # pre-tick health and let the next tick report the move.
++            # ``carry`` keeps this tick's hold and late-join records, which the old snapshot lacks
+             done = replace(
+-                _accept(s, slot),
++                _accept(s, slot, carry=True),
+                 degraded=before.degraded,
+                 consecutive_unreadable=before.consecutive_unreadable,
+             )
+diff --git a/tests/coord_watch/test_changes.py b/tests/coord_watch/test_changes.py
+index 32d77cc7c..3a085f6c2 100644
+--- a/tests/coord_watch/test_changes.py
++++ b/tests/coord_watch/test_changes.py
+@@ -7,11 +7,13 @@ each observation, so no clock is read or patched. ``at(n)`` is the stamp ``n`` s
+ from __future__ import annotations
+ 
+ import copy
++from dataclasses import replace
+ from datetime import datetime, timedelta, timezone
+ 
+ import pytest
+ 
+-from superclaude.cli.coord_watch import changes
++from superclaude.cli.coord_watch import changes, pending
++from superclaude.cli.coord_watch import state as watch_state
+ from superclaude.cli.coord_watch.changes import (
+     BOOTSTRAP_LINES,
+     HEALTH_LIMIT,
+@@ -86,7 +88,9 @@ def kinds(result):
+ def test_a_new_row_is_announced_at_once_and_only_the_snapshot_holds_it():
+     state = seeded(row("orca:d1"))
+ 
+-    result = detect(obs(300, row("orca:d1"), row("orca:d2")), state, at(300))
++    result = detect(
++        obs(300, row("orca:d1"), row("orca:d2", cls="finished")), state, at(300)
++    )
+ 
+     assert kinds(result) == [("new_row", "orca:d2")]
+     assert "orca:d2" in result.snapshot
+@@ -104,7 +108,7 @@ def no_decision_change(result) -> bool:
+ def test_a_new_row_that_is_a_decision_is_only_a_new_row_check_p():
+     """Check P (FR-027): a seeded watcher emits no decision-kind change for a new decision row."""
+     result = detect(
+-        obs(300, row("orca:d2", kind="a", cls="waiting")), seeded(), at(300)
++        obs(300, row("orca:d2", kind="a", cls="waiting on a person")), seeded(), at(300)
+     )
+ 
+     assert kinds(result) == [("new_row", "orca:d2")]
+@@ -115,7 +119,7 @@ def test_a_new_row_that_is_a_decision_is_only_a_new_row_check_p():
+         "row_id": "orca:d2",
+         "from": None,
+         "to": {
+-            "class": "waiting",
++            "class": "waiting on a person",
+             "waiting_kind": "a",
+             "rule": "running",
+             "policy": None,
+@@ -342,8 +346,8 @@ def test_changes_are_sorted_by_kind_order_then_row_id():
+         obs(
+             300,
+             row("orca:b"),
+-            row("orca:new2"),
+-            row("orca:new1", kind="a", cls="waiting"),
++            row("orca:new2", cls="finished"),
++            row("orca:new1", kind="a", cls="waiting on a person"),
+         ),
+         state,
+         at(300),
+@@ -353,8 +357,8 @@ def test_changes_are_sorted_by_kind_order_then_row_id():
+         obs(
+             300,
+             row("orca:b"),
+-            row("orca:new2"),
+-            row("orca:new1", kind="a", cls="waiting"),
++            row("orca:new2", cls="finished"),
++            row("orca:new1", kind="a", cls="waiting on a person"),
+         ),
+     )
+ 
+@@ -462,7 +466,7 @@ def test_an_ask_row_is_not_a_decision_so_it_does_not_enter_the_decision_set():
+ 
+ 
+ def decision(i):
+-    return row(f"orca:d{i:03d}", kind="a", cls="waiting")
++    return row(f"orca:d{i:03d}", kind="a", cls="waiting on a person")
+ 
+ 
+ def test_the_first_complete_observation_seeds_every_row_and_lists_no_decision():
+@@ -582,7 +586,14 @@ def test_non_decision_changes_are_emitted_as_before_beside_a_decision_row():
+         "to": {"result": "failed"},
+     }
+     first = detect(
+-        obs(300, row("orca:a"), row("orca:b"), decision(1), row("orca:n"), decision(2)),
++        obs(
++            300,
++            row("orca:a"),
++            row("orca:b"),
++            decision(1),
++            row("orca:n", cls="finished"),
++            decision(2),
++        ),
+         seeded(row("orca:a"), row("orca:b"), decision(1)),
+         at(300),
+     )
+@@ -697,7 +708,7 @@ def test_late_source_seeds_silently():
+         result.state(),
+         at(600),
+     )
+-    assert kinds(later) == [("new_row", "pr:3")]
++    assert kinds(later) == [("pr_new", "pr:3")]
+ 
+ 
+ def test_source_failure_does_not_block_seed():
+@@ -732,7 +743,7 @@ def test_a_source_scanned_complete_at_the_seed_gets_its_marker_at_the_seed():
+         at(600),
+     )
+ 
+-    assert kinds(second) == [("new_row", "pr:2")]
++    assert kinds(second) == [("pr_new", "pr:2")]
+ 
+ 
+ def test_a_partial_read_of_a_source_never_makes_its_rows_gone():
+@@ -782,7 +793,9 @@ def test_new_row_in_first_tick_after_upgrade_is_announced(name):
+     assert old.sources == {}
+ 
+     result = detect(
+-        src_obs(300, row("orca:d1"), row("orca:new"), scanned=WORKERS_ONLY),
++        src_obs(
++            300, row("orca:d1"), row("orca:new", cls="finished"), scanned=WORKERS_ONLY
++        ),
+         old,
+         at(300),
+     )
+@@ -821,7 +834,7 @@ def test_an_unusable_tick_keeps_every_source_marker():
+         unusable.state(),
+         at(600),
+     )
+-    assert kinds(after) == [("new_row", "pr:2")]
++    assert kinds(after) == [("pr_new", "pr:2")]
+ 
+ 
+ def test_an_incomplete_seed_attempt_keeps_the_markers_it_was_given():
+@@ -834,3 +847,381 @@ def test_an_incomplete_seed_attempt_keeps_the_markers_it_was_given():
+     )
+ 
+     assert result.seeded is False and result.sources == {"pr": at(0)}
++
++
++# --- the grace hold for new "could not determine" rows (issue 1347, stage 2, Task 5) ---------------------
++# A worker row first seen as "could not determine" is held for GRACE_S before it wakes the coordinator; a
++# row first seen in a wake-now class is announced at once; any other class joins silently. The hold lives
++# in the baseline record (``held_at``), written to the baseline and to the snapshot.
++
++UNKNOWN = "could not determine"
++WAKE_NOW = ("waiting on a person", "finished", "stalled (proved)")
++
++
++def unknown(row_id="orca:u"):
++    return row(row_id, cls=UNKNOWN)
++
++
++class Send:
++    """A sender that records the payload of every send and answers from a script (accepted when used up)."""
++
++    def __init__(self, *results):
++        self.results = list(results)
++        self.calls: list[dict] = []
++
++    def __call__(self, subject, body, payload):
++        self.calls.append(copy.deepcopy(payload))
++        return self.results.pop(0) if self.results else pending.ACCEPTED
++
++
++def tick_at(folder, root, observation, send):
++    return pending.tick(
++        folder, root, observation, send=send, now=observation.observed_at
++    )
++
++
++def stored(folder) -> watch_state.WatchState:
++    loaded = watch_state.load(folder)
++    assert loaded.status == "ok"
++    return loaded.state
++
++
++def seed_files(folder, root, *rows, seconds=-10):
++    quiet = Send()
++    pending.tick(folder, root, obs(seconds, *rows), send=quiet, now=at(seconds))
++    assert quiet.calls == []
++
++
++@pytest.fixture
++def folder(tmp_path):
++    path = tmp_path / "state"
++    path.mkdir()
++    return path
++
++
++@pytest.fixture
++def root(tmp_path):
++    return tmp_path / "root"
++
++
++@pytest.mark.parametrize("cls", WAKE_NOW)
++def test_startup_actionable_transitions(cls):
++    assert cls in changes.WAKE_NOW_CLASSES
++    result = detect(obs(300, row("orca:n", cls=cls)), seeded(), at(300))
++
++    assert kinds(result) == [("new_row", "orca:n")]
++    assert "held_at" not in result.snapshot["orca:n"]
++    assert "orca:n" not in result.baseline  # only an accepted send moves the baseline
++
++
++def test_the_wake_now_names_are_exact_class_names_of_the_sweep():
++    from superclaude.cli.sweep.models import CLASSES
++
++    assert changes.WAKE_NOW_CLASSES == WAKE_NOW
++    assert set(changes.WAKE_NOW_CLASSES) <= set(CLASSES)
++    assert changes.GRACE_S == 600
++
++
++def test_unknown_599_600_and_restart(tmp_path):
++    first = detect(obs(100, row("orca:d1"), unknown()), seeded(row("orca:d1")), at(100))
++    assert first.changes == ()
++    for record in (first.baseline["orca:u"], first.snapshot["orca:u"]):
++        assert record["held_at"] == at(100)  # written to both maps
++
++    watch_state.save(tmp_path, watch_state.WatchState().with_detector(first.state()))
++    reloaded = watch_state.load(tmp_path).state.detector()
++
++    for carried in (
++        first.state(),
++        reloaded,
++    ):  # the same result across a save and a load
++        early = detect(obs(100 + 599, row("orca:d1"), unknown()), carried, at(699))
++        assert early.changes == () and early.baseline["orca:u"]["held_at"] == at(100)
++        due = detect(obs(100 + 600, row("orca:d1"), unknown()), carried, at(700))
++        assert kinds(due) == [("new_row", "orca:u")]
++        assert "held_at" not in due.snapshot["orca:u"]  # the hold is cleared
++
++
++def test_held_at_and_joined_at_are_not_watched_fields():
++    from superclaude.cli.coord_watch.observation import FINGERPRINT_FIELDS
++
++    assert "held_at" not in FINGERPRINT_FIELDS
++    assert "joined_at" not in FINGERPRINT_FIELDS
++
++
++def test_working_then_idle_silent():
++    result = detect(
++        obs(300, row("orca:w"), row("orca:i", cls="idle"), row("orca:f", cls="fenced")),
++        seeded(),
++        at(300),
++    )
++
++    assert result.changes == () and result.candidates == {}
++    for row_id in (
++        "orca:w",
++        "orca:i",
++        "orca:f",
++    ):  # they join the baseline: no hold, no wake
++        for record in (result.baseline[row_id], result.snapshot[row_id]):
++            assert "held_at" not in record
++    same = (row("orca:w"), row("orca:i", cls="idle"), row("orca:f", cls="fenced"))
++    later = run(result.state(), obs(400, *same), obs(1000, *same))
++    assert later.changes == ()
++
++
++def test_a_person_session_row_joins_silently_too():
++    result = detect(
++        obs(300, row("orca:p", cls="person session (active)")), seeded(), at(300)
++    )
++
++    assert result.changes == () and "held_at" not in result.baseline["orca:p"]
++
++
++def test_held_row_entering_terminal_ask_stays_frozen():
++    start = detect(obs(100, unknown()), seeded(), at(100))
++    frozen_record = dict(start.baseline["orca:u"])
++
++    def ask():
++        return row("orca:u", cls="waiting on a person", kind="a", rule="terminal_ask")
++
++    # an ask that outlasts the grace period: nothing is announced and the record is unchanged
++    inside = start
++    for seconds in (200, 500, 900):  # every tick of the ask is quiet, not only the last
++        inside = detect(obs(seconds, ask()), inside.state(), at(seconds))
++        assert inside.changes == () and inside.candidates == {}
++        assert inside.baseline["orca:u"] == frozen_record
++        assert inside.snapshot["orca:u"] == frozen_record
++    # it leaves the ask as "could not determine": the original held_at applies, 900 s are over
++    out = detect(obs(1000, unknown()), inside.state(), at(1000))
++    assert kinds(out) == [("new_row", "orca:u")]
++
++    # a short ask: the row is still held after it and announces at held_at + 600, not later
++    short = run(start.state(), obs(200, ask()), obs(300, ask()))
++    back = run(short.state(), obs(400, unknown()), obs(699, unknown()))
++    assert back.changes == () and back.baseline["orca:u"]["held_at"] == at(100)
++    due = detect(obs(700, unknown()), back.state(), at(700))
++    assert kinds(due) == [("new_row", "orca:u")]
++
++
++def test_grace_vanish_and_quiet_seed():
++    start = detect(obs(100, unknown()), seeded(), at(100))
++    assert "orca:u" in start.baseline
++
++    gone = run(start.state(), obs(200), obs(500), obs(2000))  # complete scans, no row
++    assert gone.changes == () and gone.candidates == {}
++    assert "orca:u" not in gone.baseline and "orca:u" not in gone.snapshot
++
++    # a row seeded as "could not determine" is no hold: the seed is silent and so are the next ticks
++    first = detect(obs(0, unknown()), DetectorState(), at(0))
++    assert first.changes == () and "held_at" not in first.baseline["orca:u"]
++    assert run(first.state(), obs(700, unknown()), obs(1400, unknown())).changes == ()
++
++
++def test_a_held_row_that_moves_to_another_class_is_promoted_silently():
++    start = detect(obs(100, unknown()), seeded(), at(100))
++
++    quiet = detect(obs(200, row("orca:u", cls="working")), start.state(), at(200))
++    assert quiet.changes == () and "held_at" not in quiet.baseline["orca:u"]
++    assert quiet.baseline["orca:u"]["class"] == "working"
++    assert quiet.baseline["orca:u"]["first_seen_at"] == at(100)
++
++    now = detect(obs(200, row("orca:u", cls="finished")), start.state(), at(200))
++    assert kinds(now) == [
++        ("new_row", "orca:u")
++    ]  # a wake-now class announces and clears
++    assert "held_at" not in now.snapshot["orca:u"]
++
++
++def test_the_new_kinds_are_in_kind_order_as_urgent_kinds():
++    for kind in ("pr_new", "pr_gone", "inbox_new"):
++        assert kind in changes.KIND_ORDER
++        assert changes.KIND_ORDER.index(kind) > changes.KIND_ORDER.index("new_row")
++    out = changes._sorted(
++        [
++            {"kind": "inbox_new", "row_id": "inbox:m"},
++            {"kind": "pr_gone", "row_id": "pr:2"},
++            {"kind": "pr_new", "row_id": "pr:1"},
++        ]
++    )
++    assert [c["kind"] for c in out] == ["pr_new", "pr_gone", "inbox_new"]
++
++
++def test_pr_and_inbox_rows_skip_the_class_rule():
++    marks = {"workers": at(0), "pr": at(0), "inbox": at(0)}
++    everything = {"workers", "pr", "inbox"}
++
++    result = detect(
++        src_obs(
++            300,
++            row("orca:d1"),
++            row("pr:7"),  # the default fixture class, "working"
++            row("pr:8", cls=UNKNOWN),
++            row("inbox:m1"),
++            scanned=everything,
++        ),
++        seeded(row("orca:d1"), sources=marks),
++        at(300),
++    )
++
++    assert kinds(result) == [
++        ("pr_new", "pr:7"),
++        ("pr_new", "pr:8"),
++        ("inbox_new", "inbox:m1"),
++    ]
++    for row_id in ("pr:7", "pr:8", "inbox:m1"):
++        assert "held_at" not in result.snapshot[row_id]
++        assert row_id not in result.baseline
++    # a source that has not joined yet is still admitted silently (Task 4), with its join stamp
++    late = detect(
++        src_obs(300, row("orca:d1"), row("pr:7"), scanned={"workers", "pr"}),
++        seeded(row("orca:d1"), sources={"workers": at(0)}),
++        at(300),
++    )
++    assert late.changes == ()
++    assert late.baseline["pr:7"]["joined_at"] == at(300)
++    assert late.snapshot["pr:7"]["joined_at"] == at(300)
++
++
++def test_held_record_survives_an_accepted_wake(folder, root):
++    seed_files(folder, root, row("orca:a"))
++    send = Send()
++
++    tick_at(folder, root, obs(0, row("orca:a"), unknown("orca:h")), send)  # held at t=0
++    assert send.calls == [] and stored(folder).baseline["orca:h"]["held_at"] == at(0)
++    rows = (row("orca:a"), unknown("orca:h"), row("orca:n", cls="finished"))
++    tick_at(folder, root, obs(300, *rows), send)  # another row's wake is accepted
++    assert [c["row_id"] for c in send.calls[0]["changes"]] == ["orca:n"]
++    assert stored(folder).baseline["orca:h"]["held_at"] == at(0)
++
++    tick_at(folder, root, obs(599, *rows), send)
++    assert len(send.calls) == 1
++    tick_at(folder, root, obs(600, *rows), send)
++    changed = [(c["kind"], c["row_id"]) for c in send.calls[1]["changes"]]
++    assert changed == [("new_row", "orca:h")]
++
++
++def test_hold_written_in_the_same_tick_as_an_accepted_wake(folder, root):
++    seed_files(folder, root, row("orca:a"))
++    send = Send()
++    both = (row("orca:a"), unknown("orca:h"), row("orca:n", cls="finished"))
++
++    tick_at(
++        folder, root, obs(300, *both), send
++    )  # the hold starts in the tick of an accepted wake
++
++    assert [c["row_id"] for c in send.calls[0]["changes"]] == ["orca:n"]
++    assert stored(folder).baseline["orca:h"]["held_at"] == at(300)
++    tick_at(folder, root, obs(899, *both), send)
++    assert len(send.calls) == 1
++    tick_at(folder, root, obs(900, *both), send)
++    assert [c["row_id"] for c in send.calls[1]["changes"]] == ["orca:h"]
++
++
++def test_hold_written_while_a_send_slot_retries(folder, root):
++    seed_files(folder, root, row("orca:a"))
++    send = Send(pending.REFUSED, pending.REFUSED)
++    n = row("orca:n", cls="finished")
++    rows = (row("orca:a"), n, unknown("orca:h"))
++
++    tick_at(folder, root, obs(100, row("orca:a"), n), send)  # refused: the slot stays
++    tick_at(folder, root, obs(200, *rows), send)  # the hold starts; refused again
++
++    kept = stored(folder)
++    assert kept.pending is not None
++    assert kept.baseline["orca:h"]["held_at"] == at(200)  # kept while the resend fails
++
++    tick_at(folder, root, obs(300, *rows), send)  # the resend is accepted
++    assert stored(folder).pending is None
++    assert stored(folder).baseline["orca:h"]["held_at"] == at(200)
++    tick_at(folder, root, obs(799, *rows), send)
++    assert len(send.calls) == 3
++    tick_at(folder, root, obs(800, *rows), send)
++    assert [c["row_id"] for c in send.calls[3]["changes"]] == ["orca:h"]
++
++
++def test_accepted_resend_keeps_held_and_late_join_records(folder, root):
++    seed_files(folder, root, row("orca:a"))
++    send = Send(pending.REFUSED)
++    n = row("orca:n", cls="finished")
++    tick_at(
++        folder, root, obs(100, row("orca:a"), n), send
++    )  # an older wake waits in the slot
++    assert stored(folder).pending is not None
++
++    def scan(seconds):
++        rows = (row("orca:a"), n, unknown("orca:h"), row("pr:1", cls="open_pr"))
++        return src_obs(seconds, *rows, scanned={"workers", "pr"})
++
++    tick_at(
++        folder, root, scan(200), send
++    )  # the resend is accepted; this tick's own changes wait
++
++    after = stored(folder)  # saved and reloaded from disk
++    assert after.pending is None
++    assert after.baseline["orca:h"]["held_at"] == at(200)  # the original timer survives
++    assert after.baseline["pr:1"]["joined_at"] == at(
++        200
++    )  # and so does the silent admission
++    assert after.sources["pr"] == at(200)
++
++    for seconds in (300, 799):
++        tick_at(folder, root, scan(seconds), send)
++    assert (
++        len(send.calls) == 2
++    )  # no pr_new for the late-join row, no early wake for the held one
++    tick_at(folder, root, scan(800), send)
++    changed = [(c["kind"], c["row_id"]) for c in send.calls[2]["changes"]]
++    assert changed == [("new_row", "orca:h")]
++
++
++@pytest.mark.parametrize("gone_kind", ["row_gone", "pr_gone"])
++def test_accepted_resend_does_not_resurrect_a_delivered_row_gone(
++    folder, root, gone_kind
++):
++    row_id = "pr:5" if gone_kind == "pr_gone" else "orca:x"
++    seed_files(folder, root, row("orca:a"))
++    base = stored(folder)
++    joined = {
++        **fold(None, row(row_id), at(0)),
++        "entered_in_ask": False,
++        "joined_at": at(0),
++    }
++    older = pending.build_event(
++        base,
++        [{"kind": gone_kind, "row_id": row_id, "from": {}, "to": None}],
++        dict(base.baseline),  # the snapshot of the wake lacks the removed row
++        observed_at=at(0),
++        complete=True,
++        now=at(0),
++    )
++    watch_state.save(
++        folder, replace(base, baseline={**base.baseline, row_id: joined}, pending=older)
++    )
++    send = Send()
++
++    tick_at(folder, root, obs(300, row("orca:a")), send)
++
++    after = stored(folder)
++    assert send.calls[0]["changes"][0]["kind"] == gone_kind  # the older wake went first
++    assert after.pending is None and row_id not in after.baseline
++    assert "orca:a" in after.baseline
++
++
++def test_the_carry_over_takes_only_hold_and_join_records():
++    slot = {"snapshot": {"orca:a": {"class": "working"}}, "changes": []}
++    live = {
++        "orca:a": {"class": "working"},
++        "orca:h": {"class": UNKNOWN, "held_at": at(5)},
++        "orca:j": {"class": "working", "joined_at": at(5)},
++        "orca:plain": {"class": "working"},  # no marker: never carried over
++    }
++    s = watch_state.WatchState(baseline=live)
++
++    assert set(pending._accept(s, slot, carry=True).baseline) == {
++        "orca:a",
++        "orca:h",
++        "orca:j",
++    }
++    assert set(pending._accept(s, slot).baseline) == {
++        "orca:a"
++    }  # a plain accept carries nothing
+diff --git a/tests/coord_watch/test_module.py b/tests/coord_watch/test_module.py
+index f6b85f6be..3ddfdfccc 100644
+--- a/tests/coord_watch/test_module.py
++++ b/tests/coord_watch/test_module.py
+@@ -39,7 +39,7 @@ OTHER_RUNS = tuple(f"run_{n:012x}" for n in range(1, 6))  # the Runs a busy scan
+ ORIGIN = "https://github.com/IronbellyOrg/IronClaude.git\n"
+ NOW = datetime(2026, 12, 14, 10, 0, tzinfo=timezone.utc)
+ BASE = [("orca:d1", "working", None)]
+-ASKING = [*BASE, ("orca:d2", "waiting", "a")]
++ASKING = [*BASE, ("orca:d2", "waiting on a person", "a")]
+ 
+ 
+ def scan(
+diff --git a/tests/coord_watch/test_pending.py b/tests/coord_watch/test_pending.py
+index c7a736d27..b1e828d25 100644
+--- a/tests/coord_watch/test_pending.py
++++ b/tests/coord_watch/test_pending.py
+@@ -37,7 +37,7 @@ def at(seconds: int) -> str:
+     return (T0 + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+ 
+ 
+-def row(row_id, *, cls="working", kind=None, rule="running"):
++def row(row_id, *, cls="finished", kind=None, rule="running"):
+     return Row(
+         row_id=row_id,
+         class_name=cls,
+@@ -1237,3 +1237,66 @@ def test_a_damaged_pending_slot_ends_as_state_invalid_and_is_not_touched(folder,
+ 
+     assert result.outcome == STATE_INVALID and send.calls == []
+     assert path.read_bytes() == before
++
++
++# --- the pull-request and inbox kinds (issue 1347, stage 2, Task 5) -------------------------------------
++
++
++def test_the_new_kinds_are_obligations_like_new_row_and_row_gone():
++    for kind in ("pr_new", "pr_gone", "inbox_new"):
++        assert kind in pending.OBLIGATION_KINDS
++
++
++def test_a_pr_new_in_a_rebuilt_slot_is_not_dropped(folder, root):
++    """H1: a pull request announced in a slot that is later rebuilt stays owed until a send carries it."""
++
++    def scan(seconds, *rows):
++        return Observation(
++            observed_at=at(seconds),
++            run=RUN,
++            window="6h",
++            rows={r.row_id: r for r in rows},
++            complete=True,
++            scanned=frozenset({"workers", "pr"}),
++        )
++
++    seed_quiet = Sender()
++    tick(folder, root, scan(0, row("orca:d1")), send=seed_quiet, now=at(0))
++    send = Sender(REFUSED, REFUSED, ACCEPTED)
++    open_pr = row("pr:1", cls="open_pr")
++
++    tick(folder, root, scan(300, row("orca:d1"), open_pr), send=send, now=at(300))
++    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["pr_new"]
++    # the pull request is gone from the read before any send was accepted, and a new row arrives
++    tick(
++        folder,
++        root,
++        scan(600, row("orca:d1"), row("orca:d4", cls="finished")),
++        send=send,
++        now=at(600),
++    )
++    kept = stored(folder)
++    assert [(c["kind"], c["row_id"]) for c in kept.obligations] == [("pr_new", "pr:1")]
++
++    tick(
++        folder,
++        root,
++        scan(900, row("orca:d1"), row("orca:d4", cls="finished")),
++        send=send,
++        now=at(900),
++    )
++
++    carried = sorted((c["kind"], c["row_id"]) for c in send.calls[-1][2]["changes"])
++    assert carried == [("new_row", "orca:d4"), ("pr_new", "pr:1")]
++    assert stored(folder).obligations == []
++
++
++def test_a_pr_gone_kept_in_a_combined_event_removes_the_row_from_the_snapshot():
++    record = {"class": "open_pr", "first_seen_at": at(0)}
++    old = {"orca:d1": record, "pr:1": record}
++    new = {"orca:d1": record, "pr:1": record}
++    gone = {"kind": "pr_gone", "row_id": "pr:1", "from": {}, "to": None}
++
++    out = pending._combined_snapshot(old, new, [gone], [])
++
++    assert set(out) == {"orca:d1"}
+diff --git a/tests/engine/test_cli.py b/tests/engine/test_cli.py
+index c11d8e11a..7c5293750 100644
+--- a/tests/engine/test_cli.py
++++ b/tests/engine/test_cli.py
+@@ -562,7 +562,7 @@ FAKE_GIT = """#!/bin/sh
+ echo "https://github.com/IronbellyOrg/IronClaude.git"
+ """
+ BASE = [["orca:d1", "working", None]]
+-ASKING = [*BASE, ["orca:d2", "waiting", "a"]]
++ASKING = [*BASE, ["orca:d2", "waiting on a person", "a"]]
+ 
+ 
+ @pytest.fixture
+diff --git a/tests/engine/test_quiet_tick.py b/tests/engine/test_quiet_tick.py
+index cf0ac8471..bbf385be8 100644
+--- a/tests/engine/test_quiet_tick.py
++++ b/tests/engine/test_quiet_tick.py
+@@ -43,8 +43,8 @@ T0 = datetime(2026, 12, 14, 10, 0, 0, tzinfo=timezone.utc)
+ SPECS = [fake_modules.S_sweepstub]
+ REFS = ["fake_modules:S_sweepstub", "superclaude.cli.coord_watch.module:SPEC"]
+ BASE = [["orca:d1", "working", None]]
+-NEW_ROW = [*BASE, ["orca:d2", "working", None]]
+-ASKING = [*BASE, ["orca:d2", "waiting", "a"]]
++NEW_ROW = [*BASE, ["orca:d2", "finished", None]]
++ASKING = [*BASE, ["orca:d2", "waiting on a person", "a"]]
+ IDLE = [["orca:d1", "idle", None]]
+ HEADER = "[SWEEP-CHANGE] "
+ 
+@@ -318,7 +318,7 @@ def test_a_first_scan_with_an_outstanding_decision_sends_no_bootstrap(lab):
+ def test_a_seeded_decision_stays_silent_and_a_later_non_decision_row_is_still_announced(
+     lab,
+ ):
+-    later = [*ASKING, ["orca:d3", "working", None]]
++    later = [*ASKING, ["orca:d3", "finished", None]]
+     lab.tick(ASKING, t=0)
+     lab.tick(ASKING, t=300)
+     assert lab.sent() == []  # the seed rows were in the baseline from the start

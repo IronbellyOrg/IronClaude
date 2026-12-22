@@ -237,6 +237,17 @@ def test_read_summary_reads_the_complexity_word_before_the_parenthetical():
     )
 
 
+def test_read_summary_reads_the_project_status_and_the_spec_evidence_words():
+    facts = rf.read_summary(
+        "- Type: feature\n- Complexity: complex\n"
+        "- Project status: Plan - the option read\n"
+        "- Spec evidence: root-cause - section X\n"
+    )
+    assert (facts.status, facts.evidence) == ("plan", "root-cause")
+    unknown = rf.read_summary("- Project status: Done\n- Spec evidence: none\n")
+    assert (unknown.status, unknown.evidence) == (None, None)
+
+
 # --- the parser ---
 
 

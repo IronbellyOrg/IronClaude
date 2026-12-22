@@ -1,0 +1,154 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 128 items / 105 deselected / 23 selected
+
+tests/coord_watch/test_changes.py FFFFF.FFFFFFFFFFF..F                   [ 86%]
+tests/coord_watch/test_pending.py FFF                                    [100%]
+
+=================================== FAILURES ===================================
+___________ test_startup_actionable_transitions[waiting on a person] ___________
+tests/coord_watch/test_changes.py:898: in test_startup_actionable_transitions
+    assert cls in changes.WAKE_NOW_CLASSES
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'superclaude.cli.coord_watch.changes' has no attribute 'WAKE_NOW_CLASSES'
+________________ test_startup_actionable_transitions[finished] _________________
+tests/coord_watch/test_changes.py:898: in test_startup_actionable_transitions
+    assert cls in changes.WAKE_NOW_CLASSES
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'superclaude.cli.coord_watch.changes' has no attribute 'WAKE_NOW_CLASSES'
+____________ test_startup_actionable_transitions[stalled (proved)] _____________
+tests/coord_watch/test_changes.py:898: in test_startup_actionable_transitions
+    assert cls in changes.WAKE_NOW_CLASSES
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'superclaude.cli.coord_watch.changes' has no attribute 'WAKE_NOW_CLASSES'
+__________ test_the_wake_now_names_are_exact_class_names_of_the_sweep __________
+tests/coord_watch/test_changes.py:909: in test_the_wake_now_names_are_exact_class_names_of_the_sweep
+    assert changes.WAKE_NOW_CLASSES == WAKE_NOW
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'superclaude.cli.coord_watch.changes' has no attribute 'WAKE_NOW_CLASSES'
+_______________________ test_unknown_599_600_and_restart _______________________
+tests/coord_watch/test_changes.py:918: in test_unknown_599_600_and_restart
+    assert first.changes == ()
+E   AssertionError: assert ({'kind': 'ne... None, ...}},) == ()
+E     
+E     Left contains one more item: {'kind': 'new_row', 'row_id': 'orca:u', 'from': None, 'to': {'class': 'could not determine', 'waiting_kind': None, 'rule': 'running', 'policy': None, ...}}
+E     Use -v to get more diff
+________________________ test_working_then_idle_silent _________________________
+tests/coord_watch/test_changes.py:947: in test_working_then_idle_silent
+    assert result.changes == () and result.candidates == {}
+E   AssertionError: assert (({'kind': 'ne...: None, ...}}) == ()
+E     
+E     Left contains 3 more items, first extra item: {'kind': 'new_row', 'row_id': 'orca:f', 'from': None, 'to': {'class': 'fenced', 'waiting_kind': None, 'rule': 'running', 'policy': None, ...}}
+E     Use -v to get more diff)
+_________________ test_a_person_session_row_joins_silently_too _________________
+tests/coord_watch/test_changes.py:960: in test_a_person_session_row_joins_silently_too
+    assert result.changes == () and "held_at" not in result.baseline["orca:p"]
+E   AssertionError: assert (({'kind': 'ne... None, ...}},) == ()
+E     
+E     Left contains one more item: {'kind': 'new_row', 'row_id': 'orca:p', 'from': None, 'to': {'class': 'person session (active)', 'waiting_kind': None, 'rule': 'running', 'policy': None, ...}}
+E     Use -v to get more diff)
+_______________ test_held_row_entering_terminal_ask_stays_frozen _______________
+tests/coord_watch/test_changes.py:965: in test_held_row_entering_terminal_ask_stays_frozen
+    frozen_record = dict(start.baseline["orca:u"])
+                         ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'orca:u'
+_______________________ test_grace_vanish_and_quiet_seed _______________________
+tests/coord_watch/test_changes.py:989: in test_grace_vanish_and_quiet_seed
+    assert "orca:u" in start.baseline
+E   AssertionError: assert 'orca:u' in {}
+E    +  where {} = Detection(changes=({'kind': 'new_row', 'row_id': 'orca:u', 'from': None, 'to': {'class': 'could not determine', 'waiti...=(), consecutive_unreadable=0, degraded=False, seeded=True, complete=True, sources={'workers': '2026-12-14T10:01:40Z'}).baseline
+_______ test_a_held_row_that_moves_to_another_class_is_promoted_silently _______
+tests/coord_watch/test_changes.py:1005: in test_a_held_row_that_moves_to_another_class_is_promoted_silently
+    assert quiet.changes == () and "held_at" not in quiet.baseline["orca:u"]
+E   AssertionError: assert (({'kind': 'ne... None, ...}},) == ()
+E     
+E     Left contains one more item: {'kind': 'new_row', 'row_id': 'orca:u', 'from': None, 'to': {'class': 'working', 'waiting_kind': None, 'rule': 'running', 'policy': None, ...}}
+E     Use -v to get more diff)
+_____________ test_the_new_kinds_are_in_kind_order_as_urgent_kinds _____________
+tests/coord_watch/test_changes.py:1016: in test_the_new_kinds_are_in_kind_order_as_urgent_kinds
+    assert kind in changes.KIND_ORDER
+E   AssertionError: assert 'pr_new' in ('bootstrap', 'new_row', 'new_decision', 'class_changed', 'result_changed', 'row_gone', ...)
+E    +  where ('bootstrap', 'new_row', 'new_decision', 'class_changed', 'result_changed', 'row_gone', ...) = changes.KIND_ORDER
+__________________ test_pr_and_inbox_rows_skip_the_class_rule __________________
+tests/coord_watch/test_changes.py:1045: in test_pr_and_inbox_rows_skip_the_class_rule
+    assert kinds(result) == [
+E   AssertionError: assert [('new_row', ...row', 'pr:8')] == [('pr_new', '..., 'inbox:m1')]
+E     
+E     At index 0 diff: ('new_row', 'inbox:m1') != ('pr_new', 'pr:7')
+E     Use -v to get more diff
+__________________ test_held_record_survives_an_accepted_wake __________________
+tests/coord_watch/test_changes.py:1069: in test_held_record_survives_an_accepted_wake
+    assert send.calls == [] and stored(folder).baseline["orca:h"]["held_at"] == at(0)
+E   AssertionError: assert ([{'source': '...och': 1, ...}] == []
+E     
+E     Left contains one more item: {'source': 'coord-watch', 'version': 1, 'run': 'run_aaaaaaaaaaaa', 'epoch': 1, ...}
+E     Use -v to get more diff)
+____________ test_hold_written_in_the_same_tick_as_an_accepted_wake ____________
+tests/coord_watch/test_changes.py:1089: in test_hold_written_in_the_same_tick_as_an_accepted_wake
+    assert [c["row_id"] for c in send.calls[0]["changes"]] == ["orca:n"]
+E   AssertionError: assert ['orca:h', 'orca:n'] == ['orca:n']
+E     
+E     At index 0 diff: 'orca:h' != 'orca:n'
+E     Left contains one more item: 'orca:n'
+E     Use -v to get more diff
+_________________ test_hold_written_while_a_send_slot_retries __________________
+tests/coord_watch/test_changes.py:1108: in test_hold_written_while_a_send_slot_retries
+    assert kept.baseline["orca:h"]["held_at"] == at(200)  # kept while the resend fails
+           ^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'orca:h'
+____________ test_accepted_resend_keeps_held_and_late_join_records _____________
+tests/coord_watch/test_changes.py:1134: in test_accepted_resend_keeps_held_and_late_join_records
+    assert after.baseline["orca:h"]["held_at"] == at(200)  # the original timer survives
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'orca:h'
+_____________ test_the_carry_over_takes_only_hold_and_join_records _____________
+tests/coord_watch/test_changes.py:1189: in test_the_carry_over_takes_only_hold_and_join_records
+    assert set(pending._accept(s, slot, carry=True).baseline) == {
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _accept() got an unexpected keyword argument 'carry'
+_________ test_the_new_kinds_are_obligations_like_new_row_and_row_gone _________
+tests/coord_watch/test_pending.py:1247: in test_the_new_kinds_are_obligations_like_new_row_and_row_gone
+    assert kind in pending.OBLIGATION_KINDS
+E   AssertionError: assert 'pr_new' in ('bootstrap', 'new_row', 'result_changed', 'row_gone', 'watch_degraded', 'watch_recovered')
+E    +  where ('bootstrap', 'new_row', 'result_changed', 'row_gone', 'watch_degraded', 'watch_recovered') = pending.OBLIGATION_KINDS
+________________ test_a_pr_new_in_a_rebuilt_slot_is_not_dropped ________________
+tests/coord_watch/test_pending.py:1269: in test_a_pr_new_in_a_rebuilt_slot_is_not_dropped
+    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["pr_new"]
+E   AssertionError: assert ['new_row'] == ['pr_new']
+E     
+E     At index 0 diff: 'new_row' != 'pr_new'
+E     Use -v to get more diff
+__ test_a_pr_gone_kept_in_a_combined_event_removes_the_row_from_the_snapshot ___
+tests/coord_watch/test_pending.py:1302: in test_a_pr_gone_kept_in_a_combined_event_removes_the_row_from_the_snapshot
+    assert set(out) == {"orca:d1"}
+E   AssertionError: assert {'orca:d1', 'pr:1'} == {'orca:d1'}
+E     
+E     Extra items in the left set:
+E     'pr:1'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/coord_watch/test_changes.py::test_startup_actionable_transitions[waiting on a person]
+FAILED tests/coord_watch/test_changes.py::test_startup_actionable_transitions[finished]
+FAILED tests/coord_watch/test_changes.py::test_startup_actionable_transitions[stalled (proved)]
+FAILED tests/coord_watch/test_changes.py::test_the_wake_now_names_are_exact_class_names_of_the_sweep
+FAILED tests/coord_watch/test_changes.py::test_unknown_599_600_and_restart - ...
+FAILED tests/coord_watch/test_changes.py::test_working_then_idle_silent - Ass...
+FAILED tests/coord_watch/test_changes.py::test_a_person_session_row_joins_silently_too
+FAILED tests/coord_watch/test_changes.py::test_held_row_entering_terminal_ask_stays_frozen
+FAILED tests/coord_watch/test_changes.py::test_grace_vanish_and_quiet_seed - ...
+FAILED tests/coord_watch/test_changes.py::test_a_held_row_that_moves_to_another_class_is_promoted_silently
+FAILED tests/coord_watch/test_changes.py::test_the_new_kinds_are_in_kind_order_as_urgent_kinds
+FAILED tests/coord_watch/test_changes.py::test_pr_and_inbox_rows_skip_the_class_rule
+FAILED tests/coord_watch/test_changes.py::test_held_record_survives_an_accepted_wake
+FAILED tests/coord_watch/test_changes.py::test_hold_written_in_the_same_tick_as_an_accepted_wake
+FAILED tests/coord_watch/test_changes.py::test_hold_written_while_a_send_slot_retries
+FAILED tests/coord_watch/test_changes.py::test_accepted_resend_keeps_held_and_late_join_records
+FAILED tests/coord_watch/test_changes.py::test_the_carry_over_takes_only_hold_and_join_records
+FAILED tests/coord_watch/test_pending.py::test_the_new_kinds_are_obligations_like_new_row_and_row_gone
+FAILED tests/coord_watch/test_pending.py::test_a_pr_new_in_a_rebuilt_slot_is_not_dropped
+FAILED tests/coord_watch/test_pending.py::test_a_pr_gone_kept_in_a_combined_event_removes_the_row_from_the_snapshot
+================= 20 failed, 3 passed, 105 deselected in 2.26s =================

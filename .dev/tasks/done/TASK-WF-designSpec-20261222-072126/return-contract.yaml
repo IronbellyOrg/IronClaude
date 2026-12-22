@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-072126
+plan_path: ./TASK-WF-designSpec-20261222-072126.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-0531-branch-roles-slice2/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # the final review (scope: the changed hunks of the Medium pass and their dependencies) passed with no finding; the first review of the plan was partial with 3 blocking, 5 Medium, 3 Note, and the blocker re-review passed
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1392/.dev/reflect/finalreview-designSpec-20261222072400/REPORT.md
+unresolved:
+  - "Four owner questions (OD-1 to OD-4, ./artifacts/owner-decisions.md) are still pending; the worker asks them once at plan approval, and each gated task records `not done` unless the owner says yes."
+  - "Follow-up candidate from the blocker re-review (.dev/reflect/rereview-1-designSpec-20261222071800/REPORT.md, F1): Task 11's pytest list is labelled as the issue's regression gate but omits tests/cli/reflect/ and tests/issue_pipeline/test_brief.py (make test covers them); not repaired, the Medium pass was used."
+  - "Note from that re-review (F2): the gate branch of Tasks 8 and 9 names an unanswered OD-2, which the constraint says never starts the run; wording only."
+  - "Five Medium ids read as unreadable by the remediation script, because the saved copy of the first review (artifacts/prior-findings.md of the first placed package) has no findings block; the same five findings were read from .dev/reflect/pre-designSpec-20261222063558/findings-block.md and repaired."
+supersedes: TASK-WF-designSpec-20261222-071237
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 3}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 249f84e675f51dff37237f469003305c2af5bd22825a48fc7fb9a1df94a223ec

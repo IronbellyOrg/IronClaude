@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpecRev1-20261222-040127
++slug: TASK-WF-designSpecRev1-20261222-040701
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -58,7 +58,7 @@
+ Acceptance criteria:
+ - `test -x scripts/ruff.sh` succeeds, `stat -c %a scripts/ruff.sh` prints `755`, and after `git add scripts/ruff.sh` the command `git ls-files -s scripts/ruff.sh` prints a line that starts with `100755` (a `100644` entry would make every CI call of the launcher exit 126).
+ - `scripts/ruff.sh --version` prints `ruff 0.17.7` (the observed output of `uvx ruff@0.17.7 --version` in this workspace).
+-- In a temporary directory laid out as `<tmp>/scripts/ruff.sh` (a copy of the script) with `<tmp>/.ruff-version` holding each of `abc`, `v0.17.7`, `0.17`, an empty file and two lines `0.17.7` and `0.17.8`, running the copy with `--version` exits 2 and names the file on stderr; with the file holding `0.17.7`, `0.17.7` plus CRLF, and `0.17.7` plus a trailing space, it exits 0 and prints `ruff 0.17.7`; with no `.ruff-version` in `<tmp>` it exits 2.
++- In a temporary directory (created with `mktemp -d` under `/tmp`, outside the worktree and outside `./artifacts/`, and deleted after the check; D-3) laid out as `<tmp>/scripts/ruff.sh` (a copy of the script) with `<tmp>/.ruff-version` holding each of `abc`, `v0.17.7`, `0.17`, an empty file and two lines `0.17.7` and `0.17.8`, running the copy with `--version` exits 2 and names the file on stderr; with the file holding `0.17.7`, `0.17.7` plus CRLF, and `0.17.7` plus a trailing space, it exits 0 and prints `ruff 0.17.7`; with no `.ruff-version` in `<tmp>` it exits 2.
+ - With `<tmp>/.ruff-version` holding 40 letters `a` followed by 20 letters `Z`, the copy exits 2 and its stderr line contains the 40 letters `a` and no letter `Z`.
+ - Through a symlink to the copy placed in a second temporary directory, run from a third directory as working directory, `--version` prints `ruff 0.17.7`, and `grep -nE '^[[:space:]]*(cd|pushd)[[:space:]]' scripts/ruff.sh` prints nothing, so the root comes from the script's real location and the working directory is never changed.
+ - Run with a PATH that holds no `uvx` (a temporary directory with symlinks only to the executables the script itself calls), the copy exits 127 and its stderr line contains `uv`.
+@@ -171,8 +171,8 @@
+ 
+ Acceptance criteria:
+ - Line 356 of the skill names both forms and does not contain `scripts/ruff.sh`: `grep -nF 'uvx "ruff@$(cat .ruff-version)" format --check src/ tests/' src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` and `grep -nF 'uv run ruff format --check src/ tests/' src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` both hit line 356, and `grep -n 'scripts/ruff.sh' src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` prints nothing.
+-- `grep -n 'ruff-version' src/superclaude/pr_submit/fsm.py` hits the docstring, `uv run pytest tests/pr_submit/test_validation_gate.py tests/skills/test_worker_contract.py -v` passes, and `scripts/ruff.sh format --check src/superclaude/pr_submit/fsm.py` exits 0.
+-- The sentence that VG-4 is a separate gate, and that a green VG-3 does not imply a green VG-4, is still on line 356 or the lines next to it.
++- `grep -n 'ruff-version' src/superclaude/pr_submit/fsm.py` hits the docstring, `uv run pytest tests/pr_submit/test_validation_gate.py tests/pr_submit/test_static_grep.py tests/skills/test_worker_contract.py -v` passes (the new docstring text must not contain the words `git` or `gh`, which that test rejects; D-4), and `scripts/ruff.sh format --check src/superclaude/pr_submit/fsm.py` exits 0.
++- The sentence that VG-4 is a separate gate, and that a green VG-3 does not imply a green VG-4, is still on line 356 or the lines next to it. The rewritten item keeps its list number and the bold `**VG-4**` marker at its start: `grep -c '\*\*VG-4\*\*' src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` prints 1 (D-2).
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:356
+ 
+ ## Phase 4: Documentation
+@@ -218,9 +218,9 @@
+ - The changes this task made (the difference from the task-start snapshot that the executor records) touch only the seven listed paths; `grep -c '{{SC_PLACEHOLDER:' src/superclaude/examples/release-spec-template.md src/superclaude/templates/documents/release-spec-template.md` prints the same count per file as before the task, and no Python file under `src/`, `tests/` or `scripts/` parses `SC_PLACEHOLDER` (`grep -rn SC_PLACEHOLDER --include=*.py src tests scripts` prints nothing).
+ - `repro/boundary_fork_repro.py` changes layout only: `uv run python -c "import ast,subprocess,sys; old=subprocess.check_output(['git','show','HEAD:repro/boundary_fork_repro.py'],text=True); new=open('repro/boundary_fork_repro.py').read(); sys.exit(ast.dump(ast.parse(old)) != ast.dump(ast.parse(new)))"` exits 0, which means the syntax tree is identical to the one at `HEAD`.
+ - `uvx pre-commit run ruff-format --all-files` exits 0 and `git status --porcelain src/superclaude/cli/review/decide/eval/` prints nothing, so the hook agrees with the format pass and the frozen scorers were not touched.
+-- The two forms of the VG-4 gate, taken exactly as written on line 356 of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, both pass and their two exit codes are written to `./artifacts/t11-vg4-forms.log`: first `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/` at the repository root exits 0; second, in a temporary project that has no `.ruff-version`, a `pyproject.toml` with `[project]` (name `vg4-probe`, version `0`, dependencies `ruff==0.17.7`) and `[tool.uv] package = false`, and formatted files `src/a.py` and `tests/b.py`, `uv run ruff format --check src/ tests/` exits 0.
++- The two forms of the VG-4 gate, taken exactly as written in the item that begins with the bold marker `**VG-4**` of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, both pass and their two exit codes are written to `./artifacts/t11-vg4-forms.log`: first `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/` at the repository root exits 0; second, in a temporary project (created with `mktemp -d` under `/tmp`, outside the worktree and outside `./artifacts/`, and deleted after the check; D-3) that has no `.ruff-version`, a `pyproject.toml` with `[project]` (name `vg4-probe`, version `0`, dependencies `ruff==0.17.7`) and `[tool.uv] package = false`, and formatted files `src/a.py` and `tests/b.py`, `uv run ruff format --check src/ tests/` exits 0.
+ - `make sync-dev` then `make verify-sync` exit 0, `git status --porcelain` shows no path under `.claude/` as staged, and `uv run pytest tests/unit/test_cli_install.py -v` passes (it lists the release-spec template by name).
+-- `make test` is run once, alone, in the background, and only its summary and failure lines are kept (no whole verbose log); it passes, or every remaining failure is shown to fail identically on a clean copy of `origin/integration` and is named with that proof, which is also how the decision record names it.
++- `make test` is started only after every other bullet of this task has passed, is run once, alone, in the background with no other command running until it exits, its stray byproducts are removed afterwards (D-5), and only its summary and failure lines are kept (no whole verbose log); it passes, or every remaining failure is shown to fail identically on a clean copy of `origin/integration` (made with `git archive origin/integration` into a fresh `mktemp -d` directory under `/tmp`, with `make sync-dev` run there, then only the failing tests run and compared by name and message; D-6) and is named with that proof, which is also how the decision record names it.
+ 
+ ## Task 12: Write the decision record and the Coder-change description
+ 

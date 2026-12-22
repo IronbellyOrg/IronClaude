@@ -1,0 +1,14 @@
+calibration:
+  calibrator_model_class: sonnet          # not a reviewer class (reviewers: haiku, opus); equals the executor class, so the executor/calibrator partition is weakened
+  calibrator_diversity: full              # section 11.3: calibrator class is not in the reviewer set
+  self_reported_confidence: 0.80
+  per_dimension:
+    citation_grounding: 0.85
+    coverage_completeness: 0.70
+    deviation_classification_clarity: 0.65
+    risk_surface_coverage: 0.55
+    recommendation_actionability: 0.72
+  C: 0.69
+  calibrator_note: "Weakest dimension is risk surface coverage: no regression candidate named although tasks 2, 3, 10 and 11 carry real ones (worker environment change, a waiver that could hide changes, a new gh read). Coverage reports parsed 1.0 but union 0.6875 and names only 2 of 15 unmapped rows as real gaps."
+  citations_checked: 22
+  citations_failed: ["plan line 16 (the Constraints bullet is at plan line 19); corrected in t1-card.md after calibration"]

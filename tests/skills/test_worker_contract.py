@@ -1585,6 +1585,30 @@ def test_contract_has_no_hourly_restart_limit():
     assert "rolling 60 minutes" not in _contract()
 
 
+_H7_RECORD_SENTENCE = (
+    "The record it writes (`full-submit`, a newline, the branch) is what lets the "
+    "launch-level guard and the git pre-push hook allow pushes to that one branch "
+    "and no other."
+)
+
+
+def _check_h7_record_sentence(text: str) -> None:
+    # Whitespace runs are collapsed on both sides, so a line re-wrap does not matter.
+    squash = lambda s: " ".join(s.split())  # noqa: E731
+    assert squash(_H7_RECORD_SENTENCE) in squash(text), (
+        "H7 lost the one-branch record sentence"
+    )
+
+
+def test_h7_record_sentence_is_pinned():
+    _check_h7_record_sentence(_contract())
+
+
+def test_h7_record_sentence_check_fails_when_sentence_is_removed():
+    with pytest.raises(AssertionError):
+        _check_h7_record_sentence(_contract().replace(_H7_RECORD_SENTENCE, ""))
+
+
 _OLD_LOCK_SENTENCE = "reports `blocked` with the path."
 _LOCK_NO_MUTATION = "never deletes, moves or edits the lock"
 
@@ -2221,9 +2245,12 @@ _WC16_SENTENCES = (
     'On every coordinator wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in its run notes is due or a pass skipped by the 5-minute bound is waiting, at most once every 5 minutes, the coordinator runs "The sweep." under `### Liveness supervision` unchanged and, in the same pass, reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.',
     "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
     "Two jobs run outside every session and without a model: the ask safety net and the change watcher, both described under `### Liveness supervision`.",
-    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed or a decision first became outstanding.',
+    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed; outstanding decisions are shown by `superclaude asks outstanding --if-changed`, never by a wake.',
     "Both re-create nothing by memory and depend neither on this pass, nor on a wait that expired, nor on one coordinator session staying open.",
     "Neither job decides anything: the classes stay those of WC-10, and the coordinator decides and acts.",
+    # issue 1347, stage 2, Task 13: the quiet-chat rule and the start-up health read.
+    "On a wake whose sweep report shows no actionable change the coordinator prints nothing in chat and ends its turn; it still records receipt and handling of the event and acknowledges it. A safety escalation (a watcher fault notice, an unhealthy or unreadable start-up health read) and a newly unanswered question stay visible; an unchanged unanswered question is not printed again.",
+    "At each session start or resume the coordinator reads `superclaude engine status` once for the recorded deployed root and state home, which covers the sweep, `coord_watch` and `asks` modules, and reports to the owner an unreadable status or an unhealthy watcher or watcher dependency. This start read does not replace any later read of the status, and it is not a recurring prompt.",
 )
 _WC16_GONE = ("keeps that pass scheduled", "Phase 1 adds this duty, not a scheduler.")
 
@@ -4600,7 +4627,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git push",
-        "6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
+        "6. Push the current feature branch with `git push origin <branch>`, never to the default branch or to a development, staging or release branch, and never with `--force` or `--force-with-lease`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",
@@ -4616,10 +4643,10 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule). A second exception is the GraphQL calls of `scripts/issue_prepare.py` (only with `--prepare`): the repository comes only from `<R>`, passed as the `owner` and `name` variables, never as inline names or a brace placeholder.",
+        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule). A second exception is the GraphQL calls of `scripts/issue_prepare.py` (with `--prepare`, and the read-only `--read-status` of claim Wave 4): the repository comes only from `<R>`, passed as the `owner` and `name` variables, never as inline names or a brace placeholder.",
     ): (
         "never-worker",
-        "/sc:issue is on the never-as-worker list; this line states the gh call rule and names the GraphQL calls of scripts/issue_prepare.py (--prepare only) as an exception to it, and makes no write itself",
+        "/sc:issue is on the never-as-worker list; this line states the gh call rule and names the GraphQL calls of scripts/issue_prepare.py (--prepare, and the read-only --read-status) as an exception to it, and makes no write itself",
     ),
     (
         "src/superclaude/skills/sc-issue-protocol/refs/create.md",
@@ -4640,7 +4667,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the Project-field mutation of `scripts/issue_prepare.py` (one shape, `updateProjectV2ItemFieldValue`, with an option id or, for `--iteration current`, an `iterationId`; only with `--prepare`), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
+        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the Project-field mutation of `scripts/issue_prepare.py` (one shape, `updateProjectV2ItemFieldValue`, with an option id or, for `--iteration current`, an `iterationId`; the mutation only with `--prepare`, the reads also with the read-only `--read-status` of claim Wave 4), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment, dependency and --prepare setup writes run only in the coordinator or person session",
@@ -4648,7 +4675,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        '6. **Wave 5, post.** Load `refs/labels.md`. Step 0 first: a Duplicate stop posts nothing and ends with STOP `E-DUPLICATE`; the chosen "comment on #<M> instead" posts or edits `related-comment.md` on #<M>, creates no issue and ends with STOP `E-COMMENT-INSTEAD`. Otherwise apply only the mode label, and only when it exists in `<R>`; `gh issue create --repo <R> --title "[FEATURE] <title>"` or `"[BUG] <title>"` with `--body-file <D>/issue-body.md` and `--type "<name>"` when the wanted issue type is listed in `scout.md` (failure STOP `E-CREATE-FAILED`); rename `<D>` to `.dev/issues/<N>/`; read the issue type back; set the Complexity field with the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values --input .dev/issues/<N>/complexity-field.json`); record each Blocked by and Blocks pair the person chose to record with the dependency POSTs of step 6a (`refs/create.md`); post the pushback comment from `templates/create-review-comment.md` when Wave 2 found a disagreement at standard or deep. Print the issue URL, the directory, the labels not applied, every `not set` line, one `kept without approval: <item>` line for every retained addition and the question outcome, the `related:`, `dependency recorded:` and `related check:` lines. A failed type, field or dependency never stops the run once the issue exists. No ClickUp call (B6).',
+        '6. **Wave 5, post.** Load `refs/labels.md`. Step 0 first: a Duplicate stop posts nothing and ends with STOP `E-DUPLICATE`; the chosen "comment on #<M> instead" posts or edits `related-comment.md` on #<M>, creates no issue and ends with STOP `E-COMMENT-INSTEAD`. Otherwise apply the mode label and the trigger label `issue-watch:trigger`, each only when it exists in `<R>`; `gh issue create --repo <R> --title "[FEATURE] <title>"` or `"[BUG] <title>"` with `--body-file <D>/issue-body.md` and `--type "<name>"` when the wanted issue type is listed in `scout.md` (failure STOP `E-CREATE-FAILED`); rename `<D>` to `.dev/issues/<N>/`; read the issue type back; set the Complexity field with the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values --input .dev/issues/<N>/complexity-field.json`); record each Blocked by and Blocks pair the person chose to record with the dependency POSTs of step 6a (`refs/create.md`); post the pushback comment from `templates/create-review-comment.md` when Wave 2 found a disagreement at standard or deep. Print the issue URL, the directory, the labels not applied, every `not set` line, one `kept without approval: <item>` line for every retained addition and the question outcome, the `related:`, `dependency recorded:` and `related check:` lines. A failed type, field or dependency never stops the run once the issue exists. No ClickUp call (B6).',
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
@@ -5457,6 +5484,12 @@ STANDING_ORDERS = (
             "--worktree <the worker's worktree>",
             "after the worker has sent `worker_done`",
             "never a force push, and a merge only under standing order O5",
+            # issue 1593: the number of a pull request the coordinator opens itself is
+            # saved like a worker's, and a merge_seen exit report runs the check at once.
+            "saves that pull request's number in the issue's run note",
+            "from the `pr_url` its own `/sc:pr-submit` run prints",
+            "when that run's exit report prints `merge_seen` it runs the Merge check "
+            "for that number in the same turn",
         ),
     ),
     (
@@ -6147,8 +6180,9 @@ def test_a_wake_after_a_person_move_to_implement_finds_no_result_file_m02():
     ) in b
     assert "acts only on `result.md` and `stage.md` files that exist" in b
     assert (
-        "delete `.dev/issues/<N>/result.md` if it exists" in _LAUNCH_PROMPT.read_text()
-    )
+        "if `.dev/issues/<N>/result.md` exists, rename it to `result.done` when its "
+        "`pull_request:` line holds a number, and delete it otherwise"
+    ) in _LAUNCH_PROMPT.read_text()
 
 
 def test_after_a_successful_send_the_second_wake_sends_nothing_m04():
@@ -6356,9 +6390,16 @@ _PM_ORDER = (
 
 _PM_PHRASES = {
     "saved_number": [
-        "before and independent of `complete` and of the rename of `result.md` to `result.done`",
-        "`result.done` keeps that line and is the fallback when the run note holds no number",
+        "shows any outcome word",
+        "before step (1) of any issue",
+        "in the `worktree_path` of each of the issue's handoff records",
+        "first runs the `pending-list` read once",
+        "needs no grant row",
+        "Saving is not acting",
         "a `none` line never replaces a saved number",
+        # issue 1593, review of pull request 1606: a saved word can move up to succeeded
+        "takes the word `succeeded` when a later result file holds the same number",
+        "a saved `succeeded` word is never replaced",
     ],
     "notice": [
         "The notice keys on the saved number, never on `result.md`",
@@ -6369,26 +6410,45 @@ _PM_PHRASES = {
         "a launched agent at level `full-submit` writes its pull request number in `result.md`, so this notice and the merge check run as written",
         "shows at least one check and every bucket",
         "The merge check below runs first at each wake, and no notice is sent for a number that has a merge-asked mark or whose merge check did not read `OPEN` at this wake",
+        "The notice is sent only for a number saved from `outcome: succeeded`",
     ],
     "tokens": [
-        "branch-landed.sh once, with <PR> as its argument",
+        "branch-landed.sh once, with `https://github.com/<the issue's repo>/pull/<PR>` as its argument",
+        "At every start, wake and wait timeout, for each pull request number",
+        "in the coordinator's own checkout of the issue's repository",
         "`MERGED` is the only token that leads to a question",
         "`OPEN` reports nothing and sets no mark",
         "`CLOSED` and `NONE` tell the person once",
-        "`UNKNOWN` reports nothing, sets no mark and is retried at the next wake",
-        "or, when it holds none, whose `result.done` names one",
+        "`UNKNOWN` sets no merge-asked mark; with reason `gh_failed` or `bad_json` it reports nothing and is retried at the next start, wake or wait timeout",
+        "once per turn and never in a loop",
+        "told to the person once per number and reason",
+        "recorded as a told mark",
         "and set the mark",
         "The token wins over the person's word",
         "the coordinator reports the difference and starts nothing",
+        "is a hint only",
     ],
     "ask_and_mark": [
         "Only the person's yes in chat starts `/sc:closeout <PR>`",
         "under that issue's grant row",
         "with no grant row for that issue it runs nothing and tells the person",
         "keyed by pull request number, never by issue alone",
-        "A later completion for the same issue replaces the saved number",
+        "A later completion for the same issue adds its number beside the saved ones",
         "and sets the mark for that number",
         "that has no merge-asked mark for that number",
+        "first prints the question",
+        "only after that print",
+        "as the output style requires",
+    ],
+    # issue 1593: which merges are learned, and each named gap, in plain words
+    "coverage": [
+        "until it holds a merge-asked mark",
+        "found at the next start",
+        "not read again if it is reopened",
+        "the person's yes is the guard",
+        "the decision view does not list them afterwards",
+        "asked once per issue",
+        "is not learned",
     ],
     "not_done": [
         "`issue.handback: remaining`",
@@ -6657,9 +6717,16 @@ _PM_MUTATIONS = [
         "keyed by issue",
     ),
     (
-        "`result.done` keeps that line and is the fallback when the run note holds no number",
-        "",
+        "A later completion for the same issue adds its number beside the saved ones, and each number keeps its own marks",
+        "A later completion for the same issue replaces the saved number",
     ),
+    ("shows any outcome word", "shows `outcome: succeeded`"),
+    ("The notice is sent only for a number saved from `outcome: succeeded`", ""),
+    ("needs no grant row", "needs a grant row"),
+    ("before step (1) of any issue", "at the wake that first reads the file"),
+    ("in the `worktree_path` of each of the issue's handoff records", ""),
+    ("Saving is not acting", ""),
+    ("first runs the `pending-list` read once", ""),
     (
         "it never covers another plan, another issue, a frozen plan, or any push, merge or pull request",
         "it also covers any other plan",
@@ -6755,7 +6822,27 @@ _PM_MUTATIONS = [
         "Before it records `terminal-pending` and again before any release, the coordinator checks the person's own messages for an order to keep or not release that terminal or its issue",
         "Before any release the coordinator releases the terminal",
     ),
+    (
+        "At every start, wake and wait timeout, for each pull request number an issue's run note holds",
+        "At each wake, for an issue whose run note holds a pull request number",
+    ),
+    ("is a hint only", ""),
+    ("only after that print", ""),
+    ("a saved `succeeded` word is never replaced", ""),
 ]
+
+
+def test_the_merge_check_prints_the_question_before_it_sets_the_mark():
+    # A reorder that keeps every pinned phrase is invisible to _pm_problems, so the order is
+    # checked on its own: the mark means the question was shown (issue 1593).
+    line = next(
+        ln
+        for ln in _post_merge_block().splitlines()
+        if ln.lstrip().startswith("- **Merge check.**")
+    )
+    assert line.index("first prints the question") < line.index(
+        "sets the mark for that number"
+    )
 
 
 @pytest.mark.parametrize(
@@ -6773,14 +6860,14 @@ _PM_WALKTHROUGH = {
     "one notice at the first idle and green wake": [
         "for a saved number with no notice-sent mark",
         "and sets the notice-sent mark",
-        "before and independent of `complete`",
+        "before step (1) of any issue",
     ],
     "failing or pending checks send none": [
         "--json name,state,bucket",
         "a check that is not green is tried again at the next wake",
     ],
     "completion and merge on different wakes": [
-        "`result.done` keeps that line and is the fallback",
+        "in the `worktree_path` of each of the issue's handoff records",
         "`OPEN` reports nothing and sets no mark",
         "`MERGED` is the only token that leads to a question",
         "and sets the mark for that number",
@@ -6795,7 +6882,7 @@ _PM_WALKTHROUGH = {
     ],
     "two pull requests for one unfinished issue": [
         "keyed by pull request number, never by issue alone",
-        "A later completion for the same issue replaces the saved number",
+        "A later completion for the same issue adds its number beside the saved ones",
     ],
     "a missing worktree or busy agent sends nothing": [
         "when either check fails it tells the person and sends nothing",
@@ -6887,6 +6974,415 @@ def test_walkthrough_cases_are_covered_by_phrases(case):
     block = _post_merge_block()
     for phrase in _PM_WALKTHROUGH[case]:
         assert phrase in block, (case, phrase)
+
+
+# --- Replay of the Post-merge finish route (issue 1593) ---
+# A test-local model of the coordinator's merge route. Its switches are read from the
+# Post-merge finish text and the O3 bullet, and the answers of branch-landed.sh (the stub
+# covers the whole script, including its `git fetch`) are a table of tokens. The model holds
+# nothing but the run note (saved numbers, merge-asked marks, told marks) and logs. It cannot
+# merge, close, release or remove anything: the only calls it records are the stubbed read,
+# the closeout request after a stubbed yes and the cleanup question.
+
+_SW_BLOCK_PHRASES = {
+    "save_every_outcome": "shows any outcome word",
+    "save_first": "before step (1) of any issue",
+    "read_every_copy": "in the `worktree_path` of each of the issue's handoff records",
+    "add_number": "adds its number beside the saved ones",
+    "all_triggers": "At every start, wake and wait timeout, for each pull request number",
+    "none_keeps_saved": "a `none` line never replaces a saved number",
+    "upgrade_word": "takes the word `succeeded` when a later result file holds the same number",
+    "unknown_told_once": "told to the person once per number and reason",
+    "print_then_mark": "only after that print",
+}
+_SW_O3_PHRASES = {
+    "o3_saves": "saves that pull request's number in the issue's run note",
+    "o3_same_turn": "runs the Merge check for that number in the same turn",
+}
+
+
+def _o3_bullet() -> str:
+    return next(
+        ln
+        for ln in _standing_orders(_contract()).splitlines()
+        if ln.startswith("- 2026-12-03 (O3):")
+    )
+
+
+def _replay_switches(block: str, o3: str) -> dict:
+    sw = {k: p in block for k, p in _SW_BLOCK_PHRASES.items()}
+    sw.update({k: p in o3 for k, p in _SW_O3_PHRASES.items()})
+    merge = next(
+        ln for ln in block.splitlines() if ln.lstrip().startswith("- **Merge check.**")
+    )
+    # the order of the print and the mark is a switch of its own: both phrases, in order
+    sw["print_then_mark"] = sw["print_then_mark"] and merge.index(
+        "first prints the question"
+    ) < merge.index("sets the mark for that number")
+    return sw
+
+
+def _current_switches() -> dict:
+    return _replay_switches(_post_merge_block(), _o3_bullet())
+
+
+def _old_switches() -> dict:
+    """The switches of a text that lacks every phrase of issue 1593 (the old contract)."""
+    block, o3 = _post_merge_block(), _o3_bullet()
+    for phrase in (*_SW_BLOCK_PHRASES.values(), *_SW_O3_PHRASES.values()):
+        block, o3 = block.replace(phrase, ""), o3.replace(phrase, "")
+    return _replay_switches(block, o3)
+
+
+_NON_TRANSIENT = ("foreign_repo", "no_origin", "usage", "no_jq")
+
+
+class _Replay:
+    def __init__(self, sw, grant=True, saved=None):
+        self.sw, self.grant = sw, grant
+        self.saved = dict(saved or {})  # run note: number -> outcome word
+        self.asked, self.told = set(), set()  # run note: merge-asked and told marks
+        self.tokens = {}  # stubbed answers of branch-landed.sh, by number
+        self.prints, self.questioned = [], set()  # questions shown to the person
+        self.told_msgs, self.closeouts, self.cleanups, self.calls = [], [], [], []
+        self.crash_next_mark = False
+
+    def _save(self, sources):
+        for s in sources:
+            pr = s["pr"]
+            if pr is None:
+                if not self.sw["none_keeps_saved"]:
+                    self.saved.clear()
+                continue
+            if (s["file"] == "result.done" or s["copies"] > 1) and not self.sw[
+                "read_every_copy"
+            ]:
+                continue
+            if s["moved"] and not self.sw["save_first"]:
+                continue
+            if s["outcome"] != "succeeded" and not self.sw["save_every_outcome"]:
+                continue
+            if pr in self.asked:
+                continue
+            if pr in self.saved:
+                # a saved word moves up to succeeded and never back down
+                if self.sw["upgrade_word"] and s["outcome"] == "succeeded":
+                    self.saved[pr] = "succeeded"
+                continue
+            if not self.sw["add_number"]:
+                for old in [n for n in self.saved if n not in self.asked]:
+                    del self.saved[old]
+            self.saved[pr] = s["outcome"]
+
+    def _ask(self, pr) -> bool:
+        if self.sw["print_then_mark"]:
+            self.prints.append(pr)
+            self.questioned.add(pr)
+            if self.crash_next_mark:
+                self.crash_next_mark = False
+                return False
+            self.asked.add(pr)
+            return True
+        self.asked.add(pr)
+        if self.crash_next_mark:
+            self.crash_next_mark = False
+            return False
+        self.prints.append(pr)
+        self.questioned.add(pr)
+        return True
+
+    def merge_check(self):
+        for pr in sorted(self.saved):
+            if pr in self.asked:
+                continue
+            self.calls.append("branch-landed")
+            token = self.tokens.get(pr, "OPEN")
+            if token == "MERGED":
+                if not self._ask(pr):
+                    return
+            elif token in ("CLOSED", "NONE"):
+                self.told_msgs.append((token, pr))
+                self.asked.add(pr)
+            elif token.startswith("UNKNOWN:"):
+                reason = token.split(":", 1)[1]
+                key = ("unknown", pr, reason)
+                if (
+                    reason in _NON_TRANSIENT
+                    and self.sw["unknown_told_once"]
+                    and key not in self.told
+                ):
+                    self.told.add(key)
+                    self.told_msgs.append(key)
+
+    def turn(self, kind, sources=()):
+        if kind != "wake" and not self.sw["all_triggers"]:
+            return
+        self._save(sources)
+        self.merge_check()
+
+    def hint(self, sentence_pr, result_pr):
+        if sentence_pr != result_pr:
+            key = ("mismatch", result_pr, sentence_pr)
+            if key not in self.told:
+                self.told.add(key)
+                self.told_msgs.append(key)
+            return
+        self.merge_check()
+
+    def o3_open(self, pr, merge_seen):
+        if self.sw["o3_saves"]:
+            self.saved[pr] = "o3"
+        if merge_seen and self.sw["o3_same_turn"]:
+            self.merge_check()
+
+    def person_yes(self, pr):
+        if pr not in self.questioned or pr in self.closeouts:
+            return
+        if not self.grant:
+            self.told_msgs.append(("no-grant", pr))
+            return
+        self.calls.append("closeout")
+        self.closeouts.append(pr)
+        self.cleanups.append(pr)
+        self.calls.append("cleanup-question")
+
+
+def _src(pr, outcome="succeeded", file="result.md", copies=1, moved=False):
+    return {
+        "pr": pr,
+        "outcome": outcome,
+        "file": file,
+        "copies": copies,
+        "moved": moved,
+    }
+
+
+def _row_merged_in_the_window(sw, deliveries=0):
+    # a coordinator restarted from a note that holds the one number
+    r = _Replay(sw, saved={812: "succeeded"})
+    r.tokens[812] = "MERGED"
+    for _ in range(deliveries):
+        r.hint(812, 812)
+    for _ in range(3):
+        r.turn("wake", [_src(812)])
+    r.person_yes(812)
+    r.person_yes(812)
+    return r
+
+
+def _row_partial_without_grant_row(sw):
+    r = _Replay(sw, grant=False)
+    r.tokens[812] = "MERGED"
+    r.turn("timeout", [_src(812, "partial")])
+    r.turn("timeout", [_src(812, "partial")])
+    r.person_yes(812)
+    return r
+
+
+def _row_o3(sw):
+    r = _Replay(sw)
+    r.o3_open(900, merge_seen=False)
+    r.tokens[900] = "MERGED"
+    r.turn("wake")
+    return r
+
+
+def _row_o3_merge_seen(sw):
+    r = _Replay(sw)
+    r.tokens[900] = "MERGED"
+    r.o3_open(900, merge_seen=True)
+    return r
+
+
+def _row_two_pull_requests(sw):
+    r = _Replay(sw)
+    r.turn("wake", [_src(812)])
+    r.turn("wake", [_src(812), _src(815)])
+    r.tokens.update({812: "MERGED", 815: "MERGED"})
+    r.turn("wake", [_src(812), _src(815)])
+    return r
+
+
+def _row_stage_start(sw):
+    r = _Replay(sw)
+    r.tokens[812] = "MERGED"
+    r.turn("start", [_src(812, "partial", "result.done")])
+    return r
+
+
+def _row_status_move(sw):
+    r = _Replay(sw, saved={700: "succeeded"})
+    r.tokens.update({700: "OPEN", 731: "MERGED"})
+    r.turn("wake", [_src(731, moved=True)])
+    return r
+
+
+def _row_two_copies(sw):
+    r = _Replay(sw)
+    r.tokens.update({812: "MERGED", 815: "MERGED"})
+    r.turn("wake", [_src(812, copies=2), _src(815, copies=2)])
+    return r
+
+
+def _row_none_line(sw):
+    r = _Replay(sw, saved={812: "succeeded"})
+    r.tokens[812] = "MERGED"
+    r.turn("wake", [_src(None, "stopped")])
+    return r
+
+
+def _row_crash_between_print_and_mark(sw):
+    r = _Replay(sw, saved={812: "succeeded"})
+    r.tokens[812] = "MERGED"
+    r.crash_next_mark = True
+    r.turn("wake")
+    r.turn("wake")
+    return r
+
+
+# (row, builder, questions on the current text, questions on the old text or None)
+_REPLAY_ROWS = [
+    ("merged, no delivery", lambda sw: _row_merged_in_the_window(sw, 0), [812], None),
+    ("merged, one delivery", lambda sw: _row_merged_in_the_window(sw, 1), [812], None),
+    (
+        "merged, two deliveries",
+        lambda sw: _row_merged_in_the_window(sw, 2),
+        [812],
+        None,
+    ),
+    ("partial without a grant row", _row_partial_without_grant_row, [812], []),
+    ("pull request opened under O3", _row_o3, [900], []),
+    ("O3 run whose exit report prints merge_seen", _row_o3_merge_seen, [900], []),
+    ("two pull requests for one issue", _row_two_pull_requests, [812, 815], [815]),
+    ("stage start with a partial result.done", _row_stage_start, [812], []),
+    ("result renamed by a Status move", _row_status_move, [731], []),
+    ("two copies holding two numbers", _row_two_copies, [812, 815], []),
+    ("a none line after a saved number", _row_none_line, [812], None),
+    (
+        "crash between the print and the mark",
+        _row_crash_between_print_and_mark,
+        [812, 812],
+        None,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "row,build,new,old", _REPLAY_ROWS, ids=[r[0] for r in _REPLAY_ROWS]
+)
+def test_the_replay_gives_the_planned_questions_on_the_current_text(
+    row, build, new, old
+):
+    assert build(_current_switches()).prints == new
+
+
+@pytest.mark.parametrize(
+    "row,build,new,old",
+    [r for r in _REPLAY_ROWS if r[3] is not None],
+    ids=[r[0] for r in _REPLAY_ROWS if r[3] is not None],
+)
+def test_the_replay_gives_other_answers_on_the_old_text(row, build, new, old):
+    assert build(_old_switches()).prints == old
+
+
+@pytest.mark.parametrize("deliveries", [0, 1, 2])
+def test_a_merged_done_and_authorized_case_asks_closes_and_cleans_once(deliveries):
+    r = _row_merged_in_the_window(_current_switches(), deliveries)
+    assert (r.prints, r.closeouts, r.cleanups) == ([812], [812], [812])
+    assert r.calls.count("cleanup-question") == 1
+
+
+def test_a_partial_result_without_a_grant_row_asks_once_runs_no_closeout_and_tells():
+    r = _row_partial_without_grant_row(_current_switches())
+    assert (r.prints, r.closeouts) == ([812], [])
+    assert r.told_msgs == [("no-grant", 812)]
+
+
+@pytest.mark.parametrize(
+    "token", ["OPEN", "CLOSED", "NONE", "UNKNOWN:gh_failed", "UNKNOWN:bad_json"]
+)
+def test_a_token_that_is_not_merged_gives_no_question_and_no_closeout(token):
+    r = _Replay(_current_switches(), saved={812: "succeeded"})
+    r.tokens[812] = token
+    r.turn("wake", [_src(812)])
+    r.turn("wake", [_src(812)])
+    r.person_yes(812)
+    assert (r.prints, r.closeouts, r.cleanups) == ([], [], [])
+
+
+def test_a_closed_number_later_reopened_and_merged_is_not_read_again():
+    r = _Replay(_current_switches(), saved={812: "succeeded"})
+    r.tokens[812] = "CLOSED"
+    r.turn("wake")
+    r.tokens[812] = "MERGED"
+    r.turn("wake")
+    assert r.prints == [] and r.told_msgs == [("CLOSED", 812)]
+
+
+def test_a_merge_sentence_with_another_number_starts_nothing_and_is_told_once():
+    r = _Replay(_current_switches(), saved={812: "succeeded"})
+    r.hint(999, 812)
+    r.hint(999, 812)
+    assert (r.prints, r.closeouts) == ([], [])
+    assert r.told_msgs == [("mismatch", 812, 999)]
+
+
+def test_an_unknown_for_a_foreign_repository_is_told_once_and_not_at_the_second_wake():
+    r = _Replay(_current_switches(), saved={812: "succeeded"})
+    r.tokens[812] = "UNKNOWN:foreign_repo"
+    r.turn("wake")
+    r.turn("wake")
+    assert r.prints == [] and r.told_msgs == [("unknown", 812, "foreign_repo")]
+
+
+def test_a_saved_700_that_is_open_and_a_new_731_ask_one_question_for_731():
+    # the row of a Status move: 700 stays saved and open, 731 is added and asked
+    r = _row_status_move(_current_switches())
+    assert r.prints == [731] and sorted(r.saved) == [700, 731]
+
+
+def test_the_replay_keeps_a_question_after_a_crash_between_the_print_and_the_mark():
+    sw = dict(_current_switches(), print_then_mark=False)
+    assert (
+        _row_crash_between_print_and_mark(sw).prints == []
+    )  # a mark before the print loses it
+
+
+def test_a_later_succeeded_result_for_a_saved_partial_number_takes_the_succeeded_word():
+    # Augment review of pull request 1606: partial is saved first, succeeded comes later
+    r = _Replay(_current_switches())
+    r.turn("wake", [_src(812, "partial")])
+    assert r.saved == {812: "partial"}
+    r.turn("wake", [_src(812, "succeeded", "result.done")])
+    assert r.saved == {812: "succeeded"}
+    r.turn("wake", [_src(812, "partial")])  # a later non-succeeded word never lowers it
+    assert r.saved == {812: "succeeded"}
+    assert r.prints == []  # a word change asks no merge question
+
+
+@pytest.mark.parametrize("order", [("partial", "succeeded"), ("succeeded", "partial")])
+def test_the_saved_word_does_not_depend_on_which_copy_is_read_first(order):
+    r = _Replay(_current_switches())
+    r.turn(
+        "wake", [_src(812, order[0], "result.md"), _src(812, order[1], "result.done")]
+    )
+    assert r.saved == {812: "succeeded"}
+
+
+def test_without_the_upgrade_sentence_the_first_saved_word_stays():
+    r = _Replay(dict(_current_switches(), upgrade_word=False))
+    r.turn("wake", [_src(812, "partial")])
+    r.turn("wake", [_src(812, "succeeded", "result.done")])
+    assert r.saved == {812: "partial"}
+
+
+def test_the_replay_records_only_stubbed_reads_requests_and_questions():
+    for _row, build, _new, _old in _REPLAY_ROWS:
+        assert set(build(_current_switches()).calls) <= {
+            "branch-landed",
+            "closeout",
+            "cleanup-question",
+        }
 
 
 # --- Terminal settlement under the standing order of 2026-12-04 (issue 771) ---
@@ -7407,6 +7903,14 @@ def test_1147_the_coordinator_may_write_the_record_only_under_the_grant_row():
     assert "records the Ruling line, and never types the run line" in duty
     assert "resume at the plan gate step with no new commit" in duty
     assert "never lifted by a record" in duty
+
+
+def test_1215_the_publish_order_names_the_push_destination_of_origin():
+    duty = (
+        _contract().split("- **Publish order (issue 1147).**", 1)[1].split("\n", 1)[0]
+    )
+    assert "get-url --push --all origin" in duty
+    assert "push destination" in duty
 
 
 def test_1147_every_relayed_order_that_opens_a_pull_request_carries_the_stop_sentence():

@@ -1,0 +1,29 @@
+=== ruff check
+All checks passed!
+exit=0
+=== ruff format --check
+unformatted: File would be reformatted
+   --> tests/engine/test_allowlist_gh.py:103:12
+    |
+102 |     assert template[:4] == GOOD[:4] and template[5:] == GOOD[5:]
+    -     assert template[4] in GH_PR_LIST.placeholders  # the repository is the one placeholder
+103 +     assert (
+104 +         template[4] in GH_PR_LIST.placeholders
+105 +     )  # the repository is the one placeholder
+106 |     assert len(GH_PR_LIST.placeholders) == 1
+    |
+
+1 file would be reformatted, 3 files already formatted
+exit=1
+=== named suites
+tests/engine/test_allowlist_watch.py .................                   [ 90%]
+tests/engine/test_allowlist_isolation.py .................               [100%]
+
+============================= 177 passed in 2.90s ==============================
+exit=0
+=== tests/engine
+tests/engine/test_zero_invocation.py ................................... [ 96%]
+...................                                                      [100%]
+
+======================= 632 passed in 101.99s (0:01:41) ========================
+exit=0

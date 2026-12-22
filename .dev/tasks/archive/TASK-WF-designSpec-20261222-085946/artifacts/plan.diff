@@ -1,0 +1,27 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261222-073653
++slug: TASK-WF-designSpec-20261222-085946
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -70,13 +70,13 @@
+ 
+ Covers: REQ-821001
+ 
+-In `src/superclaude/cli/issue_watch/cycle.py` change `_commit_store` (`cycle.py:2150-2166`), inside `if changed:` and directly after `record.prune_consumed_log`, as `./source.md` section 3.3 specifies. Build `keep` as `None` when `self.discovered is None`, else `frozenset(i.number for i in self.discovered)` (`self.discovered` is a tuple of `DiscoveredIssue` objects, `cycle.py:1002`, set at `cycle.py:1333`; the file already converts it this way at `cycle.py:2157` and `2178`). Call `doc, removed, size = record.trim_store(doc, keep, now)`, assign `self.doc = doc`, call `self.deps.store.save(self.doc)`, set `self.dirty = False`, and only after `save` returns call `self._warn("store_size_limit", store_bytes=size, trimmed_entries=len(removed))` when `removed` is non-empty or `size > record.STORE_SIZE_LIMIT`. Leave `_commit_shadow` (`cycle.py:2168`), `_examine` (`cycle.py:1605-1692`), `_rearm` (`cycle.py:1527`), the replay pass and every other save untouched.
++In `src/superclaude/cli/issue_watch/cycle.py` change `_commit_store` (`cycle.py:2150-2166`), inside `if changed:` and directly after `record.prune_consumed_log`, as `./source.md` section 3.3 specifies. Build `keep` as `None` when `self.discovered is None`, else `frozenset(i.number for i in self.discovered)` (`self.discovered` is a tuple of `DiscoveredIssue` objects, `cycle.py:1002`, set at `cycle.py:1333`; the file already converts it this way at `cycle.py:2157` and `2178`). First assign `doc = record.prune_consumed_log(doc, now)` (B-1: today that result goes straight to `self.doc` and the local `doc` stays unpruned), then call `doc, removed, size = record.trim_store(doc, keep, now)`, assign `self.doc = doc`, call `self.deps.store.save(self.doc)`, set `self.dirty = False`, and only after `save` returns call `self._warn("store_size_limit", store_bytes=size, trimmed_entries=len(removed))` when `removed` is non-empty or `size > record.STORE_SIZE_LIMIT`. Leave `_commit_shadow` (`cycle.py:2168`), `_examine` (`cycle.py:1605-1692`), `_rearm` (`cycle.py:1527`), the replay pass and every other save untouched. The order given in this Task 4 text replaces the order in `./source.md` section 3.3 step 2 (B-1).
+ 
+ Acceptance criteria:
+ - The argument to `trim_store` is numbers or `None`, never `DiscoveredIssue` objects, so a discovered issue that was not examined this cycle (one past `MAX_CANDIDATES`, `cycle.py:34`) keeps its entry.
+ - The trim runs only in `_commit_store`, under the existing store lock, after `prune_consumed_log` and before `save`; a dry run goes to `_commit_shadow` and the real `dispatch.json` stays byte-identical.
+ - The warning is appended after `save` returns, so a save that fails before the file replace logs no warning; the line precedes the cycle line in `audit.jsonl`, and the exit code is unchanged.
+-- `_commit_store` has one caller, `_commit` (`cycle.py:2138`), and the existing cycle tests still pass: `uv run pytest tests/issue_watch/test_cycle.py -q`.
++- `_commit_store` has one caller, `_commit` (`cycle.py:2138`), and the existing cycle tests still pass: `uv run pytest tests/issue_watch/test_cycle.py -q`, including `-k prunes_the_consumed_log`, which fails if the trim runs on the unpruned `doc` (B-1).
+ - Start state: none, launch path unchanged: src/superclaude/cli/issue_watch/cycle.py:1605-1692
+ 
+ ## Task 5: Add the commit-point tests for the trim and the warning

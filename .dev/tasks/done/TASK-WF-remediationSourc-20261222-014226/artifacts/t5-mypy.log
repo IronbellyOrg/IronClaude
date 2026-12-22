@@ -1,0 +1,12 @@
+# mypy on the commands.py of the T1 start snapshot (baseline copy, error lines only)
+src/superclaude/cli/eval/commands.py: error: Library stubs not installed for "yaml"  [import-untyped]
+src/superclaude/cli/eval/commands.py: error: Returning Any from function declared to return "str"  [no-any-return]
+src/superclaude/cli/eval/commands.py: error: Unused "type: ignore" comment  [unused-ignore]
+src/superclaude/cli/eval/commands.py: error: Unused "type: ignore" comment  [unused-ignore]
+src/superclaude/cli/eval/commands.py: error: Unused "type: ignore" comment  [unused-ignore]
+# mypy on the current commands.py (error lines only)
+src/superclaude/cli/eval/commands.py: error: Library stubs not installed for "yaml"  [import-untyped]
+src/superclaude/cli/eval/commands.py: error: Returning Any from function declared to return "str"  [no-any-return]
+src/superclaude/cli/eval/commands.py: error: Unused "type: ignore" comment  [unused-ignore]
+src/superclaude/cli/eval/commands.py: error: Unused "type: ignore" comment  [unused-ignore]
+src/superclaude/cli/eval/commands.py: error: Unused "type: ignore" comment  [unused-ignore]

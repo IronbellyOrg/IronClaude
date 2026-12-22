@@ -1,5 +1,6 @@
-.PHONY: install test test-plugin doctor verify verify-deps clean lint format build-plugin sync-plugin-repo sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
+.PHONY: install test ci-check ci-lane test-plugin doctor verify verify-deps clean lint format build-plugin sync-plugin-repo sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
 SHELL := /bin/bash
+RUFF := scripts/ruff.sh
 
 # Installation (local source, editable) - RECOMMENDED
 install:
@@ -13,6 +14,20 @@ install:
 test:
 	@echo "Running tests..."
 	uv run pytest
+
+# CI test selection (issue 1420): the file inventory, the ledger and the plan phase of the completeness check
+ci-check:
+	@echo "Checking the CI test selection..."
+	uv run python scripts/ci_selection.py inventory > /dev/null
+	uv run python scripts/ci_selection.py ledger --validate
+	uv run python scripts/ci_selection.py check --phase plan
+
+# Run one lane of tests/ci_support/lanes.yaml: make ci-lane LANE=swarm-imm [ARGS="--collect-only -qq"]
+ci-lane:
+	@test -n "$(LANE)" || { echo "usage: make ci-lane LANE=<name> [ARGS=<more pytest arguments>]"; exit 2; }
+	@words="$$(uv run python scripts/ci_selection.py lane --name "$(LANE)")" || exit $$?; \
+	echo "uv run pytest $$words $(ARGS)"; \
+	eval "uv run pytest $$words $(ARGS)"
 
 # Test pytest plugin loading
 test-plugin:
@@ -47,12 +62,12 @@ verify:
 # Linting
 lint: lint-architecture
 	@echo "Running linter..."
-	uv run ruff check .
+	$(RUFF) check .
 
 # Format code
 format:
 	@echo "Formatting code..."
-	uv run ruff format .
+	$(RUFF) format .
 
 # Clean build artifacts
 clean:
@@ -573,6 +588,8 @@ help:
 	@echo ""
 	@echo "🔧 Development:"
 	@echo "  make test            - Run test suite"
+	@echo "  make ci-check        - Check the CI test selection (inventory, ledger, plan phase)"
+	@echo "  make ci-lane LANE=<name> - Run one lane of tests/ci_support/lanes.yaml (big, swarm-imm, swarm-inv, lint-serial)"
 	@echo "  make test-plugin     - Test pytest plugin auto-discovery"
 	@echo "  make doctor          - Run health check"
 	@echo "  make lint            - Run linter (ruff check)"

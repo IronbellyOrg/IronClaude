@@ -1,0 +1,7 @@
+8:                        [--read-status]
+29:  --read-status
+---combine:
+error: --read-status is read-only and cannot be combined with --status
+exit=2
+error: --read-status is read-only and cannot be combined with --out
+exit=2

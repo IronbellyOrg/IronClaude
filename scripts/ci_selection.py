@@ -1,0 +1,1822 @@
+#!/usr/bin/env python3
+"""Selection, completeness and measurement tooling for the Python 3.10 CI job (issue 1420).
+
+Subcommands:
+
+  inventory   list the test files that should run: the files under ``testpaths`` that match
+              ``python_files`` (``pyproject.toml``), found by a directory walk without importing
+              anything, minus every path of the ``exclusions`` of ``tests/ci_support/lanes.yaml``.
+  ledger      validate the ledger or print it as a markdown table.
+  partition   assign whole test files to shards from the timing record.
+  timings     build the timing record from the recorder's timing files.
+  check       completeness checks (plan, job, summary, compare).
+  lane        print the pytest words of one lane of the lane table (used by ``make ci-lane``).
+  trials      check the saved trial manifests (disjoint, complete list, still collecting).
+  report      compare saved ``gh run view --json jobs`` files of a baseline and a candidate.
+
+Exit codes:
+  0  ok
+  1  a check failed
+  2  an input is unreadable or an argument is invalid
+
+Run identity values (commit, run id, run attempt) are passed only as explicit arguments by the
+subcommands that need them; nothing here reads the environment at start. Python 3.10 is the CI
+interpreter, so there is no ``tomllib``: the two pytest settings are read from ``pyproject.toml`` with a
+small line parser.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import shlex
+import statistics
+import subprocess
+import sys
+import time
+import warnings
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tests.ci_support import lanes  # noqa: E402
+
+EXIT_OK = 0
+EXIT_FAILED = 1
+EXIT_INPUT = 2
+
+# pytest's default ``norecursedirs``.
+NORECURSE = (
+    ".*",
+    "*.egg",
+    "_darcs",
+    "build",
+    "CVS",
+    "dist",
+    "node_modules",
+    "venv",
+    "{arch}",
+)
+
+
+class InputError(Exception):
+    """An input file is missing or unreadable (exit code 2)."""
+
+
+# ----- inventory -----
+def read_pytest_settings(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
+    """``testpaths`` and ``python_files`` of ``[tool.pytest.ini_options]`` in ``root/pyproject.toml``."""
+    path = root / "pyproject.toml"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise InputError(f"cannot read {path}: {exc}") from exc
+    values: dict[str, list[str]] = {}
+    in_section = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            in_section = stripped == "[tool.pytest.ini_options]"
+            continue
+        if in_section:
+            match = re.match(
+                r"(testpaths|python_files)\s*=\s*(\[.*\])\s*(#.*)?$", stripped
+            )
+            if match:
+                values[match.group(1)] = list(ast.literal_eval(match.group(2)))
+    if not values.get("testpaths"):
+        raise InputError(f"{path}: no `testpaths` in [tool.pytest.ini_options]")
+    return values["testpaths"], values.get("python_files", ["test_*.py"])
+
+
+def _skipped_dir(directory: Path, name: str) -> bool:
+    return (
+        any(fnmatch.fnmatch(name, pattern) for pattern in NORECURSE)
+        or (directory / "pyvenv.cfg").exists()
+    )
+
+
+def inventory(
+    root: Path = REPO_ROOT, lanes_path: str | Path | None = None
+) -> tuple[list[str], list[str]]:
+    """Sorted repo-relative test files and the warnings (a missing exclusion path is a warning)."""
+    testpaths, patterns = read_pytest_settings(root)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            table = lanes.load_lanes(lanes_path)
+    except (OSError, ValueError) as exc:
+        raise InputError(f"cannot read the lane table: {exc}") from exc
+    excluded = {entry["path"] for entry in table["exclusions"]}
+    notes = [
+        f"warning: exclusion path {path} does not exist under {root}"
+        for path in sorted(excluded)
+        if not (root / path).exists()
+    ]
+    found: set[str] = set()
+    for testpath in testpaths:
+        base = root / testpath
+        if base.is_file():
+            found.add(testpath)
+            continue
+        for current, dirs, files in os.walk(base):
+            current_path = Path(current)
+            dirs[:] = sorted(d for d in dirs if not _skipped_dir(current_path / d, d))
+            for name in files:
+                if any(fnmatch.fnmatch(name, pattern) for pattern in patterns):
+                    found.add((current_path / name).relative_to(root).as_posix())
+    return sorted(found - excluded), notes
+
+
+def _cmd_inventory(args: argparse.Namespace) -> int:
+    files, notes = inventory(REPO_ROOT, args.lanes)
+    for note in notes:
+        print(note, file=sys.stderr)
+    if args.json:
+        print(json.dumps({"files": files, "warnings": notes}, indent=1))
+    else:
+        for path in files:
+            print(path)
+    return EXIT_OK
+
+
+# ----- ledger -----
+LEDGER_PATH = REPO_ROOT / "tests" / "ci_support" / "ledger.yaml"
+ACTIONS = ("drop", "merge", "move", "reduce", "keep")
+NOT_APPLICABLE = "not applicable (keep)"
+PENDING_APPROVER = "pending: reviewer of this pull request"
+LATER_TRIGGERS = ("merge-only", "scheduled")
+
+
+def load_ledger(path: str | Path | None = None) -> list[dict]:
+    """The ledger rows; a file that holds only a comment loads as an empty list, never as ``None``."""
+    source = Path(path) if path is not None else LEDGER_PATH
+    try:
+        data = yaml.safe_load(source.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise InputError(f"cannot read the ledger {source}: {exc}") from exc
+    if data is None:
+        return []
+    if not isinstance(data, list):
+        raise InputError(f"{source}: the ledger must be a list of rows")
+    return data
+
+
+def _blank(value: object) -> bool:
+    return value is None or (isinstance(value, (str, list, dict)) and not value)
+
+
+def _row_label(index: int, row: object) -> str:
+    if isinstance(row, dict):
+        ids = row.get("node_ids") or row.get("files")
+        if isinstance(ids, list) and ids:
+            return f"row {index} ({ids[0]})"
+    return f"row {index}"
+
+
+def validate_rows(rows: list) -> list[str]:
+    """Every problem of the ledger, each naming the row and the field; an empty list means valid."""
+    problems: list[str] = []
+    for index, row in enumerate(rows, start=1):
+        label = _row_label(index, row)
+        if not isinstance(row, dict):
+            problems.append(f"{label}: a row must be a mapping")
+            continue
+
+        def need(field: str, why: str = "is required") -> None:
+            if _blank(row.get(field)):
+                problems.append(f"{label}: {field} {why}")
+
+        if _blank(row.get("node_ids")) and _blank(row.get("files")):
+            problems.append(f"{label}: node_ids or files is required")
+        action = row.get("action")
+        if action not in ACTIONS:
+            problems.append(
+                f"{label}: action {action!r} is unknown; expected one of {'|'.join(ACTIONS)}"
+            )
+            continue
+        if action == "keep":
+            for field in ("keep_reason_and_end", "destination", "approver"):
+                need(field, "is required on a keep row")
+            for field in ("protection_lost", "why_roi_too_low", "revert_path"):
+                if row.get(field) != NOT_APPLICABLE:
+                    problems.append(
+                        f"{label}: {field} must be the literal {NOT_APPLICABLE!r} on a keep row"
+                    )
+            continue
+        for field in (
+            "protection_lost",
+            "why_roi_too_low",
+            "still_covered_by",
+            "revert_path",
+            "approver",
+        ):
+            need(field, f"is required on a {action} row")
+        if row.get("approver") == PENDING_APPROVER:
+            problems.append(
+                f"{label}: approver {PENDING_APPROVER!r} counts only on a keep row"
+            )
+        saved = row.get("time_saved")
+        links = saved.get("run_links") if isinstance(saved, dict) else None
+        seconds = (
+            saved.get("measured_worker_seconds") if isinstance(saved, dict) else None
+        )
+        if not (
+            isinstance(seconds, (int, float))
+            and not isinstance(seconds, bool)
+            and isinstance(links, list)
+            and links
+        ):
+            problems.append(
+                f"{label}: time_saved must hold measured_worker_seconds (a number) and run_links (a non-empty list)"
+            )
+        if action == "move":
+            destination = row.get("destination")
+            if not (
+                isinstance(destination, dict)
+                and destination.get("lane")
+                and destination.get("trigger") in LATER_TRIGGERS
+            ):
+                problems.append(
+                    f"{label}: destination of a move must name a lane and a later trigger "
+                    f"({'|'.join(LATER_TRIGGERS)})"
+                )
+    return problems
+
+
+def _cell(value: object) -> str:
+    if isinstance(value, dict):
+        text = ", ".join(f"{k}: {_cell(v)}" for k, v in value.items())
+    elif isinstance(value, list):
+        text = ", ".join(_cell(v) for v in value)
+    else:
+        text = "" if value is None else str(value)
+    return text.replace("|", "/").replace("\n", " ")
+
+
+def ledger_markdown(rows: list[dict]) -> str:
+    header = [
+        "action",
+        "ids or files",
+        "destination",
+        "time saved",
+        "protection lost",
+        "why ROI too low",
+        "still covered by",
+        "strategy",
+        "approver",
+    ]
+    lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    for row in rows:
+        ids = row.get("node_ids") or row.get("files") or []
+        cells = [
+            row.get("action"),
+            ids,
+            row.get("destination"),
+            row.get("time_saved"),
+            row.get("protection_lost"),
+            row.get("why_roi_too_low"),
+            row.get("still_covered_by"),
+            row.get("strategy"),
+            row.get("approver"),
+        ]
+        lines.append("| " + " | ".join(_cell(c) for c in cells) + " |")
+    return "\n".join(lines)
+
+
+def _cmd_ledger(args: argparse.Namespace) -> int:
+    rows = load_ledger(args.file)
+    if args.markdown:
+        print(ledger_markdown(rows))
+        return EXIT_OK
+    problems = validate_rows(rows)
+    if args.json:
+        print(json.dumps({"rows": len(rows), "problems": problems}, indent=1))
+    else:
+        for problem in problems:
+            print(problem)
+        if not problems:
+            print(f"ledger ok: {len(rows)} row(s)")
+    return EXIT_FAILED if problems else EXIT_OK
+
+
+# ----- partition and timings -----
+TIMINGS_PATH = REPO_ROOT / "tests" / "ci_support" / "timings.json"
+TIMINGS_SCHEMA = "ci-timings/1"
+DEFAULT_SECONDS = 1.0
+SLOW_ITEM_SECONDS = 1.0
+
+
+def load_timings(path: str | Path | None = None) -> dict:
+    source = Path(path) if path is not None else TIMINGS_PATH
+    try:
+        data = json.loads(source.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InputError(f"cannot read the timing record {source}: {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("files", {}), dict):
+        raise InputError(f"{source}: not a {TIMINGS_SCHEMA} timing record")
+    return data
+
+
+def moved_files(rows: list[dict]) -> set[str]:
+    """Whole files that a ledger ``move`` row sends to a later-trigger lane."""
+    moved: set[str] = set()
+    for row in rows:
+        destination = row.get("destination")
+        if (
+            row.get("action") == "move"
+            and isinstance(destination, dict)
+            and destination.get("trigger") in LATER_TRIGGERS
+        ):
+            moved.update(row.get("files") or [])
+    return moved
+
+
+def file_seconds(files: list[str], timings: dict) -> dict[str, float]:
+    """Seconds per file; a file with no timing gets the mean of the recorded inventory files, else 1.0."""
+    recorded = {
+        path: float(entry["seconds"])
+        for path, entry in timings.get("files", {}).items()
+        if path in set(files) and isinstance(entry, dict) and "seconds" in entry
+    }
+    default = sum(recorded.values()) / len(recorded) if recorded else DEFAULT_SECONDS
+    return {path: recorded.get(path, default) for path in files}
+
+
+def partition(
+    files: list[str], seconds: dict[str, float], shards: int
+) -> tuple[list[list[str]], list[float]]:
+    """Greedy longest-first assignment of whole files; ties by path, shard count capped at the file count.
+
+    Among shards with the same total the one with fewer files wins, so zero-cost files still fill every shard."""
+    if shards < 1:
+        raise InputError("--shards must be at least 1")
+    if not files:
+        raise InputError("the inventory is empty: there is nothing to partition")
+    count = min(shards, len(files))
+    bins: list[list[str]] = [[] for _ in range(count)]
+    totals = [0.0] * count
+    for path in sorted(files, key=lambda p: (-seconds[p], p)):
+        index = min(range(count), key=lambda j: (totals[j], len(bins[j]), j))
+        bins[index].append(path)
+        totals[index] += seconds[path]
+    return [sorted(b) for b in bins], totals
+
+
+def assignment_hash(bins: list[list[str]]) -> str:
+    return hashlib.sha256(
+        json.dumps({"shards": len(bins), "assignment": bins}, sort_keys=True).encode()
+    ).hexdigest()
+
+
+def _cmd_partition(args: argparse.Namespace) -> int:
+    files, notes = inventory(REPO_ROOT, args.lanes)
+    moved = moved_files(load_ledger(args.ledger))
+    files = [path for path in files if path not in moved]
+    bins, totals = partition(
+        files, file_seconds(files, load_timings(args.timings)), args.shards
+    )
+    if args.index is not None:
+        if args.index < 0 or args.index >= len(bins):
+            raise InputError(
+                f"--index {args.index} is outside 0..{len(bins) - 1} (the shard count is capped at {len(bins)})"
+            )
+        if args.json:
+            print(
+                json.dumps({"index": args.index, "files": bins[args.index]}, indent=1)
+            )
+        else:
+            for path in bins[args.index]:
+                print(path)
+        return EXIT_OK
+    digest = assignment_hash(bins)
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "hash": digest,
+                    "shards": len(bins),
+                    "requested": args.shards,
+                    "totals": [round(t, 3) for t in totals],
+                    "files": [len(b) for b in bins],
+                },
+                indent=1,
+            )
+        )
+        return EXIT_OK
+    print(f"assignment-hash: {digest}")
+    capped = f" (capped from {args.shards})" if len(bins) != args.shards else ""
+    print(f"shards: {len(bins)}{capped}")
+    for index, (members, total) in enumerate(zip(bins, totals, strict=True)):
+        print(f"shard {index}: {len(members)} files, {total:.1f} seconds")
+    return EXIT_OK
+
+
+def build_timings(
+    folder: str | Path, source_run: str | None = None, commit: str | None = None
+) -> dict:
+    """The ``ci-timings/1`` record built from the ``timing-*.json`` files the recorder wrote into ``folder``."""
+    files: dict[str, dict] = {}
+    slow: dict[str, dict] = {}
+    seen: dict[str, str] = {}
+    paths = sorted(Path(folder).glob("timing-*.json"))
+    if not paths:
+        raise InputError(f"no timing-*.json file in {folder}")
+    for path in paths:
+        try:
+            body = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise InputError(f"cannot read {path}: {exc}") from exc
+        for nodeid, entry in body.get("items", {}).items():
+            if nodeid in seen:
+                raise InputError(
+                    f"{nodeid} has timing entries in both {seen[nodeid]} and {path.name}"
+                )
+            seen[nodeid] = path.name
+            total = (
+                float(entry["setup"]) + float(entry["call"]) + float(entry["teardown"])
+            )
+            file_entry = files.setdefault(
+                nodeid.split("::", 1)[0], {"seconds": 0.0, "items": 0}
+            )
+            file_entry["seconds"] += total
+            file_entry["items"] += 1
+            if total >= SLOW_ITEM_SECONDS:
+                slow[nodeid] = {
+                    k: round(float(entry[k]), 3) for k in ("setup", "call", "teardown")
+                }
+    for entry in files.values():
+        entry["seconds"] = round(entry["seconds"], 3)
+    if commit is None:
+        record = Path(folder) / "record.json"
+        if record.is_file():
+            commit = json.loads(record.read_text(encoding="utf-8")).get("commit")
+    return {
+        "schema": TIMINGS_SCHEMA,
+        "source_run": source_run,
+        "commit": commit,
+        "files": dict(sorted(files.items())),
+        "slow_items": dict(sorted(slow.items())),
+    }
+
+
+def _cmd_timings(args: argparse.Namespace) -> int:
+    body = build_timings(args.source, args.source_run, args.commit)
+    out = Path(args.out) if args.out else TIMINGS_PATH
+    out.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(
+        f"wrote {out}: {len(body['files'])} files, {len(body['slow_items'])} slow items"
+    )
+    return EXIT_OK
+
+
+# ----- check -----
+MAX_LISTED = 20
+
+
+def eval_marker_expression(expression: str, names) -> bool:
+    """Evaluate a pytest ``-m`` style expression (``and``, ``or``, ``not``, parentheses) over marker names."""
+    tokens = re.findall(r"\(|\)|[^\s()]+", expression)
+    present = set(names)
+    pos = 0
+
+    def peek() -> str | None:
+        return tokens[pos] if pos < len(tokens) else None
+
+    def take() -> str | None:
+        nonlocal pos
+        token = peek()
+        pos += 1
+        return token
+
+    def parse_or() -> bool:
+        value = parse_and()
+        while peek() == "or":
+            take()
+            rhs = parse_and()
+            value = value or rhs
+        return value
+
+    def parse_and() -> bool:
+        value = parse_not()
+        while peek() == "and":
+            take()
+            rhs = parse_not()
+            value = value and rhs
+        return value
+
+    def parse_not() -> bool:
+        if peek() == "not":
+            take()
+            return not parse_not()
+        return parse_atom()
+
+    def parse_atom() -> bool:
+        token = take()
+        if token == "(":
+            value = parse_or()
+            if take() != ")":
+                raise ValueError(
+                    f"unbalanced parenthesis in marker expression {expression!r}"
+                )
+            return value
+        if token in (None, ")", "and", "or", "not"):
+            raise ValueError(f"cannot read marker expression {expression!r}")
+        return token in present
+
+    result = parse_or()
+    if pos != len(tokens):
+        raise ValueError(f"cannot read marker expression {expression!r}")
+    return result
+
+
+def _selection(lane: dict) -> dict:
+    return lane.get("selection") or {}
+
+
+def _is_path_lane(lane: dict) -> bool:
+    return bool(_selection(lane).get("paths")) and not _selection(lane).get(
+        "marker_expression"
+    )
+
+
+def _covers(paths: list[str], file: str) -> bool:
+    return any(file == p or file.startswith(p.rstrip("/") + "/") for p in paths)
+
+
+def lane_files(lane: dict, files: list[str], serial: set[str]) -> set[str]:
+    """Test files a lane plans: the files under its paths; a serial-only file only when the lane names it."""
+    paths = _selection(lane).get("paths") or []
+    chosen = {f for f in files if f not in serial and _covers(paths, f)}
+    return chosen | {p for p in paths if p in serial}
+
+
+def row_covers(row: dict, nodeid: str) -> bool:
+    """True when the ledger row names the node id, or names its file in ``files``."""
+    return nodeid in (row.get("node_ids") or []) or nodeid.split("::", 1)[0] in (
+        row.get("files") or []
+    )
+
+
+def row_covers_file(row: dict, path: str) -> bool:
+    return path in (row.get("files") or []) or any(
+        n.startswith(path + "::") for n in (row.get("node_ids") or [])
+    )
+
+
+def approves(row: object) -> bool:
+    """True for a row that approves a loss: a known action other than ``keep``. A malformed row (no
+    action, an unknown one, not a mapping) approves nothing, whatever else it names."""
+    return (
+        isinstance(row, dict)
+        and row.get("action") in ACTIONS
+        and row.get("action") != "keep"
+    )
+
+
+def _listed(items: list[str]) -> str:
+    shown = ", ".join(items[:MAX_LISTED])
+    return shown + (
+        f" ... and {len(items) - MAX_LISTED} more" if len(items) > MAX_LISTED else ""
+    )
+
+
+def check_plan(table: dict, rows: list[dict], files: list[str]) -> list[str]:
+    """Plan phase: every file is in exactly one path-selected lane; the shard count fits the files."""
+    problems: list[str] = []
+    serial = {e["path"] for e in table["exclusions"] if e["kind"] == "serial-only"}
+    path_lanes = [lane for lane in table["lanes"] if _is_path_lane(lane)]
+    planned = {lane["name"]: lane_files(lane, files, serial) for lane in path_lanes}
+    for path in sorted(set(files) | serial):
+        owners = [name for name, members in planned.items() if path in members]
+        if not owners:
+            # Only a row that names the whole file accounts for its removal: the plan phase does not know
+            # the ids of a file, so a row for one id must not excuse the others.
+            if not any(
+                approves(row) and path in (row.get("files") or []) for row in rows
+            ):
+                problems.append(
+                    f"{path}: the test file is in no lane and no ledger row accounts for its removal"
+                )
+        elif len(owners) > 1 and not any(row_covers_file(row, path) for row in rows):
+            problems.append(
+                f"{path}: the test file is in lanes {', '.join(owners)} and no ledger row accounts for the overlap at node level"
+            )
+    shards = table.get("shards")
+    if shards is not None:
+        if not isinstance(shards, int) or isinstance(shards, bool) or shards < 1:
+            problems.append(f"shards: {shards!r} is not a positive integer")
+        elif shards > len(files):
+            problems.append(
+                f"shards: the shard count {shards} exceeds the file count {len(files)}"
+            )
+        if not files:
+            problems.append("the expected shard list is empty")
+    return problems
+
+
+def _repo_relative(path: str, root: Path = REPO_ROOT) -> str:
+    candidate = Path(path)
+    if candidate.is_absolute():
+        try:
+            return candidate.relative_to(root).as_posix()
+        except ValueError:
+            return candidate.as_posix()
+    return candidate.as_posix().removeprefix("./")
+
+
+def check_job(
+    record: dict, lane_name: str, table: dict, rows: list[dict], files: list[str]
+) -> list[str]:
+    """Job phase: what one lane collected and deselected against its plan, the lane table and the ledger."""
+    lane = next((entry for entry in table["lanes"] if entry["name"] == lane_name), None)
+    if lane is None:
+        raise InputError(f"no lane named {lane_name!r} in the lane table")
+    problems: list[str] = []
+    serial = {e["path"] for e in table["exclusions"] if e["kind"] == "serial-only"}
+    planned = lane_files(lane, files, serial)
+    collected_files = {
+        nodeid.split("::", 1)[0] for nodeid in record.get("collected", [])
+    }
+    skipped = set(record.get("skipped_files", []))
+    outside = sorted(collected_files - planned)
+    if outside:
+        problems.append(
+            f"collected ids differ from the planned files: files outside the plan of lane {lane_name}: {_listed(outside)}"
+        )
+    expression = _selection(lane).get("marker_expression")
+    args = record.get("args") or {}
+    option_removed = list(args.get("deselect") or [])
+    uses_keyword = bool(args.get("keyword"))
+    unexplained = []
+    explained_by_file: dict[str, list[bool]] = {}
+    for item in record.get("deselected", []):
+        nodeid, markers = item["id"], item.get("markers", [])
+        # An id removed by `-k` or `--deselect` is never accounted for by a marker expression. The record
+        # cannot say which of `-k` and `-m` removed an id, so a run that uses `-k` accounts for none.
+        by_marker = (
+            expression is not None
+            and not uses_keyword
+            and not any(nodeid.startswith(prefix) for prefix in option_removed)
+            and not eval_marker_expression(expression, markers)
+        )
+        explained = by_marker or any(
+            approves(row) and row_covers(row, nodeid) for row in rows
+        )
+        explained_by_file.setdefault(nodeid.split("::", 1)[0], []).append(explained)
+        if not explained:
+            unexplained.append(nodeid)
+    if _is_path_lane(lane):
+        # A file with no collected id is no omission when the ledger approves its removal: either a non-keep
+        # row names the whole file, or every id of it that was deselected has a non-keep row. A row that names
+        # one id never excuses the rest of the file (an unexplained deselection is also reported below).
+        approved_away = {f for f, flags in explained_by_file.items() if all(flags)}
+        approved_away |= {
+            f
+            for f in planned - collected_files
+            if any(approves(row) and f in (row.get("files") or []) for row in rows)
+        }
+        missing = sorted(planned - collected_files - skipped - approved_away)
+        if missing:
+            problems.append(
+                f"collected ids differ from the planned files: planned files with no collected id of lane {lane_name}: {_listed(missing)}"
+            )
+    if unexplained:
+        why = (
+            "no marker expression"
+            if expression is None
+            else f"not accounted for by the marker expression {expression!r}"
+        )
+        problems.append(
+            f"deselected ids with {why} and no ledger row in lane {lane_name}: {_listed(unexplained)}"
+        )
+    known = {e["path"] for e in table["exclusions"]}
+    for ignored in args.get("ignore") or []:
+        if _repo_relative(ignored) not in known:
+            problems.append(f"new ignore {ignored!r} is not in the exclusion source")
+    for pattern in args.get("ignore_glob") or []:
+        problems.append(f"new ignore-glob {pattern!r} is not in the exclusion source")
+    return problems
+
+
+def _load_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InputError(f"cannot read {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise InputError(f"{path}: not a JSON object")
+    return data
+
+
+def check_summary(
+    records_dir: Path,
+    table: dict,
+    rows: list[dict],
+    commit: str,
+    run_id: str,
+    attempt: str,
+    event: str,
+    needs: dict,
+) -> tuple[list[str], list[str]]:
+    """Summary phase over the records of every per-push lane that runs on ``event``; returns (problems, notes)."""
+    problems: list[str] = []
+    notes: list[str] = []
+    expected = [
+        lane
+        for lane in table["lanes"]
+        if lane["trigger"] == "per-push" and event in lane["runs_on_event"]
+    ]
+    if not expected:
+        problems.append(
+            f"no per-push lane of the lane table runs on the event {event!r}"
+        )
+    loaded: dict[str, dict] = {}
+    for lane in expected:
+        path = records_dir / lane["artifact"] / "record.json"
+        if not path.is_file():
+            problems.append(
+                f"lane {lane['name']}: the current-run record {lane['artifact']}/record.json is missing"
+            )
+            continue
+        record = _load_json(path)
+        absent = [
+            key
+            for key in ("commit", "run_id", "run_attempt", "collected")
+            if record.get(key) in (None, "")
+        ]
+        if absent:
+            problems.append(
+                f"lane {lane['name']}: the record is incomplete (no {', '.join(absent)})"
+            )
+            continue
+        if record["commit"] != commit or str(record["run_id"]) != run_id:
+            problems.append(
+                f"lane {lane['name']}: the record belongs to another run or commit (commit {record['commit']}, run {record['run_id']})"
+            )
+            continue
+        if record.get("lane") not in (None, lane["name"]):
+            problems.append(
+                f"lane {lane['name']}: the record says it was written by lane {record['lane']}"
+            )
+            continue
+        recorded = str(record["run_attempt"])
+        notes.append(f"record {lane['name']}: attempt {recorded}")
+        if recorded != attempt:
+            result = (needs.get(record.get("job") or "") or {}).get("result")
+            if not (
+                recorded.isdigit()
+                and attempt.isdigit()
+                and int(recorded) < int(attempt)
+                and result == "success"
+            ):
+                problems.append(
+                    f"lane {lane['name']}: the record is from attempt {recorded}, not {attempt}, and its job {record.get('job')!r} result is {result!r}"
+                )
+                continue
+        loaded[lane["name"]] = record
+    owners: dict[str, list[str]] = {}
+    for name, record in loaded.items():
+        for nodeid in record["collected"]:
+            owners.setdefault(nodeid, []).append(name)
+    duplicated = sorted(
+        nodeid
+        for nodeid, names in owners.items()
+        if len(names) > 1 and not any(row_covers(row, nodeid) for row in rows)
+    )
+    if duplicated:
+        problems.append(
+            f"ids collected by two per-push lanes without a ledger row: {_listed(duplicated)}"
+        )
+    by_name = {lane["name"]: lane for lane in table["lanes"]}
+    for index, row in enumerate(rows, start=1):
+        action, destination = row.get("action"), row.get("destination")
+        label = f"ledger row {index}"
+        if action == "keep":
+            lane_names = (
+                [destination]
+                if isinstance(destination, str)
+                else list(destination or [])
+            )
+            for lane_name in lane_names:
+                if lane_name not in loaded:
+                    continue
+                have = set(loaded[lane_name]["collected"])
+                missing = [n for n in row.get("node_ids") or [] if n not in have]
+                missing += [
+                    f
+                    for f in row.get("files") or []
+                    if not any(n.startswith(f + "::") for n in have)
+                ]
+                if missing:
+                    problems.append(
+                        f"{label}: destination lane {lane_name} runs on {event} and did not collect {_listed(missing)}"
+                    )
+        elif action == "move" and isinstance(destination, dict):
+            target = by_name.get(destination.get("lane"))
+            if target is None:
+                problems.append(
+                    f"{label}: destination lane {destination.get('lane')!r} is not in the lane table"
+                )
+            elif target["trigger"] in LATER_TRIGGERS:
+                approved = target.get("approved_assignment") or []
+                not_approved = [
+                    x
+                    for x in [*(row.get("node_ids") or []), *(row.get("files") or [])]
+                    if x not in approved and x.split("::", 1)[0] not in approved
+                ]
+                if not_approved:
+                    problems.append(
+                        f"{label}: the later-trigger destination {target['name']} differs from its approved assignment: {_listed(not_approved)}"
+                    )
+    return problems, notes
+
+
+def check_compare(
+    baseline_dir: Path, candidate_dir: Path, table: dict, rows: list[dict]
+) -> list[str]:
+    """Compare the collected tests and outcomes of a candidate with a baseline, every difference needing a ledger row."""
+    from tests.ci_support import record as recorder
+
+    problems: list[str] = []
+    for lane in table["lanes"]:
+        base, cand = baseline_dir / lane["artifact"], candidate_dir / lane["artifact"]
+        if not (base / "record.json").is_file() or not (cand / "record.json").is_file():
+            problems.append(
+                f"lane {lane['name']}: record.json is missing in the baseline or the candidate folder"
+            )
+            continue
+        try:
+            before, after = (
+                recorder.merged_outcomes(base),
+                recorder.merged_outcomes(cand),
+            )
+        except (OSError, ValueError, KeyError) as exc:
+            raise InputError(
+                f"cannot read the records of lane {lane['name']}: {exc}"
+            ) from exc
+        not_run = sorted(i for i, o in before.items() if o == recorder.NOT_RUN)
+        if not_run:
+            problems.append(
+                f"lane {lane['name']}: the baseline holds {len(not_run)} not-run id(s) ({_listed(not_run)}) and is rejected as a comparison input"
+            )
+            continue
+        # (node id, text): the id stays whole, because a parameter of an id can itself contain ": "
+        differences = [
+            (i, f"{i}: only in the baseline") for i in sorted(set(before) - set(after))
+        ]
+        differences += [
+            (i, f"{i}: only in the candidate") for i in sorted(set(after) - set(before))
+        ]
+        differences += [
+            (i, f"{i}: {before[i]} became {after[i]}")
+            for i in sorted(set(before) & set(after))
+            if before[i] != after[i]
+        ]
+        # a keep row says the test still runs in two lanes, so it explains no removed or changed test
+        unexplained = [
+            text
+            for nodeid, text in differences
+            if not any(approves(row) and row_covers(row, nodeid) for row in rows)
+        ]
+        if unexplained:
+            problems.append(
+                f"lane {lane['name']}: differences with no ledger row: {_listed(unexplained)}"
+            )
+    return problems
+
+
+def _need(args: argparse.Namespace, *names: str) -> None:
+    missing = [
+        f"--{n.replace('_', '-')}" for n in names if getattr(args, n) in (None, "")
+    ]
+    if missing:
+        raise InputError(f"check --phase {args.phase} needs {', '.join(missing)}")
+
+
+def _cmd_check(args: argparse.Namespace) -> int:
+    started = time.monotonic()
+    if args.baseline and args.phase in ("job", "summary"):
+        print(f"check {args.phase}: baseline run, recorded and not evaluated")
+        print(f"elapsed: {time.monotonic() - started:.2f} s")
+        return EXIT_OK
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            table = lanes.load_lanes(args.lanes)
+    except (OSError, ValueError) as exc:
+        raise InputError(f"cannot read the lane table: {exc}") from exc
+    rows = load_ledger(args.ledger)
+    pending = sum(
+        1
+        for row in rows
+        if isinstance(row, dict) and row.get("approver") == PENDING_APPROVER
+    )
+    notes: list[str] = (
+        [f"pending: {pending} keep row(s) still wait for their approver"]
+        if pending
+        else []
+    )
+    if args.phase == "plan":
+        files, _ = inventory(REPO_ROOT, args.lanes)
+        problems = check_plan(table, rows, files)
+    elif args.phase == "job":
+        _need(args, "record", "lane")
+        files, _ = inventory(REPO_ROOT, args.lanes)
+        problems = check_job(
+            _load_json(Path(args.record)), args.lane, table, rows, files
+        )
+    elif args.phase == "summary":
+        _need(args, "records", "commit", "run_id", "attempt", "event", "needs_json")
+        try:
+            needs = json.loads(args.needs_json)
+        except ValueError as exc:
+            raise InputError(f"--needs-json is not JSON: {exc}") from exc
+        if not isinstance(needs, dict):
+            raise InputError("--needs-json must be a JSON object keyed by job id")
+        problems, found = check_summary(
+            Path(args.records),
+            table,
+            rows,
+            args.commit,
+            str(args.run_id),
+            str(args.attempt),
+            args.event,
+            needs,
+        )
+        notes.extend(found)
+    else:
+        _need(args, "baseline_records", "candidate_records")
+        problems = check_compare(
+            Path(args.baseline_records), Path(args.candidate_records), table, rows
+        )
+    # The workflow runs one phase directly, never `ledger --validate`: a malformed row (a missing or unknown
+    # action) must fail every phase, whatever else the phase finds.
+    problems = [f"ledger: {p}" for p in validate_rows(rows)] + problems
+    elapsed = time.monotonic() - started
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "phase": args.phase,
+                    "problems": problems,
+                    "notes": notes,
+                    "elapsed_seconds": round(elapsed, 3),
+                },
+                indent=1,
+            )
+        )
+    else:
+        for note in notes:
+            print(note)
+        for problem in problems:
+            print(f"FAIL: {problem}")
+        print(f"check {args.phase}: {'FAILED' if problems else 'ok'}")
+        print(f"elapsed: {elapsed:.2f} s")
+    return EXIT_FAILED if problems else EXIT_OK
+
+
+CHECK_EPILOG = """\
+Phases: plan (every test file is in exactly one lane, the shard count fits), job (one lane's record:
+collected ids against its planned files, deselected ids against its marker expression and the ledger,
+no ignore outside the exclusion source), summary (every per-push lane's record of this run and commit
+exists; ids collected by two lanes and ledger destinations are accounted for), compare (a candidate's
+collected tests and outcomes against a baseline's, every difference needing a ledger row).
+
+A deselected id is accounted for only by the lane's marker expression (never when `-k` or `--deselect`
+removed it, so a run that uses `-k` accounts for none by marker) or by a non-keep ledger row.
+
+What this does not catch: a test deleted later is invisible unless a baseline record is compared; only
+the records of lanes in the lane table are read, never logs or the test sources; a `--deselect` argument
+is matched by id prefix, as pytest does.
+"""
+
+
+# ----- lane command -----
+def lane_words(table: dict, name: str) -> list[str] | None:
+    """The pytest words of one lane: its paths, ``-m`` for a marker expression, and ``--ignore`` for every serial-only
+    file a selected folder holds (as the parallel command of the workflow does). None when the lane selects no path."""
+    lane = next((entry for entry in table["lanes"] if entry["name"] == name), None)
+    if lane is None:
+        raise InputError(
+            f"no lane named {name!r}; the lanes are {', '.join(entry['name'] for entry in table['lanes'])}"
+        )
+    selection = _selection(lane)
+    paths = list(selection.get("paths") or [])
+    if not paths:
+        return None
+    words = list(paths)
+    if selection.get("marker_expression"):
+        words += ["-m", selection["marker_expression"]]
+    serial = [e["path"] for e in table["exclusions"] if e["kind"] == "serial-only"]
+    return words + [
+        f"--ignore={path}"
+        for path in serial
+        if path not in paths and _covers(paths, path)
+    ]
+
+
+def _cmd_lane(args: argparse.Namespace) -> int:
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            table = lanes.load_lanes(args.lanes)
+    except (OSError, ValueError) as exc:
+        raise InputError(f"cannot read the lane table: {exc}") from exc
+    words = lane_words(table, args.name)
+    if words is None:
+        print(
+            f"lane {args.name} selects no path; pytest with no path would run the whole suite, so nothing runs",
+            file=sys.stderr,
+        )
+        return EXIT_FAILED
+    print(json.dumps(words) if args.json else shlex.join(words))
+    return EXIT_OK
+
+
+# ----- trials -----
+TRIALS_DIR = REPO_ROOT / "tests" / "ci_support" / "trials"
+REQUIRED_STRATEGIES = tuple(f"S-{number:02d}" for number in range(1, 11))
+MANIFEST_NAME = re.compile(r"^(S-\d{2})\.txt$")
+PENDING_WORD = re.compile(r"\b(pending|incomplete)\b", re.IGNORECASE)
+COLLECT_TIMEOUT = 900
+
+
+def read_manifest(path: Path) -> tuple[list[str], bool]:
+    """The entries of one manifest, one per line with spaces kept, and whether a ``#`` line marks it incomplete."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, ValueError) as exc:
+        raise InputError(f"cannot read {path}: {exc}") from exc
+    entries: list[str] = []
+    incomplete = False
+    for line in text.split("\n"):
+        line = line.rstrip("\r")
+        if not line.strip():
+            continue
+        if line.lstrip().startswith("#"):
+            incomplete = incomplete or bool(PENDING_WORD.search(line))
+            continue
+        entries.append(line.rstrip("/"))
+    return entries, incomplete
+
+
+def _ancestors(entry: str) -> list[str]:
+    """The entry and every wider selection that contains it: its function, class, file and folders."""
+    head = entry.split("[", 1)[0]
+    found = [entry, head]
+    parts = head.split("::")
+    found.extend("::".join(parts[:count]) for count in range(len(parts) - 1, 0, -1))
+    pieces = parts[0].split("/")
+    found.extend("/".join(pieces[:count]) for count in range(len(pieces) - 1, 0, -1))
+    return found
+
+
+def _first_overlap(entries: list[str], wider: set[str]) -> tuple[str, str] | None:
+    for entry in entries:
+        for ancestor in _ancestors(entry):
+            if ancestor in wider:
+                return entry, ancestor
+    return None
+
+
+def check_trials(
+    manifests: dict[str, tuple[list[str], bool]],
+    required: tuple[str, ...],
+    excluded: set[str],
+) -> tuple[list[str], list[str]]:
+    """Problems (exit 1) and notes for a set of manifests."""
+    problems = [
+        f"manifest {name}.txt is missing" for name in required if name not in manifests
+    ]
+    notes: list[str] = []
+    for name, (entries, incomplete) in sorted(manifests.items()):
+        if not entries:
+            problems.append(f"{name}: lists no test")
+        if incomplete:
+            notes.append(f"{name}: incomplete, its remainder set is still pending")
+        hit = sorted(
+            {
+                ancestor
+                for entry in entries
+                for ancestor in _ancestors(entry)
+                if ancestor in excluded
+            }
+        )
+        if hit:
+            problems.append(
+                f"{name}: names a path of the exclusion source: {_listed(hit)}"
+            )
+    names = sorted(manifests)
+    sets = {name: set(manifests[name][0]) for name in names}
+    for index, first in enumerate(names):
+        for second in names[index + 1 :]:
+            found = _first_overlap(manifests[first][0], sets[second])
+            if found:
+                problems.append(
+                    f"{first} and {second} overlap: {first} lists {found[0]!r}, covered by {second} entry {found[1]!r}"
+                )
+                continue
+            found = _first_overlap(manifests[second][0], sets[first])
+            if found:
+                problems.append(
+                    f"{first} and {second} overlap: {second} lists {found[0]!r}, covered by {first} entry {found[1]!r}"
+                )
+    return problems, notes
+
+
+def _collect(paths: list[str]) -> tuple[int, list[str], list[str]]:
+    """Run ``uv run pytest --collect-only -qq`` on paths: exit code, the node-id lines, the last output lines."""
+    command = ["uv", "run", "pytest", "--collect-only", "-qq", *paths]
+    try:
+        done = subprocess.run(
+            command,
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=COLLECT_TIMEOUT,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise InputError(f"cannot run the collection: {exc}") from exc
+    ids = [line for line in done.stdout.split("\n") if "::" in line]
+    tail = [line for line in (done.stdout + done.stderr).split("\n") if line.strip()][
+        -5:
+    ]
+    return done.returncode, ids, tail
+
+
+def verify_manifest(name: str, entries: list[str]) -> list[str]:
+    """Entries of one manifest that no longer collect; a failed collection is one problem."""
+    paths = sorted({entry.split("::", 1)[0] for entry in entries})
+    paths = [
+        p for p in paths if not any(p != q and p.startswith(q + "/") for q in paths)
+    ]
+    code, ids, tail = _collect(paths)
+    if code not in (0, 5):
+        return [
+            f"{name}: the collection of {_listed(paths)} exited {code}: {' | '.join(tail)}"
+        ]
+    have = {ancestor for node in ids for ancestor in _ancestors(node)}
+    missing = [entry for entry in entries if entry not in have]
+    return (
+        [f"{name}: {len(missing)} id(s) no longer collect: {_listed(missing)}"]
+        if missing
+        else []
+    )
+
+
+def _cmd_trials(args: argparse.Namespace) -> int:
+    folder = Path(args.dir) if args.dir else TRIALS_DIR
+    if not folder.is_dir():
+        raise InputError(f"no trial folder at {folder}")
+    manifests = {}
+    for path in sorted(folder.iterdir()):
+        match = MANIFEST_NAME.match(path.name)
+        if match and path.is_file():
+            manifests[match.group(1)] = read_manifest(path)
+    required = (
+        tuple(s.strip() for s in args.strategies.split(",") if s.strip())
+        if args.strategies
+        else REQUIRED_STRATEGIES
+    )
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            excluded = set(lanes.exclusions("ignore-everywhere")) | set(
+                lanes.exclusions("serial-only")
+            )
+    except (OSError, ValueError) as exc:
+        raise InputError(f"cannot read the lane table: {exc}") from exc
+    problems, notes = check_trials(manifests, required, excluded)
+    verified: list[str] = []
+    if args.verify:
+        for name, (entries, _) in sorted(manifests.items()):
+            if entries:
+                found = verify_manifest(name, entries)
+                problems.extend(found)
+                if not found:
+                    verified.append(name)
+    if args.json:
+        listing = {
+            name: {"entries": len(entries), "incomplete": incomplete}
+            for name, (entries, incomplete) in sorted(manifests.items())
+        }
+        print(
+            json.dumps(
+                {
+                    "manifests": listing,
+                    "problems": problems,
+                    "notes": notes,
+                    "verified": verified,
+                },
+                indent=1,
+            )
+        )
+    else:
+        print(f"trials: {len(manifests)} manifest(s) in {folder}")
+        for name, (entries, incomplete) in sorted(manifests.items()):
+            print(
+                f"  {name}: {len(entries)} entries{', incomplete' if incomplete else ''}"
+            )
+        for note in notes:
+            print(f"note: {note}")
+        for name in verified:
+            print(f"verified: every id of {name} collects")
+        for problem in problems:
+            print(f"FAIL: {problem}")
+        print(f"trials: {'FAILED' if problems else 'ok'}")
+    return EXIT_FAILED if problems else EXIT_OK
+
+
+# ----- report -----
+TEST_JOB = "Test on Python 3.10"
+SUMMARY_JOB = "Test Summary"
+SHARD_JOB = re.compile(r"^Test shard \d+ of \d+$")
+TARGET_FACTOR = 5
+NOT_DEMONSTRATED = "NOT DEMONSTRATED"
+RANK_LISTED = 20
+READING_TEXT = {"B": "Reading B, one job (J)", "A": "Reading A, the longest shard (L)"}
+
+
+def _parse_time(value: object, what: str) -> datetime:
+    if not isinstance(value, str) or value.startswith("0001-01-01"):
+        raise InputError(f"{what}: no usable time ({value!r})")
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise InputError(f"{what}: not a time: {value!r}") from exc
+
+
+def load_run(path: str | Path) -> dict:
+    """One saved ``gh run view <id> --json jobs`` file as the times this report needs, in seconds."""
+    data = _load_json(Path(path))
+    listed = data.get("jobs")
+    if not isinstance(listed, list) or not listed:
+        raise InputError(
+            f"{path}: no 'jobs' list (save the output of gh run view <id> --json jobs)"
+        )
+    jobs = []
+    for job in listed:
+        if not isinstance(job, dict) or not isinstance(job.get("name"), str):
+            raise InputError(f"{path}: a job has no name")
+        name, conclusion = job["name"], job.get("conclusion")
+        if conclusion == "skipped":
+            continue
+        if conclusion not in (None, "", "success"):
+            raise InputError(
+                f"{path}: job {name!r} concluded {conclusion!r}; leave this run out and name it in the evidence"
+            )
+        jobs.append(
+            {
+                "name": name,
+                "start": _parse_time(
+                    job.get("startedAt"), f"{path}: job {name!r} startedAt"
+                ),
+                "end": _parse_time(
+                    job.get("completedAt"), f"{path}: job {name!r} completedAt"
+                ),
+            }
+        )
+    tests = [job for job in jobs if job["name"] == TEST_JOB]
+    if len(tests) != 1:
+        raise InputError(
+            f"{path}: expected one job named {TEST_JOB!r}, found {len(tests)}"
+        )
+    shards = [job for job in jobs if SHARD_JOB.match(job["name"])]
+    others = [job for job in jobs if job["name"] != SUMMARY_JOB]
+    summary = [job for job in jobs if job["name"] == SUMMARY_JOB]
+
+    def seconds(job: dict) -> float:
+        return (job["end"] - job["start"]).total_seconds()
+
+    return {
+        "file": str(path),
+        "J": seconds(tests[0]),
+        "L": max(seconds(job) for job in shards) if shards else None,
+        "shards": len(shards),
+        "W": (summary[-1]["end"] - min(job["start"] for job in others)).total_seconds()
+        if summary
+        else None,
+        "bounding": max(others, key=lambda job: job["end"])["name"],
+    }
+
+
+def _spread(values: list[float]) -> float:
+    return max(values) - min(values)
+
+
+def reading_result(
+    reading: str, baseline: list[dict], candidate: list[dict], extension: bool = False
+) -> dict:
+    """The numbers and the verdict of one reading. A run that does not have this reading's shape is not an input to it."""
+    if reading == "B":
+        chosen = [run for run in candidate if run["shards"] == 0]
+        samples = [run["J"] for run in chosen]
+    else:
+        chosen = [run for run in candidate if run["shards"] > 0]
+        samples = [run["L"] for run in chosen]
+    base = [run["J"] for run in baseline]
+    base_median = statistics.median(base)
+    target = base_median / TARGET_FACTOR
+    result: dict = {
+        "reading": reading,
+        "baseline_samples": base,
+        "baseline_median": base_median,
+        "target": target,
+        "candidate_samples": samples,
+        "baseline_w": [run["W"] for run in baseline if run["W"] is not None],
+        "candidate_w": [run["W"] for run in chosen if run["W"] is not None],
+    }
+    bounding = sorted({run["bounding"] for run in chosen})
+    counts = {
+        name: sum(1 for run in chosen if run["bounding"] == name) for name in bounding
+    }
+    result["bounding"] = (
+        max(sorted(counts), key=lambda name: counts[name]) if counts else None
+    )
+    result["bounding_runs"] = counts.get(result["bounding"], 0) if counts else 0
+    if not samples:
+        result.update(
+            verdict=NOT_DEMONSTRATED,
+            reason="no candidate run has the shape of this reading",
+        )
+        return result
+    median = statistics.median(samples)
+    margin = target - median
+    spread = max(_spread(base), _spread(samples))
+    result.update(
+        median=median,
+        ratio=base_median / median if median else None,
+        margin=margin,
+        spread=spread,
+    )
+    if margin >= spread:
+        word = "PASS"
+    elif margin <= -spread:
+        word = "FAIL"
+    else:
+        word = "BORDERLINE"
+    if word == "BORDERLINE" and extension:
+        word, result["reason"] = (
+            NOT_DEMONSTRATED,
+            "still borderline after the extension runs",
+        )
+    result["verdict"] = word
+    return result
+
+
+def _number(profile: dict, key: str, where: str = "profile") -> float:
+    value = profile.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        raise InputError(f"{where}: {key!r} must be a number of at least 0")
+    return float(value)
+
+
+def budget_table(profile: dict, baseline_median: float) -> dict:
+    """The FR-018 budget table from measured numbers; every input is the profile's own number."""
+    workers = _number(profile, "workers")
+    if workers < 1:
+        raise InputError("profile: 'workers' must be at least 1")
+    total, setup, collection = (
+        _number(profile, key)
+        for key in ("total_worker_seconds", "setup_seconds", "collection_seconds")
+    )
+    target = baseline_median / TARGET_FACTOR
+    removal = total - workers * (target - setup - collection)
+    strategies = profile.get("strategies")
+    files = profile.get("files")
+    if not isinstance(strategies, dict) or not isinstance(files, dict):
+        raise InputError("profile: 'strategies' and 'files' must be mappings")
+    ceilings, demonstrated, covered = {}, {}, set()
+    for name, entry in sorted(strategies.items()):
+        if not isinstance(entry, dict):
+            raise InputError(f"profile: strategy {name!r} must be a mapping")
+        ceilings[name] = _number(entry, "ceiling", f"profile strategy {name!r}")
+        demonstrated[name] = (
+            _number(entry, "demonstrated", f"profile strategy {name!r}")
+            if "demonstrated" in entry
+            else 0.0
+        )
+        covered.update(entry.get("files") or [])
+    remainder = sorted(
+        (
+            (float(seconds), path)
+            for path, seconds in files.items()
+            if path not in covered
+        ),
+        reverse=True,
+    )
+    ranked, running = [], 0.0
+    for seconds, path in remainder:
+        running += seconds
+        ranked.append(
+            {
+                "file": path,
+                "seconds": seconds,
+                "cumulative": running,
+                "share_of_removal": running / removal if removal > 0 else None,
+            }
+        )
+    return {
+        "workers": workers,
+        "total": total,
+        "setup": setup,
+        "collection": collection,
+        "target": target,
+        "removal": removal,
+        "ceilings": ceilings,
+        "ceiling_sum": sum(ceilings.values()),
+        "demonstrated": demonstrated,
+        "demonstrated_sum": sum(demonstrated.values()),
+        "gap": removal - sum(ceilings.values()),
+        "remainder": ranked,
+    }
+
+
+def _secs(value: float, places: int = 0) -> str:
+    return f"{value:,.{places}f} s"
+
+
+def _list_secs(values: list[float]) -> str:
+    return ", ".join(_secs(v) for v in values) if values else "none"
+
+
+def _reading_lines(result: dict) -> list[str]:
+    lines = [f"{READING_TEXT[result['reading']]}:"]
+    lines.append(
+        f"  baseline median {_secs(result['baseline_median'])}, one fifth of it {_secs(result['target'], 1)}"
+    )
+    lines.append(f"  candidate samples: {_list_secs(result['candidate_samples'])}")
+    if "median" in result:
+        lines.append(
+            f"  candidate median {_secs(result['median'], 1)}; ratio baseline/candidate {result['ratio']:.2f} (the target needs 5.00)"
+        )
+        lines.append(
+            f"  margin (one fifth minus candidate) {_secs(result['margin'], 1)}; larger spread of the two sample sets {_secs(result['spread'], 1)}"
+        )
+    if result["candidate_w"]:
+        lines.append(
+            f"  time until all required results (W): candidate median {_secs(statistics.median(result['candidate_w']), 1)}; baseline median {_secs(statistics.median(result['baseline_w']), 1) if result['baseline_w'] else 'not available'}"
+        )
+        lines.append(
+            f"  bounding job: {result['bounding']} ({result['bounding_runs']} of {len(result['candidate_w'])} run(s))"
+        )
+    elif result["candidate_samples"]:
+        lines.append(
+            f"  time until all required results (W): not available (no {SUMMARY_JOB!r} job in the candidate files); bounding job: {result['bounding']}"
+        )
+    reason = f" ({result['reason']})" if result.get("reason") else ""
+    lines.append(f"  verdict: {result['verdict']}{reason}")
+    return lines
+
+
+def _budget_lines(table: dict, baseline_median: float) -> list[str]:
+    lines = [
+        f"FR-018 budget table (baseline median {_secs(baseline_median)}, one fifth {_secs(table['target'], 1)}; every number is the profile's own, overlapping effects must already be removed there)"
+    ]
+    lines.append(
+        f"  workers {table['workers']:g}; measured worker time {_secs(table['total'])}; setup {_secs(table['setup'])}; collection and worker start {_secs(table['collection'])}"
+    )
+    lines.append(f"  required removal R = {_secs(table['removal'], 1)} of worker time")
+    ceilings = (
+        ", ".join(f"{name} {_secs(value)}" for name, value in table["ceilings"].items())
+        or "none"
+    )
+    lines.append(f"  measured ceilings: {ceilings}; sum {_secs(table['ceiling_sum'])}")
+    lines.append(
+        f"  demonstrated savings (kept apart from ceilings): {_secs(table['demonstrated_sum'])}"
+    )
+    lines.append(
+        f"  gap (R minus the sum of ceilings): {_secs(table['gap'], 1)}{' (positive: the owner is shown this table)' if table['gap'] > 0 else ''}"
+    )
+    remainder = table["remainder"]
+    lines.append(
+        f"  remainder files ranked by measured cost (first {min(RANK_LISTED, len(remainder))} of {len(remainder)}):"
+    )
+    for item in remainder[:RANK_LISTED]:
+        share = (
+            f"{item['share_of_removal'] * 100:.1f}% of R"
+            if item["share_of_removal"] is not None
+            else "no removal needed"
+        )
+        lines.append(
+            f"    {item['file']}  {_secs(item['seconds'], 1)}  cumulative {_secs(item['cumulative'], 1)} ({share})"
+        )
+    return lines
+
+
+def _cmd_report(args: argparse.Namespace) -> int:
+    baseline = [load_run(path) for path in args.baseline]
+    for run in baseline:
+        if run["shards"]:
+            raise InputError(
+                f"{run['file']}: a baseline run has shard jobs; the baseline is the unchanged workflow"
+            )
+    candidate = [load_run(path) for path in args.candidate]
+    readings = ("B", "A") if args.reading == "both" else (args.reading,)
+    results = [
+        reading_result(reading, baseline, candidate, args.extension)
+        for reading in readings
+    ]
+    base_median = results[0]["baseline_median"]
+    table = None
+    if args.profile:
+        profile = _load_json(Path(args.profile))
+        table = budget_table(profile, base_median)
+    if args.json:
+        print(json.dumps({"readings": results, "budget": table}, indent=1))
+        return EXIT_OK
+    print(f"report: {len(baseline)} baseline run(s), {len(candidate)} candidate run(s)")
+    print(
+        f"baseline job {TEST_JOB!r}: samples {_list_secs(results[0]['baseline_samples'])}"
+    )
+    for result in results:
+        print("\n".join(_reading_lines(result)))
+    print(
+        "\n".join(_budget_lines(table, base_median))
+        if table
+        else "FR-018 budget table: not printed (no --profile given)"
+    )
+    return EXIT_OK
+
+
+REPORT_EPILOG = """\
+Reads files saved from `gh run view <id> --json jobs` (jobs[].name, startedAt, completedAt, conclusion).
+The baseline job is the one named "Test on Python 3.10" of an unchanged run. A candidate run with jobs named
+"Test shard N of K" is an input to Reading A only (the longest shard, never the gate job); a candidate run
+without shard jobs is an input to Reading B only. A reading with no input prints NOT DEMONSTRATED, never
+PASS by substitution. PASS needs the margin (one fifth of the baseline median minus the candidate median)
+to be at least the larger spread of the two sample sets; FAIL needs it to be at most minus that spread;
+anything between is BORDERLINE (with --extension, which says the inputs already include the extra runs
+fixed beforehand, BORDERLINE is reported as NOT DEMONSTRATED). W is the end of "Test Summary" minus the
+start of the earliest other job; no verdict is given for it. Exit code 0 whenever the numbers could be
+computed (the verdict is in the text), 2 when a file is unreadable or a run has a failed job.
+
+--profile reads a JSON file: {"workers": N, "total_worker_seconds": x, "setup_seconds": x,
+"collection_seconds": x, "strategies": {"S-03": {"ceiling": x, "demonstrated": x, "files": [..]}},
+"files": {"tests/a.py": seconds}} and prints the FR-018 table.
+"""
+
+
+# ----- parser and entry point -----
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="ci_selection.py",
+        description="Selection, completeness and measurement tooling for the Python 3.10 CI job.",
+    )
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument(
+        "--json",
+        action="store_true",
+        help="print machine-readable JSON instead of text",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_inv = sub.add_parser(
+        "inventory",
+        parents=[common],
+        help="list the test files that should run, sorted",
+    )
+    p_inv.add_argument(
+        "--lanes",
+        default=None,
+        help="lane table to read (default tests/ci_support/lanes.yaml)",
+    )
+    p_inv.set_defaults(func=_cmd_inventory)
+
+    p_led = sub.add_parser(
+        "ledger",
+        parents=[common],
+        help="validate the ledger or print it as a markdown table",
+    )
+    p_led.add_argument(
+        "--file",
+        default=None,
+        help="ledger to read (default tests/ci_support/ledger.yaml)",
+    )
+    mode = p_led.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--validate", action="store_true", help="check every row (the default)"
+    )
+    mode.add_argument(
+        "--markdown",
+        action="store_true",
+        help="print the rows as a table for a pull-request description",
+    )
+    p_led.set_defaults(func=_cmd_ledger)
+
+    p_part = sub.add_parser(
+        "partition",
+        parents=[common],
+        help="assign whole test files to shards, or print one shard",
+    )
+    p_part.add_argument(
+        "--shards",
+        type=int,
+        required=True,
+        help="requested shard count K (capped at the file count)",
+    )
+    p_part.add_argument(
+        "--index",
+        type=int,
+        default=None,
+        help="zero-based shard to print; without it the hash and totals print",
+    )
+    p_part.add_argument(
+        "--timings",
+        default=None,
+        help="timing record (default tests/ci_support/timings.json)",
+    )
+    p_part.add_argument(
+        "--ledger", default=None, help="ledger (default tests/ci_support/ledger.yaml)"
+    )
+    p_part.add_argument(
+        "--lanes", default=None, help="lane table (default tests/ci_support/lanes.yaml)"
+    )
+    p_part.set_defaults(func=_cmd_partition)
+
+    p_tim = sub.add_parser(
+        "timings",
+        parents=[common],
+        help="build the timing record from the recorder's timing files",
+    )
+    p_tim.add_argument(
+        "--from",
+        dest="source",
+        required=True,
+        metavar="DIR",
+        help="folder with timing-*.json files",
+    )
+    p_tim.add_argument(
+        "--out",
+        default=None,
+        help="file to write (default tests/ci_support/timings.json)",
+    )
+    p_tim.add_argument(
+        "--source-run", default=None, help="link of the run the files came from"
+    )
+    p_tim.add_argument(
+        "--commit",
+        default=None,
+        help="commit of that run (default: read from record.json)",
+    )
+    p_tim.set_defaults(func=_cmd_timings)
+
+    p_chk = sub.add_parser(
+        "check",
+        parents=[common],
+        help="check completeness: plan, job, summary or compare",
+        description="Check that every test the plan names was collected and every loss is on the ledger.",
+        epilog=CHECK_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_chk.add_argument(
+        "--phase", required=True, choices=["plan", "job", "summary", "compare"]
+    )
+    p_chk.add_argument(
+        "--record", default=None, help="job: the record.json of this job"
+    )
+    p_chk.add_argument("--lane", default=None, help="job: the lane this job ran")
+    p_chk.add_argument(
+        "--records",
+        default=None,
+        help="summary: folder holding <artifact name>/record.json for every lane",
+    )
+    p_chk.add_argument("--commit", default=None, help="summary: the commit under test")
+    p_chk.add_argument(
+        "--run-id", dest="run_id", default=None, help="summary: the run id"
+    )
+    p_chk.add_argument("--attempt", default=None, help="summary: the run attempt")
+    p_chk.add_argument(
+        "--event",
+        default=None,
+        help="summary: the event name (push, pull_request, workflow_dispatch)",
+    )
+    p_chk.add_argument(
+        "--needs-json",
+        dest="needs_json",
+        default=None,
+        help="summary: toJSON(needs) of the workflow",
+    )
+    p_chk.add_argument(
+        "--baseline",
+        action="store_true",
+        help="job and summary: print that the run was recorded and not evaluated, exit 0",
+    )
+    p_chk.add_argument(
+        "--baseline-records",
+        dest="baseline_records",
+        default=None,
+        help="compare: records folder of the baseline",
+    )
+    p_chk.add_argument(
+        "--candidate-records",
+        dest="candidate_records",
+        default=None,
+        help="compare: records folder of the candidate",
+    )
+    p_chk.add_argument(
+        "--lanes", default=None, help="lane table (default tests/ci_support/lanes.yaml)"
+    )
+    p_chk.add_argument(
+        "--ledger", default=None, help="ledger (default tests/ci_support/ledger.yaml)"
+    )
+    p_chk.set_defaults(func=_cmd_check)
+
+    p_lane = sub.add_parser(
+        "lane",
+        parents=[common],
+        help="print the pytest words of one lane (paths, -m, --ignore); exit 1 when it selects nothing",
+    )
+    p_lane.add_argument("--name", required=True, help="lane name from the lane table")
+    p_lane.add_argument(
+        "--lanes", default=None, help="lane table (default tests/ci_support/lanes.yaml)"
+    )
+    p_lane.set_defaults(func=_cmd_lane)
+
+    p_tri = sub.add_parser(
+        "trials",
+        parents=[common],
+        help="check the saved trial manifests: complete list, disjoint, still collecting",
+    )
+    p_tri.add_argument(
+        "--dir", default=None, help="manifest folder (default tests/ci_support/trials)"
+    )
+    p_tri.add_argument(
+        "--strategies",
+        default=None,
+        help="comma-separated manifests that must exist (default S-01 to S-10)",
+    )
+    p_tri.add_argument(
+        "--verify",
+        action="store_true",
+        help="also collect each manifest's files and report ids that no longer collect",
+    )
+    p_tri.set_defaults(func=_cmd_trials)
+
+    p_rep = sub.add_parser(
+        "report",
+        parents=[common],
+        help="compare saved `gh run view --json jobs` files of a baseline and a candidate",
+        description="Print the baseline median, candidate time, ratio against one fifth of the baseline, W, the bounding job and a verdict per reading.",
+        epilog=REPORT_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_rep.add_argument(
+        "--baseline",
+        nargs="+",
+        required=True,
+        metavar="FILE",
+        help="saved job lists of the unchanged workflow",
+    )
+    p_rep.add_argument(
+        "--candidate",
+        nargs="*",
+        default=[],
+        metavar="FILE",
+        help="saved job lists of the candidate runs",
+    )
+    p_rep.add_argument(
+        "--reading",
+        choices=["A", "B", "both"],
+        default="both",
+        help="which reading to print (default both)",
+    )
+    p_rep.add_argument(
+        "--profile", default=None, help="saved profile JSON for the FR-018 budget table"
+    )
+    p_rep.add_argument(
+        "--extension",
+        action="store_true",
+        help="the inputs already include the extension runs fixed beforehand",
+    )
+    p_rep.set_defaults(func=_cmd_report)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        return EXIT_INPUT if exc.code not in (0, None) else EXIT_OK
+    try:
+        return args.func(args)
+    except InputError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_INPUT
+
+
+if __name__ == "__main__":
+    sys.exit(main())

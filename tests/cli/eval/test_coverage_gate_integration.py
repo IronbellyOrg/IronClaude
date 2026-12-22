@@ -161,6 +161,8 @@ def test_doctor_check_coverage_fails_when_fourth_matcher_uncovered(
     )
     assert result.exit_code == COVERAGE_GATE_FAILED_EXIT_CODE
     assert "coverage gate FAILED" in result.stderr
+    # Issue 560: the first line names the command that ran the gate.
+    assert result.stderr.startswith("eval doctor: coverage gate FAILED")
 
 
 def test_doctor_check_coverage_stderr_names_uncovered_pattern(
@@ -264,6 +266,9 @@ def test_run_exits_2_when_settings_has_uncovered_matcher(
     )
     assert "coverage gate FAILED" in result.stderr
     assert UNCOVERED_PATTERN in result.stderr
+    # Issue 560: the run path must name ``eval run``, never ``eval doctor``.
+    assert result.stderr.startswith("eval run: coverage gate FAILED")
+    assert "eval doctor:" not in result.stderr
 
 
 def test_run_writes_coverage_missing_artifact_under_output_dir(

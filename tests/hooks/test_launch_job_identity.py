@@ -572,13 +572,34 @@ def test_unsafe_modes_refused(job, target):
         path.chmod(original)
 
 
-def test_bad_home_and_symlinked_home_are_not_identity_authority(job, tmp_path):
+def test_bad_home_and_symlinked_home_are_not_identity_authority(
+    job, tmp_path, monkeypatch
+):
+    # The relative HOME must resolve under tmp_path, not under the repository root.
+    monkeypatch.chdir(tmp_path)
     alias = tmp_path / "home-link"
     alias.symlink_to(job.home, target_is_directory=True)
     for home in (str(alias), "relative-home"):
         job.env["HOME"] = home
         assert job.call("prepare", "old", "true").returncode == 2
         assert job.identify() == {"status": "unknown"}
+
+
+def test_the_relative_home_test_leaves_the_repository_root_clean():
+    root = Path(__file__).resolve().parents[2]
+    stray = root / "relative-home"
+    assert not stray.exists(), f"remove {stray} first, a past run left it"
+    test = f"{Path(__file__).resolve()}::test_bad_home_and_symlinked_home_are_not_identity_authority"
+    result = subprocess.run(
+        ["uv", "run", "pytest", test, "-q", "-p", "no:cacheprovider"],
+        cwd=root,
+        env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not stray.exists()
 
 
 def test_invalid_and_symlinked_job_registry_unknown(job, tmp_path):

@@ -1,0 +1,15 @@
+== bare ruff lines in workflows (expect none) ==
+git grep exit=1 (1 means none)
+== launcher count in test.yml (expect 2) ==
+2
+102:          scripts/ruff.sh check src/ tests/
+106:          scripts/ruff.sh format --check src/ tests/
+== step names ==
+100:      - name: Run ruff linter
+104:      - name: Check ruff formatting
+== yaml parses ==
+yaml ok
+rc=0
+== versions ==
+launcher: ruff 0.17.7
+workspace: ruff 0.17.7

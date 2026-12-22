@@ -1,0 +1,18 @@
+$ uv run pytest tests/sweep/test_classify.py -q
+........................................................................ [ 39%]
+........................................................................ [ 64%]
+........................................................................ [ 89%]
+..............................                                           [100%]
+
+============================= 289 passed in 1.43s ==============================
+$ uv run pytest tests/skills/test_implement_unattended_report.py -q
+........................................................................ [ 98%]
+...........                                                              [100%]
+
+============================= 682 passed in 8.21s ==============================
+$ uv run ruff check
+All checks passed!
+$ uv run ruff format --check
+2 files already formatted
+$ uv run mypy src/superclaude/cli/sweep/classify.py tests/sweep/test_classify.py
+Found 68 errors in 2 files (checked 2 source files)

@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-024437
++slug: TASK-WF-remediationSourc-20261222-033356
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -22,6 +22,7 @@
+ - `ReflectRunner._build_prompt()` and `ReflectRunner._claude_argv_preview()` stay byte-identical; code in `runner.py` must not contain the substrings `subagent`, `Task(`, `import anthropic`, `from anthropic` or `Popen(`, must not import `subprocess`, and must keep containing `ClaudeProcess`, `_apply_remediation` and `/sc:implement ` (`tests/cli/reflect/test_no_nesting_guard.py`).
+ - The tests fake the process boundary only by replacing the name `subprocess` inside `superclaude.cli.pipeline.process` with a `types.SimpleNamespace`; they never patch `process_mod.subprocess.Popen` (that is the shared standard-library module that `src/superclaude/cli/reflect/config.py` also uses for git) and never replace the production `ClaudeProcess` in the regression.
+ - Out of scope, never fixed here: `--tmux --print-command` is forwarded to the tmux launcher before the runner and its inner command drops both no-launch flags (`src/superclaude/cli/reflect/commands.py:431-432` and `:514-558`); the missing-credential exit code (issue 564); the stub-transport scorer launch (issue 565). The historical release records `docs/testing/v5.0.0/user/D12-reflect.md`, `docs/testing/v6.4.0/user/D09-reflect.md` and `docs/testing/master-51f0c9a1/user/D09-reflect.md` are not edited.
++- The independent review of the implemented diff is owned by the session that runs this plan: after `/sc:implement` finishes it runs `/sc:reflect --mode post` on the diff with `./artifacts/t1-unfixed-fail.log` and `./artifacts/t3-regression-pass.log` as runtime proof and saves the verdict in `./artifacts/hc5-review.md`; `pipeline_hardening_verdict` stays `blocked` until that file shows a verdict.
+ 
+ ## Pipeline Hardening
+ 
+@@ -29,7 +30,7 @@
+ waiver_status: none
+ (Downstream stages must not re-green a blocked/advisory closure — spec §5.4 L411.)
+ 
+-NOT PROVEN — failed hardening wave: HC1 (the positive witness is pending: the fix and its regression do not exist yet; the negative witness is captured in the probe) and HC5 (the required independent review of the implemented diff has not happened). Both clear only by executing this plan: Task 1 records the new regression failing on the unfixed code, Task 3 records it passing after the fix, and the implementation diff is reviewed with that regression as runtime proof (`/sc:reflect --mode post`).
++NOT PROVEN — failed hardening wave: HC1 (the positive witness is pending: the fix and its regression do not exist yet; the negative witness is captured in the probe) and HC5 (the required independent review of the implemented diff has not happened). HC1 clears inside this plan: Task 1 records the new regression failing on the unfixed code and Task 3 records it passing after the fix. HC5 does not clear inside `/sc:implement`: after it finishes, the session that ran this plan runs `/sc:reflect --mode post` on the implementation diff with `./artifacts/t1-unfixed-fail.log` and `./artifacts/t3-regression-pass.log` as runtime proof and saves the report path and verdict in `./artifacts/hc5-review.md`; until that file shows a verdict, `pipeline_hardening_verdict` stays `blocked`.
+ 
+ ## Phase 1: Regression first
+ 
+@@ -44,6 +45,7 @@
+ - Every test that installs the fake asserts `runner_mod.ClaudeProcess is runner_mod._ProductionClaudeProcess`, `process_mod.subprocess.Popen is FakePopen` and `subprocess.Popen is not FakePopen`; `FakePopen.wait()` sets `returncode = 0`; the real arm records the expected number of fake calls so a vacuous pass is impossible.
+ - The failing run on the unfixed code is saved to `./artifacts/t1-unfixed-fail.log`, whose first line is the command and which shows the preview-arm and real-arm tests FAILING because the preview prints `/sc:reflect --mode post` and no `[1/2] REVIEWERS` or `[2/2] SCORER` section (and the route-predicate test failing because `_uses_ensemble_route` does not exist yet); a log in which those tests pass or are not collected fails this task.
+ - No file under `src/` is changed by this task; `git status` lists only the new test file under `tests/cli/reflect/` as a source change.
++- Before any edit is saved, `uv run --extra dev mypy src/superclaude/cli/reflect/runner.py tests/cli/reflect/test_promote_plumbing.py` is run and its output saved to `./artifacts/t1-mypy-baseline.log`: the first line is the command and the log ends with mypy's own result line (`Success: no issues found` or `Found N errors`); a spawn error fails this task.
+ 
+ ## Phase 2: One route decision and the route-aware preview in runner.py
+ 
+@@ -84,6 +86,7 @@
+ - `tests/cli/reflect/test_promote_plumbing.py` imports `patch` once at the top of the module and the three named tests use `patch("superclaude.cli.reflect.runner.ClaudeProcess")` and assert it is not called; their original assertions are unchanged.
+ - `uv run pytest tests/cli/reflect -q -p no:cacheprovider` passes with no failure, and the output is saved to `./artifacts/t4-reflect-suite.log` (first line: the command).
+ - `make lint` (the repository lint command named in the Makefile) reports no new error in the changed files.
++- The same mypy command as the Task 1 baseline plus `tests/cli/reflect/test_preview_matches_process.py` is saved to `./artifacts/t4-mypy.log` (first line: the command; it ends with mypy's own result line); after removing line numbers and the summary line, every error in it also appears in `./artifacts/t1-mypy-baseline.log` and no error names the new test module.
+ 
+ ## Phase 4: Documentation
+ 

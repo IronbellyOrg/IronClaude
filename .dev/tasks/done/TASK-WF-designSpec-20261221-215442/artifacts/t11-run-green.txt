@@ -1,0 +1,32 @@
+### CMD1: uv run pytest -p no:cacheprovider tests/sweep/test_pr_source.py -q
+collected 46 items
+
+tests/sweep/test_pr_source.py .......................................... [ 91%]
+....                                                                     [100%]
+
+============================== 46 passed in 3.46s ==============================
+EXIT=0
+### CMD2: uv run pytest -p no:cacheprovider tests/coord_watch/test_changes.py -q -k 'pr_new_with_the_default_fixture_class or pr_gone or a_worker_row_that_is_gone_is_still_row_gone or failed_pull_request_source or a_partial_read_of_a_source_never'
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 77 items / 71 deselected / 6 selected
+
+tests/coord_watch/test_changes.py ......                                 [100%]
+
+======================= 6 passed, 71 deselected in 1.42s =======================
+EXIT=0
+### CMD3: uv run pytest -p no:cacheprovider tests/engine/test_callsite_static.py -q
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 12 items
+
+tests/engine/test_callsite_static.py ............                        [100%]
+
+============================== 12 passed in 2.42s ==============================
+EXIT=0
+### CMD4: uv run pytest -p no:cacheprovider tests/engine/test_allowlist_sweep.py tests/engine/test_allowlist_gh.py tests/sweep/test_probes_allowlist.py -q
+........................................................................ [ 69%]
+........................................................................ [ 82%]
+........................................................................ [ 96%]
+.....................                                                    [100%]
+
+============================= 541 passed in 5.26s ==============================
+EXIT=0

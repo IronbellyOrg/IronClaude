@@ -1,0 +1,22 @@
+{
+ "variant-1-original": {
+  "RC": 0.3,
+  "IC": 0.33333333333333337,
+  "SR": 1.0,
+  "DC": 1.0,
+  "concrete": 92,
+  "vague": 0,
+  "SC": 1.0,
+  "quant_score": 0.623333
+ },
+ "variant-2-original": {
+  "RC": 0.9,
+  "IC": 0.9090909090909091,
+  "SR": 1.0,
+  "DC": 0.8461538461538461,
+  "concrete": 213,
+  "vague": 0,
+  "SC": 1.0,
+  "quant_score": 0.924196
+ }
+}

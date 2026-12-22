@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecRegen1-20261222-053854
+plan_path: ./TASK-WF-designSpecRegen1-20261222-053854.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-034317-decide-engine-module/design-spec-regen1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1041/.dev/reflect/rereview-TASK-WF-designSpecRegen1-20261222-053854-1/report.md
+unresolved:
+  - "reflect scope: the first review of the superseded package TASK-WF-designSpec-20261222-044656 was a full Tier 2 panel run (partial: one dropped card citation; 6 blocking, 2 medium, 3 note). This package got a scoped re-review (changed lines plus prior blockers): all six blockers resolved, PASS with notes. Reports: .dev/reflect/pre-TASK-WF-designSpec-20261222-044656-20261222045300/REPORT.md and the re-review above."
+  - "INV-024 stays an accepted risk: the owner has not recorded approval of the reconciled allowed-file list (design section 8, D-9)."
+supersedes: TASK-WF-designSpec-20261222-044656
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 0, "medium": 2, "note": 3}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: dd6ebda92accf1fd96e40cca285ce37a1050268e446b9928935c8aaae803cd23

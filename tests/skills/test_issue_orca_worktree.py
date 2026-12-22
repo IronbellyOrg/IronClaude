@@ -1396,7 +1396,10 @@ def test_every_stage_prompt_has_the_stage_start_rules(tmp_path: Path) -> None:
     for level in ("worktree", "full"):
         for stage in ("research", "spec", "plan", "implement", "debug"):
             text = stage_text(tmp_path, level, stage)
-            assert "delete `.dev/issues/302/result.md` if it exists" in text
+            assert (
+                "if `.dev/issues/302/result.md` exists, rename it to `result.done` "
+                "when its `pull_request:` line holds a number, and delete it otherwise"
+            ) in text
             assert "`stage: <research|spec|plan|implement|debug>`" in text
             assert "never post an issue comment" in text
             assert "a Project field" in text

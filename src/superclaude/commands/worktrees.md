@@ -6,13 +6,15 @@ category: workflow
 complexity: standard
 mcp-servers: []
 personas: [analyzer]
-argument-hint: "<list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]"
+argument-hint: "<list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--skip <path>] [--out <dir>]"
 allowed-tools: Bash
 ---
 
 # /sc:worktrees: Clean Up Finished Git Worktrees
 
-`/sc:worktrees <verb>` runs the cleanup script of this checkout, `scripts/worktree_cleanup.py`, and prints its table. A worktree is removed only when all eight rules hold: it is a linked worktree of one of our repos, its own pull request is merged, nothing was added after that pull request, every issue it relates to is closed, nothing unsaved is in it, nothing but its own Orca terminals is using it, it has been idle for the idle floor, and it is not pinned. Untracked and ignored `.dev/` files are first saved to the evidence repo and checked against GitHub. If anything cannot be read or finished, the worktree is kept and the reason is shown. A worktree with no merged pull request can be saved and removed with a stated reason (`--as <label>` on `archive` or `retire`). Under `--as <label>` four rules change. Rule 1 no longer keeps a detached worktree when the label is `detached`. Rule 2 is the label: `closed-pr<N>` needs pull request N on this worktree's branch closed without merging, `landed-pr<N>` needs it merged, and the other four labels need no pull request. Rule 3 keeps the worktree only when the commits on no remote branch could not be counted. Rule 5 no longer keeps changed tracked files. For `retire --as` the other rules apply as written.
+`/sc:worktrees <verb>` runs the cleanup script of this checkout, `scripts/worktree_cleanup.py`, and prints its table. A worktree is removed only when all eight rules hold: it is a linked worktree of one of our repos, its own pull request is merged, nothing was added after that pull request, every issue it relates to is closed, nothing unsaved is in it, nothing but its own Orca terminals is using it, it has been idle for the idle floor, and it is not pinned. Untracked and ignored `.dev/` files are first saved to the evidence repo and checked against GitHub. If anything cannot be read or finished, the worktree is kept and the reason is shown. A worktree with no merged pull request can be saved and removed with a stated reason (`--as <label>` on `archive` or `retire`). Under `--as <label>` four rules change. Rule 1 no longer keeps a detached worktree when the label is `detached`. Rule 2 is the label: `closed-pr<N>` needs pull request N on this worktree's branch closed without merging, `landed-pr<N>` needs it merged, and the other four labels need no pull request. Rule 3 keeps the worktree only when the commits on no remote branch could not be counted. Rule 5 no longer keeps changed tracked files or untracked files outside `.dev/`; untracked files outside `.dev/` are saved under `--as`, with the token and URL-password checks. For `retire --as` the other rules apply as written.
+
+Rule 4 counts only an issue named by the pull request's closing reference, the branch name or the folder name; an issue only mentioned elsewhere (the pull request title or body, the Orca card comment, the Orca linked issue) is shown but never keeps the worktree. Rule 5 treats these ignored files as generated, judged by content: the issue claim's `.claude/settings.local.json` when it holds exactly what the claim writes, a file in `.claude/output-styles/` that is byte for byte its sync-dev source, a `.claude/scheduled_tasks.lock` whose process is gone (a dead session's lock), and the folders a fixed table lists as build or test output for that repo (for IronOrca `.tmp/vitest-zod-cache`, `.anti-slop-plugin`, `.cache/typecheck` and `out`); any other ignored file still keeps the worktree. Rule 6 no longer keeps a worktree for an unreadable process that is one of Orca's own helpers (its command under `/opt/Orca/` with a `--type=` argument) when its command line does not name the worktree. A save writes at most 200 files per package: files outside `.dev/` and `.superclaude/` always count first, and when they alone pass the limit the save is refused and a person passes `--skip`; of the rest, small summaries (`.md`, `.txt`, `.json`, `.yaml` and `.patch` under 1 MiB) are kept first, then shallower and smaller files, and what does not fit is not saved, is listed in the saved copy's manifest and is deleted at retire. Gate logs (`gate-*.log` and `gate-*.txt` under `.dev/issues/<number>/`) are never saved and are deleted at retire. A `<worktree>` is a path, a unique folder name or `REPO/FOLDER` (the repo folder's name and the worktree folder's name).
 
 `list`, `retire` and `prune` are dry runs unless you type `--apply`. Plain `archive` writes to the evidence repository without `--apply` and removes nothing; `archive --as` does not (it is a dry run without `--apply`); and `prune` without `--apply` writes only its local report files. `/sc:worktrees` is for a person, or for the coordinator after the person's yes in chat for that exact worktree (the Issue pipeline duties in `~/.claude/WORKER-CONTRACT.md` give the steps). It is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`, so a dispatched worker never runs it.
 
@@ -24,8 +26,8 @@ Explicit only: a person types `/sc:worktrees <verb>`, or the coordinator runs it
 
 ```text
 /sc:worktrees list
-/sc:worktrees archive <worktree> [--as <label> [--apply]] [--out <dir>]
-/sc:worktrees retire <worktree> [--as <label>] [--apply] [--out <dir>]
+/sc:worktrees archive <worktree> [--as <label> [--apply]] [--skip <path>] [--out <dir>]
+/sc:worktrees retire <worktree> [--as <label>] [--apply] [--skip <path>] [--out <dir>]
 /sc:worktrees prune [--apply] [--out <dir>]
 ```
 
@@ -39,6 +41,7 @@ Explicit only: a person types `/sc:worktrees <verb>`, or the coordinator runs it
 | `prune` | Apply the same decision to every worktree; with `--apply` it removes the removable ones, without it it writes the table to `<out>/prune-<UTC stamp>.md` and `.json` |
 | `--apply` | Actually remove (`retire` and `prune`). Pass it only when the person typed it, or, when the coordinator runs `retire`, only after the person's yes in chat for that exact worktree. Without it nothing is removed, closed or cleared |
 | `--as <label>` | `archive` and `retire` only, never `prune` or `list`. The label is one of `oneoff`, `abandoned`, `cancelled`, `detached`, `closed-pr<N>` or `landed-pr<N>`. The reason is typed by a person. `archive --as` is a dry run until `--apply`; with it, it also saves tracked edits as patches and commits on no remote branch as a bundle. A possible secret refuses the save, and an open issue refuses both verbs. A process inside, or a failed process scan, refuses `archive --as` even with an Orca terminal open; `retire --as` treats a process inside as it does without `--as`. `retire --as` keeps the idle floor and the pinning keeps. A worktree holding a nested checkout is saved by `archive --as` but still kept by `retire --as` |
+| `--skip <path>` | `archive` and `retire` only, for a person only, like `--as`. Leaves this worktree-relative file or folder out of the save; it is listed in the saved copy's manifest and deleted at retire. Repeat it for more paths. A path that matches no file to save, or that lies inside a folder that is saved or left out whole, refuses the save |
 | `--out <dir>` | The folder for the table files and the per-repo lock files; never inside a worktree (default `~/.local/state/worktree-cleanup`) |
 
 ## STOP rules (checked before anything runs)
@@ -82,6 +85,7 @@ One table with a row per worktree (repo, folder, branch, in Orca, pull request, 
 - Remove, move or clear anything without `--apply`
 - Let the coordinator run `archive` or `retire --apply` before the person's yes in chat for that exact worktree, or run `prune` for it
 - Let the coordinator or a worker pass `--as`; the coordinator route stays exactly `archive <worktree>` then `retire <worktree> --apply`
+- Let the coordinator or a worker pass `--skip`; like `--as`, it is for a person only
 - Run as a dispatched worker
 - Run outside an IronClaude checkout that has `scripts/worktree_cleanup.py`
 

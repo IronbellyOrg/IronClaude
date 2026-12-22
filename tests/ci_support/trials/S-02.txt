@@ -1,0 +1,2 @@
+# S-02: Reading A: the batch file plus a different remainder set, and that remainder set is pending (chosen from the first hosted profile)
+tests/unit/test_ccsession_tag.py

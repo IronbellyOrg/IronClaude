@@ -1,0 +1,6 @@
+b01d017f1ff347eac073feb88116ecafbd130215
+A1 r1-1 F1.2 note tests/worktree_cleanup/test_save_limit.py:336 ac=scope amiss:n,false:n,harm:n,constraint:n the Task 10 test that expected the first folder to be reused now expects {BASE}-r2, forced by the late-drop rule; not named by the task
+A1 r1-1 F1.3 note scripts/worktree_cleanup.py:4492 ac=T12.AC2 amiss:n,false:n,harm:n,constraint:n late= is added to the VERIFIED line only when the last folder is reused at the three-folder cap, not when a late drop gets a new folder (pinned by a test)
+A1 r1-1 F1.4 note scripts/worktree_cleanup.py:4138 ac=scope amiss:n,false:n,harm:n,constraint:n one_line moved unchanged from _manifest to module level so the late-drop check can use it
+A2 r2-1 F2.1 note tests/worktree_cleanup/test_save_limit.py:212 ac=scope amiss:n,false:n,harm:n,constraint:n an existing Task 10 test now expects the folder BASE-r2 instead of BASE, a necessary change forced by the late-drop rule and not named by the task
+A2 r2-1 F2.2 note scripts/worktree_cleanup.py:4552 ac=scope amiss:n,false:n,harm:n,constraint:n under --as a save that keeps nothing but drops files still writes no saved-paths.txt (the folder holds the patches and bundle, so it is not manifest-only); the --as path already skipped that file before this task

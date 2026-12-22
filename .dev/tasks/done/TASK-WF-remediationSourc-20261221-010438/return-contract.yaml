@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261221-010438
+plan_path: ./TASK-WF-remediationSourc-20261221-010438.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-related-issue-merge-collapses-identical-20261220233429/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1051/.dev/reflect/pre-issue1051-20261221002429/REPORT.md
+unresolved:
+  - "reflect_status is that of the full Tier 2 review of the first plan (verdict FAIL: two blocking findings M1 and M2, both repaired); the re-review of the repaired plan (.dev/reflect/pre-issue1051-20261221002429/re-review-1/REPORT.md) and the final review after the Medium pass (.dev/reflect/pre-issue1051-20261221002429/final-review/REPORT.md) both passed with 0 blocking findings, scope: changed lines plus prior blockers"
+  - "medium-ids counted 2 unreadable Medium findings: the saved copy of the first review (artifacts/prior-findings.md of the first repaired package) had no findings block because REPORT.md lacked it when it was placed; the same findings (M3 and M4) were read from the corrected REPORT.md and repaired in the one Medium pass"
+  - "Notes not repaired by design: M5 (the recommended-by-N annotation arises only when an unvalidated reply is merged, because the validator binds a comment to a ruling of the same reply and groups are disjoint; the owner's counting ruling is kept as defence in depth), M6 to M9, and the two notes of the final review (the replay log line contains exit=1 but does not end with it; Task 1 has no own acceptance bullet for the flag reset, which the Task 2 bullet covers)"
+supersedes: TASK-WF-remediationSourc-20261221-005924
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 3df1cb9692d551b9d600bc978b8b99482b7c2ca8ec53512b264727ef109f5aa7

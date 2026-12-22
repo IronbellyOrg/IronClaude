@@ -3,7 +3,7 @@ lint exit=0
 verify-sync exit=2
 asks exit=0
 test exit=2
-make test: 7 failed, 42922 passed, 89 skipped, 8 xfailed (t5b-make-test.log:43422)
+make test: 7 failed, 42922 passed, 89 skipped, 8 xfailed (t5b-make-test.log:323)
 --- raw: failing tests of make test (t5b-make-test.log)
 FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
 FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module

@@ -1,0 +1,19 @@
+================== 126 passed, 2 skipped, 5 warnings in 8.40s ==================
+--- first run on real local records (script /tmp/impl/real_records.sh, summary and failure lines only) ---
+swarm-imm pytest exit=0 : ================ 84 passed, 3254 deselected, 1 warning in 4.30s ================
+swarm-inv pytest exit=0 : =============== 107 passed, 3231 deselected, 1 warning in 1.56s ================
+lint-serial pytest exit=0 : 8 tests collected in 0.03s
+big pytest exit=0 : 45184 tests collected in 51.48s
+check job: ok
+job check big exit=0
+check job: ok
+job check swarm-imm exit=0
+check job: ok
+job check swarm-inv exit=0
+check job: ok
+job check lint-serial exit=0
+check summary: ok
+summary check exit=0
+check plan: ok
+plan check exit=0
+script exit=0

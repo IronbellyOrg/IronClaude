@@ -1,0 +1,3 @@
+7835702623ae23f11b5121ff8061996a28e166b3
+A1 r1-1 F1.1 minor tests/worktree_cleanup/test_save_limit.py:185 ac=T9.AC1 amiss:n,false:n,harm:n,constraint:n test_a_unit_that_does_not_fit_is_dropped_and_a_smaller_later_one_still_fits cannot tell "try the next unit" from "stop at the first miss", because the small unit ranks first; give it a lower rank so the test pins the skip-and-continue loop
+A1 r1-1 F1.2 note tests/worktree_cleanup/test_save_limit.py:160 ac=T9.AC1 amiss:n,false:n,harm:n,constraint:n the weight of a nested unit comes from SaveUnit.files set by the caller; no test builds a real nested folder with its .git files and counts it (belongs to the caller in Task 10)

@@ -1,0 +1,2 @@
+# S-06: the release testing record tests
+tests/skills/test_release_testing_record.py

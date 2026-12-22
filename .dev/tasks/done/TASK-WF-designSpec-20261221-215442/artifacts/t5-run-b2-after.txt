@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 128 items / 105 deselected / 23 selected
+
+tests/coord_watch/test_changes.py ....................                   [ 86%]
+tests/coord_watch/test_pending.py ...                                    [100%]
+
+====================== 23 passed, 105 deselected in 1.70s ======================

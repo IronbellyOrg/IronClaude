@@ -28,12 +28,17 @@ TRIGGERS = ("engine-tick", "orca-automation")
 
 @dataclass(frozen=True)
 class Allowlist:
-    """The argv a module may run: Orca and git templates, each with an optional checker."""
+    """The argv a module may run: Orca, git and gh templates, each with an optional checker.
+
+    ``gh`` is empty by default, so a module that does not read GitHub is unchanged.
+    """
 
     orca: tuple[tuple[str, ...], ...] = ()
     git: tuple[tuple[str, ...], ...] = ()
     check_orca: Callable[..., Any] | None = None
     check_git: Callable[..., Any] | None = None
+    gh: tuple[tuple[str, ...], ...] = ()
+    check_gh: Callable[..., Any] | None = None
 
 
 @dataclass(frozen=True)

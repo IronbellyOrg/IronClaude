@@ -17,6 +17,8 @@ import superclaude.cli.reflect.config as config_mod
 from superclaude.cli.reflect.commands import _build_inner_command, reflect_group
 from superclaude.cli.reflect.config import resolve_config
 from superclaude.cli.reflect.runner import ReflectRunner
+from superclaude.cli.swarm.commands import ModelPoolTooSmallError
+from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
 
 from .conftest import _FAKE_BASE, _FAKE_HEAD
 
@@ -253,9 +255,13 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
         f'start_commit: "{_FAKE_BASE}"', 'start_commit: ""'
     )
     temp_tasklist.write_text(text, encoding="utf-8")
+    # The default branch is the development role of the roles file committed on origin/HEAD.
+    roles_text = "[roles]\n\tdevelopment = integration\n"
 
     # ---- master-only path: resolution unchanged, exactly ONE merge-base call ----
     def _fake_git_master(cwd, *args):
+        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+            return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":
@@ -266,18 +272,21 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
     monkeypatch.setattr(config_mod, "_git", mock)
     config = resolve_config(str(temp_tasklist), depth="standard", model="test-model")
     assert config.base == _FAKE_BASE
-    # Count merge-base SPECIFICALLY (the same mock also records rev-parse HEAD, so
-    # total call_count == 2). Proves no EXTRA merge-base git call was added vs
-    # pre-fix. The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
+    # Count merge-base SPECIFICALLY (the same mock also records show and rev-parse
+    # HEAD, so total call_count == 3). Proves no EXTRA merge-base git call was added.
+    # The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
     merge_base_calls = [c for c in mock.call_args_list if "merge-base" in c.args]
     assert len(merge_base_calls) == 1
-    # And exactly TWO total git calls (the single merge-base + the single
-    # rev-parse HEAD) — proves NO extra git call of any kind was added on the
-    # byte-identical master-resolve path, not merely that merge-base ran once.
-    assert mock.call_count == 2
+    assert (
+        merge_base_calls[0].args[-1] == "integration"
+    )  # the roles file's development value
+    # Exactly THREE git calls: show, merge-base, rev-parse HEAD.
+    assert mock.call_count == 3
 
     # ---- main-only path: master doesn't exist -> actionable base-unresolved ----
     def _fake_git_main_only(cwd, *args):
+        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+            return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":
@@ -324,3 +333,165 @@ def test_runner_crash_writes_blocked_runner_error_sidecar(
     # catch_exceptions=True the CliRunner CAPTURES it into result.exception, proving
     # the wrapper wrote the sidecar AND re-raised rather than swallowing via sys.exit.
     assert isinstance(result.exception, RuntimeError)
+
+
+# Issue 564: missing T2 proxy settings and a too-small model pool are expected
+# configuration failures. They must end as a blocked result (exit code 2), not as
+# a crash (exit code 1 with a traceback), while every other exception still
+# propagates. ``SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE`` is cleared in each test: a
+# test run inside a reflect child would otherwise exit 0 at the group callback.
+_WRAPPER_MARKER_ENV = "SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE"
+
+
+@pytest.mark.parametrize(
+    ("raised", "expected_fragments"),
+    [
+        (
+            TransportEnvError(("T2ProxyUrl", "T2ProxyKey", "T2Model01..9")),
+            ("T2ProxyUrl", "T2ProxyKey"),
+        ),
+        (ModelPoolTooSmallError(1, 3), ("T2Model0N", "1 model(s)", "3 worker(s)")),
+    ],
+    ids=["transport-env-error", "model-pool-too-small"],
+)
+def test_expected_config_error_exits_blocked_with_sidecar(
+    cli_runner,
+    temp_tasklist,
+    tmp_path,
+    patch_git,
+    monkeypatch,
+    raised,
+    expected_fragments,
+) -> None:
+    """Issue 564: an expected configuration error raised inside ``run()`` exits 2."""
+    monkeypatch.delenv(_WRAPPER_MARKER_ENV, raising=False)
+    out_dir = tmp_path / "out"
+    with patch.object(ReflectRunner, "run", side_effect=raised):
+        result = cli_runner.invoke(
+            reflect_group,
+            ["run", str(temp_tasklist), "--output", str(out_dir)],
+        )
+    assert result.exit_code == 2
+    # A SystemExit, not the crash: the exception is not the raised class.
+    assert not isinstance(result.exception, type(raised))
+    first_line = result.output.splitlines()[0]
+    assert first_line.startswith("reflect: blocked (runner-error)")
+    assert "Traceback" not in result.output
+    for fragment in expected_fragments:
+        assert fragment in first_line
+    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
+    assert data["verdict"] == "blocked"
+    assert data["reason"] == "runner-error"
+    assert data["error_detail"]
+    for fragment in expected_fragments:
+        assert fragment in data["error_detail"]
+    assert (out_dir / ".reflect-exitcode").read_text(encoding="utf-8").strip() == "2"
+
+
+def test_unexpected_runtime_error_still_propagates_after_blocked_exit_change(
+    cli_runner, temp_tasklist, tmp_path, patch_git, monkeypatch
+) -> None:
+    """Issue 564 negative control: a ``RuntimeError`` that is neither expected class
+    still propagates (non-zero exit, exception captured) and still writes the sidecar."""
+
+    class _OtherRuntimeError(RuntimeError):
+        pass
+
+    monkeypatch.delenv(_WRAPPER_MARKER_ENV, raising=False)
+    out_dir = tmp_path / "out"
+    with patch.object(ReflectRunner, "run", side_effect=_OtherRuntimeError("boom")):
+        result = cli_runner.invoke(
+            reflect_group,
+            ["run", str(temp_tasklist), "--output", str(out_dir)],
+        )
+    assert result.exit_code != 0
+    assert isinstance(result.exception, _OtherRuntimeError)
+    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
+    assert data["verdict"] == "blocked"
+    assert data["reason"] == "runner-error"
+    # The crash path writes no exit-code sentinel (only the blocked exit does).
+    assert not (out_dir / ".reflect-exitcode").exists()
+
+
+# Issue 564, end to end: ``ReflectRunner.run`` and ``ClaudeProcess`` stay unpatched, so
+# the real eager T2 environment check runs. ``patch_runner_env`` only lets the
+# ``claude`` binary preflight pass, so these tests do not depend on ``claude`` being
+# installed (the CI ``test`` job does not install it). No model call is made.
+_KEY_MARKER = "not-a-real-key-marker"
+_T2_ENV_NAMES = ("T2ProxyUrl", "T2ProxyKey", *(f"T2Model0{i}" for i in range(1, 10)))
+
+
+def _invoke_run_with_t2_env(cli_runner, temp_tasklist, out_dir, monkeypatch, env):
+    """Invoke the real ``reflect run`` with exactly ``env`` as the T2 settings."""
+    monkeypatch.delenv(_WRAPPER_MARKER_ENV, raising=False)
+    for name in _T2_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    return cli_runner.invoke(
+        reflect_group,
+        ["run", str(temp_tasklist), "--output", str(out_dir)],
+    )
+
+
+def test_missing_t2_env_exits_blocked_end_to_end(
+    cli_runner, temp_tasklist, tmp_path, patch_git, patch_runner_env, monkeypatch
+) -> None:
+    """Issue 564: no T2 proxy settings at all ends as a blocked result, exit code 2."""
+    out_dir = tmp_path / "out"
+    result = _invoke_run_with_t2_env(
+        cli_runner, temp_tasklist, out_dir, monkeypatch, {}
+    )
+    assert result.exit_code == 2
+    assert not isinstance(result.exception, TransportEnvError)
+    assert result.output.splitlines()[0].startswith("reflect: blocked (runner-error)")
+    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
+    assert data["verdict"] == "blocked"
+    assert data["reason"] == "runner-error"
+    assert "T2ProxyUrl" in data["error_detail"]
+    assert "T2ProxyKey" in data["error_detail"]
+    assert (out_dir / ".reflect-exitcode").read_text(encoding="utf-8").strip() == "2"
+
+
+def test_t2_key_value_never_appears_in_blocked_output(
+    cli_runner, temp_tasklist, tmp_path, patch_git, patch_runner_env, monkeypatch
+) -> None:
+    """Issue 564: a set key is never echoed; the message names only what is missing."""
+    out_dir = tmp_path / "out"
+    result = _invoke_run_with_t2_env(
+        cli_runner, temp_tasklist, out_dir, monkeypatch, {"T2ProxyKey": _KEY_MARKER}
+    )
+    assert result.exit_code == 2
+    sidecar = (out_dir / "wrapper-result.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(sidecar)
+    assert data["reason"] == "runner-error"
+    # The key is set, so it is not in the missing list; URL and models are.
+    assert "missing: T2ProxyUrl, T2Model01..9" in data["error_detail"]
+    sentinel = (out_dir / ".reflect-exitcode").read_text(encoding="utf-8")
+    for text in (result.output, sidecar, sentinel):
+        assert _KEY_MARKER not in text
+
+
+def test_t2_pool_smaller_than_reviewers_exits_blocked_end_to_end(
+    cli_runner, temp_tasklist, tmp_path, patch_git, patch_runner_env, monkeypatch
+) -> None:
+    """Issue 564: one model for three reviewers is a blocked result too (no network)."""
+    out_dir = tmp_path / "out"
+    result = _invoke_run_with_t2_env(
+        cli_runner,
+        temp_tasklist,
+        out_dir,
+        monkeypatch,
+        {
+            "T2ProxyUrl": "not-a-real-url-marker",
+            "T2ProxyKey": _KEY_MARKER,
+            "T2Model01": "not-a-real-model-marker",
+        },
+    )
+    assert result.exit_code == 2
+    assert not isinstance(result.exception, ModelPoolTooSmallError)
+    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
+    assert data["reason"] == "runner-error"
+    assert "1 model(s)" in data["error_detail"]
+    assert "3 worker(s)" in data["error_detail"]
+    assert _KEY_MARKER not in result.output

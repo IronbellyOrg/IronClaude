@@ -1,0 +1,6 @@
+start=fa07588ca34f5391ce4510dc023bf04b737528d4 tree=da580a2e3a45ca9fb777ad8fd9d6975a7985bcd9
+AC marks (reviewer, verbatim):
+T6.AC1 unmet at tests/worktree_cleanup/test_rules.py:839-890 (F1.1)
+T6.AC2 met at tests/worktree_cleanup/test_rules.py:113, tests/worktree_cleanup/test_rules.py:822-825, tests/worktree_cleanup/test_rules.py:838-857, tests/worktree_cleanup/test_rules.py:1013, tests/worktree_cleanup/test_facts.py:1170, tests/worktree_cleanup/test_facts.py:1198-1202, tests/worktree_cleanup/test_facts.py:1212-1223, tests/worktree_cleanup/test_verbs.py:900-911 and scripts/worktree_cleanup.py:2063
+T6.AC3 met at .dev/decisions/issue-1342.jsonl:3
+F1.1 sev=blocking trigger=B1 ac=T6.AC1 at=tests/worktree_cleanup/test_rules.py:839-890 anchor="an OPEN issue named only in the title, body, Orca card comment or Orca reference gives a removable worktree whose table cell still shows it" chk=y,n,n,n family=orca-reference-only-test fix=add a case where the open issue comes only from an Orca reference (source "Orca reference"), pass the references to collect_issues, check decide gives removable and table_row shows "#N OPEN" first=A1 origin=new: no test names an Orca reference as the only source of an open issue; the inputs helper in test_rules.py does not pass references, and the one Orca reference in test_facts.py also appears in the folder name

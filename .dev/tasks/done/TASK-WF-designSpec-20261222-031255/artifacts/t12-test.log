@@ -1,0 +1,61 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1101
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 572 items
+
+tests/skills/test_sc_recommend_routing_contract.py ..................... [  3%]
+......                                                                   [  4%]
+tests/core/test_approved_plan_rule_copies.py .........                   [  6%]
+tests/core/test_claude_md_routing_block.py ......                        [  7%]
+tests/core/test_claude_md_worktree_rule.py .....                         [  8%]
+tests/core/test_codegraph_guide.py .................                     [ 11%]
+tests/core/test_default_branch_agreement.py .                            [ 11%]
+tests/core/test_how_we_work_post_release_route.py ....F                  [ 12%]
+tests/core/test_how_we_work_routing_table.py ........................... [ 16%]
+........................................................................ [ 29%]
+........................                                                 [ 33%]
+tests/core/test_how_we_work_worktree_policy.py ......................... [ 38%]
+........................................................................ [ 50%]
+........F..                                                              [ 52%]
+tests/core/test_orca_session_launch_guidance.py .....                    [ 53%]
+tests/core/test_pr_template_headings.py .                                [ 53%]
+tests/core/test_pr_template_launch_contexts.py ..                        [ 54%]
+tests/core/test_project_claude_md_absolute_rules.py .................... [ 57%]
+.......................                                                  [ 61%]
+tests/core/test_research_config.py ....                                  [ 62%]
+tests/core/test_research_routing_rule.py ...                             [ 62%]
+tests/core/test_start_rule_block.py ....                                 [ 63%]
+tests/recommend/test_best_model.py ........                              [ 64%]
+tests/recommend/test_cache.py ...............                            [ 67%]
+tests/recommend/test_cli_registration.py ....                            [ 68%]
+tests/recommend/test_dispatch.py ...............                         [ 70%]
+tests/recommend/test_eval_pipeline.py .....                              [ 71%]
+tests/recommend/test_plugin_eval.py ........                             [ 73%]
+tests/recommend/test_routing_refresh.py ................................ [ 78%]
+........................................................................ [ 91%]
+.......................................                                  [ 98%]
+tests/recommend/test_start_rule_scenarios.py ..                          [ 98%]
+tests/recommend/test_telemetry.py .........                              [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_the_plugin_copy_is_a_byte_copy ______________________
+tests/core/test_how_we_work_post_release_route.py:68: in test_the_plugin_copy_is_a_byte_copy
+    assert PLUGIN_COPY.read_bytes() == GUIDE.read_bytes()
+E   AssertionError: assert b'# IronClaud...e behavior.\n' == b'# IronClaud...e behavior.\n'
+E     
+E     At index 5109 diff: b'\n' != b' '
+E     Use -v to get more diff
+________________________ test_mirror_is_byte_identical _________________________
+tests/core/test_how_we_work_worktree_policy.py:244: in test_mirror_is_byte_identical
+    assert _GUIDE.read_bytes() == _TWIN.read_bytes()
+E   AssertionError: assert b'# IronClaud...e behavior.\n' == b'# IronClaud...e behavior.\n'
+E     
+E     At index 5109 diff: b' ' != b'\n'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/core/test_how_we_work_post_release_route.py::test_the_plugin_copy_is_a_byte_copy
+FAILED tests/core/test_how_we_work_worktree_policy.py::test_mirror_is_byte_identical
+======================== 2 failed, 570 passed in 6.29s =========================

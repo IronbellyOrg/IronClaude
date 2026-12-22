@@ -91,6 +91,8 @@ class Guarded:
         self.transitions = 0
         self.auto_merge = False  # whether the fake PR has auto-merge armed
         self.sleeps = []  # backoff delays the driver would have slept, in seconds
+        self.merge_seen = None  # the first merge_seen line of this run (issue 1593)
+        self.last_exit_read = None  # the read of the latest exit report
         self.sync(is_draft=is_draft)  # every run starts from its own fake PR
         self.mark = len(gh.calls())
 
@@ -134,7 +136,7 @@ class Guarded:
         if run.returncode != 0:
             return mg.GuardRead(ok=False)
         j = run.json
-        return mg.GuardRead(
+        read = mg.GuardRead(
             ok=j["ok"],
             state=j["state"],
             is_draft=j["isDraft"],
@@ -143,6 +145,11 @@ class Guarded:
             transitions=j["transitions"],
             complete=j["complete"],
         )
+        # issue 1593: the first successful merged read of the run is kept for the exit report,
+        # whichever step made it (the window, a checkpoint or the exit itself)
+        if self.merge_seen is None and mg.merged_read(read):
+            self.merge_seen = f"merge_seen: pr={PR} repo={REPO} state=MERGED"
+        return read
 
     def live_read(self):
         """A read for the decision: inert settings never read the PR."""
@@ -325,6 +332,17 @@ class Guarded:
             remote_branch=bool(refs),
         )
         return False
+
+    def exit_report(self):
+        """The exit's one live read, and the ``merge_seen`` line of the run (issue 1593).
+
+        Returns the line when a successful read of this run showed a merge (an earlier read of the
+        window, or this exit read), else ``None``. A failed exit read does not erase an earlier
+        verified merge; it stays in ``last_exit_read`` and is reported apart. It is a plain read:
+        no event, no push, no draft or ready call.
+        """
+        self.last_exit_read = self.read()
+        return self.merge_seen
 
     def push_start(self, cycle, target=TARGET):
         self.append("push_decision", cycle_id=cycle)
@@ -2843,6 +2861,10 @@ def test_a_merged_pr_with_a_deleted_branch_halts_before_the_push(
     assert not PUSH_EVENTS & set(run.types())
     if mode == mg.GuardMode.OFF:
         assert run.script_calls == []  # the check never goes through the guard script
+    # Issue 1593: a verified MERGED read at the exit is reported as a merge; the halt is not.
+    assert run.exit_report() == MERGE_SEEN
+    assert mg.merged_read(run.last_exit_read) is True
+    assert [h["reason"] for h in run.of_type("terminal_halted")] == ["pr_not_open"]
 
 
 @pytest.mark.parametrize("mode", GUARD_MODES)
@@ -2908,3 +2930,105 @@ def test_a_crash_redrive_whose_pr_merged_after_push_start_halts(
         "MERGED",
         False,
     )
+
+
+# --- The exit report names a merge only on a verified read (issue 1593) -----------
+
+MERGE_SEEN = f"merge_seen: pr={PR} repo={REPO} state=MERGED"
+
+
+def _merge(run, state="MERGED"):
+    """The owner merges (or closes) the pull request: the fake PR changes state."""
+    run.state = state
+    run.sync()
+
+
+def test_a_pr_merged_in_the_post_ready_window_halts_once_and_the_exit_reports_it(
+    fake_gh, tmp_path
+):
+    run = created(tmp_path, fake_gh)
+    run.final_release()
+    assert run.exit_report() is None  # still open: no alert
+    _merge(run)
+    before = mutations(run)
+    d = run.post_ready("clean")
+    assert (d.action, d.reason) == (A.HALT_PR_NOT_OPEN, "pr_not_open")
+    assert [h["reason"] for h in run.of_type("terminal_halted")] == ["pr_not_open"]
+    assert mutations(run) == before  # no ready call and no re-draft after the halt
+    assert not PUSH_EVENTS & set(run.types())
+    assert run.exit_report() == MERGE_SEEN
+    assert mg.merged_read(run.last_exit_read) is True
+
+
+def test_a_closed_unreadable_or_branchless_open_pr_never_gets_a_merge_report(
+    fake_gh, tmp_path
+):
+    closed = Guarded(tmp_path, fake_gh, name="closed", state="CLOSED")
+    assert closed.exit_report() is None
+    assert closed.last_exit_read.state == "CLOSED"
+    fake_gh.configure()
+    unreadable = Guarded(tmp_path, fake_gh, name="unreadable")
+    fake_gh.flag("fail_view")
+    assert unreadable.exit_report() is None
+    assert unreadable.last_exit_read.ok is False
+    fake_gh.flag("fail_view", False)
+    # An open PR whose head branch is gone halts the open check but is no merge either.
+    branchless = Guarded(tmp_path, fake_gh, name="branchless", branch_present=False)
+    assert branchless.open_check() is False
+    assert branchless.exit_report() is None
+    for run in (closed, unreadable, branchless):
+        assert not PUSH_EVENTS & set(run.types())
+        assert run.ready_calls() == []
+
+
+def test_a_merge_seen_in_the_window_is_reported_when_the_exit_read_fails(
+    fake_gh, tmp_path
+):
+    # The window's live read sees MERGED; the exit's own read then fails.
+    run = created(tmp_path, fake_gh)
+    run.final_release()
+    _merge(run)
+    d = run.post_ready("clean")
+    assert (d.action, d.reason) == (A.HALT_PR_NOT_OPEN, "pr_not_open")
+    fake_gh.flag("fail_view")
+    assert run.exit_report() == MERGE_SEEN  # the earlier verified merge is kept
+    assert run.last_exit_read.ok is False  # the failed exit read is reported apart
+    fake_gh.flag("fail_view", False)
+    assert not PUSH_EVENTS & set(run.types())
+
+
+def test_a_failed_exit_read_alone_never_reports_a_merge(fake_gh, tmp_path):
+    # The window saw an open pull request; the exit read then fails: nothing was verified.
+    run = created(tmp_path, fake_gh)
+    run.final_release()
+    run.window_outcome()  # a live read of the open pull request
+    fake_gh.flag("fail_view")
+    assert run.exit_report() is None
+    assert run.last_exit_read.ok is False
+    fake_gh.flag("fail_view", False)
+
+
+def test_an_open_read_then_a_merged_read_reports_false_then_true(fake_gh, tmp_path):
+    run = Guarded(tmp_path, fake_gh)
+    assert run.exit_report() is None
+    assert mg.merged_read(run.last_exit_read) is False
+    _merge(run)
+    assert run.exit_report() == MERGE_SEEN
+    assert mg.merged_read(run.last_exit_read) is True
+
+
+def test_a_resume_over_a_merged_halt_reports_again_and_changes_nothing(
+    fake_gh, tmp_path
+):
+    run = created(tmp_path, fake_gh)
+    run.final_release()
+    _merge(run)
+    run.post_ready("clean")
+    logged = run.types()
+    resumed = Guarded(tmp_path, fake_gh, name="run", state="MERGED")
+    # Nothing survives a resume: the exit reads again and reports the merge once more.
+    assert resumed.exit_report() == MERGE_SEEN
+    assert resumed.types() == logged  # the report writes no event
+    assert [c for c in resumed.calls() if c.startswith("pr ready")] == []
+    assert not PUSH_EVENTS & set(resumed.types())
+    assert [h["reason"] for h in resumed.of_type("terminal_halted")] == ["pr_not_open"]

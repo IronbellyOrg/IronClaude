@@ -39,7 +39,7 @@ OTHER_RUNS = tuple(f"run_{n:012x}" for n in range(1, 6))  # the Runs a busy scan
 ORIGIN = "https://github.com/IronbellyOrg/IronClaude.git\n"
 NOW = datetime(2026, 12, 14, 10, 0, tzinfo=timezone.utc)
 BASE = [("orca:d1", "working", None)]
-ASKING = [*BASE, ("orca:d2", "waiting", "a")]
+ASKING = [*BASE, ("orca:d2", "waiting on a person", "a")]
 
 
 def scan(
