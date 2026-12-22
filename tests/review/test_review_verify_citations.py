@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -248,3 +250,246 @@ def test_empty_cards_dir_is_an_error(repo):
 def test_review_help_lists_verify_citations():
     res = CliRunner().invoke(main, ["review", "--help"])
     assert res.exit_code == 0 and "verify-citations" in res.output
+
+
+# ------------------------------------------------------------ opt-in strict mode of the shared check (issue 1041)
+# The class is reached as fnd.CitationCheckError inside each test body, never by a module-level import, so a
+# run on source without the change fails inside each test and the other tests of this file still run.
+
+LIST_MESSAGE = "citations must be a list of 1 to 8 citations"
+SHAPE_MESSAGE = "citation role must be plan, spec, source, test, diff or artifact"
+
+
+def _cit(path, start=1, end=1, quote=None):
+    c = {"role": "source", "path": path, "line_start": start, "line_end": end}
+    if quote:
+        c["quote"] = quote
+    return c
+
+
+STRICT_CASES = [
+    pytest.param(
+        _cit("src/other.py"), "missing-file", "not-in-snapshot", id="not-in-snapshot"
+    ),
+    pytest.param(
+        _cit("src/link.txt"), "missing-file", "outside-root", id="outside-root"
+    ),
+    pytest.param(
+        _cit("src/absent.py"), "missing-file", "not-readable", id="not-readable"
+    ),
+    pytest.param(
+        _cit("src/a.py", 2, 9), "out-of-range", "file has 3 lines", id="out-of-range"
+    ),
+    pytest.param(
+        _cit("src/empty.py"), "out-of-range", "file has 0 lines", id="empty-file"
+    ),
+    pytest.param(
+        _cit("src/a.py", 4, 4), "out-of-range", "file has 3 lines", id="last-plus-one"
+    ),
+    pytest.param(
+        _cit("src/a.py", 1, 1, "words that are not in the file"),
+        "quote-not-found",
+        "quote is not in the cited lines",
+        id="quote-not-found",
+    ),
+    pytest.param(
+        {"role": "x"}, "malformed-citation", SHAPE_MESSAGE, id="malformed-member"
+    ),
+]
+STRICT_SNAPSHOT = {"src/a.py", "src/link.txt", "src/absent.py", "src/empty.py"}
+
+
+@pytest.mark.parametrize(("citation", "flag", "reason"), STRICT_CASES)
+def test_hard_fail_raises_for_each_defined_problem(repo, citation, flag, reason):
+    from superclaude.cli.review import findings as fnd
+
+    _tmp, root = repo
+    (root / "src/empty.py").write_text("")
+    with pytest.raises(fnd.CitationCheckError) as info:
+        fnd.check_finding_citations(
+            {"citations": [citation]},
+            STRICT_SNAPSHOT,
+            root.resolve(),
+            {},
+            hard_fail=True,
+        )
+    assert info.value.failures == [(1, citation, flag, reason)]
+    assert str(info.value).splitlines() == [
+        "1 citation(s) failed the strict check",
+        f"citation 1: {flag} ({reason})",
+    ]
+
+
+def test_hard_fail_rejects_an_invalid_citation_list(repo):
+    from superclaude.cli.review import findings as fnd
+
+    _tmp, root = repo
+    root = root.resolve()
+    snap = {"src/a.py"}
+    good = _cit("src/a.py")
+
+    def strict(finding):
+        return fnd.check_finding_citations(finding, snap, root, {}, hard_fail=True)
+
+    def default(finding):
+        return fnd.check_finding_citations(finding, snap, root, {})
+
+    for bad in ([], 0, "", False, {}, "abc", 5, [good] * 9):
+        with pytest.raises(fnd.CitationCheckError) as info:
+            strict({"citations": bad})
+        assert info.value.failures == [(0, None, "malformed-citation", LIST_MESSAGE)]
+        assert str(info.value).splitlines()[1] == (
+            f"citation list: malformed-citation ({LIST_MESSAGE})"
+        )
+    assert len(strict({"citations": [good] * 8})) == 8
+    assert strict({}) == [] and strict({"citations": None}) == []
+    # a default call stays as it is today
+    for value in ([], 0, "", False, {}, "abc"):
+        assert default({"citations": value}) == []
+    with pytest.raises(
+        TypeError
+    ):  # today's behaviour for an int, pinned and not fixed here
+        default({"citations": 5})
+    assert (
+        len(default({"citations": [good] * 9})) == 9
+    )  # one row per citation, never []
+
+
+def test_hard_fail_reports_all_failures_and_fills_the_cache(repo):
+    from superclaude.cli.review import findings as fnd
+
+    _tmp, root = repo
+    root = root.resolve()
+    snap = {"src/a.py", "src/nope.py"}
+    finding = {
+        "citations": [
+            _cit("src/nope.py"),
+            _cit("src/a.py", 2, 9),
+            _cit("src/a.py", 1, 1, "words that are not in the file"),
+            _cit("src/a.py", 1, 2, "alpha beta gamma delta"),
+        ]
+    }
+    default_cache: dict = {}
+    fnd.check_finding_citations(finding, snap, root, default_cache)
+    strict_cache: dict = {}
+    with pytest.raises(fnd.CitationCheckError) as info:
+        fnd.check_finding_citations(finding, snap, root, strict_cache, hard_fail=True)
+    assert [f[0] for f in info.value.failures] == [1, 2, 3]
+    assert strict_cache == default_cache
+    assert str(info.value).splitlines()[0] == "3 citation(s) failed the strict check"
+    # two malformed members and one missing file give three rows; the malformed ones are never read
+    mixed = {"citations": [{"role": "x"}, _cit("src/nope.py"), "not a dict"]}
+    cache: dict = {}
+    with pytest.raises(fnd.CitationCheckError) as info:
+        fnd.check_finding_citations(mixed, snap, root, cache, hard_fail=True)
+    assert [(f[0], f[2]) for f in info.value.failures] == [
+        (1, "malformed-citation"),
+        (2, "missing-file"),
+        (3, "malformed-citation"),
+    ]
+    assert set(cache) == {"src/nope.py"}
+
+
+def test_hard_fail_passes_a_clean_finding_unchanged(repo):
+    from superclaude.cli.review import findings as fnd
+
+    _tmp, root = repo
+    root = root.resolve()
+    snap = {"src/a.py"}
+    finding = {
+        "citations": [
+            _cit("src/a.py", 1, 2, "alpha beta gamma delta"),
+            _cit("src/a.py", 3, 3),  # the last line of the file
+            _cit(
+                "src/a.py", 2, 3, "second   line here\nthird line"
+            ),  # two lines, other spacing
+        ]
+    }
+    rows = fnd.check_finding_citations(finding, snap, root, {})
+    assert [r[2] for r in rows] == [None, None, None]
+    strict = fnd.check_finding_citations(finding, snap, root, {}, hard_fail=True)
+    assert strict == rows
+
+
+def test_default_and_explicit_false_only_flag(repo):
+    from superclaude.cli.review import findings as fnd
+
+    _tmp, root = repo
+    root = root.resolve()
+    snap = {"src/a.py"}
+    finding = {"citations": [_cit("src/nope.py"), _cit("src/a.py", 2, 9)]}
+    default = fnd.check_finding_citations(finding, snap, root, {})
+    explicit = fnd.check_finding_citations(finding, snap, root, {}, hard_fail=False)
+    assert default == explicit
+    assert [r[2] for r in default] == ["missing-file", "out-of-range"]
+
+
+def test_hard_fail_retry_needs_a_fresh_cache(repo):
+    from superclaude.cli.review import findings as fnd
+
+    _tmp, root = repo
+    root = root.resolve()
+    snap = {"src/late.py"}
+    finding = {"citations": [_cit("src/late.py")]}
+    old: dict = {}
+    with pytest.raises(fnd.CitationCheckError):
+        fnd.check_finding_citations(finding, snap, root, old, hard_fail=True)
+    (root / "src/late.py").write_text("now there\n")
+    rows = fnd.check_finding_citations(finding, snap, root, {}, hard_fail=True)
+    assert [r[2] for r in rows] == [None]
+    with pytest.raises(fnd.CitationCheckError):  # the old cache keeps the stale flag
+        fnd.check_finding_citations(finding, snap, root, old, hard_fail=True)
+
+
+# Captured once on the untouched base (branch head 7efa22639, base gate green) by capture_base_constants.py of
+# the plan package TASK-WF-designSpecRegen1-20261222-053854, before any edit; never regenerated from edited code.
+DEFAULT_RUN_PRECHECK_SHA256 = (
+    "cbab71368aed3b9757496fcef9be4391a5d52cb3adf3ad6ff8973a886614a2a3"
+)
+DEFAULT_RUN_CONSOLE = (
+    '{"checked": 6, "flagged": 5, "written": "<OUT>/panel/precheck.json"}\n'
+)
+COVERAGE_RUN_PRECHECK_SHA256 = (
+    "8f9a0c512e0371a516ad77ee0d14bb712cfc6375a7cb1d7043cde774045b4871"
+)
+COVERAGE_RUN_CONSOLE = (
+    '{"checked": 7, "flagged": 6, "written": "<OUT>/panel/precheck.json"}\n'
+)
+
+
+def test_default_output_is_byte_identical(repo):
+    """Characterization: `review verify-citations` output on its existing fixtures is pinned by base literals."""
+    tmp, root = repo
+    cards = {p.name: p.read_bytes() for p in (tmp / "cards").iterdir()}
+    res = _run(tmp, root)
+    assert res.exit_code == 0, res.output
+    out = tmp / "out"
+    precheck = (out / "panel/precheck.json").read_bytes()
+    assert hashlib.sha256(precheck).hexdigest() == DEFAULT_RUN_PRECHECK_SHA256
+    assert res.output == DEFAULT_RUN_CONSOLE.replace("<OUT>", str(out))
+    assert {p.name: p.read_bytes() for p in (tmp / "cards").iterdir()} == cards
+    assert [p.name for p in out.rglob("*") if p.is_file()] == ["precheck.json"]
+    # the --coverage run of test_a_coverage_linked_finding_is_checked_when_the_context_is_given
+    row = json.loads(_line("COV", "src/nope.py", 1, 1))
+    row["coverage_rows"] = ["R-1"]
+    (tmp / "cards/r3.md").write_text(_card(json.dumps(row)))
+    cover = tmp / "coverage.json"
+    entry = {"assigned": ["R-1"], "observed": ["R-1"]}
+    cover.write_text(json.dumps({"r1": {}, "r2": {}, "r3": entry}))
+    res = _run(tmp, root, "--coverage", str(cover), out="out2")
+    assert res.exit_code == 0, res.output
+    out2 = tmp / "out2"
+    precheck = (out2 / "panel/precheck.json").read_bytes()
+    assert hashlib.sha256(precheck).hexdigest() == COVERAGE_RUN_PRECHECK_SHA256
+    assert res.output == COVERAGE_RUN_CONSOLE.replace("<OUT>", str(out2))
+    assert [p.name for p in out2.rglob("*") if p.is_file()] == ["precheck.json"]
+
+
+def test_unresolved_root_reports_outside_root(repo):
+    """Characterization: a relative root flags every citation, which is why strict callers pass root.resolve()."""
+    from superclaude.cli.review import findings as fnd
+
+    rows = fnd.check_finding_citations(
+        {"citations": [_cit("src/a.py")]}, {"src/a.py"}, Path("."), {}
+    )
+    assert [(r[2], r[3]) for r in rows] == [("missing-file", "outside-root")]

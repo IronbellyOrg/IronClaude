@@ -639,9 +639,12 @@ def _format_coverage_summary(result: CoverageResult) -> str:
     )
 
 
-def _format_coverage_missing_roster(result: CoverageResult) -> str:
-    """Render the stderr artifact when the coverage gate fails."""
-    lines = ["eval doctor: coverage gate FAILED — uncovered matcher patterns:"]
+def _format_coverage_missing_roster(result: CoverageResult, command: str) -> str:
+    """Render the stderr artifact when the coverage gate fails.
+
+    The first line names the calling command (``command``).
+    """
+    lines = [f"{command}: coverage gate FAILED — uncovered matcher patterns:"]
     for m in result.missing:
         lines.append(f"  - {m.event}: {m.pattern}")
     return "\n".join(lines)
@@ -917,7 +920,10 @@ def doctor(
         sys.exit(HARD_FAIL_EXIT_CODE)
 
     if coverage_result is not None and not coverage_result.passed:
-        click.echo(_format_coverage_missing_roster(coverage_result), err=True)
+        click.echo(
+            _format_coverage_missing_roster(coverage_result, "eval doctor"),
+            err=True,
+        )
         sys.exit(COVERAGE_GATE_FAILED_EXIT_CODE)
 
 
@@ -1750,6 +1756,43 @@ def eval_run(
         click.echo(format_scratch_root_violation(exc), err=True)
         sys.exit(SCRATCH_ROOT_VIOLATION_EXIT_CODE)
 
+    # ------------------------------------------------------------------
+    # Suite resolution + parse + post-expansion filter
+    # ------------------------------------------------------------------
+    # Runs BEFORE the run-dir and homes mkdir below: a missing suite, a suite
+    # that fails to load and an unknown ``--eval`` id each exit 2, and none of
+    # them may leave a per-run folder behind. Suite lookup and loading write
+    # nothing, so postponing the folder creation (rather than deleting folders
+    # after a rejection, which could remove output shared with another run) is
+    # enough.
+    try:
+        manifest_path = resolve_suite_manifest(suite, _DEFAULT_SUITES_DIR)
+    except SuiteNotFound as exc:
+        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
+        sys.exit(SUITE_NOT_FOUND_EXIT_CODE)
+
+    loader = SuiteLoader()
+    try:
+        parsed = loader.load(manifest_path)
+    except SuiteLoaderError as exc:
+        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
+        sys.exit(SUITE_LOADER_ERROR_EXIT_CODE)
+
+    manifest_n = len(parsed.evals)
+    specs: tuple[EvalSpec, ...] = parsed.evals
+    if eval_ids:
+        wanted = set(eval_ids)
+        filtered = tuple(s for s in specs if s.id in wanted)
+        missing = wanted - {s.id for s in filtered}
+        if missing:
+            click.echo(
+                f"eval run: EvalNotFound: no specs match "
+                f"{sorted(missing)} in suite={parsed.name!r}",
+                err=True,
+            )
+            sys.exit(EVAL_NOT_FOUND_EXIT_CODE)
+        specs = filtered
+
     resolved_run_dir.mkdir(parents=True, exist_ok=True)
     home_root = resolved_run_dir / "homes"
 
@@ -1780,37 +1823,6 @@ def eval_run(
     home_root.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------------
-    # Suite resolution + parse + post-expansion filter
-    # ------------------------------------------------------------------
-    try:
-        manifest_path = resolve_suite_manifest(suite, _DEFAULT_SUITES_DIR)
-    except SuiteNotFound as exc:
-        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
-        sys.exit(SUITE_NOT_FOUND_EXIT_CODE)
-
-    loader = SuiteLoader()
-    try:
-        parsed = loader.load(manifest_path)
-    except SuiteLoaderError as exc:
-        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
-        sys.exit(SUITE_LOADER_ERROR_EXIT_CODE)
-
-    manifest_n = len(parsed.evals)
-    specs: tuple[EvalSpec, ...] = parsed.evals
-    if eval_ids:
-        wanted = set(eval_ids)
-        filtered = tuple(s for s in specs if s.id in wanted)
-        missing = wanted - {s.id for s in filtered}
-        if missing:
-            click.echo(
-                f"eval run: EvalNotFound: no specs match "
-                f"{sorted(missing)} in suite={parsed.name!r}",
-                err=True,
-            )
-            sys.exit(EVAL_NOT_FOUND_EXIT_CODE)
-        specs = filtered
-
-    # ------------------------------------------------------------------
     # FR-G5 hook-matcher coverage gate (T04.14 / D-0075)
     # ------------------------------------------------------------------
     # Runs BEFORE any worker dispatch so a missing-coverage breach
@@ -1825,7 +1837,7 @@ def eval_run(
         output_dir=resolved_run_dir,
     )
     if not coverage.passed:
-        click.echo(_format_coverage_missing_roster(coverage), err=True)
+        click.echo(_format_coverage_missing_roster(coverage, "eval run"), err=True)
         sys.exit(COVERAGE_GATE_FAILED_EXIT_CODE)
 
     # ------------------------------------------------------------------

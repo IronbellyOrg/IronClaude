@@ -2626,7 +2626,11 @@ STAGE_TEXT_PINS = {
             # Issue 1593, task 5, changed the stage-start step of the common and planfull blocks: it
             # renames a result.md that holds a pull request number to result.done instead of deleting
             # it; the stage.md clause is unchanged. The previous digest was fd8407a51af4ad4d7f5760df724c3ea97258234abd7231b9009b115a1bb6c71f.
-            "56f49b1f1b009d751b291a936a79f93f26b5de717c0d0efd477ead315bf8262b",
+            # Issue 1392 (merged into integration first) replaced typed branch names in lines 20 and 55
+            # with roles; the card-moving text is unchanged. Digests before this merge: 1593 branch
+            # 56f49b1f1b009d751b291a936a79f93f26b5de717c0d0efd477ead315bf8262b, integration
+            # df335706ca1b67df024ad069b0644bed37a8f1ae2461ac041c43112c28adbd32.
+            "ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705",
         ),
     ],
 }
@@ -3178,3 +3182,148 @@ def test_section_14_4_says_status_moves_mirror_progress_and_the_coordinator_cont
     # the continuation it names is the contract's own rule
     contract = _text(ROOT / "src/superclaude/core/WORKER-CONTRACT.md")
     assert "Continuation of a person's move out of In review" in contract
+
+
+# --- cross-repository split, claim side (issue 1453) -------------------------------
+
+CLAIM_SPAWN_SENTENCE = (
+    "For each repository other than <R> that the issue asks to change (not one it "
+    "only cites), add under the summary title one line: Cross-repository: "
+    "<owner/repo>; linked: <companion issue URL, pending, or none>; part: <one line>"
+)
+
+
+def test_claim_spawn_sentence_reaches_every_accuracy_spawn_and_never_sets_out_of_date():
+    wave4 = _wave(_text(REFS / "claim.md"), 4)
+    assert "Every spawn prompt of this job, the T2 retry included" in wave4
+    assert CLAIM_SPAWN_SENTENCE in wave4
+    assert "the split never sets `out_of_date`" in wave4
+
+
+def test_claim_split_paragraph_writes_one_file_per_eligible_target_and_calls_nothing():
+    claim = _text(REFS / "claim.md")
+    start = claim.index("Cross-repository split (orchestrator). ")
+    para = claim[start : claim.index("\n\n", start)]
+    assert para.index("split-<owner>--<repo>.md") < para.index("Split from <claimed")
+    for needle in (
+        "`Cross-repository:` line",
+        "whose `linked:` value is `none` or `pending`",
+        "[A-Za-z0-9._-]+",
+        "forbid interacting with",
+        "`<R>` itself",
+        "named `.` or `..`",
+        "cross-repo handoff unwritten: <reason>",
+        "writes no `Merge order:` line (a claim-mode split file has none",
+        "makes no GitHub call for another repository",
+        "never a STOP",
+    ):
+        assert needle in para, needle
+    final = claim.split("## Final output", 1)[1]
+    held = next(ln for ln in final.splitlines() if "Every warning" in ln)
+    assert "`Cross-repository:`" in held and "`cross-repo handoff:`" in held
+
+
+def test_claim_marks_moved_criteria_as_handed_off_outside_the_hashed_block():
+    claim = _text(REFS / "claim.md")
+    start = claim.index("Handed-off criteria (orchestrator). ")
+    para = claim[start : claim.index("\n\n", start)]
+    # the split paragraph comes first, and the block itself is never edited
+    assert claim.index("Cross-repository split (orchestrator). ") < start
+    for needle in (
+        "stays exactly as the script wrote it",
+        "nothing inside it is edited",
+        "at the end of `<D>/criteria.md`, after the block",
+        "`Handed off to <owner/repo>: <those REQ ids, comma separated> (split file <path>)`",
+        "then run the `append` command of the acceptance criteria handoff again",
+        "directly after the block of `<D>/issue-summary.md`",
+        "the `append` of the design chain (`refs/chains.md`, criteria carry rule) carries them",
+        "on a `Covers:` line of a task that records the hand-off and changes nothing in this checkout",
+        "`handed-off criteria unmarked: <reason>`, never a STOP",
+    ):
+        assert needle in para, needle
+    final = claim.split("## Final output", 1)[1]
+    held = next(ln for ln in final.splitlines() if "Every warning" in ln)
+    assert "`Handed off to <owner/repo>:`" in held
+    assert "`handed-off criteria unmarked: <reason>`" in held
+
+
+def test_create_keeps_moved_to_entries_out_of_the_issue_body():
+    create = _text(REFS / "create.md")
+    rule = next(ln for ln in create.splitlines() if "Every New material item" in ln)
+    assert (
+        "Every New material item except a `Moved to <owner/repo>: <text>` entry" in rule
+    )
+    assert (
+        "a `Moved to` entry stays in `draft-notes.md` and in the split file only, "
+        "and this rule never keeps or restores it in `<D>/issue-body.md`"
+    ) in rule
+
+
+# --- cross-repository split, create side (issue 1453) ------------------------------
+
+CREATE_SPAWN_SENTENCE = (
+    "Draft only <R>'s work; list each other repository's work under New material "
+    "as Moved to <owner/repo>: <text>"
+)
+
+
+def test_create_split_subsection_reads_the_frozen_description_and_names_the_forms():
+    create = _text(REFS / "create.md")
+    heading = "### Cross-repository requests (orchestrator)"
+    start = create.index(heading)
+    assert start < create.index("### Required plan sections")
+    sub = create[start : create.index("\n### ", start + 5)]
+    for needle in (
+        "frozen text in `<D>/description.md`",
+        "starts `Split from `",
+        "is only cited is not split",
+        "forbid interacting with",
+        "at quick, standard and deep depth and in the T2 retry",
+        CREATE_SPAWN_SENTENCE,
+        "`Merge order: <a/x> -> <b/y> [-> <c/z>]`",
+        "`Merge order: any (no dependency): <reason>`",
+        "`Linked issue: <owner/repo> <URL or pending>`",
+        "`<D>/split-<owner>--<repo>.md`",
+        "[A-Za-z0-9._-]+",
+        "before Wave 5 step 0",
+        "no GitHub call for another repository",
+    ):
+        assert needle in sub, needle
+    assert (
+        'create spawn sentence of the subsection "Cross-repository requests' in create
+    )
+    assert (
+        "work moved by the cross-repository split is New material, not a dropped"
+        " requirement" in create
+    )
+
+
+def test_create_step_6c_and_the_step_8_prints_hand_over_the_split_files():
+    create = _text(REFS / "create.md")
+    assert create.index("\n6b. ") < create.index("\n6c. ") < create.index("\n7. ")
+    step = next(ln for ln in create.splitlines() if ln.startswith("6c. "))
+    assert "replace `pending` in the first line of each split file" in step
+    assert "`Linked issue: <owner/repo> pending` line of the filed body stays" in step
+    lines = create.splitlines()
+    stops = [i for i, ln in enumerate(lines) if "(no issue created)" in ln]
+    assert [lines[i - 1][:2] for i in stops] == ["0.", "3."]  # a line of its own
+    assert all(
+        "`<path>` the absolute path of the split file" in lines[i] for i in stops
+    )
+    step7 = next(i for i, ln in enumerate(lines) if ln.startswith("7. "))
+    assert "first print the `cross-repo handoff:` line of step 8" in lines[step7 + 1]
+    assert "print the `cross-repo back-link:` line of step 8" in lines[step7 + 1]
+    step8 = next(i for i, ln in enumerate(lines) if ln.startswith("8. "))
+    tail = "\n".join(lines[step8 + 1 : step8 + 3])
+    for needle in (
+        "cross-repo handoff: <path>; run /sc:issue --create",
+        "`.dev/issues/<N>/back-link.md`",
+        "print, never run",
+        "cross-repo handoff unwritten: <reason>",
+        "makes no GitHub call for another repository",
+    ):
+        assert needle in tail, needle
+    span = re.search(r"`(cross-repo back-link:[^`]*)`", tail)
+    assert span and "--repo" in span.group(1)
+    assert "--body-file '<file>'" in span.group(1)
+    assert "shell-quoted inside the single quotes" in tail

@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-rehearsalRunPlan-20261221-212836
+plan_path: ./TASK-WF-rehearsalRunPlan-20261221-212836.md
+source_path: ./source.md
+source_origin: .dev/issues/1476/rehearsalRunPlan.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-rehearsalRunPlan-20261221203841/REPORT.md
+unresolved:
+  - "reflect_status partial: the first plan was reviewed in full (Tier 2, reflect run 1 and 2); this final plan was re-reviewed by changed lines plus prior blockers in four reviews, the last at .dev/reflect/pre-rehearsalRunPlan-20261221203841/re-review-2/REPORT.md (PASS, no blocking finding open)."
+  - "Medium pass skipped: REM medium-ids could not read the ids of 8 Medium findings (medium 8, ids empty, unreadable 8), so no reviser ran. Open Medium and note items, read in the reports above: F2 (the stub Tests workflow means safety row C1 proves only the stub; say so in the record and the runbook), F3 (name a fix's test file in the pull request file list), F4 (give gh release create a title and notes), F5 (the v6.5.0 tag message ends with a closing parenthesis), G1 (copy every command file except README.md)."
+supersedes: TASK-WF-rehearsalRunPlan-20261221-211531
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 2, "note": 2}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: 5a70f5df79b42c77841bb557ab472988081449c90fbe453a5b8f95af52994c08

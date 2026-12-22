@@ -1833,7 +1833,9 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
       to the user-level file, or, as an in-checkout fallback, to the shipped source copy
       of the agent in a checkout of this project (the mirror of a trusted checkout);
 
-    and that copy declares the guard (``declares_guard``). Anything else (a project copy
+    and that copy declares the guard (``declares_guard``); the working folder must also be
+    the checkout root (the estimate run pointer is found from it, so a claim started in
+    another folder gets no guard log). Anything else (a project copy
     that differs from both, only a plugin copy, no copy, a copy without the guard) is a
     skip with a cause. Returns ``{"run": bool, "copy": "user" | "project" | "", "cause":
     None | str}``; nothing is written.
@@ -1853,6 +1855,11 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
 
     if not _is_executable_file(hook) or not jq or not _is_executable_file(Path(jq)):
         return skip("guard hook not installed")
+    # outside the try: a deleted working folder must fail the script (claim failure rule f)
+    if not root or not base.is_absolute() or Path.cwd().resolve() != base.resolve():
+        return skip(
+            "not run, the claim's working folder is not the checkout root given as --root"
+        )
     try:
         if project.is_file():
             data = project.read_bytes()

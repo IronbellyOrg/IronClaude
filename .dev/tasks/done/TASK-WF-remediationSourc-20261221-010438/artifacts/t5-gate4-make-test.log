@@ -1,0 +1,95 @@
+# trimmed 2026-12-22 from 43815 lines; the full run is in the review history of PR 1586
+Running tests...
+uv run pytest
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1051/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1051
+configfile: pyproject.toml
+testpaths: tests
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collecting ... collected 43366 items / 1 skipped
+
+tests/cli/test_verify_sync_hooks.py::test_V4_stale_in_freshness_scripts FAILED [ 12%]
+tests/cli/test_verify_sync_hooks.py::test_V6_case_body_drift_detected FAILED [ 12%]
+tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_auggie_mcp_dash_prefix_ask_question_clears_sticky FAILED [ 17%]
+tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_auggie_mcp_dash_prefix_implement_clears_sticky FAILED [ 17%]
+tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_matcher_and_case_body_reference_same_auggie_prefixes FAILED [ 17%]
+tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_pr47_widened_prefixes_present_in_both_surfaces FAILED [ 17%]
+tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_litellm_augment_prefix_present_in_both_surfaces FAILED [ 17%]
+tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_plugin_and_src_flag_clear_matchers_agree FAILED [ 17%]
+tests/skills/test_release_testing_baselines.py::test_plugin_copy_matches_the_baseline FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_copy_is_clean_before_injection FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_newly_drifted_twin FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_baseline_entry_that_no_longer_drifts FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[commands/zz-extra.md] FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[skills/zz-extra/SKILL.md] FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[agents/zz-extra.md] FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[hooks/scripts/zz-extra.sh] FAILED [ 72%]
+tests/skills/test_release_testing_baselines.py::test_plugin_counts_ignore_readme_and_pycache FAILED [ 72%]
+tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_cancels_without_starting_claude FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_prints_only_the_name_on_stdout FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_default_limit_is_30_seconds_and_shown_in_the_question FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_hint_placeholder_follows_the_limit FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores FAILED [ 93%]
+E    +  where "make[1]: Entering directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ✅ ccsession-tag\n  ✅ confidence-check\n  ✅ sc-adversarial-protocol\n  ✅ sc-auggie-review-protocol\n  ✅ sc-bare-review\n  ✅ sc-brainstorm-protocol\n  ✅ sc-cleanup-audit-protocol\n  ✅ sc-cli-eval-protocol\n  ✅ sc-closeout-protocol\n  ✅ sc-coordinator-protocol\n  ✅ sc-crash-recovery\n  ✅ sc-git-protocol\n  ✅ sc-graph-protocol\n  ✅ sc-impact-protocol\n  ✅ sc-implement-protocol\n  ✅ sc-init-lite-protocol\n  ✅ sc-issue-protocol\n  ✅ sc-iteration-clickup-protocol\n  ✅ sc-iteration-plan-protocol\n  ✅ sc-pm-protocol\n  ✅ sc-post-release-protocol\n  ✅ sc-pr-submit-protocol\n  ✅ sc-recommend\n  ✅ sc-reflect-protocol\n  ✅ sc-release-pipeline-protocol\n  ✅ sc-release-prep-protocol\n  ✅ sc-release-protocol\n  ✅ sc-release-split-protocol\n  ✅ sc-release-testing-protocol\n  ✅ sc-spec-panel-stoprule-protocol\n  ✅ sc-swarm-wizard-protocol\n  ✅ sc-sweep-protocol\n  ✅ sc-task-protocol\n  ✅ sc-troubleshoot-protocol\n  ✅ sc-validate-tests-protocol\n  ✅ sc-workflow-protocol\n\n=== Agents ===\n  ✅ audit-analyzer.md\n  ✅ audit-comparator.md\n  ✅ audit...a-qualitative-operational_report_template.md\n  ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md\n  ✅ modularization-template-review/analyst-cross-validation_report_template.md\n  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md\n  ✅ modularization-template-review/pipeline-complete_report_template.md\n  ✅ modularization-template-review/qa-source-fidelity_template.md\n  ✅ modularization-template-review/qa-research-depth_report_template.md\n  ✅ modularization-template-review/web-research_template.md\n\n=== Output styles ===\n  ✅ pragmatic-helper.md\n  ✅ pragmatic.md\n\n=== Installer Registration ===\n  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js\n\n=== Hooks Cross-Consistency ===\n  ❌ DRIFT between hooks.json:60 matcher and auggie-flag-clear.sh case body\n      hooks.json prefixes: mcp__airis-mcp-gateway__auggie_\nmcp__auggie__\n      auggie-flag-clear.sh prefixes: mcp__airis-mcp-gateway__auggie_\nmcp__auggie-mcp__\nmcp__auggie__\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\nmake[1]: Leaving directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n" = CompletedProcess(args=['make', 'verify-sync'], returncode=2, stdout="make[1]: Entering directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ✅ ccsession-tag\n  ✅ confidence-check\n  ✅ sc-adversarial-protocol\n  ✅ sc-auggie-review-protocol\n  ✅ sc-bare-review\n  ✅ sc-brainstorm-protocol\n  ✅ sc-cleanup-audit-protocol\n  ✅ sc-cli-eval-protocol\n  ✅ sc-closeout-protocol\n  ✅ sc-coordinator-protocol\n  ✅ sc-crash-recovery\n  ✅ sc-git-protocol\n  ✅ sc-graph-protocol\n  ✅ sc-impact-protocol\n  ✅ sc-implement-protocol\n  ✅ sc-init-lite-protocol\n  ✅ sc-issue-protocol\n  ✅ sc-iteration-clickup-protocol\n  ✅ sc-iteration-plan-protocol\n  ✅ sc-pm-protocol\n  ✅ sc-post-release-protocol\n  ✅ sc-pr-submit-protocol\n  ✅ sc-recommend\n  ✅ sc-reflect-protocol\n  ✅ sc-release-pipeline-protocol\n  ✅ sc-release-prep-protocol\n  ✅ sc-release-protocol\n  ✅ sc-release-split-protocol\n  ✅ sc-release-testing-protocol\n  ✅ sc-spec-panel-stoprule-protocol\n  ✅ sc-swarm-wizard-protocol\n  ✅ sc-sweep-protocol\n  ✅ sc-task-protocol\n  ✅ sc-troubleshoot-protocol\n  ✅ sc-validate-tests-protocol\n  ✅ sc-workflow-protocol\n\n=== A...on-template-review/qa-qualitative-sufficiency_report_template.md\n  ✅ modularization-template-review/analyst-cross-validation_report_template.md\n  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md\n  ✅ modularization-template-review/pipeline-complete_report_template.md\n  ✅ modularization-template-review/qa-source-fidelity_template.md\n  ✅ modularization-template-review/qa-research-depth_report_template.md\n  ✅ modularization-template-review/web-research_template.md\n\n=== Output styles ===\n  ✅ pragmatic-helper.md\n  ✅ pragmatic.md\n\n=== Installer Registration ===\n  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js\n\n=== Hooks Cross-Consistency ===\n  ❌ DRIFT between hooks.json:60 matcher and auggie-flag-clear.sh case body\n      hooks.json prefixes: mcp__airis-mcp-gateway__auggie_\nmcp__auggie__\n      auggie-flag-clear.sh prefixes: mcp__airis-mcp-gateway__auggie_\nmcp__auggie-mcp__\nmcp__auggie__\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\nmake[1]: Leaving directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n", stderr='make[1]: *** [Makefile:178: verify-sync] Error 1\n').stdout
+E    +  where "make[1]: Entering directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ✅ ccsession-tag\n  ✅ confidence-check\n  ✅ sc-adversarial-protocol\n  ✅ sc-auggie-review-protocol\n  ✅ sc-bare-review\n  ✅ sc-brainstorm-protocol\n  ✅ sc-cleanup-audit-protocol\n  ✅ sc-cli-eval-protocol\n  ✅ sc-closeout-protocol\n  ✅ sc-coordinator-protocol\n  ✅ sc-crash-recovery\n  ✅ sc-git-protocol\n  ✅ sc-graph-protocol\n  ✅ sc-impact-protocol\n  ✅ sc-implement-protocol\n  ✅ sc-init-lite-protocol\n  ✅ sc-issue-protocol\n  ✅ sc-iteration-clickup-protocol\n  ✅ sc-iteration-plan-protocol\n  ✅ sc-pm-protocol\n  ✅ sc-post-release-protocol\n  ✅ sc-pr-submit-protocol\n  ✅ sc-recommend\n  ✅ sc-reflect-protocol\n  ✅ sc-release-pipeline-protocol\n  ✅ sc-release-prep-protocol\n  ✅ sc-release-protocol\n  ✅ sc-release-split-protocol\n  ✅ sc-release-testing-protocol\n  ✅ sc-spec-panel-stoprule-protocol\n  ✅ sc-swarm-wizard-protocol\n  ✅ sc-sweep-protocol\n  ✅ sc-task-protocol\n  ✅ sc-troubleshoot-protocol\n  ✅ sc-validate-tests-protocol\n  ✅ sc-workflow-protocol\n\n=== Agents ===\n  ✅ audit-analyzer.md\n  ✅ audit-comparator.md\n  ✅ audit...  ✅ modularization-template-review/qa-qualitative-operational_report_template.md\n  ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md\n  ✅ modularization-template-review/analyst-cross-validation_report_template.md\n  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md\n  ✅ modularization-template-review/pipeline-complete_report_template.md\n  ✅ modularization-template-review/qa-source-fidelity_template.md\n  ✅ modularization-template-review/qa-research-depth_report_template.md\n  ✅ modularization-template-review/web-research_template.md\n\n=== Output styles ===\n  ✅ pragmatic-helper.md\n  ✅ pragmatic.md\n\n=== Installer Registration ===\n  ❌ MISSING from _FRESHNESS_SCRIPTS: auggie-flag-clear.sh (end-user 'superclaude install' will skip it)\n  ❌ MISSING from _FRESHNESS_SCRIPTS: pragmatic-subagent.js (end-user 'superclaude install' will skip it)\n\n=== Hooks Cross-Consistency ===\n  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\nmake[1]: Leaving directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n" = CompletedProcess(args=['make', 'verify-sync'], returncode=2, stdout="make[1]: Entering directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ✅ ccsession-tag\n  ✅ confidence-check\n  ✅ sc-adversarial-protocol\n  ✅ sc-auggie-review-protocol\n  ✅ sc-bare-review\n  ✅ sc-brainstorm-protocol\n  ✅ sc-cleanup-audit-protocol\n  ✅ sc-cli-eval-protocol\n  ✅ sc-closeout-protocol\n  ✅ sc-coordinator-protocol\n  ✅ sc-crash-recovery\n  ✅ sc-git-protocol\n  ✅ sc-graph-protocol\n  ✅ sc-impact-protocol\n  ✅ sc-implement-protocol\n  ✅ sc-init-lite-protocol\n  ✅ sc-issue-protocol\n  ✅ sc-iteration-clickup-protocol\n  ✅ sc-iteration-plan-protocol\n  ✅ sc-pm-protocol\n  ✅ sc-post-release-protocol\n  ✅ sc-pr-submit-protocol\n  ✅ sc-recommend\n  ✅ sc-reflect-protocol\n  ✅ sc-release-pipeline-protocol\n  ✅ sc-release-prep-protocol\n  ✅ sc-release-protocol\n  ✅ sc-release-split-protocol\n  ✅ sc-release-testing-protocol\n  ✅ sc-spec-panel-stoprule-protocol\n  ✅ sc-swarm-wizard-protocol\n  ✅ sc-sweep-protocol\n  ✅ sc-task-protocol\n  ✅ sc-troubleshoot-protocol\n  ✅ sc-validate-tests-protocol\n  ✅ sc-workflow-protocol\n\n=== A...report_template.md\n  ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md\n  ✅ modularization-template-review/analyst-cross-validation_report_template.md\n  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md\n  ✅ modularization-template-review/pipeline-complete_report_template.md\n  ✅ modularization-template-review/qa-source-fidelity_template.md\n  ✅ modularization-template-review/qa-research-depth_report_template.md\n  ✅ modularization-template-review/web-research_template.md\n\n=== Output styles ===\n  ✅ pragmatic-helper.md\n  ✅ pragmatic.md\n\n=== Installer Registration ===\n  ❌ MISSING from _FRESHNESS_SCRIPTS: auggie-flag-clear.sh (end-user 'superclaude install' will skip it)\n  ❌ MISSING from _FRESHNESS_SCRIPTS: pragmatic-subagent.js (end-user 'superclaude install' will skip it)\n\n=== Hooks Cross-Consistency ===\n  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\nmake[1]: Leaving directory '/home/coder/workspaces/worktrees/IronClaude/issue-1051'\n", stderr='make[1]: *** [Makefile:178: verify-sync] Error 1\n').stdout
+E   AssertionError: sticky must be cleared by mcp__auggie-mcp__ask_question
+E   AssertionError: assert not True
+E   AssertionError: prefix-set drift between hooks.json matcher and auggie-flag-clear.sh case body:
+E   AssertionError: hooks.json matcher missing mcp__auggie-mcp__ prefix; got ['mcp__airis-mcp-gateway__auggie_', 'mcp__auggie__']
+E   AssertionError: assert 'mcp__litellm__augment_code-' in {'mcp__airis-mcp-gateway__auggie_', 'mcp__auggie__'}
+E   AssertionError: assert 'mcp__auggie_...gment_code-.*' == 'mcp__auggie_...ay__auggie_.*'
+E   AssertionError: newly drifted, not in the baseline: plugins/superclaude/hooks/scripts/auggie-flag-clear.sh
+E   AssertionError: assert ['newly drift...lag-clear.sh'] == []
+E   AssertionError: assert ['newly drift...lag-clear.sh'] == ['newly drift...architect.md']
+E   AssertionError: ['newly drifted, not in the baseline: plugins/superclaude/hooks/scripts/auggie-flag-clear.sh', 'in the baseline but no longer drifts (or the file or its twin is gone): plugins/superclaude/__init__.py']
+E   AssertionError: ['newly drifted, not in the baseline: plugins/superclaude/hooks/scripts/auggie-flag-clear.sh', "counts changed: baseline 'commands=22 skills=7 agents=20 hook_scripts=15', found 'commands=23 skills=7 agents=20 hook_scripts=15'"]
+E   AssertionError: ['newly drifted, not in the baseline: plugins/superclaude/hooks/scripts/auggie-flag-clear.sh', "counts changed: baseline 'commands=22 skills=7 agents=20 hook_scripts=15', found 'commands=22 skills=8 agents=20 hook_scripts=15'"]
+E   AssertionError: ['newly drifted, not in the baseline: plugins/superclaude/hooks/scripts/auggie-flag-clear.sh', "counts changed: baseline 'commands=22 skills=7 agents=20 hook_scripts=15', found 'commands=22 skills=7 agents=21 hook_scripts=15'"]
+E   AssertionError: ['newly drifted, not in the baseline: plugins/superclaude/hooks/scripts/auggie-flag-clear.sh', "counts changed: baseline 'commands=22 skills=7 agents=20 hook_scripts=15', found 'commands=22 skills=7 agents=20 hook_scripts=16'"]
+E   AssertionError: assert ['newly drift...lag-clear.sh'] == []
+E   AssertionError: ^C
+E     ConnectionRefusedError: [Errno 111] Connection refused
+E         raise URLError(err)
+E     urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+E   AssertionError: ^CSession name (Enter = auto-named, Ctrl+C = cancel; auto-named after 30s): 
+E     ConnectionRefusedError: [Errno 111] Connection refused
+E         raise URLError(err)
+E     urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+E   AssertionError: assert (1, b'') == (130, b'')
+E   AssertionError: assert (0, b'some name\n') == (130, b'')
+=========================== short test summary info ============================
+FAILED tests/cli/test_verify_sync_hooks.py::test_V4_stale_in_freshness_scripts
+FAILED tests/cli/test_verify_sync_hooks.py::test_V6_case_body_drift_detected
+FAILED tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_auggie_mcp_dash_prefix_ask_question_clears_sticky
+FAILED tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_auggie_mcp_dash_prefix_implement_clears_sticky
+FAILED tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_matcher_and_case_body_reference_same_auggie_prefixes
+FAILED tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_pr47_widened_prefixes_present_in_both_surfaces
+FAILED tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_litellm_augment_prefix_present_in_both_surfaces
+FAILED tests/hooks/test_auggie_flag_clear_mcp_prefix.py::test_plugin_and_src_flag_clear_matchers_agree
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_copy_matches_the_baseline
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_copy_is_clean_before_injection
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_newly_drifted_twin
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_baseline_entry_that_no_longer_drifts
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[commands/zz-extra.md]
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[skills/zz-extra/SKILL.md]
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[agents/zz-extra.md]
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_test_fails_on_a_changed_count[hooks/scripts/zz-extra.sh]
+FAILED tests/skills/test_release_testing_baselines.py::test_plugin_counts_ignore_readme_and_pycache
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_cancels_without_starting_claude
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores
+FAILED tests/unit/test_ccsession_tag.py::test_ask_prints_only_the_name_on_stdout
+FAILED tests/unit/test_ccsession_tag.py::test_ask_default_limit_is_30_seconds_and_shown_in_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_hint_placeholder_follows_the_limit
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores
+= 25 failed, 43245 passed, 89 skipped, 8 xfailed, 9 warnings in 3401.98s (0:56:41) =
+make: *** [Makefile:15: test] Error 1
+rc=2

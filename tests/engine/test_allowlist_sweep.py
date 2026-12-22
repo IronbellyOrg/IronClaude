@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from superclaude.cli.engine.allowlist import ArgvRejected, check
+from superclaude.cli.engine.allowlist import ORCA_INBOX_PEEK, ArgvRejected, check
 from superclaude.cli.sweep import ledger, probes
 from superclaude.cli.sweep import module as sweep_module
 
@@ -18,7 +18,11 @@ CURSOR = "abc.DEF-123"
 
 
 def test_the_sweep_spec_names_the_probes_objects_themselves():
-    assert sweep_module.SPEC.allowlist.orca is probes.ALLOWED_ORCA
+    # the sweep's own twelve reads, then the one inbox peek of Task 12 of issue 1347 (stage 2)
+    assert sweep_module.SPEC.allowlist.orca == (
+        *probes.ALLOWED_ORCA,
+        *ORCA_INBOX_PEEK.templates,
+    )
     assert sweep_module.SPEC.allowlist.git is probes.ALLOWED_GIT
     assert len(probes.ALLOWED_ORCA) == 12  # not widened by this task
     assert len(probes.ALLOWED_GIT) == 4

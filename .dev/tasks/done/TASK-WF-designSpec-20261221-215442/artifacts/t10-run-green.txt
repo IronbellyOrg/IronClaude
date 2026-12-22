@@ -1,0 +1,26 @@
+=== test_allowlist_gh
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 36 items
+
+tests/engine/test_allowlist_gh.py ....................................   [100%]
+
+============================== 36 passed in 4.22s ==============================
+exit=0
+=== test_callsite_inventory
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 16 items
+
+tests/engine/test_callsite_inventory.py ................                 [100%]
+
+============================== 16 passed in 2.23s ==============================
+exit=0

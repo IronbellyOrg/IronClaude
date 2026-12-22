@@ -1,0 +1,39 @@
+# Merged verdict of the Tier 2 reviewer cards (reflect Wave 4). The full text of every finding is in adversarial/merged-output.md.
+merge_method: adversarial
+verdict: FAIL
+mode: pre
+plan: .dev/tasks/to-do/TASK-WF-designSpec-20261221-200046/TASK-WF-designSpec-20261221-200046.md
+base_variant: variant-2-original        # reviewer 2, qa lens, opus class
+base_score: 0.870417
+other_score: 0.763333
+convergence_score: 0.952               # 20 of 21 diff points agreed; A-006 unresolved (one ACCEPT, one QUALIFY)
+unresolved_conflicts: 1
+adversarial_artifacts_dir: .dev/reflect/pre-designSpec-20261221200802/adversarial/adversarial/
+merged_output_path: .dev/reflect/pre-designSpec-20261221200802/adversarial/adversarial/merged-output.md
+reviewer_cards:
+  - .dev/reflect/pre-designSpec-20261221200802/reviewer-cards/reviewer-1-card.yaml   # haiku, self 0.96, calibrated 0.74
+  - .dev/reflect/pre-designSpec-20261221200802/reviewer-cards/reviewer-2-card.yaml   # opus, self 0.80, calibrated 0.89
+confidence_calibrated: 0.89
+unaddressed_invariants: []              # INV-001 (HIGH) resolved by finding F5; the Medium and Low probe items are findings
+finding_counts: {blocking: 5, medium: 9, note: 8}
+findings:
+  - {id: F1, grade: "Blocking (Decision)", title: "Task 5 grace hold breaks the existing single-wake tests", sources: [Q1, A1, INV-011]}
+  - {id: F2, grade: "Blocking (Decision)", title: "gh paging design contradicts itself between Tasks 10 and 11", sources: [A2, INV-009, INV-010, INV-013]}
+  - {id: F3, grade: "Blocking (Decision)", title: "Task 11 origin read is not in the sweep allowed commands", sources: [Q3, INV-008]}
+  - {id: F4, grade: "Blocking (Missing)", title: "Tasks 2 and 8 lack the Start state bullet", sources: [Q4, INV-004]}
+  - {id: F5, grade: "Blocking (Decision)", title: "Task 5 class rule would silence pr: and inbox: rows", sources: [INV-001], debated: false, verified_by: orchestrator}
+  - {id: F6, grade: Medium, title: "Held record storage and silently joined rows", sources: [Q2, INV-002]}
+  - {id: F7, grade: Medium, title: "Red and green runs not recorded", sources: [Q5, INV-012]}
+  - {id: F8, grade: Medium, title: "No named check guards the gh call", sources: [Q6]}
+  - {id: F9, grade: Medium, title: "Task 9 may start an unisolated Orca runner (read, not run)", sources: [Q7, INV-006]}
+  - {id: F10, grade: Medium, title: "Two spec items delivered by no task", sources: [Q9]}
+  - {id: F11, grade: Medium, title: "Tasks 13 and 15 not tied to one pull request", sources: [Q10]}
+  - {id: F12, grade: Medium, title: "Task 12 Start state and engine status clashes", sources: [Q4, INV-007]}
+  - {id: F13, grade: Medium, title: "sources needs a default; first tick after upgrade can silence a new row", sources: [INV-003]}
+  - {id: F14, grade: Medium, title: "Gate clause (a) reading never stated", sources: [INV-014]}
+  - {id: N1, grade: Note, title: "Start-up read naming asks; read-only D-1 run (two items)", sources: [Q9]}
+  - {id: N2, grade: Note, title: "Task 4 rollback sentence garbled", sources: [Q11]}
+  - {id: N3, grade: Note, title: "Three unguarded regressions", sources: [Q12]}
+  - {id: N4, grade: Note, title: "Four loose ends from the probe (four items)", sources: [INV-010, INV-011, INV-012, INV-013]}
+report_coverage_notes:
+  - {id: R1, grade: "Medium (report note, not counted)", title: "Coverage matrix built over an incomplete row set; two REQ rows cite :141-142 instead of :281-282", sources: [Q8]}

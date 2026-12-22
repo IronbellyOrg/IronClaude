@@ -1,0 +1,643 @@
+diff --git a/src/superclaude/cli/coord_watch/changes.py b/src/superclaude/cli/coord_watch/changes.py
+index cdf8f7584..dcc933465 100644
+--- a/src/superclaude/cli/coord_watch/changes.py
++++ b/src/superclaude/cli/coord_watch/changes.py
+@@ -14,7 +14,9 @@ are delivered; the pending-slot code adopts it on an accepted send.
+ Rules (section 7.2): ``new_row`` at once; a difference in a watched field, a disappearance of a row
+ (only with the positive proof that the scan was complete) and a revert need two distinct observations
+ at least ``HYSTERESIS_S`` apart; an unread row neither advances nor resets its candidate; a first seed
+-keeps every row silently and reports nothing (a recovery seed reports the full state).
++keeps every row silently and reports nothing (a recovery seed reports the full state). A source whose
++first complete read comes after the seed (``DetectorState.sources``) joins the baseline silently, and a
++row is only "gone" when its own source was scanned complete in the same observation.
+ 
+ Decision kinds are muted (issue 989, requirements section 8.7, FR-027): the watcher emits no
+ ``new_decision`` and no decision bootstrap (a ``bootstrap`` with ``full_state`` false), so
+@@ -31,12 +33,14 @@ from typing import Any
+ 
+ from .observation import (
+     INPUT_UNUSABLE,
++    SOURCE_WORKERS,
+     TERMINAL_ASK,
+     Observation,
+     Row,
+     Unusable,
+     diff_fields,
+     fold,
++    source_of,
+ )
+ 
+ HYSTERESIS_S = (
+@@ -68,6 +72,11 @@ class DetectorState:
+     consecutive_unreadable: int = 0
+     degraded: bool = False
+     seeded: bool = False
++    # Source key (``observation.SOURCE_*``) to the observed_at of its first complete read. A source that
++    # first reads complete after the seed joins the baseline silently; a failed or partial read never sets
++    # a marker and never makes a row of that source "gone". A seeded state with no ``workers`` marker (an
++    # old file) is read as having it, so a new worker row is still announced at once.
++    sources: dict[str, str] = field(default_factory=dict)
+ 
+ 
+ @dataclass(frozen=True)
+@@ -84,6 +93,7 @@ class Detection:
+     degraded: bool
+     seeded: bool
+     complete: bool
++    sources: dict[str, str] = field(default_factory=dict)
+ 
+     @property
+     def quiet(self) -> bool:
+@@ -98,6 +108,7 @@ class Detection:
+             self.consecutive_unreadable,
+             self.degraded,
+             self.seeded,
++            self.sources,
+         )
+ 
+ 
+@@ -167,6 +178,7 @@ def _health_only(obs: Unusable | Observation, state: DetectorState) -> Detection
+         degraded=degraded,
+         seeded=state.seeded,
+         complete=False,
++        sources=state.sources,  # an unreadable tick keeps every marker
+     )
+ 
+ 
+@@ -191,6 +203,7 @@ def _seed(
+             degraded=state.degraded,
+             seeded=False,
+             complete=False,
++            sources=state.sources,
+         )
+     rows = [obs.rows[i] for i in sorted(obs.rows)]
+     baseline = {
+@@ -215,6 +228,9 @@ def _seed(
+         degraded=False,
+         seeded=True,
+         complete=True,
++        # every source scanned complete at the seed has its marker from now on (workers always: the
++        # seed needs a complete scan); a source that fails here gets its marker when it first reads
++        sources={key: obs.observed_at for key in sorted(obs.scanned_sources)},
+     )
+ 
+ 
+@@ -249,6 +265,9 @@ def detect(
+     unread_ticks = dict(state.unread_ticks)
+     changes: list[dict[str, Any]] = []
+     stuck: list[str] = []
++    scanned = obs.scanned_sources
++    # a seeded state without a ``workers`` marker (an old file) counts as having it
++    markers = {SOURCE_WORKERS: obs.observed_at, **state.sources}
+ 
+     def confirmed(cand: dict[str, Any]) -> bool:
+         first = epoch(cand["first_obs_at"])
+@@ -284,6 +303,17 @@ def detect(
+             unread_ticks.pop(row_id, None)
+ 
+         if prev is None:
++            if source_of(row_id) not in markers:
++                # the first rows of a source that had no complete read at the seed: they join the
++                # baseline silently, like the seed; rows of a source not read complete now wait
++                if source_of(row_id) in scanned:
++                    record = {
++                        **fold(None, row, now),
++                        "entered_in_ask": False,
++                        "seeded_in_ask": row.terminal_ask,
++                    }
++                    baseline[row_id] = snapshot[row_id] = record
++                continue
+             if (
+                 row.terminal_ask
+             ):  # stored frozen; its new_row waits until it leaves the ask
+@@ -338,7 +368,9 @@ def detect(
+             baseline.pop(row_id, None)
+             snapshot.pop(row_id, None)
+             continue
+-        if not obs.complete:  # a partial scan removes nothing
++        if (
++            source_of(row_id) not in scanned
++        ):  # a partial scan of its source removes nothing
+             continue
+         gone_key = f"gone:{row_id}"
+         cand = candidates.get(gone_key)
+@@ -351,6 +383,9 @@ def detect(
+     for row_id in [i for i in unread_ticks if i not in obs.rows]:
+         del unread_ticks[row_id]
+ 
++    for key in sorted(scanned):  # the first complete read of a source sets its marker
++        markers.setdefault(key, obs.observed_at)
++
+     degraded = state.degraded
+     if degraded and obs.complete:
+         changes.append(_change("watch_recovered", "", None, None))
+@@ -366,6 +401,7 @@ def detect(
+         degraded=degraded,
+         seeded=True,
+         complete=obs.complete,
++        sources=markers,
+     )
+ 
+ 
+diff --git a/src/superclaude/cli/coord_watch/observation.py b/src/superclaude/cli/coord_watch/observation.py
+index 41c38a152..e58fea4d0 100644
+--- a/src/superclaude/cli/coord_watch/observation.py
++++ b/src/superclaude/cli/coord_watch/observation.py
+@@ -56,6 +56,29 @@ KEPT_REFUSED_PREFIX = "kept copy refused: "
+ # ``... rows``, ``... row N`` for its gaps).
+ WORKER_LIST_SOURCE = "orca worker-list"
+ 
++# The row families the detector keeps a seed marker for (issue 1347, stage 2). A ``Row`` carries no source
++# field, so the row id says it: ``pr:`` is the pull-request source, ``inbox:`` the coordinator inbox, and
++# every other row the workers source, whose completeness is ``Observation.complete``.
++SOURCE_WORKERS = "workers"
++SOURCE_PR = "pr"
++SOURCE_INBOX = "inbox"
++SOURCES_WORKERS_ONLY = frozenset({SOURCE_WORKERS})
++# The payload source names of the two optional sources (the sweep sources of Tasks 11 and 12 must use these
++# names). A source counts as scanned complete only when it is listed and none of its entries is unscanned;
++# an absent source is simply not scanned, and a failed one never blocks the seed or removes a row.
++PR_SOURCE = "gh pr list"
++INBOX_SOURCE = "orca inbox"
++
++
++def source_of(row_id: str) -> str:
++    """The source a row belongs to, from its id prefix."""
++    if row_id.startswith("pr:"):
++        return SOURCE_PR
++    if row_id.startswith("inbox:"):
++        return SOURCE_INBOX
++    return SOURCE_WORKERS
++
++
+ # A row note that says the row was not read completely (section 6.3, rule 1): the five named
+ # constants and every ``NOTE_ORIGIN_*`` value of the classifier. For a settled row ``_unread_rows``
+ # sets two of them aside by exact text (issue 1443).
+@@ -141,6 +164,16 @@ class Observation:
+     window: str
+     rows: dict[str, Row]
+     complete: bool
++    # The source keys (``SOURCE_*``) this payload read without a gap, filled by ``observe``. ``None`` (a
++    # hand-built observation) means "only ``workers``, and only when ``complete``"; see ``scanned_sources``.
++    scanned: frozenset[str] | None = None
++
++    @property
++    def scanned_sources(self) -> frozenset[str]:
++        """The sources scanned complete in this observation; ``workers`` is exactly ``complete``."""
++        if self.scanned is None:
++            return SOURCES_WORKERS_ONLY if self.complete else frozenset()
++        return self.scanned
+ 
+ 
+ @dataclass(frozen=True)
+@@ -240,6 +273,20 @@ def _ended(rows: list[dict[str, Any]], sources: list[dict[str, Any]]) -> frozens
+     )
+ 
+ 
++def _scanned_sources(sources: list[dict[str, Any]], complete: bool) -> frozenset[str]:
++    """The source keys this payload read without a gap (see ``SOURCE_*``)."""
++    scanned = {SOURCE_WORKERS} if complete else set()
++    for key, name in ((SOURCE_PR, PR_SOURCE), (SOURCE_INBOX, INBOX_SOURCE)):
++        listed = [
++            s
++            for s in sources
++            if isinstance(s.get("name"), str) and s["name"].startswith(name)
++        ]
++        if listed and all(s.get("unscanned") is None for s in listed):
++            scanned.add(key)
++    return frozenset(scanned)
++
++
+ def _blocks_ended(reason: str) -> bool:
+     """A contract-source reason that keeps the row unread whatever the proof of its end."""
+     return (
+@@ -384,6 +431,7 @@ def observe(
+         name.startswith(("orca worker-list",) + tuple(ASK_SOURCE_PREFIXES))
+         for name, _ in unscanned
+     )
++    complete = not unread and not gap
+     return Observation(
+         observed_at=observed_at,
+         run="",
+@@ -404,7 +452,8 @@ def observe(
+             )
+             for r in rows
+         },
+-        complete=not unread and not gap,
++        complete=complete,
++        scanned=_scanned_sources(sources, complete),
+     )
+ 
+ 
+diff --git a/src/superclaude/cli/coord_watch/state.py b/src/superclaude/cli/coord_watch/state.py
+index b8afd8f23..4b0aa4405 100644
+--- a/src/superclaude/cli/coord_watch/state.py
++++ b/src/superclaude/cli/coord_watch/state.py
+@@ -20,8 +20,10 @@ from typing import Any
+ from superclaude.cli.engine.state import write_atomic
+ 
+ from .changes import DetectorState
++from .observation import SOURCE_WORKERS
+ 
+ STATE_NAME = "watch.json"
++LEGACY_MARKER = "before-source-markers"  # the ``workers`` stamp given to a file saved without ``sources``
+ SCHEMA_VERSION = 1
+ MAX_BYTES = 8 * 1024 * 1024  # a larger file is invalid, never read whole
+ INVALID_PREFIX = f"{STATE_NAME}.invalid-"
+@@ -46,6 +48,8 @@ class WatchState:
+     pending: dict[str, Any] | None = None
+     obligations: list[dict[str, Any]] = field(default_factory=list)
+     send_refusals: int = 0
++    # source key to the observed_at of its first complete read (``changes.DetectorState.sources``)
++    sources: dict[str, str] = field(default_factory=dict)
+ 
+     def detector(self) -> DetectorState:
+         return DetectorState(
+@@ -55,6 +59,7 @@ class WatchState:
+             consecutive_unreadable=self.consecutive_unreadable,
+             degraded=self.degraded,
+             seeded=self.seeded,
++            sources=self.sources,
+         )
+ 
+     def with_detector(self, detector: DetectorState) -> WatchState:
+@@ -66,6 +71,7 @@ class WatchState:
+             consecutive_unreadable=detector.consecutive_unreadable,
+             degraded=detector.degraded,
+             seeded=detector.seeded,
++            sources=detector.sources,
+         )
+ 
+     def to_json(self) -> dict[str, Any]:
+@@ -171,7 +177,22 @@ def _from_json(data: object) -> WatchState | None:
+         return None
+     if not _candidates_ok(data["candidates"]):
+         return None
+-    return WatchState(**{k: data[k] for k in _TYPES}, pending=pending)
++    # ``sources`` is not in ``_TYPES``: a file of an earlier run lacks it and is still valid
++    if "sources" in data:
++        sources = data["sources"]
++        if not isinstance(sources, dict) or not all(
++            isinstance(k, str) and isinstance(v, str) for k, v in sources.items()
++        ):
++            return None
++    elif data["seeded"]:
++        # an old seeded file: its worker rows were all read at the seed, so a worker row that is new
++        # after the load is announced; the pr and inbox sources get a marker only on their first read
++        sources = {SOURCE_WORKERS: LEGACY_MARKER}
++    else:
++        sources = {}
++    return WatchState(
++        **{k: data[k] for k in _TYPES}, pending=pending, sources=dict(sources)
++    )
+ 
+ 
+ def _siblings(state_dir: Path, prefix: str) -> list[str]:
+diff --git a/tests/coord_watch/test_changes.py b/tests/coord_watch/test_changes.py
+index 8326ec3d5..32d77cc7c 100644
+--- a/tests/coord_watch/test_changes.py
++++ b/tests/coord_watch/test_changes.py
+@@ -9,6 +9,8 @@ from __future__ import annotations
+ import copy
+ from datetime import datetime, timedelta, timezone
+ 
++import pytest
++
+ from superclaude.cli.coord_watch import changes
+ from superclaude.cli.coord_watch.changes import (
+     BOOTSTRAP_LINES,
+@@ -650,3 +652,185 @@ def test_the_detector_never_changes_the_state_it_is_given():
+ def test_the_module_names_only_the_documented_constants():
+     assert (HYSTERESIS_S, STUCK_TICKS, HEALTH_LIMIT, BOOTSTRAP_LINES) == (240, 6, 3, 20)
+     assert changes.KIND_ORDER[0] == "bootstrap"
++
++
++# --- the per-source seed marker (issue 1347, stage 2, Task 4) ------------------------------------
++# A source is a family of rows: ``pr:`` rows are source ``pr``, ``inbox:`` rows source ``inbox``, every
++# other row source ``workers`` (whose completeness is ``Observation.complete``). ``DetectorState.sources``
++# maps a source to the observed_at of its first complete read.
++
++WORKERS_ONLY = frozenset({"workers"})
++WITH_PR = frozenset({"workers", "pr"})
++
++
++def src_obs(seconds, *rows, scanned, complete=True):
++    """An observation that says which sources it scanned complete."""
++    return Observation(
++        observed_at=at(seconds),
++        run=RUN,
++        window="6h",
++        rows={r.row_id: r for r in rows},
++        complete=complete,
++        scanned=frozenset(scanned),
++    )
++
++
++def pr_row(number):
++    return row(f"pr:{number}", cls="open_pr")
++
++
++def test_late_source_seeds_silently():
++    state = seeded(row("orca:d1"), sources={"workers": at(0)})
++
++    result = detect(
++        src_obs(300, row("orca:d1"), pr_row(1), pr_row(2), scanned=WITH_PR),
++        state,
++        at(300),
++    )
++
++    assert result.changes == ()
++    assert {"pr:1", "pr:2"} <= set(result.baseline) & set(result.snapshot)
++    assert result.sources == {"workers": at(0), "pr": at(300)}
++    # once the marker is set, a pull request that opens later is announced
++    later = detect(
++        src_obs(600, row("orca:d1"), pr_row(1), pr_row(2), pr_row(3), scanned=WITH_PR),
++        result.state(),
++        at(600),
++    )
++    assert kinds(later) == [("new_row", "pr:3")]
++
++
++def test_source_failure_does_not_block_seed():
++    # the pull-request source failed: only the workers source is scanned complete
++    first = detect(
++        src_obs(300, row("orca:d1"), scanned=WORKERS_ONLY), DetectorState(), at(300)
++    )
++
++    assert first.seeded is True and first.changes == ()
++    assert first.sources == {"workers": at(300)}  # no marker for the failed source
++    # the source reads complete on a later tick: its rows join silently, not as new rows
++    second = detect(
++        src_obs(600, row("orca:d1"), pr_row(7), scanned=WITH_PR),
++        first.state(),
++        at(600),
++    )
++    assert second.changes == () and "pr:7" in second.baseline
++    assert second.sources == {"workers": at(300), "pr": at(600)}
++
++
++def test_a_source_scanned_complete_at_the_seed_gets_its_marker_at_the_seed():
++    first = detect(
++        src_obs(300, row("orca:d1"), pr_row(1), scanned=WITH_PR),
++        DetectorState(),
++        at(300),
++    )
++    assert first.sources == {"workers": at(300), "pr": at(300)}
++
++    second = detect(
++        src_obs(600, row("orca:d1"), pr_row(1), pr_row(2), scanned=WITH_PR),
++        first.state(),
++        at(600),
++    )
++
++    assert kinds(second) == [("new_row", "pr:2")]
++
++
++def test_a_partial_read_of_a_source_never_makes_its_rows_gone():
++    state = seeded(row("orca:d1"), pr_row(1), sources={"workers": at(0), "pr": at(0)})
++    partial = [
++        src_obs(300 + 300 * n, row("orca:d1"), scanned=WORKERS_ONLY) for n in range(4)
++    ]  # the pr source fails every time, the workers scan is complete
++
++    result = run(state, *partial)
++
++    assert result.changes == () and "gone:pr:1" not in result.candidates
++    assert "pr:1" in result.snapshot
++    assert result.sources["pr"] == at(0)  # a failed read never moves or sets the marker
++    # the control: the same row missing from a complete read of its source is gone after the hysteresis
++    complete = run(
++        state,
++        src_obs(300, row("orca:d1"), scanned=WITH_PR),
++        src_obs(600, row("orca:d1"), scanned=WITH_PR),
++    )
++    assert kinds(complete) == [("row_gone", "pr:1")]
++
++
++def test_a_worker_row_needs_the_workers_scan_complete_to_be_gone_even_if_pr_is_complete():
++    state = seeded(row("orca:d1"), sources={"workers": at(0)})
++
++    result = run(
++        state,
++        src_obs(300, scanned={"pr"}, complete=False),
++        src_obs(600, scanned={"pr"}, complete=False),
++    )
++
++    assert result.changes == ()
++
++
++OLD_STATES = {
++    "baseline of workers": lambda: seeded(row("orca:d1")),
++    "empty old baseline": lambda: DetectorState(seeded=True),
++    "stored baseline holds only workers": lambda: seeded(
++        row("orca:d1"), row("transcript:s1")
++    ),
++}
++
++
++@pytest.mark.parametrize("name", list(OLD_STATES))
++def test_new_row_in_first_tick_after_upgrade_is_announced(name):
++    old = OLD_STATES[name]()  # an old file: seeded, with no ``sources`` marker at all
++    assert old.sources == {}
++
++    result = detect(
++        src_obs(300, row("orca:d1"), row("orca:new"), scanned=WORKERS_ONLY),
++        old,
++        at(300),
++    )
++
++    assert ("new_row", "orca:new") in kinds(result)
++    assert result.sources == {"workers": at(300)}
++
++
++def test_the_pr_and_inbox_sources_of_an_old_file_still_join_silently():
++    old = DetectorState(seeded=True)
++
++    result = detect(
++        src_obs(
++            300,
++            pr_row(1),
++            row("inbox:m1", cls="message"),
++            scanned={"workers", "pr", "inbox"},
++        ),
++        old,
++        at(300),
++    )
++
++    assert result.changes == ()
++    assert set(result.sources) == {"workers", "pr", "inbox"}
++
++
++def test_an_unusable_tick_keeps_every_source_marker():
++    state = seeded(row("orca:d1"), pr_row(1), sources={"workers": at(0), "pr": at(0)})
++
++    unusable = detect(Unusable(INPUT_UNUSABLE, "rows"), state, at(300))
++
++    assert unusable.sources == state.sources
++    # so a pull request that opens on the next readable tick is announced, not joined silently
++    after = detect(
++        src_obs(600, row("orca:d1"), pr_row(1), pr_row(2), scanned=WITH_PR),
++        unusable.state(),
++        at(600),
++    )
++    assert kinds(after) == [("new_row", "pr:2")]
++
++
++def test_an_incomplete_seed_attempt_keeps_the_markers_it_was_given():
++    state = DetectorState(sources={"pr": at(0)})
++
++    result = detect(
++        src_obs(300, row("orca:d1"), scanned=frozenset(), complete=False),
++        state,
++        at(300),
++    )
++
++    assert result.seeded is False and result.sources == {"pr": at(0)}
+diff --git a/tests/coord_watch/test_observation.py b/tests/coord_watch/test_observation.py
+index e8538795d..27362f594 100644
+--- a/tests/coord_watch/test_observation.py
++++ b/tests/coord_watch/test_observation.py
+@@ -978,3 +978,49 @@ def test_a_settled_row_with_a_readable_contract_and_the_exit_note_is_read_not_cl
+     assert obs.rows["orca:d1"].cleaned is False
+     assert unread_ids(obs) == []
+     assert obs.complete is True
++
++
++# --- the sources scanned complete (issue 1347, stage 2, Task 4) -------------------------------------
++
++
++def test_observe_names_the_sources_scanned_complete(tmp_path):
++    rows = [row("orca:d1")]
++
++    plain = observe(payload(tmp_path, rows=rows), tmp_path)
++    both = observe(
++        payload(
++            tmp_path, rows=rows, sources=[source("gh pr list"), source("orca inbox")]
++        ),
++        tmp_path,
++    )
++    pr_failed = observe(
++        payload(
++            tmp_path,
++            rows=rows,
++            sources=[source("gh pr list", "gh failed"), source("orca inbox")],
++        ),
++        tmp_path,
++    )
++
++    assert plain.scanned_sources == {
++        "workers"
++    }  # no pr or inbox source: nothing scanned
++    assert both.scanned_sources == {"workers", "pr", "inbox"}
++    assert pr_failed.scanned_sources == {"workers", "inbox"}
++    assert pr_failed.complete is True  # a failing pr source never blocks the first seed
++
++
++def test_an_incomplete_workers_scan_leaves_workers_out_of_the_scanned_sources(
++    tmp_path,
++):
++    obs = observe(
++        payload(
++            tmp_path,
++            rows=[row("orca:d1", notes=[NOTE_ORCA_NOT_OBSERVED])],
++            sources=[source("gh pr list")],
++        ),
++        tmp_path,
++    )
++
++    assert obs.complete is False
++    assert obs.scanned_sources == {"pr"}
+diff --git a/tests/coord_watch/test_state.py b/tests/coord_watch/test_state.py
+index 35a86a63c..58fa17341 100644
+--- a/tests/coord_watch/test_state.py
++++ b/tests/coord_watch/test_state.py
+@@ -197,6 +197,90 @@ def test_each_earlier_recovery_adds_one_to_the_new_epoch(tmp_path):
+     assert load(tmp_path).epoch == 3
+ 
+ 
++# --- the per-source seed marker (issue 1347, stage 2, Task 4) -----------------------------------
++
++
++def old_file(**override) -> dict:
++    """The saved shape of a file written before ``sources`` existed."""
++    data = {**full_state().to_json(), **override}
++    del data["sources"]
++    return data
++
++
++def test_a_state_with_sources_round_trips(tmp_path):
++    original = WatchState(
++        seeded=True, sources={"workers": "2026-12-14T10:00:00Z", "pr": "t2"}
++    )
++
++    save(tmp_path, original)
++    loaded = load(tmp_path)
++
++    assert loaded.status == "ok" and loaded.state == original
++    saved = json.loads((tmp_path / STATE_NAME).read_text())
++    assert saved["sources"] == original.sources
++
++
++def test_a_state_without_sources_round_trips_as_the_empty_mapping(tmp_path):
++    save(tmp_path, WatchState())
++
++    loaded = load(tmp_path)
++
++    assert loaded.status == "ok" and loaded.state.sources == {}
++    assert json.loads((tmp_path / STATE_NAME).read_text())["sources"] == {}
++
++
++def test_an_old_file_without_the_key_is_valid_and_gets_only_the_workers_marker(
++    tmp_path,
++):
++    (tmp_path / STATE_NAME).write_text(json.dumps(old_file()))
++
++    loaded = load(tmp_path)
++
++    assert loaded.status == "ok"
++    assert set(loaded.state.sources) == {"workers"}  # never pr or inbox
++    assert loaded.state.detector().sources == loaded.state.sources
++
++
++def test_an_old_file_that_was_never_seeded_gets_no_marker(tmp_path):
++    (tmp_path / STATE_NAME).write_text(json.dumps(old_file(seeded=False)))
++
++    assert load(tmp_path).state.sources == {}
++
++
++def test_a_file_saved_with_empty_sources_is_current_and_is_not_given_a_marker(
++    tmp_path,
++):
++    save(tmp_path, WatchState(seeded=True, sources={}))
++
++    assert load(tmp_path).state.sources == {}
++
++
++@pytest.mark.parametrize(
++    "bad",
++    [[], "workers", 5, {"pr": 3}, {"pr": None}, {"pr": ["t"]}],
++    ids=["list", "text", "number", "int value", "null value", "list value"],
++)
++def test_a_wrong_typed_sources_is_invalid_and_the_file_is_untouched(tmp_path, bad):
++    path = tmp_path / STATE_NAME
++    path.write_text(json.dumps({**full_state().to_json(), "sources": bad}))
++    before = (path.read_bytes(), os.stat(path).st_mtime_ns)
++
++    assert load(tmp_path).status == "invalid"
++
++    assert (path.read_bytes(), os.stat(path).st_mtime_ns) == before
++    assert sorted(p.name for p in tmp_path.iterdir()) == [STATE_NAME]
++
++
++def test_the_detector_part_carries_the_sources():
++    state = full_state()
++    detector = DetectorState(seeded=True, sources={"workers": "t", "pr": "t2"})
++
++    changed = state.with_detector(detector)
++
++    assert changed.sources == detector.sources
++    assert changed.detector() == detector
++
++
+ def test_a_recovered_sibling_alone_is_not_a_recovery(tmp_path):
+     (tmp_path / f"{RECOVERED_PREFIX}20261201T100000Z").write_text("older")
+ 

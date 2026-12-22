@@ -1,0 +1,822 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input",
+     "evidence": "adherence_summary: spec_units_audited 15; fixed_checks F1-F14 each given a status; checked lists all 15 tasks and source.md:285-311",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios",
+     "evidence": "A1: empty old baseline and baseline with only another row kind; A2: older pending wake accepted or refused on retry",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites",
+     "evidence": "checked: 'Read all 15 tasks, their dependencies and acceptance criteria'; F12 'Status edits have ordered dependencies'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria",
+     "evidence": "verdict FAIL, confidence 0.91, adherence_summary counts (fully_adherent 12, drift 3); A1 fix 'Extend the upgrade acceptance case to an empty old baseline'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope",
+     "evidence": "limitations: 'No commands, tests, live host checks or file changes were performed'; F2 'behavior above 100 results remains explicitly unverified'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims",
+     "evidence": "No evidence found - searched A1-A3 and fixed_checks against debate/consensus-after-round2.md: wording lists 'A2's rows discarded silently ... overstated'; F1 and F5 marked 'fixed' but M-B4 (four more test files) and M-B5 (pr_new missing from KIND_ORDER, ValueError) show they are not",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints",
+     "evidence": "A3 fix (replace unchanged-files wording with a never-delete/never-reset rule) matches consensus M-B3; A2 fix (Task 5 owns preserving state through accepted resend) matches M-B2",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately",
+     "evidence": "Findings use one scheme throughout: grade 'Blocking (Decision)' with category Drift and severity HIGH/MEDIUM; 'held row', 'baseline', 'pending wake' used the same way in A1-A3",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions",
+     "evidence": "Contradiction scan, none found - searched findings A1-A3, fixed_checks F1-F14 and adherence_summary (drift 3 = A1, A2, A3; F6, F10, F13 'partly' point to A2, A3, A1)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document",
+     "evidence": "Each finding carries an evidence list with file:line cites (A2: pending.py:163-175, :345-362, :389-404); calibration citations_checked 31, citations_failed []",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering",
+     "evidence": "Card order: checked, findings, fixed_checks, adherence_summary, inferred, limitations, then calibration",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth",
+     "evidence": "All three findings use the same keys (id, category, severity, grade, claim, evidence, why_it_matters, fix)",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns",
+     "evidence": "Separate blocks for findings, fixed_checks, adherence_summary, inferred and limitations",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present",
+     "evidence": "Stable ids A1-A3 and F1-F14; cross-references 'See A2', 'See A3', 'See A1' in fixed_checks",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type",
+     "evidence": "Grades start with the required label 'Blocking (Decision)' and each why_it_matters opens 'The affected action is ...' / 'The affected acceptance check is ...' as the reflect-reviewer grading rule requires",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language",
+     "evidence": "Contradiction scan, none found - searched the card for 'should consider', 'might', 'as appropriate'; hedging is confined to [INFERRED] tags",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract",
+     "evidence": "No evidence found - searched A1 fix ('Distinguish sources already supported by the old state format ... rather than deriving that distinction solely from stored rows') and A2 fix ('Give Task 5 explicit ownership of preserving silent bookkeeping') for a named mechanism or function; consensus M-B1/M-B2 had to supply the row-to-source mapping and name _accept/deliver",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose",
+     "evidence": "counting_unit 'One numbered plan task, reviewed statically ...'; each finding's claim and why_it_matters states one purpose",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use",
+     "evidence": "why_it_matters glosses terms in plain words, e.g. 'preserving the original 600-second hold while a pending send retries', 'announcing a newly actionable worker immediately after an upgrade'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points identified",
+     "evidence": "Each finding ends with a fix; A3 fix: 'Replace the unchanged-files instruction with a prohibition on deleting or resetting diagnostic state'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact",
+     "evidence": "No evidence found - searched A1-A3, inferred, limitations for a per-finding probability; only severity and a card-level confidence 0.91 are given",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each identified risk",
+     "evidence": "A1, A2 and A3 each have a fix field",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery",
+     "evidence": "A2 why_it_matters: 'old slot replaces the baseline and discards its timer'; fix requires a test that creates an older pending wake, retries, reloads state and verifies the timer survives",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios",
+     "evidence": "F9 'Workspace status must use the isolated discovery runner and test that a planted executable does not run'; F2 'behavior above 100 results remains explicitly unverified'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism",
+     "evidence": "A2 fix requires 'delivery-level tests ... reload state, and verify the original timer or silent admission survives'; A3 fix 'test those updates separately'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses collection boundary conditions",
+     "evidence": "A1: 'completed its first scan with no rows, or with no worker rows'; fix: 'an empty old baseline and ... only another row kind'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries",
+     "evidence": "A2: baseline versus snapshot versus older pending slot across changes.py and pending.py (:163-175, :345-362, :389-404)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps",
+     "evidence": "A1: 'Absence of stored rows does not prove that a source was newly introduced' (guard on stored rows)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios",
+     "evidence": "No evidence found - searched A1-A3, F2 and F7 for an off-by-one or inclusive/exclusive range check (e.g. 599/600 s hold, exact limit); only 'above 100 results' unverified is mentioned",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when components combine",
+     "evidence": "A3: Task 7 count/delivery progress contradicts the new state-protection sentence; A2: hold interacting with pending retries",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant A (reviewer 1 card) covers every repair the review had to re-check",
+     "evidence": "variant-1-original.md:102-115 gives a status line for each of F1 to F14; findings A1-A3 at :15-99 cover the rest.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant A addresses edge cases and failure scenarios",
+     "evidence": "variant-1-original.md:20-26 and :40-41 (empty old baseline, baseline with only another row kind); :60-66 (accepted retry, refused retry with unchanged event id).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant A includes the dependencies and prerequisites it relied on",
+     "evidence": "variant-1-original.md:8-13 lists the plan, source.md, pending.py, changes.py and state.py it read; :113 (F12) records the ordered task dependencies.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant A defines success/completion criteria",
+     "evidence": "variant-1-original.md:6 verdict FAIL; :40-41 and :70-73 state what acceptance tests must show for A1 and A2 to count as fixed; :99 for A3.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant A specifies what is out of scope or not done",
+     "evidence": "variant-1-original.md:132-134 'No commands, tests, live host checks or file changes were performed'; :128 and :110 mark read-not-run.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant A has no factual errors or hallucinated claims",
+     "evidence": "No evidence found - searched fixed_checks (variant-1-original.md:102-115) against debate/consensus-after-round2.md:9-10 and :22. F1 'fixed' (:102) is contradicted by M-B4 (four more test files expect a wake) and F5 'fixed' (:106) by M-B5 (pr_new missing from KIND_ORDER, ValueError). A2 'rows discarded silently' is overstated per consensus:24.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant A's proposed fixes are feasible",
+     "evidence": "A3 fix (:95-99) matches the adopted M-B3 wording (consensus:8); A2 fix (:67-73) matches M-B2 (consensus:7); A1 fix (:37-41) matches the direction of M-B1 (consensus:6).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant A uses terminology consistently and accurately",
+     "evidence": "No evidence found - searched finding headers and grade fields (variant-1-original.md:16-18, :44-46, :76-78). A3 is severity MEDIUM yet grade Blocking (Decision) while A1 and A2 are HIGH and Blocking (Decision); two overlapping scales are used with no stated mapping.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant A has no internal contradictions",
+     "evidence": "Contradiction scan, none found - searched findings A1-A3, fixed_checks :102-115, adherence_summary :117-125. F6 'partly' (:107) points to A2, F10 'partly' (:111) to A3, F13 'partly' (:114) to A1; 12 adherent + 3 drift = 15 units.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant A's claims are supported by evidence",
+     "evidence": "Every finding carries file:line evidence (variant-1-original.md:28-31, :55-59, :86-88); calibration :142-143 reports 31 citations checked, 0 failed; all three blocking findings survived the debate as M-B1, M-B2, M-B3 (consensus:6-8).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant A has logical section ordering",
+     "evidence": "variant-1-original.md order: checked :8-13, findings :14-99, fixed_checks :101-115, adherence_summary :117-125, inferred :127-129, limitations :132-134, calibration :136.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant A keeps consistent hierarchy depth",
+     "evidence": "variant-1-original.md:15-99: A1, A2, A3 each use the same keys (id, category, severity, grade, claim, evidence, why_it_matters, fix).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant A separates concerns between sections",
+     "evidence": "variant-1-original.md separates findings :14, repair status :101, counts :117, uncertainty :127 and :132, calibration :136 into distinct keys.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant A has navigation aids",
+     "evidence": "variant-1-original.md:107 'See A2', :111 'See A3', :114 'See A1'; each finding has an id.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant A follows reviewer-card conventions",
+     "evidence": "No evidence found - searched header :1-6 and :131. model_class is null (:5) and the self report says the model class is not exposed (:131); calibration note :148 flags 'model_class is null in the card', which the heterogeneous-reviewer convention needs.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant A uses unambiguous language",
+     "evidence": "variant-1-original.md:37-41, :67-73, :95-99 use directive verbs ('Replace', 'Give', 'Require', 'Extend'); [INFERRED] tags at :128-129 mark the uncertain parts.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant A is concrete rather than abstract",
+     "evidence": "variant-1-original.md:67-73 (A2 fix names the exact test: older pending wake, new held row, retry, reload state, check timer survives) and :95-99 (A3 fix); every finding cites file:line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Variant A gives each section a clear purpose",
+     "evidence": "variant-1-original.md:117-118 adherence_summary has a counting_unit; each finding has a why_it_matters line (:32-36, :60-66, :89-94).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant A defines terms on first use",
+     "evidence": "variant-1-original.md:19-26 and :32-36 describe each mechanism in plain words ('original 600-second hold', 'unseeded tick', 'held row') instead of bare identifiers.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant A identifies actionable next steps",
+     "evidence": "variant-1-original.md:37-41, :67-73, :95-99: one fix per finding; verdict FAIL at :6.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant A identifies at least 3 risks with probability and impact",
+     "evidence": "No evidence found - searched severity and why_it_matters fields (variant-1-original.md:16-36, :44-66, :76-94) and :6-7. Impact is given (HIGH/MEDIUM plus consequence) but no per-risk probability; only an overall confidence 0.91.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant A gives a mitigation for each risk",
+     "evidence": "variant-1-original.md fix fields at :37-41 (A1), :67-73 (A2), :95-99 (A3).",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant A addresses failure modes and recovery",
+     "evidence": "variant-1-original.md:60-66 (accepted retry discards the timer; refused retry keeps the old snapshot), :89-94 (fault count cannot be saved); recovery via the fixes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant A considers external dependencies and their failure scenarios",
+     "evidence": "No evidence found - searched findings A1-A3, fixed_checks and limitations (variant-1-original.md:15-134) for gh, orca, contract or other external-call failure. Only internal row sources appear (:20-26, :64-65); F3, F8 and F9 are marked 'fixed' without analysis (:104, :109, :110).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant A includes a validation mechanism for risk detection",
+     "evidence": "variant-1-original.md:40-41 (extend the upgrade acceptance case), :70-73 (delivery-level tests that retry and reload state), :98-99 (separate tests for count updates versus resets).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant A addresses collection boundaries",
+     "evidence": "variant-1-original.md:20-26 and :40-41 explicitly cover an empty old baseline and a baseline with only another row kind; consensus M-B1 (consensus:6) adopts the empty-baseline case.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant A handles state variable interactions across components",
+     "evidence": "variant-1-original.md:47-66 (A2): detector baseline and snapshot versus the accepted pending slot in pending.py:163-175 and :345-362.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant A identifies guard condition gaps",
+     "evidence": "variant-1-original.md:22-26 and :33-34 'Absence of stored rows does not prove that a source was newly introduced' (an unguarded assumption in the marker rule).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant A covers count divergence scenarios",
+     "evidence": "No evidence found - searched findings A1-A3 and fixed_checks (variant-1-original.md:15-115) for off-by-one, inclusive or exclusive limits, or mismatched counts. The only count mention is ':103 behavior above 100 results explicitly unverified' under F2, with no analysis of the limit boundary.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant A considers interaction effects when components combine",
+     "evidence": "variant-1-original.md:65-66 (a late-source silent join combined with a retained marker loses rows on an accepted resend); :80-94 (fault tracking versus the state-protection sentence). Probe INV-002 (invariant-probe.md:11) confirms the combination.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately",
+     "evidence": "Re-checked: variant 1 gives A3 severity MEDIUM but grade Blocking (Decision) while A1 and A2 carry HIGH and Blocking (Decision); two overlapping scales (severity and grade) are used with no stated mapping, so terminology is not used consistently.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Findings use one scheme throughout: grade 'Blocking (Decision)' with category Drift and severity HIGH/MEDIUM; 'held row', 'baseline', 'pending wake' used the same way in A1-A3",
+     "pass_2_evidence": "No evidence found - searched finding headers and grade fields (variant-1-original.md:16-18, :44-46, :76-78). A3 is severity MEDIUM yet grade Blocking (Decision) while A1 and A2 are HIGH and Blocking (Decision); two overlapping scales are used with no stated mapping."
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type",
+     "evidence": "Re-checked: the header leaves model_class null and the self report says the model class is not exposed (variant-1-original.md lines 5 and 131), which the heterogeneous-reviewer card convention needs; the calibrator also flagged it. Other sections follow the convention, but the header breach is enough.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Grades start with the required label 'Blocking (Decision)' and each why_it_matters opens 'The affected action is ...' / 'The affected acceptance check is ...' as the reflect-reviewer grading rule requires",
+     "pass_2_evidence": "No evidence found - searched header :1-6 and :131. model_class is null (:5) and the self report says the model class is not exposed (:131); calibration note :148 flags 'model_class is null in the card', which the heterogeneous-reviewer convention needs."
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract",
+     "evidence": "Re-checked: every finding cites file:line, A2's fix names the exact test (older pending wake, held row, retry, reload, timer survives) and A3's fix gives the replacement sentence. A1's fix is the least concrete, but the criterion is met on balance.",
+     "verdict": "MET",
+     "pass_1_evidence": "No evidence found - searched A1 fix ('Distinguish sources already supported by the old state format ... rather than deriving that distinction solely from stored rows') and A2 fix ('Give Task 5 explicit ownership of preserving silent bookkeeping') for a named mechanism or function; consensus M-B1/M-B2 had to supply the row-to-source mapping and name _accept/deliver",
+     "pass_2_evidence": "variant-1-original.md:67-73 (A2 fix names the exact test: older pending wake, new held row, retry, reload state, check timer survives) and :95-99 (A3 fix); every finding cites file:line."
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios",
+     "evidence": "No evidence found - re-searched A1 to A3 and fixed_checks for external-call failure analysis (gh reads, discovery, contract reads). The findings are about internal row sources; fixed_checks only give verdicts on F2, F8 and F9 without analysing a failure scenario.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F9 'Workspace status must use the isolated discovery runner and test that a planted executable does not run'; F2 'behavior above 100 results remains explicitly unverified'",
+     "pass_2_evidence": "No evidence found - searched findings A1-A3, fixed_checks and limitations (variant-1-original.md:15-134) for gh, orca, contract or other external-call failure. Only internal row sources appear (:20-26, :64-65); F3, F8 and F9 are marked 'fixed' without analysis (:104, :109, :110)."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 3,
+    "Structure": 4,
+    "Clarity": 5,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 24,
+   "denominator": 30,
+   "qual_score": 0.8,
+   "quant_score": 0.623333,
+   "variant_score": 0.7116665,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input",
+     "evidence": "checked reads plan:1-310, REQ coverage by Grep, source.md:96-145 and 240-311; fixed_checks F1-F14; Q10 coverage matrix 'only Revision 1 rows are lines 292, 302, 303'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios",
+     "evidence": "Q3: pr_new raises ValueError in Task 5; Q2: failed resend keeps old snapshot; Q1: fixtures in test_pending/test_send/test_module/test_cli that break",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites",
+     "evidence": "Q3: 'pr_new is added to KIND_ORDER only in Task 11 (plan:223) ... Task 12 (plan:239)' versus use in Task 5; Q5: Task 3 needs fake_modules.py",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria",
+     "evidence": "verdict FAIL, confidence 0.8; Q6 fix adds 'one acceptance line: a self-test showing the check fails on a gh list outside the template'; Q9 fix adds a date search to Task 14 acceptance lines",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope",
+     "evidence": "inferred: '[INFERRED] I did not reopen every line cite in Tasks 3, 6 and 7'; Q10/Q11 labelled Note 'plan text is unaffected' / 'None changes an outcome'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims",
+     "evidence": "calibration: citations_checked 37, citations_failed []; Q3 confirmed ValueError, Q1 confirmed in four files; Q2 'cannot pass' overstated but carried by 'Read, not run' and the inferred note that it assumes only changes.py is edited",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints",
+     "evidence": "Q4 fix states the mapping (pr: rows to pull-request source, inbox: rows to inbox source, others to worker scan); adopted in consensus M-B1; Q3 fix adopted as M-B5",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately",
+     "evidence": "One scheme: grades 'Blocking (Decision)', 'Medium', 'Note'; KIND_ORDER, CLASSES, Row used consistently across Q1-Q11",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions",
+     "evidence": "Contradiction scan, none found - searched Q1-Q11 and fixed_checks (F1/F6/F13 'partly' point to Q1/Q2/Q4; F3 'fixed' with the weakness noted separately as Q6)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document",
+     "evidence": "Q1 evidence lists tests/coord_watch/test_pending.py:40, test_send.py:153-173, test_module.py:42, models.py:117-126; every finding has an evidence array; invariant-probe confirmed M-B4 cites at test_module.py:42, test_send.py:153-173, test_cli.py:564-565",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering",
+     "evidence": "Card order: checked, findings Q1-Q11 (Blocking, then Medium, then Note), fixed_checks, inferred, reviewer_model_self_report",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth",
+     "evidence": "Every finding uses id, grade, claim, evidence, why_it_matters, fix",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns",
+     "evidence": "Separate blocks: checked, findings, fixed_checks, inferred; Notes Q10/Q11 graded apart from Blocking/Medium",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present",
+     "evidence": "Ids Q1-Q11 and F1-F14; fixed_checks cross-reference e.g. 'see Q1', 'see Q3', 'Q6'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type",
+     "evidence": "No evidence found - searched Q1-Q9 why_it_matters fields for the 'affected action' the reflect-reviewer grading rule requires on every Blocking grade (e.g. Q2 says only 'A named Task 5 test cannot pass'); consensus also relabels Q1 as Blocking (Missing) though the card says Blocking (Decision)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language",
+     "evidence": "Contradiction scan, none found - searched the card for 'should consider', 'might', 'as appropriate'; hedging only in [INFERRED] tags",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract",
+     "evidence": "Q4 fix: 'rows with the pr: prefix belong to the pull-request source, rows with inbox: to the inbox source'; Q3 fix: 'Add pr_new, pr_gone and inbox_new to KIND_ORDER as urgent kinds in Task 5'; Q9 'Add lines 164 and 165'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose",
+     "evidence": "Each finding opens with a one-sentence claim naming the task and plan line; inferred block purpose is explicit",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use",
+     "evidence": "No evidence found - searched Q1-Q11 for glosses of KIND_ORDER, VERBS, the 'stand-in', t5-fixture-moves.md, _sorted and WC-16; they are used bare, assuming the reader knows the code",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points identified",
+     "evidence": "Every finding has a fix, e.g. Q1 'Widen the search in plan:124 to all of tests/coord_watch and tests/engine'; Q2 gives two alternatives for the owner to pick",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact",
+     "evidence": "No evidence found - searched Q1-Q11, inferred for a per-finding probability; only grades and a card-level confidence 0.8 are given",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each identified risk",
+     "evidence": "Q1-Q11 each carry a fix field",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery",
+     "evidence": "Q2: accepted resend versus failed resend with unchanged event id (pending.py:175, 349-358, 389); Q3: 'If Task 12 takes the blocked branch, inbox_new is never added'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios",
+     "evidence": "Q6: gh call not audited by static check (VERBS lacks gh, probes.py not scanned); F9 planted-orca test; F2 PR_LIST_LIMIT exact-limit result unscanned",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism",
+     "evidence": "Q6 fix: 'a self-test showing the check fails on a gh list outside the template'; Q2 fix names a delivery-level assertion; Q9 date search",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses collection boundary conditions",
+     "evidence": "Q1: 'about 15 tests that seed d1 and then tick a new d2'; Q4: 'stand-in lists no sources at all on a complete scan'; F2 exact-limit result",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries",
+     "evidence": "Q2: baseline versus old slot snapshot at _accept (pending.py:175, 349-358); Q4: Row and baseline records carry no source field",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps",
+     "evidence": "Q3: KIND_ORDER.index raises ValueError for an unregistered kind (changes.py:130); Q6: VERBS guard never sees a gh list",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios",
+     "evidence": "F2: 'plan:223 exact-limit result is unscanned' with PR_LIST_LIMIT = 300; Q1 test counts; Q9 line ranges 7/9 versus 164/165",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when components combine",
+     "evidence": "Q3: Task 5 exemption interacts with Tasks 11/12 KIND_ORDER additions; Q8: new start read versus WORKER-CONTRACT.md:165/167 per-wake read",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant B (reviewer 2 card) covers every repair the review had to re-check",
+     "evidence": "variant-2-original.md:92-106 gives a status line for each of F1 to F14; findings Q1-Q11 at :26-91 cover the rest, including Revision 1 coverage (Q10, :82).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant B addresses edge cases and failure scenarios",
+     "evidence": "variant-2-original.md:34 (resend accepted, resend fails with unchanged event id); :40 (ValueError from KIND_ORDER.index); :46 (empty-default source field blocks row_gone).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant B includes dependencies and prerequisites",
+     "evidence": "variant-2-original.md:40 and :43 (pr_new added in Task 11 but emitted in Task 5, an ordering dependency); :52-55 (Task 3 needs fake_modules.py); :104 (Task 8 owns status_command; Tasks 9 and 12 depend on it).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant B defines success/completion criteria",
+     "evidence": "variant-2-original.md:6 verdict FAIL; :61 (add an acceptance line: a self-test that fails on a gh list outside the template); :31 (status tests pass after the Task 5 fixture moves).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant B specifies what was not checked or is out of scope",
+     "evidence": "variant-2-original.md:108-110 [INFERRED] items ('I did not reopen every line cite in Tasks 3, 6 and 7'); :36 'Read, not run'; :82 Q10 'plan text is unaffected'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant B has no factual errors or hallucinated claims",
+     "evidence": "No evidence found - searched fixed_checks (variant-2-original.md:92-106) against consensus:22 and :9. F10 'fixed' (:102) is contradicted by M-B3 (plan:159 versus plan:161 conflict); Q2 'cannot pass' (:36) is flagged overstated at consensus:24 and in calibration :122.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant B's proposed fixes are feasible",
+     "evidence": "Q4 mapping fix (:49) is adopted verbatim in consensus M-B1 (consensus:6); Q3 fix (:43) is M-B5 (consensus:10); Q1 fix (:31) is M-B4 (consensus:9); Q2 fix (:37) is M-B2 (consensus:7).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant B uses terminology consistently",
+     "evidence": "variant-2-original.md uses one grade scale throughout: 'Blocking (Decision)' at :27, :33, :39; 'Medium' at :45-75; 'Note' at :81 and :87; ids Q1-Q11 sequential.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant B has no internal contradictions",
+     "evidence": "Contradiction scan, none found - searched findings Q1-Q11 and fixed_checks :92-106. F5 'fixed in intent' (:97) points to Q3, F13 'partly' (:105) to Q4, F6 'partly' (:98) to Q2; :109 states the Q2 assumption openly.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant B's claims are supported by evidence",
+     "evidence": "Every finding has an evidence array with file:line (:29, :35, :41, :47, :53, :59); calibration :118-119 reports 37 citations checked, 0 failed; Q1, Q2, Q3, Q4, Q5 survive as M-B4, M-B2, M-B5, M-B1, M-M1 (consensus:6-13).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant B has logical section ordering",
+     "evidence": "variant-2-original.md order: checked :8, findings :25 (Blocking first, then Medium, then Note), fixed_checks :92, inferred :107, calibration :112.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant B keeps consistent hierarchy depth",
+     "evidence": "variant-2-original.md:26-91: Q1-Q11 each use id, grade, claim, evidence, why_it_matters, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant B separates concerns between sections",
+     "evidence": "variant-2-original.md separates findings :25, repair status :92, inferred items :107, self report :111, calibration :112.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant B has navigation aids",
+     "evidence": "variant-2-original.md:93-106 fixed_checks cross-reference findings ('see Q1', 'Q6', 'Q7'); findings are ordered and id-tagged.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant B follows reviewer-card conventions",
+     "evidence": "variant-2-original.md:1-6 header with reviewer, persona, model_class opus, verdict, confidence; :111 model self report; [INFERRED] tags at :108-110; calibration block :112-132.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant B uses unambiguous language",
+     "evidence": "variant-2-original.md fix fields (:31, :37, :43, :49, :55, :61, :67, :73, :79) are imperative; the uncertain parts are tagged [INFERRED] at :108-110.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant B is concrete rather than abstract",
+     "evidence": "variant-2-original.md:43 (add pr_new, pr_gone, inbox_new to KIND_ORDER as urgent kinds in Task 5); :61 (add 'gh' to VERBS, add the file, add one acceptance line); :49 (state the row-to-source mapping).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Variant B gives each section a clear purpose",
+     "evidence": "variant-2-original.md each finding has why_it_matters (:30, :36, :42, :48, :54); fixed_checks and inferred keys name their purpose.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant B defines terms on first use",
+     "evidence": "No evidence found - searched findings Q1-Q11 and the header (variant-2-original.md:1-91) for definitions of 'E-GATE' (:66), 'clause (a)' (:66), '_wire', '_accept', 'deliver()' (:34, :88), 'KIND_ORDER', 'held record'. They are used as bare identifiers with no plain-words gloss.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant B identifies actionable next steps",
+     "evidence": "variant-2-original.md:31, :37, :43, :49, :55, :61, :67, :73, :79, :85, :91: one fix per finding; verdict FAIL at :6.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant B identifies at least 3 risks with probability and impact",
+     "evidence": "No evidence found - searched grade and why_it_matters fields (variant-2-original.md:27-91) and :7. Impact is stated per finding but no per-risk probability; only overall confidence 0.8.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant B gives a mitigation for each risk",
+     "evidence": "variant-2-original.md fix fields exist for all of Q1 to Q11 (:31, :37, :43, :49, :55, :61, :67, :73, :79, :85, :91).",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant B addresses failure modes and recovery",
+     "evidence": "variant-2-original.md:30 (Task 5 check fails on three test files), :42 (ValueError, and inbox_new never added if Task 12 takes the blocked branch), :36; recovery through the fixes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant B considers external dependencies and their failure scenarios",
+     "evidence": "variant-2-original.md:58-61 (Q6: the gh call may go unaudited); :46 (payload sources 'orca worker-list', 'contract <dispatch>' do not map to row ids); :70-73 (Q8: contract duty overlap).",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant B includes a validation mechanism for risk detection",
+     "evidence": "variant-2-original.md:61 (self-test showing the call-site check fails on a gh list outside the template); :31 (pytest on tests/coord_watch and tests/engine); :99 (red-green evidence file per task).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant B addresses collection boundaries",
+     "evidence": "variant-2-original.md:94 (F2: PR_LIST_LIMIT = 300, exact-limit result is unscanned); :46 (a new field defaulting to empty, and the stand-in listing no sources on a complete scan).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant B handles state variable interactions across components",
+     "evidence": "variant-2-original.md:34 (Q2: baseline set from the old slot's snapshot in pending.py:175, 349-358 versus this tick's held record); :46 (Q4: source markers versus row records).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant B identifies guard condition gaps",
+     "evidence": "variant-2-original.md:40 (KIND_ORDER.index raises ValueError for an unlisted kind, an unguarded lookup); :28 ('waiting' is not an exact CLASSES name so rows join silently).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant B covers count divergence scenarios",
+     "evidence": "variant-2-original.md:94 (exact-limit result at PR_LIST_LIMIT treated as unscanned, an inclusive boundary); :76-79 (Q9: the date also appears at lines 164 and 165, not only 7 and 9); :82 (Q10: three rows versus the 10-plus Revision 1 lines).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant B considers interaction effects when components combine",
+     "evidence": "variant-2-original.md:28 (grace hold plus existing fixtures in four test files); :34 (hold plus pending retry); :40 (Task 5 emit plus Task 11 kind registration); :64 (Start state rule applied to Tasks 3, 4, 11).",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims",
+     "evidence": "Re-checked: variant 2 graded F10 fixed, which consensus M-B3 contradicts (plan:159 against plan:161), and Q2's 'cannot pass' was called overstated by the calibrator and both advocates. Not free of factual errors, although all 37 opened citations held.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "calibration: citations_checked 37, citations_failed []; Q3 confirmed ValueError, Q1 confirmed in four files; Q2 'cannot pass' overstated but carried by 'Read, not run' and the inferred note that it assumes only changes.py is edited",
+     "pass_2_evidence": "No evidence found - searched fixed_checks (variant-2-original.md:92-106) against consensus:22 and :9. F10 'fixed' (:102) is contradicted by M-B3 (plan:159 versus plan:161 conflict); Q2 'cannot pass' (:36) is flagged overstated at consensus:24 and in calibration :122."
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type",
+     "evidence": "Re-checked: the header holds reviewer, persona, model_class opus, verdict and confidence; findings carry claim, evidence, why_it_matters and fix; fixed_checks, [INFERRED] tags and a self report are present; Q1 to Q3 name the affected action or test in why_it_matters.",
+     "verdict": "MET",
+     "pass_1_evidence": "No evidence found - searched Q1-Q9 why_it_matters fields for the 'affected action' the reflect-reviewer grading rule requires on every Blocking grade (e.g. Q2 says only 'A named Task 5 test cannot pass'); consensus also relabels Q1 as Blocking (Missing) though the card says Blocking (Decision)",
+     "pass_2_evidence": "variant-2-original.md:1-6 header with reviewer, persona, model_class opus, verdict, confidence; :111 model self report; [INFERRED] tags at :108-110; calibration block :112-132."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.924196,
+   "variant_score": 0.9120980000000001,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-2-original"
+}

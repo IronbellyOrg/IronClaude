@@ -1,0 +1,20 @@
+#!/bin/bash
+# Task 12 mutation M12 (redo of M12 of mutate.sh, whose expression broke the tuple syntax).
+set -u
+cd /home/coder/workspaces/worktrees/IronClaude/issue-1347-2 || exit 9
+export PYTHONDONTWRITEBYTECODE=1
+BK=/tmp/t12-rg/backup
+mkdir -p "$BK"
+TESTS="tests/engine/test_allowlist_inbox.py tests/engine/test_allowlist_sweep.py tests/engine/test_registry_modules.py tests/sweep/test_module_stages.py"
+FILE=src/superclaude/cli/sweep/module.py
+SUM_BEFORE=$(md5sum $FILE)
+cp $FILE "$BK/module12.py"
+sed -i 's#(\*probes.ALLOWED_ORCA, \*ORCA_INBOX_PEEK.templates)#probes.ALLOWED_ORCA#' $FILE
+if cmp -s $FILE "$BK/module12.py"; then echo "M12: NO CHANGE MADE (bad expression)"; fi
+echo "=== M12: the sweep spec no longer names the peek"
+uv run pytest -p no:cacheprovider -q $TESTS > /tmp/t12-rg/mut-M12b.txt 2>&1
+echo "exit $?"
+grep -E "^FAILED|^ERROR| passed| failed" /tmp/t12-rg/mut-M12b.txt | sed 's/ - .*//' | head -20
+cp "$BK/module12.py" $FILE
+SUM_AFTER=$(md5sum $FILE)
+if [ "$SUM_BEFORE" = "$SUM_AFTER" ]; then echo RESTORED_IDENTICAL; else echo "RESTORE_MISMATCH"; fi

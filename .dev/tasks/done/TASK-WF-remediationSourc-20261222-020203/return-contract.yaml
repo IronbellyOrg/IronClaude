@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-020203
+plan_path: ./TASK-WF-remediationSourc-20261222-020203.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-reflect-run-exits-1-missing-credentials-20261222011127/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-564/.dev/reflect/pre-564-remediation-20261222012747/rereview-1/REPORT.md
+unresolved:
+  - "Medium findings F2, F3, F4 of the first review (/home/coder/workspaces/worktrees/IronClaude/issue-564/.dev/reflect/pre-564-remediation-20261222012747/REPORT.md) were not repaired in a Medium pass: the report has no findings-v1 block, so remediate.py medium-ids read 0 ids (unreadable 3). To be handled during implementation: run the new tests on the unfixed code first (F2), run ruff format --check on edited files (F3), clear SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE in the new run tests (F4)."
+supersedes: TASK-WF-remediationSourc-20261222-012522
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 3, "note": 5}
+fix_cycles: 1
+reviewed_plan_sha256: 055358cb098a3cd6fcb5e796709dd0e6e476ea0564e3208544f87ab618b78cba

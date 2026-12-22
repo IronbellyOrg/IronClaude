@@ -1585,6 +1585,30 @@ def test_contract_has_no_hourly_restart_limit():
     assert "rolling 60 minutes" not in _contract()
 
 
+_H7_RECORD_SENTENCE = (
+    "The record it writes (`full-submit`, a newline, the branch) is what lets the "
+    "launch-level guard and the git pre-push hook allow pushes to that one branch "
+    "and no other."
+)
+
+
+def _check_h7_record_sentence(text: str) -> None:
+    # Whitespace runs are collapsed on both sides, so a line re-wrap does not matter.
+    squash = lambda s: " ".join(s.split())  # noqa: E731
+    assert squash(_H7_RECORD_SENTENCE) in squash(text), (
+        "H7 lost the one-branch record sentence"
+    )
+
+
+def test_h7_record_sentence_is_pinned():
+    _check_h7_record_sentence(_contract())
+
+
+def test_h7_record_sentence_check_fails_when_sentence_is_removed():
+    with pytest.raises(AssertionError):
+        _check_h7_record_sentence(_contract().replace(_H7_RECORD_SENTENCE, ""))
+
+
 _OLD_LOCK_SENTENCE = "reports `blocked` with the path."
 _LOCK_NO_MUTATION = "never deletes, moves or edits the lock"
 
@@ -2221,9 +2245,12 @@ _WC16_SENTENCES = (
     'On every coordinator wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in its run notes is due or a pass skipped by the 5-minute bound is waiting, at most once every 5 minutes, the coordinator runs "The sweep." under `### Liveness supervision` unchanged and, in the same pass, reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.',
     "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
     "Two jobs run outside every session and without a model: the ask safety net and the change watcher, both described under `### Liveness supervision`.",
-    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed or a decision first became outstanding.',
+    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed; outstanding decisions are shown by `superclaude asks outstanding --if-changed`, never by a wake.',
     "Both re-create nothing by memory and depend neither on this pass, nor on a wait that expired, nor on one coordinator session staying open.",
     "Neither job decides anything: the classes stay those of WC-10, and the coordinator decides and acts.",
+    # issue 1347, stage 2, Task 13: the quiet-chat rule and the start-up health read.
+    "On a wake whose sweep report shows no actionable change the coordinator prints nothing in chat and ends its turn; it still records receipt and handling of the event and acknowledges it. A safety escalation (a watcher fault notice, an unhealthy or unreadable start-up health read) and a newly unanswered question stay visible; an unchanged unanswered question is not printed again.",
+    "At each session start or resume the coordinator reads `superclaude engine status` once for the recorded deployed root and state home, which covers the sweep, `coord_watch` and `asks` modules, and reports to the owner an unreadable status or an unhealthy watcher or watcher dependency. This start read does not replace any later read of the status, and it is not a recurring prompt.",
 )
 _WC16_GONE = ("keeps that pass scheduled", "Phase 1 adds this duty, not a scheduler.")
 
@@ -4600,7 +4627,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git push",
-        "6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
+        "6. Push the current feature branch with `git push origin <branch>`, never to the default branch or to a development, staging or release branch, and never with `--force` or `--force-with-lease`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",
@@ -7876,6 +7903,14 @@ def test_1147_the_coordinator_may_write_the_record_only_under_the_grant_row():
     assert "records the Ruling line, and never types the run line" in duty
     assert "resume at the plan gate step with no new commit" in duty
     assert "never lifted by a record" in duty
+
+
+def test_1215_the_publish_order_names_the_push_destination_of_origin():
+    duty = (
+        _contract().split("- **Publish order (issue 1147).**", 1)[1].split("\n", 1)[0]
+    )
+    assert "get-url --push --all origin" in duty
+    assert "push destination" in duty
 
 
 def test_1147_every_relayed_order_that_opens_a_pull_request_carries_the_stop_sentence():

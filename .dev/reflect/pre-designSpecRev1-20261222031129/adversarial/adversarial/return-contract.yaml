@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpecRev1-20261222031129/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-designSpecRev1-20261222031129/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-2-original"
+  unresolved_conflicts: 0   # two thin margins recorded (C-001/X-004 Blocking 55-62 percent, C-004/X-001 Medium 68-70 percent); both advocates agree on the grade
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # Round 2.5 ran: 0 HIGH, 4 MEDIUM and 10 LOW unaddressed, so no HIGH item to list

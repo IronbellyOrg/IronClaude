@@ -1,0 +1,56 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/reflect/pre-designSpec-20261221210928/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/reflect/pre-designSpec-20261221210928/audit.log
+confidence_calibrated: 0.89
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 0.7255
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-002, INF-004, INF-006, INF-011, INF-013, INF-017, INF-018, INF-019, INF-021, INF-027, INF-030, INF-031, INF-034, INF-043]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 330
+citations_revalidated: 330
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 6
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards: [.dev/reflect/pre-designSpec-20261221210928/reviewer-cards/reviewer-1-card.yaml, .dev/reflect/pre-designSpec-20261221210928/reviewer-cards/reviewer-2-card.yaml]
+adversarial_artifacts_dir: .dev/reflect/pre-designSpec-20261221210928/adversarial/adversarial/
+adversarial_convergence_score: 0.952
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 5, label_high: 0, medium: 8, note: 6}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []

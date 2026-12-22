@@ -36,7 +36,7 @@ V1_FIELDS = (
     "refs",
     "claim",
 )
-LENSES = ("spec", "reflect-pre", "reflect-post")
+LENSES = ("spec", "reflect-pre", "reflect-post", "decide")
 CHANNELS = ("defect", "grounding-gap", "advisory")
 DEVIATION_CLASSES = ("authorized", "necessary", "drift", "regression", "none")
 # parse_block returns complete, truncated or invalid; failed and timed_out are for callers.
@@ -106,7 +106,7 @@ def check_finding(
         return f"the line's lens {line_lens!r} differs from the block lens {lens!r}"
     effective = line_lens if line_lens is not None else lens
     if effective is not None and not _one_of(effective, LENSES):
-        return "lens must be spec, reflect-pre or reflect-post"
+        return "lens must be " + ", ".join(LENSES[:-1]) + " or " + LENSES[-1]
 
     dclass = obj.get("deviation_class")
     if dclass is None and effective == "reflect-post":

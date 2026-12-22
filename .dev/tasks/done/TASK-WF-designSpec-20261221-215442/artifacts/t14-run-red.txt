@@ -1,0 +1,51 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 14 items
+
+tests/engine/test_runbook.py ..........FFFF                              [100%]
+
+=================================== FAILURES ===================================
+____ test_the_guide_and_the_runbook_give_one_x006_answer_for_the_wake_send _____
+tests/engine/test_runbook.py:198: in test_the_guide_and_the_runbook_give_one_x006_answer_for_the_wake_send
+    assert not re.search(
+E   AssertionError: assert not <re.Match object; span=(36918, 36934), match='has to be re-run'>
+E    +  where <re.Match object; span=(36918, 36934), match='has to be re-run'> = <function search at 0x7c638ae99080>('has to be (re-run|run again)', '# Sweep Engine (issue 1210, Stage 1)\n\nChecked against tag `v6.4.0` (commit `f06c16c61`). `superclaude engine` is on...mands (`outstanding`, `answer`, `decided`, `repair` and `retire-copy`) are on the existing `superclaude asks` group.\n')
+E    +    where <function search at 0x7c638ae99080> = re.search
+_________ test_the_runbook_promises_no_decision_wake_at_the_first_seed _________
+tests/engine/test_runbook.py:215: in test_the_runbook_promises_no_decision_wake_at_the_first_seed
+    assert not re.search(r"bootstrap`? wake that lists", runbook)
+E   AssertionError: assert not <re.Match object; span=(16776, 16802), match='bootstrap` wake that lists'>
+E    +  where <re.Match object; span=(16776, 16802), match='bootstrap` wake that lists'> = <function search at 0x7c638ae99080>('bootstrap`? wake that lists', '# Sweep Engine runbook (issue 1347)\n\nThis runbook holds the live steps of the Sweep Engine stage 2 work, each writt... a silent re-seed. When that event is accepted, the module renames the sibling to `watch.json.recovered-<UTC time>`.\n')
+E    +    where <function search at 0x7c638ae99080> = re.search
+___ test_the_workspace_line_text_does_not_say_the_sweep_limit_stays_for_good ___
+tests/engine/test_runbook.py:224: in test_the_workspace_line_text_does_not_say_the_sweep_limit_stays_for_good
+    assert "`--module sweep` stays" not in section
+E   AssertionError: assert '`--module sweep` stays' not in '\nIssue 156...easured.\n\n'
+E     
+E     '`--module sweep` stays' is contained here:
+E       `--root`. `--module sweep` stays: lifting it is the owner's `go wake` for stage two, which this change does not give.
+E     ?           ++++++++++++++++++++++
+E       
+E       ```cron-workspace
+E       * * * * * ORCA_CLI_COMMAND=<absolute path of the Orca CLI> <absolute path of superclaude> engine tick --module sweep --workspace <absolute path of the workspace folder> >> <absolute path of a log file> 2>&1...
+E     
+E     ...Full output truncated, use '-vv' to show
+_________ test_the_guide_and_the_runbook_agree_on_the_dates_they_state _________
+tests/engine/test_runbook.py:242: in test_the_guide_and_the_runbook_agree_on_the_dates_they_state
+    assert stage_install_dates(GUIDE) == STAGE_DATES
+E   AssertionError: assert {('one', '2026-12-14')} == {('one', '202...'2026-12-15')}
+E     
+E     Extra items in the right set:
+E     ('two', '2026-12-15')
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/engine/test_runbook.py::test_the_guide_and_the_runbook_give_one_x006_answer_for_the_wake_send
+FAILED tests/engine/test_runbook.py::test_the_runbook_promises_no_decision_wake_at_the_first_seed
+FAILED tests/engine/test_runbook.py::test_the_workspace_line_text_does_not_say_the_sweep_limit_stays_for_good
+FAILED tests/engine/test_runbook.py::test_the_guide_and_the_runbook_agree_on_the_dates_they_state
+========================= 4 failed, 10 passed in 1.38s =========================
+exit=1

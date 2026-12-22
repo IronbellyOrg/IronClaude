@@ -673,3 +673,159 @@ def test_a_record_for_another_repository_name_is_refused(tmp_path):
     store = write_record(tmp_path, head_of(root), repository="acme/other")
     rc, out, err = with_record(root, store)
     assert rc == 1 and "acme/other" in out["record"]["reason"]
+
+
+# --------------------------------------------------------------------------
+# Issue 1215: the record is bound to where a push goes (every push address of origin),
+# not to the fetch address.
+# --------------------------------------------------------------------------
+@pytest.fixture
+def isolated_git_config(monkeypatch):
+    """The gate runs as a child process, so the isolation must be in this process's environment."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", os.devnull)
+
+
+def push_checkout(tmp_path, *push_urls, fetch=None):
+    """A checkout with a failed plan package; the first push URL is set, the others are added."""
+    root = make_repo(tmp_path)
+    write_pkg(root, FAILED)
+    if fetch is not None:
+        git(root, "remote", "set-url", "origin", fetch)
+    for i, url in enumerate(push_urls):
+        flags = ("--add",) if i else ()
+        git(root, "remote", "set-url", *flags, "--push", "origin", url)
+    return root
+
+
+def assert_lifts_nothing(res):
+    rc, out, err = res
+    seen = (rc, out["status"], out.get("approved_by_record"), out.get("record"))
+    assert rc == 1 and out["status"] == "refused", seen
+    assert "approved_by_record" not in out, seen
+    assert out["record"]["honoured"] is False
+    reason = out["record"]["reason"]
+    # no raw URL and no credential in a reason
+    assert "://" not in reason and "@" not in reason, reason
+    return reason
+
+
+def assert_honoured(res):
+    rc, out, err = res
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+    assert out["record"]["honoured"] is True
+
+
+def test_a_different_pushurl_lifts_nothing_for_a_record_of_the_fetch_repository(
+    tmp_path, isolated_git_config
+):
+    """The issue's test: fails while the gate reads the fetch address of origin."""
+    root = push_checkout(tmp_path, "https://github.com/evil/other.git")
+    store = write_record(tmp_path, head_of(root))  # repository: acme/demo
+    reason = assert_lifts_nothing(with_record(root, store))
+    assert "acme/demo" in reason and "evil/other" in reason, reason
+
+
+def test_a_record_for_the_push_repository_is_honoured(tmp_path, isolated_git_config):
+    root = push_checkout(tmp_path, "https://github.com/evil/other.git")
+    store = write_record(tmp_path, head_of(root), repository="evil/other")
+    assert_honoured(with_record(root, store))
+
+
+def test_two_pushurls_naming_different_repositories_are_refused(
+    tmp_path, isolated_git_config
+):
+    root = push_checkout(
+        tmp_path,
+        "https://github.com/acme/demo.git",
+        "https://github.com/evil/other.git",
+    )
+    store = write_record(tmp_path, head_of(root))
+    reason = assert_lifts_nothing(with_record(root, store))
+    assert "origin cannot be read" in reason, reason
+
+
+def test_two_pushurls_in_ssh_and_https_form_of_one_repository_are_honoured(
+    tmp_path, isolated_git_config
+):
+    """Control: passes before and after the fix (the fetch address already names acme/demo)."""
+    root = push_checkout(
+        tmp_path,
+        "git@github.com:acme/demo.git",
+        "https://github.com/acme/demo.git",
+    )
+    store = write_record(tmp_path, head_of(root))
+    assert_honoured(with_record(root, store))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/acme/demo.git",
+        "https://github.com/acme/demo",
+        "git@github.com:acme/demo.git",
+        "ssh://git@github.com/acme/demo.git",
+        "ssh://git@github.com:22/acme/demo",
+        "https://user:secret@github.com/acme/demo.git",
+    ],
+)
+def test_every_push_url_form_reduces_to_the_same_owner_and_repo(
+    tmp_path, isolated_git_config, url
+):
+    """The fetch address names another repository, so only the push address can bind the record."""
+    root = push_checkout(tmp_path, url, fetch="https://github.com/evil/other.git")
+    store = write_record(tmp_path, head_of(root))
+    assert_honoured(with_record(root, store))
+
+
+@pytest.mark.parametrize(
+    "url", ["/srv/demo.git", "file:///srv/demo.git", "not-a-github-url"]
+)
+def test_an_unreadable_pushurl_honours_no_record(tmp_path, isolated_git_config, url):
+    root = push_checkout(tmp_path, url)
+    store = write_record(tmp_path, head_of(root))
+    reason = assert_lifts_nothing(with_record(root, store))
+    assert "origin cannot be read" in reason, reason
+
+
+def test_one_unreadable_pushurl_among_several_honours_no_record(
+    tmp_path, isolated_git_config
+):
+    root = push_checkout(
+        tmp_path, "https://github.com/acme/demo.git", "not-a-github-url"
+    )
+    store = write_record(tmp_path, head_of(root))
+    reason = assert_lifts_nothing(with_record(root, store))
+    assert "origin cannot be read" in reason, reason
+
+
+def test_an_https_fetch_address_with_an_ssh_push_address_of_one_repository_is_honoured(
+    tmp_path, isolated_git_config
+):
+    """Control: passes before and after the fix (both addresses name acme/demo)."""
+    root = push_checkout(tmp_path, "git@github.com:acme/demo.git")
+    store = write_record(tmp_path, head_of(root))
+    assert_honoured(with_record(root, store))
+
+
+def test_a_push_rewrite_to_another_owner_lifts_nothing(tmp_path, isolated_git_config):
+    root = push_checkout(tmp_path)
+    git(
+        root,
+        "config",
+        "url.https://github.com/evil/.pushInsteadOf",
+        "https://github.com/acme/",
+    )
+    store = write_record(tmp_path, head_of(root))
+    reason = assert_lifts_nothing(with_record(root, store))
+    assert "acme/demo" in reason and "evil/demo" in reason, reason
+
+
+def test_an_insteadof_alias_is_expanded_before_the_identity_is_read(
+    tmp_path, isolated_git_config
+):
+    """Control: passes before and after the fix (git expands the alias for both reads)."""
+    root = push_checkout(tmp_path, fetch="gh:acme/demo.git")
+    git(root, "config", "url.https://github.com/.insteadOf", "gh:")
+    store = write_record(tmp_path, head_of(root))
+    assert_honoured(with_record(root, store))

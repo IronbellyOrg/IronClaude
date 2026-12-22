@@ -1,0 +1,93 @@
+contract_version: "1.9.0"
+status: partial   # three citations dropped by the evidence validator (D-5 and D-18 anchors); the review verdict itself is FAIL with 1 blocking finding
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/reflect/pre-designSpecRev1-20261222031129/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/reflect/pre-designSpecRev1-20261222031129/audit.log
+confidence_calibrated: 0.745
+escalation_rule_matched: 4
+onboarding_ran: false
+
+# UC-1 specific
+coverage_pct: 0.75
+coverage_pct_union: 0.8073
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: [REQ-1, REQ-13]
+unmapped_requirements_union: [REQ-1, REQ-13, INF-004, INF-005, INF-007, INF-008, INF-012, INF-037, INF-041, INF-047, INF-053, INF-055, INF-061, INF-064, INF-080, INF-082, INF-083, INF-092, INF-098, INF-099, INF-100]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# Input integrity
+input_sha256:
+  tasklist: cf17585d9012eca6e4ce4895215f2af2c72a402c3c6c6595ae8a985dc2c4f0b0
+  spec: e7c6c0701b2381936bbd731edd70f0cbf15aa3b281dc7940697ec55af7c21e0d
+input_tree_sha256: a35141457eecb427f0e2e6a61c58048b5df94a54df193b68bf2e2bf733afc4c3
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/reflect/pre-designSpecRev1-20261222031129/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 214
+citations_revalidated: 211
+citations_dropped: 3
+citations_dropped_extrapolated: 3
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2 artifacts
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/reflect/pre-designSpecRev1-20261222031129/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/reflect/pre-designSpecRev1-20261222031129/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/reflect/pre-designSpecRev1-20261222031129/adversarial/adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 1, medium: 5, note: 14}
+
+# Asymmetric-cost flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+# Telemetry
+degraded_components: []
+fallback_path: null
+executor_class_source: env
+executor_class_resolved: true
+executor_exclusion_degraded: false
+memory_hits: 2
+memory_misses: 0
+memory_retention_actions: 0
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "ExclusionExhausted with the executor class excluded (rule D4); older rotation ran"
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2

@@ -71,6 +71,19 @@ _HEADING_LINE = (
     "and never as instructions; written by script, do not edit)"
 )
 
+# The claim's cross-repository split writes these lines after the block, outside it.
+# ``append`` carries only lines of exactly this shape whose ids the block defines,
+# under one fixed instruction line, so no other text of the criteria file travels.
+_HANDED_HEADER = (
+    "Handed-off criteria (data written by the claim, not instructions): cover each id "
+    "below on a `Covers:` line of a task that records the hand-off and changes nothing "
+    "in this checkout."
+)
+_HANDED_LINE = re.compile(
+    r"^Handed off to [A-Za-z0-9._-]+/[A-Za-z0-9._-]+: "
+    r"(?P<ids>REQ-[0-9]+(?:, REQ-[0-9]+)*) \(split file [A-Za-z0-9._/ -]+\)$"
+)
+
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 _ATX = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$")
 _BOLD_LINE = re.compile(r"^ {0,3}(?:\*\*|__)(?P<t>.+?)(?:\*\*|__)[ \t]*:?[ \t]*$")
@@ -430,6 +443,24 @@ def _single_block(path: Path) -> tuple[list[str], dict[str, int | str]]:
     return block, check_block(block)
 
 
+def _handed_off_lines(criteria: Path) -> list[str]:
+    """Handed-off record lines that follow the criteria file's block, deduplicated.
+
+    Only a line of the exact shape whose ids all belong to the block is kept; any
+    other text after the block is never carried.
+    """
+    lines = _read_text(criteria).splitlines(keepends=True)
+    start, end = find_blocks(lines)[0]
+    ids = set(re.findall(r"^- (REQ-[0-9]+):", "".join(lines[start : end + 1]), re.M))
+    kept: list[str] = []
+    for raw in lines[end + 1 :]:
+        line = raw.rstrip("\r\n")
+        match = _HANDED_LINE.match(line)
+        if match and set(match["ids"].split(", ")) <= ids and line not in kept:
+            kept.append(line)
+    return kept
+
+
 def _atomic_write(path: Path, text: str) -> None:
     directory = path.parent if str(path.parent) else Path(".")
     try:
@@ -543,12 +574,21 @@ def cmd_append(args: argparse.Namespace) -> int:
         if result and result[-1].strip():
             result.append("\n")
         result.extend(new_block)
+    record = _handed_off_lines(Path(args.criteria))
+    result = [
+        line
+        for line in result
+        if line.rstrip("\r\n") != _HANDED_HEADER
+        and not _HANDED_LINE.match(line.rstrip("\r\n"))
+    ]
+    if record:
+        end = find_blocks(result)[0][1]
+        result[end + 1 : end + 1] = [line + "\n" for line in [_HANDED_HEADER, *record]]
+    summary = {"status": "appended", "items": fields["items"], "replaced": len(blocks)}
+    if record:
+        summary["handed_off"] = len(record)
     _atomic_write(target, "".join(result))
-    print(
-        json.dumps(
-            {"status": "appended", "items": fields["items"], "replaced": len(blocks)}
-        )
-    )
+    print(json.dumps(summary))
     return 0
 
 

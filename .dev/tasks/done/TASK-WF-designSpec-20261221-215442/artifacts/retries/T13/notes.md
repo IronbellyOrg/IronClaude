@@ -1,0 +1,3 @@
+8fc021379d632e93fe4e67eef0cc5856ec42730d
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-designSpec-20261221-215442/artifacts/t13-red-green.md:11 ac=T13.AC1 n,n,n,n form of the record only: the red run shows only the corrected sentence failing (the parity check stops at the first missing sentence) and its totals differ by 2 from the green run without explanation; the two new pins are shown failing through the parametrized removal tests.
+A1 r1-1 F2.1 note src/superclaude/core/WORKER-CONTRACT.md:390 ac=T13.AC3 n,n,n,n the WC-16 paragraph names only the fault notice (through the quiet-chat sentence) while the held row and the wake caps appear only in the Liveness paragraph at line 167; nothing in WC-16 contradicts them and the task prescribes the WC-16 wording verbatim.

@@ -1,0 +1,2 @@
+FAILED tests/skills/test_issue_protocol.py::test_create_step_6c_and_the_step_8_prints_hand_over_the_split_files
+======================== 1 failed, 404 passed in 3.55s =========================

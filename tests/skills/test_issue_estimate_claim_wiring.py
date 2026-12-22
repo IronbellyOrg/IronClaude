@@ -14,10 +14,13 @@ import difflib
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from tests.skills.test_issue_estimate_apply import (
     _SHIPPED_CONSTANTS,
@@ -29,8 +32,10 @@ from tests.skills.test_issue_estimate_apply import (
     _edit_table,
     _write_env,
 )
+from tests.skills.test_issue_estimate_preflight import World
 
 ROOT = Path(__file__).resolve().parents[2]
+GUARD = ROOT / "src/superclaude/hooks/scripts/estimate-agent-guard.sh"
 SKILL = ROOT / "src/superclaude/skills/sc-issue-protocol"
 SCRIPTS = SKILL / "scripts"
 CLAIM_MD = SKILL / "refs/claim.md"
@@ -75,7 +80,7 @@ def test_wave4_names_the_estimate_job_and_what_it_runs():
         "--isolation instruction-only",
         "guard.log",
         "Preflight (before a)",
-        'estimate_lookup.py" preflight --root <repository root> --jq',
+        'estimate_lookup.py" preflight --root "<repository root>" --jq',
         "`guard hook not installed`",
         "~/.claude/agents/issue-estimator.md",
         "<repository root>/.claude/agents/issue-estimator.md",
@@ -156,6 +161,29 @@ def test_step_4b_never_puts_label_names_on_a_command_line():
     assert '--issue "<D>/issue.json"' in classify
     assert "--labels" not in step
     assert "[--labels" not in CLAIM_MD.read_text(encoding="utf-8")
+
+
+def test_the_claim_defines_the_repository_root_and_the_checkout_text():
+    claim = CLAIM_MD.read_text(encoding="utf-8")
+    definitions = claim.split("## Wave 0")[0]
+    assert "git rev-parse --show-toplevel" in definitions
+    assert "computed once" in definitions and "computed once" in _wave(claim, 0)
+    wave4 = _wave(claim, 4)
+    for needle in (
+        "not run, the claim's working folder is not the checkout root given as --root",
+        "Run the preflight, steps a to e and the spawn from the claim session's own"
+        " working folder, with no cd from session start to the spawn.",
+        "estimate job: guard hook did not run` (possible causes: estimator started"
+        " outside the root, hook disabled, or workspace not trusted)",
+    ):
+        assert needle in wave4, needle
+
+
+def test_the_four_command_sites_pass_the_root_quoted():
+    wave4 = _wave(CLAIM_MD.read_text(encoding="utf-8"), 4)
+    sites = [ln for ln in wave4.splitlines() if "--root" in ln and "uv run" in ln]
+    assert len(sites) == 4  # preflight, filter, classify, apply
+    assert all('--root "<repository root>"' in ln for ln in sites)
 
 
 def test_claim_mode_item_5_of_skill_md_names_step_4b():
@@ -324,12 +352,13 @@ def _filled_summary() -> str:
     return "\n".join(out) + "\n"
 
 
-def _script(name: str, *args) -> subprocess.CompletedProcess:
+def _script(name: str, *args, cwd=None) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, "-I", str(SCRIPTS / name), *map(str, args)],
         capture_output=True,
         text=True,
         check=False,
+        cwd=cwd,
     )
 
 
@@ -354,7 +383,7 @@ def _claim(tmp_path: Path, phase: int = 1) -> SimpleNamespace:
     return SimpleNamespace(d=d, env=env, root=env.root, run=d / "estimate" / RUN)
 
 
-def _step_b(c: SimpleNamespace) -> dict:
+def _step_b(c: SimpleNamespace, cwd=None) -> dict:
     """Step 4b (b): the filter."""
     done = _script(
         "estimate_filter.py",
@@ -368,6 +397,7 @@ def _step_b(c: SimpleNamespace) -> dict:
         c.d,
         "--root",
         c.root,
+        cwd=cwd,
     )
     return _json_line(done, "estimate_filter")
 
@@ -640,6 +670,69 @@ def test_failure_rule_a_failed_filter_leaves_no_input_and_no_pointer(tmp_path):
     after = (c.d / "issue-summary.md").read_text(encoding="utf-8")
     assert "- Estimate basis: estimate job: " in after
     assert _split(after)[0] == _split(before)[0]
+
+
+def _preflight(c, root, fake):
+    """Step 4b preflight run from the working folder of claim ``c`` (root ``root``)."""
+    jq = fake.bin / "jq"
+    done = _script(
+        "estimate_lookup.py",
+        *("preflight", "--root", root, "--home", fake.home, "--jq", jq),
+        cwd=c.root,
+    )
+    return _json_line(done, "preflight")
+
+
+def _fake_home(tmp_path):
+    fake = World(tmp_path / "fake")
+    fake.hook(), fake.jq(), fake.user()
+    return fake
+
+
+def _guard(cwd, tool, path):
+    """The real guard script, called the way the host calls it (a copy of run_hook)."""
+    payload = {
+        "tool_name": tool,
+        "tool_input": {"file_path": str(path)},
+        "cwd": str(cwd),
+    }
+    return subprocess.run(
+        ["bash", str(GUARD)], input=json.dumps(payload).encode(), capture_output=True
+    )
+
+
+def test_a_claim_started_in_another_checkout_is_judged_by_its_own_pointer(tmp_path):
+    """passes before and after: checkout A keeps a stale run pointer, B is the session."""
+    for tool in ("jq", "find", "timeout", "realpath"):
+        if shutil.which(tool) is None:
+            pytest.skip(f"the estimate guard needs {tool}")
+    if subprocess.run(["realpath", "-m", "/"], capture_output=True).returncode:
+        pytest.skip("the estimate guard needs GNU realpath -m")
+    a, b = _claim(tmp_path / "a"), _claim(tmp_path / "b")
+    _step_b(a)
+    assert _preflight(b, b.root, _fake_home(tmp_path))["run"] is True
+    _step_b(b, cwd=b.root)
+    assert _guard(b.root, "Read", b.run / "input.md").returncode == 0
+    assert _guard(b.root, "Write", b.run / "output.md").returncode == 0
+    assert _guard(b.root, "Write", a.run / "output.md").returncode == 2
+
+
+def test_a_session_given_the_root_of_another_checkout_takes_the_basis_path(tmp_path):
+    """fails before: the preflight must refuse a working folder that is not the root."""
+    a, b = _claim(tmp_path / "a"), _claim(tmp_path / "b")
+    before = (b.d / "issue-summary.md").read_text(encoding="utf-8")
+    pre = _preflight(b, a.root, _fake_home(tmp_path))
+    assert pre["run"] is False and "not the checkout root" in pre["cause"]
+    b.run.mkdir(parents=True)
+    failure = {"valid": False, "pieces": [], "total": None, "cause": pre["cause"]}
+    (b.run / "validated.json").write_text(json.dumps(failure), encoding="utf-8")
+    _apply(b)
+    after = (b.d / "issue-summary.md").read_text(encoding="utf-8")
+    basis = _line(_split(after)[1], "Estimate basis")
+    assert basis.startswith("- Estimate basis: estimate job: ")
+    assert basis.endswith(pre["cause"])
+    for label in ("Effort estimate", "Complexity", "spec-route"):
+        assert _line(after, label) == _line(before, label)
 
 
 def test_an_invalid_agent_output_takes_the_same_path_through_validate_breakdown(

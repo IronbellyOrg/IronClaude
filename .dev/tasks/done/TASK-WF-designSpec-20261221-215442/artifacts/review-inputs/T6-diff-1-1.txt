@@ -1,0 +1,351 @@
+diff --git a/src/superclaude/cli/coord_watch/pending.py b/src/superclaude/cli/coord_watch/pending.py
+index 6b353a293..3862b38ed 100644
+--- a/src/superclaude/cli/coord_watch/pending.py
++++ b/src/superclaude/cli/coord_watch/pending.py
+@@ -28,8 +28,16 @@ from dataclasses import dataclass, replace
+ from pathlib import Path
+ from typing import Any
+ 
++from superclaude.cli.engine.state import write_atomic
++
+ from . import state as watch_state
+-from .changes import BOOTSTRAP_LINES, Detection, detect, is_decision_change
++from .changes import (
++    BOOTSTRAP_LINES,
++    KIND_ORDER,
++    Detection,
++    detect,
++    is_decision_change,
++)
+ from .observation import Observation, Unusable
+ from .state import WatchState
+ 
+@@ -61,6 +69,11 @@ GONE_KINDS = ("row_gone", "pr_gone")
+ # The baseline records that say a row was admitted silently in a tick (the grace hold and the late join).
+ CARRY_KEYS = ("held_at", "joined_at")
+ HEADER = "[SWEEP-CHANGE]"
++# The wire copy of an event is bounded (issue 1347, stage 2, Task 6); the full event is kept on disk.
++MAX_WIRE_CHANGES = 50
++MAX_WIRE_BYTES = 32768
++EVENTS_DIR = "events"
++KEEP_EVENTS = 20
+ 
+ Sender = Callable[
+     [str, str, dict[str, Any]], str
+@@ -100,6 +113,50 @@ def _lines(changes: list[dict[str, Any]]) -> list[str]:
+     return lines
+ 
+ 
++def urgent_first(changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
++    """The wire order: every kind but ``new_row`` and ``bootstrap`` in ``KIND_ORDER`` order, then those two.
++
++    Stable, so rows of one kind keep their stored order; the stored order itself is not changed.
++    """
++    return sorted(
++        changes,
++        key=lambda c: (
++            c["kind"] in ("new_row", "bootstrap"),
++            KIND_ORDER.index(c["kind"]),
++        ),
++    )
++
++
++def _keep_event(state_dir: Path, slot: dict[str, Any]) -> None:
++    """Save the full event to ``<state folder>/events/<event_id>.json`` before it is sent (kept after acceptance).
++
++    Written once per event id; each write prunes the folder to the newest ``KEEP_EVENTS`` files. A slot
++    of an older run has no ``full_event`` in its payload and is skipped. A failed write raises, so
++    nothing is sent.
++    """
++    rel = slot["payload"].get("full_event")
++    path = Path(state_dir) / rel if rel else None
++    if path is None or path.exists():
++        return
++    write_atomic(
++        path,
++        {
++            "event_id": slot["event_id"],
++            "subject": slot["subject"],
++            "supersedes": slot["supersedes"],
++            "changes": slot["changes"],
++            "lines": _lines(urgent_first(slot["changes"])),
++        },
++    )
++    files = sorted(
++        path.parent.glob("*.json"),
++        key=lambda p: (p.stat().st_mtime_ns, p.name),
++        reverse=True,
++    )
++    for old in files[KEEP_EVENTS:]:
++        old.unlink(missing_ok=True)
++
++
+ def event_id(
+     root: str, run: str, epoch: int, seq: int, changes: list[dict[str, Any]]
+ ) -> str:
+@@ -126,36 +183,59 @@ def build_event(
+ ) -> dict[str, Any]:
+     """The slot for one event. The payload is immutable once written."""
+     eid = event_id(s.root, s.run, s.epoch, s.seq, changes)
+-    lines = _lines(changes)
+-    shown = lines[:BOOTSTRAP_LINES]
++    subject = f"Sweep change {eid}"
++    ordered = urgent_first(changes)
+     # a bootstrap already cut its own row list; its `more` rows count as hidden lines too
+-    hidden = (
+-        len(lines)
+-        - len(shown)
+-        + sum(c.get("more", 0) for c in changes if c["kind"] == "bootstrap")
++    all_lines = len(_lines(ordered)) + sum(
++        c.get("more", 0) for c in ordered if c["kind"] == "bootstrap"
+     )
+-    if hidden:
+-        shown.append(f"and {hidden} more")
+-    payload: dict[str, Any] = {
+-        "source": "coord-watch",
+-        "version": 1,
+-        "run": s.run,
+-        "epoch": s.epoch,
+-        "seq": s.seq,
+-        "event_id": eid,
+-        "kinds": sorted({c["kind"] for c in changes}),
+-        "changes": changes,
+-        "coverage": {"complete": complete},
+-        "snapshot_observed_at": observed_at,
+-    }
+-    if supersedes is not None:
+-        payload["supersedes"] = supersedes
+-        payload["duplicate_possible"] = duplicate_possible
++
++    def render(kept: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
++        shown = _lines(kept)[:BOOTSTRAP_LINES]
++        if all_lines - len(shown):
++            shown.append(f"and {all_lines - len(shown)} more")
++        payload: dict[str, Any] = {
++            "source": "coord-watch",
++            "version": 1,
++            "run": s.run,
++            "epoch": s.epoch,
++            "seq": s.seq,
++            "event_id": eid,
++            "kinds": sorted({c["kind"] for c in changes}),
++            "changes": kept,
++            "coverage": {"complete": complete},
++            "snapshot_observed_at": observed_at,
++            "full_event": f"{EVENTS_DIR}/{eid}.json",
++        }
++        if len(kept) < len(changes):
++            omitted: dict[str, int] = {}
++            for c in ordered[len(kept) :]:
++                omitted[c["kind"]] = omitted.get(c["kind"], 0) + 1
++            payload["omitted"] = omitted
++        if supersedes is not None:
++            payload["supersedes"] = supersedes
++            payload["duplicate_possible"] = duplicate_possible
++        return "\n".join([f"{HEADER} {eid}", *shown]), payload
++
++    # The wire copy: at most MAX_WIRE_CHANGES changes and MAX_WIRE_BYTES, dropped from the tail. A retry
++    # after an uncertain send adds ``duplicate_possible`` (``_wire``), so that key is counted here too.
++    n = min(len(ordered), MAX_WIRE_CHANGES)
++    while True:
++        body, payload = render(ordered[:n])
++        wire = {
++            "subject": subject,
++            "body": body,
++            "payload": {**payload, "duplicate_possible": True},
++        }
++        size = len(json.dumps(wire, separators=(",", ":")).encode("utf-8"))
++        if n == 0 or size <= MAX_WIRE_BYTES:
++            break
++        n -= 1
+     return {
+         "event_id": eid,
+         "seq_at_create": s.seq,
+-        "subject": f"Sweep change {eid}",
+-        "body": "\n".join([f"{HEADER} {eid}", *shown]),
++        "subject": subject,
++        "body": body,
+         "payload": payload,
+         "changes": changes,
+         "snapshot": snapshot,
+@@ -369,6 +449,7 @@ def deliver(
+     s = _without_muted(s.with_detector(d.state()))
+     slot = s.pending
+     if slot is not None:
++        _keep_event(state_dir, slot)  # a no-op once the event is on disk
+         result = send(*_wire(slot))  # the same payload first
+         if result == ACCEPTED:
+             # This tick's own changes were dropped with the resend. Row changes come back from the
+@@ -425,6 +506,7 @@ def deliver(
+                     duplicate_possible=slot["duplicate_possible"],
+                     recovery=slot.get("recovery", False) or recovery,
+                 )
++                _keep_event(state_dir, new)
+                 s = replace(s, pending=new, obligations=obligations)
+         save(state_dir, s)
+         return TickResult(outcome, s.pending["event_id"] if s.pending else None, s)
+@@ -443,6 +525,7 @@ def deliver(
+         now=now,
+         recovery=recovery,
+     )
++    _keep_event(state_dir, new)  # before state (a) and the send
+     s = replace(s, pending=new)
+     save(state_dir, s)  # state (a): a failed write raises here and nothing is sent
+     result = send(*_wire(new))
+diff --git a/tests/coord_watch/test_pending.py b/tests/coord_watch/test_pending.py
+index b1e828d25..abb0396c0 100644
+--- a/tests/coord_watch/test_pending.py
++++ b/tests/coord_watch/test_pending.py
+@@ -965,7 +965,8 @@ def test_a_new_epoch_after_a_quarantined_file_sends_one_full_state_bootstrap(
+     assert change["kind"] == "bootstrap" and change["full_state"] is True
+     assert [r["row_id"] for r in change["rows"]] == ["orca:d1", "orca:d2"]
+     names = sorted(p.name for p in folder.iterdir())
+-    assert names == ["watch.json", "watch.json.recovered-20261214T100000Z"]
++    # the saved full event sits in ``events/`` (Task 6)
++    assert names == ["events", "watch.json", "watch.json.recovered-20261214T100000Z"]
+     assert stored(folder).epoch == 2
+ 
+ 
+@@ -1300,3 +1301,142 @@ def test_a_pr_gone_kept_in_a_combined_event_removes_the_row_from_the_snapshot():
+     out = pending._combined_snapshot(old, new, [gone], [])
+ 
+     assert set(out) == {"orca:d1"}
++
++
++# --- the bounded wire copy and the saved full event (issue 1347, stage 2, Task 6) ---------------------------
++
++
++def _wire_size(subject, body, payload):
++    return len(
++        json.dumps(
++            {"subject": subject, "body": body, "payload": payload},
++            separators=(",", ":"),
++        ).encode()
++    )
++
++
++def _many(seconds, count, *, prefix="w", **kw):
++    return obs(
++        seconds,
++        row("orca:d1"),
++        *[row(f"orca:{prefix}{i:04d}", **kw) for i in range(count)],
++    )
++
++
++def test_wire_byte_bounds_and_priority(folder, root):
++    seed(folder, root, row("orca:d1"))
++    send = Sender()
++
++    tick(folder, root, _many(300, 3000), send=send, now=at(300))
++
++    [(subject, body, payload)] = send.calls
++    assert _wire_size(subject, body, payload) <= pending.MAX_WIRE_BYTES
++    assert len(payload["changes"]) == pending.MAX_WIRE_CHANGES
++    assert payload["omitted"] == {"new_row": 3000 - pending.MAX_WIRE_CHANGES}
++    assert body.splitlines()[-1] == f"and {3000 - BOOTSTRAP_LINES} more"
++    # urgent kinds come first even when thousands of new rows sort before them in the stored order
++    s = state.WatchState(run=RUN, root="/r")
++    flood = [
++        {"kind": "new_row", "row_id": f"orca:w{i:04d}", "from": None, "to": {}}
++        for i in range(3000)
++    ]
++    urgent = [
++        {"kind": "result_changed", "row_id": "orca:d1", "from": {}, "to": {}},
++        {"kind": "row_gone", "row_id": "orca:d2", "from": {}, "to": None},
++    ]
++    slot = pending.build_event(
++        s,
++        [*flood, *urgent],
++        {},
++        observed_at=at(0),
++        complete=True,
++        now=at(0),
++    )
++    assert [c["kind"] for c in slot["payload"]["changes"][:2]] == [
++        "result_changed",
++        "row_gone",
++    ]
++    assert slot["body"].splitlines()[1].startswith("result_changed orca:d1")
++    assert (
++        len(slot["changes"]) == 3002 and s.seq == 0
++    )  # the stored order and list are whole
++
++
++def test_overflow_remains_readable_after_acceptance(folder, root):
++    seed(folder, root, row("orca:d1"))
++    seen: list[bool] = []
++
++    class Checking(Sender):
++        def __call__(self, subject, body, payload):
++            # the full event is on disk before the send
++            seen.append((folder / payload["full_event"]).is_file())
++            return super().__call__(subject, body, payload)
++
++    send = Checking()
++
++    result = tick(folder, root, _many(300, 120), send=send, now=at(300))
++
++    assert result.outcome is None and seen == [True]
++    payload = send.calls[0][2]
++    assert payload["full_event"] == f"events/{result.event_id}.json"
++    saved = json.loads((folder / payload["full_event"]).read_text())
++    assert saved["event_id"] == result.event_id
++    assert [c["row_id"] for c in saved["changes"]] == [
++        f"orca:w{i:04d}" for i in range(120)
++    ]
++    assert len(saved["lines"]) == 120
++    assert payload["omitted"] == {"new_row": 70}
++    assert stored(folder).pending is None  # accepted, and the file stays
++
++
++def test_a_single_oversized_change_is_left_to_the_saved_event(folder, root):
++    seed(folder, root, row("orca:d1"))
++    send = Sender()
++    huge = row("orca:big", rule="x" * 40000)
++
++    result = tick(folder, root, obs(300, row("orca:d1"), huge), send=send, now=at(300))
++
++    [(subject, body, payload)] = send.calls
++    assert _wire_size(subject, body, payload) <= pending.MAX_WIRE_BYTES
++    assert payload["changes"] == [] and payload["omitted"] == {"new_row": 1}
++    assert body.splitlines() == [f"{pending.HEADER} {result.event_id}", "and 1 more"]
++    saved = json.loads((folder / payload["full_event"]).read_text())
++    assert saved["changes"][0]["to"]["rule"] == "x" * 40000
++
++
++def test_a_retry_and_a_superseding_event_carry_the_same_caps(folder, root):
++    seed(folder, root, row("orca:d1"))
++    send = Sender(UNCERTAIN, REFUSED, ACCEPTED)
++
++    tick(folder, root, _many(300, 120), send=send, now=at(300))
++    tick(folder, root, _many(600, 130), send=send, now=at(600))  # 10 more rows arrive
++    tick(folder, root, _many(900, 130), send=send, now=at(900))
++
++    first, retry, superseding = send.calls
++    assert retry[2]["event_id"] == first[2]["event_id"]
++    assert retry[2]["duplicate_possible"] is True  # the retry adds its flag
++    assert superseding[2]["supersedes"] == first[2]["event_id"]
++    for subject, body, payload in (first, retry, superseding):
++        assert _wire_size(subject, body, payload) <= pending.MAX_WIRE_BYTES
++        assert len(payload["changes"]) <= pending.MAX_WIRE_CHANGES
++        assert (folder / payload["full_event"]).is_file()
++    assert len(superseding[2]["changes"]) == pending.MAX_WIRE_CHANGES
++    assert superseding[2]["omitted"] == {"new_row": 130 - pending.MAX_WIRE_CHANGES}
++
++
++def test_only_the_newest_twenty_saved_events_are_kept(folder, root):
++    seed(folder, root, row("orca:d1"))
++    send = Sender()
++
++    for i in range(1, 26):
++        tick(
++            folder,
++            root,
++            obs(300 * i, row("orca:d1"), row(f"orca:n{i:02d}")),
++            send=send,
++            now=at(300 * i),
++        )
++
++    kept = sorted(p.name for p in (folder / pending.EVENTS_DIR).glob("*.json"))
++    assert len(send.calls) == 25 and len(kept) == pending.KEEP_EVENTS
++    assert {f"{c[2]['event_id']}.json" for c in send.calls[-20:]} == set(kept)

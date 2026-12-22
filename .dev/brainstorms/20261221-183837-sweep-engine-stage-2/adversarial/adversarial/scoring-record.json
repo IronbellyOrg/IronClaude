@@ -1,0 +1,1205 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-opus-architect",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from the source input is met in Variant A",
+     "evidence": "Section 1: \"CORE is the issue's four boxes (REQ-1347001 to 004)\"; REQ-A09 covers the chain map box; section 8 lists decisions (a), (b), (c), the seed ruling and the 2026-12-03 additions; section 6 treats the REQ-1347003 same-PR tension; section 1 answers the not_seeded and quiet-stamp open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant A",
+     "evidence": "Section 7: \"Health flaps. HEALTH_STALE_S is 600 s ... three of nine ticks degraded\"; section 1: \"A degraded tick ... keeps the stamp\" and \"A killed attempt leaves running\"; REQ-A20 tests a killed attempt and no record.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant A",
+     "evidence": "Section 4 step 0: \"Confirm the host build ... holds PR 1563\"; step 1 names Coder#634 and route B; open question 7 asks whether the build holds issue 1443.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant A",
+     "evidence": "Every requirement row has an 'Acceptance proof' column (for example REQ-A03 names the new test and `uv run pytest tests/engine/test_quiet_tick.py -q`); section 4 has a 'Pass check' column per host step.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant A",
+     "evidence": "Section 1: \"Out of scope in both branches unless the owner names them: the owner additions of 2026-12-03 (merged-PR check, claim-without-worktree check, terminal-read timeouts FU-9, dropping the implement-finished watcher).\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant A",
+     "evidence": "Tested against code: registry.py lists coord_watch as the third module; observation.py `complete = not unread and not gap` and the worker-list/ask-prefix gap; state.py success sets last_complete_scan_at and degraded keeps it; cli.py HEALTH_STALE_S=600; changes.py:19-23 decision mute; WC-16 sentence at test_worker_contract.py:2224. All matched.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant A",
+     "evidence": "REQ-A01 makes a read-only diagnosis first; REQ-A02 changes the seed rule in one place and keeps gaps blocking; REQ-A20 reports liveness from existing state.json with no new file.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant A",
+     "evidence": "CORE and CONDITIONAL-ON-DECISION-A are used the same way in sections 1, 2, 6 and 8; 'stamp', 'success' and 'degraded' keep one meaning throughout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant A",
+     "evidence": "REQ-A02 is gated on D-1 and an owner ruling in the REQ row, in design decision 1 ('written but waits for that ruling') and in invariant I2; no clash found between sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant A",
+     "evidence": "Section 3 gives a 'Rejected:' rationale for each of six decisions; section 1 chains file:line cites from reason logic to the stamp (module.py:337-353 -> worker.py:170-171 -> state.py:259-268).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents) is met in Variant A",
+     "evidence": "Order is problem, requirements, design decisions, live steps, tests, doc changes, risks, open questions; host steps 0-3 precede the step 4 gate.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in Variant A",
+     "evidence": "Eight numbered ## sections; ### used only under section 2 (CORE and CONDITIONAL tables), no orphans.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant A",
+     "evidence": "Requirements (2), rationale (3), host gates (4), tests (5), doc edits (6) and risks (7) are separate sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index) is met in Variant A",
+     "evidence": "Numbered sections with requirement ids and explicit cross-references such as REQ-A07 'section 6', 'REQ-A01 before A02', and 'D-1' used across sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type (a requirements specification) is met in Variant A",
+     "evidence": "Requirement ids, per-requirement acceptance proof, scope rule, out-of-scope statement, open questions: the usual requirements-specification parts.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is met in Variant A",
+     "evidence": "Normative wording ('The clause ... is removed from both files', 'Gaps keep blocking'); unknowns are marked UNVERIFIED rather than hedged with 'might' or 'as appropriate'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant A",
+     "evidence": "Names exact tests (`test_stable_unread_rows_do_not_block_the_first_seed`), commands, the cron line and thresholds (600 s, 1800 s, 205 s, 55 s).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant A",
+     "evidence": "Each section reduces to one sentence: scope, requirements, why-this-way, host gates, test plan, doc edits, risks, questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+     "evidence": "No evidence found - searched sections 1, 2, 4, 6: LC4/LC8/LC9 first appear bare in REQ-A08, 'FU-3' in REQ-A22 and 'WC-16'/'X-006' are never expanded; there is no glossary.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant A",
+     "evidence": "Section 4 table has a 'Gate (who types the go)' column (`go cron`, `go wake`, owner decision (c)); section 8 lists seven numbered decision points.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant A",
+     "evidence": "No evidence found - searched sections 7, 1, 4: the section 7 guard conditions list risks but give no probability or impact rating.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is not met in Variant A",
+     "evidence": "No evidence found - searched sections 7, 3, 4: some risks have a fix (health flaps -> REQ-A20) but 'The workspace scan writes .dev/sweeps/ into every checkout' and the first-tick bootstrap wake have no mitigation.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant A",
+     "evidence": "Section 4 'Rollback' column per step, e.g. step 4: \"Put back the --module sweep line; the coordinator's own pass is the live rule again\"; step 7: \"The coordinator re-creates its prompt.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant A",
+     "evidence": "Section 4 step 1: \"Until it merges, route B\" for Coder#634; section 7: \"A hand-installed line is lost at boot until Coder#634 lands\"; step 0 checks the build holds PR 1563.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant A",
+     "evidence": "Section 5: \"Live checks, recorded as runbook rows: D-1, LC3, LC4, LC8, LC9\" with date, command and quoted output; REQ-A20 adds last-attempt liveness to `engine status`.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in Variant A",
+     "evidence": "REQ-A20 tests 'no record'; section 7: \"With many checkouts, the main checkout may be scanned less often than every 600 s\" and \"25 or more worktrees\"; section 1 covers the empty-folder case.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant A",
+     "evidence": "Section 7 lists state variables across files: \"watch.json ..., state.json ..., publish.json (fingerprint, published_at, report_path)\" and invariants I2/I3 tie them together.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in Variant A",
+     "evidence": "REQ-A06 finds that the pinned WC-16 clause 'or a decision first became outstanding' no longer matches code; section 1 finds engine status shows only completeness; REQ-A01 separates unread rows from gaps.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in Variant A",
+     "evidence": "Invariant I4: \"publishes again when the last pair is 1800 s old or more\" (inclusive); section 7: \"a project with under 55 s left is deferred\"; REQ-A02 \"at least HYSTERESIS_S apart\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant A",
+     "evidence": "REQ-A05 (workspace line + wake sends at most one wake per tick, other projects end run_mismatch); step 4 lifting --module sweep on a workspace line; \"an inbox read that marks messages read would change the coordinator's state\".",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from the source input is met in Variant A",
+     "evidence": "REQ-A01-A09 cover REQ-1347001 (Sec 4 steps 1, 4, 7; X-006 note), 002 (A03, A04, A05), 003 (A06, A08, Sec 6 'same-pull-request tension'), 004 (REQ-A09 'chain map rows ... stays met'); Sec 1 answers not_seeded and stamp questions; Sec 8 lists decisions (a), (b), (c) and the 2026-12-03 additions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant A",
+     "evidence": "REQ-A20 tests 'a degraded attempt that is recent, a killed attempt left running, and no record'; REQ-A01/A02 branch on what D-1 shows; Sec 7 'Health flaps ... three of nine ticks degraded'; REQ-A22 'a source that cannot be read leaves the observation incomplete'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant A",
+     "evidence": "Sec 4 step 0 'Confirm the host build ... holds PR 1563: engine tick --help lists --workspace'; step 1 Coder#634; Sec 8 Q7 'Does the current host build hold PR 1563 and issue 1443?'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant A",
+     "evidence": "Every REQ row has an 'Acceptance proof' with command, e.g. REQ-A03 'uv run pytest tests/engine/test_quiet_tick.py -q'; Sec 4 table has a 'Pass check' column per step; Sec 5 'A live check counts only with a date, the exact command, and the observed output quoted'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant A",
+     "evidence": "Sec 1 'Out of scope in both branches unless the owner names them: the owner additions of 2026-12-03 (merged-PR check, claim-without-worktree check, terminal-read timeouts FU-9, dropping the implement-finished watcher)'; 'If the answer is no, they go to a new issue unchanged'; Sec 5 'no test may start a real orca orchestration send'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant A",
+     "evidence": "Tested: registry.py lists the three modules at lines 13-17; policy.py:31-57 is the send template; observation.py:338 and :315-318 match; state.py:259-268 sets last_complete_scan_at only on success; cli.py HEALTH_STALE_S=600 at :25-27; worker.py maps no reason to success; tests/engine/test_quiet_tick.py:317 and :342 hold the named tests; pinned WC-16 sentence at test_worker_contract.py:2224 contains 'decision first became outstanding'; HYSTERESIS_S exists in changes.py.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant A",
+     "evidence": "Design decision 2 reports liveness from existing state.json instead of a new file; REQ-A02 is conditional on D-1 and the owner's ruling; Sec 4 workspace line reuses the existing --workspace flag.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant A",
+     "evidence": "'CORE' / 'CONDITIONAL-ON-DECISION-A', 'stamp' = last_complete_scan_at, 'stage one / stage two / workspace line', D-1 and LC labels are used consistently in Sec 1-7.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant A",
+     "evidence": "Sec 3 decision 1 'Diagnose before changing the seed rule' is consistent with REQ-A01 before REQ-A02 and I2 'unless the owner rules on REQ-A02'; Sec 6 'The runbook (:24) is the dated record and wins' matches REQ-A07. No contradictory statements found.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant A",
+     "evidence": "Each design decision states a rejection and a reason with file refs, e.g. decision 2 'state.json is already written before module work and after every finished attempt (worker.py:149, :177-178)'; Sec 1 stamp answer chains module.py -> worker.py -> state.py -> cli.py.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents) is met in Variant A",
+     "evidence": "Order: 1 Problem and scope, 2 Requirements, 3 Design decisions, 4 Live host steps and gates, 5 Test plan, 6 Doc changes, 7 Risks and invariants, 8 Open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in Variant A",
+     "evidence": "Only Sec 2 uses ### subsections (CORE, CONDITIONAL); other sections are flat, with tables and numbered lists at one depth.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant A",
+     "evidence": "Requirements (Sec 2), why-decisions (Sec 3), host steps with gate/pass/rollback table (Sec 4), tests (Sec 5), file edits (Sec 6) and invariants/risks (Sec 7) are distinct; Sec 1 holds the two question-answers as labelled paragraphs.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index) is met in Variant A",
+     "evidence": "Numbered sections with cross-references: 'the host state (section 6)', REQ ids reused in Sec 3/5/7, step numbers in Sec 4 referenced by REQ-A01 and Sec 8. No table of contents.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type (a requirements specification) is met in Variant A",
+     "evidence": "REQ-Axx tables with acceptance proof, CORE/conditional split, scope rule, test plan, doc changes, risks and open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is not met in Variant A",
+     "evidence": "Sec 1 defines CORE as 'plus whatever is needed to make them true and keep the docs honest'; REQ-A08 proof is 'reviewer reads them'; Sec 6 'meet the box's intent'; Sec 7 'may send one capped bootstrap wake'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant A",
+     "evidence": "Exact test names ('test_stable_unread_rows_do_not_block_the_first_seed'), exact commands, exact crontab line in step 4, numbers '600 s', '205 s', '55 s', '1800 s'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant A",
+     "evidence": "Sec 1 two bold questions each answered in one paragraph; Sec 4 intro 'Every host step is a runbook entry and needs a typed go'; Sec 5 and Sec 6 each open with a one-line purpose.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+     "evidence": "'WC-16' (REQ-A06, Sec 6), 'FU-3' (REQ-A22, decision 3), 'LC3/LC4/LC8/LC9' (Sec 4, only glossed by step text) and 'X-006' are used without definition on first use.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant A",
+     "evidence": "Sec 4 table has 'Gate (who types the go)' per step including 'Owner decision (b): go wake' and '(c)'; Sec 8 lists seven numbered decisions/questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant A",
+     "evidence": "No evidence found - searched Sec 7 'Guard conditions and boundaries' and Sec 3. Risks are listed (health flaps, foreign-repo writes, lost hand line, bootstrap wake, peek) but with no probability and impact assessment, only one observed rate ('three of nine ticks degraded').",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is not met in Variant A",
+     "evidence": "Sec 7 risks 'The workspace scan writes .dev/sweeps into every checkout it scans, foreign repositories included' and 'first tick after seeding may send one capped bootstrap wake ... UNVERIFIED' have no mitigation; only health flaps (REQ-A20), the hand line (Coder#634) and peek (test) do.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant A",
+     "evidence": "Sec 4 table 'Rollback' column per step, e.g. step 4 'Put back the --module sweep line; the coordinator's own pass is the live rule again'; step 7 'The coordinator re-creates its prompt'; REQ-A02 'If D-1 shows gaps, the fix is in the sweep's budget'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant A",
+     "evidence": "Sec 4 step 1 Coder#634 'another repository' with route B fallback; Sec 7 'A hand-installed line is lost at boot until Coder#634 lands'; REQ-A22 unreadable source leaves the observation incomplete; step 3 Orca Run check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant A",
+     "evidence": "REQ-A01 D-1 read-only diagnosis naming unread rows and gap sources; REQ-A20 'engine status adds, per tick module, last_attempt_finished_at, its age, and attempt_running_since'; Sec 5 live checks recorded as runbook rows.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in Variant A",
+     "evidence": "REQ-A20 test for 'no record'; step 3 'show exactly one' Run; Sec 7 'With many checkouts ... the scan time with 25 or more worktrees is not measured'; I1 'at most one wake per tick per project'; REQ-A05 'every other project ends run_mismatch'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant A",
+     "evidence": "Sec 7 state variables: 'watch.json ... per project root; state.json per module with status, started_at, finished_at, last_complete_scan_at; publish.json (fingerprint, published_at, report_path)'; Sec 1 traces how a quiet tick flows into the stamp and engine status.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in Variant A",
+     "evidence": "Sec 1 'The gap is that engine status reports only completeness, not did the last attempt finish'; REQ-A03 notes the existing test may not run quiet_step ('UNVERIFIED'); I2 'no seed from an incomplete observation'; Sec 7 'a peek never marks a message read'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in Variant A",
+     "evidence": "I4 'it publishes again when the last pair is 1800 s old or more'; Sec 7 'a project with under 55 s left is deferred'; REQ-A02 'at least HYSTERESIS_S apart'; Sec 7 '81 to 92 s of a 90 s budget'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant A",
+     "evidence": "Sec 7 'On the workspace line ... one project may be scanned less often than every 600 s and look unhealthy while alive'; REQ-A05 workspace line with module lifted; REQ-A23 'does not unmute decisions' vs issue 989; decision 3 shared allowlist across new sources.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is met in Variant A",
+     "evidence": "Re-checked against the variant text: none of the listed hedges ('should consider', 'might', 'as appropriate') appears in Variant A (a text search returns no hit); open points are written as UNVERIFIED and each requirement row carries a proof column. The soft phrases pass 2 cites (Sec 1 'whatever is needed', REQ-A08 'reviewer reads them') are real but minor and do not breach the criterion.",
+     "verdict": "MET",
+     "pass_1_evidence": "Normative wording ('The clause ... is removed from both files', 'Gaps keep blocking'); unknowns are marked UNVERIFIED rather than hedged with 'might' or 'as appropriate'.",
+     "pass_2_evidence": "Sec 1 defines CORE as 'plus whatever is needed to make them true and keep the docs honest'; REQ-A08 proof is 'reviewer reads them'; Sec 6 'meet the box's intent'; Sec 7 'may send one capped bootstrap wake'."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.911842,
+   "variant_score": 0.905921,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-opus-analyzer",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from the source input is not met in Variant B",
+     "evidence": "No evidence found - searched sections 1, 2, 3, 4, 6, 8 for REQ-1347004 / chain-map rows: the box is never mentioned; the other three boxes and all open questions are covered.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant B",
+     "evidence": "Section 5: \"Negative cases kept: an `outside root` contract reason or a budget-cut show still gives `not_seeded`\"; RC4: an empty root ends run_mismatch; section 7 stuck_partial after STUCK_TICKS.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant B",
+     "evidence": "Section 4 step 2: \"Install a frozen engine build that holds both issue 1443 and PR 1563\"; step 3 names Coder#634 and route B; step 4 requires exactly one COORD-<RepoName> Run.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant B",
+     "evidence": "Acceptance proof column on every requirement; REQ-B07 'engine status --root <main checkout> shows sweep and coord_watch healthy'; section 5 says each new test 'must fail before its change'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is not met in Variant B",
+     "evidence": "No evidence found - searched sections 1, 2, 3, 6, 8: there is no out-of-scope statement; the 2026-12-03 additions are only asked about in open question 4 ('in or out?').",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant B",
+     "evidence": "Tested against code: find_coordinator_run returns unreadable for a non-checkout and process ends RUN_MISMATCH (target.py, coord_watch/module.py:104-127); workspace.py MIN_TERM_S=20 and PROJECT_OVERHEAD_S=35; pending.py:462-472 not_seeded; classify.py:858-860 dropped-row gap; commit 33a53d918 exists; quiet publication test asserts (ok, reason)==(True, None). All matched.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant B",
+     "evidence": "REQ-B02 adds a bounded cause list ('at most 5 names') to the payload; seed rule stays 'complete scan only' relying on exact-text exemptions already in observation.py.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant B",
+     "evidence": "Notation line fixes <pkg>, <cli>, <main checkout>; 'not_seeded', 'gap' and 'unread rows' keep the meanings given in RC1-RC2 throughout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant B",
+     "evidence": "No clash found: seed rule decision (3.1) matches REQ-B01/B02 and the section 7 guard 'Seed only on a complete observation'; REQ-B05 and section 6 agree on the WC-16 edit.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant B",
+     "evidence": "RC1-RC7 each carry a file:line cite and a 'Confidence:' grade; section 3 gives a 'Rejected:' reason for each decision.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents) is met in Variant B",
+     "evidence": "Problem and root cause (1) before requirements (2), decisions (3), host steps (4), tests (5), docs (6), risks (7), questions (8).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in Variant B",
+     "evidence": "Section 1 has 1.1 and 1.2 (both populated); sections 2-8 are flat, no orphan subsection.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant B",
+     "evidence": "Requirements, design decisions, gates, tests, doc changes and risks are in separate sections, although section 1 carries a long root-cause analysis.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index) is met in Variant B",
+     "evidence": "Numbered sections, RC1-RC7 and REQ-B/REQ-C ids, cross-references such as 'REQ-B02 cause list' in step 6 and 'RC7 shows' in design decision 3.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type (a requirements specification) is met in Variant B",
+     "evidence": "Scope, ids, acceptance proof column, gates, tests, doc changes, open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is met in Variant B",
+     "evidence": "Normative requirement wording; uncertainty is stated as 'Confidence: medium-high ... assumed, not run' or UNVERIFIED, not as 'might'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant B",
+     "evidence": "Exact files, commit `33a53d918`, the literal reason \"worktree removed: contract gone\", numbers 600 s, 1800 s, 60 s, 20 s, 35 s, and test commands.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant B",
+     "evidence": "Each section reduces to one sentence; sections 1.1 and 1.2 each answer one named open question.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in Variant B",
+     "evidence": "Opening notation line defines <pkg>, <cli>, <main checkout>; the coordinator and `coord_watch` ('the change watcher') are glossed on first use; REQ-B08/B09/B10 each describe LC4/LC8/LC9 where they first appear.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant B",
+     "evidence": "Section 4 'Order of operations' with \"Gate (b)\" and \"Gate (c)\"; section 8 lists 5 open questions including 'Is REQ-B02 wanted in CORE, or only if step 6 fails?'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant B",
+     "evidence": "No evidence found - searched sections 7, 1, 4: section 7 lists four risks without probability or impact; the 'Confidence:' grades rate claims, not risks.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is not met in Variant B",
+     "evidence": "No evidence found - searched sections 7, 3, 4: 'a project that does have one gets wakes, which may not be wanted' and the stuck_partial risk have no mitigation.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant B",
+     "evidence": "Section 4 step 6: \"If `not_seeded` persists, stop, read the REQ-B02 cause list and report; do not re-seed by hand\"; step 9: before Coder#634 \"the line is put back by hand\"; \"If (b) is refused, steps 6 to 9 do not run\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant B",
+     "evidence": "RC2: \"A worker-list call failure or Orca being unavailable ... makes a gap\"; section 7: \"The boot rewrite drops a hand line, so LC9 fails until Coder#634\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant B",
+     "evidence": "REQ-B02: a not_seeded tick names its cause (unread count, gap source names) in the payload so it is 'visible from engine status'; live checks recorded in the results table.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in Variant B",
+     "evidence": "REQ-B02: \"bounded (at most 5 names)\"; RC4 covers an empty root; RC6 enumerates 'a worker-list failure' and a spent transcript budget.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant B",
+     "evidence": "Section 7: \"The send sits between state write (a) and state write (b) (pending.py:423-433)\"; state variables listed across watch.json, pending slot, state.json stamps and publish record.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in Variant B",
+     "evidence": "RC7: \"No test drives a real quiet sweep through run_tick\"; RC6: \"the known dropped-row gap (sweep/classify.py:858-860)\"; 'Other contradictions found' lists the WC-16 and runbook:96 mismatches.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in Variant B",
+     "evidence": "RC6: \"the known dropped-row gap\" (a Run whose rows are all dropped would look complete) and exact-equality conditions ('lifecycle is exactly settled'); section 7 boundaries 600 s, 1800 s, STUCK_TICKS.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant B",
+     "evidence": "Section 7: \"Lifting `--module sweep` on a workspace line turns the watcher on in every project. A project with no COORD-<RepoName> Run ends run_mismatch\"; RC5 on --workspace combined with the unchanged seed rule.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from the source input is not met in Variant B",
+     "evidence": "No evidence found for REQ-1347004 (chain map rows): searched Sec 1, 2, 4, 5, 6. Sec 1 says CORE is 'REQ-1347001 to 004' but no requirement, proof or doc change in Sec 2-6 addresses the chain-map rows. Other requirements and open questions are covered (RC1-RC7, REQ-B01-B10, Sec 4, Sec 8 Q4).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant B",
+     "evidence": "RC4 'An empty root cannot produce not_seeded'; Sec 5 'Negative cases kept: an outside root contract reason or a budget-cut show still gives not_seeded'; Sec 7 risk 'after STUCK_TICKS scans gives stuck_partial'; Sec 4 step 6 'If not_seeded persists, stop'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant B",
+     "evidence": "Sec 4 step 2 'Install a frozen engine build that holds both issue 1443 and PR 1563'; step 3 'Coder template pull request (IronbellyOrg/Coder#634, another repository)'; REQ-B10 'Live check after the Coder template change'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant B",
+     "evidence": "Sec 2 tables have an 'Acceptance proof' column per requirement, e.g. REQ-B03 'uv run pytest tests/engine tests/sweep/test_quiet_publication.py -q'; Sec 5 'each must fail before its change'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is not met in Variant B",
+     "evidence": "No evidence found - searched Sec 1 Scope, Sec 3 'Rejected' items, Sec 8. Sec 8 Q4 leaves the 2026-12-03 additions as 'in or out?'; the document never states an out-of-scope list.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant B",
+     "evidence": "Tested: 'complete = not unread and not gap' at observation.py:338 matches; commit 33a53d918 dated 2026-12-18 matches git; 'WORKTREE_GONE_REASON' text and observation.py:45 match; coord_watch timeout 60 s at module.py:150 matches; workspace.py 20 s minimum and 35 s overhead match; run_mismatch path at module.py:104-127 matches; quiet cap 1800 s at sweep/module.py:153 matches; the pinned WC-16 sentence containing 'decision first became outstanding' is at test_worker_contract.py:2224.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant B",
+     "evidence": "REQ-B01 reuses the existing run_tick lab; REQ-B02 adds a bounded cause list (at most 5 names); REQ-C04 reads existing state instead of a new file. All fit the stated 'one send plus two reads' constraint.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant B",
+     "evidence": "Notation paragraph defines <pkg>, <cli>, <main checkout>; 'stage one / stage two / workspace line', 'CORE' and 'CONDITIONAL-ON-DECISION-A' are used consistently; stamp means 'last complete scan' throughout RC7 and Sec 7.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant B",
+     "evidence": "RC3 (recorded cause was unread rows) and RC4 (empty root gives run_mismatch, not not_seeded) concern different periods and RC4 says so ('true only until the boot that restored the stage-one line'). No conflicting requirements found.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant B",
+     "evidence": "Almost every claim carries a file:line and a stated confidence, e.g. RC7 'sweep/module.py:336-343 ... engine/worker.py:164-171 ... engine/state.py:259-269'; Sec 3 gives a reason for every rejected option.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents) is met in Variant B",
+     "evidence": "Order: 1 Problem and scope with root causes, 2 Requirements, 3 Design decisions, 4 Live host steps, 5 Tests, 6 Docs, 7 Risks, 8 Open questions; root-cause findings come before the requirements that depend on them.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in Variant B",
+     "evidence": "Subsections 1.1 and 1.2 exist only in Sec 1; Sec 2 uses ### CORE / CONDITIONAL; other sections are flat. No orphaned single subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is not met in Variant B",
+     "evidence": "Sec 1 'Problem and scope' mixes the problem statement with seven root-cause analyses (RC1-RC7); the 'Other contradictions found' paragraph about WC-16, runbook:96 and X-006 sits under 1.2 'does a quiet tick refresh the stamp', a different concern.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index) is met in Variant B",
+     "evidence": "Numbered sections, RC1-RC7 labels, 'steps 2 to 4', 'REQ-B02 cause list', 'results table row LC4'; no table of contents but cross-references are used throughout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type (a requirements specification) is met in Variant B",
+     "evidence": "REQ-Bxx/REQ-Cxx tables with acceptance proof, CORE vs conditional split, test plan, doc changes, risks, open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is met in Variant B",
+     "evidence": "Requirements are stated as testable outcomes: REQ-B02 'count of unread rows and the names of gap sources, bounded (at most 5 names)'; REQ-B04 'allowlist stays one send plus two reads'; confidence levels are stated explicitly instead of hedges.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant B",
+     "evidence": "Exact files, lines and numbers: 'Health limit 600 s; quiet publication cap 1800 s; watcher timeout 60 s; workspace project minimum 20 s and 35 s overhead'; exact pytest commands per requirement.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant B",
+     "evidence": "Each section can be summarised in one line; Sec 4 'Every go below is typed by the owner in chat or relayed by the coordinator'; Sec 1.1 title 'Root cause: why the watcher stayed not_seeded'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant B",
+     "evidence": "'WC-16' (REQ-B05, Sec 6), 'FU-3 shape' (REQ-C01), 'FU-9' (Sec 8 Q4), 'LC4/LC8/LC9' (REQ-B08-B10 only partly glossed) and 'X-006' are used without a definition on first use, although the Notation paragraph defines <pkg>, <cli> and <main checkout>.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant B",
+     "evidence": "Sec 4 'Order of operations' steps 1-9 with 'Gate (b)' and 'Gate (c)'; Sec 8 lists five open questions including 'Is REQ-B02 wanted in CORE, or only if step 6 fails?'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant B",
+     "evidence": "No evidence found - searched Sec 7 'Risks' and Sec 1.1. Four risks are listed and RC items carry 'Confidence' labels, but no risk has a probability and impact assessment.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is not met in Variant B",
+     "evidence": "Sec 7 risks 'Lifting --module sweep on a workspace line turns the watcher on in every project' and 'once seeded, an unread row freezes its candidate ... stuck_partial' have no mitigation; Sec 8 Q3 only asks a question.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant B",
+     "evidence": "Sec 4 step 6 'If not_seeded persists, stop, read the REQ-B02 cause list and report; do not re-seed by hand'; 'If (b) is refused, steps 6 to 9 do not run and LC8 stays closed'; step 9 'the line is put back by hand'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant B",
+     "evidence": "Sec 7 'The boot rewrite drops a hand line, so LC9 fails until Coder#634'; RC2 'A worker-list call failure or Orca being unavailable'; RC4 'git remote get-url origin fails ... run_mismatch'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant B",
+     "evidence": "REQ-B02 'A not_seeded tick names its cause in the module payload'; REQ-B07 'engine status --root <main checkout> shows sweep and coord_watch healthy'; Sec 3 decision 2 'a bounded cause list in the payload makes the next one visible from engine status'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in Variant B",
+     "evidence": "RC4 'An empty root cannot produce not_seeded'; Sec 4 step 4 'finds exactly one COORD-<RepoName> Run'; REQ-B02 'at most 5 names'; Sec 7 'A project with no COORD-<RepoName> Run ends run_mismatch'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant B",
+     "evidence": "Sec 7 'State variables. watch.json (missing / ok / invalid), its pending slot, last_complete_scan_at, last_success_at, failure_count, the module record status, the publish record fingerprint, the cron line form'; 'The send sits between state write (a) and state write (b)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in Variant B",
+     "evidence": "RC4 'run_mismatch changes no state and sends nothing'; Sec 1.2 'No test drives a real quiet sweep through run_tick (tests/engine/test_quiet_tick.py:3-8 uses a stand-in sweep)'; Sec 1.2 'engine status takes only --root, so under --workspace no single command shows every project'; WC-16 clause wrong vs issue 989.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is not met in Variant B",
+     "evidence": "No evidence found - searched Sec 1.1, 1.2, 3, 5, 7. Limits (600 s, 1800 s, 60 s, STUCK_TICKS, 'at most 5 names') are listed but no inclusive/exclusive or off-by-one boundary is analysed.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant B",
+     "evidence": "Sec 7 'Lifting --module sweep on a workspace line turns the watcher on in every project'; Sec 3 decision 4 'The wake is itself an inbox message, so the watcher would watch its own output'; Sec 3 decision 5 'No decision un-muting ... reverses issue 989'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant B",
+     "evidence": "Re-checked: Section 1 'Problem and scope' carries seven root-cause analyses (RC1 to RC7), and the paragraph on WC-16, runbook line 96 and X-006 sits under subsection 1.2 on the quiet-tick stamp, a different concern. Concerns are not cleanly separated, so the criterion is not met.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Requirements, design decisions, gates, tests, doc changes and risks are in separate sections, although section 1 carries a long root-cause analysis.",
+     "pass_2_evidence": "Sec 1 'Problem and scope' mixes the problem statement with seven root-cause analyses (RC1-RC7); the 'Other contradictions found' paragraph about WC-16, runbook:96 and X-006 sits under 1.2 'does a quiet tick refresh the stamp', a different concern."
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in Variant B",
+     "evidence": "Re-checked: 'WC-16' and 'FU-3 shape' are used on first mention (REQ-B05, requirement table) with no definition; the Notation paragraph defines only <pkg>, <cli> and <main checkout>. Terms are not defined on first use.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Opening notation line defines <pkg>, <cli>, <main checkout>; the coordinator and `coord_watch` ('the change watcher') are glossed on first use; REQ-B08/B09/B10 each describe LC4/LC8/LC9 where they first appear.",
+     "pass_2_evidence": "'WC-16' (REQ-B05, Sec 6), 'FU-3 shape' (REQ-C01), 'FU-9' (Sec 8 Q4), 'LC4/LC8/LC9' (REQ-B08-B10 only partly glossed) and 'X-006' are used without a definition on first use, although the Notation paragraph defines <pkg>, <cli> and <main checkout>."
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in Variant B",
+     "evidence": "No evidence found - re-searched Variant B for 'inclusive', 'exclusive', 'off-by', 'exactly', 'boundary' and 'fence': none appears. It lists limits (600 s, 1800 s, STUCK_TICKS) but analyses no inclusive/exclusive or off-by-one case.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "RC6: \"the known dropped-row gap\" (a Run whose rows are all dropped would look complete) and exact-equality conditions ('lifecycle is exactly settled'); section 7 boundaries 600 s, 1800 s, STUCK_TICKS.",
+     "pass_2_evidence": "No evidence found - searched Sec 1.1, 1.2, 3, 5, 7. Limits (600 s, 1800 s, 60 s, STUCK_TICKS, 'at most 5 names') are listed but no inclusive/exclusive or off-by-one boundary is analysed."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 3,
+    "Correctness": 5,
+    "Structure": 4,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 23,
+   "denominator": 30,
+   "qual_score": 0.7666666666666667,
+   "quant_score": 0.85,
+   "variant_score": 0.8083333333333333,
+   "eligible": true
+  },
+  {
+   "id": "variant-3-haiku-backend",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from the source input is met in Variant C",
+     "evidence": "REQ-C08 (X-006 result, LC4, retirement go, LC9) and REQ-C09 (chain map retained) cover the four boxes; section 8 lists decisions, the REQ-1347003 question and the 2026-12-03 items; section 3 item 3 answers the quiet-stamp question; section 6 fixes the X-006 doc contradiction.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant C",
+     "evidence": "REQ-C05: \"Timeout, unreadable output, missing boolean or conflicting exit status report uncertainty and retain pending work\"; REQ-C11: rate limits, malformed data, unfinished page sequence mean unknown coverage.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant C",
+     "evidence": "Section 4 step 2: \"Install a workspace-capable build before the separate Coder template change\"; step 3 needs `go cron`; step 4 needs unique coordinator targeting before `go wake`.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant C",
+     "evidence": "Each requirement ends with '**Proof:**'; section 5 gives acceptance commands and states 'These are future acceptance commands, not reported passes.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant C",
+     "evidence": "Section 8: \"Merged-pull-request checks, claims without worktrees, terminal-read timeouts and removing the implement-finished watcher remain outside CORE\"; section 1: declined additions 'remain outside this issue'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant C",
+     "evidence": "Tested against code: event id is the first 16 hex of a SHA-256 (pending.py:105); OBLIGATION_BOUND = 50; send_refused at two refusals (pending.py:198); HYSTERESIS_S = 240; watcher lookups are exactly run-list and git origin (policy.py); doc fix matches sweep-engine.md:170/:187. All matched.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant C",
+     "evidence": "Design decision 1 reuses the existing durable pending slot rather than a new queue; REQ-C11 uses read-only peek and list forms.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant C",
+     "evidence": "Terms (baseline, seed, pending event, obligations, coverage) keep one meaning across sections 2, 3 and 7; 'stage-one form' for the workspace line is used the same in step 3 and the cron block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant C",
+     "evidence": "No clash found: CORE keeps the existing success stamp (decision 3) and the separate liveness record is only in conditional REQ-C12; step 6 'only after LC3 and LC4' matches REQ-C08.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant C",
+     "evidence": "Section 3 decisions give reasons ('Reject manually fabricating a baseline', 'Reject giving the sender broad command access') and name the source files pending.py, module.py, state.py, policy.py.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents) is met in Variant C",
+     "evidence": "Problem/scope, requirements, decisions, host gates, tests, doc edits, risks, questions; gate order step 5 (LC3, LC4) before step 6 (LC8).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in Variant C",
+     "evidence": "Eight numbered ## sections; ### only for CORE and CONDITIONAL groupings; no orphans.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant C",
+     "evidence": "Requirements, design decisions, host steps, tests and docs are separate sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index) is met in Variant C",
+     "evidence": "Numbered sections and requirement ids with cross-references ('named live checks in section 4', 'Proof:' lines naming LC3, LC4, LC8, LC9).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type (a requirements specification) is met in Variant C",
+     "evidence": "Scope with CORE/CONDITIONAL split, requirement ids with proof, out-of-scope, open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is met in Variant C",
+     "evidence": "Imperative, testable wording ('Accept only exit zero with boolean ok=true', 'Reject any extra command or argument before starting a process'); unknowns are marked UNVERIFIED.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant C",
+     "evidence": "REQ-C03 names the payload fields (source, run, epoch, seq, event_id, kinds ...) and subject/body format; REQ-C04 names the 16-hex SHA-256 id; the cron line is given literally; limits 20 lines, 1800 s, 50.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant C",
+     "evidence": "Each section reduces to one sentence; every requirement opens with a bold purpose label (Quiet publication, Valid first baseline, Wake format ...).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in Variant C",
+     "evidence": "Section 1 defines the coordinator as \"the standing session that supervises this project's workers\"; checks are glossed on first use: \"X-006\" as the outside-session send result, \"six-quiet-ticks live check (LC3)\", \"handled-wake live check (LC4)\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant C",
+     "evidence": "Section 4 numbers seven steps with explicit owner gates (`go X-006`, `go cron`, `go wake`, separate retirement go); section 8 lists the open decisions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant C",
+     "evidence": "No evidence found - searched sections 7, 1, 3, 4: section 7 names risks (wake loops, pull-request listing hiding removals) with no probability or impact rating.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is not met in Variant C",
+     "evidence": "No evidence found - searched sections 7, 2, 3: wake loops are mitigated in REQ-C11, but 'Quiet reports and silence do not prove health' and 'Skipped overlap and not-due results must not masquerade as successful scans' carry no mitigation.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant C",
+     "evidence": "Step 7: \"Failed persistence requires restoring a wake fallback before claiming retirement complete\"; REQ-C02: \"Preserve invalid state for owner-approved recovery\"; REQ-C04 retries pending work first with its original identifier.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+     "evidence": "REQ-C11: \"Failed authentication, rate limits, timeout, malformed data or an unfinished page sequence mean unknown coverage, never disappearance\"; step 2 and open question 5 on the boot template revision.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant C",
+     "evidence": "REQ-C12 liveness record with 'stale-record check'; section 5 real-publication-to-status case; section 4 live checks LC3, LC4, LC9 each recorded 'with build, scope, times and observed outcomes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in Variant C",
+     "evidence": "REQ-C03: \"at most 20 change lines plus a remaining-count line\"; section 5: \"absent report\", reordered and missing pages; REQ-C05 threshold of 50 retained obligations.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant C",
+     "evidence": "Section 7 lists durable state: \"root, target Run, epoch, sequence, seed flag, baseline, confirmation candidates, pending event, retained obligations and refusal count\"; REQ-C06: \"Record receipt before acknowledging the inbox\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in Variant C",
+     "evidence": "REQ-C02: \"Missing or unread evidence cannot be called an empty successful scan\"; section 7: \"Unread input cannot prove deletion\" and \"Pull-request listing can conceal removals through permissions or pagination failures\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in Variant C",
+     "evidence": "Section 5: \"Cover the 1800-second boundary\"; REQ-C01 'publication age below 1800 seconds'; REQ-C05 \"never discard obligations at the degradation threshold of 50\" and 'two consecutive refusals'; section 7 'at least 240 seconds apart'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant C",
+     "evidence": "Section 4 step 4: \"Removing the module selection also enables the ask relay\" while `--module coord_watch` does not; REQ-C11: \"Exclude watcher-originated inbox wakes from change detection to prevent a feedback loop\".",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from the source input is met in Variant C",
+     "evidence": "Sec 1 CORE 'covers issue 1347's four acceptance boxes'; REQ-C08 (X-006, cron, prompt retirement), REQ-C01-C07 (quiet tick, watcher, one send), REQ-C09 (contract wording, chain-map target); Sec 8 covers decisions a/b/c, the same-PR wording question and the 2026-12-03 additions; Sec 3 decisions 2 and 3 answer the not_seeded and stamp questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant C",
+     "evidence": "REQ-C05 'Timeout, unreadable output, missing boolean or conflicting exit status report uncertainty and retain pending work'; REQ-C04 'crashes before and after every write and send'; REQ-C11 failed authentication, rate limits, unfinished page sequence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant C",
+     "evidence": "Sec 4 step 2 'Install a workspace-capable build before the separate Coder template change'; step 7 boot template revision; Sec 8 'Which deployed boot-template revision preserves approved sending across restart?'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant C",
+     "evidence": "Every requirement ends with a '**Proof:**' line (e.g. REQ-C01 'Engine suite, real-publication checks and six-quiet-ticks live check (LC3)'); Sec 5 lists the three pytest commands.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant C",
+     "evidence": "Sec 1 'If declined, those additions remain outside this issue'; Sec 8 'Merged-pull-request checks, claims without worktrees, terminal-read timeouts and removing the implement-finished watcher remain outside CORE pending explicit scope assignment'; Sec 1 'not a replacement watcher'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant C",
+     "evidence": "Tested against code: event id 'first 16 hexadecimal characters of the SHA-256' matches pending.py:105 (hexdigest()[:16]); 'at least 240 seconds apart' matches changes.py HYSTERESIS_S=240; 'degradation threshold of 50' matches pending.py OBLIGATION_BOUND=50; 'two consecutive refusals report send_refused' matches pending.py docstring; send template and two lookups match policy.py; quiet tick refreshes stamp matches state.py/sweep module.py; payload 'version' 1 matches pending.py:134.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant C",
+     "evidence": "Design decision 1 reuses the existing pending slot ('Reject a new queue or exactly-once transport promise'); Sec 4 gates reuse existing allowlist and cron forms; conditional reads get their own narrow policy files.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant C",
+     "evidence": "'CORE' / 'CONDITIONAL-ON-DECISION-A', 'Run', 'pending event', 'baseline', LC3/LC4/LC8/LC9 and X-006 are used with one meaning each throughout Sec 2, 4, 5, 7.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant C",
+     "evidence": "Design decision 3 keeps health in CORE and REQ-C12 puts the separate liveness record only under CONDITIONAL-ON-DECISION-A; Sec 1 'Current host state ... UNVERIFIED' is respected in Sec 3 and Sec 4. No conflicting statements found.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant C",
+     "evidence": "Each design decision gives a stated rejection and reason, e.g. Sec 3 decision 3 'Quiet output has no failure reason, the worker records success, and the state writer advances the stamp' with file paths; decision 2 cites 'The historical runbook identifies 14 old finished workers'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents) is met in Variant C",
+     "evidence": "Order: 1 Problem and scope, 2 Requirements, 3 Design decisions, 4 Live host steps and gates, 5 Test plan, 6 Documentation changes, 7 Risks, 8 Open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections) is met in Variant C",
+     "evidence": "Only Sec 2 has '###' subsections (CORE, CONDITIONAL-ON-DECISION-A); all other sections are flat; requirements share one bold-name format.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant C",
+     "evidence": "Requirements (Sec 2), rationale (Sec 3), host procedure (Sec 4), verification (Sec 5), file edits (Sec 6) and risks (Sec 7) are in separate sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index) is met in Variant C",
+     "evidence": "Numbered sections and in-text cross-references: 'named live checks in section 4', REQ ids, LC3/LC4/LC8/LC9 labels reused across Sec 2, 4, 5. No table of contents, but cross-references are present.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type (a requirements specification) is met in Variant C",
+     "evidence": "REQ-C01..C12 identifiers, CORE vs conditional grouping, per-requirement '**Proof:**', test plan, out-of-scope and open questions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is not met in Variant C",
+     "evidence": "Vague wording remains: Sec 6 'include a meaningful contract reconciliation ... never use a cosmetic edit', 'Resolve the same-pull-request wording honestly' (REQ-C09), 'bounded pagination and deadlines' (REQ-C11, no numbers), 'Define stable item identity, watched fields' (REQ-C10).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant C",
+     "evidence": "Concrete values and forms: 'at most 20 change lines', '1800 seconds', '240 seconds apart', 'threshold of 50', exact send argv fields, exact crontab line in Sec 4 step 3, exact pytest commands in Sec 5.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant C",
+     "evidence": "Each section opens with or is reducible to one purpose: Sec 4 'The operator records evidence; the owner gives each live go in chat'; Sec 5 'These are future acceptance commands, not reported passes.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in Variant C",
+     "evidence": "Coordinator defined in Sec 1 ('the standing session that supervises this project's workers'); live checks glossed at use ('six-quiet-ticks live check (LC3)', 'handled-wake live check (LC4)', 'prompt retirement (LC8)', 'persistence (LC9)'); 'decision A' defined in Sec 1; not_seeded explained in Sec 3 decision 2.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant C",
+     "evidence": "Sec 4 numbered owner-gated steps ('go cron', 'go wake', separate retirement go); Sec 8 lists five decision points.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant C",
+     "evidence": "No evidence found - searched Sec 7 'Risks and invariants', Sec 3, Sec 4. Risks are listed (wake loops, pagination hiding removals, stale coverage) but none carries a probability or impact rating.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant C",
+     "evidence": "Sec 7 pairs risks with controls: 'wake loops unless internal messages are excluded' -> REQ-C11 'Exclude watcher-originated inbox wakes'; 'Pull-request listing can conceal removals' -> REQ-C11 'unknown coverage, never disappearance'; 'Never reset these to make health green'; 'A conditional liveness file must reveal failure without concealing stale complete coverage'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant C",
+     "evidence": "REQ-C04 retry pending first with original identifier; REQ-C02 'Preserve invalid state for owner-approved recovery'; Sec 4 step 2 'retain rollback evidence'; step 7 'Failed persistence requires restoring a wake fallback before claiming retirement complete'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+     "evidence": "REQ-C11 'Failed authentication, rate limits, timeout, malformed data or an unfinished page sequence mean unknown coverage'; Sec 4 step 2 Coder template change in another repository; REQ-C05 send refusal/uncertainty from the Orca CLI.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant C",
+     "evidence": "REQ-C12 liveness record 'distinguishing attempt time, completion time and outcome' with 'stale-record check'; REQ-C02 live baseline check 'recording root, target Run, unread rows, source gaps and seed result'; Sec 5 real-publication-to-status test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in Variant C",
+     "evidence": "REQ-C03 'at most 20 change lines plus a remaining-count line'; REQ-C05 'degradation threshold of 50'; Sec 3 decision 2 'An empty cron root is a separate scope defect'; Sec 5 fixtures for 'reordered pages, missing pages'; REQ-C02 'uniquely identified coordinator Run'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant C",
+     "evidence": "Sec 7 lists durable state 'root, target Run, epoch, sequence, seed flag, baseline, confirmation candidates, pending event, retained obligations and refusal count' and the tick lock; REQ-C04 'Acceptance advances the baseline and sequence and clears pending obligations'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in Variant C",
+     "evidence": "REQ-C05 'Accept only exit zero with boolean ok=true ... missing boolean or conflicting exit status report uncertainty'; REQ-C02 'Missing or unread evidence cannot be called an empty successful scan'; Sec 5 'Existing engine quiet tests use a sweep stand-in, so they alone cannot prove this chain'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in Variant C",
+     "evidence": "REQ-C01 'publication age below 1800 seconds' vs 'the age limit require publication'; Sec 5 'Cover the 1800-second boundary'; Sec 7 'at least 240 seconds apart'; REQ-C05 'two consecutive refusals'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant C",
+     "evidence": "Sec 4 step 4 'Removing the module selection also enables the ask relay ... A watcher-only selection, --module coord_watch, includes its sweep dependency'; step 7 'A template that always reinstates sweep-only still fails'; REQ-C11 self-wake feedback loop; REQ-C10 question watching vs decision-wake mute.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is met in Variant C",
+     "evidence": "Re-checked: central requirements use undefined or soft terms: 'bounded pagination and deadlines' (REQ-C11, no numbers), 'meaningful contract reconciliation', 'Resolve the same-pull-request wording honestly' (REQ-C09). The wording is not unambiguous.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Imperative, testable wording ('Accept only exit zero with boolean ok=true', 'Reject any extra command or argument before starting a process'); unknowns are marked UNVERIFIED.",
+     "pass_2_evidence": "Vague wording remains: Sec 6 'include a meaningful contract reconciliation ... never use a cosmetic edit', 'Resolve the same-pull-request wording honestly' (REQ-C09), 'bounded pagination and deadlines' (REQ-C11, no numbers), 'Define stable item identity, watched fields' (REQ-C10)."
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is not met in Variant C",
+     "evidence": "Re-checked Section 7: 'Quiet reports and silence do not prove health' and 'Skipped overlap and not-due results must not masquerade as successful scans' state prohibitions but name no mitigation mechanism or owner; not every identified risk has a mitigation strategy.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "No evidence found - searched sections 7, 2, 3: wake loops are mitigated in REQ-C11, but 'Quiet reports and silence do not prove health' and 'Skipped overlap and not-due results must not masquerade as successful scans' carry no mitigation.",
+     "pass_2_evidence": "Sec 7 pairs risks with controls: 'wake loops unless internal messages are excluded' -> REQ-C11 'Exclude watcher-originated inbox wakes'; 'Pull-request listing can conceal removals' -> REQ-C11 'unknown coverage, never disappearance'; 'Never reset these to make health green'; 'A conditional liveness file must reveal failure without concealing stale complete coverage'."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.85,
+   "variant_score": 0.875,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-1-opus-architect"
+}

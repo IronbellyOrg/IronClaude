@@ -1,0 +1,95 @@
+diff --git a/tests/cli/reflect/test_cli_smoke.py b/tests/cli/reflect/test_cli_smoke.py
+index 26ad22f49..f59ec34de 100644
+--- a/tests/cli/reflect/test_cli_smoke.py
++++ b/tests/cli/reflect/test_cli_smoke.py
+@@ -17,6 +17,8 @@ import superclaude.cli.reflect.config as config_mod
+ from superclaude.cli.reflect.commands import _build_inner_command, reflect_group
+ from superclaude.cli.reflect.config import resolve_config
+ from superclaude.cli.reflect.runner import ReflectRunner
++from superclaude.cli.swarm.commands import ModelPoolTooSmallError
++from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
+ 
+ from .conftest import _FAKE_BASE, _FAKE_HEAD
+ 
+@@ -324,3 +326,81 @@ def test_runner_crash_writes_blocked_runner_error_sidecar(
+     # catch_exceptions=True the CliRunner CAPTURES it into result.exception, proving
+     # the wrapper wrote the sidecar AND re-raised rather than swallowing via sys.exit.
+     assert isinstance(result.exception, RuntimeError)
++
++
++# Issue 564: missing T2 proxy settings and a too-small model pool are expected
++# configuration failures. They must end as a blocked result (exit code 2), not as
++# a crash (exit code 1 with a traceback), while every other exception still
++# propagates. ``SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE`` is cleared in each test: a
++# test run inside a reflect child would otherwise exit 0 at the group callback.
++_WRAPPER_MARKER_ENV = "SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE"
++
++
++@pytest.mark.parametrize(
++    ("raised", "expected_fragments"),
++    [
++        (
++            TransportEnvError(("T2ProxyUrl", "T2ProxyKey", "T2Model01..9")),
++            ("T2ProxyUrl", "T2ProxyKey"),
++        ),
++        (ModelPoolTooSmallError(1, 3), ("T2Model0N", "1 model(s)", "3 worker(s)")),
++    ],
++    ids=["transport-env-error", "model-pool-too-small"],
++)
++def test_expected_config_error_exits_blocked_with_sidecar(
++    cli_runner,
++    temp_tasklist,
++    tmp_path,
++    patch_git,
++    monkeypatch,
++    raised,
++    expected_fragments,
++) -> None:
++    """Issue 564: an expected configuration error raised inside ``run()`` exits 2."""
++    monkeypatch.delenv(_WRAPPER_MARKER_ENV, raising=False)
++    out_dir = tmp_path / "out"
++    with patch.object(ReflectRunner, "run", side_effect=raised):
++        result = cli_runner.invoke(
++            reflect_group,
++            ["run", str(temp_tasklist), "--output", str(out_dir)],
++        )
++    assert result.exit_code == 2
++    # A SystemExit, not the crash: the exception is not the raised class.
++    assert not isinstance(result.exception, type(raised))
++    first_line = result.output.splitlines()[0]
++    assert first_line.startswith("reflect: blocked (runner-error)")
++    assert "Traceback" not in result.output
++    for fragment in expected_fragments:
++        assert fragment in first_line
++    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
++    assert data["verdict"] == "blocked"
++    assert data["reason"] == "runner-error"
++    assert data["error_detail"]
++    for fragment in expected_fragments:
++        assert fragment in data["error_detail"]
++    assert (out_dir / ".reflect-exitcode").read_text(encoding="utf-8").strip() == "2"
++
++
++def test_unexpected_runtime_error_still_propagates_after_blocked_exit_change(
++    cli_runner, temp_tasklist, tmp_path, patch_git, monkeypatch
++) -> None:
++    """Issue 564 negative control: a ``RuntimeError`` that is neither expected class
++    still propagates (non-zero exit, exception captured) and still writes the sidecar."""
++
++    class _OtherRuntimeError(RuntimeError):
++        pass
++
++    monkeypatch.delenv(_WRAPPER_MARKER_ENV, raising=False)
++    out_dir = tmp_path / "out"
++    with patch.object(ReflectRunner, "run", side_effect=_OtherRuntimeError("boom")):
++        result = cli_runner.invoke(
++            reflect_group,
++            ["run", str(temp_tasklist), "--output", str(out_dir)],
++        )
++    assert result.exit_code != 0
++    assert isinstance(result.exception, _OtherRuntimeError)
++    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
++    assert data["verdict"] == "blocked"
++    assert data["reason"] == "runner-error"
++    # The crash path writes no exit-code sentinel (only the blocked exit does).
++    assert not (out_dir / ".reflect-exitcode").exists()

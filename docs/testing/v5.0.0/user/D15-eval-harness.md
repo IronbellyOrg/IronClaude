@@ -25,7 +25,7 @@
 - `/sc:cli-eval run` lists suites through the CLI, asks you to pick one and confirm the exact command and flags, runs it, and reports per-eval status from `summary.json`, labelling an all-`SKIPPED` run as skipped (not passed) and a null-executor run as non-authoritative.
 - **Observed-as-coded in 5.0.0** (record, do not mark FAIL):
   - `eval run` creates the run folder and its empty `homes/` before it looks up the suite and the `--eval` ids, so an unknown suite or eval id exits 2 but leaves that folder behind (`commands.py:1753-1811`; Step 11).
-  - The coverage-gate failure message of `eval run` starts with `eval doctor:` (one formatter serves both commands, `commands.py:642-647,1828`; Step 13).
+  - Historical: in the 5.0.0 release as first observed, the coverage-gate failure message of `eval run` started with `eval doctor:` because one formatter served both commands (`commands.py:642-647,1828` in 5.0.0; Step 13). It now starts with `eval run:` (issue 560).
   - `eval run --help` says `--output-dir` "Defaults to `.dev/eval-runs/<run-id>/`"; the code uses `<current folder>/.dev/eval-runs/<YYYY-MM-DD>/<run-id>/` (`commands.py:1331-1339`; Step 14).
   - Two runs of the same suite started in the same second get the same run id, because the id is a hash of the suite name and the start time in whole seconds (`artifact_layout.py:151-171`; Step 10).
   - The policy text lists "`--output-dir <path>` -- extends the allowlist", but the `--output-dir` value must itself sit under one of the two roots (`commands.py:1727-1734`; `config.py:241-248`; Step 6).
@@ -445,7 +445,7 @@ ls -A "$TMPHOME" | wc -l; rm -rf "$TMPHOME"
 **Expected result** when Step 7 printed a number of at least `1` (IronClaude hooks installed):
 
 ```text
-eval doctor: coverage gate FAILED — uncovered matcher patterns:
+eval run: coverage gate FAILED — uncovered matcher patterns:
   - PostToolUse: mcp__auggie__.*|mcp__auggie-mcp__.*|mcp__airis-mcp-gateway__auggie_.*
 exit=2
 coverage_missing:mcp__auggie__.__mcp__auggie-mcp__.__mcp__airis-mcp-gateway__auggie_._
@@ -456,9 +456,9 @@ exit=0
 0
 ```
 
-Before any eval starts, `eval run` reads every auggie / AIRIS tool matcher in `~/.claude/settings.json` and requires an eval in the selected suite to cover it. `eval_smoke` covers none, so the run stops with exit 2 and an empty `coverage_missing:<pattern>` marker file in the run folder; `real` covers them (E2.1-E2.3), which is why Steps 8-12 passed the gate. With `HOME` pointing at an empty folder there is no `settings.json`, the matcher set is empty, the gate passes, and the run writes nothing into that HOME. Observed-as-coded: the message starts with `eval doctor:`.
+Before any eval starts, `eval run` reads every auggie / AIRIS tool matcher in `~/.claude/settings.json` and requires an eval in the selected suite to cover it. `eval_smoke` covers none, so the run stops with exit 2 and an empty `coverage_missing:<pattern>` marker file in the run folder; `real` covers them (E2.1-E2.3), which is why Steps 8-12 passed the gate. With `HOME` pointing at an empty folder there is no `settings.json`, the matcher set is empty, the gate passes, and the run writes nothing into that HOME. The message starts with `eval run:`; before issue 560 it read `eval doctor:`.
 
-When Step 7 printed `0` or `no matcher`: the first command already passes (`run <RUN>: 0P/0F/3S/0E/0I/0T ...`, exit 0) and the folder holds `homes` and the three `summary.*` files; the second command gives the same result. (source: gate `commands.py:1813-1829`; message `commands.py:642-647`; prefixes `coverage.py:99-103`; marker `coverage.py:84`; exit `coverage.py:78`; matcher `src/superclaude/hooks/hooks.json:100`; workaround `src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:141-143`)
+When Step 7 printed `0` or `no matcher`: the first command already passes (`run <RUN>: 0P/0F/3S/0E/0I/0T ...`, exit 0) and the folder holds `homes` and the three `summary.*` files; the second command gives the same result. (source: gate `commands.py:1819-1835`; message `commands.py:642-650`; prefixes `coverage.py:99-103`; marker `coverage.py:84`; exit `coverage.py:78`; matcher `src/superclaude/hooks/hooks.json:100`; workaround `src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:141-143`)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 

@@ -1,0 +1,85 @@
+git diff c3928d4e2fcd9a5b127214596ca74278aa19ab65 -- .dev/tasks/to-do/TASK-WF-designSpec-20261222-090414/artifacts/pr-body.md
+
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-090414/artifacts/pr-body.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-090414/artifacts/pr-body.md
+deleted file mode 100644
+index d79caef9f..000000000
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-090414/artifacts/pr-body.md
++++ /dev/null
+@@ -1,33 +0,0 @@
+-Refs IronbellyOrg/IronClaude#821
+-
+-## What this change does
+-
+-The issue watcher keeps one file, `dispatch.json`, with one entry per issue it has looked at. Nothing bounded that file. This change adds a size bound: when a saving cycle ends with the saved file above 1,048,576 bytes (1 MiB), the watcher drops the entries that carry no launch history, and writes one `store_size_limit` warning line to the audit log with the new size (`store_bytes`) and the number of entries removed (`trimmed_entries`). The exit code of the cycle does not change.
+-
+-This change removes only launch-free `failed` entries that are past their backoff and absent from a complete discovery read. It does not bound a store made of `claimed`, `launched`, `unknown` or `abandoned` entries (the `attempts_exhausted` tombstone included), which keeps growing and is reported by the `store_size_limit` warning. The 1 MiB acceptance test passes on a synthetic mixed store, not on any real store.
+-
+-## Limits the owner should know
+-
+-- Removing a `failed` entry restarts its attempt count, which can postpone a later `attempts_exhausted` block.
+-- Safety holds at the moment of removal and assumes the clock does not go backwards. If it does, an issue that comes back can make its first launch inside what would have been its backoff (a first launch, not a repeat).
+-- The audit line carries only the count of removed entries, not their issue numbers.
+-
+-## Not delivered by this change
+-
+-The issue body also holds two sibling items that this change does not deliver, and they stay with their own work: the check that refuses a state folder that is not on a local disk, and the owner runbook update after the live test.
+-
+-Two follow-ups are named here and not filed: a durable completion record written by the coordinator (the only way to bound `claimed` entries), and per-issue audit lines if the owner wants them.
+-
+-## What changed
+-
+-- `src/superclaude/cli/issue_watch/record.py`: `STORE_SIZE_LIMIT`, `serialize_store` (the exact bytes `save` writes), `trim_eligible` and `trim_store`.
+-- `src/superclaude/cli/issue_watch/cycle.py`: the trim and the warning in the cycle's final save step, after the consumed-log pruning, never in a dry run.
+-- `src/superclaude/cli/issue_watch/audit.py`: the new reason `store_size_limit` (warning, exit 0) with its two integer keys.
+-- Tests in `tests/issue_watch/` and `tests/issue_pipeline/test_discover.py`: byte-exact size boundaries, every entry state, the discovery guard, the warning, launch safety, re-arm, replay, and that the coordinator's claim listing is the same before and after a trim.
+-- `docs/designs/issue-watcher.md` (transition T-16, follow-up FU-11) and `docs/designs/issue-watcher-setup.md` (the reason-table row and the count of names).
+-
+-## Checks
+-
+-`make lint` passes. The tests of `tests/issue_watch` and `tests/issue_pipeline` pass (5634). One existing test, `test_the_watcher_record_module_is_not_edited`, compares `record.py` with the last saved version and so fails on any working tree where that file is edited and not yet saved in a commit; this change edits that file by design, and the test passes once the change is in a commit.
+-
+-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+=== new untracked file .dev/tasks/to-do/TASK-WF-designSpec-20261222-090414/artifacts/pr-body.md (full contents) ===
+Refs IronbellyOrg/IronClaude#821
+
+## What this change does
+
+The issue watcher keeps one file, `dispatch.json`, with one entry per issue it has looked at. Nothing bounded that file. This change adds a size bound: when a saving cycle ends with the saved file above 1,048,576 bytes (1 MiB), the watcher drops the entries that carry no launch history, and writes one `store_size_limit` warning line to the audit log with the new size (`store_bytes`) and the number of entries removed (`trimmed_entries`). The exit code of the cycle does not change.
+
+This change removes only launch-free `failed` entries that are past their backoff and absent from a complete discovery read. It does not bound a store made of `claimed`, `launched`, `unknown` or `abandoned` entries (the `attempts_exhausted` tombstone included), which keeps growing and is reported by the `store_size_limit` warning. The 1 MiB acceptance test passes on a synthetic mixed store, not on any real store.
+
+## Limits the owner should know
+
+- Removing a `failed` entry restarts its attempt count, which can postpone a later `attempts_exhausted` block.
+- Safety holds at the moment of removal and assumes the clock does not go backwards. If it does, an issue that comes back can make its first launch inside what would have been its backoff (a first launch, not a repeat).
+- The audit line carries only the count of removed entries, not their issue numbers.
+
+## Not delivered by this change
+
+The issue body also holds two sibling items that this change does not deliver, and they stay with their own work: the check that refuses a state folder that is not on a local disk, and the owner runbook update after the live test.
+
+Two follow-ups are named here and not filed: a durable completion record written by the coordinator (the only way to bound `claimed` entries), and per-issue audit lines if the owner wants them.
+
+## What changed
+
+- `src/superclaude/cli/issue_watch/record.py`: `STORE_SIZE_LIMIT`, `serialize_store` (the exact bytes `save` writes), `trim_eligible` and `trim_store`.
+- `src/superclaude/cli/issue_watch/cycle.py`: the trim and the warning in the cycle's final save step, after the consumed-log pruning, never in a dry run.
+- `src/superclaude/cli/issue_watch/audit.py`: the new reason `store_size_limit` (warning, exit 0) with its two integer keys.
+- Tests in `tests/issue_watch/` and `tests/issue_pipeline/test_discover.py`: byte-exact size boundaries, every entry state, the discovery guard, the warning, launch safety, re-arm, replay, and that the coordinator's claim listing is the same before and after a trim.
+- `docs/designs/issue-watcher.md` (transition T-16, follow-up FU-11) and `docs/designs/issue-watcher-setup.md` (the reason-table row and the count of names).
+
+## Checks
+
+`make lint` passes. The tests of `tests/issue_watch` and `tests/issue_pipeline` pass (5634, in a scratch copy that holds the change in a commit). A full `make test` in the working tree, after `make sync-dev`, the dev dependency sync and mode 755 on the scripts, leaves one failure. That test, `test_the_watcher_record_module_is_not_edited`, compares `record.py` with the last saved version and so fails on any working tree where that file is edited and not yet saved in a commit; this change edits that file by design, and the test passes once the change is in a commit.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T09:08:57Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents: Task 8 only writes the draft body ./artifacts/pr-body.md; nothing reads it until the pull request step, which passes it to the pull request command. The file was checked with the two grep commands of the acceptance criteria: `grep -c 821` prints 1 and the whole-word grep of the nine words prints 0. The verbatim sentence was checked with `grep -nF` of the exact text (found on line 7). Its "Checks" section states the real test situation and matches ./artifacts/t6-test.log and ./artifacts/t7-test.log.

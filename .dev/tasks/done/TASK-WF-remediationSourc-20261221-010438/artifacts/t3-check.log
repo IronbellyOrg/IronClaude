@@ -1,0 +1,9 @@
+1 two replies [] ['comment on #2 instead (recommended by 2 replies)']
+1 three replies [] ['comment on #2 instead (recommended by 3 replies)']
+2 repeat in one reply [] ['comment on #2 instead']
+3 two overlaps [] ['comment on #2 instead', 'comment on #3 instead']
+4 post phrase twice [] ['post with the overlap stated']
+5 identical ['merge: issue #2 has two rulings'] ''
+6 dropped [] ['None']
+7 annotated-line fixture [] ['comment on #2 instead (recommended by 2 replies)'] free text False problems_of []
+7 related fixture merge problems [] revalidate (expected quote problem, issue 1080) [(8, 'Related needs one quote naming the shared area')]

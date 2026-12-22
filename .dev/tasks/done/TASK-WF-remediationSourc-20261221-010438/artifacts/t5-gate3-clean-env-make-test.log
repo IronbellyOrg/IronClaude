@@ -1,0 +1,48 @@
+# trimmed 2026-12-22 from 43656 lines; the full run is in the review history of PR 1586
+clean environment variables passed: HOME PATH LANG TERM USER PYTHONDONTWRITEBYTECODE
+Running tests...
+uv run pytest
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1051/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1051
+configfile: pyproject.toml
+testpaths: tests
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collecting ... collected 43339 items / 1 skipped
+
+tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message FAILED [ 61%]
+tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_cancels_without_starting_claude FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_prints_only_the_name_on_stdout FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_default_limit_is_30_seconds_and_shown_in_the_question FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_hint_placeholder_follows_the_limit FAILED [ 93%]
+tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores FAILED [ 93%]
+E   AssertionError: no terminal error record; screen tail:
+E   AssertionError: ^C
+E     ConnectionRefusedError: [Errno 111] Connection refused
+E         raise URLError(err)
+E     urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+E   AssertionError: ^CSession name (Enter = auto-named, Ctrl+C = cancel; auto-named after 30s): 
+E     ConnectionRefusedError: [Errno 111] Connection refused
+E         raise URLError(err)
+E     urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+E   AssertionError: assert (1, b'') == (130, b'')
+E   AssertionError: assert (0, b'some name\n') == (130, b'')
+=========================== short test summary info ============================
+FAILED tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_cancels_without_starting_claude
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores
+FAILED tests/unit/test_ccsession_tag.py::test_ask_prints_only_the_name_on_stdout
+FAILED tests/unit/test_ccsession_tag.py::test_ask_default_limit_is_30_seconds_and_shown_in_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_hint_placeholder_follows_the_limit
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores
+= 9 failed, 43234 passed, 89 skipped, 8 xfailed, 9 warnings in 3263.35s (0:54:23) =
+make: *** [Makefile:15: test] Error 1
+rc=2

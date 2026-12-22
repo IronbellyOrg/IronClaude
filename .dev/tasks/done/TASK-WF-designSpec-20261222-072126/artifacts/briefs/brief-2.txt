@@ -1,0 +1,8 @@
+## Task 2: Replace the typed branch in the two command examples
+
+Edit `src/superclaude/commands/auggie-review.md` lines 37 and 113 and `src/superclaude/commands/impact.md` line 23: change `origin/integration` to `origin/<development-branch>` and put a short note in the existing trailing comment of each example saying that `<development-branch>` is the development role in `.github/branch-roles.conf` (at most 12 words, no new line). The form follows the existing convention `origin/<staging>` in `src/superclaude/skills/sc-release-testing-protocol/refs/fix.md` line 7. Do not edit `src/superclaude/commands/pr-submit.md` (its default-base row at line 53 already reads the live repository default; merged requirement R-6 of the source). This task is merged requirement R-2.
+
+Acceptance criteria:
+- T2.AC1: Lines 37 and 113 of `auggie-review.md` and line 23 of `impact.md` contain `origin/<development-branch>` and no typed branch name, and only those three lines changed in the two files.
+- T2.AC2: `uv run pytest tests/commands/test_auggie_review_revagent.py tests/commands/test_auggie_review_remediation_chain.py tests/commands/test_impact_command.py -v` passes (these tests read the two command files and must keep working).
+- T2.AC3: Start state: none, launch path unchanged: src/superclaude/commands/impact.md:23

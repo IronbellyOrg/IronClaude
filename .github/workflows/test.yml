@@ -99,11 +99,11 @@ jobs:
 
       - name: Run ruff linter
         run: |
-          ruff check src/ tests/
+          scripts/ruff.sh check src/ tests/
 
       - name: Check ruff formatting
         run: |
-          ruff format --check src/ tests/
+          scripts/ruff.sh format --check src/ tests/
 
       - name: Verify pytest plugin loaded
         run: |

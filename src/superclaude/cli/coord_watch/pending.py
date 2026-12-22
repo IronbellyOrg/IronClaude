@@ -28,8 +28,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.state import write_atomic
+
 from . import state as watch_state
-from .changes import BOOTSTRAP_LINES, Detection, detect, is_decision_change
+from .changes import (
+    BOOTSTRAP_LINES,
+    KIND_ORDER,
+    Detection,
+    detect,
+    is_decision_change,
+)
 from .observation import Observation, Unusable
 from .state import WatchState
 
@@ -50,10 +58,21 @@ OBLIGATION_KINDS = (
     "new_row",
     "result_changed",
     "row_gone",
+    "pr_new",
+    "inbox_new",
     "watch_degraded",
     "watch_recovered",
 )
+# The kinds that remove a row from the baseline once delivered.
+GONE_KINDS = ("row_gone",)
+# The baseline records that say a row was admitted silently in a tick (the grace hold and the late join).
+CARRY_KEYS = ("held_at", "joined_at")
 HEADER = "[SWEEP-CHANGE]"
+# The wire copy of an event is bounded (issue 1347, stage 2, Task 6); the full event is kept on disk.
+MAX_WIRE_CHANGES = 50
+MAX_WIRE_BYTES = 32768
+EVENTS_DIR = "events"
+KEEP_EVENTS = 20
 
 Sender = Callable[
     [str, str, dict[str, Any]], str
@@ -93,6 +112,50 @@ def _lines(changes: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
+def urgent_first(changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The wire order: every kind but ``new_row`` and ``bootstrap`` in ``KIND_ORDER`` order, then those two.
+
+    Stable, so rows of one kind keep their stored order; the stored order itself is not changed.
+    """
+    return sorted(
+        changes,
+        key=lambda c: (
+            c["kind"] in ("new_row", "bootstrap"),
+            KIND_ORDER.index(c["kind"]),
+        ),
+    )
+
+
+def _keep_event(state_dir: Path, slot: dict[str, Any]) -> None:
+    """Save the full event to ``<state folder>/events/<event_id>.json`` before it is sent (kept after acceptance).
+
+    Written once per event id; each write prunes the folder to the newest ``KEEP_EVENTS`` files. A slot
+    of an older run has no ``full_event`` in its payload and is skipped. A failed write raises, so
+    nothing is sent.
+    """
+    rel = slot["payload"].get("full_event")
+    path = Path(state_dir) / rel if rel else None
+    if path is None or path.exists():
+        return
+    write_atomic(
+        path,
+        {
+            "event_id": slot["event_id"],
+            "subject": slot["subject"],
+            "supersedes": slot["supersedes"],
+            "changes": slot["changes"],
+            "lines": _lines(urgent_first(slot["changes"])),
+        },
+    )
+    files = sorted(
+        path.parent.glob("*.json"),
+        key=lambda p: (p.stat().st_mtime_ns, p.name),
+        reverse=True,
+    )
+    for old in files[KEEP_EVENTS:]:
+        old.unlink(missing_ok=True)
+
+
 def event_id(
     root: str, run: str, epoch: int, seq: int, changes: list[dict[str, Any]]
 ) -> str:
@@ -119,36 +182,59 @@ def build_event(
 ) -> dict[str, Any]:
     """The slot for one event. The payload is immutable once written."""
     eid = event_id(s.root, s.run, s.epoch, s.seq, changes)
-    lines = _lines(changes)
-    shown = lines[:BOOTSTRAP_LINES]
+    subject = f"Sweep change {eid}"
+    ordered = urgent_first(changes)
     # a bootstrap already cut its own row list; its `more` rows count as hidden lines too
-    hidden = (
-        len(lines)
-        - len(shown)
-        + sum(c.get("more", 0) for c in changes if c["kind"] == "bootstrap")
+    all_lines = len(_lines(ordered)) + sum(
+        c.get("more", 0) for c in ordered if c["kind"] == "bootstrap"
     )
-    if hidden:
-        shown.append(f"and {hidden} more")
-    payload: dict[str, Any] = {
-        "source": "coord-watch",
-        "version": 1,
-        "run": s.run,
-        "epoch": s.epoch,
-        "seq": s.seq,
-        "event_id": eid,
-        "kinds": sorted({c["kind"] for c in changes}),
-        "changes": changes,
-        "coverage": {"complete": complete},
-        "snapshot_observed_at": observed_at,
-    }
-    if supersedes is not None:
-        payload["supersedes"] = supersedes
-        payload["duplicate_possible"] = duplicate_possible
+
+    def render(kept: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+        shown = _lines(kept)[:BOOTSTRAP_LINES]
+        if all_lines - len(shown):
+            shown.append(f"and {all_lines - len(shown)} more")
+        payload: dict[str, Any] = {
+            "source": "coord-watch",
+            "version": 1,
+            "run": s.run,
+            "epoch": s.epoch,
+            "seq": s.seq,
+            "event_id": eid,
+            "kinds": sorted({c["kind"] for c in changes}),
+            "changes": kept,
+            "coverage": {"complete": complete},
+            "snapshot_observed_at": observed_at,
+            "full_event": f"{EVENTS_DIR}/{eid}.json",
+        }
+        if len(kept) < len(changes):
+            omitted: dict[str, int] = {}
+            for c in ordered[len(kept) :]:
+                omitted[c["kind"]] = omitted.get(c["kind"], 0) + 1
+            payload["omitted"] = omitted
+        if supersedes is not None:
+            payload["supersedes"] = supersedes
+            payload["duplicate_possible"] = duplicate_possible
+        return "\n".join([f"{HEADER} {eid}", *shown]), payload
+
+    # The wire copy: at most MAX_WIRE_CHANGES changes and MAX_WIRE_BYTES, dropped from the tail. A retry
+    # after an uncertain send adds ``duplicate_possible`` (``_wire``), so that key is counted here too.
+    n = min(len(ordered), MAX_WIRE_CHANGES)
+    while True:
+        body, payload = render(ordered[:n])
+        wire = {
+            "subject": subject,
+            "body": body,
+            "payload": {**payload, "duplicate_possible": True},
+        }
+        size = len(json.dumps(wire, separators=(",", ":")).encode("utf-8"))
+        if n == 0 or size <= MAX_WIRE_BYTES:
+            break
+        n -= 1
     return {
         "event_id": eid,
         "seq_at_create": s.seq,
-        "subject": f"Sweep change {eid}",
-        "body": "\n".join([f"{HEADER} {eid}", *shown]),
+        "subject": subject,
+        "body": body,
         "payload": payload,
         "changes": changes,
         "snapshot": snapshot,
@@ -160,19 +246,35 @@ def build_event(
     }
 
 
-def _accept(s: WatchState, slot: dict[str, Any]) -> WatchState:
+def _accept(s: WatchState, slot: dict[str, Any], *, carry: bool = False) -> WatchState:
     """State (b): the baseline of the event's snapshot, ``seq`` plus one, the obligations cleared.
 
     A candidate for a row the new baseline does not hold is dropped: it has nothing to compare with.
+
+    ``carry`` is set for an accepted resend of an older slot, whose snapshot lacks the records this
+    tick wrote (issue 1347, stage 2, F2). Only a record of the live baseline (``s.baseline``) that carries
+    ``held_at`` or ``joined_at`` and is missing from the slot's snapshot is kept: never every missing
+    key, and never a row that a gone kind of the slot removed (it must not come back).
     """
+    baseline = slot["snapshot"]
+    if carry:
+        removed = {c["row_id"] for c in slot["changes"] if c["kind"] in GONE_KINDS}
+        baseline = {
+            **baseline,
+            **{
+                k: v
+                for k, v in s.baseline.items()
+                if k not in baseline
+                and k not in removed
+                and any(key in v for key in CARRY_KEYS)
+            },
+        }
     return replace(
         s,
         candidates={
-            k: v
-            for k, v in s.candidates.items()
-            if k.split(":", 1)[1] in slot["snapshot"]
+            k: v for k, v in s.candidates.items() if k.split(":", 1)[1] in baseline
         },
-        baseline=slot["snapshot"],
+        baseline=baseline,
         seq=s.seq + 1,
         pending=None,
         obligations=[],
@@ -287,7 +389,7 @@ def _combined_snapshot(
         ):
             snapshot[row_id] = {**snapshot[row_id], **to}
     for change in merged:
-        if change["kind"] == "row_gone":
+        if change["kind"] in GONE_KINDS:
             snapshot.pop(change["row_id"], None)
     return snapshot
 
@@ -346,13 +448,15 @@ def deliver(
     s = _without_muted(s.with_detector(d.state()))
     slot = s.pending
     if slot is not None:
+        _keep_event(state_dir, slot)  # a no-op once the event is on disk
         result = send(*_wire(slot))  # the same payload first
         if result == ACCEPTED:
             # This tick's own changes were dropped with the resend. Row changes come back from the
             # baseline, but a health change is emitted only on the flag moving, so keep the
             # pre-tick health and let the next tick report the move.
+            # ``carry`` keeps this tick's hold and late-join records, which the old snapshot lacks
             done = replace(
-                _accept(s, slot),
+                _accept(s, slot, carry=True),
                 degraded=before.degraded,
                 consecutive_unreadable=before.consecutive_unreadable,
             )
@@ -401,6 +505,7 @@ def deliver(
                     duplicate_possible=slot["duplicate_possible"],
                     recovery=slot.get("recovery", False) or recovery,
                 )
+                _keep_event(state_dir, new)
                 s = replace(s, pending=new, obligations=obligations)
         save(state_dir, s)
         return TickResult(outcome, s.pending["event_id"] if s.pending else None, s)
@@ -419,6 +524,7 @@ def deliver(
         now=now,
         recovery=recovery,
     )
+    _keep_event(state_dir, new)  # before state (a) and the send
     s = replace(s, pending=new)
     save(state_dir, s)  # state (a): a failed write raises here and nothing is sent
     result = send(*_wire(new))
@@ -431,6 +537,137 @@ def deliver(
     s, outcome = _after_failure(s, new, result)
     save(state_dir, s)
     return TickResult(outcome, new["event_id"], s)
+
+
+# --- the not_seeded fault notice (issue 1347, stage 2, Task 7) -----------------------------------------
+# While ``watch.json`` is missing and the scans stay incomplete, nothing can count the failures in it. They
+# are counted in ``fault.json`` beside it: {version, episode, count, notice: {event_id, subject, body,
+# accepted, tries}}. At FAULT_AT counted ticks one notice is made for the episode and is resent unchanged
+# (through ``_wire``, the one send template) until a send is accepted. The first tick of a usable scan on
+# a seeded host closes the episode: the next one starts with a zero count and no notice. A file that cannot
+# be read is left exactly as it is, as ``watch.json`` is.
+FAULT_NAME = "fault.json"
+FAULT_VERSION = 1
+FAULT_AT = 3
+FAULT_GAPS = 5
+_NOTICE_TYPES: dict[str, type] = {
+    "event_id": str,
+    "subject": str,
+    "body": str,
+    "accepted": bool,
+    "tries": int,
+}
+
+
+def _fault_ok(data: object) -> bool:
+    if not isinstance(data, dict) or data.get("version") != FAULT_VERSION:
+        return False
+    if any(
+        type(data.get(name)) is not int for name in ("episode", "count")
+    ):  # bool is no count
+        return False
+    notice = data.get("notice")
+    return notice is None or (
+        isinstance(notice, dict)
+        and all(type(notice.get(k)) is t for k, t in _NOTICE_TYPES.items())
+    )
+
+
+def _load_fault(state_dir: Path) -> tuple[str, dict[str, Any]]:
+    """``("ok", record)``, ``("missing", a fresh record)`` or ``("invalid", {})``; never writes."""
+    try:
+        data = json.loads((Path(state_dir) / FAULT_NAME).read_bytes())
+    except FileNotFoundError:
+        fresh = {"version": FAULT_VERSION, "episode": 1, "count": 0, "notice": None}
+        return "missing", fresh
+    except (OSError, ValueError):
+        return "invalid", {}
+    return ("ok", data) if _fault_ok(data) else ("invalid", {})
+
+
+def _fault_change(episode: int) -> dict[str, Any]:
+    return {
+        "kind": "watch_fault",
+        "row_id": "",
+        "from": None,
+        "to": {"episode": episode},
+    }
+
+
+def _fault_notice(root: Path, obs: Observation, episode: int) -> dict[str, Any]:
+    """The notice of one episode: its identity comes from the episode and ``FAULT_AT``, never the time."""
+    eid = event_id(
+        str(Path(root).resolve()), obs.run, episode, FAULT_AT, [_fault_change(episode)]
+    )
+    unread = sum(1 for r in obs.rows.values() if r.unread)
+    detail = ", ".join([str(unread), *obs.gaps[:FAULT_GAPS]])
+    return {
+        "event_id": eid,
+        "subject": f"Sweep change {eid}",
+        "body": f"{HEADER} {eid} watcher not seeded after {FAULT_AT} ticks: {detail}",
+        "accepted": False,
+        "tries": 0,
+    }
+
+
+def _fault_wire(
+    notice: dict[str, Any], run: str, episode: int
+) -> tuple[str, str, dict[str, Any]]:
+    """The notice through the same ``_wire`` as an event; a retry (``tries`` above 0) says ``duplicate_possible``."""
+    payload = {
+        "source": "coord-watch",
+        "version": 1,
+        "run": run,
+        "event_id": notice["event_id"],
+        "kinds": ["watch_fault"],
+        "changes": [_fault_change(episode)],
+        "coverage": {"complete": False},
+    }
+    return _wire(
+        {
+            "subject": notice["subject"],
+            "body": notice["body"],
+            "payload": payload,
+            "duplicate_possible": notice["tries"] > 0,
+        }
+    )
+
+
+def _fault_step(state_dir: Path, root: Path, obs: Observation, send: Sender) -> None:
+    """One not_seeded tick with a known Run: count it, make the notice at ``FAULT_AT``, send it until accepted."""
+    status, fault = _load_fault(state_dir)
+    if status == "invalid":
+        return
+    notice = fault["notice"]
+    count = fault["count"] + 1
+    if notice is None and count >= FAULT_AT:
+        notice = _fault_notice(root, obs, fault["episode"])
+    fault = {**fault, "count": count, "notice": notice}
+    path = Path(state_dir) / FAULT_NAME
+    write_atomic(path, fault)  # before the send, as state (a) is
+    if notice is None or notice["accepted"]:
+        return
+    result = send(*_fault_wire(notice, obs.run, fault["episode"]))
+    if result == SKIPPED:  # nothing was started: the same notice goes on the next tick
+        return
+    notice = {**notice, "tries": notice["tries"] + 1, "accepted": result == ACCEPTED}
+    write_atomic(path, {**fault, "notice": notice})
+
+
+def _fault_close(state_dir: Path) -> None:
+    """A usable scan on a seeded host ends the episode (a notice not yet sent is dropped with it)."""
+    status, fault = _load_fault(state_dir)
+    if status != "ok" or (fault["count"] == 0 and fault["notice"] is None):
+        return
+    write_atomic(
+        Path(state_dir) / FAULT_NAME,
+        {
+            "version": FAULT_VERSION,
+            "episode": fault["episode"] + 1,
+            "count": 0,
+            "notice": None,
+        },
+    )
 
 
 def tick(
@@ -446,7 +683,8 @@ def tick(
 
     An invalid state file is left exactly as it is: nothing is written and nothing is sent, and the
     outcome is ``state_invalid``. A missing file is seeded only from a complete observation; on an
-    incomplete tick nothing is seeded or sent and the file stays missing.
+    incomplete tick nothing is seeded or sent and the file stays missing; with a known Run such a tick is
+    counted in ``fault.json`` and the third one sends one notice (``_fault_step``).
     """
     loaded = watch_state.load(state_dir)
     if loaded.status == "invalid":
@@ -469,8 +707,13 @@ def tick(
         # host whose scans never complete shows ``not_seeded`` instead of looking healthy (the
         # counters cannot live in a file that does not exist).
         named = NOT_SEEDED if isinstance(obs, Observation) else None
+        if (
+            isinstance(obs, Observation) and obs.run
+        ):  # an unusable payload is shown, not counted
+            _fault_step(Path(state_dir), Path(root), obs, send)
         return TickResult(named, None, None)
     if isinstance(obs, Observation):
+        _fault_close(Path(state_dir))
         base = replace(base, run=obs.run, window=obs.window)
     return deliver(
         base,

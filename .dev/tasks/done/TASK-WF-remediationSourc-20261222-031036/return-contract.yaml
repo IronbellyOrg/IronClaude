@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-031036
+plan_path: ./TASK-WF-remediationSourc-20261222-031036.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-plan-gate-binds-publish-ok-record-20261222013146/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1215/.dev/reflect/pre-TASK-WF-remediationSourc-20261222-022934-20261222023204/REPORT-review2.md
+unresolved:
+  - "reflect_status partial: the re-review (review 2 of 4, scoped to changed lines plus the prior blocker MV-1) is a scoped PASS; the first review (REPORT.md in the same folder) was partial: 1 of 85 citations dropped (a provenance-comment pointer, corrected) and the adversarial merge ran at quick depth with agreement 0.75"
+  - "Medium findings MV-2 (red-run -k expression) and MV-3 (no test for no raw URL in a reason) of REPORT.md were not repaired: remediate.py medium-ids read 0 ids from the report format (medium 4, unreadable 4), so the Medium pass was skipped; they are follow-up candidates and the executor should apply their Correction text while writing Task 1"
+  - "pipeline hardening verdict stays blocked (HC1 negative witness, HC5 off-path review); source.md carries the block"
+supersedes: TASK-WF-remediationSourc-20261222-022934
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 4}
+fix_cycles: 1
+reviewed_plan_sha256: fe3dcfd7f07f868352370cd04d13d3900102ab6e0a0a4632559d6bcd08c518b0

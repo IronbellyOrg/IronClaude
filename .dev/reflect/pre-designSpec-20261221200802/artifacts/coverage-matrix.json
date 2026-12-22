@@ -1,0 +1,533 @@
+{
+ "parsed_total": 4,
+ "inferred_total": 44,
+ "coverage_pct": 1.0,
+ "coverage_pct_union": 0.6875,
+ "unmapped_requirements": [],
+ "unmapped_requirements_union": [
+  "INF-002",
+  "INF-004",
+  "INF-006",
+  "INF-011",
+  "INF-013",
+  "INF-017",
+  "INF-018",
+  "INF-019",
+  "INF-021",
+  "INF-027",
+  "INF-030",
+  "INF-031",
+  "INF-034",
+  "INF-039",
+  "INF-043"
+ ],
+ "coverage_degraded": "parsed-sparse",
+ "tasks": 15,
+ "matrix": [
+  {
+   "id": "REQ-1347003",
+   "source": "parsed",
+   "line": 141,
+   "quote": null,
+   "matched": [
+    "Task 13"
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1347004",
+   "source": "parsed",
+   "line": 142,
+   "quote": null,
+   "matched": [
+    "Task 14"
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1347001",
+   "source": "parsed",
+   "line": 279,
+   "quote": null,
+   "matched": [
+    "Task 15"
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1347002",
+   "source": "parsed",
+   "line": 280,
+   "quote": null,
+   "matched": [
+    "Task 1",
+    "Task 2",
+    "Task 3",
+    "Task 4",
+    "Task 5",
+    "Task 6",
+    "Task 7",
+    "Task 8",
+    "Task 9",
+    "Task 10",
+    "Task 11",
+    "Task 12"
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "INF-001",
+   "source": "inferred",
+   "line": 13,
+   "quote": "The seeding block must be fixed with a test.",
+   "matched": [
+    "Task 3"
+   ],
+   "method": "containment",
+   "ratio": 0.75
+  },
+  {
+   "id": "INF-002",
+   "source": "inferred",
+   "line": 19,
+   "quote": "The design treats them as claims to record and re-check, never as proof.",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.56
+  },
+  {
+   "id": "INF-003",
+   "source": "inferred",
+   "line": 41,
+   "quote": "The only new reads are two sweep sources (open pull requests, the coordinator Run's inbox) and they live in the sweep, never in the watcher.",
+   "matched": [
+    "Task 9"
+   ],
+   "method": "containment",
+   "ratio": 0.6
+  },
+  {
+   "id": "INF-004",
+   "source": "inferred",
+   "line": 54,
+   "quote": "3.0 Corrections to the merged requirements found while grounding",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.2
+  },
+  {
+   "id": "INF-005",
+   "source": "inferred",
+   "line": 58,
+   "quote": "| K-1 | MR-21 and MR-22: the ask relay is \"retired\"; the live line must be watcher-only (`--module coord_watch`) | `asks/module.py:1-30`: the `asks` tick module IS the live ask relay (issue 1399 retired the Orca *automation*, not the module);",
+   "matched": [
+    "Task 15"
+   ],
+   "method": "containment",
+   "ratio": 0.68
+  },
+  {
+   "id": "INF-006",
+   "source": "inferred",
+   "line": 63,
+   "quote": "3.1 Seed completeness (MR-01, MR-02, MR-15, MR-18)",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.29
+  },
+  {
+   "id": "INF-007",
+   "source": "inferred",
+   "line": 69,
+   "quote": "For a dispatch in `ended` the contract-unreadable note and any contract-source reason are waived EXCEPT the reasons that must keep blocking: `outside root`, `kept copy refused: ...`, a worker-show cut by the show cap or the time budget (`CUT_SHOW_REASONS`, `ob",
+   "matched": [
+    "Task 3"
+   ],
+   "method": "containment",
+   "ratio": 0.84
+  },
+  {
+   "id": "INF-008",
+   "source": "inferred",
+   "line": 70,
+   "quote": "It must NOT reuse `cleaned`: a `cleaned` row has class, rule and result ignored when compared (`CLEANUP_FIELDS`, `:73-75`), which would swallow a real change if the contract becomes readable later.",
+   "matched": [
+    "Task 3"
+   ],
+   "method": "containment",
+   "ratio": 0.83
+  },
+  {
+   "id": "INF-009",
+   "source": "inferred",
+   "line": 71,
+   "quote": "If it does not, the sweep module adds one source note in `sweep/` (own file, tests in `tests/sweep/`), never a new read in the watcher.",
+   "matched": [
+    "Task 3"
+   ],
+   "method": "containment",
+   "ratio": 0.83
+  },
+  {
+   "id": "INF-010",
+   "source": "inferred",
+   "line": 72,
+   "quote": "The dry seed (MR-02 proof) is a test-side helper that feeds a copy of a cron-origin `latest.json` through `observe` and `detect` in a temporary folder and never touches live state.",
+   "matched": [
+    "Task 3"
+   ],
+   "method": "containment",
+   "ratio": 0.91
+  },
+  {
+   "id": "INF-011",
+   "source": "inferred",
+   "line": 73,
+   "quote": "Blast radius (codegraph callers, graph rows checked by Read above): one production caller `run_tick` (`worker.py:529`) plus `_launch_env`; every other caller listed (18 of the 20 shown, 25 in total; graph rows, so leads) is a test in `tests/engine/test_worker.",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.37
+  },
+  {
+   "id": "INF-012",
+   "source": "inferred",
+   "line": 74,
+   "quote": "A source whose first complete read comes after the seed joins the baseline silently; a failed or partial read never sets the marker and never produces `row_gone`.",
+   "matched": [
+    "Task 4"
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-013",
+   "source": "inferred",
+   "line": 78,
+   "quote": "3.2 Watcher noise: grace hold for new rows (MR-16, NR-1)",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.44
+  },
+  {
+   "id": "INF-014",
+   "source": "inferred",
+   "line": 93,
+   "quote": "row still \"could not determine\" and `at - epoch(held_at) >= GRACE_S`: announce `new_row` once (a stuck row, so the detector never loses a real change), clear `held_at`;",
+   "matched": [
+    "Task 5"
+   ],
+   "method": "containment",
+   "ratio": 0.88
+  },
+  {
+   "id": "INF-015",
+   "source": "inferred",
+   "line": 95,
+   "quote": "row absent from the observation: drop the record silently (never announced, so no `row_gone`).",
+   "matched": [
+    "Task 5"
+   ],
+   "method": "containment",
+   "ratio": 0.89
+  },
+  {
+   "id": "INF-016",
+   "source": "inferred",
+   "line": 97,
+   "quote": "`held_at` is bookkeeping: not in `FINGERPRINT_FIELDS` (`observation.py:65-72`), never compared, persisted with the baseline so it survives a restart.",
+   "matched": [
+    "Task 5"
+   ],
+   "method": "containment",
+   "ratio": 0.77
+  },
+  {
+   "id": "INF-017",
+   "source": "inferred",
+   "line": 99,
+   "quote": "Interaction checks the plan must keep.** `unread_ticks` and `stuck_partial` bookkeeping (`changes.py:279-284`) are unchanged.",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.58
+  },
+  {
+   "id": "INF-018",
+   "source": "inferred",
+   "line": 101,
+   "quote": "3.3 Wire size and priority (MR-17)",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.2
+  },
+  {
+   "id": "INF-019",
+   "source": "inferred",
+   "line": 107,
+   "quote": "3.4 Failure isolation and the self-fault notice (MR-18, MR-20)",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.25
+  },
+  {
+   "id": "INF-020",
+   "source": "inferred",
+   "line": 111,
+   "quote": "Design.** A small file `<state_dir>/fault.json` (watcher state folder, never `watch.json`, which stays absent): `{version, episode, count, notice: {event_id, subject, body, accepted, tries}}`, written with the engine's atomic writer under the tick lock (single",
+   "matched": [
+    "Task 7"
+   ],
+   "method": "containment",
+   "ratio": 0.83
+  },
+  {
+   "id": "INF-021",
+   "source": "inferred",
+   "line": 113,
+   "quote": "3.5 New sweep sources: open pull requests and the coordinator inbox (MR-13, MR-14, MR-18, MR-19)",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.46
+  },
+  {
+   "id": "INF-022",
+   "source": "inferred",
+   "line": 119,
+   "quote": "Open pull requests.** New file `src/superclaude/cli/sweep/pr_source.py` with its own read-only argv tuple: `gh pr list --repo <owner>/<name> --state open --json number,title,headRefName,isDraft --limit 100`, where `<owner>/<name>` comes from the already-allowe",
+   "matched": [
+    "Task 10"
+   ],
+   "method": "containment",
+   "ratio": 0.81
+  },
+  {
+   "id": "INF-023",
+   "source": "inferred",
+   "line": 120,
+   "quote": "Title and branch are display text and never compared, so a push or a comment never wakes.",
+   "matched": [
+    "Task 11"
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-024",
+   "source": "inferred",
+   "line": 121,
+   "quote": "Paging and failure.** At most 3 pages of 100 and a per-call deadline from the sweep's time budget; a failed page, failed authentication, rate limit, timeout or malformed output records the source as unscanned with a reason: unknown coverage, never \"item disapp",
+   "matched": [
+    "Task 11"
+   ],
+   "method": "containment",
+   "ratio": 0.92
+  },
+  {
+   "id": "INF-025",
+   "source": "inferred",
+   "line": 122,
+   "quote": "Rows `inbox:<message id>`, add-only: a message leaving the inbox by acknowledgement is never a change; messages from `coord-watch` or `ask-relay` are excluded (the wake is itself an inbox message, so the watcher would watch its own output).",
+   "matched": [
+    "Task 12"
+   ],
+   "method": "containment",
+   "ratio": 0.95
+  },
+  {
+   "id": "INF-026",
+   "source": "inferred",
+   "line": 124,
+   "quote": "Watcher.** `coord_watch/policy.py` grows by read templates only, never a second send.",
+   "matched": [
+    "Task 7"
+   ],
+   "method": "containment",
+   "ratio": 0.8
+  },
+  {
+   "id": "INF-027",
+   "source": "inferred",
+   "line": 126,
+   "quote": "3.6 `engine status`: liveness view and workspace rows (MR-11, MR-23)",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.44
+  },
+  {
+   "id": "INF-028",
+   "source": "inferred",
+   "line": 130,
+   "quote": "A workspace with zero ready projects prints a fault and exits nonzero, never an empty table.",
+   "matched": [
+    "Task 9"
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-029",
+   "source": "inferred",
+   "line": 132,
+   "quote": "3.7 Coordinator start-up health read (MR-22)",
+   "matched": [
+    "Task 7"
+   ],
+   "method": "containment",
+   "ratio": 0.71
+  },
+  {
+   "id": "INF-030",
+   "source": "inferred",
+   "line": 134,
+   "quote": "Per K-1 the `asks` module is NOT excluded from this read unless the owner decides the ask relay is off (Q-D2).",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.55
+  },
+  {
+   "id": "INF-031",
+   "source": "inferred",
+   "line": 136,
+   "quote": "3.8 Contract and documents (MR-03 to MR-10, MR-12, MR-21, MR-22)",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.38
+  },
+  {
+   "id": "INF-032",
+   "source": "inferred",
+   "line": 138,
+   "quote": "Coordinator loop`) and its parity file `docs/designs/orchestrator-mode.md`; the pinned sentences are `_WC16_SENTENCES` (`tests/skills/test_worker_contract.py:2220-2227`), compared one by one by `_check_wc16_parity` (`:2236-2240`): every sentence must occur exa",
+   "matched": [
+    "Task 13"
+   ],
+   "method": "containment",
+   "ratio": 0.78
+  },
+  {
+   "id": "INF-033",
+   "source": "inferred",
+   "line": 139,
+   "quote": "Sync.** The contract lives under `src/superclaude/core/`: edit there only, never the installed or `.claude/` copy; run `make verify-sync` before committing (CLAUDE.md \"Component Sync\").",
+   "matched": [
+    "Task 13"
+   ],
+   "method": "containment",
+   "ratio": 0.6
+  },
+  {
+   "id": "INF-034",
+   "source": "inferred",
+   "line": 143,
+   "quote": "The row records \"reported by the coordinator\" unless the writing agent reads the inbox or ledger itself; it never invents an observation.",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.5
+  },
+  {
+   "id": "INF-035",
+   "source": "inferred",
+   "line": 173,
+   "quote": "Order rule: LC8 is never recorded before LC4 passes (the coordinator would otherwise have no wake).",
+   "matched": [
+    "Task 15"
+   ],
+   "method": "containment",
+   "ratio": 0.73
+  },
+  {
+   "id": "INF-036",
+   "source": "inferred",
+   "line": 177,
+   "quote": "Rules: each new test must fail before its change and pass after (the plan records both runs); no test starts a real `orca orchestration send` (the existing engine tests use a lab that records calls, UNVERIFIED line; new tests reuse it); new tests extend files ",
+   "matched": [
+    "Task 1"
+   ],
+   "method": "containment",
+   "ratio": 0.74
+  },
+  {
+   "id": "INF-037",
+   "source": "inferred",
+   "line": 183,
+   "quote": "| MR-18 sources | `test_late_source_seeds_silently`, `test_source_failure_does_not_block_seed`, a partial-page-never-row_gone case (`tests/coord_watch/test_changes.py`) | `uv run pytest tests/coord_watch -q` |",
+   "matched": [
+    "Task 4"
+   ],
+   "method": "containment",
+   "ratio": 0.88
+  },
+  {
+   "id": "INF-038",
+   "source": "inferred",
+   "line": 187,
+   "quote": "| MR-13, MR-19 sources | a rejected-command test per new tuple, paging (reordered, missing pages), partial and failed source, own-wake exclusion, inbox ack is not a change, the read never marks a message read (`tests/sweep/`, `tests/coord_watch/test_changes.py",
+   "matched": [
+    "Task 11"
+   ],
+   "method": "containment",
+   "ratio": 0.63
+  },
+  {
+   "id": "INF-039",
+   "source": "inferred",
+   "line": 223,
+   "quote": "I5: LC8 is never recorded before LC4; the watcher's durable state is never reset to turn health green.",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.54
+  },
+  {
+   "id": "INF-040",
+   "source": "inferred",
+   "line": 225,
+   "quote": "I7: a source that cannot be read is unknown coverage, never \"item disappeared\", and never blocks the first seed.",
+   "matched": [
+    "Task 11"
+   ],
+   "method": "containment",
+   "ratio": 0.75
+  },
+  {
+   "id": "INF-041",
+   "source": "inferred",
+   "line": 239,
+   "quote": "| Q-D1 | Does MR-16's \"a new row that carries an ask wakes at once\" mean the watcher must announce ask rows itself? Today an ask row is frozen until it leaves the ask (`changes.py:286-291`), because the ask relay delivers asks | Keep the freeze: the relay (`[A",
+   "matched": [
+    "Task 5"
+   ],
+   "method": "containment",
+   "ratio": 0.71
+  },
+  {
+   "id": "INF-042",
+   "source": "inferred",
+   "line": 240,
+   "quote": "| Q-D2 | The live engine line: no `--module` flag (sweep, asks and coord_watch run) or `--module coord_watch` (asks off)? K-1: `asks` is the live ask safety net; its ask-send check (`--from ask-relay`) has never been run (issue 1399) | Keep the no-flag line; l",
+   "matched": [
+    "Task 15"
+   ],
+   "method": "containment",
+   "ratio": 0.76
+  },
+  {
+   "id": "INF-043",
+   "source": "inferred",
+   "line": 244,
+   "quote": "Is that the coordinator's wake-prompt check? | Yes: a push or a comment never wakes | More fields mean more wakes; the noise rule of NR-1 would apply again |",
+   "matched": [],
+   "method": "none",
+   "ratio": 0.44
+  },
+  {
+   "id": "INF-044",
+   "source": "inferred",
+   "line": 270,
+   "quote": "| MR-18 source failure never blocks seed | 3.1 item 6 | `coord_watch/changes.py`, `observation.py` | `tests/coord_watch/test_changes.py` |",
+   "matched": [
+    "Task 4"
+   ],
+   "method": "containment",
+   "ratio": 0.79
+  }
+ ]
+}

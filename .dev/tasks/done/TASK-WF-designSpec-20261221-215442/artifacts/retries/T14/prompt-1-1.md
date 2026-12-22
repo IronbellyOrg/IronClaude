@@ -1,0 +1,56 @@
+a7f6367cfb8f6ac0942871d2071c6d1e7d797514
+Review one task for spec compliance.
+
+Task brief: Task 14: Correct the engine guide and runbook, pin them with tests, and keep the chain map rows. The full task text is in /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/tasks/to-do/TASK-WF-designSpec-20261221-215442/TASK-WF-designSpec-20261221-215442.md lines 286 to 301. Its acceptance criteria, in source order, are: T14.AC1 = "`uv run pytest tests/engine/test_runbook.py -q` passes with the new assertions, and the assertions fail against the text as it is before the edit; `./artifacts/t14-red-green.md` records both runs." T14.AC2 = "`rg -n "has to be re-run|has to be run again" docs/developer-guide/sweep-engine.md` prints no line about the wake send." T14.AC3 = "`rg -n "(since|from) 2026-12-15" docs/developer-guide/sweep-engine.md docs/developer-guide/sweep-engine-runbook.md` prints no line (lines 7, 9, 164, 165 and 170 included) that states a date the host record contradicts; every dated fact that remains names the date of that fact (F10)." T14.AC4 = "`rg -n "757" docs/designs/issue-watcher-chain-map.md` shows no row that names 757 as a live target; each row that cites it names #1347." Task text, verbatim:
+
+## Task 14: Correct the engine guide and runbook, pin them with tests, and keep the chain map rows
+
+Depends on: Task 5
+
+Covers: REQ-1347004
+
+Fix text that disagrees with the code and the dated record, and pin it. In `docs/developer-guide/sweep-engine.md`: lines 170 and 187 say the wake-send check (X-006) has to be re-run while the runbook records it met on 2026-12-14 (`docs/developer-guide/sweep-engine-runbook.md` row at line 24); correct them and keep the sentence that the ask-send check (`--from ask-relay`) is unrun and belongs to issue 1399; lines 7 and 9 say stage two runs "since 2026-12-15", which the host record contradicts, so state the date of each fact; lines 164 and 165 (the FU-1 and FU-2 rows) say "on the host tick since 2026-12-15" as well and get the same correction (F10). In `docs/developer-guide/sweep-engine-runbook.md`: the "Wake enabled" row (line 26) calls the seed question the owner's design decision, which the owner has answered (fix it, now built by Tasks 3 to 5), and the sentences at lines 96 (a first-seed decision wake, which the decision mute and `tests/engine/test_quiet_tick.py` line 292 contradict), 100 (workspace caps) and 102 ("--module sweep stays", which may contradict the stage-two line form Task 15 records) must be read first and corrected where they disagree with the code. Read `tests/engine/test_runbook.py` and add assertions: one X-006 answer in the guide and runbook, no first-seed decision promise, and the guide and runbook agree on the dates they state.
+
+Also check `docs/designs/issue-watcher-chain-map.md` (lines 348 and 370): every row that cites 757 must point at #1347 and say it replaces the closed 757, and edit it only if a row names 757 as a live target.
+
+Acceptance criteria:
+- `uv run pytest tests/engine/test_runbook.py -q` passes with the new assertions, and the assertions fail against the text as it is before the edit; `./artifacts/t14-red-green.md` records both runs.
+- `rg -n "has to be re-run|has to be run again" docs/developer-guide/sweep-engine.md` prints no line about the wake send.
+- `rg -n "(since|from) 2026-12-15" docs/developer-guide/sweep-engine.md docs/developer-guide/sweep-engine-runbook.md` prints no line (lines 7, 9, 164, 165 and 170 included) that states a date the host record contradicts; every dated fact that remains names the date of that fact (F10).
+- `rg -n "757" docs/designs/issue-watcher-chain-map.md` shows no row that names 757 as a live target; each row that cites it names #1347.
+
+Global constraints: - Plan only for the executor's code work: no task installs or edits a cron line, sends a message to a Run, posts to GitHub or restarts a host. Those host steps (design section 5, steps L0 to L6) belong to the coordinator under the owner's typed go; the runbook rows written here record what the coordinator reports and mark it as reported.
+- Edit repo-relative paths under `src/superclaude/`, `tests/` and `docs/` only. The contract lives in `src/superclaude/core/WORKER-CONTRACT.md`: edit that file, never an installed or `.claude/` copy.
+- The owner's scope answers are settled (everything in the coordinator's 2026-12-21 comment is in scope, the watcher is on, the in-chat prompt is retired, the seeding block gets a fix and a test). Host facts reported by the coordinator are UNVERIFIED by this plan.
+- Defaults the tasks use for the open design questions (design section 9): a new row in a terminal ask stays frozen because the ask relay delivers asks (Q-D1); the live engine line keeps no `--module` flag so the `asks` module keeps running, because it is the live ask safety net, not a retired module (Q-D2); the inbox source is the last source built (Q-D3); the coordinator's start-up health read is one read per session start, not a recurring prompt (Q-D5); the pull-request source compares membership only (Q-D6). A different answer from the coordinator changes only the task named in each default.
+- Deferred, with no task here: the four owner additions of 2026-12-03 (a merged-pull-request check, a claim-without-worktree check, terminal-read timeouts, dropping the implement-finished watcher) wait until the coordinator says which of its follow-up items 5, 6 and 7 is which (Q-D4); Coder issue 725 (the boot-time cron line) is another worker's job; removing the ask relay from the module registry belongs to issue 1399.
+- Departures from the design text in the source, made on purpose after the first review (the source's final section lists the findings): the pull-request source reads once with one limit constant of 300 and never pages (the design's "3 pages of 100" cannot be met, because `gh pr list` has no page flag); the repository name comes from the sweep's allowed config read, not from `git remote get-url origin`; a held row is stored in both the baseline and the snapshot. The owner-facing design file under `.dev/brainstorms/20261221-183837-sweep-engine-stage-2/` still says 3 pages and is not edited here.
+- Reading of the plan gate, clause (a) of `src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md`: a task needs a real Start state bullet when it changes how a tick or a session is launched (Task 2, Task 13); a task that changes only what a running module reads or writes, or only printed output, uses the opt-out that says the launch path is unchanged (Tasks 3 to 8, 11 and 12; F8, because Tasks 3, 4 and 11 change what the cron-run tick reads or writes, and Task 11 adds a gh process inside the sweep module's own call path); Task 9 uses the opt-out that says it reads no runtime id at start, which is true because its discovery runs only the `orca repo list` read (`src/superclaude/cli/engine/discover.py` lines 118 to 134). The wake and fault-notice texts are output of a running module, not an automation's prompt.
+- Every new test is shown to fail before the change it pins (or, for a test of behaviour that already exists, to fail under a temporary mutation), and both runs are recorded in `./artifacts/t<N>-red-green.md` of the task that adds the test.
+- Test names in this plan are proposals; keep them unless a name clashes. Where a task changes an existing test, it names the test and what changes.
+Start sha: a7f6367cfb8f6ac0942871d2071c6d1e7d797514
+Diff against the start snapshot: the diff is saved in the file /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/tasks/to-do/TASK-WF-designSpec-20261221-215442/artifacts/review-inputs/T14-diff-1-1.txt (read it in full; it holds `git diff` against the start snapshot of the touched paths, and the full text of any new untracked file in them). Package artifacts the task writes are under /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/tasks/to-do/TASK-WF-designSpec-20261221-215442/artifacts/ (read the ones the AC cite). Codegraph context: index_state: fresh, checked_at: 2026-12-21T22:14:00Z, worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2, projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2. Call codegraph only when index_state: fresh, never to widen scope. Q2b: the docs and the runbook test are the only changed files; the chain map is unchanged (the implementer found no row naming 757 as a live target).
+Delta diff from the previous reviewed tree (empty on the first review): 
+Earlier blocking findings of this start (empty on the first review): 
+Saved-probe re-check hit locations (may be empty): 
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

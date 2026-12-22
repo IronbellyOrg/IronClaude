@@ -1,0 +1,1551 @@
+diff --git a/src/superclaude/cli/coord_watch/changes.py b/src/superclaude/cli/coord_watch/changes.py
+index 47d261b07..7c2fb08bc 100644
+--- a/src/superclaude/cli/coord_watch/changes.py
++++ b/src/superclaude/cli/coord_watch/changes.py
+@@ -15,7 +15,7 @@ Rules (section 7.2): ``new_row`` at once for a worker row first seen in a class
+ (issue 1347, stage 2: a row first seen as "could not determine" is held for ``GRACE_S`` first, recorded
+ as ``held_at`` in both the baseline and the snapshot; any other class joins silently; a ``pr:`` or
+ ``inbox:`` row skips this class rule and is announced as ``pr_new`` or ``inbox_new``); a difference in a watched field, a disappearance of a row
+-(only with the positive proof that the scan was complete) and a revert need two distinct observations
++(only with the positive proof that the scan was complete; ``pr_gone`` for a ``pr:`` row, ``row_gone`` for the others) and a revert need two distinct observations
+ at least ``HYSTERESIS_S`` apart; an unread row neither advances nor resets its candidate; a first seed
+ keeps every row silently and reports nothing (a recovery seed reports the full state). A source whose
+ first complete read comes after the seed (``DetectorState.sources``) joins the baseline silently, and a
+@@ -77,6 +77,9 @@ WAKE_NOW_CLASSES = ("waiting on a person", "finished", "stalled (proved)")
+ UNKNOWN_CLASS = "could not determine"
+ # The kind a new row is announced as, by the source of its id; every other source is ``new_row``.
+ NEW_KINDS = {SOURCE_PR: "pr_new", SOURCE_INBOX: "inbox_new"}
++# The kind a row that is gone is announced as, by the source of its id; every other source is ``row_gone``.
++# It is emitted only for a source scanned complete in the same observation (see ``detect``).
++GONE_KINDS = {SOURCE_PR: "pr_gone"}
+ _STAMP = "%Y-%m-%dT%H:%M:%SZ"
+ 
+ 
+@@ -418,11 +421,12 @@ def detect(
+         ):  # a partial scan of its source removes nothing
+             continue
+         gone_key = f"gone:{row_id}"
++        gone_kind = GONE_KINDS.get(source_of(row_id), "row_gone")
+         cand = candidates.get(gone_key)
+         if cand is None:
+-            candidates[gone_key] = candidate("row_gone", fields_of(prev), None)
++            candidates[gone_key] = candidate(gone_kind, fields_of(prev), None)
+         elif confirmed(cand):
+-            changes.append(_change("row_gone", row_id, fields_of(prev), None))
++            changes.append(_change(gone_kind, row_id, fields_of(prev), None))
+             candidates.pop(gone_key)
+             snapshot.pop(row_id, None)
+     for row_id in [i for i in unread_ticks if i not in obs.rows]:
+diff --git a/src/superclaude/cli/sweep/classify.py b/src/superclaude/cli/sweep/classify.py
+index 5c3fd8a45..2b17cc364 100644
+--- a/src/superclaude/cli/sweep/classify.py
++++ b/src/superclaude/cli/sweep/classify.py
+@@ -1184,4 +1184,5 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
+         truncated=inp.truncated,
+         collected_start=inp.collected_start,
+         collected_end=inp.collected_end,
++        pull_requests=inp.pull_requests,
+     )
+diff --git a/src/superclaude/cli/sweep/models.py b/src/superclaude/cli/sweep/models.py
+index fcd583631..3d5631f9e 100644
+--- a/src/superclaude/cli/sweep/models.py
++++ b/src/superclaude/cli/sweep/models.py
+@@ -371,6 +371,22 @@ class SourceCoverage:
+     unscanned: str | None
+ 
+ 
++# The rows of the open pull request source (issue 1347, stage 2, Task 11): ``pr:<number>`` rows with
++# one fixed class and rule, because a pull request is not a session and has no Orca class.
++PR_ROW_CLASS = "open pull request"
++PR_ROW_RULE = "open_pull_request"
++
++
++@dataclass(frozen=True)
++class PullRequest:
++    """One open pull request. Only ``number`` is compared; the rest is display text."""
++
++    number: int
++    title: str
++    branch: str
++    draft: bool
++
++
+ @dataclass(frozen=True)
+ class SweepInput:
+     orca_rows: tuple[OrcaObservation, ...]
+@@ -387,6 +403,8 @@ class SweepInput:
+     collected_end: datetime
+     # The Runs collect kept (named with --run, or trusted from the ledger); None = not reported.
+     trusted_runs: tuple[str, ...] | None = None
++    # The open pull requests of the pull-request source; the engine tick's sweep module sets them.
++    pull_requests: tuple[PullRequest, ...] = ()
+ 
+ 
+ # OQ-14: builder decision, the row plus Classification, policy and SafeToClose (DESIGN line 468).
+@@ -416,3 +434,5 @@ class SweepResult:
+     truncated: bool
+     collected_start: datetime
+     collected_end: datetime
++    # The open pull requests (``classify_all`` copies them from ``SweepInput``); the JSON lists them as rows.
++    pull_requests: tuple[PullRequest, ...] = ()
+diff --git a/src/superclaude/cli/sweep/module.py b/src/superclaude/cli/sweep/module.py
+index a0da20ace..e741606eb 100644
+--- a/src/superclaude/cli/sweep/module.py
++++ b/src/superclaude/cli/sweep/module.py
+@@ -28,7 +28,7 @@ from typing import Any
+ 
+ import click
+ 
+-from superclaude.cli.engine.allowlist import Policy
++from superclaude.cli.engine.allowlist import GH_PR_LIST, Policy, check_gh
+ from superclaude.cli.engine.contract import (
+     Allowlist,
+     ModuleContext,
+@@ -36,7 +36,7 @@ from superclaude.cli.engine.contract import (
+     ModuleSpec,
+ )
+ 
+-from . import commands, contract, probes
++from . import commands, contract, pr_source, probes
+ from .models import SweepContext
+ 
+ REASON_SCOPE = "scope_unknown"
+@@ -274,6 +274,12 @@ class SweepModule:
+         )
+         sweep_ctx, budget = commands._build_context(now, span, checkout, scope, runs, guess_terminal=False)  # fmt: skip
+         collected, sweep_ctx = collect_step(sweep_ctx, budget, checkout)
++        # the open pull request source (issue 1347, stage 2); it never raises, and a failed read is an
++        # unscanned source row, so it cannot fail the tick or block the first seed
++        pulls, source = pr_source.read(checkout, budget)
++        collected = dataclasses.replace(
++            collected, sources=(*collected.sources, source), pull_requests=pulls
++        )
+         return Gathered(collected, sweep_ctx, output_dir, checkout, now)
+ 
+     def ingest(self, raw: Gathered, ctx: ModuleContext) -> Gathered:
+@@ -391,5 +397,10 @@ SPEC = ModuleSpec(
+     trigger="engine-tick",
+     cadence_s=300.0,
+     timeout_s=100.0,
+-    allowlist=Allowlist(orca=probes.ALLOWED_ORCA, git=probes.ALLOWED_GIT),
++    allowlist=Allowlist(
++        orca=probes.ALLOWED_ORCA,
++        git=probes.ALLOWED_GIT,
++        gh=GH_PR_LIST.templates,  # the one open pull request read of ``pr_source``
++        check_gh=check_gh,
++    ),
+ )
+diff --git a/src/superclaude/cli/sweep/probes.py b/src/superclaude/cli/sweep/probes.py
+index 7a220f993..657026f45 100644
+--- a/src/superclaude/cli/sweep/probes.py
++++ b/src/superclaude/cli/sweep/probes.py
+@@ -5,7 +5,8 @@ the readers for disk and git state, and ``collect``, which gathers one ``SweepIn
+ (DESIGN sections 2.1, 7.1 and 7.3). Nothing here writes a file, takes a file lock or uses the
+ network (the only lock is the in-process one that keeps the call count exact when the
+ ``worker-show`` reads run in threads): every ``open`` is a read, every subprocess is one allowlisted ``git status`` or
+-one allowlisted ``orca-ide`` read verb.
++one allowlisted ``orca-ide`` read verb. The one exception to "no network" is ``gh_pr_list`` (issue 1347, stage 2):
++the one allowlisted ``gh pr list`` read of the open pull request source (``pr_source``).
+ """
+ 
+ from __future__ import annotations
+@@ -27,6 +28,7 @@ from typing import BinaryIO
+ import yaml
+ 
+ # Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
++from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, check_gh
+ from superclaude.cli.engine.clock import parse_time
+ 
+ from .asks import detect_asks, has_human_reply
+@@ -157,6 +159,10 @@ class GitCallFailed(Exception):
+     """A git call exited non-zero, timed out, could not start or printed too much."""
+ 
+ 
++class GhCallFailed(Exception):
++    """The ``gh pr list`` call timed out, could not start, printed too much or exited non-zero."""
++
++
+ class BindingError(Exception):
+     """No Run could be bound; ``commands`` maps this to exit 2 with the message."""
+ 
+@@ -444,6 +450,65 @@ def _git(
+     return proc.stdout if binary else proc.stdout.decode("utf-8", "replace")
+ 
+ 
++def read_origin_repo(root: Path, timeout: float) -> str | None:
++    """Lower-cased ``owner/name`` of the origin of ``root``, through the allowed config read.
++
++    The sweep's allowed git calls hold no ``remote get-url``; the origin comes from the same
++    ``config --show-origin --list -z`` bytes the filter check reads. None for any non-GitHub form;
++    ``GitCallFailed`` when the config cannot be read.
++    """
++    return _origin_repo(_git(root, *CONFIG_LIST, timeout=timeout, binary=True))
++
++
++def gh_pr_list_argv(repo: str) -> list[str]:
++    """The one ``gh`` argv of the sweep: the open pull requests of ``repo``, read once (no page flag)."""
++    return [
++        "gh",
++        "pr",
++        "list",
++        "--repo",
++        repo,
++        "--state",
++        "open",
++        "--json",
++        "number,title,headRefName,isDraft",
++        "--limit",
++        str(PR_LIST_LIMIT),
++    ]
++
++
++def gh_pr_list(repo: str, timeout: float) -> str:
++    """Run the one allowed ``gh pr list`` read for ``repo`` and return its stdout.
++
++    ``ArgvRejected`` (an ``OSError``) before any process starts when the argv is outside the allowed
++    template; ``GhCallFailed`` when the call times out, cannot start, prints too much or exits non-zero.
++    """
++    argv = gh_pr_list_argv(repo)
++    check_gh(argv)
++    try:
++        proc = subprocess.run(
++            argv,
++            capture_output=True,
++            timeout=timeout,
++            check=False,
++            stdin=subprocess.DEVNULL,
++        )
++    except subprocess.TimeoutExpired as exc:
++        raise GhCallFailed(f"timeout after {timeout:g} s") from exc
++    except FileNotFoundError as exc:
++        raise GhCallFailed("could not start gh: not found") from exc
++    except OSError as exc:
++        raise GhCallFailed(f"could not start gh: {exc}") from exc
++    if len(proc.stdout) + len(proc.stderr) > OUTPUT_LIMIT:
++        raise GhCallFailed(f"output over {OUTPUT_LIMIT // _MIB} MiB")
++    if proc.returncode != 0:
++        lines = proc.stderr.decode("utf-8", "replace").strip().splitlines()
++        raise GhCallFailed(
++            f"gh exited {proc.returncode}" + (f": {lines[0][:200]}" if lines else "")
++        )
++    return proc.stdout.decode("utf-8", "replace")
++
++
+ # The result key that must hold a list in each captured list reply (steps 1.0a and 1.4).
+ _LIST_KEY = {
+     ("orchestration", "worker-list"): "workers",
+diff --git a/src/superclaude/cli/sweep/report.py b/src/superclaude/cli/sweep/report.py
+index f8a500bcd..0bf64a293 100644
+--- a/src/superclaude/cli/sweep/report.py
++++ b/src/superclaude/cli/sweep/report.py
+@@ -45,8 +45,11 @@ import unicodedata
+ from .models import (
+     CLASSES,
+     JSON_SCHEMA_VERSION,
++    PR_ROW_CLASS,
++    PR_ROW_RULE,
+     SCAN_CAP_REASON,
+     ClassifiedRow,
++    PullRequest,
+     SourceCoverage,
+     SweepContext,
+     SweepResult,
+@@ -932,6 +935,39 @@ def _row_detail(
+     }
+ 
+ 
++def pull_request_row(pr: PullRequest) -> dict[str, object]:
++    """The JSON row of one open pull request (issue 1347, stage 2, Task 11).
++
++    One fixed class and rule; the watcher compares the row id only. The title and branch are
++    untrusted display text: sanitized, and in no watched field.
++    """
++    return {
++        "row_id": f"pr:{pr.number}",
++        "class": PR_ROW_CLASS,
++        "waiting_kind": None,
++        "rule": PR_ROW_RULE,
++        "evidence": sanitize(f"#{pr.number} {pr.title} ({pr.branch})"),
++        "notes": [],
++        "policy": None,
++        "person_started": None,
++        "safe_to_close": {
++            "terminal": "could not determine",
++            "worktree": "could not determine",
++            "reason": None,
++        },
++        "detail": {
++            "branch": sanitize(pr.branch),
++            "dimensions": {
++                "lifecycle": None,
++                "health": None,
++                "result": None,
++                "freshness": None,
++            },
++            "summary": sanitize(f"{PR_ROW_CLASS}: #{pr.number} {pr.title}"),
++        },
++    }
++
++
+ def _cap_source_left_out(
+     source: SourceCoverage, left_out: set[tuple[str, str]]
+ ) -> bool:
+@@ -1037,6 +1073,10 @@ def to_json(
+                 "detail": _row_detail(r, by_path),
+             }
+             for r in result.rows
++        ]
++        + [
++            pull_request_row(pr)
++            for pr in sorted(result.pull_requests, key=lambda p: p.number)
+         ],
+         "worktrees": [
+             {
+diff --git a/tests/coord_watch/test_changes.py b/tests/coord_watch/test_changes.py
+index 3a085f6c2..b1c6363ad 100644
+--- a/tests/coord_watch/test_changes.py
++++ b/tests/coord_watch/test_changes.py
+@@ -29,6 +29,7 @@ from superclaude.cli.coord_watch.observation import (
+     Row,
+     Unusable,
+     fold,
++    observe,
+ )
+ 
+ T0 = datetime(2026, 12, 14, 10, 0, 0, tzinfo=timezone.utc)
+@@ -763,7 +764,7 @@ def test_a_partial_read_of_a_source_never_makes_its_rows_gone():
+         src_obs(300, row("orca:d1"), scanned=WITH_PR),
+         src_obs(600, row("orca:d1"), scanned=WITH_PR),
+     )
+-    assert kinds(complete) == [("row_gone", "pr:1")]
++    assert kinds(complete) == [("pr_gone", "pr:1")]
+ 
+ 
+ def test_a_worker_row_needs_the_workers_scan_complete_to_be_gone_even_if_pr_is_complete():
+@@ -1225,3 +1226,105 @@ def test_the_carry_over_takes_only_hold_and_join_records():
+     assert set(pending._accept(s, slot).baseline) == {
+         "orca:a"
+     }  # a plain accept carries nothing
++
++
++# --- the open pull request source (issue 1347, stage 2, Task 11) ---------------------------------
++
++
++def pr_payload(root, seconds, numbers, *, failing=False):
++    """A sweep payload of the shape ``observe`` reads: the pull-request rows and the gh source."""
++    return {
++        "schema_version": 1,
++        "observed_at": at(seconds),
++        "window": "6h",
++        "scope": {"root": str(root), "runs": []},
++        "rows": [
++            {
++                "row_id": f"pr:{n}",
++                "class": "open pull request",
++                "waiting_kind": None,
++                "rule": "open_pull_request",
++                "policy": None,
++                "person_started": None,
++                "notes": [],
++            }
++            for n in numbers
++        ],
++        "sources": [
++            {
++                "name": "gh pr list",
++                "coverage": "unscanned" if failing else "read",
++                "age_seconds": None,
++                "unscanned": "gh exited 1: HTTP 502" if failing else None,
++            }
++        ],
++    }
++
++
++def seen(tmp_path, seconds, numbers, **kw):
++    result = observe(pr_payload(tmp_path, seconds, numbers, **kw), tmp_path)
++    assert isinstance(result, Observation)
++    return result
++
++
++def test_a_new_pull_request_is_pr_new_with_the_default_fixture_class():
++    marks = {"workers": at(0), "pr": at(0)}
++
++    result = detect(
++        src_obs(300, row("orca:d1"), row("pr:7"), scanned=WITH_PR),
++        seeded(row("orca:d1"), sources=marks),
++        at(300),
++    )
++
++    assert kinds(result) == [("pr_new", "pr:7")]  # "working" is not a wake-now class
++
++
++def test_a_pull_request_gone_after_a_complete_read_is_pr_gone_after_the_hysteresis():
++    state = seeded(row("orca:d1"), pr_row(1), sources={"workers": at(0), "pr": at(0)})
++    first = detect(src_obs(300, row("orca:d1"), scanned=WITH_PR), state, at(300))
++    assert first.changes == () and "gone:pr:1" in first.candidates
++
++    second = detect(
++        src_obs(600, row("orca:d1"), scanned=WITH_PR), first.state(), at(600)
++    )
++
++    assert kinds(second) == [("pr_gone", "pr:1")]
++    assert "pr:1" not in second.snapshot
++
++
++def test_a_worker_row_that_is_gone_is_still_row_gone():
++    state = seeded(row("orca:d1"), row("orca:d2"), sources={"workers": at(0)})
++    first = detect(src_obs(300, row("orca:d1"), scanned=WORKERS_ONLY), state, at(300))
++
++    second = detect(
++        src_obs(600, row("orca:d1"), scanned=WORKERS_ONLY), first.state(), at(600)
++    )
++
++    assert kinds(second) == [("row_gone", "orca:d2")]
++
++
++def test_a_failed_pull_request_source_never_gives_pr_gone(tmp_path):
++    state = detect(seen(tmp_path, 0, [1, 2]), DetectorState(), at(0)).state()
++    assert set(state.baseline) == {"pr:1", "pr:2"}
++
++    for seconds in (300, 600, 900, 1200):
++        failed = seen(tmp_path, seconds, [], failing=True)
++        assert "pr" not in failed.scanned_sources
++        result = detect(failed, state, at(seconds))
++        assert result.changes == () and result.candidates == {}
++        state = result.state()
++    assert set(state.baseline) == {"pr:1", "pr:2"}  # kept, never removed
++
++
++def test_a_first_seed_is_not_blocked_by_a_failing_pull_request_source(tmp_path):
++    failed = seen(tmp_path, 0, [], failing=True)
++
++    first = detect(failed, DetectorState(), at(0))
++
++    assert failed.complete is True and first.seeded is True and first.changes == ()
++    assert first.sources == {"workers": at(0)}  # no marker for the failed source
++    # the source reads complete later: its rows join silently, then a new one is announced
++    joined = detect(seen(tmp_path, 300, [1]), first.state(), at(300))
++    assert joined.changes == () and joined.sources["pr"] == at(300)
++    later = detect(seen(tmp_path, 600, [1, 2]), joined.state(), at(600))
++    assert kinds(later) == [("pr_new", "pr:2")]
+diff --git a/tests/engine/test_allowlist_gh.py b/tests/engine/test_allowlist_gh.py
+deleted file mode 100644
+index 7227fcbbe..000000000
+--- a/tests/engine/test_allowlist_gh.py
++++ /dev/null
+@@ -1,145 +0,0 @@
+-"""The read-only ``gh`` family of the engine allowlist (issue 1347, Task 10).
+-
+-The allowlist had only ``orca`` and ``git`` families. ``gh`` gets one template, ``gh pr list`` for one
+-repository, and ``check_gh`` rejects every other ``gh`` argv. The limit is written once, as
+-``PR_LIST_LIMIT``.
+-"""
+-
+-from __future__ import annotations
+-
+-import ast
+-import dataclasses
+-from pathlib import Path
+-
+-import pytest
+-
+-from superclaude.cli.asks import module as ask_module
+-from superclaude.cli.coord_watch import module as watch_module
+-from superclaude.cli.engine import allowlist
+-from superclaude.cli.engine.allowlist import (
+-    GH_PR_LIST,
+-    PR_LIST_LIMIT,
+-    ArgvRejected,
+-    check,
+-    check_gh,
+-)
+-from superclaude.cli.engine.contract import Allowlist
+-from superclaude.cli.sweep import module as sweep_module
+-
+-REPO = "ironbellyorg/ironclaude"
+-GOOD = (
+-    *("gh", "pr", "list", "--repo", REPO, "--state", "open"),
+-    *("--json", "number,title,headRefName,isDraft", "--limit", "300"),
+-)
+-
+-
+-def test_the_one_template_passes():
+-    check_gh(GOOD)
+-    check_gh(list(GOOD))  # any iterable
+-    check_gh(("gh", *GOOD[1:4], "Owner-1/name_x.y", *GOOD[5:]))  # a plain owner/name
+-
+-
+-def test_the_limit_is_written_once_as_a_named_constant():
+-    assert PR_LIST_LIMIT == 300
+-    assert GH_PR_LIST.templates[0][-1] == str(PR_LIST_LIMIT)
+-    source = Path(allowlist.__file__).read_text(encoding="utf-8")
+-    assert source.count("300") == 1  # the constant's own line; nothing else spells it
+-
+-
+-def _swap(argv, old, new):
+-    out = list(argv)
+-    out[out.index(old)] = new
+-    return tuple(out)
+-
+-
+-REJECTED = {
+-    "pr merge": ("gh", "pr", "merge", "12", "--repo", REPO),
+-    "pr comment": ("gh", "pr", "comment", "12", "--repo", REPO, "--body", "x"),
+-    "api": ("gh", "api", f"repos/{REPO}/pulls"),
+-    "api write": ("gh", "api", "-X", "DELETE", f"repos/{REPO}/pulls/1"),
+-    "extra flag": (*GOOD, "--web"),
+-    "extra word": (*GOOD, "--jq", "."),
+-    "second limit": (*GOOD, "--limit", "300"),
+-    "a different limit": _swap(GOOD, "300", "301"),
+-    "limit 100": _swap(GOOD, "300", "100"),
+-    "no limit": GOOD[:-2],
+-    "state all": _swap(GOOD, "open", "all"),
+-    "different json fields": _swap(
+-        GOOD, "number,title,headRefName,isDraft", "number,body"
+-    ),
+-    "reordered": (*GOOD[:3], *GOOD[5:7], *GOOD[3:5], *GOOD[7:]),
+-    "gh alone": ("gh",),
+-    "empty": (),
+-    "pr ls alias": _swap(GOOD, "list", "ls"),
+-    "short repo flag": _swap(GOOD, "--repo", "-R"),
+-    "not gh": _swap(GOOD, "gh", "git"),
+-    "repo is a url": _swap(GOOD, REPO, "https://github.com/ironbellyorg/ironclaude"),
+-    "repo with a host": _swap(GOOD, REPO, "github.com/ironbellyorg/ironclaude"),
+-    "repo with three parts": _swap(GOOD, REPO, "a/b/c"),
+-    "repo with no owner": _swap(GOOD, REPO, "ironclaude"),
+-    "repo empty": _swap(GOOD, REPO, ""),
+-    "repo starts with a dash": _swap(GOOD, REPO, "-x/y"),
+-    "repo name starts with a slash": _swap(GOOD, REPO, "/a/b"),
+-    "repo with a space": _swap(GOOD, REPO, "a/b c"),
+-    "repo with a newline": _swap(GOOD, REPO, "a/b\n"),
+-    "repo with a flag": _swap(GOOD, REPO, "a/b --web"),
+-    "a word that is not text": (*GOOD[:4], 7, *GOOD[5:]),
+-}
+-
+-
+-@pytest.mark.parametrize("argv", REJECTED.values(), ids=list(REJECTED))
+-def test_every_other_gh_argv_is_rejected(argv):
+-    with pytest.raises(ArgvRejected):
+-        check_gh(argv)
+-
+-
+-def test_a_rejection_is_an_oserror_and_the_policy_is_the_one_check_uses():
+-    assert issubclass(ArgvRejected, OSError)
+-    check(GH_PR_LIST, GOOD)
+-    with pytest.raises(ArgvRejected):
+-        check(GH_PR_LIST, REJECTED["pr merge"])
+-    [template] = GH_PR_LIST.templates
+-    assert template[:4] == GOOD[:4] and template[5:] == GOOD[5:]
+-    # the repository is the one placeholder
+-    assert template[4] in GH_PR_LIST.placeholders
+-    assert len(GH_PR_LIST.placeholders) == 1
+-
+-
+-def test_the_allowlist_has_an_empty_gh_family_by_default():
+-    empty = Allowlist()
+-    assert empty.gh == () and empty.check_gh is None
+-    assert {f.name for f in dataclasses.fields(Allowlist)} >= {"gh", "check_gh"}
+-    for spec in (sweep_module.SPEC, watch_module.SPEC, ask_module.SPEC):
+-        assert spec.allowlist.gh == () and spec.allowlist.check_gh is None, spec.name
+-
+-
+-def test_the_family_can_be_named_on_a_module_allowlist():
+-    named = Allowlist(gh=GH_PR_LIST.templates, check_gh=check_gh)
+-    assert named.gh == GH_PR_LIST.templates
+-    named.check_gh(GOOD)
+-
+-
+-def test_the_gh_template_is_a_read_only_one():
+-    # no word of the one template is a write verb or a way to reach another endpoint
+-    words = set(GH_PR_LIST.templates[0])
+-    assert words.isdisjoint({"merge", "comment", "api", "close", "edit", "review"})
+-
+-
+-def test_the_helpers_of_the_call_site_check_can_read_the_template_form():
+-    # Task 11 writes ``gh_pr_list_argv(repo)`` as one list literal; the static check resolves it with
+-    # the constant of this module and compares it with the template, ``repo`` standing in as a placeholder.
+-    from tests.engine.callsites import _returned_list, shape_ok, tokens
+-
+-    source = (
+-        "def gh_pr_list_argv(repo):\n"
+-        '    return ["gh", "pr", "list", "--repo", repo, "--state", "open",\n'
+-        '            "--json", "number,title,headRefName,isDraft", "--limit", str(PR_LIST_LIMIT)]\n'
+-    )
+-    tree = ast.parse(source)
+-    found = _returned_list(tree, "gh_pr_list_argv")
+-    assert found is not None
+-    argv = tokens(found, {"PR_LIST_LIMIT": PR_LIST_LIMIT})
+-    assert argv[4] is None and argv[-1] == "300"
+-    assert shape_ok(GH_PR_LIST, argv)
+-    assert not shape_ok(GH_PR_LIST, (*argv[:-1], "301"))
+-    assert not shape_ok(GH_PR_LIST, ("gh", "pr", "merge", *argv[3:]))
+diff --git a/tests/engine/test_callsite_static.py b/tests/engine/test_callsite_static.py
+index 7c8be7ad9..cc9a67d07 100644
+--- a/tests/engine/test_callsite_static.py
++++ b/tests/engine/test_callsite_static.py
+@@ -12,7 +12,11 @@ from __future__ import annotations
+ import ast
+ from pathlib import Path
+ 
+-from .callsites import CLI, STARTERS, _consts, shape_ok, tokens
++import pytest
++
++from superclaude.cli.engine.allowlist import GH_PR_LIST, PR_LIST_LIMIT
++
++from .callsites import CLI, STARTERS, _consts, _returned_list, shape_ok, tokens
+ from .test_callsite_inventory import (
+     CONTROL,
+     GIT,
+@@ -154,6 +158,98 @@ def test_the_decision_ledger_git_runner_checks_its_argv():
+     assert argv_literals(path.read_text(encoding="utf-8")) == []
+ 
+ 
++PROBES = CLI / "sweep" / "probes.py"
++PR_SOURCE = CLI / "sweep" / "pr_source.py"
++GH_FUNCTION = "gh_pr_list_argv"
++
++
++def gh_argv(source: str) -> tuple[str | None, ...]:
++    """The resolved argv of the one list literal ``gh_pr_list_argv`` returns (issue 1347, Task 11).
++
++    Reads that function alone (``_returned_list``), never the rest of ``probes.py``, which holds the
++    ``_git`` literal that fits no policy of this file. A missing function fails here, so a rename
++    cannot make the check audit nothing.
++    """
++    tree = ast.parse(source)
++    literal = _returned_list(tree, GH_FUNCTION)
++    assert literal is not None, f"{GH_FUNCTION} not found"
++    return tokens(literal, {**_consts(tree), "PR_LIST_LIMIT": PR_LIST_LIMIT})
++
++
++def test_the_gh_argv_function_is_found_in_the_real_probes_and_fits_the_gh_template():
++    argv = gh_argv(PROBES.read_text(encoding="utf-8"))
++
++    assert argv[:3] == ("gh", "pr", "list") and len(argv) == 11
++    assert shape_ok(GH_PR_LIST, argv)
++    assert argv[-1] == str(PR_LIST_LIMIT)  # the limit is resolved, not a literal here
++
++
++def test_a_renamed_gh_argv_function_fails_the_check_instead_of_auditing_nothing():
++    source = PROBES.read_text(encoding="utf-8")
++
++    with pytest.raises(AssertionError, match="not found"):
++        gh_argv(source.replace(f"def {GH_FUNCTION}(", "def renamed_gh_argv("))
++
++
++def test_the_same_source_with_merge_instead_of_list_does_not_fit_the_gh_template():
++    source = PROBES.read_text(encoding="utf-8")
++    function = next(
++        n
++        for n in ast.walk(ast.parse(source))
++        if isinstance(n, ast.FunctionDef) and n.name == GH_FUNCTION
++    )
++    text = ast.get_source_segment(source, function)
++    assert text is not None and '"list"' in text
++    worse = source.replace(text, text.replace('"list"', '"merge"'))
++
++    assert worse != source
++    assert gh_argv(worse)[:3] == ("gh", "pr", "merge")
++    assert not shape_ok(GH_PR_LIST, gh_argv(worse))
++    assert shape_ok(GH_PR_LIST, gh_argv(source))  # the real file is unchanged
++
++
++def test_the_gh_process_start_takes_its_argv_from_the_function_and_is_checked_first():
++    # The gh read of ``probes.py`` is not a literal at its call: the argv is built by
++    # ``gh_pr_list_argv`` and started in ``gh_pr_list``. This pins what the walker cannot see: one
++    # process start in that function, its argv the name assigned from the function, and
++    # ``check_gh`` of the same name on an earlier line.
++    tree = ast.parse(PROBES.read_text(encoding="utf-8"))
++    runner = next(
++        n
++        for n in ast.walk(tree)
++        if isinstance(n, ast.FunctionDef) and n.name == "gh_pr_list"
++    )
++    calls = [c for c in ast.walk(runner) if isinstance(c, ast.Call)]
++    starts = [c for c in calls if ast.unparse(c.func) == "subprocess.run"]
++    checks = [c for c in calls if ast.unparse(c.func) == "check_gh"]
++    assert len(starts) == 1 and len(checks) == 1 and checks[0].lineno < starts[0].lineno
++    built = [
++        a
++        for a in ast.walk(runner)
++        if isinstance(a, ast.Assign) and ast.unparse(a.value) == f"{GH_FUNCTION}(repo)"
++    ]
++    assert len(built) == 1
++    name = ast.unparse(built[0].targets[0])
++    assert ast.unparse(starts[0].args[0]) == name
++    assert [ast.unparse(a) for a in checks[0].args] == [name]
++    # nothing else calls the argv function or starts a gh process: one build in the file (the one
++    # above), and the source module neither starts a process nor holds an argv literal of its own
++    assert (
++        sum(
++            1
++            for c in ast.walk(tree)
++            if isinstance(c, ast.Call) and ast.unparse(c.func) == GH_FUNCTION
++        )
++        == 1
++    )
++    assert [
++        ast.unparse(c.func)
++        for c in ast.walk(ast.parse(PR_SOURCE.read_text(encoding="utf-8")))
++        if isinstance(c, ast.Call) and ast.unparse(c.func) in STARTERS
++    ] == []
++    assert argv_literals(PR_SOURCE.read_text(encoding="utf-8")) == []
++
++
+ def test_the_literals_are_found_at_all():
+     # a floor, so a changed walker cannot pass with zero literals
+     asks = sum(len(argv_literals(p.read_text(encoding="utf-8"))) for p in ASKS)
+diff --git a/tests/sweep/test_probes_allowlist.py b/tests/sweep/test_probes_allowlist.py
+index d1751f832..c48184db6 100644
+--- a/tests/sweep/test_probes_allowlist.py
++++ b/tests/sweep/test_probes_allowlist.py
+@@ -568,8 +568,10 @@ def test_probes_source_holds_no_write_verb_even_as_a_string():
+         if isinstance(node, ast.Constant) and isinstance(node.value, str)
+     }
+     # "dispatch" is also the name of the JSON object in a ``worker-show`` reply, which
+-    # ``parse_worker_show`` reads; it is a key there, never an argv token.
+-    assert strings.isdisjoint(set(FORBIDDEN_VERBS) - {"dispatch"})
++    # ``parse_worker_show`` reads; it is a key there, never an argv token. "open" is the value of
++    # ``gh pr list --state open`` in ``gh_pr_list_argv`` (issue 1347, Task 11): a gh word, never an Orca
++    # verb (``test_fr021_forbidden_verbs_are_in_no_template_and_are_refused`` still pins the Orca templates).
++    assert strings.isdisjoint(set(FORBIDDEN_VERBS) - {"dispatch", "open"})
+ 
+ 
+ GIT_NEGATIVE = {
+
+=== new file (untracked): src/superclaude/cli/sweep/pr_source.py ===
+"""The open pull request source of the engine tick's sweep (issue 1347, stage 2, Task 11).
+
+One read-only source: the open pull requests of the repository that the origin of the swept checkout
+names, and only when that is ``WATCHED_REPO``. Any other origin (or none) records the source as
+unscanned and queries nothing. The process starts live in ``probes`` (the only module that starts
+one): the origin through the allowed ``config --show-origin --list -z`` git read, the pull requests
+through ``probes.gh_pr_list``, which checks its argv against the ``gh`` policy before the process starts.
+
+The source reads once, with the limit ``PR_LIST_LIMIT`` (``gh pr list`` has no page flag). A failed call,
+failed authentication, a rate limit, a timeout, malformed output, or a list of exactly the limit
+(coverage unknown) records the source as unscanned with a reason, never as a pull request disappearing.
+Only the number of a pull request is compared by the watcher; title and branch are display text.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, ArgvRejected
+
+from . import probes
+from .models import PullRequest, SourceCoverage
+
+# The payload source name the watcher counts as the pull-request source; it must equal
+# ``coord_watch.observation.PR_SOURCE`` (that package imports this one, so the pin is a test).
+SOURCE_NAME = "gh pr list"
+WATCHED_REPO = "ironbellyorg/ironclaude"
+
+
+def _unscanned(reason: str) -> tuple[tuple[PullRequest, ...], SourceCoverage]:
+    return (), SourceCoverage(SOURCE_NAME, "unscanned", None, reason)
+
+
+def _budget_reason(budget: probes.Budget) -> str:
+    return probes._unscanned(budget.budget_reason()) or "time budget reached"
+
+
+def _failed(
+    exc: Exception, budget: probes.Budget
+) -> tuple[tuple[PullRequest, ...], SourceCoverage]:
+    """An unscanned source for a failed call; a timeout the budget cut is reported as the budget."""
+    if str(exc).startswith("timeout") and budget.cut():
+        return _unscanned(_budget_reason(budget))
+    return _unscanned(str(exc))
+
+
+def parse(text: str) -> tuple[PullRequest, ...] | None:
+    """The pull requests of a ``gh pr list --json`` reply, sorted by number; None when malformed."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, list):
+        return None
+    found: dict[int, PullRequest] = {}
+    for item in data:
+        if not isinstance(item, dict):
+            return None
+        number, title = item.get("number"), item.get("title")
+        branch, draft = item.get("headRefName"), item.get("isDraft")
+        if (
+            not isinstance(number, int)
+            or isinstance(number, bool)
+            or number < 1
+            or number in found
+            or not isinstance(title, str)
+            or not isinstance(branch, str)
+            or not isinstance(draft, bool)
+        ):
+            return None
+        found[number] = PullRequest(number, title, branch, draft)
+    return tuple(found[n] for n in sorted(found))
+
+
+def read(
+    root: Path, budget: probes.Budget
+) -> tuple[tuple[PullRequest, ...], SourceCoverage]:
+    """The open pull requests and the coverage row of the source; never raises."""
+    timeout = budget.call_timeout()
+    if timeout is None:
+        return _unscanned(_budget_reason(budget))
+    try:
+        origin = probes.read_origin_repo(root, timeout)
+    except probes.GitCallFailed as exc:
+        if str(exc).startswith("timeout") and budget.cut():
+            return _unscanned(_budget_reason(budget))
+        return _unscanned("origin not readable")
+    if origin is None:
+        return _unscanned("origin is empty or not a GitHub address")
+    if origin != WATCHED_REPO:
+        return _unscanned(f"origin is not {WATCHED_REPO}")
+    timeout = budget.call_timeout()
+    if timeout is None:
+        return _unscanned(_budget_reason(budget))
+    try:
+        text = probes.gh_pr_list(origin, timeout)
+    except ArgvRejected as exc:
+        return _unscanned(str(exc))
+    except probes.GhCallFailed as exc:
+        return _failed(exc, budget)
+    pulls = parse(text)
+    if pulls is None:
+        return _unscanned("malformed gh output")
+    if len(pulls) >= PR_LIST_LIMIT:
+        return _unscanned(f"list is at the limit of {PR_LIST_LIMIT}: coverage unknown")
+    return pulls, SourceCoverage(SOURCE_NAME, "read", None, None)
+
+=== new file (untracked): tests/engine/test_allowlist_gh.py ===
+"""The read-only ``gh`` family of the engine allowlist (issue 1347, Task 10).
+
+The allowlist had only ``orca`` and ``git`` families. ``gh`` gets one template, ``gh pr list`` for one
+repository, and ``check_gh`` rejects every other ``gh`` argv. The limit is written once, as
+``PR_LIST_LIMIT``.
+"""
+
+from __future__ import annotations
+
+import ast
+import dataclasses
+from pathlib import Path
+
+import pytest
+
+from superclaude.cli.asks import module as ask_module
+from superclaude.cli.coord_watch import module as watch_module
+from superclaude.cli.engine import allowlist
+from superclaude.cli.engine.allowlist import (
+    GH_PR_LIST,
+    PR_LIST_LIMIT,
+    ArgvRejected,
+    check,
+    check_gh,
+)
+from superclaude.cli.engine.contract import Allowlist
+from superclaude.cli.sweep import module as sweep_module
+
+REPO = "ironbellyorg/ironclaude"
+GOOD = (
+    *("gh", "pr", "list", "--repo", REPO, "--state", "open"),
+    *("--json", "number,title,headRefName,isDraft", "--limit", "300"),
+)
+
+
+def test_the_one_template_passes():
+    check_gh(GOOD)
+    check_gh(list(GOOD))  # any iterable
+    check_gh(("gh", *GOOD[1:4], "Owner-1/name_x.y", *GOOD[5:]))  # a plain owner/name
+
+
+def test_the_limit_is_written_once_as_a_named_constant():
+    assert PR_LIST_LIMIT == 300
+    assert GH_PR_LIST.templates[0][-1] == str(PR_LIST_LIMIT)
+    source = Path(allowlist.__file__).read_text(encoding="utf-8")
+    assert source.count("300") == 1  # the constant's own line; nothing else spells it
+
+
+def _swap(argv, old, new):
+    out = list(argv)
+    out[out.index(old)] = new
+    return tuple(out)
+
+
+REJECTED = {
+    "pr merge": ("gh", "pr", "merge", "12", "--repo", REPO),
+    "pr comment": ("gh", "pr", "comment", "12", "--repo", REPO, "--body", "x"),
+    "api": ("gh", "api", f"repos/{REPO}/pulls"),
+    "api write": ("gh", "api", "-X", "DELETE", f"repos/{REPO}/pulls/1"),
+    "extra flag": (*GOOD, "--web"),
+    "extra word": (*GOOD, "--jq", "."),
+    "second limit": (*GOOD, "--limit", "300"),
+    "a different limit": _swap(GOOD, "300", "301"),
+    "limit 100": _swap(GOOD, "300", "100"),
+    "no limit": GOOD[:-2],
+    "state all": _swap(GOOD, "open", "all"),
+    "different json fields": _swap(
+        GOOD, "number,title,headRefName,isDraft", "number,body"
+    ),
+    "reordered": (*GOOD[:3], *GOOD[5:7], *GOOD[3:5], *GOOD[7:]),
+    "gh alone": ("gh",),
+    "empty": (),
+    "pr ls alias": _swap(GOOD, "list", "ls"),
+    "short repo flag": _swap(GOOD, "--repo", "-R"),
+    "not gh": _swap(GOOD, "gh", "git"),
+    "repo is a url": _swap(GOOD, REPO, "https://github.com/ironbellyorg/ironclaude"),
+    "repo with a host": _swap(GOOD, REPO, "github.com/ironbellyorg/ironclaude"),
+    "repo with three parts": _swap(GOOD, REPO, "a/b/c"),
+    "repo with no owner": _swap(GOOD, REPO, "ironclaude"),
+    "repo empty": _swap(GOOD, REPO, ""),
+    "repo starts with a dash": _swap(GOOD, REPO, "-x/y"),
+    "repo name starts with a slash": _swap(GOOD, REPO, "/a/b"),
+    "repo with a space": _swap(GOOD, REPO, "a/b c"),
+    "repo with a newline": _swap(GOOD, REPO, "a/b\n"),
+    "repo with a flag": _swap(GOOD, REPO, "a/b --web"),
+    "a word that is not text": (*GOOD[:4], 7, *GOOD[5:]),
+}
+
+
+@pytest.mark.parametrize("argv", REJECTED.values(), ids=list(REJECTED))
+def test_every_other_gh_argv_is_rejected(argv):
+    with pytest.raises(ArgvRejected):
+        check_gh(argv)
+
+
+def test_a_rejection_is_an_oserror_and_the_policy_is_the_one_check_uses():
+    assert issubclass(ArgvRejected, OSError)
+    check(GH_PR_LIST, GOOD)
+    with pytest.raises(ArgvRejected):
+        check(GH_PR_LIST, REJECTED["pr merge"])
+    [template] = GH_PR_LIST.templates
+    assert template[:4] == GOOD[:4] and template[5:] == GOOD[5:]
+    # the repository is the one placeholder
+    assert template[4] in GH_PR_LIST.placeholders
+    assert len(GH_PR_LIST.placeholders) == 1
+
+
+def test_the_allowlist_has_an_empty_gh_family_by_default():
+    empty = Allowlist()
+    assert empty.gh == () and empty.check_gh is None
+    assert {f.name for f in dataclasses.fields(Allowlist)} >= {"gh", "check_gh"}
+    for spec in (watch_module.SPEC, ask_module.SPEC):
+        assert spec.allowlist.gh == () and spec.allowlist.check_gh is None, spec.name
+    # the sweep names the family since Task 11 (the open pull request source reads with it)
+    sweep = sweep_module.SPEC.allowlist
+    assert sweep.gh == GH_PR_LIST.templates and sweep.check_gh is check_gh
+
+
+def test_the_family_can_be_named_on_a_module_allowlist():
+    named = Allowlist(gh=GH_PR_LIST.templates, check_gh=check_gh)
+    assert named.gh == GH_PR_LIST.templates
+    named.check_gh(GOOD)
+
+
+def test_the_gh_template_is_a_read_only_one():
+    # no word of the one template is a write verb or a way to reach another endpoint
+    words = set(GH_PR_LIST.templates[0])
+    assert words.isdisjoint({"merge", "comment", "api", "close", "edit", "review"})
+
+
+def test_the_helpers_of_the_call_site_check_can_read_the_template_form():
+    # Task 11 writes ``gh_pr_list_argv(repo)`` as one list literal; the static check resolves it with
+    # the constant of this module and compares it with the template, ``repo`` standing in as a placeholder.
+    from tests.engine.callsites import _returned_list, shape_ok, tokens
+
+    source = (
+        "def gh_pr_list_argv(repo):\n"
+        '    return ["gh", "pr", "list", "--repo", repo, "--state", "open",\n'
+        '            "--json", "number,title,headRefName,isDraft", "--limit", str(PR_LIST_LIMIT)]\n'
+    )
+    tree = ast.parse(source)
+    found = _returned_list(tree, "gh_pr_list_argv")
+    assert found is not None
+    argv = tokens(found, {"PR_LIST_LIMIT": PR_LIST_LIMIT})
+    assert argv[4] is None and argv[-1] == "300"
+    assert shape_ok(GH_PR_LIST, argv)
+    assert not shape_ok(GH_PR_LIST, (*argv[:-1], "301"))
+    assert not shape_ok(GH_PR_LIST, ("gh", "pr", "merge", *argv[3:]))
+
+=== new file (untracked): tests/sweep/test_pr_source.py ===
+"""The open pull request source of the sweep (issue 1347, stage 2, Task 11).
+
+No test starts a real gh process against GitHub. The unit tests replace ``subprocess.run`` and
+``probes._git`` with recording fakes; the two ``integration`` tests at the end run a fake ``gh``
+shell script that they put first on ``PATH`` and a real ``git`` in a temporary folder.
+"""
+
+from __future__ import annotations
+
+import json
+import stat
+import subprocess
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from superclaude.cli.coord_watch import observation
+from superclaude.cli.coord_watch.changes import DetectorState, detect
+from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, ArgvRejected
+from superclaude.cli.engine.contract import ModuleContext
+from superclaude.cli.sweep import module as sweep_module
+from superclaude.cli.sweep import pr_source, probes, report
+from superclaude.cli.sweep.models import (
+    PR_ROW_CLASS,
+    PullRequest,
+    SourceCoverage,
+    SweepInput,
+)
+
+FORK = "https://github.com/IronbellyOrg/IronClaude"
+T0 = datetime(2026, 12, 22, 10, 0, 0, tzinfo=timezone.utc)
+RUN = "run_aaaaaaaaaaaa"
+
+
+def stamp(seconds: int) -> str:
+    return (T0 + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def config(url: str) -> bytes:
+    """The ``git config --show-origin --list -z`` bytes of a checkout whose origin is ``url``."""
+    return f"file:.git/config\0remote.origin.url\n{url}\0".encode()
+
+
+def listing(*numbers: int) -> str:
+    return json.dumps(
+        [
+            {
+                "number": n,
+                "title": f"title {n}",
+                "headRefName": f"branch-{n}",
+                "isDraft": False,
+            }
+            for n in numbers
+        ]
+    )
+
+
+class FakeGh:
+    """A recording stand-in for ``subprocess.run`` (the one process start of the gh read)."""
+
+    def __init__(self) -> None:
+        self.runs: list[dict] = []
+        self.stdout = "[]"
+        self.stderr = ""
+        self.code = 0
+        self.sleep = 0.0  # how long the fake gh "takes"; longer than the timeout raises
+
+    def __call__(self, argv, **kw):
+        self.runs.append({"argv": list(argv), **kw})
+        if self.sleep > kw["timeout"]:
+            raise subprocess.TimeoutExpired(argv, kw["timeout"])
+        return subprocess.CompletedProcess(
+            argv, self.code, self.stdout.encode(), self.stderr.encode()
+        )
+
+
+@pytest.fixture
+def gh(monkeypatch, patch_git) -> FakeGh:
+    fake = FakeGh()
+    monkeypatch.setattr(probes.subprocess, "run", fake)
+    return fake
+
+
+@pytest.fixture
+def root(tmp_path, patch_git) -> Path:
+    folder = tmp_path / "checkout"
+    folder.mkdir()
+    patch_git.respond_inspect(folder, "config", config(FORK))
+    return folder
+
+
+def read(folder: Path, budget: probes.Budget | None = None):
+    return pr_source.read(folder, budget or probes.Budget())
+
+
+# --- the command and its guard -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "repo", ["x", "a/b/c", "-x/y", "https://github.com/a/b", "a/b c", ""]
+)
+def test_a_rejected_command_starts_no_process(gh, repo):
+    with pytest.raises(ArgvRejected):
+        probes.gh_pr_list(repo, 5.0)
+
+    assert gh.runs == []
+
+
+def test_a_command_outside_the_template_starts_no_process_through_the_source(
+    gh, root, monkeypatch
+):
+    monkeypatch.setattr(
+        probes, "gh_pr_list_argv", lambda repo: ["gh", "pr", "merge", "1"]
+    )
+
+    pulls, source = read(root)
+
+    assert pulls == () and gh.runs == []
+    assert source.unscanned is not None and "not allowed" in source.unscanned
+
+
+def test_the_one_allowed_command_is_started_with_the_limit_and_a_deadline(gh, root):
+    gh.stdout = listing(1)
+
+    read(root)
+
+    assert len(gh.runs) == 1
+    run = gh.runs[0]
+    assert run["argv"] == [
+        *("gh", "pr", "list", "--repo", "ironbellyorg/ironclaude", "--state", "open"),
+        *("--json", "number,title,headRefName,isDraft", "--limit", str(PR_LIST_LIMIT)),
+    ]
+    assert run["timeout"] == 10.0 and run["check"] is False
+
+
+# --- what the source reports --------------------------------------------------------------------
+
+
+def test_a_complete_read_gives_sorted_rows_and_a_read_source(gh, root):
+    gh.stdout = listing(7, 2, 5)
+
+    pulls, source = read(root)
+
+    assert [p.number for p in pulls] == [2, 5, 7]
+    assert pulls[0] == PullRequest(2, "title 2", "branch-2", False)
+    assert source == SourceCoverage(pr_source.SOURCE_NAME, "read", None, None)
+
+
+def test_the_source_name_is_the_one_the_watcher_looks_for():
+    assert pr_source.SOURCE_NAME == observation.PR_SOURCE
+
+
+def test_an_exact_limit_result_is_unscanned(gh, root):
+    gh.stdout = listing(*range(1, PR_LIST_LIMIT + 1))
+
+    pulls, source = read(root)
+
+    assert pulls == ()
+    assert source.coverage == "unscanned" and "limit" in source.unscanned
+
+
+def test_one_row_under_the_limit_is_a_complete_read(gh, root):
+    gh.stdout = listing(*range(1, PR_LIST_LIMIT))
+
+    pulls, source = read(root)
+
+    assert len(pulls) == PR_LIST_LIMIT - 1 and source.unscanned is None
+
+
+@pytest.mark.parametrize(
+    "stdout, code, stderr, expected",
+    [
+        ("", 1, "HTTP 401: Bad credentials", "gh exited 1: HTTP 401"),
+        ("", 1, "API rate limit exceeded", "gh exited 1: API rate limit"),
+        ("not json", 0, "", "malformed"),
+        ('{"number": 1}', 0, "", "malformed"),
+        ('[{"number": 1}]', 0, "", "malformed"),
+        (
+            '[{"number": true, "title": "t", "headRefName": "b", "isDraft": false}]',
+            0,
+            "",
+            "malformed",
+        ),
+        (
+            listing(1)[:-1] + "," + listing(1)[1:],
+            0,
+            "",
+            "malformed",
+        ),  # a repeated number
+    ],
+)
+def test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason(
+    gh, root, stdout, code, stderr, expected
+):
+    gh.stdout, gh.code, gh.stderr = stdout, code, stderr
+
+    pulls, source = read(root)
+
+    assert pulls == () and source.coverage == "unscanned"
+    assert expected in source.unscanned
+
+
+def test_gh_missing_from_the_machine_is_an_unscanned_source(gh, root, monkeypatch):
+    def missing(argv, **kw):
+        raise FileNotFoundError("gh")
+
+    monkeypatch.setattr(probes.subprocess, "run", missing)
+
+    pulls, source = read(root)
+
+    assert pulls == () and "could not start gh" in source.unscanned
+
+
+# --- the repository -----------------------------------------------------------------------------
+
+
+def test_a_fork_origin_gives_a_scanned_source_for_the_lower_cased_name(gh, root):
+    gh.stdout = listing(1)
+
+    _, source = read(root)
+
+    assert source.unscanned is None
+    assert gh.runs[0]["argv"][4] == "ironbellyorg/ironclaude"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/IronbellyOrg/IronClaude.git",
+        "git@github.com:IronbellyOrg/IronClaude.git",
+        "https://user@github.com/ironbellyorg/ironclaude/",
+    ],
+)
+def test_the_other_github_forms_of_the_same_repository_are_scanned(
+    gh, root, patch_git, url
+):
+    patch_git.respond_inspect(root, "config", config(url))
+
+    _, source = read(root)
+
+    assert source.unscanned is None and len(gh.runs) == 1
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/SuperClaude-Org/SuperClaude_Framework",
+        "https://github.com/IronbellyOrg/IronClaude-other",
+        "https://example.com/IronbellyOrg/IronClaude",
+        "/srv/git/ironclaude.git",
+        "",
+    ],
+)
+def test_any_other_origin_is_unscanned_and_queries_nothing(gh, root, patch_git, url):
+    patch_git.respond_inspect(root, "config", config(url))
+
+    pulls, source = read(root)
+
+    assert pulls == () and source.coverage == "unscanned" and source.unscanned
+    assert gh.runs == []
+
+
+def test_an_origin_that_cannot_be_read_is_unscanned_and_queries_nothing(
+    gh, root, patch_git
+):
+    patch_git.respond_inspect(root, "config", probes.GitCallFailed("git exited 128"))
+
+    pulls, source = read(root)
+
+    assert pulls == () and "origin" in source.unscanned and gh.runs == []
+
+
+def test_the_origin_is_read_through_the_allowed_config_read_only(gh, root, patch_git):
+    gh.stdout = listing(1)
+
+    read(root)
+
+    assert [c["args"] for c in patch_git.precheck_calls] == [
+        ("config", "--show-origin", "--list", "-z")
+    ]
+    assert patch_git.calls == []
+    assert len(probes.ALLOWED_GIT) == 4
+
+
+# --- the budget ---------------------------------------------------------------------------------
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_a_slow_gh_ends_at_its_own_deadline_and_the_sweep_budget_survives(gh, root):
+    gh.sleep = 3600.0
+    clock = Clock()
+    budget = probes.Budget(total_s=90.0, per_call_s=2.0, clock=clock)
+
+    pulls, source = read(root, budget)
+
+    assert gh.runs[0]["timeout"] == 2.0  # taken from the sweep budget, not a gh default
+    assert pulls == () and source.unscanned == "timeout after 2 s"
+    assert not budget.spent()  # the rest of the sweep still has its time
+
+
+def test_a_spent_budget_starts_no_process(gh, root, patch_git):
+    clock = Clock()
+    budget = probes.Budget(total_s=10.0, clock=clock)
+    clock.now = 9.5
+
+    pulls, source = read(root, budget)
+
+    assert pulls == ()
+    assert "time budget reached" in source.unscanned
+    assert gh.runs == [] and patch_git.precheck_calls == []
+
+
+def test_a_timeout_that_the_budget_cut_is_reported_as_the_budget(gh, root):
+    gh.sleep = 3600.0
+    clock = Clock()
+    budget = probes.Budget(total_s=10.0, per_call_s=10.0, clock=clock)
+    clock.now = 5.0  # 5 s left: less than the 10 s per call, so the deadline is cut
+
+    _, source = read(root, budget)
+
+    assert gh.runs[0]["timeout"] == 5.0
+    assert "time budget reached" in source.unscanned
+
+
+# --- rows in the JSON and the watcher ------------------------------------------------------------
+
+
+def test_a_pull_request_row_keeps_the_fixed_class_and_never_carries_a_decision():
+    row = report.pull_request_row(PullRequest(12, "A | title", "a/b", True))
+
+    assert row["row_id"] == "pr:12" and row["class"] == PR_ROW_CLASS
+    assert row["waiting_kind"] is None and row["policy"] is None
+    assert row["person_started"] is None and row["notes"] == []
+    assert "\\|" in row["evidence"]  # the title is untrusted text and is sanitized
+
+
+def payload(folder: Path, seconds: int, pulls, source: SourceCoverage) -> dict:
+    return {
+        "schema_version": 1,
+        "observed_at": stamp(seconds),
+        "window": "6h",
+        "scope": {"root": str(folder), "runs": []},
+        "rows": [report.pull_request_row(p) for p in pulls],
+        "sources": [
+            {
+                "name": source.name,
+                "coverage": source.coverage,
+                "age_seconds": None,
+                "unscanned": source.unscanned,
+            }
+        ],
+    }
+
+
+def tick(state: DetectorState, folder: Path, seconds: int, pulls, source):
+    seen = observation.observe(payload(folder, seconds, pulls, source), folder)
+    assert isinstance(seen, observation.Observation)
+    return detect(seen, state, stamp(seconds))
+
+
+def read_numbers(gh, folder, *numbers: int):
+    gh.stdout = listing(*numbers)
+    return read(folder)
+
+
+def kinds(result):
+    return [(c["kind"], c["row_id"]) for c in result.changes]
+
+
+def test_reordered_rows_are_not_a_change(gh, root):
+    first = read_numbers(gh, root, 11, 4, 9)
+    state = tick(DetectorState(), root, 0, *first).state()
+    second = read_numbers(gh, root, 9, 11, 4)
+
+    again = tick(state, root, 300, *second)
+
+    assert second == first  # the source hands the rows on in one order
+    assert again.changes == () and again.candidates == {}
+
+
+def test_a_new_pull_request_after_the_seed_is_pr_new(gh, root):
+    state = tick(DetectorState(), root, 0, *read_numbers(gh, root, 1)).state()
+
+    result = tick(state, root, 300, *read_numbers(gh, root, 1, 2))
+
+    assert kinds(result) == [("pr_new", "pr:2")]
+
+
+def test_a_row_missing_after_a_complete_read_is_pr_gone(gh, root):
+    state = tick(DetectorState(), root, 0, *read_numbers(gh, root, 1, 2)).state()
+    first = tick(state, root, 300, *read_numbers(gh, root, 1))
+    assert first.changes == ()  # one observation only makes a candidate
+
+    second = tick(first.state(), root, 600, *read_numbers(gh, root, 1))
+
+    assert kinds(second) == [("pr_gone", "pr:2")]
+
+
+def test_a_partial_or_failed_read_never_makes_a_pull_request_gone(gh, root):
+    state = tick(DetectorState(), root, 0, *read_numbers(gh, root, 1, 2)).state()
+    gh.stdout = listing(*range(100, 100 + PR_LIST_LIMIT))  # exactly the limit
+    at_limit = read(root)
+    gh.code, gh.stdout, gh.stderr = 1, "", "boom"
+    failed = read(root)
+
+    for seconds, (pulls, source) in ((300, at_limit), (600, failed), (900, failed)):
+        assert source.coverage == "unscanned"
+        step = tick(state, root, seconds, pulls, source)
+        assert step.changes == () and "gone:pr:1" not in step.candidates
+        state = step.state()
+    assert "pr:1" in state.baseline and "pr:2" in state.baseline
+
+
+def test_a_wrong_repository_adds_no_rows_and_never_makes_a_row_gone(
+    gh, root, patch_git
+):
+    state = tick(DetectorState(), root, 0, *read_numbers(gh, root, 1)).state()
+    patch_git.respond_inspect(root, "config", config("https://github.com/other/repo"))
+    pulls, source = read(root)
+
+    result = tick(state, root, 300, pulls, source)
+    result = tick(result.state(), root, 600, pulls, source)
+
+    assert result.changes == () and "pr:1" in result.baseline
+
+
+def test_a_first_seed_is_not_blocked_by_a_failing_pull_request_source(gh, root):
+    gh.code, gh.stderr = 1, "HTTP 502"
+    pulls, source = read(root)
+
+    result = tick(DetectorState(), root, 0, pulls, source)
+
+    assert result.seeded is True and result.sources == {"workers": stamp(0)}
+
+
+# --- the module ---------------------------------------------------------------------------------
+
+
+def collected(now: datetime) -> SweepInput:
+    return SweepInput(
+        orca_rows=(),
+        contracts=(),
+        transcripts=(),
+        tab_map=(),
+        worktrees=(),
+        sources=(SourceCoverage("ccsession orca-tabs", "read", None, None),),
+        orca_available=True,
+        orca_binary="orca-ide",
+        orca_version=None,
+        truncated=False,
+        collected_start=now,
+        collected_end=now,
+    )
+
+
+@pytest.fixture
+def module_world(gh, sweep_root, patch_git, monkeypatch, fixed_now):
+    patch_git.respond_inspect(sweep_root.root, "config", config(FORK))
+    monkeypatch.setattr(
+        probes, "collect", lambda ctx, runs, folder, budget: collected(ctx.now)
+    )
+    mod = sweep_module.SweepModule()
+    ctx = ModuleContext(
+        now=fixed_now,
+        deadline=0.0,
+        root=sweep_root.root.resolve(),
+        state_dir=sweep_root.root / ".dev" / "state-unused",
+        params={"runs": (RUN,)},
+    )
+    return SimpleNamespace(mod=mod, ctx=ctx)
+
+
+def run_module(world):
+    gathered = world.mod.gather(world.ctx)
+    return gathered, world.mod.output(
+        world.mod.process(world.mod.ingest(gathered, world.ctx), world.ctx),
+        world.ctx,
+    )
+
+
+def test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload(module_world, gh):
+    gh.stdout = listing(4, 9)
+
+    gathered, out = run_module(module_world)
+
+    assert [p.number for p in gathered.collected.pull_requests] == [4, 9]
+    sweep = out.payload["sweep"]
+    names = {s["name"]: s["unscanned"] for s in sweep["sources"]}
+    assert names[pr_source.SOURCE_NAME] is None
+    assert [r["row_id"] for r in sweep["rows"]] == ["pr:4", "pr:9"]
+    assert sweep["summary"]["total"] == 0  # a pull request is not a session
+
+
+def test_the_sweep_module_publishes_an_unscanned_source_when_the_read_fails(
+    module_world, gh
+):
+    gh.code, gh.stderr = 1, "HTTP 502"
+
+    _, out = run_module(module_world)
+
+    sweep = out.payload["sweep"]
+    names = {s["name"]: s["unscanned"] for s in sweep["sources"]}
+    assert "gh exited 1" in names[pr_source.SOURCE_NAME]
+    assert sweep["rows"] == [] and out.ok is True
+
+
+def test_the_spec_allowlist_carries_the_gh_template_and_its_check():
+    from superclaude.cli.engine.allowlist import GH_PR_LIST, check_gh
+
+    allow = sweep_module.SPEC.allowlist
+    assert allow.gh == GH_PR_LIST.templates and allow.check_gh is check_gh
+    assert allow.git is probes.ALLOWED_GIT
+
+
+# --- real processes: a fake gh script and a real git --------------------------------------------
+
+
+def write_fake_gh(folder: Path, body: str) -> Path:
+    folder.mkdir()
+    script = folder / "gh"
+    script.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    return folder
+
+
+def git_checkout(folder: Path, url: str) -> Path:
+    folder.mkdir()
+    for argv in (
+        ["git", "init", "-q", str(folder)],
+        ["git", "-C", str(folder), "config", "remote.origin.url", url],
+    ):
+        subprocess.run(argv, check=True, capture_output=True)
+    return folder
+
+
+@pytest.mark.integration
+def test_a_fake_gh_executable_runs_end_to_end(tmp_path, monkeypatch):
+    log = tmp_path / "calls.log"
+    bin_dir = write_fake_gh(
+        tmp_path / "bin", f"echo \"$@\" >> \"{log}\"\nprintf '%s' '{listing(3, 1)}'\n"
+    )
+    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
+    checkout = git_checkout(tmp_path / "checkout", FORK)
+
+    pulls, source = read(checkout)
+
+    assert [p.number for p in pulls] == [1, 3] and source.unscanned is None
+    assert log.read_text(encoding="utf-8").split() == [
+        *("pr", "list", "--repo", "ironbellyorg/ironclaude", "--state", "open"),
+        *("--json", "number,title,headRefName,isDraft", "--limit", str(PR_LIST_LIMIT)),
+    ]
+
+
+@pytest.mark.integration
+def test_a_hung_gh_executable_is_stopped_inside_the_budget(tmp_path, monkeypatch):
+    bin_dir = write_fake_gh(tmp_path / "bin", "exec sleep 30\n")
+    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
+    checkout = git_checkout(tmp_path / "checkout", FORK)
+    budget = probes.Budget(total_s=20.0, per_call_s=1.0)
+
+    started = time.monotonic()
+    pulls, source = read(checkout, budget)
+
+    assert time.monotonic() - started < 10.0
+    assert pulls == () and source.unscanned == "timeout after 1 s"
+    assert not budget.spent()

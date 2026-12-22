@@ -1,0 +1,38 @@
+# trimmed 2026-12-22 from 43226 lines; the full run is in the review history of PR 1586
+Running tests...
+uv run pytest
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1051/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1051
+configfile: pyproject.toml
+testpaths: tests
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 43071 items / 1 skipped
+
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval FAILED [  6%]
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module FAILED [  6%]
+tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755 FAILED [ 17%]
+tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755 FAILED [ 17%]
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[git-status-lines-64KB] FAILED [ 19%]
+tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified FAILED [ 68%]
+tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n FAILED [ 72%]
+E   AssertionError: Expected TID251 ban-api violation in ruff output; got: ''
+E   AssertionError: adapter module trips its own ban rule: '' '/home/coder/workspaces/worktrees/IronClaude/issue-1051/.venv/bin/python: No module named ruff\n'
+E   AssertionError: assert 448 == 493
+E   AssertionError: T-SPD-5 git-status-lines-64KB: slowest run 4.029 s, limit 3.5 s
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-254/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+E   AssertionError: assert 448 == 493
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED tests/hooks/test_launch_level_guard.py::test_speed_large_commands[git-status-lines-64KB]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+= 7 failed, 42968 passed, 89 skipped, 8 xfailed, 9 warnings in 3060.11s (0:51:00) =
+make: *** [Makefile:15: test] Error 1
+rc=2

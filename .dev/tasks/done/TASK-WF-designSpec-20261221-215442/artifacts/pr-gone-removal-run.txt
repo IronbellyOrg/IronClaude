@@ -1,0 +1,30 @@
+## red run under a temporary mutation: a pr: row that leaves a complete read goes through the hold again (the add-only branch limited to the inbox)
+421:        if source_of(row_id) == SOURCE_INBOX:
+E    +  where {'gone:pr:2': {'kind': 'row_gone', 'from': {'class': 'open pull request', 'waiting_kind': None, 'rule': 'open_pull_request', 'policy': None, ...}, 'to': None, 'first_obs_at': '2026-12-22T10:05:00Z', ...}} = Detection(changes=(), baseline={'pr:1': {'class': 'open pull request', 'waiting_kind': None, 'rule': 'open_pull_reques... degraded=False, seeded=True, complete=True, sources={'workers': '2026-12-22T10:00:00Z', 'pr': '2026-12-22T10:00:00Z'}).candidates
+=========================== short test summary info ============================
+FAILED tests/coord_watch/test_changes.py::test_a_partial_read_of_a_source_never_makes_its_rows_gone
+FAILED tests/coord_watch/test_changes.py::test_a_pull_request_that_leaves_the_open_list_is_dropped_without_a_change
+FAILED tests/sweep/test_pr_source.py::test_a_row_missing_after_a_complete_read_is_dropped_without_a_change
+======================== 3 failed, 125 passed in 3.39s =========================
+RESTORED_IDENTICAL
+## green: the affected test files
+tests/engine/test_allowlist_gh.py ....................................   [100%]
+
+============================= 510 passed in 5.74s ==============================
+## green: uv run pytest tests/coord_watch tests/sweep tests/engine -q
+...................                                                      [100%]
+
+======================= 2594 passed in 180.98s (0:03:00) =======================
+## lint
+All checks passed!
+67 files already formatted
+## verify-sync
+
+✅ All components in sync.
+## no pr_gone left outside the plan records
+tests/engine/test_runbook.py:313:    # the merged pull request check moved to issue 1593 (owner ruling of 2026-12-22): no pr_gone wake
+tests/engine/test_runbook.py:314:    assert "1593" in row and "no `pr_gone` wake" in row
+tests/coord_watch/test_pending.py:1260:    # the merged pull request check moved to issue 1593 (owner ruling of 2026-12-22): no pr_gone kind
+tests/coord_watch/test_pending.py:1261:    assert "pr_gone" not in pending.OBLIGATION_KINDS
+tests/coord_watch/test_changes.py:1044:        "pr_gone" not in changes.KIND_ORDER
+docs/developer-guide/sweep-engine-runbook.md:34:| Pull-request limit | the open-pull-request source (`PR_LIST_LIMIT`) | **Default of the plan, recorded on 2026-

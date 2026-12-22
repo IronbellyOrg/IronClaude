@@ -1,0 +1,120 @@
+== M1 held_at made a watched field
+  FAILED tests/coord_watch/test_changes.py::test_held_at_and_joined_at_are_not_watched_fields
+  ====================== 1 failed, 127 deselected in 1.49s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M2 carry-over ignores the removed rows (resurrection)
+  FAILED tests/coord_watch/test_changes.py::test_accepted_resend_does_not_resurrect_a_delivered_row_gone[row_gone]
+  FAILED tests/coord_watch/test_changes.py::test_accepted_resend_does_not_resurrect_a_delivered_row_gone[pr_gone]
+  ====================== 2 failed, 126 deselected in 1.58s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M3 GONE_KINDS lacks pr_gone
+  FAILED tests/coord_watch/test_changes.py::test_accepted_resend_does_not_resurrect_a_delivered_row_gone[pr_gone]
+  FAILED tests/coord_watch/test_pending.py::test_a_pr_gone_kept_in_a_combined_event_removes_the_row_from_the_snapshot
+  ================= 2 failed, 1 passed, 125 deselected in 1.51s ==================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+M4 no carry-over on a resend: MUTATION_NOT_APPLIED
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M5 held record written to the baseline only
+  FAILED tests/coord_watch/test_changes.py::test_unknown_599_600_and_restart - ...
+  FAILED tests/coord_watch/test_changes.py::test_hold_written_in_the_same_tick_as_an_accepted_wake
+  ====================== 2 failed, 126 deselected in 34.58s ======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M6 grace is 599
+  FAILED tests/coord_watch/test_changes.py::test_the_wake_now_names_are_exact_class_names_of_the_sweep
+  FAILED tests/coord_watch/test_changes.py::test_unknown_599_600_and_restart - ...
+  FAILED tests/coord_watch/test_changes.py::test_held_row_entering_terminal_ask_stays_frozen
+  ====================== 3 failed, 125 deselected in 40.02s ======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M7 grace is 601
+  FAILED tests/coord_watch/test_changes.py::test_the_wake_now_names_are_exact_class_names_of_the_sweep
+  FAILED tests/coord_watch/test_changes.py::test_unknown_599_600_and_restart - ...
+  FAILED tests/coord_watch/test_changes.py::test_held_record_survives_an_accepted_wake
+  ====================== 3 failed, 125 deselected in 1.52s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M8 a held row in an ask is not frozen (guard moved after the held branch)
+  ====================== 1 passed, 127 deselected in 1.61s =======================
+  exit=0
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M9 a pr row goes through the class rule
+  FAILED tests/coord_watch/test_changes.py::test_pr_and_inbox_rows_skip_the_class_rule
+  ====================== 1 failed, 127 deselected in 1.52s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M10 late-join record has no joined_at
+  FAILED tests/coord_watch/test_changes.py::test_pr_and_inbox_rows_skip_the_class_rule
+  FAILED tests/coord_watch/test_changes.py::test_accepted_resend_keeps_held_and_late_join_records
+  ====================== 2 failed, 126 deselected in 2.96s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M11 a vanished held row is not dropped silently
+  FAILED tests/coord_watch/test_changes.py::test_grace_vanish_and_quiet_seed - ...
+  ====================== 1 failed, 127 deselected in 1.95s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M12 pr_new missing from OBLIGATION_KINDS
+  FAILED tests/coord_watch/test_pending.py::test_the_new_kinds_are_obligations_like_new_row_and_row_gone
+  FAILED tests/coord_watch/test_pending.py::test_a_pr_new_in_a_rebuilt_slot_is_not_dropped
+  ====================== 2 failed, 126 deselected in 1.58s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M13 a stuck row never announces (expiry ignored)
+  FAILED tests/coord_watch/test_changes.py::test_unknown_599_600_and_restart - ...
+  ====================== 1 failed, 127 deselected in 1.69s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M14 promotion is not silent (announce on any class move)
+  FAILED tests/coord_watch/test_changes.py::test_a_held_row_that_moves_to_another_class_is_promoted_silently
+  ====================== 1 failed, 127 deselected in 1.63s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+ALL_DONE
+== M4 no carry-over on a resend
+  FAILED tests/coord_watch/test_changes.py::test_hold_written_while_a_send_slot_retries
+  FAILED tests/coord_watch/test_changes.py::test_accepted_resend_keeps_held_and_late_join_records
+  ====================== 2 failed, 126 deselected in 1.59s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+== M8 the terminal-ask guard no longer covers a held row (held branch decides first)
+  FAILED tests/coord_watch/test_changes.py::test_held_row_entering_terminal_ask_stays_frozen
+  ====================== 1 failed, 127 deselected in 1.54s =======================
+  exit=1
+  changes.py RESTORED_IDENTICAL
+  pending.py RESTORED_IDENTICAL
+  observation.py RESTORED_IDENTICAL
+ALL_DONE

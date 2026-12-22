@@ -1,0 +1,8 @@
+input_tree_sha256: a35141457eecb427f0e2e6a61c58048b5df94a54df193b68bf2e2bf733afc4c3
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-030727/TASK-WF-designSpecRev1-20261222-030727.md
+    sha256: cf17585d9012eca6e4ce4895215f2af2c72a402c3c6c6595ae8a985dc2c4f0b0
+  - path: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-030727/source.md
+    sha256: e7c6c0701b2381936bbd731edd70f0cbf15aa3b281dc7940697ec55af7c21e0d
+file_count: 2
+note: tree hash = sha256 of the canonical JSON list of {path, sha256} sorted by path (UC-1: tasklist and spec; the tasklist body has no markdown links, so link-following adds nothing; the output root is outside both inputs)

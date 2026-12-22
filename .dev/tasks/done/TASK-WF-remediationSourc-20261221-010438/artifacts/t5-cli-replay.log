@@ -1,0 +1,6 @@
+validate reply 1: exit=0 stdout='related-issues check: ok'
+validate reply 2: exit=1 stdout='related-issues check: 1 problem(s)\nline 10: the comment recommendation has no completed Overlap ruling for that issue'
+merge both replies: exit=0 stdout='related issues: 2 rulings merged'
+merged recommendation section: ['', '', 'comment on #2 instead (recommended by 2 replies)', '', '']
+validate merged file: exit=1 stdout='related-issues check: 1 problem(s)\nline 8: Related needs one quote naming the shared area'
+rc=0

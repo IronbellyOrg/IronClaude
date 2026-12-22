@@ -1,0 +1,26 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-012141
++slug: TASK-WF-remediationSourc-20261222-014226
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -31,7 +31,7 @@
+ - In `src/superclaude/cli/eval/commands.py` no `mkdir` call for the run folder or homes folder is reachable before suite resolution, suite load and eval-id filtering have passed; the `mkdir` calls come after the EvalNotFound check.
+ - The scratch-root validation still comes first, and an output directory outside the allowlist still exits with `SCRATCH_ROOT_VIOLATION_EXIT_CODE`.
+ - The allowlist extension (`runtime_allowed`) still happens before the homes `mkdir`, and `coverage_gate` still receives an existing run folder.
+-- `uv run pytest tests/cli/eval/test_eval_run.py tests/cli/eval/test_no_mcp_skip.py tests/cli/eval/test_coverage_gate_integration.py -q` passes after the change (valid runs still create their folders and summaries).
++- `uv run pytest tests/cli/eval/test_eval_run.py tests/cli/eval/test_no_mcp_skip.py tests/cli/eval/test_coverage_gate_integration.py tests/cli/eval/test_home_isolation_extend.py -q` passes after the change (R1:M-3; valid runs still create their folders and summaries).
+ - The diff changes only the order of the existing statements in `eval_run` and the comments next to them; no exit code or message text changes.
+ 
+ ## Phase 2: Pin the rejection paths with regression tests
+@@ -76,4 +76,4 @@
+ 
+ Acceptance criteria:
+ - `test_output_dir_outside_allowlist_exits_scratch_root_violation` asserts the rogue output directory was not created, and `test_scratch_root_violation_wins_over_unknown_suite` asserts the scratch-root exit code and message take precedence over the suite error with nothing written.
+-- `uv run pytest tests/cli/eval/test_eval_run.py -q` passes, including the unchanged valid-run tests, and `uv run ruff check src/superclaude/cli/eval/commands.py tests/cli/eval/test_eval_run.py` reports no new errors.
++- `uv run pytest tests/cli/eval/test_eval_run.py -q` passes, including the unchanged valid-run tests, and `uv run ruff check src/superclaude/cli/eval/commands.py tests/cli/eval/test_eval_run.py` reports no new errors, `uv run ruff format --check src/superclaude/cli/eval/commands.py tests/cli/eval/test_eval_run.py` passes (R1:M-2), and `uv run mypy src/superclaude/cli/eval/commands.py` reports no error that the file did not already have before Task 1 (R1:M-1).

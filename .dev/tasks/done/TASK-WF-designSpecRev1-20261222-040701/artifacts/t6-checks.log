@@ -1,0 +1,23 @@
+== old command forms (expect none) ==
+grep1 exit=1 (1 means none)
+grep2 exit=1 (1 means none)
+== uv run ruff text left in the two files (expect none) ==
+grep3 exit=1 (1 means none)
+== venv has no ruff ==
+ruff module in venv: False
+uvx: /usr/local/bin/uvx
+== pytest ==
+tests/cli/eval/test_ban_import_rule.py::test_clean_tree_passes_ruff_check PASSED [  6%]
+tests/cli/eval/test_ban_import_rule.py::test_synthetic_import_anthropic_is_flagged_by_ruff PASSED [ 12%]
+tests/cli/eval/test_claude_process_adapter.py::test_construction_rejects_identical_output_and_error_files PASSED [ 62%]
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval PASSED [ 87%]
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module PASSED [ 93%]
+============================== 16 passed in 2.08s ==============================
+pytest rc=0
+== format check of the two edited files ==
+2 files already formatted
+rc=0
+== lint of the two edited files ==
+All checks passed!
+rc=0
+== stray probe files (expect none) ==

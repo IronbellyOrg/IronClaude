@@ -1,0 +1,3 @@
+c3928d4e2fcd9a5b127214596ca74278aa19ab65
+A1 r1-1 N1 note ./artifacts/pr-body.md:31 ac=scope n,n,n,n The Checks section names only the one record-module failure; the 33 failures that also appear in the scratch clones come from the clone's file modes and install paths, fail the same way on a clean origin/integration clone, and do not appear in the worktree run (t7-test.log:10-13); this is context, not a false statement.
+A1 r1-1 N2 note ./artifacts/pr-body.md:12 ac=scope n,n,n,n The clock limit adds "a first launch, not a repeat" beyond the task wording; it follows source.md section 6 (a returning issue can make a first launch inside what would have been its backoff, not a duplicate launch).

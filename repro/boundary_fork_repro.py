@@ -17,6 +17,7 @@ faulthandler is enabled so a SIGSEGV prints the faulting thread's Python stack,
 and a dump_traceback_later watchdog catches a fork deadlock (the other failure
 mode of the same bug). Either outcome confirms the pattern is unsafe.
 """
+
 from __future__ import annotations
 
 import faulthandler
@@ -53,8 +54,12 @@ def summarizer_thread():
     """Mimic SummaryWorker daemon: concurrent fork via subprocess.run (no preexec)."""
     while not stop.is_set():
         try:
-            subprocess.run([TRUE_BIN], stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, check=False)
+            subprocess.run(
+                [TRUE_BIN],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
             progress["summarizer_forks"] += 1
         except Exception:
             pass
@@ -62,13 +67,14 @@ def summarizer_thread():
 
 def spawn_next_phase(i: int):
     """Mimic ClaudeProcess.start(): the main-thread fork carrying the unsafe flag."""
-    kwargs = dict(stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                  stderr=subprocess.DEVNULL)
+    kwargs = dict(
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
     if MODE == "unsafe":
         if hasattr(os, "setpgrp"):
-            kwargs["preexec_fn"] = os.setpgrp          # <-- process.py:190
+            kwargs["preexec_fn"] = os.setpgrp  # <-- process.py:190
     else:
-        kwargs["start_new_session"] = True             # <-- proposed fix
+        kwargs["start_new_session"] = True  # <-- proposed fix
     p = subprocess.Popen([TRUE_BIN], **kwargs)
     try:
         p.stdin.close()
@@ -78,8 +84,10 @@ def spawn_next_phase(i: int):
 
 
 def main() -> int:
-    print(f"[repro] MODE={MODE} ITERS={ITERS} pid={os.getpid()} true={TRUE_BIN}",
-          flush=True)
+    print(
+        f"[repro] MODE={MODE} ITERS={ITERS} pid={os.getpid()} true={TRUE_BIN}",
+        flush=True,
+    )
     # Rich Live auto-refresh background thread, exactly like tui.py
     try:
         from rich.console import Console
@@ -98,7 +106,9 @@ def main() -> int:
         live = Live(render(), console=console, refresh_per_second=2, screen=False)
         live.start()
     except Exception as exc:  # pragma: no cover
-        print(f"[repro] Rich Live unavailable ({exc}); continuing without it", flush=True)
+        print(
+            f"[repro] Rich Live unavailable ({exc}); continuing without it", flush=True
+        )
         live = None
 
     threads = [threading.Thread(target=monitor_thread, daemon=True)]
@@ -118,9 +128,12 @@ def main() -> int:
                 except Exception:
                     pass
             if i % 1000 == 0:
-                print(f"[repro] boundary spawn {i}/{ITERS} "
-                      f"(summarizer_forks={progress['summarizer_forks']}) "
-                      f"elapsed={time.time()-t0:.1f}s", flush=True)
+                print(
+                    f"[repro] boundary spawn {i}/{ITERS} "
+                    f"(summarizer_forks={progress['summarizer_forks']}) "
+                    f"elapsed={time.time() - t0:.1f}s",
+                    flush=True,
+                )
     finally:
         stop.set()
         if live is not None:
@@ -129,8 +142,11 @@ def main() -> int:
             except Exception:
                 pass
 
-    print(f"[repro] SURVIVED {ITERS} boundary spawns in {time.time()-t0:.1f}s "
-          f"with MODE={MODE} — no SIGSEGV/deadlock observed", flush=True)
+    print(
+        f"[repro] SURVIVED {ITERS} boundary spawns in {time.time() - t0:.1f}s "
+        f"with MODE={MODE} — no SIGSEGV/deadlock observed",
+        flush=True,
+    )
     return 0
 
 

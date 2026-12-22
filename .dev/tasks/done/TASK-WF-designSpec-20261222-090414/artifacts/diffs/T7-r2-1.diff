@@ -1,0 +1,53 @@
+git diff a9aca9d30e27d67e0496de57bd82a3779a0f3451 -- docs/designs/issue-watcher.md docs/designs/issue-watcher-setup.md
+
+diff --git a/docs/designs/issue-watcher-setup.md b/docs/designs/issue-watcher-setup.md
+index 0f065927f..8baf9cd0a 100644
+--- a/docs/designs/issue-watcher-setup.md
++++ b/docs/designs/issue-watcher-setup.md
+@@ -573,7 +573,7 @@ What to do for each:
+ 
+ ### 10.2 Reason codes
+ 
+-The audit log accepts only the 79 names of `REASON_TABLE` in the package's `audit.py` (the table below lists 78 of them; the other one is `ready_level_none`, described in `issue-watcher-status-pipelines.md` section 14.11); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
++The audit log accepts only the 80 names of `REASON_TABLE` in the package's `audit.py` (the table below lists 79 of them; the other one is `ready_level_none`, described in `issue-watcher-status-pipelines.md` section 14.11); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
+ 
+ | Exit | Line | Reason | Meaning |
+ |---|---|---|---|
+@@ -620,6 +620,7 @@ The audit log accepts only the 79 names of `REASON_TABLE` in the package's `audi
+ | 0 | warning | `clock_skew` | GitHub's clock and the machine's clock differ by more than 60 seconds |
+ | 0 | warning | `approver_roles_unreadable` | `approver_roles` is `"on"` and the role read failed: one line per cycle, with `role_read_kind` (a closed word of section 3.2) and `wait_s` for a rate limit. The cycle goes on; no one is approved through a role. `status` shows the latest one |
+ | 0 | warning | `approvers_stale` | A config with `approvers_source`: the list could not be read or was bad, and the saved copy of section 3.7 (at most 3600 seconds old) was used. The line carries `approvers_commit` (40 hex characters) and `approvers_age_s`. The cycle goes on |
++| 0 | warning | `store_size_limit` | The saved `dispatch.json` is above 1,048,576 bytes (1 MiB) after the cycle's save, or the save removed entries to get under it. The line carries `store_bytes` (the size in bytes of the saved file) and `trimmed_entries` (how many launch-free `failed` entries were removed; 0 when none could go). It is written after the save returns, once per saving cycle while the store is over the limit. The cycle goes on and its exit code does not change |
+ | 0 | warning | `dry_run_shadow_reset` | `dry-run.json` could not be read and was replaced by an empty one |
+ | 0 | decision or warning | `operator_reset` | Written by `reset`: a decision line for a reset issue, a warning line for `--rate-limit` |
+ | 1 | cycle | `cycle_crashed` [PROPOSAL] | An unexpected exception ended `once`; written to stderr only |
+diff --git a/docs/designs/issue-watcher.md b/docs/designs/issue-watcher.md
+index dcc2a8f04..304215d01 100644
+--- a/docs/designs/issue-watcher.md
++++ b/docs/designs/issue-watcher.md
+@@ -506,6 +506,7 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
+ | T-13 | `abandoned`, `unknown` | `reset N --forfeit-guarantee` | removed | `consumed_at` appended to `consumed_log` if non-null | `record.reset_entry` |
+ | T-14 | `unknown`, `retry_at` null | the recovery pass (gate on) replays the entry, or closes its allowance with no replay | `unknown` | `retry_at` = now; `last_reason` `retry_started` (a replay follows) or `retry_not_attempted` (closed with no replay); `updated_at` unchanged | `record.mark_retry_closed(doc, n, reason, now)` |
+ | T-15 | `unknown`, `retry_at` set, `last_reason` `retry_started` | the result of the replay | `launched` on `retry_launched`, else `unknown` | `retry_launched`: `lease_expires_at` = now + 60 min, `updated_at` = now; `retry_unknown`, `retry_refused`, `retry_protocol_fault`, `retry_spawn_error`: only `last_reason` changes; `operation_id`, `retry_at` and `launches` are always kept | `record.mark_retry_outcome(doc, n, outcome_reason, now)` |
++| T-16 | `failed`, `launches` 0, the launch fields null | the cycle's final save, with the saved size above 1,048,576 bytes, the backoff elapsed and a complete discovery read that lacks the issue | removed | only `entries` changes; `consumed_log` is untouched; the attempt count is lost | `record.trim_store(doc, discovered, now, limit)` |
+ 
+ Every function takes the document and `now` and returns a new `StoreDoc` (no in-place mutation), so a crash between computing and saving leaves the old file intact. Any other (state, trigger) pair raises `TransitionError`; `test_record.py` has one case per row plus a table-driven test that every other pair raises. T-10 on an `abandoned` entry whose `pending_at` is null (an `attempts_exhausted` tombstone) uses the current approval as the window floor, as T-12.
+ 
+@@ -902,7 +903,7 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape`
+ | FU-8 | Automatic `--retry-launch`: built as W11 (issue 819, T-14 and T-15), behind `launch.AUTO_RETRY_ALLOWED`, which is False; the live test steps U1 to U12 have not been run | C20 argv confirmed in FU-1; the gate opens only by a reviewed commit after the live test |
+ | FU-9 | The role check is built (issue 753; T14). What is left: confirm that the token of every watcher host can list collaborators (gate U-3 was confirmed once, for one host's `gh` credential, on 2026-12-03; `docs/designs/issue-watcher-setup.md` section 3.6) | before `approver_roles` is set to `"on"` on a host |
+ | FU-10 | DEFERRED: the seven-day review itself waits for the first live enable (steps U5, U9 and U11 of `issue-watcher-live-test.md` are not run yet). SLO review with the `issue-watch slo` verb (reader built, issue 820). Open owner decisions: who posts the numbers; where the reader lives (the verb is the plan's default, a `status` field is the other option); the first live enable date | after 7 days live |
+-| FU-11 | Tombstone bound for `entries` | store above 1 MiB |
++| FU-11 | Tombstone bound for `entries`: partly built by issue 821, launch-free `failed` entries trimmed above 1 MiB, every other state unbounded pending a durable completion record, which needs an owner decision | store above 1 MiB |
+ | FU-12 | Local-filesystem allow-list for `state_dir` | per-host facts gathered |
+ 
+ Owner questions: Q1 accept the S1 reading (section 6.3). Q2 accept the full-argv retry form (C20) in place of FR-015's short form (A, answered by the owner on 2026-12-02). Q3 accept the 3600 s clamp for per-issue rate limits (C22). Q4 accept that the stderr classifier stays UNVERIFIED until FU-1, with unknown stderr mapped to `gh_auth_failed` on shared reads.
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T09:08:57Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents: A2 pass for F1.1; no document or code changed since the first review, only the evidence file ./artifacts/t7-test.log (read it, lines 1 to 9). It now holds: `make lint` passes; the first full `make test` had 21 failures and 11 errors, all environment faults except one test, fixed by `make sync-dev`, `uv run`'s dev sync and `chmod 755`; the rerun of every file that had failed gives 1 failed, 7200 passed, the one failure being test_the_watcher_record_module_is_not_edited. That test diffs record.py against HEAD, so it fails whenever the file is edited and not yet in a commit and passes on an unedited checkout; the session rules forbid saving a commit before the final check, so the failure cannot be removed in this working tree. In a scratch clone (the working-tree changes saved in a commit there, never pushed) the test passes: tests/issue_watch plus tests/issue_pipeline gave 5634 passed (./artifacts/t6-test.log), and a full run in that clone shows the test is not among its 49 failures, which are clone-environment faults in files this change does not touch (listed in t7-test.log line 9). The review at Task 6 accepted the same evidence for the same test. Please judge whether this meets the M-1 clause, as the first reviewer asked the orchestrator to decide; if you still find it unmet, say exactly what evidence would meet it.

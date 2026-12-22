@@ -96,8 +96,15 @@ Codex part applies the same rules to the same snapshot and `expected_head`:
 
 ```python
 from superclaude.pr_submit import (
-    actionable_finding_comments, augment_marker_defect, classify, classify_codex,
-    codex_finding_comments, finding_from_comment, remap_severity, reviewer_activity, route,
+    actionable_finding_comments,
+    augment_marker_defect,
+    classify,
+    classify_codex,
+    codex_finding_comments,
+    finding_from_comment,
+    remap_severity,
+    reviewer_activity,
+    route,
 )
 
 expected_head = payload.get("head_sha") if pushed_sha is None else pushed_sha
@@ -109,11 +116,17 @@ if pushed_sha is not None and (
     review_state = "polling"
 else:
     review_state = classify(
-        payload, contract, watermark=watermark, current_head_sha=expected_head,
+        payload,
+        contract,
+        watermark=watermark,
+        current_head_sha=expected_head,
     )
     if review_state == "findings":
         selected = actionable_finding_comments(
-            payload, contract, watermark=watermark, current_head_sha=expected_head,
+            payload,
+            contract,
+            watermark=watermark,
+            current_head_sha=expected_head,
         )
         try:
             if not selected:
@@ -134,15 +147,23 @@ if pushed_sha is not None and (
     codex_state = "polling"
 else:
     codex_state = classify_codex(
-        payload, contract, watermark=codex_watermark, current_head_sha=expected_head,
+        payload,
+        contract,
+        watermark=codex_watermark,
+        current_head_sha=expected_head,
     )
     if codex_state == "findings":
         selected = codex_finding_comments(
-            payload, contract, watermark=codex_watermark, current_head_sha=expected_head,
+            payload,
+            contract,
+            watermark=codex_watermark,
+            current_head_sha=expected_head,
         )
         try:
             if not selected:
-                raise ValueError("Codex findings signal without actionable root details")
+                raise ValueError(
+                    "Codex findings signal without actionable root details"
+                )
             codex_findings = [finding_from_comment(raw) for raw in selected]
         except ValueError:
             codex_state = "polling"
@@ -259,7 +280,7 @@ monitor that could only ever report `polling`. `--monitor 0` skips this prefligh
 This section applies only when `--worktree <path>` is given. Without it, `WT` is the current folder and nothing below changes. The option is for a coordinator that runs for a branch checked out in another linked worktree of the same repository.
 
 - **Resolution (before Wave 0; nothing is created or touched before it passes):** read `WT` with `git -C <path> rev-parse --show-toplevel`. Read the repository's shared data folder of that folder with `git -C "$WT" rev-parse --path-format=absolute --git-common-dir`, and the same read for the current folder. Require `superclaude.pr_submit.fsm.worktree_same_repo(target, current)`. A failed read, an empty `WT` or a False result → HALT with status `terminal_halted`, reason `worktree_invalid`, with no PR, run log, file or reviewer call created, and tell the operator: "`<path>` is not a worktree of this repository. Pass the folder where the PR branch is checked out, or run the command from that folder."
-- **Every command runs in `$WT`:** each `git <args>` written in this skill and its refs runs as `git -C "$WT" <args>`; each `make <target>` as `make -C "$WT" <target>`; each `uv` call as `uv --directory "$WT" run ...`, `uv --directory "$WT" lock` or `uv --directory "$WT" lock --check`; the plan gate as `remediate.py gate --root "$WT" ...` (same other arguments); and each start of `scripts/probe-merge.sh` and `scripts/finish-merge.sh`, and each start of the evidence script of the Tier 2 intent step, carries `--worktree "$WT"`. The other scripts read only the origin URL and pin every `gh` call to `--repo "$REPO"`, so they stay as written. The refs that hold these commands say the same in a short preamble.
+- **Every command runs in `$WT`:** each `git <args>` written in this skill and its refs runs as `git -C "$WT" <args>`; each `make <target>` as `make -C "$WT" <target>`; each `uv` call as `uv --directory "$WT" run ...`, `uv --directory "$WT" lock` or `uv --directory "$WT" lock --check`; the VG-4 format gate whole, so that both the `.ruff-version` check and read and the `uvx` run happen in `$WT` and never in the folder the command was started from: the file check as `test -f "$WT/.ruff-version"` and the first form as `(cd "$WT" && uvx "ruff@$(cat .ruff-version)" format --check src/ tests/)`, while its second form is a `uv` call and runs as `uv --directory "$WT" run ruff format --check src/ tests/`; the plan gate as `remediate.py gate --root "$WT" ...` (same other arguments); and each start of `scripts/probe-merge.sh` and `scripts/finish-merge.sh`, and each start of the evidence script of the Tier 2 intent step, carries `--worktree "$WT"`. The other scripts read only the origin URL and pin every `gh` call to `--repo "$REPO"`, so they stay as written. The refs that hold these commands say the same in a short preamble.
 - **Python calls into the core:** `worktree_same_repo`, `pr_head_ok`, `lock_trust_findings` and the CI-wait preflight import check run from the invoking folder, with the installed package's interpreter or, in a development checkout, the invoking folder's `.venv/bin/python`. Never run them through `uv` and never under `uv --directory "$WT"`: `$WT` is validated first and its project must not run before that. This replaces the `uv run --no-sync python` advice of the Will Not Do bullet on `uv lock` regeneration for a run with `--worktree`.
 - **Head binding:** the Wave 0 head binding and the Wave 6 pre-push head guard read the checkout with `git -C "$WT" branch --show-current` and `git -C "$WT" rev-parse HEAD`, and still require `pr_head_ok`; a mismatch halts with the unchanged reason `pr_head_mismatch`, and its HALT message names `$WT` where it names your checkout. Nothing about the rule is relaxed: only the folder that is read changes.
 - **Wave 6 in `$WT`:** the pre-push guard, the `OPERATOR_PENDING` snapshot (`git -C "$WT" status --porcelain=v1 -z --untracked-files=all`), the fix commit, the parent check and the Wave 6 push all use `$WT`. The existing `OPERATOR_PENDING` rule is the only refusal for another session's uncommitted changes in `$WT`; this section adds no new rule.
@@ -354,7 +375,7 @@ non-zero gate blocks the push:
 1. **VG-1** targeted tests (`uv run pytest <changed-area>`). Advisory only: before running them, invoke `> Skill sc:impact-protocol` with `--diff origin/<baseRefName> --tests --output-dir <output-dir>/impact/vg1 --caller sc-pr-submit-protocol`, read only `status`, `degraded`, `tests[]` and `selection_source`, copy its `degraded` tokens into the run-log, and print the `tests[]` paths that fall outside `<changed-area>` as a suggestion for the operator. The VG-1 gate itself is unchanged: it still runs exactly `<changed-area>`, and `status: blocked|failed` counts as `graph:absent`.
 2. **VG-2** cross-cutting change → escalate to `make test`.
 3. **VG-3** `make lint` (ruff check ONLY).
-4. **VG-4** `uv run ruff format --check src/ tests/` (a SEPARATE gate — green VG-3 does NOT imply green VG-4; never collapse the two).
+4. **VG-4** `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/` when the repository root has a `.ruff-version` file, otherwise `uv run ruff format --check src/ tests/` (with `--worktree`, the file check, the version read and the run all happen in `$WT`, see the worktree binding; a SEPARATE gate — green VG-3 does NOT imply green VG-4; never collapse the two).
 5. **VG-5** `make verify-sync` (skill-self-edits only; blocks at commit).
 6. **VG-6** PR-target check (blocks at arm; the returned URL's `owner/repo` must equal the resolved origin repo).
 

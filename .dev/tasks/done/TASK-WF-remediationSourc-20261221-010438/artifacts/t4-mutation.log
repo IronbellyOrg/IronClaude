@@ -1,0 +1,14 @@
+E     At index 0 diff: 'comment on #2 instead' != 'comment on #2 instead (recommended by 2 replies)'
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+related issues: 2 rulings merged
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_build_shortlist.py::test_two_replies_that_name_one_comment_target_are_one_counted_recommendation
+FAILED tests/skills/test_issue_build_shortlist.py::test_the_number_of_replies_counts_each_reply_once_and_each_target_apart
+FAILED tests/skills/test_issue_build_shortlist.py::test_every_line_shape_counts_as_one_phrase_and_the_validator_agrees[comment on #2 instead]
+FAILED tests/skills/test_issue_build_shortlist.py::test_every_line_shape_counts_as_one_phrase_and_the_validator_agrees[comment on #2 instead, because the rules are the same]
+FAILED tests/skills/test_issue_build_shortlist.py::test_every_line_shape_counts_as_one_phrase_and_the_validator_agrees[- comment on #2 instead]
+FAILED tests/skills/test_issue_build_shortlist.py::test_every_line_shape_counts_as_one_phrase_and_the_validator_agrees[`comment on #2 instead`]
+FAILED tests/skills/test_issue_build_shortlist.py::test_every_line_shape_counts_as_one_phrase_and_the_validator_agrees[**comment on #2 instead**]
+FAILED tests/skills/test_issue_build_shortlist.py::test_the_merge_command_line_writes_the_annotated_line_and_it_revalidates
+========================= 8 failed, 45 passed in 0.30s =========================

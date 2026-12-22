@@ -381,6 +381,10 @@ def _with_needs(specs: list[ModuleSpec], only: str | None) -> set[str] | None:
     return keep
 
 
+# the variables with which the sweep binds to the Run of the terminal that started it
+ORCA_IDENTITY = ("ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE")
+
+
 def _worker_env(
     env: dict[str, str] | None, root: str | os.PathLike | None = None
 ) -> dict[str, str]:
@@ -422,6 +426,10 @@ def _worker_env(
     # its argv; an absolute file inside the checkout would still load whatever the working folder is, and
     # nothing the worker needs is carried in it.
     out.pop("NODE_OPTIONS", None)
+    # A hand tick inside an Orca terminal must scan what a cron tick (no identity) scans: the sweep binds
+    # to the Run of the terminal named by these variables.
+    for name in ORCA_IDENTITY:
+        out.pop(name, None)
     for name in _CWD_RELATIVE_VARS:
         value = out.get(name)
         if value and (name == "XDG_STATE_HOME" or not value.startswith("~")):

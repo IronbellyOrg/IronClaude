@@ -6,6 +6,7 @@ a stub identity selector that prints fixed bytes, so each case pins one actor
 and one record stream without a git repository.
 """
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -83,14 +84,71 @@ class Hook:
     def actor(self, line):
         self.out.write_bytes(line.encode())
 
-    def run(self, records, args=("origin", "https://example.invalid/r.git")):
+    def run(self, records, args=("origin", "https://example.invalid/r.git"), cwd=None):
         return subprocess.run(
             [str(self.path), *args],
             input=records.encode(),
             capture_output=True,
-            cwd=self.tmp,
+            cwd=cwd or self.tmp,
             timeout=20,
         )
+
+    def real_other(self):
+        """Issue 1169: a real repository with one commit of a plain file, built once.
+
+        Returns (records, repo): a push record that creates refs/heads/feature at that
+        commit, and the directory to run the hook from. A governed push now runs the
+        path stage, which lists the pushed paths with git, so the synthetic id A (and a
+        directory that is not a repository) is refused L2-PATHS-UNKNOWN.
+        """
+        repo = self.tmp / "repo"
+        if not repo.exists():
+            env = {
+                "HOME": str(self.tmp / "build-home"),
+                "PATH": os.environ["PATH"],
+                "GIT_CONFIG_GLOBAL": "/dev/null",
+                "GIT_CONFIG_SYSTEM": "/dev/null",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_AUTHOR_NAME": "t",
+                "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z",
+                "GIT_COMMITTER_NAME": "t",
+                "GIT_COMMITTER_EMAIL": "t@example.invalid",
+                "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z",
+            }
+            (self.tmp / "build-home").mkdir()
+            repo.mkdir()
+            (repo / "a.txt").write_text("a\n")
+            for cmd in (
+                ["init", "-q", "--template="],
+                ["add", "a.txt"],
+                ["commit", "-q", "-m", "x"],
+            ):
+                subprocess.run(
+                    ["/usr/bin/git", *cmd],
+                    cwd=repo,
+                    env=env,
+                    check=True,
+                    capture_output=True,
+                )
+        oid = subprocess.run(
+            ["/usr/bin/git", "rev-parse", "HEAD"],
+            cwd=repo,
+            env={"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": "/dev/null"},
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        # The claim's record of the exclude files for this worktree (the repository has no
+        # .git/info/exclude and the pinned HOME has no global excludes file).
+        key = hashlib.sha256(str(repo.resolve()).encode()).hexdigest()[:16]
+        baseline = self.dir / f"pre-push.launch-level.exclude-{key}"
+        baseline.write_text(
+            "info-exclude absent\n"
+            f"excludes-file {self.home}/.config/git/ignore absent\n"
+        )
+        baseline.chmod(0o644)
+        return f"refs/heads/feature {oid} refs/heads/feature {Z}\n", repo
 
 
 @pytest.fixture
@@ -149,7 +207,11 @@ def test_td1_real_identify_bytes_are_ordinary(tmp_path):
 def test_td1_actor_mapping(hook, line, expected):
     hook.actor(line)
     assert outcome(hook.run(PROTECTED)) == expected
-    assert outcome(hook.run(OTHER)) == (0, "", "")
+    # Issue 1169 (t1-baseline.md, test_td1_actor_mapping row GOVERNED): a governed push now
+    # runs the path stage, which refuses the synthetic id A with L2-PATHS-UNKNOWN. The push of
+    # a real commit to a non-protected ref is still allowed for every actor.
+    records, repo = hook.real_other()
+    assert outcome(hook.run(records, cwd=repo)) == (0, "", "")
 
 
 @pytest.mark.parametrize("line", [UNKNOWN, '{"status":"ordinary"}\n', ORDINARY * 2, ""])
@@ -212,10 +274,30 @@ def test_td4_final_line_without_newline(hook):
         "",
         refused_governed("refs/heads/main"),
     )
-    assert outcome(hook.run(OTHER.rstrip("\n"))) == (0, "", "")
+    # Issue 1169 (t1-baseline.md, test_td4_final_line_without_newline row): the governed push
+    # of the synthetic id A now meets the path stage and is refused L2-PATHS-UNKNOWN, so the
+    # unterminated final line is parsed here from a real commit, which is allowed.
+    records, repo = hook.real_other()
+    assert outcome(hook.run(records.rstrip("\n"), cwd=repo)) == (0, "", "")
     last = THREE.rstrip("\n")
     expected = (2, "", malformed(2, "fewer than three spaces"))
     assert outcome(hook.run(OTHER + last)) == expected
+
+
+# Issue 1169 (t1-baseline.md inventory, the governed OTHER rows): the path stage cannot judge a
+# synthetic object id from a folder that is not a repository, so a governed push is refused and
+# an ordinary or unknown actor is not (they never reach the stage).
+def test_governed_synthetic_object_is_refused_by_the_path_stage(hook):
+    hook.actor(GOVERNED)
+    assert outcome(hook.run(OTHER)) == (
+        1,
+        "",
+        f"{P} L2-PATHS-UNKNOWN: could not list the pushed paths (git failed); the whole push "
+        "was refused. A person reviews and pushes.\n",
+    )
+    for actor in (ORDINARY, UNKNOWN):
+        hook.actor(actor)
+        assert outcome(hook.run(OTHER)) == (0, "", "")
 
 
 # --- T-D5: the hook writes no file --------------------------------------------
@@ -242,11 +324,15 @@ def test_td5_hook_writes_no_file(hook):
     [("--force", "-x"), ("-o", "--no-verify"), ("--", "--delete"), ()],
 )
 def test_option_named_remote_and_args_are_ignored(hook, args):
-    for actor, records, expected in [
-        (ORDINARY, PROTECTED, (0, "", "")),
-        (GOVERNED, PROTECTED, (1, "", refused_governed("refs/heads/main"))),
-        (GOVERNED, OTHER, (0, "", "")),
-        (UNKNOWN, THREE, (2, "", malformed(1, "fewer than three spaces"))),
+    # Issue 1169 (t1-baseline.md, row (GOVERNED, OTHER)): a governed push now runs the path
+    # stage, which refuses the synthetic id A with L2-PATHS-UNKNOWN; the row uses a real
+    # commit, so it still shows that the arguments do not change an allowed push.
+    other, repo = hook.real_other()
+    for actor, records, expected, cwd in [
+        (ORDINARY, PROTECTED, (0, "", ""), None),
+        (GOVERNED, PROTECTED, (1, "", refused_governed("refs/heads/main")), None),
+        (GOVERNED, other, (0, "", ""), repo),
+        (UNKNOWN, THREE, (2, "", malformed(1, "fewer than three spaces")), None),
     ]:
         hook.actor(actor)
-        assert outcome(hook.run(records, args)) == expected
+        assert outcome(hook.run(records, args, cwd=cwd)) == expected
