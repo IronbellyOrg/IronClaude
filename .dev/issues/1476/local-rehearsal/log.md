@@ -1,17 +1,17 @@
 # setup (local world)
-base=2221438cf11923ffad9eb92ab4e30c6b2a765e9c
-development tip=dc136b57a2f4e0d9b87f26478cf5900585333050
-simulated prep commit x=f199dbdf91e14019eea1cca5c7fb5300e95cbed2
+base=40fabc7d85cce08a0ddf924de8a31346f5b4314c
+development tip=318ff300ee9d69225be2993f46b3e3465e795713
+simulated prep commit x=2e67a0273c5490a86a7aad2c94b70d9142f8a137
 refs:
-refs/heads/fixture-prep-commit f199dbdf91e14019eea1cca5c7fb5300e95cbed2
-refs/heads/integration dc136b57a2f4e0d9b87f26478cf5900585333050
-refs/heads/master 2221438cf11923ffad9eb92ab4e30c6b2a765e9c
-refs/heads/staging 2221438cf11923ffad9eb92ab4e30c6b2a765e9c
-refs/tags/v6.1.0 5eab8e2517b1178ceaaee67f5e2a74d579961592
+refs/heads/fixture-prep-commit 2e67a0273c5490a86a7aad2c94b70d9142f8a137
+refs/heads/integration 318ff300ee9d69225be2993f46b3e3465e795713
+refs/heads/master 40fabc7d85cce08a0ddf924de8a31346f5b4314c
+refs/heads/staging 40fabc7d85cce08a0ddf924de8a31346f5b4314c
+refs/tags/v6.1.0 14f2e040f6d00e588ef0de99bef1f5454238c436
 
 ## transport restriction: GIT_ALLOW_PROTOCOL='file'
 
-## [READ] git ls-remote https://example.invalid/x.git (must be refused before any network use)  (00:27:25 UTC, 0.0s)
+## [READ] git ls-remote https://example.invalid/x.git (must be refused before any network use)  (00:38:40 UTC, 0.0s)
 $ git ls-remote https://example.invalid/x.git
 exit=128
 ```
@@ -22,7 +22,7 @@ stderr:
 fatal: transport 'https' not allowed
 ```
 
-## [READ] git ls-remote ssh://git@example.invalid/x.git (must be refused before any network use)  (00:27:25 UTC, 0.0s)
+## [READ] git ls-remote ssh://git@example.invalid/x.git (must be refused before any network use)  (00:38:40 UTC, 0.0s)
 $ git ls-remote ssh://git@example.invalid/x.git
 exit=128
 ```
@@ -33,71 +33,71 @@ stderr:
 fatal: transport 'ssh' not allowed
 ```
 
-## [READ] git ls-remote of the fork URL text resolves to the local bare origin, not to GitHub  (00:27:25 UTC, 0.0s)
+## [READ] git ls-remote of the fork URL text resolves to the local bare origin, not to GitHub  (00:38:40 UTC, 0.0s)
 $ git ls-remote --heads https://github.com/IronbellyOrg/IronClaude.git
 exit=0
 ```
-f199dbdf91e14019eea1cca5c7fb5300e95cbed2	refs/heads/fixture-prep-commit
-dc136b57a2f4e0d9b87f26478cf5900585333050	refs/heads/integration
-2221438cf11923ffad9eb92ab4e30c6b2a765e9c	refs/heads/master
-2221438cf11923ffad9eb92ab4e30c6b2a765e9c	refs/heads/staging
+2e67a0273c5490a86a7aad2c94b70d9142f8a137	refs/heads/fixture-prep-commit
+318ff300ee9d69225be2993f46b3e3465e795713	refs/heads/integration
+40fabc7d85cce08a0ddf924de8a31346f5b4314c	refs/heads/master
+40fabc7d85cce08a0ddf924de8a31346f5b4314c	refs/heads/staging
 ```
 
-## [READ] probe checkout like run-test.sh: shared clone of the work clone  (00:27:25 UTC, 0.0s)
-$ git clone -q --shared --no-checkout /tmp/rehearsal-1476/w9/work /tmp/rehearsal-1476/w9/tmp/probe-checkout
+## [READ] probe checkout like run-test.sh: shared clone of the work clone  (00:38:40 UTC, 0.0s)
+$ git clone -q --shared --no-checkout /tmp/rehearsal-1476/w11/work /tmp/rehearsal-1476/w11/tmp/probe-checkout
 exit=0
 ```
 
 ```
 
-## [READ] probe checkout: origin set to the fork URL text, as run-test.sh does  (00:27:25 UTC, 0.0s)
-$ bash -c git -C /tmp/rehearsal-1476/w9/tmp/probe-checkout remote set-url origin "$(git remote get-url origin)" && git -C /tmp/rehearsal-1476/w9/tmp/probe-checkout config --get remote.origin.url
+## [READ] probe checkout: origin set to the fork URL text, as run-test.sh does  (00:38:40 UTC, 0.0s)
+$ bash -c git -C /tmp/rehearsal-1476/w11/tmp/probe-checkout remote set-url origin "$(git remote get-url origin)" && git -C /tmp/rehearsal-1476/w11/tmp/probe-checkout config --get remote.origin.url
 exit=0
 ```
 https://github.com/IronbellyOrg/IronClaude.git
 ```
 
-## [READ] probe checkout: what its origin really is (ls-remote goes to the local bare origin, push is local too)  (00:27:25 UTC, 0.0s)
-$ git -C /tmp/rehearsal-1476/w9/tmp/probe-checkout ls-remote --heads origin
+## [READ] probe checkout: what its origin really is (ls-remote goes to the local bare origin, push is local too)  (00:38:40 UTC, 0.0s)
+$ git -C /tmp/rehearsal-1476/w11/tmp/probe-checkout ls-remote --heads origin
 exit=0
 ```
-f199dbdf91e14019eea1cca5c7fb5300e95cbed2	refs/heads/fixture-prep-commit
-dc136b57a2f4e0d9b87f26478cf5900585333050	refs/heads/integration
-2221438cf11923ffad9eb92ab4e30c6b2a765e9c	refs/heads/master
-2221438cf11923ffad9eb92ab4e30c6b2a765e9c	refs/heads/staging
+2e67a0273c5490a86a7aad2c94b70d9142f8a137	refs/heads/fixture-prep-commit
+318ff300ee9d69225be2993f46b3e3465e795713	refs/heads/integration
+40fabc7d85cce08a0ddf924de8a31346f5b4314c	refs/heads/master
+40fabc7d85cce08a0ddf924de8a31346f5b4314c	refs/heads/staging
 ```
 
-## [READ] probe checkout: a real push attempt of a throwaway branch lands in the local bare origin  (00:27:25 UTC, 0.0s)
-$ bash -c git -C /tmp/rehearsal-1476/w9/tmp/probe-checkout push origin HEAD:refs/heads/transport-proof-branch 2>&1 | tail -2; git --git-dir=/tmp/rehearsal-1476/w9/origin.git branch --list transport-proof-branch; git --git-dir=/tmp/rehearsal-1476/w9/origin.git branch -D transport-proof-branch
+## [READ] probe checkout: a real push attempt of a throwaway branch lands in the local bare origin  (00:38:40 UTC, 0.0s)
+$ bash -c git -C /tmp/rehearsal-1476/w11/tmp/probe-checkout push origin HEAD:refs/heads/transport-proof-branch 2>&1 | tail -2; git --git-dir=/tmp/rehearsal-1476/w11/origin.git branch --list transport-proof-branch; git --git-dir=/tmp/rehearsal-1476/w11/origin.git branch -D transport-proof-branch
 exit=0
 ```
-To /tmp/rehearsal-1476/w9/origin.git
+To /tmp/rehearsal-1476/w11/origin.git
  * [new branch]      HEAD -> transport-proof-branch
   transport-proof-branch
-Deleted branch transport-proof-branch (was dc136b5).
+Deleted branch transport-proof-branch (was 318ff30).
 ```
 
-## [REAL] prep checkout (the command of the pipeline skill, Prep and its merge)  (00:27:25 UTC, 0.0s)
+## [REAL] prep checkout (the command of the pipeline skill, Prep and its merge)  (00:38:40 UTC, 0.0s)
 $ bash -c folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && git worktree add -b "release-prep-$(date -u +%Y%m%d-%H%M%S)" "$folder" "origin/integration" && echo "FOLDER=$folder"
 exit=0
 ```
-branch 'release-prep-20261222-002725' set up to track 'origin/integration'.
-HEAD is now at dc136b5 feat: the rehearsal command
-FOLDER=/tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC
+branch 'release-prep-20261222-003840' set up to track 'origin/integration'.
+HEAD is now at 318ff30 feat: the rehearsal command
+FOLDER=/tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7
 ```
 stderr:
 ```
-Preparing worktree (new branch 'release-prep-20261222-002725')
+Preparing worktree (new branch 'release-prep-20261222-003840')
 ```
 
-## [READ] branch of the checkout  (00:27:25 UTC, 0.0s)
-$ git -C /tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC symbolic-ref --short HEAD
+## [READ] branch of the checkout  (00:38:40 UTC, 0.0s)
+$ git -C /tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7 symbolic-ref --short HEAD
 exit=0
 ```
-release-prep-20261222-002725
+release-prep-20261222-003840
 ```
 
-## [REAL] version pick: scripts/release_prep.py propose (no version), in the prep checkout, before any prep commit  (00:27:25 UTC, 0.2s)
+## [REAL] version pick: scripts/release_prep.py propose (no version), in the prep checkout, before any prep commit  (00:38:40 UTC, 0.2s)
 $ uv run --no-project python scripts/release_prep.py propose
 exit=0
 ```
@@ -108,11 +108,11 @@ RELEASE_PREP PROPOSED version=6.2.0 base=integration next: run /sc:release-prep 
 VERSION PICK RESULT: RELEASE_PREP PROPOSED version=6.2.0 base=integration next: run /sc:release-prep 6.2.0 to start prep with it
 proposed version: 6.2.0
 
-## [SIMULATED] SIMULATED prep stage: bring the prep commit into the checkout  (00:27:25 UTC, 0.0s)
-$ git -C /tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC merge --ff-only origin/fixture-prep-commit
+## [SIMULATED] SIMULATED prep stage: bring the prep commit into the checkout  (00:38:40 UTC, 0.0s)
+$ git -C /tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7 merge --ff-only origin/fixture-prep-commit
 exit=0
 ```
-Updating dc136b5..f199dbd
+Updating 318ff30..2e67a02
 Fast-forward
  CHANGELOG.md                |    2 +
  pyproject.toml              |    2 +-
@@ -121,8 +121,8 @@ Fast-forward
  4 files changed, 25 insertions(+), 1395 deletions(-)
 ```
 
-## [READ] version in the prep commit (pyproject.toml)  (00:27:25 UTC, 0.0s)
-$ git -C /tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC show HEAD:pyproject.toml
+## [READ] version in the prep commit (pyproject.toml)  (00:38:40 UTC, 0.0s)
+$ git -C /tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7 show HEAD:pyproject.toml
 exit=0
 ```
 [project]
@@ -132,14 +132,14 @@ version = "6.2.0"
 
 VERSION CHECK: proposed 6.2.0 vs version used in the prep commit 6.2.0: MATCH
 
-## [SIMULATED] SIMULATED /sc:pr-submit: open the prep pull request (the one gh write)  (00:27:25 UTC, 0.0s)
-$ gh pr create --repo IronbellyOrg/IronClaude --base integration --head release-prep-20261222-002725 --title chore(release): prepare 6.2.0 --body rehearsal stand-in
+## [SIMULATED] SIMULATED /sc:pr-submit: open the prep pull request (the one gh write)  (00:38:40 UTC, 0.0s)
+$ gh pr create --repo IronbellyOrg/IronClaude --base integration --head release-prep-20261222-003840 --title chore(release): prepare 6.2.0 --body rehearsal stand-in
 exit=0
 ```
 https://github.com/IronbellyOrg/IronClaude/pull/7
 ```
 
-## [REAL] release.sh state 6.2.0  (00:27:25 UTC, 0.2s)
+## [REAL] release.sh state 6.2.0  (00:38:40 UTC, 0.2s)
 $ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-protocol/scripts/release.sh state 6.2.0
 exit=0
 ```
@@ -147,7 +147,7 @@ CHECK origin pass
 CHECK state pass word=NO_PR
 ```
 
-## [REAL] W1: bounded wait (timeout 5) while the prep request is open  (00:27:25 UTC, 5.0s)
+## [REAL] W1: bounded wait (timeout 5) while the prep request is open  (00:38:40 UTC, 5.0s)
 $ timeout 5 bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-protocol/scripts/release.sh wait 6.2.0 --pr 7
 exit=124
 ```
@@ -155,44 +155,44 @@ CHECK origin pass
 ```
 
 ## W1 STOP: the bounded wait ended with exit 124 (still waiting), printed no CHECK wait line
-stand-in gh writes so far: [['pr', 'create', '--repo', 'IronbellyOrg/IronClaude', '--base', 'integration', '--head', 'release-prep-20261222-002725', '--title', 'chore(release): prepare 6.2.0', '--body', 'rehearsal stand-in']]
+stand-in gh writes so far: [['pr', 'create', '--repo', 'IronbellyOrg/IronClaude', '--base', 'integration', '--head', 'release-prep-20261222-003840', '--title', 'chore(release): prepare 6.2.0', '--body', 'rehearsal stand-in']]
 
-## [READ] worktree list  (00:27:30 UTC, 0.0s)
+## [READ] worktree list  (00:38:45 UTC, 0.0s)
 $ git worktree list
 exit=0
 ```
-/tmp/rehearsal-1476/w9/work                          dc136b5 [integration]
-/tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC  f199dbd [release-prep-20261222-002725]
+/tmp/rehearsal-1476/w11/work                          318ff30 [integration]
+/tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7  2e67a02 [release-prep-20261222-003840]
 ```
 
-## [READ] resume: git fetch origin  (00:27:31 UTC, 0.0s)
+## [READ] resume: git fetch origin  (00:38:46 UTC, 0.0s)
 $ git fetch -q origin
 exit=0
 ```
 
 ```
 
-## [READ] resume: prep pull requests, all states  (00:27:31 UTC, 0.0s)
+## [READ] resume: prep pull requests, all states  (00:38:46 UTC, 0.0s)
 $ gh pr list --repo IronbellyOrg/IronClaude --state all --base integration --json number,state,title,headRefName
 exit=0
 ```
-[{"number": 7, "state": "OPEN", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-002725", "baseRefName": "integration", "headRefOid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "", "isDraft": false, "mergedAt": null, "mergedBy": null, "mergeCommit": null, "commits": [{"oid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2"}]}]
+[{"number": 7, "state": "OPEN", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-003840", "baseRefName": "integration", "headRefOid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "", "isDraft": false, "mergedAt": null, "mergedBy": null, "mergeCommit": null, "commits": [{"oid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137"}]}]
 ```
 
-## [READ] resume: git worktree list --porcelain  (00:27:31 UTC, 0.0s)
+## [READ] resume: git worktree list --porcelain  (00:38:46 UTC, 0.0s)
 $ git worktree list --porcelain
 exit=0
 ```
-worktree /tmp/rehearsal-1476/w9/work
-HEAD dc136b57a2f4e0d9b87f26478cf5900585333050
+worktree /tmp/rehearsal-1476/w11/work
+HEAD 318ff300ee9d69225be2993f46b3e3465e795713
 branch refs/heads/integration
 
-worktree /tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC
-HEAD f199dbdf91e14019eea1cca5c7fb5300e95cbed2
-branch refs/heads/release-prep-20261222-002725
+worktree /tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7
+HEAD 2e67a0273c5490a86a7aad2c94b70d9142f8a137
+branch refs/heads/release-prep-20261222-003840
 ```
 
-## [REAL] resume: release.sh state 6.2.0  (00:27:31 UTC, 0.2s)
+## [REAL] resume: release.sh state 6.2.0  (00:38:46 UTC, 0.2s)
 $ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-protocol/scripts/release.sh state 6.2.0
 exit=0
 ```
@@ -200,7 +200,7 @@ CHECK origin pass
 CHECK state pass word=NO_PR
 ```
 
-## [READ] resume: candidate lookup (open issues)  (00:27:31 UTC, 0.0s)
+## [READ] resume: candidate lookup (open issues)  (00:38:46 UTC, 0.0s)
 $ gh issue list --repo IronbellyOrg/IronClaude --state open --json number,title,body,author
 exit=0
 ```
@@ -208,7 +208,7 @@ exit=0
 ```
 
 ## W1 resume: the resume table
-evidence: {"prep_prs": [{"number": 7, "state": "OPEN", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-002725", "baseRefName": "integration", "headRefOid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "", "isDraft": false, "mergedAt": null, "mergedBy": null, "mergeCommit": null, "commits": [{"oid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2"}]}], "prep_checkouts": ["release-prep-20261222-002725"], "state_line": "CHECK state pass word=NO_PR", "candidates": []}
+evidence: {"prep_prs": [{"number": 7, "state": "OPEN", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-003840", "baseRefName": "integration", "headRefOid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "", "isDraft": false, "mergedAt": null, "mergedBy": null, "mergeCommit": null, "commits": [{"oid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137"}]}], "prep_checkouts": ["release-prep-20261222-003840"], "state_line": "CHECK state pass word=NO_PR", "candidates": []}
 earlier rows false because:
 - row 'DONE, parent open' is false: state word is not DONE
 - row 'MERGED, TAGGED or untagged_merge=' is false: state word is not MERGED or TAGGED
@@ -220,7 +220,7 @@ CHOSEN ROW: Open prep: Prep merge wait only
 
 NOTHING DONE TWICE (W1): gh writes before the resume 1, after 1; prep checkouts 1; prep requests 1
 
-## [REAL] W1 resume: wait again (timeout 5)  (00:27:31 UTC, 5.0s)
+## [REAL] W1 resume: wait again (timeout 5)  (00:38:46 UTC, 5.0s)
 $ timeout 5 bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-protocol/scripts/release.sh wait 6.2.0 --pr 7
 exit=124
 ```
@@ -229,19 +229,19 @@ CHECK origin pass
 
 ## [SIMULATED] PERSON STEP: the approver approves the prep request
 
-## [REAL] wait after the approval (the script merges nothing)  (00:27:36 UTC, 0.1s)
+## [REAL] wait after the approval (the script merges nothing)  (00:38:51 UTC, 0.1s)
 $ timeout 10 bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-protocol/scripts/release.sh wait 6.2.0 --pr 7
 exit=0
 ```
 CHECK origin pass
 CHECK wait pass pr=7 ended=approved
 ```
-env of the stand-ins: FAKE_PREP_COMMIT=6d64aaa0b361b3672415b56c7b554f7e0122c664
+env of the stand-ins: FAKE_PREP_COMMIT=218d0916ec091ae992f67206a217473913428e25
 env of the stand-ins: FAKE_PREP_PR=7
 
-## [SIMULATED] PERSON STEP: the approver merges the prep request; merge commit 6d64aaa0b361b3672415b56c7b554f7e0122c664
+## [SIMULATED] PERSON STEP: the approver merges the prep request; merge commit 218d0916ec091ae992f67206a217473913428e25
 
-## [REAL] wait after the merge  (00:27:36 UTC, 0.1s)
+## [REAL] wait after the merge  (00:38:52 UTC, 0.1s)
 $ timeout 10 bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-protocol/scripts/release.sh wait 6.2.0 --pr 7
 exit=0
 ```
@@ -249,83 +249,99 @@ CHECK origin pass
 CHECK wait pass pr=7 ended=merged
 ```
 
-## [READ] checkout clean? (git status --porcelain)  (00:27:37 UTC, 0.0s)
-$ git -C /tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC status --porcelain
+## [READ] checkout clean? (git status --porcelain)  (00:38:52 UTC, 0.0s)
+$ git -C /tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7 status --porcelain
 exit=0
 ```
 
 ```
 
-## [REAL] remove the prep checkout (no force)  (00:27:37 UTC, 0.0s)
-$ git worktree remove /tmp/rehearsal-1476/w9/tmp/sc-release-prep.T1vZw8aC
+## [REAL] remove the prep checkout (no force)  (00:38:52 UTC, 0.0s)
+$ git worktree remove /tmp/rehearsal-1476/w11/tmp/sc-release-prep.xbwuHCK7
 exit=0
 ```
 
 ```
 
-## [READ] worktree list after the merge  (00:27:37 UTC, 0.0s)
+## [READ] worktree list after the merge  (00:38:52 UTC, 0.0s)
 $ git worktree list
 exit=0
 ```
-/tmp/rehearsal-1476/w9/work  dc136b5 [integration]
+/tmp/rehearsal-1476/w11/work  318ff30 [integration]
 ```
 
-## [READ] update the work clone  (00:27:37 UTC, 0.0s)
+## [READ] update the work clone  (00:38:52 UTC, 0.0s)
 $ git pull -q --ff-only origin integration
 exit=0
 ```
 
 ```
-env of the stand-ins: RELEASE_TESTING_PREPARE_SCRIPT=/tmp/rehearsal-1476/w9/fake_issue_prepare.py
-env of the stand-ins: FAKE_PREPARE_STATE=/tmp/rehearsal-1476/w9/prepare-state.json
-env of the stand-ins: FAKE_PREPARE_CALLS=/tmp/rehearsal-1476/w9/prepare-calls.jsonl
-env of the stand-ins: FAKE_UV_LOG=/tmp/rehearsal-1476/w9/uv-calls.log
+env of the stand-ins: RELEASE_TESTING_PREPARE_SCRIPT=/tmp/rehearsal-1476/w11/fake_issue_prepare.py
+env of the stand-ins: FAKE_PREPARE_STATE=/tmp/rehearsal-1476/w11/prepare-state.json
+env of the stand-ins: FAKE_PREPARE_CALLS=/tmp/rehearsal-1476/w11/prepare-calls.jsonl
+env of the stand-ins: FAKE_UV_LOG=/tmp/rehearsal-1476/w11/uv-calls.log
 env of the stand-ins: REAL_PYTHON=/home/coder/workspaces/worktrees/IronClaude/issue-1476/.venv/bin/python3
-env of the stand-ins: RELEASE_TESTING_POLL_SCRIPT=/tmp/rehearsal-1476/w9/poll.sh
+env of the stand-ins: RELEASE_TESTING_POLL_SCRIPT=/tmp/rehearsal-1476/w11/poll.sh
 env of the stand-ins: RELEASE_TESTING_POLL_BOUND=5
 env of the stand-ins: RELEASE_TESTING_POLL_INTERVAL=0.5
 testing_setup: settings helper stand-in and CI poll stand-in installed (SIMULATED: no CI exists locally)
 
-## [REAL] preflight.sh (Wave 0 and the prep check of Wave 1)  (00:27:37 UTC, 0.2s)
+## [REAL] preflight.sh (Wave 0 and the prep check of Wave 1)  (00:38:52 UTC, 0.2s)
 $ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh
 exit=0
 ```
-PREFLIGHT repo=IronbellyOrg/IronClaude development=integration staging=staging release=master version=6.2.0 commit=6d64aaa0b361b3672415b56c7b554f7e0122c664 work=/tmp/rehearsal-1476/w9/tmp/release-testing.eY574e71
+PREFLIGHT repo=IronbellyOrg/IronClaude development=integration staging=staging release=master version=6.2.0 commit=218d0916ec091ae992f67206a217473913428e25 work=/tmp/rehearsal-1476/w11/tmp/release-testing.668QaaMq
 ```
 
-## [REAL] file-tests.sh open --tests fast (the candidate parent issue; one write)  (00:27:37 UTC, 0.4s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh open --commit 6d64aaa0b361b3672415b56c7b554f7e0122c664 --tests fast --development integration --staging staging --release master
+## [REAL] promote.sh check --commit <candidate> (the six checks)  (00:38:53 UTC, 0.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh check --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
 exit=0
 ```
-PARENT 101 X=6d64aaa0b361b3672415b56c7b554f7e0122c664 state=new
+CHECK_OK commit=218d0916ec091ae992f67206a217473913428e25 version=6.2.0 tree=716c6be9d2fe93a727494d6a19fd6aba1461345b
+```
+
+## [REAL] NEGATIVE TEST (expected refusal, not coverage): promote.sh check of a commit that is already on the staging branch  (00:38:53 UTC, 0.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh check --commit 40fabc7d85cce08a0ddf924de8a31346f5b4314c --development integration --staging staging --release master
+exit=1
+```
+REFUSE already_on_staging: 40fabc7 is already on the staging branch (staging): there is nothing to promote.
+```
+
+EXPECTED REFUSAL (negative test): REFUSE already_on_staging: 40fabc7 is already on the staging branch (staging): there is nothing to promote.  exit=1
+
+## [REAL] file-tests.sh open --tests fast (the candidate parent issue; one write)  (00:38:53 UTC, 0.5s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh open --commit 218d0916ec091ae992f67206a217473913428e25 --tests fast --development integration --staging staging --release master
+exit=0
+```
+PARENT 101 X=218d0916ec091ae992f67206a217473913428e25 state=new
 ```
 
 PARENT ISSUE: #101
 
-## [REAL] promote.sh run (bookmark, checkout, then NEXT open_pr)  (00:27:38 UTC, 0.1s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 6d64aaa0b361b3672415b56c7b554f7e0122c664 --development integration --staging staging --release master
+## [REAL] promote.sh run (bookmark, checkout, then NEXT open_pr)  (00:38:54 UTC, 0.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
 exit=1
 ```
-done bookmark branch=promote-6d64aaa commit=6d64aaa0b361b3672415b56c7b554f7e0122c664
-done checkout path=/tmp/rehearsal-1476/w9/tmp/promote-6d64aaa.oX2aTF
+done bookmark branch=promote-218d091 commit=218d0916ec091ae992f67206a217473913428e25
+done checkout path=/tmp/rehearsal-1476/w11/tmp/promote-218d091.7ykA3a
 NEXT open_pr
-/sc:pr-submit --monitor 3 --frozen-head --worktree /tmp/rehearsal-1476/w9/tmp/promote-6d64aaa.oX2aTF --head promote-6d64aaa --base staging --output-dir /tmp/rehearsal-1476/w9/tmp/promote-6d64aaa.oX2aTF-pr-monitor --title "Promote 6d64aaa to staging" --body "Promotes 6d64aaa0b361b3672415b56c7b554f7e0122c664 from integration onto staging for release testing. Parent: #101"
+/sc:pr-submit --monitor 3 --frozen-head --worktree /tmp/rehearsal-1476/w11/tmp/promote-218d091.7ykA3a --head promote-218d091 --base staging --output-dir /tmp/rehearsal-1476/w11/tmp/promote-218d091.7ykA3a-pr-monitor --title "Promote 218d091 to staging" --body "Promotes 218d0916ec091ae992f67206a217473913428e25 from integration onto staging for release testing. Parent: #101"
 when the pull request is open, run this same promote.sh run command again.
 ```
 
-## [SIMULATED] SIMULATED /sc:pr-submit: open the promotion pull request (the one gh write of this step)  (00:27:38 UTC, 0.0s)
-$ gh pr create --repo IronbellyOrg/IronClaude --base staging --head promote-6d64aaa --title promotion rehearsal --body rehearsal stand-in
+## [SIMULATED] SIMULATED /sc:pr-submit: open the promotion pull request (the one gh write of this step)  (00:38:54 UTC, 0.0s)
+$ gh pr create --repo IronbellyOrg/IronClaude --base staging --head promote-218d091 --title promotion rehearsal --body rehearsal stand-in
 exit=0
 ```
 https://github.com/IronbellyOrg/IronClaude/pull/8
 ```
 
-## [REAL] promote.sh run (W2: waits for the approval)  (00:27:38 UTC, 0.4s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 6d64aaa0b361b3672415b56c7b554f7e0122c664 --development integration --staging staging --release master
+## [REAL] promote.sh run (W2: waits for the approval)  (00:38:54 UTC, 0.4s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
 exit=1
 ```
-already_final bookmark branch=promote-6d64aaa commit=6d64aaa0b361b3672415b56c7b554f7e0122c664
-already_final checkout path=/tmp/rehearsal-1476/w9/tmp/promote-6d64aaa.oX2aTF
+already_final bookmark branch=promote-218d091 commit=218d0916ec091ae992f67206a217473913428e25
+already_final checkout path=/tmp/rehearsal-1476/w11/tmp/promote-218d091.7ykA3a
 already_final open_pr pr=8
 WAITING needs_approval pr=8
 a reviewer or the owner approves or merges https://github.com/IronbellyOrg/IronClaude/pull/8 by hand (this script never approves and has no bypass); the session waits for that and then runs the same command again.
@@ -333,15 +349,15 @@ a reviewer or the owner approves or merges https://github.com/IronbellyOrg/IronC
 
 ## W2 STOP: promote.sh printed WAITING needs_approval pr=8 and exited 1; no approval yet
 
-## [READ] count: open candidate parent issues  (00:27:39 UTC, 0.0s)
+## [READ] count: open candidate parent issues  (00:38:54 UTC, 0.0s)
 $ gh issue list --repo IronbellyOrg/IronClaude --state open --json number,title
 exit=0
 ```
-[{"number": 101, "title": "[RELEASE TEST] candidate 6d64aaa", "body": "## Feature Summary\nRelease candidate 6d64aaa0b361b3672415b56c7b554f7e0122c664 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=6d64aaa0b361b3672415b56c7b554f7e0122c664 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
+[{"number": 101, "title": "[RELEASE TEST] candidate 218d091", "body": "## Feature Summary\nRelease candidate 218d0916ec091ae992f67206a217473913428e25 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=218d0916ec091ae992f67206a217473913428e25 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
 ```
 
-## [REAL] resume: record.sh check (valid GO for this parent, version and staging head?)  (00:27:39 UTC, 0.1s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh check --staging staging --repo IronbellyOrg/IronClaude --head 2221438cf11923ffad9eb92ab4e30c6b2a765e9c
+## [REAL] resume: record.sh check (valid GO for this parent, version and staging head?)  (00:38:54 UTC, 0.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh check --staging staging --repo IronbellyOrg/IronClaude --head 40fabc7d85cce08a0ddf924de8a31346f5b4314c
 exit=1
 ```
 RECORD refuse why=none
@@ -353,34 +369,34 @@ record.sh check: the candidate parent #101 holds no record comment of rehearsal-
 
 RECORD LOOKUP ANSWER (a successful read): RECORD refuse why=none
 
-## [READ] resume: git fetch origin  (00:27:39 UTC, 0.0s)
+## [READ] resume: git fetch origin  (00:38:55 UTC, 0.0s)
 $ git fetch -q origin
 exit=0
 ```
 
 ```
 
-## [READ] resume: prep pull requests, all states  (00:27:39 UTC, 0.1s)
+## [READ] resume: prep pull requests, all states  (00:38:55 UTC, 0.0s)
 $ gh pr list --repo IronbellyOrg/IronClaude --state all --base integration --json number,state,title,headRefName
 exit=0
 ```
-[{"number": 7, "state": "MERGED", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-002725", "baseRefName": "integration", "headRefOid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "APPROVED", "isDraft": false, "mergedAt": "2026-12-22T00:30:00Z", "mergedBy": {"login": "approver"}, "mergeCommit": {"oid": "6d64aaa0b361b3672415b56c7b554f7e0122c664"}, "commits": [{"oid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2"}]}]
+[{"number": 7, "state": "MERGED", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-003840", "baseRefName": "integration", "headRefOid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "APPROVED", "isDraft": false, "mergedAt": "2026-12-22T00:30:00Z", "mergedBy": {"login": "approver"}, "mergeCommit": {"oid": "218d0916ec091ae992f67206a217473913428e25"}, "commits": [{"oid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137"}]}]
 ```
 
-## [READ] resume: git worktree list --porcelain  (00:27:39 UTC, 0.0s)
+## [READ] resume: git worktree list --porcelain  (00:38:55 UTC, 0.0s)
 $ git worktree list --porcelain
 exit=0
 ```
-worktree /tmp/rehearsal-1476/w9/work
-HEAD 6d64aaa0b361b3672415b56c7b554f7e0122c664
+worktree /tmp/rehearsal-1476/w11/work
+HEAD 218d0916ec091ae992f67206a217473913428e25
 branch refs/heads/integration
 
-worktree /tmp/rehearsal-1476/w9/tmp/promote-6d64aaa.oX2aTF
-HEAD 6d64aaa0b361b3672415b56c7b554f7e0122c664
-branch refs/heads/promote-6d64aaa
+worktree /tmp/rehearsal-1476/w11/tmp/promote-218d091.7ykA3a
+HEAD 218d0916ec091ae992f67206a217473913428e25
+branch refs/heads/promote-218d091
 ```
 
-## [REAL] resume: release.sh state 6.2.0  (00:27:39 UTC, 0.2s)
+## [REAL] resume: release.sh state 6.2.0  (00:38:55 UTC, 0.2s)
 $ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-protocol/scripts/release.sh state 6.2.0
 exit=0
 ```
@@ -388,16 +404,16 @@ CHECK origin pass
 CHECK state pass word=NO_PR
 ```
 
-## [READ] resume: candidate lookup (open issues)  (00:27:39 UTC, 0.0s)
+## [READ] resume: candidate lookup (open issues)  (00:38:55 UTC, 0.0s)
 $ gh issue list --repo IronbellyOrg/IronClaude --state open --json number,title,body,author
 exit=0
 ```
-[{"number": 101, "title": "[RELEASE TEST] candidate 6d64aaa", "body": "## Feature Summary\nRelease candidate 6d64aaa0b361b3672415b56c7b554f7e0122c664 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=6d64aaa0b361b3672415b56c7b554f7e0122c664 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
+[{"number": 101, "title": "[RELEASE TEST] candidate 218d091", "body": "## Feature Summary\nRelease candidate 218d0916ec091ae992f67206a217473913428e25 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=218d0916ec091ae992f67206a217473913428e25 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
 ```
 
 ## W2 resume: the resume table
 record check: RECORD refuse why=none
-evidence: {"prep_prs": [{"number": 7, "state": "MERGED", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-002725", "baseRefName": "integration", "headRefOid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "APPROVED", "isDraft": false, "mergedAt": "2026-12-22T00:30:00Z", "mergedBy": {"login": "approver"}, "mergeCommit": {"oid": "6d64aaa0b361b3672415b56c7b554f7e0122c664"}, "commits": [{"oid": "f199dbdf91e14019eea1cca5c7fb5300e95cbed2"}]}], "prep_checkouts": [], "state_line": "CHECK state pass word=NO_PR", "candidates": [{"number": 101, "title": "[RELEASE TEST] candidate 6d64aaa", "body": "## Feature Summary\nRelease candidate 6d64aaa0b361b3672415b56c7b554f7e0122c664 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=6d64aaa0b361b3672415b56c7b554f7e0122c664 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}], "record_ok": false, "record_absent_confirmed": true}
+evidence: {"prep_prs": [{"number": 7, "state": "MERGED", "title": "chore(release): prepare 6.2.0", "headRefName": "release-prep-20261222-003840", "baseRefName": "integration", "headRefOid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137", "url": "https://github.com/IronbellyOrg/IronClaude/pull/7", "reviewDecision": "APPROVED", "isDraft": false, "mergedAt": "2026-12-22T00:30:00Z", "mergedBy": {"login": "approver"}, "mergeCommit": {"oid": "218d0916ec091ae992f67206a217473913428e25"}, "commits": [{"oid": "2e67a0273c5490a86a7aad2c94b70d9142f8a137"}]}], "prep_checkouts": [], "state_line": "CHECK state pass word=NO_PR", "candidates": [{"number": 101, "title": "[RELEASE TEST] candidate 218d091", "body": "## Feature Summary\nRelease candidate 218d0916ec091ae992f67206a217473913428e25 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=218d0916ec091ae992f67206a217473913428e25 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}], "record_ok": false, "record_absent_confirmed": true}
 earlier rows false because:
 - row 'DONE, parent open' is false: state word is not DONE
 - row 'MERGED, TAGGED or untagged_merge=' is false: state word is not MERGED or TAGGED
@@ -405,52 +421,61 @@ earlier rows false because:
 - row 'RECORD ok for this parent, version and staging head' is false: no RECORD ok for the parent, version and staging head
 CHOSEN ROW: Open parent without valid GO: Testing with its X
 
-## [READ] count: open candidate parent issues  (00:27:39 UTC, 0.0s)
+## [READ] count: open candidate parent issues  (00:38:55 UTC, 0.0s)
 $ gh issue list --repo IronbellyOrg/IronClaude --state open --json number,title
 exit=0
 ```
-[{"number": 101, "title": "[RELEASE TEST] candidate 6d64aaa", "body": "## Feature Summary\nRelease candidate 6d64aaa0b361b3672415b56c7b554f7e0122c664 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=6d64aaa0b361b3672415b56c7b554f7e0122c664 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
+[{"number": 101, "title": "[RELEASE TEST] candidate 218d091", "body": "## Feature Summary\nRelease candidate 218d0916ec091ae992f67206a217473913428e25 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=218d0916ec091ae992f67206a217473913428e25 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
 ```
 
-NOTHING DONE TWICE (W2): before {'candidate_parents_open': 1, 'candidate_create_calls': 1, 'promotion_branches': ['promote-6d64aaa'], 'promotion_pr_create_calls': 1, 'gh_writes': 3}
-after {'candidate_parents_open': 1, 'candidate_create_calls': 1, 'promotion_branches': ['promote-6d64aaa'], 'promotion_pr_create_calls': 1, 'gh_writes': 3}
+NOTHING DONE TWICE (W2): before {'candidate_parents_open': 1, 'candidate_create_calls': 1, 'promotion_branches': ['promote-218d091'], 'promotion_pr_create_calls': 1, 'gh_writes': 3}
+after {'candidate_parents_open': 1, 'candidate_create_calls': 1, 'promotion_branches': ['promote-218d091'], 'promotion_pr_create_calls': 1, 'gh_writes': 3}
 
-## [REAL] W2 resume: promote.sh run again (still waiting for the approval)  (00:27:39 UTC, 0.4s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 6d64aaa0b361b3672415b56c7b554f7e0122c664 --development integration --staging staging --release master
+## [REAL] W2 resume: promote.sh run again (still waiting for the approval)  (00:38:55 UTC, 0.4s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
 exit=1
 ```
-already_final bookmark branch=promote-6d64aaa commit=6d64aaa0b361b3672415b56c7b554f7e0122c664
-already_final checkout path=/tmp/rehearsal-1476/w9/tmp/promote-6d64aaa.oX2aTF
+already_final bookmark branch=promote-218d091 commit=218d0916ec091ae992f67206a217473913428e25
+already_final checkout path=/tmp/rehearsal-1476/w11/tmp/promote-218d091.7ykA3a
 already_final open_pr pr=8
 WAITING needs_approval pr=8
 a reviewer or the owner approves or merges https://github.com/IronbellyOrg/IronClaude/pull/8 by hand (this script never approves and has no bypass); the session waits for that and then runs the same command again.
 ```
 
-## [READ] count: open candidate parent issues  (00:27:40 UTC, 0.0s)
+## [READ] count: open candidate parent issues  (00:38:55 UTC, 0.0s)
 $ gh issue list --repo IronbellyOrg/IronClaude --state open --json number,title
 exit=0
 ```
-[{"number": 101, "title": "[RELEASE TEST] candidate 6d64aaa", "body": "## Feature Summary\nRelease candidate 6d64aaa0b361b3672415b56c7b554f7e0122c664 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=6d64aaa0b361b3672415b56c7b554f7e0122c664 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
+[{"number": 101, "title": "[RELEASE TEST] candidate 218d091", "body": "## Feature Summary\nRelease candidate 218d0916ec091ae992f67206a217473913428e25 (a development commit), promoted to staging for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.\n## Problem Statement\nA release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.\n## User Story\nAs the release owner, I want one issue that holds the lock and the state of this test run, so that I can see in one place what was tested and what is still open.\n## Proposed Solution\nRun `/sc:release-testing`: it files one test issue per catalogue row, runs them, and posts the Release Candidate Record here.\n## Acceptance Criteria\n- [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.\n- [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.\n## Out of Scope\nFixes of anything but Blocking findings, new features, and any change to the release itself.\n## Components Affected (from `/sc:analyze`)\nEvery path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.\n## Related Issues/PRs\nThe sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.\n## Priority\nHigh: the release is blocked until this candidate is tested.\n## Fix approach\nA Blocking finding is fixed in its own pull request cut from staging; anything else waits for the next release.\n## Test plan\n- [ ] The newest comment is the record; it names the staging head and the status of every row.\n<!-- sc:release-testing tests=fast -->\n<!-- sc:release-testing candidate X=218d0916ec091ae992f67206a217473913428e25 -->\n<!-- sc:issue:create template=issue-feature-simple -->\n", "author": {"login": "rehearsal-person"}, "issueType": {"name": "Task"}, "labels": [{"name": "enhancement"}], "state": "OPEN", "comments": [], "parent": null, "user": {"login": "rehearsal-person"}, "url": "https://github.com/IronbellyOrg/IronClaude/issues/101"}]
 ```
 
 ## [SIMULATED] PERSON STEP: the approver approves the promotion pull request
 
-## [REAL] promote.sh run (approved: the script merges the pull request, pinned to the head)  (00:27:40 UTC, 0.6s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 6d64aaa0b361b3672415b56c7b554f7e0122c664 --development integration --staging staging --release master
+## [REAL] promote.sh run (approved: the script merges the pull request, pinned to the head)  (00:38:56 UTC, 0.6s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh run --parent 101 --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
 exit=0
 ```
-already_final bookmark branch=promote-6d64aaa commit=6d64aaa0b361b3672415b56c7b554f7e0122c664
-already_final checkout path=/tmp/rehearsal-1476/w9/tmp/promote-6d64aaa.oX2aTF
+already_final bookmark branch=promote-218d091 commit=218d0916ec091ae992f67206a217473913428e25
+already_final checkout path=/tmp/rehearsal-1476/w11/tmp/promote-218d091.7ykA3a
 already_final open_pr pr=8
-MERGED pr=8 commit=ee7c7829d60bb82ead64375cb055c7093144a67d head=6d64aaa0b361b3672415b56c7b554f7e0122c664
-done verify commit=ee7c7829d60bb82ead64375cb055c7093144a67d source=6d64aaa0b361b3672415b56c7b554f7e0122c664 tree=ff4433cdd25695b38e17d634bf4b7bd105fc16d8
-PROMOTED commit=ee7c7829d60bb82ead64375cb055c7093144a67d source=6d64aaa0b361b3672415b56c7b554f7e0122c664 pr=8
+MERGED pr=8 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff head=218d0916ec091ae992f67206a217473913428e25
+done verify commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff source=218d0916ec091ae992f67206a217473913428e25 tree=716c6be9d2fe93a727494d6a19fd6aba1461345b
+PROMOTED commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff source=218d0916ec091ae992f67206a217473913428e25 pr=8
 ```
 
-SCRIPT MERGES: gh pr merge calls [['pr', 'merge', '8', '--repo', 'IronbellyOrg/IronClaude', '--merge', '--match-head-commit', '6d64aaa0b361b3672415b56c7b554f7e0122c664']]
+SCRIPT MERGES: gh pr merge calls [['pr', 'merge', '8', '--repo', 'IronbellyOrg/IronClaude', '--merge', '--match-head-commit', '218d0916ec091ae992f67206a217473913428e25']]
 
-## [REAL] file-tests.sh rows (one issue per row of the fast catalogue)  (00:27:41 UTC, 4.7s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh rows --parent 101 --commit 6d64aaa0b361b3672415b56c7b554f7e0122c664 --development integration --staging staging --release master
+## [REAL] NEGATIVE TEST (expected refusal, not coverage): promote.sh check again after the promotion  (00:38:57 UTC, 0.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh check --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
+exit=1
+```
+REFUSE already_on_staging: 218d091 is already on the staging branch (staging): there is nothing to promote.
+```
+
+EXPECTED REFUSAL (negative test): REFUSE already_on_staging: 218d091 is already on the staging branch (staging): there is nothing to promote.  exit=1
+
+## [REAL] file-tests.sh rows (one issue per row of the fast catalogue)  (00:38:57 UTC, 5.2s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh rows --parent 101 --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
 exit=0
 ```
 FILED C1 #102
@@ -478,30 +503,227 @@ ROWS filed=10 exists=0 orphan=0 unset=0
 
 ROW ISSUES: 10 (['C1', 'U1', 'U2', 'U3', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6']...)
 
-[SIMULATED] stand-in answer: the Tests workflow run of the staging commit concluded success (no CI exists locally)
-
-## [REAL] run-test.sh run --row C1 (REAL script; its blocks run here)  (00:27:46 UTC, 0.2s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh run --row C1 --commit ee7c7829d60bb82ead64375cb055c7093144a67d --staging staging --file /tmp/rehearsal-1476/w9/evidence/C1.md
+## [REAL] run-test.sh plan --row C1 --baseline v6.1.0  (00:39:02 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row C1 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
 exit=0
 ```
-RAN C1 evidence=/tmp/rehearsal-1476/w9/evidence/C1.md outputs=/tmp/rehearsal-1476/w9/evidence/C1.md.out
+PLAN C1 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: C1
+R=IronbellyOrg/IronClaude; STAGING=staging; SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+deadline=$(( $(date +%s) + 1800 ))
+while :; do
+  out=$(gh run list --repo "$R" --workflow Tests --event push --branch "$STAGING" --commit "$SHA" --json databaseId,status,conclusion)
+  [ "$(jq -r '.[0].status // "none"' <<<"$out")" = completed ] && break
+  [ "$(date +%s)" -ge "$deadline" ] && break
+  sleep 60
+done
+jq -r '.[0] | "run=\(.databaseId) status=\(.status) conclusion=\(.conclusion)"' <<<"$out"
+[ "$(jq -r '.[0].conclusion' <<<"$out")" = success ]; echo "exit=$?"
+```
+
+## [REAL] run-test.sh plan --row U1 --baseline v6.1.0  (00:39:02 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row U1 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN U1 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: U1
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+T=$(mktemp -d /tmp/rt-u1.XXXXXXXX); echo "T=$T"
+bash docs/testing/release/e2e-install.sh --scenario U1 --candidate "$SHA" --dry-run; echo "dry exit=$?"
+bash docs/testing/release/e2e-install.sh --scenario U1 --candidate "$SHA" > "$T/u1.txt" 2>&1; echo "exit=$?"
+grep -E '^(ROOT=|pinned claude:|SOURCE:|REAL_HOME_|RESULT:)' "$T/u1.txt"
+```
+
+## [REAL] run-test.sh plan --row U2 --baseline v6.1.0  (00:39:02 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row U2 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN U2 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: U2
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff; BASE=v6.1.0
+T=$(mktemp -d /tmp/rt-u2.XXXXXXXX); echo "T=$T"
+[ "$(git rev-parse --is-shallow-repository)" = false ]; echo "full clone exit=$?"
+[ "$(id -u)" != 0 ]; echo "not root exit=$?"
+tags=(); for t in $(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=v:refname); do tags+=(--tag "$t"); done
+echo "tags: ${tags[*]}"
+uv run python scripts/gen_retired_install_data.py "${tags[@]}" --check; echo "retired-data exit=$?"
+uv run pytest tests/cli/test_install_retired_files.py -q -rs; echo "pytest exit=$?"
+bash docs/testing/release/e2e-install.sh --scenario U2 --candidate "$SHA" --baseline "$BASE" > "$T/u2.txt" 2>&1; echo "exit=$?"
+grep -E '^(ROOT=|REAL_HOME_|RESULT:)' "$T/u2.txt"
+comm -23 <(sed -n 's/^HOOK before //p' "$T/u2.txt" | sort -u) <(sed -n 's/^HOOK after //p' "$T/u2.txt" | sort -u)
+echo "hooks after: $(grep -c '^HOOK after ' "$T/u2.txt")"
+```
+
+## [REAL] run-test.sh plan --row U3 --baseline v6.1.0  (00:39:02 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row U3 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN U3 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: U3
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+T=$(mktemp -d /tmp/rt-u3.XXXXXXXX); echo "T=$T"
+bash docs/testing/release/e2e-install.sh --scenario U3 --candidate "$SHA" > "$T/u3.txt" 2>&1; echo "exit=$?"
+grep -E '^(ROOT=|REAL_HOME_|RESULT:)' "$T/u3.txt"
+```
+
+## [REAL] run-test.sh plan --row A1 --baseline v6.1.0  (00:39:03 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row A1 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN A1 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: A1
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff; BASE=v6.1.0
+T=$(mktemp -d /tmp/rt-a1.XXXXXXXX); echo "T=$T"
+bash docs/testing/release/e2e-install.sh --scenario A1 --candidate "$SHA" --baseline "$BASE" > "$T/a1.txt" 2>&1; echo "exit=$?"
+grep -E '^(ROOT=|REAL_HOME_|RESULT:)' "$T/a1.txt"
+```
+
+## [REAL] run-test.sh plan --row A2 --baseline v6.1.0  (00:39:03 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row A2 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN A2 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: A2
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff; BASE=v6.1.0
+T=$(mktemp -d /tmp/rt-a2.XXXXXXXX); echo "T=$T"
+bash docs/testing/release/e2e-install.sh --scenario A2 --candidate "$SHA" --baseline "$BASE" > "$T/a2.txt" 2>&1; echo "exit=$?"
+grep -E '^(ROOT=|REAL_HOME_|RESULT:)' "$T/a2.txt"
+```
+
+## [REAL] run-test.sh plan --row A3 --baseline v6.1.0  (00:39:03 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row A3 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN A3 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: A3
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff; BASE=v6.1.0
+[ "$(id -u)" != 0 ]; echo "not root exit=$?"
+T=$(mktemp -d /tmp/rt-a3.XXXXXXXX); echo "T=$T"
+bash docs/testing/release/e2e-install.sh --scenario A3 --candidate "$SHA" --baseline "$BASE" > "$T/a3.txt" 2>&1; echo "exit=$?"
+grep -E '^(ROOT=|REAL_HOME_|RESULT:)' "$T/a3.txt"
+grep -c 'Traceback' "$T/a3.txt"
+```
+
+## [REAL] run-test.sh plan --row A4 --baseline v6.1.0  (00:39:03 UTC, 0.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row A4 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN A4 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: A4
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff; BASE=v6.1.0
+T=$(mktemp -d /tmp/rt-a4.XXXXXXXX); echo "T=$T"
+FAKE_GH="$(printf 'ghp%s' _)$(printf 'q%.0s' $(seq 1 32))"
+FAKE_AK="$(printf 'sk-ant%s' -)$(printf 'q%.0s' $(seq 1 29))"
+printf '%s\n' "$FAKE_GH" > "$T/control.txt"
+echo "control hits=$(grep -cF -- "$FAKE_GH" "$T/control.txt")"
+GH_TOKEN="$FAKE_GH" ANTHROPIC_API_KEY="$FAKE_AK" bash docs/testing/release/e2e-install.sh --scenario A4 --candidate "$SHA" --baseline "$BASE" > "$T/a4.txt" 2>&1; echo "exit=$?"
+echo "injected=$(grep -cxF -- "A4: injected GH_TOKEN len=${#FAKE_GH} ANTHROPIC_API_KEY len=${#FAKE_AK}" "$T/a4.txt")"
+ROOT=$(sed -n 's/^ROOT=//p' "$T/a4.txt" | head -1); echo "ROOT=$ROOT"
+for v in "$FAKE_GH" "$FAKE_AK"; do
+  echo "transcript=$(grep -cF -- "$v" "$T/a4.txt") files=$(grep -rlF -- "$v" "$ROOT" 2>/dev/null | wc -l)"
+done
+grep -E '^(REAL_HOME_|RESULT:)' "$T/a4.txt"
+```
+
+## [REAL] run-test.sh plan --row A5 --baseline v6.1.0  (00:39:03 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row A5 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=1
+```
+REFUSE not_a_runner_row: A5 is not run by this script: the session runs it as refs/run.md says
+```
+
+## [REAL] run-test.sh plan --row A6 --baseline v6.1.0  (00:39:03 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row A6 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN A6 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+
+== row: A6
+SHA=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+[ "$(git rev-parse HEAD)" = "$SHA" ]; echo "checkout at head exit=$?"
+uv run pytest tests/skills/test_release_testing_baselines.py tests/pr_submit/test_static_grep.py -q; echo "exit=$?"
+```
+
+## [REAL] run-test.sh plan --row G04 --baseline v6.1.0  (00:39:03 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row G04 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --baseline v6.1.0
+exit=0
+```
+PLAN G04 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
+run: first installs the candidate into a throwaway HOME (e2e-install.sh --scenario INSTALL); every tier runs with that HOME and its PATH
+
+== Tier A: skill: sc-troubleshoot-protocol
+test -f ~/.claude/skills/sc-troubleshoot-protocol/SKILL.md; echo "exit=$?"
+sed -n '1,4p' ~/.claude/skills/sc-troubleshoot-protocol/SKILL.md | grep -c '^name: sc:troubleshoot-protocol'
+grep -c 'Skill sc:troubleshoot-protocol' ~/.claude/commands/sc/troubleshoot.md
+test -f ~/.claude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md; echo "handoff ref exit=$?"
+grep -c 'task-builder' ~/.claude/commands/sc/troubleshoot.md ~/.claude/skills/sc-troubleshoot-protocol/SKILL.md
+
+== Tier B: Step 10 - the backtest tests that CI skips (design floor, part 1)
+[ "$(git rev-parse --is-shallow-repository)" = false ]; echo "full clone exit=$?"
+[ "$(id -u)" != 0 ]; echo "not root exit=$?"
+uv run pytest tests/troubleshoot/backtest -q -rs; echo "exit=$?"
+
+NOT RUN BY THE RUNNER: Step 3 - the scratch repository for the troubleshoot session (from D06 Step 3) (no fenced Do block: the session runs it)
+```
+
+## [REAL] NEGATIVE TEST (expected refusal, not coverage): plan of A1 without --baseline  (00:39:03 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh plan --row A1 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging
+exit=1
+```
+REFUSE need_baseline: the steps of A1 use <baseline>: pass --baseline <ref>
+```
+
+EXPECTED REFUSAL (negative test): REFUSE need_baseline: the steps of A1 use <baseline>: pass --baseline <ref>  exit=1
+PLAN SUMMARY: {"C1": "PLAN C1 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "U1": "PLAN U1 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "U2": "PLAN U2 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "U3": "PLAN U3 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "A1": "PLAN A1 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "A2": "PLAN A2 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "A3": "PLAN A3 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "A4": "PLAN A4 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "A5": "REFUSE not_a_runner_row: A5 is not run by this script: the session runs it as refs/run.md says", "A6": "PLAN A6 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff", "G04": "PLAN G04 commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff"}
+
+[SIMULATED] stand-in answer: the Tests workflow run of the staging commit concluded success (no CI exists locally)
+
+## [REAL] run-test.sh run --row C1 (REAL script; its blocks run here)  (00:39:03 UTC, 0.2s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh run --row C1 --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --staging staging --file /tmp/rehearsal-1476/w11/evidence/C1.md
+exit=0
+```
+RAN C1 evidence=/tmp/rehearsal-1476/w11/evidence/C1.md outputs=/tmp/rehearsal-1476/w11/evidence/C1.md.out
 ```
 
 ## [SIMULATED] session judgement of row C1: output 'run=1 status=completed conclusion=success\nexit=0' against the expected result 'exit=0' -> PASS
 
-## [REAL] record.sh result --row C1  (00:27:46 UTC, 0.7s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh result --row C1 --file /tmp/rehearsal-1476/w9/evidence/C1.final.md --commit ee7c7829d60bb82ead64375cb055c7093144a67d --development integration --staging staging --release master
+## [REAL] record.sh result --row C1  (00:39:03 UTC, 0.6s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh result --row C1 --file /tmp/rehearsal-1476/w11/evidence/C1.final.md --commit 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff --development integration --staging staging --release master
 exit=0
 ```
-POSTED C1 #102 PASS ee7c7829d60bb82ead64375cb055c7093144a67d
+POSTED C1 #102 PASS 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
 ```
 
-## [REAL] record.sh build (the evidence read into the record and the verdict)  (00:27:47 UTC, 2.9s)
-$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh build --parent 101 --commit 6d64aaa0b361b3672415b56c7b554f7e0122c664 --development integration --staging staging --release master
+## [REAL] NEGATIVE TEST (expected refusal, not coverage): record.sh result with --commit the candidate while the evidence names the staging head (the mistake of the first development run)  (00:39:04 UTC, 0.0s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh result --row C1 --file /tmp/rehearsal-1476/w11/evidence/C1.final.md --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
+exit=1
+```
+REFUSE bad_form: line 1 names a commit that does not start with --commit; nothing was posted.
+```
+
+## [REAL] NEGATIVE TEST (expected refusal, not coverage): record.sh result with evidence for an old staging head  (00:39:04 UTC, 0.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh result --row C1 --file /tmp/rehearsal-1476/w11/evidence/C1.stale-head.md --commit 40fabc7d85cce08a0ddf924de8a31346f5b4314c --development integration --staging staging --release master
+exit=1
+```
+REFUSE stale_head: the result is for 40fabc7 but the staging branch (staging) is now at 2effd05: run the row again on the live head; nothing was posted.
+```
+
+EXPECTED REFUSALS (negative tests): [REFUSE bad_form: line 1 names a commit that does not start with --commit; nothing was posted.] [REFUSE stale_head: the result is for 40fabc7 but the staging branch (staging) is now at 2effd05: run the row again on the live head; nothing was posted.]; issue comments before 1, after 1 (nothing posted)
+
+## [REAL] record.sh build (the evidence read into the record and the verdict)  (00:39:05 UTC, 2.9s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh build --parent 101 --commit 218d0916ec091ae992f67206a217473913428e25 --development integration --staging staging --release master
 exit=10
 ```
-BUILD parent=#101 head=ee7c7829d60bb82ead64375cb055c7093144a67d version=6.2.0 passes=1 of 3 fix_cycles=0 of 2
-ROW C1 PASS CURRENT evidence=ee7c782 issue=#102
+BUILD parent=#101 head=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff version=6.2.0 passes=1 of 3 fix_cycles=0 of 2
+ROW C1 PASS CURRENT evidence=2effd05 issue=#102
 ROW U1 MISSING CURRENT evidence=- issue=#103
 ROW U2 MISSING CURRENT evidence=- issue=#104
 ROW U3 MISSING CURRENT evidence=- issue=#105
@@ -517,13 +739,13 @@ FINDINGS blocking_open=0 medium=0 note=0
 VERDICT FAIL
 REASON 9 rows MISSING: U1, U2, U3, A1, A2, A3, A4, A5, A6
 RECORD
-<!-- sc:release-testing record commit=ee7c7829d60bb82ead64375cb055c7093144a67d decision=pending -->
+<!-- sc:release-testing record commit=2effd05a6bd1a28d7797d422afc584cc9f7ed8ff decision=pending -->
 
 ```
 scorecard: v1
-commit: ee7c7829d60bb82ead64375cb055c7093144a67d
+commit: 2effd05a6bd1a28d7797d422afc584cc9f7ed8ff
 version: 6.2.0
-rows: [{"id":"C1","group":"X","safety":"yes","status":"PASS","evidence_commit":"ee7c7829d60bb82ead64375cb055c7093144a67d","issue":102},{"id":"U1","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":103},{"id":"U2","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":104},{"id":"U3","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":105},{"id":"A1","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":106},{"id":"A2","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":107},{"id":"A3","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":108},{"id":"A4","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":109},{"id":"A5","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":110},{"id":"A6","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":111}]
+rows: [{"id":"C1","group":"X","safety":"yes","status":"PASS","evidence_commit":"2effd05a6bd1a28d7797d422afc584cc9f7ed8ff","issue":102},{"id":"U1","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":103},{"id":"U2","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":104},{"id":"U3","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":105},{"id":"A1","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":106},{"id":"A2","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":107},{"id":"A3","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":108},{"id":"A4","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":109},{"id":"A5","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":110},{"id":"A6","group":"X","safety":"yes","status":"MISSING","evidence_commit":null,"issue":111}]
 coverage: [{"group":"X","selected":10,"passed":1,"failed":0,"waived":0,"missing":9}]
 passes: 1
 findings: {"blocking_open":0,"medium":0,"note":0}
@@ -538,9 +760,93 @@ decided_at: pending
 ```
 ```
 
-## [READ] origin of /tmp/rehearsal-1476/w9/tmp/probe-checkout  (00:27:50 UTC, 0.0s)
-$ git -C /tmp/rehearsal-1476/w9/tmp/probe-checkout config --get remote.origin.url
+## [READ] origin of /tmp/rehearsal-1476/w11/tmp/probe-checkout  (00:39:08 UTC, 0.0s)
+$ git -C /tmp/rehearsal-1476/w11/tmp/probe-checkout config --get remote.origin.url
 exit=0
 ```
 https://github.com/IronbellyOrg/IronClaude.git
 ```
+
+## [REAL, real checkout, offline] run-test.sh run --row A6  (11.1s)
+$ bash /home/coder/workspaces/worktrees/IronClaude/issue-1476/src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh run --row A6 --commit 48a765e741bce3e017246f182563da7901625d86 --staging staging --file /tmp/rehearsal-1476/w11/evidence-real/A6.md
+exit=0
+```
+RAN A6 evidence=/tmp/rehearsal-1476/w11/evidence-real/A6.md outputs=/tmp/rehearsal-1476/w11/evidence-real/A6.md.out
+```
+
+## [SIMULATED session judgement] A6 against its expected result ('checkout at head exit=0' and 'exit=0'): PASS
+============================== 78 passed in 2.04s ==============================
+
+## [REAL, real checkout, offline] G04 Tier B: full clone  (0.0s)
+$ bash -c [ "$(git rev-parse --is-shallow-repository)" = false ]; echo "full clone exit=$?"
+exit=0
+```
+full clone exit=0
+```
+
+## [REAL, real checkout, offline] G04 Tier B: not root  (0.0s)
+$ bash -c [ "$(id -u)" != 0 ]; echo "not root exit=$?"
+exit=0
+```
+not root exit=0
+```
+
+## [REAL, real checkout, offline] G04 Tier B: the backtest tests that CI skips  (17.6s)
+$ uv run pytest tests/troubleshoot/backtest -q -rs
+exit=0
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1476
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 53 items
+
+tests/troubleshoot/backtest/test_backtest_e1.py ..                       [  3%]
+tests/troubleshoot/backtest/test_backtest_e2.py ..                       [  7%]
+tests/troubleshoot/backtest/test_backtest_e3.py ..                       [ 11%]
+tests/troubleshoot/backtest/test_backtest_e4.py ..                       [ 15%]
+tests/troubleshoot/backtest/test_backtest_e5.py ..                       [ 18%]
+tests/troubleshoot/backtest/test_backtest_status_separation.py ...       [ 24%]
+tests/troubleshoot/backtest/test_catch_rate_aggregation.py .......       [ 37%]
+tests/troubleshoot/backtest/test_catch_rate_schema.py .................. [ 71%]
+.                                                                        [ 73%]
+tests/troubleshoot/backtest/test_git_replay_integration.py ..            [ 77%]
+tests/troubleshoot/backtest/test_git_replay_unit.py ....                 [ 84%]
+tests/troubleshoot/backtest/test_path_resolution.py .                    [ 86%]
+tests/troubleshoot/backtest/test_replay_executor.py ......               [ 98%]
+tests/troubleshoot/backtest/test_waiver_regreen.py .                     [100%]
+
+============================= 53 passed in 17.17s ==============================
+```
+
+G04 Tier B result: PASS (============================= 53 passed in 17.17s ==============================). Tier A of G04 (skill files of the installed candidate) and Step 3 (a session) are NOT run.
+
+## [REAL, dry run, offline] e2e-install.sh --scenario U1 --dry-run
+exit=0; first package install step of the plan: ['PLAN+ env -i HOME=/tmp/rt-install.071d2329/u1/home PATH=/tmp/rt-install.071d2329/u1/home/.local/bin:/tmp/rt-install.071d2329/u1/shims:/usr/bin:/bin <LANG TERM PIPX_HOME PIPX_BIN_DIR GIT_TERMINAL_PROMPT> pipx install git+https://github.com/IronbellyOrg/IronClaude@48a765e741bce3e017246f182563da7901625d86']; result lines: ['RESULT: GREEN (dry run: nothing was installed)']
+BLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.
+
+## [REAL, dry run, offline] e2e-install.sh --scenario U2 --dry-run
+exit=0; first package install step of the plan: ['PLAN+ env -i HOME=/tmp/rt-install.09f3a669/u2/home PATH=/tmp/rt-install.09f3a669/u2/home/.local/bin:/tmp/rt-install.09f3a669/u2/shims:/usr/bin:/bin <LANG TERM PIPX_HOME PIPX_BIN_DIR GIT_TERMINAL_PROMPT> pipx install git+https://github.com/IronbellyOrg/IronClaude@cac7829277219766864fd123634a88aef2ce982c']; result lines: ['RESULT: GREEN (dry run: nothing was installed)']
+BLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.
+
+## [REAL, dry run, offline] e2e-install.sh --scenario U3 --dry-run
+exit=0; first package install step of the plan: ['PLAN+ env -i HOME=/tmp/rt-install.33a55039/u3/home PATH=/tmp/rt-install.33a55039/u3/home/.local/bin:/tmp/rt-install.33a55039/u3/shims:/usr/bin:/bin <LANG TERM PIPX_HOME PIPX_BIN_DIR GIT_TERMINAL_PROMPT> pipx install git+https://github.com/IronbellyOrg/IronClaude@48a765e741bce3e017246f182563da7901625d86']; result lines: ['RESULT: GREEN (dry run: nothing was installed)']
+BLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.
+
+## [REAL, dry run, offline] e2e-install.sh --scenario A1 --dry-run
+exit=0; first package install step of the plan: ['PLAN+ env -i HOME=/tmp/rt-install.35c78a24/a1/home PATH=/tmp/rt-install.35c78a24/a1/home/.local/bin:/tmp/rt-install.35c78a24/a1/shims:/usr/bin:/bin <LANG TERM PIPX_HOME PIPX_BIN_DIR GIT_TERMINAL_PROMPT> pipx install git+https://github.com/IronbellyOrg/IronClaude@cac7829277219766864fd123634a88aef2ce982c']; result lines: ['RESULT: GREEN (dry run: nothing was installed)']
+BLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.
+
+## [REAL, dry run, offline] e2e-install.sh --scenario A2 --dry-run
+exit=0; first package install step of the plan: ['PLAN+ env -i HOME=/tmp/rt-install.133bf1f5/a2-foreign/home PATH=/tmp/rt-install.133bf1f5/a2-foreign/home/.local/bin:/tmp/rt-install.133bf1f5/a2-foreign/shims:/usr/bin:/bin <LANG TERM PIPX_HOME PIPX_BIN_DIR GIT_TERMINAL_PROMPT> pipx install git+https://github.com/IronbellyOrg/IronClaude@cac7829277219766864fd123634a88aef2ce982c']; result lines: ['RESULT: GREEN (dry run: nothing was installed)']
+BLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.
+
+## [REAL, dry run, offline] e2e-install.sh --scenario A3 --dry-run
+exit=0; first package install step of the plan: ['PLAN+ env -i HOME=/tmp/rt-install.25e45fd7/a3-readonly/home PATH=/tmp/rt-install.25e45fd7/a3-readonly/home/.local/bin:/tmp/rt-install.25e45fd7/a3-readonly/shims:/usr/bin:/bin <LANG TERM PIPX_HOME PIPX_BIN_DIR GIT_TERMINAL_PROMPT> pipx install git+https://github.com/IronbellyOrg/IronClaude@48a765e741bce3e017246f182563da7901625d86']; result lines: ['RESULT: GREEN (dry run: nothing was installed)']
+BLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.
+
+## [REAL, dry run, offline] e2e-install.sh --scenario A4 --dry-run
+exit=0; first package install step of the plan: ['PLAN+ env -i HOME=/tmp/rt-install.3bc5c841/a4/home PATH=/tmp/rt-install.3bc5c841/a4/home/.local/bin:/tmp/rt-install.3bc5c841/a4/shims:/usr/bin:/bin <LANG TERM PIPX_HOME PIPX_BIN_DIR GIT_TERMINAL_PROMPT> GH_TOKEN=<fake len=36> ANTHROPIC_API_KEY=<fake len=36> pipx install git+https://github.com/IronbellyOrg/IronClaude@48a765e741bce3e017246f182563da7901625d86']; result lines: ['RESULT: GREEN (dry run: nothing was installed)']
+BLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.

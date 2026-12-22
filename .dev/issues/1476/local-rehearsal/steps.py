@@ -473,3 +473,121 @@ def checkout_origin(root: Path, repo, args: list[str]) -> None:
     for path in sorted(glob.glob(str(root / "tmp" / "*"))):
         if (Path(path) / ".git").exists():
             sh(root, repo, f"origin of {path}", ["git", "-C", path, "config", "--get", "remote.origin.url"], kind="READ", allow_gap=True)
+
+
+# ---- full local coverage of the rows: checks, plans, negative tests, and the rows that run offline in the real checkout ----
+
+ALL_ROWS = ("C1", "U1", "U2", "U3", "A1", "A2", "A3", "A4", "A5", "A6")
+
+
+def _verdict_line(sh_result) -> str:
+    return (sh_result.stdout.strip().splitlines() or [""])[0]
+
+
+def promote_check(root: Path, repo, args: list[str]) -> None:
+    """promote.sh check of the candidate (REAL), and two EXPECTED REFUSALS (negative tests, not coverage)."""
+    m = recall(root)["prep_merge"]
+    ok = sh(root, repo, "promote.sh check --commit <candidate> (the six checks)", [*tscript("promote.sh"), "check", "--commit", m, *ROLE_ARGS])
+    assert ok.stdout.startswith("CHECK_OK"), ok.stdout
+    neg = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): promote.sh check of a commit that is already on the staging branch", [*tscript("promote.sh"), "check", "--commit", repo.base, *ROLE_ARGS])
+    log(root, f"\nEXPECTED REFUSAL (negative test): {_verdict_line(neg)}  exit={neg.returncode}")
+    assert neg.returncode == 1 and neg.stdout.startswith("REFUSE"), neg.stdout
+
+
+def promote_check_after(root: Path, repo, args: list[str]) -> None:
+    m = recall(root)["prep_merge"]
+    neg = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): promote.sh check again after the promotion", [*tscript("promote.sh"), "check", "--commit", m, *ROLE_ARGS])
+    log(root, f"\nEXPECTED REFUSAL (negative test): {_verdict_line(neg)}  exit={neg.returncode}")
+    assert neg.returncode == 1 and neg.stdout.startswith("REFUSE"), neg.stdout
+
+
+def run_plans(root: Path, repo, args: list[str]) -> None:
+    """run-test.sh plan for every row of the fast catalogue and the group example G04 (it runs nothing)."""
+    d = recall(root)
+    head = d["promo_merge"]
+    summary = {}
+    for row in (*ALL_ROWS, "G04"):
+        res = sh(root, repo, f"run-test.sh plan --row {row} --baseline v6.1.0", [*tscript("run-test.sh"), "plan", "--row", row, "--commit", head, "--staging", ROLES.staging, "--baseline", "v6.1.0"], allow_gap=True)
+        summary[row] = _verdict_line(res)
+    neg = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): plan of A1 without --baseline", [*tscript("run-test.sh"), "plan", "--row", "A1", "--commit", head, "--staging", ROLES.staging], allow_gap=True)
+    log(root, f"\nEXPECTED REFUSAL (negative test): {_verdict_line(neg)}  exit={neg.returncode}\nPLAN SUMMARY: {json.dumps(summary)}")
+    assert neg.returncode == 1 and "need_baseline" in neg.stdout, neg.stdout
+
+
+def negative_record(root: Path, repo, args: list[str]) -> None:
+    """record.sh result refusals (EXPECTED, nothing posted): evidence for the candidate instead of the staging head, and a stale head."""
+    d = recall(root)
+    before = len([c for c in gh_calls(repo) if c[:2] == ["issue", "comment"]])
+    final = (root / "evidence" / "C1.final.md").read_text(encoding="utf-8")
+    head, cand = d["promo_merge"], d["prep_merge"]
+    wrong = root / "evidence" / "C1.final.md"
+    r1 = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): record.sh result with --commit the candidate while the evidence names the staging head (the mistake of the first development run)", [*tscript("record.sh"), "result", "--row", "C1", "--file", str(wrong), "--commit", cand, *ROLE_ARGS])
+    assert "bad_form" in r1.stdout, r1.stdout
+    stale = root / "evidence" / "C1.stale-head.md"
+    stale.write_text(final.replace(head, repo.base), encoding="utf-8")
+    r2 = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): record.sh result with evidence for an old staging head", [*tscript("record.sh"), "result", "--row", "C1", "--file", str(stale), "--commit", repo.base, *ROLE_ARGS])
+    after = len([c for c in gh_calls(repo) if c[:2] == ["issue", "comment"]])
+    log(root, f"\nEXPECTED REFUSALS (negative tests): [{_verdict_line(r1)}] [{_verdict_line(r2)}]; issue comments before {before}, after {after} (nothing posted)")
+    assert r1.returncode == 1 and r2.returncode == 1 and before == after, (r1.stdout, r2.stdout)
+
+
+def real_checkout_rows(root: Path, repo, args: list[str]) -> None:
+    """The rows that run offline, in the REAL checkout of this repository: A6 through run-test.sh, and the offline Tier B block of the group row G04.
+
+    The environment has no fakes: git transport is local files only and uv is offline (cached dependencies only).
+    These results are NOT posted to the stand-in record: the stand-in world's staging head is another commit.
+    """
+    import os
+    import subprocess
+
+    from run import REPO
+
+    env = {**os.environ, "GIT_ALLOW_PROTOCOL": "file", "UV_OFFLINE": "1"}
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, env=env, capture_output=True, text=True).stdout.strip()
+    ev = root / "evidence-real"
+    ev.mkdir(exist_ok=True)
+
+    def run(label: str, argv: list[str], timeout: int = 600):
+        began = __import__("time").time()
+        res = subprocess.run(argv, cwd=REPO, env=env, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        log(root, f"\n## [REAL, real checkout, offline] {label}  ({__import__('time').time() - began:.1f}s)\n$ {' '.join(argv)}\nexit={res.returncode}\n```\n{res.stdout.rstrip()[-1800:]}\n```" + (f"\nstderr:\n```\n{res.stderr.rstrip()[-600:]}\n```" if res.stderr.strip() else ""))
+        print(f"--- {label}: exit={res.returncode}")
+        return res
+
+    f = ev / "A6.md"
+    run("run-test.sh run --row A6", ["bash", str(TEST_SCRIPTS / "run-test.sh"), "run", "--row", "A6", "--commit", head, "--staging", ROLES.staging, "--file", str(f)])
+    out = (ev / "A6.md.out" / "row-001.out").read_text(encoding="utf-8")
+    passed = "checkout at head exit=0" in out and out.strip().endswith("exit=0") and " passed" in out
+    log(root, f"\n## [SIMULATED session judgement] A6 against its expected result ('checkout at head exit=0' and 'exit=0'): {'PASS' if passed else 'FAIL'}\n{out.strip().splitlines()[-2]}")
+    print("A6:", "PASS" if passed else "FAIL")
+    assert passed
+    # G04 Tier B (offline): the three blocks, as written in the step file; Tier A needs the installed candidate and is not run
+    b1 = run("G04 Tier B: full clone", ["bash", "-c", '[ "$(git rev-parse --is-shallow-repository)" = false ]; echo "full clone exit=$?"'])
+    b2 = run("G04 Tier B: not root", ["bash", "-c", '[ "$(id -u)" != 0 ]; echo "not root exit=$?"'])
+    b3 = run("G04 Tier B: the backtest tests that CI skips", ["uv", "run", "pytest", "tests/troubleshoot/backtest", "-q", "-rs"], timeout=900)
+    ok = "full clone exit=0" in b1.stdout and "not root exit=0" in b2.stdout and b3.returncode == 0
+    log(root, f"\nG04 Tier B result: {'PASS' if ok else 'FAIL'} ({b3.stdout.strip().splitlines()[-1]}). Tier A of G04 (skill files of the installed candidate) and Step 3 (a session) are NOT run.")
+    assert ok
+
+
+def install_rows_dry(root: Path, repo, args: list[str]) -> None:
+    """The install rows U1 to U3 and A1 to A4 cannot run offline: show their dry-run plan (no network) and the line that needs the package index."""
+    import os
+    import subprocess
+
+    from run import REPO
+
+    env = {**os.environ, "GIT_ALLOW_PROTOCOL": "file", "UV_OFFLINE": "1"}
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, env=env, capture_output=True, text=True).stdout.strip()
+    for scen in ("U1", "U2", "U3", "A1", "A2", "A3", "A4"):
+        argv = ["bash", "docs/testing/release/e2e-install.sh", "--scenario", scen, "--candidate", head, "--dry-run"]
+        if scen in ("U2", "U3", "A1", "A2", "A3", "A4"):
+            argv += ["--baseline", "v6.5.0"]
+        row_env = env
+        if scen == "A4":  # A4 needs the two FAKE values (36 characters each) in the caller's environment; they are made up and never real
+            row_env = {**env, "GH_TOKEN": "ghp_" + "q" * 32, "ANTHROPIC_API_KEY": "sk-ant-" + "q" * 29}
+        res = subprocess.run(argv, cwd=REPO, env=row_env, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
+        pipx = [ln for ln in res.stdout.splitlines() if "pipx install" in ln][:2]
+        result = [ln for ln in res.stdout.splitlines() if ln.startswith("RESULT")]
+        log(root, f"\n## [REAL, dry run, offline] e2e-install.sh --scenario {scen} --dry-run\nexit={res.returncode}; first package install step of the plan: {pipx[:1]}; result lines: {result}\nBLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.")
+        print(scen, "dry-run exit", res.returncode, "|", (pipx[:1] or ["no pipx line"])[0][:120])
