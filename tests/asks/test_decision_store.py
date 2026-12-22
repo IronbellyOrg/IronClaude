@@ -1474,6 +1474,7 @@ def test_create_ledger_never_recreates_a_deleted_ledger_and_makes_no_folder_or_l
     assert result.exit_code == 3
     out = said(result)
     assert (out["status"], out["reason"]) == ("failed", "missing_source")
+    assert out["detail"] == str(created_marker(scene.ledger))  # the file to delete
     assert not (scene.coord / ".dev").exists()  # no folder, no decisions.lock
     assert not scene.ledger.exists()
 
@@ -1502,6 +1503,37 @@ def test_create_ledger_after_a_failed_marker_write_is_finished_by_a_rerun(scene)
     rerun = scene.create()
     assert rerun.exit_code == 0 and said(rerun)["status"] == "marked"
     assert was_created(scene.ledger)
+
+
+def test_a_failed_marker_write_leaves_a_window_that_create_ledger_closes_only_before_a_deletion(
+    scene,
+):
+    def refuse(path, data):
+        raise OSError(28, "no space left")
+
+    scene.ledger.parent.mkdir(parents=True)
+    with scene.monkeypatch.context() as patched:
+        patched.setattr(ds, "write_atomic", refuse)
+        first = append(scene.ledger, marker_event(0), by="engine:asks")
+        assert first.status == "appended" and not was_created(scene.ledger)
+        scene.ledger.unlink()  # deleted before any marker was written
+        gone = scene.outstanding()
+        assert (gone.exit_code, gone.output) == (0, "No outstanding decisions.\n")
+        # a later append recreates it, again without a marker
+        again = append(scene.ledger, marker_event(1), by="engine:asks")
+        assert again.status == "appended" and not was_created(scene.ledger)
+    assert said(scene.create())["status"] == "marked"  # run before a deletion
+    scene.ledger.unlink()
+    for args in ((), ("--if-changed",)):
+        lost = scene.outstanding(*args)
+        assert (lost.exit_code, lost.output) == (
+            3,
+            "outstanding: failed missing_source\n",
+        )
+    created_marker(
+        scene.ledger
+    ).unlink()  # a deletion after which nothing marks the ledger
+    assert said(scene.create())["status"] == "created"  # it hides the loss
 
 
 def test_create_ledger_takes_the_lock_only_on_the_writing_paths(scene):

@@ -817,7 +817,8 @@ def _ledger_state(source: Path) -> str | None:
     if present and marked:
         return "exists"
     if marked:
-        raise _Stop(3, "missing_source")
+        # the marker path is the detail: it is the file to delete when the checkout was recreated
+        raise _Stop(3, "missing_source", str(decision_store.created_marker(source)))
     return None
 
 
@@ -872,10 +873,10 @@ def create_ledger_command() -> None:
 
     Run in the Coordinator checkout. Prints one JSON line. Exit 0 with status created (file and
     marker made), marked (the ledger existed without a marker: only the marker was written) or
-    exists (nothing to do); the line names the ledger and its creation marker (delete that marker
-    file when the Coordinator checkout was recreated at the same path and the command reports
-    missing_source). Exit 2: not_coordinator_checkout. Exit 3: missing_source (the ledger was
-    created and then deleted; it is never recreated), symlink, not_local_disk, lock_timeout,
+    exists (nothing to do); the line names the ledger and its creation marker. Exit 2:
+    not_coordinator_checkout. Exit 3: missing_source (the ledger was created and then deleted; it
+    is never recreated; the line's detail is the path of its creation marker: delete that file
+    when the Coordinator checkout was recreated at the same path), symlink, not_local_disk, lock_timeout,
     coordinator_checkout_missing, coordinator_checkout_ambiguous, origin_unreadable,
     worktree_list_failed, io_error, exception.
     """
