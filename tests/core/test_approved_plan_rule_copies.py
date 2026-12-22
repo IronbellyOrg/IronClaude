@@ -9,6 +9,7 @@ the return of the old claim wording, fails here and the message names the file.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -219,3 +220,18 @@ def test_direct_calls_and_repeat_claims_are_covered_by_the_official_spec_rows():
         "when `<path>` already is `<D>/design-spec.md`, as after an earlier claim, it makes no copy"
         in claim
     )
+
+
+def test_every_start_cell_that_names_the_summary_also_covers_a_direct_call():
+    """Review of PR 1601: only a claim has `issue-summary.md`; a direct recommend call starts
+    from the supplied document or goal, so no row may require the summary alone."""
+    rows = {
+        line.split("|")[1].strip(): line.split("|")[7]
+        for line in _read(_GUIDE).splitlines()
+        if re.match(r"\| R\d+ \|", line) and line.count("|") >= 9
+    }
+    named = sorted(row for row, cell in rows.items() if "summary" in cell)
+    assert named == ["R10", "R11", "R8"], named
+    for row in named:
+        cell = rows[row]
+        assert "in a claim" in cell and "direct call" in cell, (row, cell)
