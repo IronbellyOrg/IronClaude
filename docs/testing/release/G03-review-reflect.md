@@ -115,7 +115,7 @@ A target with fewer than 50 non-whitespace bytes stops at preflight with `imm4.t
 
 #### cli: reflect
 
-`--help` of every runnable leaf, then two read-only runs. The `run` leaf is called only with `--dry-run`, which prints the composed command and writes nothing.
+`--help` of every runnable leaf, then two read-only runs. The `run` leaf is called only with `--dry-run`, which prints the plan of the route that would run and writes nothing.
 
 **Do:**
 
@@ -126,13 +126,13 @@ for c in "" contract-status run; do superclaude reflect $c --help >/dev/null; ec
 mkdir "$T/repo" && cd "$T/repo" && git init -q . && printf 'hello\n' > app.txt && git add app.txt
 git -c user.name=rt -c user.email=rt@example.invalid commit -q -m base
 printf -- '---\nid: TASK-RT\nstatus: Doing\n---\n\n# Task: say hello\n\n- [x] Write app.txt\n' > TASK.md
-env -u ANTHROPIC_MODEL superclaude reflect run "$T/repo/TASK.md" --dry-run --base HEAD | cut -c1-70; echo "dry-run exit=${PIPESTATUS[0]}"
+env -u ANTHROPIC_MODEL superclaude reflect run "$T/repo/TASK.md" --dry-run --base HEAD | sed -n '1,2p' | cut -c1-70; echo "dry-run exit=${PIPESTATUS[0]}"
 ls -A
 ```
 
 **Expected result:** three `help exit=0` lines, `state: missing` and `override_present: False` with `contract-status exit=0`, then two printed lines and `dry-run exit=0`.
 
-The first printed line starts with `claude ` and carries the model flag; the second starts `/sc:reflect --mode post --diff HEAD --tasklist `. The last `ls -A` shows `.git`, `TASK.md` and `app.txt` only: no `reflect` folder, because a dry run launches nothing and writes nothing.
+The first printed line starts `Tier 2 ensemble route (preview only` and the second starts `depth=standard transport=openai_compat reviewers=3 fallback=on`. They are the first two lines of the full preview, which goes on with the `[1/2] REVIEWERS` section (the reviewer brief) and the `[2/2] SCORER` section (the scorer `argv:` and `stdin:` lines); `sed -n '1,2p'` keeps the output short. The last `ls -A` shows `.git`, `TASK.md` and `app.txt` only: no `reflect` folder, because a dry run launches nothing and writes nothing.
 
 **Result:** (the runner fills this in)
 

@@ -17,7 +17,7 @@ The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generat
   - Run the suite once, in parallel (`-n auto`), stopping after 3 failures; `tests/cli/test_verify_sync_hooks.py` is excluded because it rewrites hook files in place, and runs serially in the lint job
 - **swarm-marker-matrix**: Run the swarm `imm` and `inv` acceptance lanes
 - **lint**: Lint, plugin, sync and dependency checks in one job
-  - `ruff check` and `ruff format --check`
+  - `ruff check` and `ruff format --check`, run through the launcher `scripts/ruff.sh`; `.ruff-version` is the one place the ruff version is set
   - Verify the pytest plugin loads and its fixtures are available
   - `make verify-deps` (dependency allow-list)
   - `make sync-dev`, then `make verify-sync`
@@ -52,13 +52,13 @@ uv run pytest -v
 uv run pytest --cov=superclaude --cov-report=term
 
 # Run linter
-uv run ruff check src/ tests/
+scripts/ruff.sh check src/ tests/
 
 # Check formatting
-uv run ruff format --check src/ tests/
+scripts/ruff.sh format --check src/ tests/
 
 # Auto-fix formatting
-uv run ruff format src/ tests/
+scripts/ruff.sh format src/ tests/
 
 # Verify plugin loads
 uv run pytest --trace-config | grep superclaude

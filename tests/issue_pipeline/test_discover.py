@@ -17,7 +17,7 @@ import socket
 import subprocess
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -1200,3 +1200,24 @@ def test_build_is_read_only_and_leaves_every_tree_unchanged(
     assert attempts == []
     assert tree_snapshot(*roots) == before
     assert out["counts"]["claimed"] == 5 and out["counts"]["files"] == 2
+
+
+def test_claims_are_identical_before_and_after_a_trim__w13(world):
+    cwd9 = world.cwd(9, steps="Stage: spec\nLevel: none\n")
+    cwd12 = world.cwd(12, steps="Stage: plan\nLevel: none\n")
+    doc = doc_of(
+        entry(9, launch_prompt=prompt(9, "none", "spec"), launch_cwd=cwd9),
+        entry(12, launch_prompt=prompt(12, "none", "plan"), launch_cwd=cwd12),
+    )
+    for n in (101, 102, 103):  # launch-free failed entries, long past their backoff
+        doc = record.fail(doc, n, "revalidation_transient", NOW - timedelta(days=1))
+    put(world, "issue-9", 9, "result.md")
+    store = record.init_state(world.state, NOW)
+    store.save(doc)
+    before = listing(world, True)
+    trimmed, removed, _ = record.trim_store(doc, frozenset(), NOW, 0)
+    assert removed == (101, 102, 103) and sorted(trimmed.entries) == [9, 12]
+    store.save(trimmed)
+    after = listing(world, True)
+    assert after == before  # the same claimed entries, rows, files and counts
+    assert before["counts"]["claimed"] == 2

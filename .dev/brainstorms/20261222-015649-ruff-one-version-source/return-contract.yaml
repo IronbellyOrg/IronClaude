@@ -1,0 +1,27 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261222-015649-ruff-one-version-source/seed-brief.md
+merged_output_path: .dev/brainstorms/20261222-015649-ruff-one-version-source/merged-requirements.md
+convergence_score: 0.83
+adversarial_artifacts_dir: .dev/brainstorms/20261222-015649-ruff-one-version-source/adversarial/adversarial/
+domain: code
+proposal_count: 2
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1   # hand analysis with git, Grep and Read (codegraph does not index config or Markdown)
+  - source: research-light
+    quality_tier: skipped      # --no-research
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-003 tests that call ruff: derived to the base (follows C-002)"
+  - "C-006 guard test: unresolved in the debate; dropped from the merge as beyond the issue"
+  - "A-002 literal REQ-618005 command `uv run ruff format --check src/ tests/` equals the gate only after the Coder change; criterion text needs amending on the issue"
+
+# Telemetry (non-stable)
+wave_durations_ms: null        # not measured
+token_usage: null              # not measured
+agent_spec: "opus:architect,sonnet:refactorer"
+enrichment_artifact_sizes:
+  codebase-context.md: null
+  research-light.md: null

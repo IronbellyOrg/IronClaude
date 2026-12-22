@@ -27,7 +27,9 @@ Count: **10 truly-new semantic groups** (the original §12.4 / §14.5.7 / §12.5
 ## citation_resolves
 
 ```python
-def citation_resolves(report_path: str, fixture_root: str = None) -> AssertionResult: ...
+def citation_resolves(
+    report_path: str, fixture_root: str = None
+) -> AssertionResult: ...
 ```
 
 **Semantics.** Parse `REPORT.md` for citations of the shape `path/to/file.py:LINE` or `path/to/file.md:LINE`. For each citation, re-Read the referenced file and verify the surrounding ±5 lines contain the snippet quoted in the report. When `fixture_root` is provided, remap the citation's path so synthetic-eval diffs (which live under `fixtures/<case>/`) resolve to the in-fixture file rather than the absolute repo path.
@@ -38,18 +40,23 @@ from pathlib import Path
 
 CITATION_RE = re.compile(r"`?([\w./\-]+\.(?:py|md|yaml|ts|js)):(\d+)`?")
 
+
 def check_citation_resolves(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     report = (base_dir / assertion["report"]).read_text(encoding="utf-8")
     fixture_root = Path(assertion.get("fixture_root", base_dir))
     resolved, failed = 0, []
     for m in CITATION_RE.finditer(report):
         rel_path, line_no = m.group(1), int(m.group(2))
-        target = (fixture_root / rel_path) if not Path(rel_path).is_absolute() else Path(rel_path)
+        target = (
+            (fixture_root / rel_path)
+            if not Path(rel_path).is_absolute()
+            else Path(rel_path)
+        )
         if not target.exists():
             failed.append(f"{rel_path}:{line_no} (file missing)")
             continue
         lines = target.read_text(encoding="utf-8").splitlines()
-        window = "\n".join(lines[max(0, line_no - 6):line_no + 5])
+        window = "\n".join(lines[max(0, line_no - 6) : line_no + 5])
         # Optional snippet check: assertion may carry expected substring
         snippet = assertion.get("expected_snippets", {}).get(f"{rel_path}:{line_no}")
         if snippet and snippet not in window:
@@ -57,7 +64,10 @@ def check_citation_resolves(assertion: dict, base_dir: Path) -> tuple[bool, str]
         else:
             resolved += 1
     total = resolved + len(failed)
-    return (len(failed) == 0, f"{resolved}/{total} citations resolved; failures={failed}")
+    return (
+        len(failed) == 0,
+        f"{resolved}/{total} citations resolved; failures={failed}",
+    )
 ```
 
 ## regex_present
@@ -71,13 +81,17 @@ def regex_present(target: str, pattern: str) -> AssertionResult: ...
 ```python
 import re
 
+
 def check_regex_present(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     target = base_dir / assertion["target"]
     text = target.read_text(encoding="utf-8") if target.exists() else ""
     pattern = re.compile(assertion["pattern"], re.MULTILINE | re.DOTALL)
     matches = pattern.findall(text)
     if matches:
-        return True, f"Pattern {assertion['pattern']!r} found {len(matches)} match(es) in {assertion['target']}"
+        return (
+            True,
+            f"Pattern {assertion['pattern']!r} found {len(matches)} match(es) in {assertion['target']}",
+        )
     return False, f"Pattern {assertion['pattern']!r} NOT found in {assertion['target']}"
 ```
 
@@ -92,14 +106,21 @@ def regex_absent(target: str, pattern: str) -> AssertionResult: ...
 ```python
 import re
 
+
 def check_regex_absent(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     target = base_dir / assertion["target"]
     text = target.read_text(encoding="utf-8") if target.exists() else ""
     pattern = re.compile(assertion["pattern"], re.MULTILINE | re.DOTALL)
     m = pattern.search(text)
     if m is None:
-        return True, f"Pattern {assertion['pattern']!r} correctly absent from {assertion['target']}"
-    return False, f"Pattern {assertion['pattern']!r} unexpectedly present at offset {m.start()}: {m.group(0)[:80]!r}"
+        return (
+            True,
+            f"Pattern {assertion['pattern']!r} correctly absent from {assertion['target']}",
+        )
+    return (
+        False,
+        f"Pattern {assertion['pattern']!r} unexpectedly present at offset {m.start()}: {m.group(0)[:80]!r}",
+    )
 ```
 
 ## yaml_list_contains
@@ -114,6 +135,7 @@ def yaml_list_contains(target: str, field_path: str, value: str) -> AssertionRes
 import yaml
 from functools import reduce
 
+
 def check_yaml_list_contains(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     target = base_dir / assertion["target"]
     if not target.exists():
@@ -125,11 +147,20 @@ def check_yaml_list_contains(assertion: dict, base_dir: Path) -> tuple[bool, str
     except (KeyError, IndexError, TypeError) as e:
         return False, f"field_path {assertion['field_path']!r} unresolvable: {e}"
     if not isinstance(node, list):
-        return False, f"field_path {assertion['field_path']!r} is not a list (got {type(node).__name__})"
+        return (
+            False,
+            f"field_path {assertion['field_path']!r} is not a list (got {type(node).__name__})",
+        )
     expected = assertion["value"]
     if expected in node:
-        return True, f"List at {assertion['field_path']} contains {expected!r}; members={node}"
-    return False, f"List at {assertion['field_path']} missing {expected!r}; members={node}"
+        return (
+            True,
+            f"List at {assertion['field_path']} contains {expected!r}; members={node}",
+        )
+    return (
+        False,
+        f"List at {assertion['field_path']} missing {expected!r}; members={node}",
+    )
 ```
 
 ## yaml_list_len_eq
@@ -158,7 +189,10 @@ def check_yaml_list_len_eq(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     except KeyError:
         return False, f"count field {count_field!r} missing"
     except (TypeError, ValueError):
-        return False, f"count field {count_field!r} not an integer: {data.get(count_field)!r}"
+        return (
+            False,
+            f"count field {count_field!r} not an integer: {data.get(count_field)!r}",
+        )
     actual = len(items)
     if actual == expected:
         return True, f"len({list_field}) == {count_field} == {actual}"
@@ -184,13 +218,16 @@ A producer-level eval fixture (R6) drives Step 5.6 from real inputs; only if suc
 ## matrix_covers_items
 
 ```python
-def matrix_covers_items(matrix: str, source: str, threshold: float) -> AssertionResult: ...
+def matrix_covers_items(
+    matrix: str, source: str, threshold: float
+) -> AssertionResult: ...
 ```
 
 **Semantics.** Load coverage matrix YAML (a list of `{item_id, status}` rows) and the source fixture (which enumerates the requirements/items to be covered). Compute `coverage = len({row.item_id : status != "uncovered"}) / len(source_items)`. Pass when `coverage >= threshold`.
 
 ```python
 import yaml
+
 
 def check_matrix_covers_items(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     matrix_path = base_dir / assertion["matrix"]
@@ -199,13 +236,23 @@ def check_matrix_covers_items(assertion: dict, base_dir: Path) -> tuple[bool, st
     matrix = yaml.safe_load(matrix_path.read_text(encoding="utf-8")) or []
     source = yaml.safe_load(source_path.read_text(encoding="utf-8")) or {}
     source_items = {item["id"] for item in source.get("items", [])}
-    covered = {row["item_id"] for row in matrix if row.get("status") and row["status"] != "uncovered"}
+    covered = {
+        row["item_id"]
+        for row in matrix
+        if row.get("status") and row["status"] != "uncovered"
+    }
     if not source_items:
         return False, "Source fixture has no items to cover"
     ratio = len(covered & source_items) / len(source_items)
     if ratio >= threshold:
-        return True, f"Coverage {ratio:.2%} >= {threshold:.2%} ({len(covered & source_items)}/{len(source_items)} items)"
-    return False, f"Coverage {ratio:.2%} < {threshold:.2%}; missing={sorted(source_items - covered)}"
+        return (
+            True,
+            f"Coverage {ratio:.2%} >= {threshold:.2%} ({len(covered & source_items)}/{len(source_items)} items)",
+        )
+    return (
+        False,
+        f"Coverage {ratio:.2%} < {threshold:.2%}; missing={sorted(source_items - covered)}",
+    )
 ```
 
 ## checkpoint_logged
@@ -218,6 +265,7 @@ def checkpoint_logged(audit_log: str, checkpoint_name: str) -> AssertionResult: 
 
 ```python
 import json
+
 
 def check_checkpoint_logged(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     audit = base_dir / assertion["audit_log"]
@@ -242,7 +290,9 @@ def check_checkpoint_logged(assertion: dict, base_dir: Path) -> tuple[bool, str]
 ## deviation_class_matches
 
 ```python
-def deviation_class_matches(report: str, annotated_fixture: str, diff_hunk_id: str) -> AssertionResult: ...
+def deviation_class_matches(
+    report: str, annotated_fixture: str, diff_hunk_id: str
+) -> AssertionResult: ...
 ```
 
 **Semantics.** Load the annotated eval fixture (which tags each diff hunk with its true deviation class per §10) and the report's deviation register. For the given `diff_hunk_id`, confirm the report tags the same hunk with the same class (`authorized` / `necessary` / `drift` / `regression` — the canonical 4-category set per spec §10.1-§10.4).
@@ -250,12 +300,31 @@ def deviation_class_matches(report: str, annotated_fixture: str, diff_hunk_id: s
 ```python
 import yaml
 
+
 def check_deviation_class_matches(assertion: dict, base_dir: Path) -> tuple[bool, str]:
-    fixture = yaml.safe_load((base_dir / assertion["annotated_fixture"]).read_text(encoding="utf-8")) or {}
-    report = yaml.safe_load((base_dir / assertion["report"]).read_text(encoding="utf-8")) or {}
+    fixture = (
+        yaml.safe_load(
+            (base_dir / assertion["annotated_fixture"]).read_text(encoding="utf-8")
+        )
+        or {}
+    )
+    report = (
+        yaml.safe_load((base_dir / assertion["report"]).read_text(encoding="utf-8"))
+        or {}
+    )
     hunk_id = assertion["diff_hunk_id"]
-    expected = next((h["deviation_class"] for h in fixture.get("hunks", []) if h["id"] == hunk_id), None)
-    actual = next((e["deviation_class"] for e in report.get("deviation_register", []) if e.get("hunk_id") == hunk_id), None)
+    expected = next(
+        (h["deviation_class"] for h in fixture.get("hunks", []) if h["id"] == hunk_id),
+        None,
+    )
+    actual = next(
+        (
+            e["deviation_class"]
+            for e in report.get("deviation_register", [])
+            if e.get("hunk_id") == hunk_id
+        ),
+        None,
+    )
     if expected is None:
         return False, f"hunk {hunk_id!r} not present in annotated fixture"
     if expected == actual:
@@ -273,6 +342,7 @@ def path_exists(target: str) -> AssertionResult: ...
 
 ```python
 from pathlib import Path
+
 
 def check_path_exists(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     target = Path(assertion["target"])
@@ -294,6 +364,7 @@ def path_does_not_exist(target: str) -> AssertionResult: ...
 
 ```python
 from pathlib import Path
+
 
 def check_path_does_not_exist(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     target = Path(assertion["target"])
@@ -323,7 +394,10 @@ from pathlib import Path
 
 CANONICAL_FIELDS = {"id", "type", "fixture", "expected", "assertion"}
 
-def check_falsifier_skeleton_present(assertion: dict, base_dir: Path) -> tuple[bool, str]:
+
+def check_falsifier_skeleton_present(
+    assertion: dict, base_dir: Path
+) -> tuple[bool, str]:
     case = base_dir / assertion["case_yaml"]
     if not case.exists():
         return False, f"falsifier case YAML missing: {assertion['case_yaml']}"
@@ -333,7 +407,10 @@ def check_falsifier_skeleton_present(assertion: dict, base_dir: Path) -> tuple[b
         return False, f"falsifier case YAML unparsable: {e}"
     status = data.get("status")
     if status == "skeleton-pending-iteration-3-fixture":
-        return True, f"skeleton present (pending iteration-3 fixture); id={data.get('id')!r}"
+        return (
+            True,
+            f"skeleton present (pending iteration-3 fixture); id={data.get('id')!r}",
+        )
     if status == "active":
         missing = CANONICAL_FIELDS - set(data.keys())
         if missing:
@@ -343,7 +420,10 @@ def check_falsifier_skeleton_present(assertion: dict, base_dir: Path) -> tuple[b
         # against the case's executed run results. This function confirms only
         # the structural contract; the runtime check is layered by the eval runner.
         return True, f"active falsifier with canonical fields; id={data.get('id')!r}"
-    return False, f"unexpected status {status!r}; expected 'skeleton-pending-iteration-3-fixture' or 'active'"
+    return (
+        False,
+        f"unexpected status {status!r}; expected 'skeleton-pending-iteration-3-fixture' or 'active'",
+    )
 ```
 
 ## Wiring into `check_assertion`

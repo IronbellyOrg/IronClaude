@@ -17,7 +17,7 @@ Run each step of `next-steps.md`, in order. A step that is a slash command is ru
 
 `next-steps.md` names the model tier it was written for on its first line. If this session runs on a lower tier, say so in your first message and carry on.
 
-Never merge anything, and never push to `master` or `main`.
+Never merge anything, and never push to the default branch or to a development, staging or release branch.
 
 Only the coordinator writes to an issue, a label or a Project. You never post an issue comment, never change an issue, a label or a Project field, and never run the coordinator's completion step; you report only through your result file (the last step below).
 
@@ -52,7 +52,7 @@ The owner asked for the commit and push by passing `--submit`. This replaces the
 3. Name issue <N> on exactly one line of the pull request body. Write `Fixes <R>#<N>` only when every acceptance criterion of issue <N> is delivered once this pull request merges, by this pull request and any earlier ones. In every other case, and when you are not sure, write `Refs <R>#<N>`. Use none of the words close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved with issue <N> anywhere else, in the body or in a commit message. GitHub closes the issue when this pull request merges into the default branch, and no script checks your choice.
 4. Commit with `git commit` and a conventional-commit message. Stage `.dev/tasks` and the files you changed; never anything under `.claude/` and never `.dev/issues/`.
 5. Check the plan packages this branch touches: run `uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --issue <N>` (the project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` is the second place to look; add `--base origin/<that branch>` only when this prompt names the claim's recorded base branch, otherwise leave `--base` out). If it exits 1, do not push: the local commit stays and publishes nothing. Save its output under `.dev/issues/<N>/` and list that file on the `artifacts:` line, apply the stop definition in `~/.claude/skills/sc-workflow-protocol/refs/remediation.md`, go to the last step and write outcome `partial`, and end your final message with a `DECISION NEEDED:` line that names the open blocker ids and the head sha that `git rev-parse HEAD` prints.
-6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.
+6. Push the current feature branch with `git push origin <branch>`, never to the default branch or to a development, staging or release branch, and never with `--force` or `--force-with-lease`.
 7. Run `/sc:pr-submit --monitor 3 --head <branch> --title "..." --body "..."` through the Skill tool. Never merge.
 
 <!-- block:research -->

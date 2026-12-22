@@ -1,0 +1,1197 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-A",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "COMP-1 is met in Variant A: covers REQ-1041001..006 and the seed requirements",
+     "evidence": "Sections 1-3 (decide lens, hard_fail, no --strict), 5 (test plan), 6 (manifest guard, 13 manifests reported UNVERIFIED as the seed allows), 7 (pr-submit --monitor 3, Refs #1041)",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "COMP-2 is met in Variant A: edge cases and failure scenarios addressed",
+     "evidence": "Section 8: strict quote-not-found on quoting quirk, cache state after strict failure, decide line with deviation_class; Section 2 malformed-citation, no citations returns []",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "COMP-3 is met in Variant A: dependencies and prerequisites stated",
+     "evidence": "Section 4: PR 1068 already moved the check to findings.py; Section 7: pins captured on base first; Section 8: parallel Decide work (issue 917) may conflict on findings_v2.py:39",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "COMP-4 is met in Variant A: success and completion criteria defined",
+     "evidence": "Section 5 table with Asserts and Before-the-change columns; Section 7: each commit passes `uv run pytest tests/review -q` by itself; REQ-1041005 scope check named in Section 4",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "COMP-5 is met in Variant A: out of scope is explicit",
+     "evidence": "Out of scope section: no --strict option or verify_cmd.py edit, no PRIMARY_ROLES decide entry, no new checker module, no reflect contract change, no tests reading .dev/reflect",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1 is met in Variant A: no factual errors found",
+     "evidence": "Spot-checked findings.py:164-214, findings_v2.py:39/109, cluster.py:67-71/134, verify_cmd.py:115, manifest.py:39-49 and the 31 manifests (14 shadow-named, shadow01 none): all match",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2 is met in Variant A: approach feasible within constraints",
+     "evidence": "Section 2: keyword-only hard_fail on check_finding_citations, verify_cmd.py untouched; Section 6 chooses no test reading .dev/reflect, sha256 pins captured on base",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "CORR-3 is met in Variant A: terminology consistent",
+     "evidence": "Uses lens/LENSES, flag, row, hard_fail, CitationCheckError, pin consistently across Sections 1-8 and the test table",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "CORR-4 is met in Variant A: no internal contradictions",
+     "evidence": "Section 4 final diff list matches Section 5/6 test files and Section 3 (verify_cmd.py not edited); Section 7 commit contents match test IDs in Section 5",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "CORR-5 is met in Variant A: claims backed by rationale",
+     "evidence": "Every choice carries a Reason line, e.g. Section 2 All failures: one pass shows every problem, cache ends in same state; Section 8 cites findings.py:182 errors=replace",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "STR-1 is met in Variant A: logical section ordering",
+     "evidence": "Order 1 decide lens, 2 strict check, 3 command option, 4 allowed files, 5 tests, 6 manifest guard, 7 slicing/PR, 8 risks, then Out of scope",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "STR-2 is met in Variant A: consistent hierarchy",
+     "evidence": "Numbered ## sections 1-8, each with bullet items bold-labelled Choice/Reason; no orphan subsections",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "STR-3 is met in Variant A: concerns separated",
+     "evidence": "Separate sections for lens (1), strict mode (2), command (3), file scope (4), tests (5), manifest guard (6), slicing (7), risks (8)",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "STR-4 is met in Variant A: navigation aids present",
+     "evidence": "Test IDs 5.1a-5.3e cross-referenced in Section 7 (tests 6a to 6c and 5.3e), 'see section 3' references, file:line anchors throughout",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "STR-5 is met in Variant A: follows requirements spec conventions",
+     "evidence": "Header with lens, numbered requirement choices with reasons, test plan table, risks, explicit Out of scope section",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "CLR-1 is met in Variant A: unambiguous language",
+     "evidence": "Decisions stated as Choice with firm outcomes, e.g. 'no --strict option; verify_cmd.py is not edited', 'strict mode reports ... malformed-citation'; no 'should consider' hedging",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "CLR-2 is met in Variant A: concrete actions",
+     "evidence": "Exact tuple `LENSES = (spec, reflect-pre, reflect-post, decide)`, exact refusal text, named tests with asserts, commit titles in Section 7",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "CLR-3 is met in Variant A: each section has clear purpose",
+     "evidence": "Section headings state purpose: 'Accepting the decide finding kind', 'Strict (hard-fail) mode...', 'Manifest guard', 'Commit and pull request slicing'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4 is not met in Variant A: terms used without definition",
+     "evidence": "Section 2 cites 'issue body, G2' and Section 5 uses 'pin'/'advisory' with no definition of G2 or advisory; searched header and Sections 2, 5, 8",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "CLR-5 is met in Variant A: next steps and decisions identified",
+     "evidence": "Section 7: four commits and PR via `/sc:pr-submit --monitor 3` after owner go, body says Refs #1041 with owner deciding closure; Section 3 states later --strict contract",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "RISK-1 is not met in Variant A: risks lack probability and impact assessment",
+     "evidence": "No evidence found - searched Section 8 and Sections 2, 6; risks are listed without probability or impact ratings",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "RISK-2 is met in Variant A: each risk has a mitigation",
+     "evidence": "Section 8: capture pins on base and name commit; quote quirk accepted because default mode stays; cache filled before raise; 917 conflict resolved by keeping both values",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "RISK-3 is met in Variant A: failure modes and recovery covered",
+     "evidence": "Section 7: commits 2 and 3 share no file, 'reviewed and reverted alone'; Section 8: reusing the cache after a strict failure gives the same answers",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "RISK-4 is met in Variant A: external dependencies considered",
+     "evidence": "Section 8: parallel Decide work (issue 917) may conflict on findings_v2.py:39; Section 6: .dev/reflect records are trimmed by commits like 9c9f8ebc6 so no test reads them",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "RISK-5 is met in Variant A: validation mechanism for risks",
+     "evidence": "Tests 5.3e and 6b sha256 pins, 6a pinned stage tuple, 6c import check; Section 6 records mf.validate pass count over 31 manifests on base and branch tip",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "INV-1 is met in Variant A: collection boundaries addressed",
+     "evidence": "Section 2: 'No citations returns [] in both modes'; Table 5.2: no citations gives primary None and a cluster alone; 5.3b three bad plus one good",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "INV-2 is met in Variant A: state interactions across components",
+     "evidence": "Section 2 and 8: shared cache filled before the raise so reuse gives same answers; line lens vs block lens check at findings_v2.py:104-106 runs first (test 5.1d)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "INV-3 is met in Variant A: guard gaps identified",
+     "evidence": "Section 2: malformed citation skipped by default but hard mode must not pass it unchecked, reported as malformed-citation; Section 1: exact match through _one_of so 'Decide' is refused",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "INV-4 is met in Variant A: count divergence covered",
+     "evidence": "Test 5.3c: default call returns rows numbered [2] when citation 1 is malformed; Section 6: 13 recorded vs 31 tracked, 14 shadow-named count reconciled",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "INV-5 is met in Variant A: feature interactions considered",
+     "evidence": "Section 8: decide line with reflect_category/deviation_class still checked; later PRIMARY_ROLES decide would change stored fingerprints; findings-v1 callers take default path",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements: not met in Variant A",
+     "evidence": "Sections 4-7 never list make sync-dev, verify-sync, lint or the full 'tests/review tests/cli/reflect' run (REQ-1041005); section 6 skips the 13-manifest compare and marks it UNVERIFIED.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: met in Variant A",
+     "evidence": "Section 8: 'Strict quote-not-found can stop a Decide caller on a quoting quirk'; cache is filled before the raise; section 2 malformed citations.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites: met in Variant A",
+     "evidence": "Section 4: 'Pull request 1068 already put the check in findings.py'; section 8: 'Parallel Decide work (issue 917) may conflict'; section 7 PR only after owner's typed go.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria: met in Variant A",
+     "evidence": "Section 5 table column 'Before the change' per test; section 7: each commit 'passes uv run pytest tests/review -q by itself'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope: met in Variant A",
+     "evidence": "'## Out of scope': 'A --strict option or any edit to verify_cmd.py; a decide entry in PRIMARY_ROLES; any fingerprint, cluster or manifest-stage change.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: met in Variant A",
+     "evidence": "Section 6: '31 tracked .dev/reflect manifests, 14 have -shadowNN names'; LENSES at findings_v2.py:39 and text at :109 match the checkout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible: met in Variant A",
+     "evidence": "Section 2: keyword-only hard_fail on check_finding_citations, CitationCheckError(ValueError) with failures list; sole caller verify_cmd.py:103 unedited.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently: met in Variant A",
+     "evidence": "Flags named as in code (missing-file, out-of-range, quote-not-found, malformed-citation) throughout; 'kind' and 'lens' used as one concept (section 1).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions: met in Variant A",
+     "evidence": "Section 3 'verify_cmd.py is not edited' agrees with section 4 final diff list and section 7 commits; section 6 no-.dev-read choice agrees with commit 4 being records only.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale: met in Variant A",
+     "evidence": "Every choice has a 'Reason:' and file:line, e.g. section 2 'Reason: a flag added to the primitive later stops strict callers with no extra edit'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering: met in Variant A",
+     "evidence": "Sections 1-8: accept kind, strict check, command option, allowed files, tests, manifest, slicing, risks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth: met in Variant A",
+     "evidence": "Uniform '## n.' headings with bullet children and one table; no skipped or orphaned levels.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns: met in Variant A",
+     "evidence": "Separate sections for lens (1), checker (2), command option (3), file list (4), tests (5), manifest guard (6), slicing (7), risks (8).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present: met in Variant A",
+     "evidence": "Cross-references 'section 3', 'tests 5.1c', 'REQ-1041005 scope check'; numbered test ids 5.1a-5.3e and 6a-6c.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type: met in Variant A",
+     "evidence": "Requirements spec form: Choice/Reason per item, test table with expected pre-change result, '## Out of scope' section.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language: not met in Variant A",
+     "evidence": "Section 7: 'each passes uv run pytest tests/review -q by itself and aims for under 150 changed lines' is a non-binding target.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract: met in Variant A",
+     "evidence": "Section 5 table names each test, its assertions and its failure before the change, e.g. 5.3a 'failures[0][2:] equal the expected flag and reason'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose: met in Variant A",
+     "evidence": "Each section opens with a one-line '**Choice:**' stating its purpose, e.g. section 3 'no --strict option; verify_cmd.py is not edited'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use: not met in Variant A",
+     "evidence": "'fp' (table 5.2), 'G2' (section 2 'issue body, G2') and 'Decide' are used with no definition; only 'pin' is defined.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points: met in Variant A",
+     "evidence": "Section 7 commit plan 'Commit 1 ... Commit 4' and 'through /sc:pr-submit --monitor 3 after the owner's typed go'; body says 'Refs #1041'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least 3 risks with probability and impact: not met in Variant A",
+     "evidence": "Section 8 lists risks but no probability or impact rating anywhere; searched sections 6, 7, 8.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each identified risk: met in Variant A",
+     "evidence": "Section 8: 'Capture 5.3e and 6b on the base'; 'resolve by keeping both values'; 'Accepted, because the default mode stays available'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery procedures: met in Variant A",
+     "evidence": "Section 8: cache 'filled before the raise, so reusing it after a strict failure gives the same answers'; section 7 commits 'reviewed and reverted alone'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and failure scenarios: met in Variant A",
+     "evidence": "Section 6: records are 'process records that commits like 9c9f8ebc6 trim'; section 8 issue 917 overlap on findings_v2.py:39.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Monitoring or validation mechanism for risk detection: met in Variant A",
+     "evidence": "Section 6: test 6c import check; 'PR body records the mf.validate pass count over the 31 tracked manifests, run on the base and on the branch tip'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions for collections: met in Variant A",
+     "evidence": "Section 2: 'No citations returns [] in both modes'; test 5.3b uses three bad citations and one good.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State variable interactions across boundaries: met in Variant A",
+     "evidence": "Test 5.3b: 'cache keys equal those after a default call'; section 8: the shared cache 'is filled before the raise'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps: met in Variant A",
+     "evidence": "Section 2 malformed-citation: 'a hard mode must not pass it unchecked'; section 1: 'Decide' refused because matching is exact through _one_of.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence scenarios: met in Variant A",
+     "evidence": "Test 5.3c: malformed citation, 'the default call still returns rows numbered [2]'; section 6: 14 shadow names vs the 13 figure.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects when components combine: met in Variant A",
+     "evidence": "Section 8: 'A later PRIMARY_ROLES[decide] would change the keys of stored decide fingerprints'; decide line with deviation_class still checked.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "COMP-1",
+     "claim": "COMP-1 is not met in Variant A: the REQ-1041005 verification commands are missing",
+     "evidence": "Searched variant-A.md: 0 hits for 'make verify-sync', 0 for 'make lint', 0 for 'tests/cli/reflect'; section 4 names only the REQ-1041005 scope check and section 7 runs 'uv run pytest tests/review -q' per commit, so the seed brief's last success criterion (sync-dev, verify-sync, lint, tests/review plus tests/cli/reflect) is not covered. Section 6 marking the 13-manifest comparison UNVERIFIED is allowed by the seed brief and is not what decides this verdict. Pass 2 is right; pass 1's evidence cites sections 1-7 but none of them lists these checks.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Sections 1-3 (decide lens, hard_fail, no --strict), 5 (test plan), 6 (manifest guard, 13 manifests reported UNVERIFIED as the seed allows), 7 (pr-submit --monitor 3, Refs #1041)",
+     "pass_2_evidence": "Sections 4-7 never list make sync-dev, verify-sync, lint or the full 'tests/review tests/cli/reflect' run (REQ-1041005); section 6 skips the 13-manifest compare and marks it UNVERIFIED."
+    },
+    {
+     "id": "CLR-1",
+     "claim": "CLR-1 is met in Variant A: language is unambiguous",
+     "evidence": "The only soft wording is section 7 'aims for under 150 changed lines', a numeric target and not one of the ambiguity words the criterion names; the file has no 'should consider', 'might', 'as appropriate' or 'as needed' (one 'may conflict on findings_v2.py:39' states a labelled risk). Decisions are firm: section 3 'no --strict option; verify_cmd.py is not edited', section 1 exact refusal text, section 2 'All failures, not the first'. Pass 1 is right; pass 2 over-reads one target as an ambiguity.",
+     "verdict": "MET",
+     "pass_1_evidence": "Decisions stated as Choice with firm outcomes, e.g. 'no --strict option; verify_cmd.py is not edited', 'strict mode reports ... malformed-citation'; no 'should consider' hedging",
+     "pass_2_evidence": "Section 7: 'each passes uv run pytest tests/review -q by itself and aims for under 150 changed lines' is a non-binding target."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.975,
+   "variant_score": 0.9375,
+   "eligible": true
+  },
+  {
+   "id": "variant-B",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "COMP-1 is met in Variant B: covers REQ-1041001..006 and seed requirements",
+     "evidence": "Sections 1-3 lens/hard_fail/no CLI option, 4 allowed files, 5 tests T1-T9, 6 manifest guard with 13 found by exit-script rule, 7 `/sc:pr-submit --monitor 3` and `Refs #1041`",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "COMP-2 is met in Variant B: edge cases and failures covered",
+     "evidence": "Section 8: anchor-only finding returns [], symlink outside root, quote whitespace mismatch, non-dict malformed citation, cache filled before raise; G3 skip vs fail rules",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "COMP-3 is met in Variant B: dependencies and prerequisites stated",
+     "evidence": "Section 4: list stale since PR 1068 lifted the check; Section 8: issue 1043 may turn LENSES into a registry; Section 7: order of checks make sync-dev, verify-sync, lint, full run",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "COMP-4 is met in Variant B: success criteria defined",
+     "evidence": "Section 5 table with Asserts and 'Fails before because' columns; Section 7 each commit 'green on the full guard'; section 4 check: git diff --cached --name-only shows exactly those 6 paths",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "COMP-5 is met in Variant B: out of scope is explicit",
+     "evidence": "Out of scope: --strict option, new shared module, check_citation_file edits, PRIMARY_ROLES entry, manifest.py edits, 1043 registry, issue 1040 lens, reflect contract",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1 is met in Variant B: no factual errors found",
+     "evidence": "Verified findings.py:173/188/190 reasons, verify_cmd.py:94 ValueError only around coverage_context, story lines 23/27, 31 manifests = 13+1+17 with 14 shadow files",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2 is met in Variant B: approach feasible",
+     "evidence": "Section 2 keyword-only hard_fail keeps verify_cmd.py:103 positional call; error text built from tuple gives 'spec, reflect-pre, reflect-post or decide'; G3 guarded by skip when .dev/reflect absent",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "CORR-3 is met in Variant B: terminology consistent",
+     "evidence": "Uses lens/LENSES, flag, row, hard_fail, CitationCheckError, CHAR consistently; defines CHAR as characterization tests",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "CORR-4 is met in Variant B: no internal contradictions",
+     "evidence": "Section 4 six paths match Section 1 'Change set: 2 source files, 4 test files'; Section 3 no CLI change matches Section 4 dropping verify_cmd.py; Section 6 G3 rules match Section 8",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "CORR-5 is met in Variant B: claims supported by evidence",
+     "evidence": "Each choice has Reason; Section 6 derives 13 from scripts/reflect_shadow_exit.py:209-222 rule and cross-checks '13 of 20 runs' note; INFERRED flagged where unproven",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "STR-1 is met in Variant B: logical ordering",
+     "evidence": "Sections 1 lens, 2 checker, 3 option, 4 file list, 5 tests, 6 manifest guard, 7 slicing/PR, 8 risks, Out of scope",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "STR-2 is met in Variant B: consistent hierarchy",
+     "evidence": "Numbered ## sections 1-8 with bullet items; sub-label 1a defined under Section 1 and referenced; no orphan subsections",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "STR-3 is met in Variant B: concerns separated",
+     "evidence": "Distinct sections for lens, strict checker, CLI option, allowed files, test plan, manifest guard, PR slicing and risks",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "STR-4 is met in Variant B: navigation aids present",
+     "evidence": "Test IDs T1-T9 and G1-G3 cross-referenced in Section 7; 'see 1a', 'section 4' cross-references; file:line anchors",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "STR-5 is met in Variant B: follows spec conventions",
+     "evidence": "Stance header, per-requirement Choice/Reason, test table with asserts and fail-before column, risks section, Out of scope section",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "CLR-1 is met in Variant B: unambiguous language",
+     "evidence": "Firm statements: 'No --strict option in this issue', 'ADD findings.py ... DROP verify_cmd.py', 'FAILS' if fewer than 13; uncertainty is labelled INFERRED rather than hedged",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "CLR-2 is met in Variant B: concrete actions",
+     "evidence": "Exact signature `check_finding_citations(finding, snapshot, root, cache, *, hard_fail: bool = False)`, exact message format, nine named tests, three commit titles",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "CLR-3 is met in Variant B: sections have clear purpose",
+     "evidence": "Headings: 'Accept decide in findings_v2', 'Strict mode of the shared checker', 'Allowed-file list reconciliation', 'Slicing and pull request'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4 is met in Variant B: terms defined on first use",
+     "evidence": "Header defines `<pkg>`; Section 5 defines CHAR as 'characterization tests ... pass before and after'; Section 2 defines the failures row shape",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "CLR-5 is met in Variant B: next steps identified",
+     "evidence": "Section 7: three commits, `/sc:pr-submit --monitor 3 --head <branch> --base integration`, never merge, owner's call on single PR and inferred 13; order of checks before pushing",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "RISK-1 is not met in Variant B: no probability and impact assessment",
+     "evidence": "No evidence found - searched Section 8 and Section 6; risks are listed without probability or impact ratings",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "RISK-2 is met in Variant B: each risk has mitigation",
+     "evidence": "Section 8: append-only edit plus message from tuple keeps 1043 rebase to one hunk; G3 loud skip/fail; strict quote refusal accepted since strict is opt-in",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "RISK-3 is met in Variant B: failure modes and recovery covered",
+     "evidence": "Section 7: each commit 'revertable alone'; Section 8: archive cleanup turns G3 into loud skip or failure 'and say why'; cache state after failure same as default call",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "RISK-4 is met in Variant B: external dependencies considered",
+     "evidence": "Section 8: issue 1043 registry rewrite of findings_v2.py import block; G3 depends on tracked .dev/reflect content that archive cleanup may move",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "RISK-5 is met in Variant B: validation mechanisms present",
+     "evidence": "Section 5: CHAR tests T4, T9, G1-G3 characterization pins; test pins exact error text T2; Section 7 full run `uv run pytest tests/review tests/cli/reflect -q`",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "INV-1 is met in Variant B: collection boundaries addressed",
+     "evidence": "Section 8: 'Strict on an anchor-only finding (no citations) returns []'; T6 three bad plus one good; T4 two decide findings sharing 1 cluster, anchor-only stay in 2",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "INV-2 is met in Variant B: state interactions across components",
+     "evidence": "Section 2 Order of work and Section 8: shared cache reused across findings, failure cached before the raise, next call sees same state; T6 asserts cache equality",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "INV-3 is met in Variant B: guard gaps identified",
+     "evidence": "Section 2: malformed citation skipped by default would let a strict pass hide an unchecked citation; Section 8: malformed rows may carry a non-dict citation, exception must not index into it",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "INV-4 is met in Variant B: count divergence covered",
+     "evidence": "Section 6: 13 shadow-published of 31 manifests, G3 requires len >= 13 so later shadow runs do not break the pin; rows numbered from 1",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "INV-5 is met in Variant B: feature interactions considered",
+     "evidence": "Section 1a: decide groups via PRIMARY_ROLES.get fallback with no cluster.py edit; Section 8: issue 1043 registry plus decide; ValueError subclass does not collide with verify_cmd.py:94 handler",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements: met in Variant B",
+     "evidence": "Section 7: 'make sync-dev, make verify-sync, make lint, then ... uv run pytest tests/review tests/cli/reflect -q'; '(REQ-1041006)'; section 5 T1-T9 and section 6 G1-G3 cover 001-004.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: met in Variant B",
+     "evidence": "Section 8: 'Strict on an anchor-only finding ... returns [] and does not raise'; symlink outside-root refused; quote-not-found strict accepted.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites: met in Variant B",
+     "evidence": "Section 4: stale list written before 'the lift of the checker into findings.py (PR 1068, issue 1002, closed)'; section 8: issue 1043 registry change.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria: met in Variant B",
+     "evidence": "Section 5 column 'Fails before because'; section 7: commits 'each green on the full guard' plus the full pytest run.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope: met in Variant B",
+     "evidence": "'## Out of scope': 'A --strict option ... A new shared module ... Any edit to manifest.py, the stage tuple, or files under .dev/reflect/'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: met in Variant B",
+     "evidence": "Section 6: 'exactly 13 files ... 31 manifests tracked' matches the checkout (13 shadow-published of 31); LENSES line 39, text line 109 correct.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible: met in Variant B",
+     "evidence": "Section 1: message built as '', '.join(LENSES[:-1]) + ' or ' + LENSES[-1]' gives the required text; hard_fail keyword-only on check_finding_citations.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently: met in Variant B",
+     "evidence": "'lens', 'hard_fail', CitationCheckError, 'failures' and flag names used identically in sections 2, 5 and 8.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions: met in Variant B",
+     "evidence": "Section 3 'verify_cmd.py stays unmodified' matches section 4 'DROP verify_cmd.py' and section 7 commit contents.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale: met in Variant B",
+     "evidence": "Each bullet carries 'Reason:' and file:line, e.g. section 2 'Reason for malformed: skipping it would let a strict pass hide an unchecked citation'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering: met in Variant B",
+     "evidence": "Sections 1-8 run lens, strict checker, command option, file list, tests, manifest guard, slicing, risks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth: not met in Variant B",
+     "evidence": "Section 1 has a lone '1a. Unchanged rules' bullet with no 1b, and a stray 'T4 label note' line sits after the section 5 table.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns: met in Variant B",
+     "evidence": "Distinct sections for lens (1), strict mode (2), command option (3), allowed files (4), tests (5), manifests (6), PR slicing (7), risks (8).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present: met in Variant B",
+     "evidence": "Cross-references 'see 1a', 'section 4 proves it'; test ids T1-T9 and G1-G3.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type: met in Variant B",
+     "evidence": "Spec form: Choice/Reason, test table with 'Fails before because', '## Out of scope' section.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language: met in Variant B",
+     "evidence": "Binding wording: 'Add 3 lines to the docstring. Nothing else.'; 'The PR must not touch .dev/reflect/'; unknowns labelled INFERRED.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract: met in Variant B",
+     "evidence": "T1: 'err(base(lens=decide)) is None'; T2 exact text 'lens must be spec, reflect-pre, reflect-post or decide'; commit titles given verbatim.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose: met in Variant B",
+     "evidence": "Section headings state purpose, e.g. '4. Allowed-file list reconciliation' and bullets 'Old list', 'Why it is stale', 'New list', 'Check'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use: not met in Variant B",
+     "evidence": "Defines <pkg> and CHAR, but 'fp', 'primary index', 'shadow' and 'Decide' appear in sections 5-6 with no gloss.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points: met in Variant B",
+     "evidence": "Section 7: three named commits, 'Refs #1041', '/sc:pr-submit --monitor 3 ...; never merge'; body 'says what is left (owner's call on single PR ...)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least 3 risks with probability and impact: not met in Variant B",
+     "evidence": "Section 8 lists risks with no probability or impact rating; searched sections 6, 7, 8.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each identified risk: met in Variant B",
+     "evidence": "Section 8: 'append-only plus a message built from the tuple keeps the rebase to one conflict hunk'; G3 skip/fail rules 'loud and say why'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery procedures: met in Variant B",
+     "evidence": "Section 7: commits 'each revertable alone'; section 8: 'a failure for a path is cached before the raise; the next call sees the same state'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and failure scenarios: met in Variant B",
+     "evidence": "Section 8: issue 1043 may rewrite the import block; 'an archive cleanup that moves [.dev/reflect] turns the test into a skip ... or a failure'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Monitoring or validation mechanism for risk detection: met in Variant B",
+     "evidence": "G3 test_recorded_shadow_manifests_still_validate; T9 characterization test; full 'uv run pytest tests/review tests/cli/reflect -q'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions for collections: met in Variant B",
+     "evidence": "Section 8: anchor-only finding 'returns []'; G3: 'require len >= 13 ... if the folder exists with fewer than 13 it FAILS'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State variable interactions across boundaries: met in Variant B",
+     "evidence": "T6 'cache after equals the cache after a default call'; section 8 shared cache reused across findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps: met in Variant B",
+     "evidence": "Section 8: 'Malformed failure rows may carry a non-dict citation; the exception must not index into it.'; section 2 malformed becomes a strict failure.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence scenarios: met in Variant B",
+     "evidence": "Section 2 rows numbered from 1; T6 failures numbers [1,2,3]; G3 '>= 13' because 'later shadow runs must not break the pin'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects when components combine: met in Variant B",
+     "evidence": "T4: two decide findings share 1 cluster, 'decide not in cl.PRIMARY_ROLES'; section 8: CitationCheckError is a ValueError and verify_cmd.py:94 catches only around coverage_context.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-2",
+     "claim": "STR-2 is not met in Variant B: hierarchy depth is not consistent",
+     "evidence": "Section 1 has a lone '1a. Unchanged rules' sub-label with no 1b (no other section uses lettered sub-items), and a stray 'T4 label note' line sits under the section 5 table outside it. A single sub-item label is an orphaned subsection, which this criterion names. Pass 2 is right; pass 1 treated the cross-reference 'see 1a' as enough.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Numbered ## sections 1-8 with bullet items; sub-label 1a defined under Section 1 and referenced; no orphan subsections",
+     "pass_2_evidence": "Section 1 has a lone '1a. Unchanged rules' bullet with no 1b, and a stray 'T4 label note' line sits after the section 5 table."
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4 is not met in Variant B: domain terms are used before they are defined",
+     "evidence": "T4 uses 'primary index 0', 'a non-empty `fp`' and '`fp is None`' with no gloss (one line each; 'Decide' is also never described). B defines <pkg> and CHAR, which does not cover these. Variant A's identical 'fp' use and undefined 'G2' were scored NOT MET by both passes, so the same standard gives B NOT MET. Pass 2 is right.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Header defines `<pkg>`; Section 5 defines CHAR as 'characterization tests ... pass before and after'; Section 2 defines the failures row shape",
+     "pass_2_evidence": "Defines <pkg> and CHAR, but 'fp', 'primary index', 'shadow' and 'Decide' appear in sections 5-6 with no gloss."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 4,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 1.0,
+   "variant_score": 0.95,
+   "eligible": true
+  },
+  {
+   "id": "variant-C",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "COMP-1 is met in Variant C: covers REQ-1041001..006",
+     "evidence": "Section 7 maps each REQ: validation tests (001), before/after failures (002), strict/default/report (003), Section 6 manifest compatibility (004), make checks (005), pr-submit URL check (006)",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "COMP-2 is met in Variant C: edge cases and failures covered",
+     "evidence": "Section 8: symlink outside root, controlled read failure for unreadable, empty-file, last-line-exact, last-line-plus-one, cache before strict failure; Section 6 blocked-verification path",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "COMP-3 is met in Variant C: dependencies and prerequisites stated",
+     "evidence": "Section 4: checker already moved so extracting again would duplicate; Section 6: freeze pre-change output before either production edit; Section 7: submission authorization first",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "COMP-4 is met in Variant C: success criteria defined",
+     "evidence": "Section 5 Acceptance: new tests must fail on pre-change revision then pass; run four test files, review and reflect tests, lint and both sync checks; preserve observed results",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "COMP-5 is met in Variant C: out of scope is explicit",
+     "evidence": "Out of scope: new Decide features, new citation modules, command options, grouping fingerprints, reflect contract, historical-record repair, invented evidence",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1 is met in Variant C: no factual errors found",
+     "evidence": "Checked findings.py:123-214 (shape rules, 1-8 citation list, flags), verify_cmd.py:96-116, reflect_shadow_exit.py:203-232 selection rule; 13 published shadow manifests shadow03-15 match",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2 is met in Variant C: approach feasible",
+     "evidence": "Section 2 keyword-only hard_fail on both helpers, first-failure raise; Section 6 pins 13 exact paths with raw-byte digests; Section 5 notes parsed decide blocks fail before at parsing",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "CORR-3 is not met in Variant C: terminology drifts between kind and lens",
+     "evidence": "Section 1 headed 'Accepted finding kinds' and 'accepted kind tuple' while quoting 'lens must be spec...' and field LENSES; kind and lens mixed throughout Sections 1, 5",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "CORR-4 is met in Variant C: no internal contradictions",
+     "evidence": "Section 4 four test paths match Section 5 files; Section 6 'No passing skips' matches Section 5 'never skip missing records'; Section 3 no command option matches Out of scope",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "CORR-5 is met in Variant C: claims supported by evidence",
+     "evidence": "Every section has Choice plus Reason and Evidence bullets with full paths and line ranges, e.g. shadow02 manifest.py:125-127 records clustered not published",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "STR-1 is met in Variant C: logical ordering",
+     "evidence": "Sections 1 kinds, 2 strict check, 3 command, 4 allowed files, 5 tests, 6 manifest guard, 7 commits and PR, 8 risks, Out of scope",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "STR-2 is met in Variant C: consistent hierarchy",
+     "evidence": "Each numbered section opens with Choice/Reason line then bullets; Section 5 groups tests under per-file lead-in lines; no orphan subsections",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "STR-3 is met in Variant C: concerns separated",
+     "evidence": "Separate sections for kinds, strict check, command, allowed files, tests, manifest guard, PR slicing, risks",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "STR-4 is met in Variant C: navigation aids present",
+     "evidence": "Section 7 cross-references 'section 6 governs manifest compatibility (REQ-1041004)', Section 4 references 'section 5', Section 5 points to 'section 6'; full-path evidence lines",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "STR-5 is met in Variant C: follows spec conventions",
+     "evidence": "Titled 'Requirements specification', uses 'shall' wording, Acceptance paragraph, REQ traceability in Section 7, Out of scope section",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "CLR-1 is met in Variant C: unambiguous language",
+     "evidence": "Normative 'shall' statements: 'unknown-kind text shall be exactly ...', 'Strict mode raises on the first failing citation', 'Do not accumulate all failures or add a wrapper module'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "CLR-2 is met in Variant C: concrete actions",
+     "evidence": "Exact tuple, exact error text '{flag}: {reason}', named tests with parameter lists, 13 exact manifest paths with line ranges",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "CLR-3 is met in Variant C: sections have clear purpose",
+     "evidence": "Each section opens with a Background or Choice sentence, e.g. Section 1 Background: 'admits Decide findings and adds caller-selected citation failure'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4 is met in Variant C: terms defined on first use",
+     "evidence": "Section 1 defines 'deviation_class, the change-category field'; Section 2 'check_citation_shape, the format validator'; Section 3 'advisory: true, the marker for a report-only warning'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "CLR-5 is met in Variant C: next steps identified",
+     "evidence": "Section 7: one PR with two commits, body `Refs #1041`, run make checks, then `/sc:pr-submit --monitor 3` after authorization and verify URL targets the fork",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "RISK-1 is not met in Variant C: no probability and impact assessment",
+     "evidence": "No evidence found - searched Section 8 and Background in Section 1; risks are stated without probability or impact ratings",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "RISK-2 is met in Variant C: each risk has mitigation",
+     "evidence": "Section 8: controlled read failure for unreadable test, cache reuse only for same root and snapshot, provenance gaps recorded as blockers; Section 1 Background names default-failure risk",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "RISK-3 is met in Variant C: failure modes and recovery covered",
+     "evidence": "Section 6: if a record or provenance cannot be recovered, complete only stage/default-output checks and mark historical verification blocked; Section 8: no rollback promised, cache caveat",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "RISK-4 is met in Variant C: external dependencies considered",
+     "evidence": "Section 6: missing historical fixtures, provenance of the 13 records in .dev; Section 8: privileged users make permission bits unreliable; snapshot and file view must be unchanged",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "RISK-5 is met in Variant C: validation mechanisms present",
+     "evidence": "Section 5: frozen bytes for default command and manifests, pinned digests of 13 manifests, Acceptance requires before/after failure demonstration; Section 7 guards run after each commit",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "INV-1 is met in Variant C: collection boundaries addressed",
+     "evidence": "Section 2: absent/null citations return [], list outside 1-8 raises malformed-citation; Section 8: empty-file, last-line-exact, last-line-plus-one cases; short/long quotes",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "INV-2 is met in Variant C: state interactions across components",
+     "evidence": "Section 5 test_strict_success_and_cached_failures: strict still raises on a cached problem; Section 8: cache contents may change before a strict failure, reuse only for same root",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "INV-3 is met in Variant C: guard gaps identified",
+     "evidence": "Section 2: strict mode reuses check_citation_shape so malformed entries raise instead of being skipped; Section 5 malformed cases: non-objects, wrong-type quotes, boolean/reversed/zero lines",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "INV-4 is met in Variant C: count divergence covered",
+     "evidence": "Section 8 last-line-exact vs last-line-plus-one; Section 2 one-based numbering; Section 5 'malformed-entry skipping with later index 2'; Section 6 13 published vs shadow02 clustered",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "INV-5 is met in Variant C: feature interactions considered",
+     "evidence": "Section 5: decide plus post-review category rules and mismatch rules retained; parsed decide cluster test; strict plus cached failure; Section 6 manifest bytes after each commit",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements: met in Variant C",
+     "evidence": "Section 7 maps 'REQ-1041001' through 'REQ-1041006' and lists make sync-dev, verify-sync, lint and 'uv run pytest tests/review tests/cli/reflect -q'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: met in Variant C",
+     "evidence": "Section 8: 'empty-file, last-line-exact, last-line-plus-one and multi-line whitespace quote cases'; symlink escaping root is still outside-root.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites: met in Variant C",
+     "evidence": "Section 6: 'Freeze pre-change output ... before either production edit'; section 7: 'Only after the required submission authorization'; section 4 checker 'has already moved'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria: met in Variant C",
+     "evidence": "Section 5 'Acceptance: demonstrate the new validation and strict-failure tests fail ... on the pre-change revision, then pass after their respective commits'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope: met in Variant C",
+     "evidence": "'## Out of scope': 'New citation modules, command options, grouping fingerprints or Reflect contract changes'; 'Historical-record repair, invented evidence'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: met in Variant C",
+     "evidence": "Section 6 lists thirteen published shadow manifest paths (shadow03-shadow15); they match the 13 shadow-published records in the checkout; shadow02 correctly excluded.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible: met in Variant C",
+     "evidence": "Section 2: keyword-only 'hard_fail: bool = False' on both entry points, CitationCheckError(ValueError) with flag and reason, raise on first failure.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently: met in Variant C",
+     "evidence": "'accepted kind', 'hard_fail', 'CitationCheckError', flags 'missing-file', 'malformed-citation' used identically across sections 1, 2, 5, 8.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions: met in Variant C",
+     "evidence": "Section 3 'no command option' matches section 4 'No command edit is needed' and Out of scope; section 4 allowed tests match the section 5 paths.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale: met in Variant C",
+     "evidence": "Each section has '**Choice:**' with 'Reason:' and file:line evidence, e.g. 'a regression test can honestly pass before the change'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering: met in Variant C",
+     "evidence": "Sections 1-8: accepted kinds, strict check, command, allowed files, tests, manifest guard, PR, risks; prerequisites precede dependents.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth: met in Variant C",
+     "evidence": "Numbered '##' sections each with a Choice line and bullets; the final 'Out of scope' heading is unnumbered but sits at the same level.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns: met in Variant C",
+     "evidence": "Separate sections for kinds (1), strict checking (2), command (3), files (4), tests (5), manifest (6), PR (7), edge cases (8).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present: met in Variant C",
+     "evidence": "Cross-references: 'the four full paths named in section 5', 'section 6 governs manifest compatibility', 'Acceptance wording is ... issue-summary.md:70-75'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type: met in Variant C",
+     "evidence": "Titled 'Requirements specification' with shall-style requirements, acceptance paragraph, REQ mapping and '## Out of scope'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language: met in Variant C",
+     "evidence": "Uses 'shall' and 'exactly': 'The accepted tuple shall be (...)'; 'unknown-kind text shall be exactly ...'; 'Do not accumulate all failures'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract: met in Variant C",
+     "evidence": "Named tests such as 'test_strict_stops_at_first_failure' with exact inputs; exact exception text '{flag}: {reason}'; exact thirteen paths.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose: met in Variant C",
+     "evidence": "Section 1 opens with a 'Background:' line and each section has a '**Choice:**' one-sentence summary, e.g. 'no command option in this change'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use: met in Variant C",
+     "evidence": "'deviation_class, the change-category field'; 'check_citation_file, the one-citation checker'; 'advisory: true, the marker for a report-only warning'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points: met in Variant C",
+     "evidence": "Section 7: two commits, body 'Refs #1041', 'Only after the required submission authorization, use /sc:pr-submit --monitor 3'; 'Never auto-close the issue while a criterion is blocked.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least 3 risks with probability and impact: not met in Variant C",
+     "evidence": "Section 1 names 'accidental default failures and overstated regression evidence' and section 8 lists risks, but none has a probability or impact rating.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each identified risk: met in Variant C",
+     "evidence": "Section 8: 'Callers must reuse a cache only for the same resolved root'; controlled read failure for unreadable test; blockers recorded not fixed.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery procedures: met in Variant C",
+     "evidence": "Section 6: 'If a required record ... cannot be recovered, complete only the independent stage/default-output checks and mark historical verification blocked'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and failure scenarios: met in Variant C",
+     "evidence": "Section 6 historical-corpus provenance and 'Pin these exact thirteen paths'; section 8 files changing between reads and cached failures.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Monitoring or validation mechanism for risk detection: met in Variant C",
+     "evidence": "Section 7: 'Run manifest/default-output guards after each commit'; test_recorded_manifests_unchanged; frozen-bytes default command test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions for collections: met in Variant C",
+     "evidence": "Section 2: 'a present non-list or a list outside 1-8 entries raises malformed-citation'; tests cover 'missing/null citation lists' and 'empty-file'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State variable interactions across boundaries: met in Variant C",
+     "evidence": "Test 'test_strict_success_and_cached_failures' asserts 'strict still raises on a cached problem'; section 8 cache contents may change before a strict failure.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps: met in Variant C",
+     "evidence": "Section 2: malformed entries 'raise the same exception with strict-only flag malformed-citation'; section 8: successful strict call does not mean an anchor-only finding has evidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence scenarios: met in Variant C",
+     "evidence": "Section 8: 'last-line-exact, last-line-plus-one'; test with 'boolean/reversed/zero lines'; 'one-based citation number'; 'later index 2'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects when components combine: met in Variant C",
+     "evidence": "Test 'test_parsed_decide_uses_first_citation' (resolved first, unresolved first with resolved second, anchor-only); 'strict-only validation must not change default malformed-entry handling'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-3",
+     "claim": "CORR-3 is met in Variant C: terminology is used consistently",
+     "evidence": "Prose uses 'kind' on every line that names the concept (10 lines in variant-C.md) and 'lens' appears only inside verbatim code text (the refusal message 'lens must be spec, ...' and the test name test_unknown_lens_lists_four_values); section 1 ties them with 'LENSES, the accepted-kind constant'. That is one convention, kept throughout. Variants A and B mix 'lens' and 'kind' in prose and both passes scored A MET, so the same standard gives C MET. Pass 2 is right.",
+     "verdict": "MET",
+     "pass_1_evidence": "Section 1 headed 'Accepted finding kinds' and 'accepted kind tuple' while quoting 'lens must be spec...' and field LENSES; kind and lens mixed throughout Sections 1, 5",
+     "pass_2_evidence": "'accepted kind', 'hard_fail', 'CitationCheckError', flags 'missing-file', 'malformed-citation' used identically across sections 1, 2, 5, 8."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 5,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 29,
+   "denominator": 30,
+   "qual_score": 0.9666666666666667,
+   "quant_score": 1.0,
+   "variant_score": 0.9833333333333334,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-B"
+}

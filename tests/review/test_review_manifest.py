@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -84,6 +85,99 @@ def test_all_states_are_advanced_in_order_with_none_skipped():
     assert m["state"] == "published" and list(m["stages"]) == list(mf.STATES)
     assert mf.validate(m) == []
     assert (m["reviewers_requested"], m["reviewers_resolved"]) == (3, 3)
+
+
+# ------------------------------------------------------------ pins that stand on literals (issue 1041)
+# The tests above build their stages from `mf.STATES`, so they cannot notice an edit of the stage tuple.
+
+
+def test_stage_tuple_is_pinned():
+    assert mf.STATES == (
+        "frozen",
+        "resolved",
+        "dispatched",
+        "collected",
+        "calibrated",
+        "clustered",
+        "debated",
+        "validated",
+        "published",
+    )
+
+
+# Captured once on the untouched base (branch head 7efa22639, base gate green) by
+# capture_base_constants.py of the plan package TASK-WF-designSpecRegen1-20261222-053854;
+# never regenerated from edited code.
+DEFAULT_MANIFEST_SHA256 = (
+    "a1722320b365f3adb1f84a45a59f562b542e96526ea1661b32d25610f7333398"
+)
+
+
+def test_default_manifest_shape_is_pinned():
+    m = fresh()
+    assert sorted(m) == sorted(
+        [
+            "schema",
+            "run_id",
+            "invocation",
+            "history",
+            "t2_engine_requested",
+            "t2_engine_effective",
+            "frozen",
+            "input_tree_sha256",
+            "policy_sha256",
+            "state",
+            "stages",
+            "attempts",
+            "reviewers_requested",
+            "reviewers_resolved",
+            "reviewers_complete",
+        ]
+    )
+    assert m["schema"] == "review-panel-manifest/1"
+    assert m["state"] == "frozen"
+    assert list(m["stages"]) == ["frozen"]
+    assert sorted(m["frozen"]) == sorted(
+        [
+            "snapshot_ref",
+            "snapshot_sha256",
+            "input_tree_sha256",
+            "template_sha256",
+            "tiers_sha256",
+            "brief_template_sha256",
+            "schema_ids",
+        ]
+    )
+    assert mf.sha256_json(fresh()) == DEFAULT_MANIFEST_SHA256
+
+
+RECORDED_SHADOW_RUNS = [
+    "detachTheCcsessi-20261102-034618-shadow03",
+    "addTheSharedCode-20261111-193909-shadow04",
+    "fixTheScIssueWor-20261104-162205-shadow05",
+    "authorizedNarrow-20261106-214325-shadow06",
+    "renameTheScIssue-20261104-174359-shadow07",
+    "planTheExplicitl-20261110-024937-shadow08",
+    "implementIronbel-20261104-130647-shadow09",
+    "implementFrOnb1O-20261023-180618-shadow10",
+    "implementTheDesi-20261031-182028-shadow11",
+    "devGuideFenceFix-20261104-204854-shadow12",
+    "fixIssue412SVeri-20261106-215543-shadow13",
+    "designOutput-20261111-193642-shadow14",
+    "analyzeCodegraph-20261111-193557-shadow15",
+]
+
+
+def test_recorded_shadow_manifests_still_validate():
+    reflect = Path(__file__).resolve().parents[2] / ".dev" / "reflect"
+    if not reflect.is_dir():
+        pytest.skip("no .dev/reflect folder (source archive or trimmed checkout)")
+    for name in RECORDED_SHADOW_RUNS:
+        path = reflect / f"pre-TASK-WF-{name}" / "panel" / "manifest.json"
+        assert path.is_file(), f"recorded manifest missing: {path}"
+        m = json.loads(path.read_text())
+        assert mf.validate(m) == [], name
+        assert set(m["stages"]) == set(mf.STATES), name
 
 
 def test_replaying_an_identical_advance_is_a_no_op():

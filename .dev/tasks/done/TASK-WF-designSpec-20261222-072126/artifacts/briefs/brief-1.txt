@@ -1,0 +1,11 @@
+## Task 1: Reword the coordinator review sentence to name branch roles
+
+Change only the review clause of `src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md` line 5, the first change of this plan (merged requirement R-1 of the source). Replace the clause "since 2026-12-08 every pull request into `integration` or `master` needs one approving review, or the owner's admin bypass" with "every pull request into the development or release branch has needed one approving review, or the owner's admin bypass, since 2026-12-08, and into the staging branch from when its ruleset is applied; the roles are in `.github/branch-roles.conf`". Use a semicolon, not a second parenthesis. The staging ruleset file was added on 2026-12-10 and applies when the staging branch is created (`docs/developer-guide/branch-protection.md` line 15), so the old date must not be applied to staging. Leave every other word of line 5 byte-identical: standing order O5, "CI is green", "Medium-or-higher", "cannot approve it", the typed-go clause and "no other standing permission to merge".
+
+Covers: REQ-1392003
+
+Acceptance criteria:
+- T1.AC1: The diff of `merge-gate.md` touches exactly one line (line 5), and the review sentence names the development, staging and release roles instead of two branch names.
+- T1.AC2: Every approval and merge-permission clause of that line outside the replaced clause is byte-identical to the old line (O5, CI green, Medium-or-higher findings, the owner cannot approve their own pull request, the typed go, no other standing permission to merge).
+- T1.AC3: `uv run pytest tests/skills/test_coordinator_protocol.py -v` passes, in particular the checks that read "standing order O5" and "typed go" (the test file reads this reference, so it is a dependent that must keep working).
+- T1.AC4: Start state: none, reads no runtime id at start: src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md:5

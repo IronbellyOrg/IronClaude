@@ -10,15 +10,18 @@ Isolation guardrails:
 - Imports nothing from ``commands.py`` / ``runner.py`` / ``contract.py``.
 
 FR-3 input derivation, FR-4 pinned output dir + ``.claude`` STOP, G1 max_turns
-default (Open Question OQ6), OQ1 base-branch default ``integration``.
+default (Open Question OQ6), OQ1 base-branch default: the development role of
+``.github/branch-roles.conf`` as committed on ``origin/HEAD``, read at call time.
 """
 
 from __future__ import annotations
 
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
+from superclaude.cli.branch_roles import ROLES_FILE, roles
 from superclaude.cli.pipeline.frontmatter import extract_frontmatter
 
 from .models import ReflectConfig
@@ -37,11 +40,6 @@ _DEFAULT_TIMEOUT_SECONDS = 3600
 # defeating "zero human intervention in the common path"). No user-facing
 # ``--max-turns`` flag in v1 (keeps the spec Section 9 option set exact).
 _DEFAULT_MAX_TURNS = 250
-
-# OQ1 (LOAD-BEARING): since 2026-11-24 the repository default (and PR base)
-# branch is ``integration``; ``master`` stays the production branch and would
-# compute the WRONG base. Keep it a parameter defaulting to ``integration``.
-_DEFAULT_BASE_BRANCH = "integration"
 
 # FR-4 STOP: an ``--output`` resolving under any of these ``.claude`` subtrees
 # is a reflect STOP condition -- reject before launch.
@@ -78,18 +76,45 @@ def _git(cwd: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
+def _development_branch(cwd: Path) -> str:
+    """Read the development role from the remote's default branch, at call time.
+
+    The roles file is read from ``origin/HEAD``, never from the working tree: the
+    branch being audited could set ``development = HEAD`` and make the default
+    diff empty. A role named ``HEAD`` is refused as well.
+    """
+    try:
+        text = _git(cwd, "show", f"origin/HEAD:{ROLES_FILE}")
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(
+            f"{ROLES_FILE} cannot be read from origin/HEAD ({exc}); "
+            "run git remote set-head origin --auto"
+        ) from exc
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / ROLES_FILE
+        target.parent.mkdir(parents=True)
+        target.write_text(text + "\n", encoding="utf-8")
+        branch = roles(Path(tmp), "development")["development"]
+    if branch.casefold() == "head":
+        raise ValueError("the development role is HEAD, the audited commit")
+    return branch
+
+
 def _resolve_base(
     cwd: Path,
     frontmatter: dict[str, str],
-    base_branch: str,
+    base_branch: str | None = None,
     base_override: str | None = None,
 ) -> str:
     """Derive ``<BASE>`` per the FR-6 precedence chain.
 
     ``--base`` override -> frontmatter ``start_commit`` ->
-    ``git merge-base HEAD <base_branch>`` -> else raise a ``ValueError`` whose
-    message begins ``base-unresolved:`` and names the unresolved ``base_branch``
-    plus the ``--base`` / ``start_commit`` remediation.
+    ``git merge-base HEAD <branch>`` -> else raise a ``ValueError`` whose
+    message begins ``base-unresolved:`` and carries the ``--base`` /
+    ``start_commit`` remediation. ``<branch>`` is the caller's ``base_branch``,
+    else the development role of ``.github/branch-roles.conf`` as committed on
+    ``origin/HEAD`` (no fallback). A base equal to HEAD stays valid: the
+    audit then covers the uncommitted work of the working tree.
 
     The ``base_override`` value is stored VERBATIM as a SINGLE ref: no ``..``
     range parsing/splitting is performed (F3 de-range invariant, FR-6). The
@@ -101,10 +126,17 @@ def _resolve_base(
     if start_commit:
         return start_commit
     try:
-        return _git(cwd, "merge-base", "HEAD", base_branch)
+        branch = base_branch or _development_branch(cwd)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise ValueError(
+            f"base-unresolved: no development role ({exc}); "
+            "pass --base <ref> or set frontmatter start_commit"
+        ) from exc
+    try:
+        return _git(cwd, "merge-base", "HEAD", branch)
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError(
-            f"base-unresolved: {base_branch!r} did not resolve; "
+            f"base-unresolved: {branch!r} did not resolve; "
             "pass --base <ref> or set frontmatter start_commit"
         ) from exc
 
@@ -256,7 +288,7 @@ def resolve_config(
     dry_run: bool = False,
     print_command: bool = False,
     resume: bool = False,
-    base_branch: str = _DEFAULT_BASE_BRANCH,
+    base_branch: str | None = None,
     base_override: str | None = None,
     fix: bool = False,
     max_fix_iterations: int = 2,
@@ -278,7 +310,8 @@ def resolve_config(
         max_turns: Per-process turn ceiling (G1; default 250, never None).
         promote / allow_single_vendor / tmux / dry_run / print_command /
         resume: wrapper-side flags threaded through to the runner.
-        base_branch: base for ``git merge-base`` fallback (default ``integration``).
+        base_branch: base for ``git merge-base`` fallback (default: the development
+            role of ``.github/branch-roles.conf`` on ``origin/HEAD``, read at call time).
         transport: Tier-2 worker transport (``openai_compat`` or ``stub``).
         reviewers: Tier-2 reviewer slots; ``1`` is preserved as the negative
             witness, otherwise values are clamped to ``[2,4]``.

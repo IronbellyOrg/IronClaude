@@ -1,0 +1,7 @@
+$ uv run pytest tests/issue_watch/test_audit.py tests/issue_watch/test_audit_reader.py -q
+
+============================= 280 passed in 0.72s ==============================
+$ uv run ruff check src/superclaude/cli/issue_watch/audit.py tests/issue_watch/test_audit.py
+All checks passed!
+$ uv run ruff format --check src/superclaude/cli/issue_watch/audit.py tests/issue_watch/test_audit.py
+2 files already formatted

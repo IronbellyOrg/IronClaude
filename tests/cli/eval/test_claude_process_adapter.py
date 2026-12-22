@@ -6,7 +6,7 @@ These tests pin the T02.19 acceptance criteria as executable assertions:
    ``cwd`` pinned, :meth:`HomeIsolation.env` injected, and stdout /
    stderr written to separate files. Verified via a fake ``claude``
    shim on PATH so the test is host-portable.
-2. ``uv run ruff check src/superclaude/cli/eval/`` flags any
+2. ``scripts/ruff.sh check src/superclaude/cli/eval/`` flags any
    ``anthropic`` SDK import under that subtree. Verified by writing a
    throwaway probe module under ``cli/eval/`` and running ruff
    programmatically; the probe is removed before the test returns
@@ -42,7 +42,6 @@ import os
 import shutil
 import stat
 import subprocess
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -417,7 +416,7 @@ def test_no_anthropic_imports_anywhere_under_cli_eval() -> None:
 def test_ruff_flags_synthetic_anthropic_import_under_cli_eval(
     tmp_path: Path,
 ) -> None:
-    """AC: ``ruff check src/superclaude/cli/eval/`` flags ``import anthropic``.
+    """AC: ``scripts/ruff.sh check src/superclaude/cli/eval/`` flags ``import anthropic``.
 
     The test writes a throwaway probe module under ``cli/eval/``,
     invokes ruff via subprocess, and asserts the TID251 ban-api rule
@@ -434,9 +433,7 @@ def test_ruff_flags_synthetic_anthropic_import_under_cli_eval(
     try:
         result = subprocess.run(
             [
-                sys.executable,
-                "-m",
-                "ruff",
+                str(REPO_ROOT / "scripts" / "ruff.sh"),
                 "check",
                 "--no-cache",
                 str(probe),
@@ -465,9 +462,7 @@ def test_ruff_passes_on_real_adapter_module() -> None:
 
     result = subprocess.run(
         [
-            sys.executable,
-            "-m",
-            "ruff",
+            str(REPO_ROOT / "scripts" / "ruff.sh"),
             "check",
             "--no-cache",
             "--select=TID251",

@@ -1,0 +1,4 @@
+E   AssertionError: assert 'Every spawn prompt of this job, the T2 retry included' in '## Wave 4: accuracy check and summary\n\nSpawn `issue-worker-t2`, or `issue-worker-t1` when `scout.md` sizes the issu...e the estimate cannot set (a failed estimate job, or no structural word for `Complexity:`) keeps the rubric value.\n\n'
+FAILED tests/skills/test_issue_protocol.py::test_claim_spawn_sentence_reaches_every_accuracy_spawn_and_never_sets_out_of_date
+FAILED tests/skills/test_issue_protocol.py::test_claim_split_paragraph_writes_one_file_per_eligible_target_and_calls_nothing
+======================== 2 failed, 401 passed in 3.11s =========================

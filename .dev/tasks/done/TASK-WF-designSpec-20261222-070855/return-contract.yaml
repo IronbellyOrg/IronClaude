@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-070855
+plan_path: ./TASK-WF-designSpec-20261222-070855.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-044513-launch-guard-committed-paths/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1169/.dev/reflect/pre-designSpec-20261222061500/rereview-1/REPORT.md
+unresolved:
+  - "reflect_status is the scoped re-review (changed lines plus prior blockers) of this regenerated package: verdict PASS, 0 blocking, 3 minor notes. The first review, of the replaced package TASK-WF-designSpec-20261222-055936, is .dev/reflect/pre-designSpec-20261222061500/REPORT.md (status partial: 1 citation sub-claim dropped; 5 blocking and 3 medium findings, all repaired by the regeneration)."
+supersedes: TASK-WF-designSpec-20261222-055936
+remediation_route: regenerate
+finding_counts: {"blocking": 5, "label_high": 1, "medium": 3, "note": 5}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 7cc23fa0269fe076f62f3edb90ad73a8dac05fccbaa53483a8956fcf829bf491

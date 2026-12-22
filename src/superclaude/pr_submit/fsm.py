@@ -548,7 +548,8 @@ def run_validation_gates(results: dict[str, bool]) -> str:
     gate (or a missing mandatory gate, i.e. partial-green) yields ``"failed"``.
 
     NFR-6: this function consumes pass/fail RESULTS; the actual gate commands
-    (`uv run pytest` / `make lint` / `uv run ruff format --check`) are executed by the
+    (`uv run pytest` / `make lint` / `uvx "ruff@$(cat .ruff-version)" format --check`
+    when `.ruff-version` exists, else `uv run ruff format --check`) are executed by the
     SKILL's VAL validator, never here — the core stays free of shell tokens. The
     VG-3≠VG-4 split is load-bearing: a green VG-3 with a failing/absent VG-4 is
     ``"failed"`` (T-511 / T-522), so green lint alone can never authorize a push.

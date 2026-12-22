@@ -1,0 +1,15 @@
+======================= 2251 passed, 1 skipped in 13.05s =======================
+tests/hooks/test_estimate_agent_guard.py tests/estimate/test_classify_paths.py (unchanged): 225 passed
+make lint rc=0: All checks passed!
+make sync-dev rc=0, make verify-sync rc=0: ✅ All components in sync.
+make test (once, alone):
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+= 5 failed, 44955 passed, 91 skipped, 8 xfailed, 9 warnings in 3064.25s (0:51:04) =
+make test rc=2
+cause of the 5 failures: the environment (two scripts at mode 700 while git records 755: ask-format-check.sh (two tests) and build-template.sh; ruff missing from the venv); none touches a file of this change
+after chmod 755 of the scripts git records as 755 and uv sync --extra dev, the four test files of those 5 failures: 253 passed
+after the Task 6 repair (printed path on the stop-branch lines): tests/skills/test_issue_protocol.py, test_worker_contract.py and test_issue_estimate_claim_wiring.py: 1989 passed; make lint, make sync-dev and make verify-sync rc=0

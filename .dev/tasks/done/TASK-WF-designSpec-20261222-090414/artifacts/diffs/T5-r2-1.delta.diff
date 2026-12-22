@@ -1,0 +1,18 @@
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index 554b24792..59f58e4c3 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -10697,3 +10697,13 @@ def test_a_failed_save_before_the_replace_keeps_the_old_file_and_logs_no_warning
+     assert _warnings_of(res.lines, "store_size_limit") == []
+     assert _stderr_fallback(capsys)["reason"] == "state_dir_unwritable"
+ 
++
++def test_a_failed_discovery_over_a_clean_store_saves_nothing_and_warns_nothing__w13(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(tmp_state, claimed=(500,), failed=(101,))  # a small, clean store
++    before = _w13_file(tmp_state).read_bytes()
++    res, _ = _run(tmp_path, tmp_state, gh_world().fail("discover", "timeout"))
++    assert res.exit_code != 0  # discovery failed, so the cycle stopped
++    assert _w13_file(tmp_state).read_bytes() == before  # nothing was saved
++    assert _warnings_of(res.lines, "store_size_limit") == []

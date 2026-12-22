@@ -1,0 +1,46 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261222-020710
++slug: TASK-WF-designSpec-20261222-025733
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -100,7 +100,7 @@
+ Covers: REQ-925003
+ 
+ In `tests/unit/test_ccsession_tag.py`, next to `_orca_no_tty` (line 2133):
+-- Give `_orca_tty` (line 2106) an optional `cwd` argument (default `tmp_path / "work"`, so existing callers are unchanged) and give `_orca_no_tty` optional keyword-only `cwd` and `check` arguments (defaults `tmp_path / "work"` and `True`); `check=False` lets a test assert exit status 75. The existing `**extra` of `_orca_no_tty` carries environment variables, so name the new keywords in lower case and keep them out of `**extra`.
++- Give `_orca_tty` (line 2106) an optional `cwd` argument (default `tmp_path / "work"`, so existing callers are unchanged) and give `_orca_no_tty` optional keyword-only `cwd` and `check` arguments (defaults `tmp_path / "work"` and `True`); `check=False` lets a test assert exit status 75: with `check=False` the helper reads `record.json` only when it exists (a refused launch never writes it) and returns the exit status along with the record (`None` when absent); with the default `check=True` the return value stays exactly as today (MF3). The existing `**extra` of `_orca_no_tty` carries environment variables, so name the new keywords in lower case and keep them out of `**extra`.
+ - Add `_coord_repo(tmp_path, origin, folder="Coordinator")`: makes `tmp_path/folder`, runs `git init`, and adds `origin` as the `origin` remote when given.
+ - Add `_seed_repo_label(tmp_path, cwd, name)`: writes the label file and a saved transcript under the list key printed by `ccsession --key` run in `cwd` (reuse the approach of `_name_key`, line 3878; never rebuild the slug by hand), with `SESSION_ID` on line 1.
+ - Add `_holder(*args)`: starts `[sys.executable, "-c", "import time; time.sleep(60)", *args]` so its command text holds the exact words, and returns the process; callers kill it in a `finally`.
+@@ -110,6 +110,7 @@
+ - With the defaults unchanged, the 18 callers of `_orca_no_tty` and 38 callers of `_orca_tty` (listed in `./artifacts/codegraph-grounding.md`) still pass: `uv run pytest tests/unit/test_ccsession_tag.py -k orca -q` reports no failure that was not failing before the change.
+ - `_coord_repo`, `_seed_repo_label`, `_holder` and `_fake_ps` each have a one-line docstring and are used by at least one test of Task 5, 6 or 7.
+ - The fake `ps` is written only inside `tmp_path/tools`, so no test changes the real `ps` or the real `PATH` of the test runner.
++- A refused launch run through `_orca_no_tty(..., check=False)` gives exit status 75 and no `record.json` without raising `FileNotFoundError`, and the existing callers keep their return values (MF3).
+ 
+ ## Task 5: Add the naming and precedence tests
+ 
+@@ -117,7 +118,7 @@
+ 
+ Covers: REQ-925001, REQ-925003
+ 
+-Add these tests to `tests/unit/test_ccsession_tag.py` after the existing Orca tests, using the helpers of Task 4 and `origin=https://github.com/Org/Repo.git` so the name is `COORD-Repo`:
++Add these tests to `tests/unit/test_ccsession_tag.py` after the existing Orca tests, using the helpers of Task 4 and `origin=https://github.com/Org/Repo.git` so the name is `COORD-Repo` (MF1: here and in Tasks 6 and 7, `Repo` and `SESSION_ID` stand for a repository name and a seeded session id unique to that test, not the shared `SESSION_ID`, so each name is `COORD-Repo<n>`; each case gets its own `tmp_path`, with its own fake `ps` and `record.json`; every refused or started case asserts the exit status):
+ - `test_orca_coordinator_folder_gets_coord_name`: parametrized over no terminal (`_orca_no_tty`) and a terminal (`_orca_tty` with `keys=None`); asserts `--name COORD-Repo` occurs once in the recorded argv, `record["topic"] == "COORD-Repo"`, `record["origin"] == "agent"`, and the question text `ORCA_QUESTION` is never printed.
+ - `test_orca_coordinator_rule_only_for_exact_folder_name`: folders `work`, `coordinator` and `Coordinator-2`; asserts the recorded name does not start with `COORD-` and is that folder's automatic name (folder name, then stamp), checked by a pattern built from the folder name and not by `AUTO_LABEL`, which is anchored to `work`.
+ - `test_orca_explicit_name_and_resume_beat_coordinator_default`: parametrized over `CCSESSION_NAME=mine`, `--name x`, `-n x`, `--name=x`, `--resume <id>`, `--continue`, `--session-id <id>`, `-p hi`, `--version` and `CCSESSION_AUTOSTART=0`; asserts no `COORD-` in argv.
+@@ -126,7 +127,7 @@
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/unit/test_ccsession_tag.py -k coord -v` shows each test above passing: a fake `claude` in a folder named `Coordinator` starts with `--name COORD-Repo`, the same launch in any other folder does not, an explicit `CCSESSION_NAME` or `--name` still wins, and `--resume` is untouched.
+-- Each test fails when the Coordinator block of Task 3 is removed (checked once by reverting the block locally) and the tests leave nothing outside `tmp_path`.
++- The tests that assert `COORD-Repo` is present (folder name, prompt, symlink-on) fail when the Coordinator block of Task 3 is removed; the negative tests (other folders, explicit name or resume, symlink-off) are regression checks and are not asked to fail. Check by commenting the block out, running the tests, restoring it and confirming with `git diff` that the file is back as it was (MF2); the tests leave nothing outside `tmp_path`.
+ 
+ ## Task 6: Add the resume, no-origin and reopen tests
+ 

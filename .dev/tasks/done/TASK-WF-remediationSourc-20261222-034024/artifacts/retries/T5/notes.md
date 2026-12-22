@@ -1,0 +1,3 @@
+58bd9a42e1d2634dfbbaa2d3b813ffd20501498b
+A1 r5-1 F1.1 note docs/guides/reflect-cli-tools-guide.md:193 ac=scope n,n,n,n the sentence "A `--depth deep` run fans out N Tier-2 reviewers" is still true because `standard` takes the same route; no acceptance criterion names it and it was left as written.
+A1 r5-1 F1.2 note .dev/tasks/to-do/TASK-WF-remediationSourc-20261222-034024/artifacts/retries/T5/prompt-5-1.md:1 ac=scope n,n,n,n the diff text typed into the reviewer message lost the last two changed lines of the final hunk (the cheat-sheet comment pair) while the saved prompt file holds the full diff; the reviewer read the live guide and ran the checks itself, so the verdict does not rest on that hunk.

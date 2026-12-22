@@ -1,0 +1,45 @@
+{
+  "variant-1-original": {
+    "RC": 0.833333,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.95,
+    "counts": {
+      "RC": {
+        "matched": 10,
+        "total": 12,
+        "criteria_matched": ["REQ-618001 (weak: version-flow direction open, spec:170 and plan:218)", "REQ-618003 (row 2, job log naming scripts/ruff.sh and 0.17.7)", "REQ-618004 (row 1, reformat in Task 11, six Markdown files)", "REQ-618005 (row 5, VG-4 format gate in both forms)"],
+        "criteria_unmatched": ["REQ-618002 (pin sites not assessed)", "REQ-618006 (release order not assessed)"],
+        "tier1_matched": ["F1 (note, finding 1)", "F2 (note, not confirmed)", "F3 (note, findings 3 and 4)", "F4 (note, finding 2)", "F5 (note, not substantiated)", "F6 (note, coverage-summary.yaml:27-28)"]
+      },
+      "IC": {"contradictions": 0, "scorable_claims_approx": 40, "checked": "adherence totals 20-5=15 consistent; verdict Five blocking = 5 rows; Findings 3 and 4 note matches rows 3 and 4"},
+      "SR": {"concrete": 30, "vague": 0, "vague_words_searched": "appropriate, as needed, properly, adequate, should consider, might, various, etc., best practices, industry standard: none found in report body"},
+      "DC": {"internal_refs": 3, "resolved": 3, "refs": ["Finding 1 (row 1)", "Finding 3 (row 3)", "Finding 4 (row 4)"], "excluded": "plan:/spec: lines, Task N and F1-F6 point outside the document"},
+      "SC": {"h2_count": 3, "max_h2": 3, "headings": ["Deviations", "Adherence summary", "Notes"]}
+    },
+    "notes": "Strong on the six Tier 1 re-checks and 5 verified rows, but never assesses REQ-618002 or REQ-618006; REQ-618001 only touched via the open version-flow note."
+  },
+  "variant-2-original": {
+    "RC": 1.0,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 1.0,
+    "counts": {
+      "RC": {
+        "matched": 12,
+        "total": 12,
+        "criteria_matched": "all six, each in the 'How each issue criterion is delivered and checked' list (REQ-618001 to REQ-618006, citing rows 3, 9, 10, 11)",
+        "tier1_matched": "F1 to F6, each re-checked in the Notes 'Tier 1 findings F1 to F6, re-checked' block and in rows 1, 2, 4/5, 9, 12, 16"
+      },
+      "IC": {"contradictions": 0, "scorable_claims_approx": 120, "checked": "3 Blocking + 8 Medium + 5 Note = 16 matches the 16 rows; F3 split rows 4 and 5 consistent with Notes; F4 graded Medium in row 9 and Notes; seven paths consistent in rows 2 and 8"},
+      "SR": {"concrete": 93, "vague": 0, "vague_words_searched": "appropriate, as needed, properly, adequate, should consider, might, various, etc., best practices, industry standard: none found; 'several' (row 6) and 'some' (row 15) are not on the list and were not counted"},
+      "DC": {"internal_refs": 13, "resolved": 13, "refs": ["row 11, row 9, row 3, row 10 (criteria list)", "row 5, row 4 (Notes F3 split)", "rows 3, 6, 7, 8, 10, 11 (Tier 1 missed)", "row 2 (could-not-check item)"], "excluded": "plan:/spec: lines, Task N, F1-F6 and matrix INF ids point outside the document"},
+      "SC": {"h2_count": 3, "max_h2": 3, "headings": ["Deviations", "Adherence summary", "Notes"]}
+    },
+    "notes": "Covers all six criteria and all six Tier 1 findings with row citations; no internal contradictions found; the strict SR word list leaves both variants at 1.0."
+  }
+}

@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-083206
+plan_path: ./TASK-WF-designSpec-20261222-083206.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-issue-1453-cross-repo-split-estimate-checkout/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1453/.dev/reflect/final-review-20261222083800/REPORT.md
+unresolved:
+  - "reflect_status records the final review (scope: changed lines after the Medium pass, verdict PASS); the full review of this chain is /home/coder/workspaces/worktrees/IronClaude/issue-1453/.dev/reflect/pre-designSpec-20261222075058/REPORT.md (status partial, 2 blocking, repaired and re-reviewed PASS in /home/coder/workspaces/worktrees/IronClaude/issue-1453/.dev/reflect/rereview-3-20261222083100/REPORT.md)"
+  - "follow-up candidate (Medium): baseline stated as both HEAD and its merge-base with origin/integration (plan lines 20 and 136)"
+  - "follow-up candidate (Medium): over-200 escape in Constraints lets a change over 200 lines pass (plan lines 27 and 137)"
+  - "follow-up candidate (Medium): the git diff --stat base is not named (plan lines 20 and 27)"
+  - "follow-up candidate (Medium, from re-review 3 F1): eligibility list on the Task 4 acceptance line omits the character-check refusal (plan line 95)"
+supersedes: TASK-WF-designSpec-20261222-082806
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 0326e5812a47ef64f96a165bd616ae226e2c8cee8f77a8ab69721be4bb76b066

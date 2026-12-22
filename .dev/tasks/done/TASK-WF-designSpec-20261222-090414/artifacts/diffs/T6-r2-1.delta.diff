@@ -1,0 +1,22 @@
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index 280ef23a2..9f9373b3d 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -10712,17 +10712,6 @@ def test_a_failed_discovery_over_a_clean_store_saves_nothing_and_warns_nothing__
+ # W13: what a trim must not change (launch safety, re-arm, replay)
+ 
+ 
+-def _w13_pad(tmp_state, n, over=1) -> None:
+-    """Pad the ``launch_cwd`` of claimed entry ``n`` so the saved file is just over the limit."""
+-    doc = tmp_state.load()
+-    pad = record.STORE_SIZE_LIMIT + over - len(record.serialize_store(doc))
+-    assert pad > 0
+-    entry = doc.entries[n]
+-    padded = replace(entry, launch_cwd=entry.launch_cwd + "a" * pad)
+-    tmp_state.save(replace(doc, entries={**doc.entries, n: padded}))
+-    assert _w13_file(tmp_state).stat().st_size == record.STORE_SIZE_LIMIT + over
+-
+-
+ def _w13_failed_for_9(
+     tmp_path,
+     gh_world,

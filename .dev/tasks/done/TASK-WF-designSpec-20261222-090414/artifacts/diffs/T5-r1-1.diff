@@ -1,0 +1,174 @@
+git diff 6d359a57e3c449a49848047c3b81089072ab4420 -- tests/issue_watch/test_cycle.py
+
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index e58f70476..497cb8c3d 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -1217,6 +1217,7 @@ def test_approvers_reasons_exit_codes__issue900():
+     assert cycle.exit_for("approvers_unreadable") == 3
+     assert cycle.exit_for("approvers_invalid") == 2
+     assert cycle.exit_for("approvers_stale") == 0
++    assert cycle.exit_for("store_size_limit") == 0
+     assert cycle.resolve_exit(frozenset({3})) == 3
+     assert cycle.resolve_exit(frozenset({3, 2})) == 2
+ 
+@@ -10548,3 +10549,150 @@ def test_a_refusal_with_other_wording_keeps_the_id_and_makes_one_call__issue_106
+ def test_the_launch_cutoff_leaves_room_for_one_more_launch_call__issue_1062():
+     # launch_allowed() alone caps the legacy relaunch only while this holds
+     assert cycle.DEADLINE_TOTAL_S - cycle.LAUNCH_CUTOFF_S >= cycle.LAUNCH_TIMEOUT_S
++
++
++# ---------------------------------------------- W13: the store size bound (issue 821)
++
++_W13_PAST = CYCLE_NOW - timedelta(days=2)  # a failed entry written then is past backoff
++
++
++def _w13_seed(
++    tmp_state, *, failed=(), claimed=(), exhausted=(), in_backoff=(), over=None
++) -> None:
++    """Seed ``dispatch.json`` for the trim tests.
++
++    ``failed``: launch-free ``failed`` entries written two days ago (past backoff);
++    ``in_backoff``: the same, written a minute before the cycle; ``exhausted``: the
++    ``attempts_exhausted`` tombstone; ``claimed``: a launched entry that was claimed
++    (it keeps its launch fields). ``over`` pads the absolute ``launch_cwd`` of the first
++    claimed entry with plain letters (one byte each) so that the saved file is exactly
++    ``STORE_SIZE_LIMIT + over`` bytes; ``None`` leaves the store small.
++    """
++    doc = tmp_state.load()
++    for n in claimed:
++        doc = record.mark_pending(doc, n, _ctx(), _W13_PAST)
++        doc = record.mark_launched(doc, n, f"op-w13-{n:05d}", _W13_PAST)
++        doc = record.mark_claimed(doc, n, _W13_PAST)
++    for n in failed:
++        doc = record.fail(doc, n, "revalidation_transient", _W13_PAST)
++    for n in exhausted:
++        for _ in range(record.MAX_ATTEMPTS):
++            doc = record.fail(doc, n, "revalidation_transient", _W13_PAST)
++    for n in in_backoff:
++        doc = record.fail(
++            doc, n, "revalidation_transient", CYCLE_NOW - timedelta(minutes=1)
++        )
++    if over is not None:
++        first = doc.entries[claimed[0]]
++        pad = record.STORE_SIZE_LIMIT + over - len(record.serialize_store(doc))
++        assert pad > 0
++        padded = replace(first, launch_cwd=first.launch_cwd + "a" * pad)
++        doc = replace(doc, entries={**doc.entries, first.issue: padded})
++    tmp_state.save(doc)
++    if over is not None:
++        size = (tmp_state.state_dir / "dispatch.json").stat().st_size
++        assert size == record.STORE_SIZE_LIMIT + over
++
++
++def _w13_file(tmp_state):
++    return tmp_state.state_dir / "dispatch.json"
++
++
++def test_a_cycle_over_the_limit_trims_and_warns_once__w13(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(tmp_state, claimed=(500,), failed=(101, 102, 103), over=1)
++    res, _ = _run(tmp_path, tmp_state, gh_world())  # discovery lists nothing
++    assert res.exit_code == 0
++    lines = _lines_of(tmp_state, res)
++    [warning] = _warnings_of(lines, "store_size_limit")
++    saved = _w13_file(tmp_state).stat().st_size
++    assert saved <= record.STORE_SIZE_LIMIT
++    assert (warning["store_bytes"], warning["trimmed_entries"]) == (saved, 3)
++    assert lines[-2] == warning and lines[-1]["kind"] == "cycle"  # then the cycle line
++    assert sorted(tmp_state.load().entries) == [500]
++
++
++def test_a_discovered_past_backoff_failed_entry_survives_a_trim__w13(
++    tmp_path, tmp_state, gh_world
++):
++    world = gh_world()
++    for n in range(
++        1, 13
++    ):  # 12 discovered issues; only MAX_CANDIDATES (10) are examined
++        world.issue(n, assignees=["other-user"])
++    _w13_seed(tmp_state, claimed=(500,), failed=(11, 12, 101), over=1)
++    res, _ = _run(tmp_path, tmp_state, world)
++    assert res.exit_code == 0
++    [warning] = _warnings_of(_lines_of(tmp_state, res), "store_size_limit")
++    assert warning["trimmed_entries"] == 1  # only issue 101 is absent from discovery
++    stored = tmp_state.load().entries
++    assert sorted(stored) == [11, 12, 500]  # 11 and 12 are discovered, so they stay
++    assert {stored[11].state, stored[12].state} == {"failed"}
++
++
++def test_an_empty_discovery_read_trims_eligible_entries__w13(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(
++        tmp_state,
++        claimed=(500, 501),
++        exhausted=(600,),
++        in_backoff=(700,),
++        failed=(101, 102),
++        over=1,
++    )
++    before = tmp_state.load().entries
++    res, _ = _run(tmp_path, tmp_state, gh_world())  # a successful read with no result
++    assert res.exit_code == 0
++    stored = tmp_state.load().entries
++    assert sorted(stored) == [500, 501, 600, 700]  # every protected entry stays
++    for n in (500, 501, 600, 700):
++        assert stored[n] == before[n]
++    [warning] = _warnings_of(_lines_of(tmp_state, res), "store_size_limit")
++    assert warning["trimmed_entries"] == 2
++
++
++def test_a_protected_only_store_over_the_limit_warns_and_exits_as_before__w13(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(tmp_state, claimed=(500,), exhausted=(600,), over=1)
++    before = tmp_state.load().entries
++    res, _ = _run(tmp_path, tmp_state, gh_world())
++    assert res.exit_code == 0 and res.reason == "cycle_complete"
++    lines = _lines_of(tmp_state, res)
++    assert _the_cycle_line(lines)["exit"] == 0
++    [warning] = _warnings_of(lines, "store_size_limit")
++    saved = _w13_file(tmp_state).stat().st_size
++    assert saved > record.STORE_SIZE_LIMIT  # nothing could go, so it stays above
++    assert (warning["store_bytes"], warning["trimmed_entries"]) == (saved, 0)
++    assert tmp_state.load().entries == before
++
++
++def test_a_dry_run_over_the_limit_writes_no_store__w13(tmp_path, tmp_state, gh_world):
++    _w13_seed(tmp_state, claimed=(500,), failed=(101,), over=1)
++    before = _w13_file(tmp_state).read_bytes()
++    res, _ = _run(tmp_path, tmp_state, gh_world(), dry_run=True)
++    assert res.exit_code == 0
++    assert _w13_file(tmp_state).read_bytes() == before  # the real store is untouched
++    assert _warnings_of(res.lines, "store_size_limit") == []
++
++
++def test_a_failed_save_before_the_replace_keeps_the_old_file_and_logs_no_warning__w13(
++    tmp_path, tmp_state, gh_world, monkeypatch, capsys
++):
++    _w13_seed(tmp_state, claimed=(500,), failed=(101,), over=1)
++    before = _w13_file(tmp_state).read_bytes()
++
++    def boom(*args, **kwargs):
++        raise OSError("disk full")
++
++    monkeypatch.setattr("superclaude.cli.swarm.atomic.write_prepared_bytes", boom)
++    res, _ = _run(tmp_path, tmp_state, gh_world())
++    assert (res.exit_code, res.reason) == (6, "state_dir_unwritable")
++    assert _w13_file(tmp_state).read_bytes() == before  # the old bytes survive
++    # audit.jsonl is empty on this path (stderr only), so only res.lines can show a
++    # warning that was appended too early.
++    assert _audit_lines(tmp_state) == []
++    assert _warnings_of(res.lines, "store_size_limit") == []
++    assert _stderr_fallback(capsys)["reason"] == "state_dir_unwritable"
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T09:08:57Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents: Task 5 only adds tests (tests/issue_watch/test_cycle.py, appended section "W13: the store size bound" plus one `exit_for("store_size_limit") == 0` line in the issue-900 exit-code test) and changes no production symbol. The tests call `record.serialize_store`, `record.STORE_SIZE_LIMIT`, `record.mark_pending/mark_launched/mark_claimed/fail` (all existing, Tasks 1-2 or earlier), `cycle.run_cycle` through `_run`, and `cycle.exit_for` (Task 3 table row). Existing helpers reused: `_run`, `_lines_of`, `_warnings_of`, `_audit_lines`, `_stderr_fallback`, `_ctx`. Mutation checks done by the author: moving the warning before `save` fails the failed-save test; limiting the warning to `if removed:` fails the protected-only test. The author also ran `ruff format` on test_cycle.py and test_record.py (formatting only). Full test_cycle.py: 1055 passed.

@@ -22,8 +22,8 @@ const handler = await import(`./handlers/${process.env.HANDLER_TYPE}`);
 **Python**:
 
 ```python
-module = importlib.import_module(os.environ.get('PLUGIN_MODULE'))
-handler = __import__(os.getenv('HANDLER_CLASS'))
+module = importlib.import_module(os.environ.get("PLUGIN_MODULE"))
+handler = __import__(os.getenv("HANDLER_CLASS"))
 ```
 
 **Check**: Search for `process.env`, `os.environ`, `os.getenv` near import/require/load statements.
@@ -86,7 +86,7 @@ const migrations = fs.readdirSync('./migrations').filter(f => f.endsWith('.sql')
 **Python**:
 
 ```python
-for path in Path('handlers').glob('*.py'):
+for path in Path("handlers").glob("*.py"):
     importlib.import_module(f"handlers.{path.stem}")
 ```
 

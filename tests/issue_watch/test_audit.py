@@ -39,7 +39,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 79 reason names, in the order of the reason table.
+# The 80 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -119,6 +119,7 @@ EXPECTED_NAMES = [
     "reset_refused",
     "approver_roles_unreadable",
     "approvers_stale",
+    "store_size_limit",
     "operator_reset",
 ]
 
@@ -202,6 +203,7 @@ EXPECTED_TABLE = {
     "reset_refused": ("warning", 2),
     "approver_roles_unreadable": ("warning", 0),
     "approvers_stale": ("warning", 0),
+    "store_size_limit": ("warning", 0),
     "operator_reset": ("skip/warning", 0),
 }
 
@@ -256,11 +258,11 @@ def names_in(directory) -> list[str]:
 
 
 def test_reasons_pin_79_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 79
-    assert len(set(EXPECTED_NAMES)) == 79
+    assert len(EXPECTED_NAMES) == 80
+    assert len(set(EXPECTED_NAMES)) == 80
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 79
+    assert len(REASON_TABLE) == 80
     assert list(REASON_TABLE) == EXPECTED_NAMES
     assert REASON_TABLE["ready_level_none"] == ("skip", 0)
 
@@ -992,6 +994,36 @@ def test_warning_line_approvers_stale__issue900(ts):
 def test_warning_line_rejects_bad_approvers_keys__issue900(ts, extra):
     with pytest.raises(ValueError):
         line("warning", **common(ts, reason="approvers_stale"), **extra)
+
+
+def test_store_trim_warnings_are_closed_reasons_with_int_fields__w13(ts):
+    assert REASON_TABLE["store_size_limit"] == ("warning", 0)
+    built = warning_line(
+        **common(ts, reason="store_size_limit"),
+        store_bytes=1_048_577,
+        trimmed_entries=0,
+    )
+    assert (built["store_bytes"], built["trimmed_entries"]) == (1_048_577, 0)
+    bare = warning_line(**common(ts, reason="store_size_limit"))
+    assert "store_bytes" not in bare and "trimmed_entries" not in bare
+    for key in ("store_bytes", "trimmed_entries"):
+        for bad in (-1, "5", True, None):
+            with pytest.raises(ValueError):
+                line("warning", **common(ts, reason="store_size_limit"), **{key: bad})
+        assert (
+            line("warning", **common(ts, reason="store_size_limit"), **{key: 0})[key]
+            == 0
+        )
+    with pytest.raises(ValueError):  # the keys belong to the warning line only
+        line(
+            "decision",
+            **common(ts, reason="not_approved"),
+            issue=5,
+            approver_id=None,
+            approval_event_id=None,
+            approved_at=None,
+            store_bytes=1,
+        )
 
 
 def test_approvers_keys_are_not_allowed_on_a_decision_line__issue900(ts):

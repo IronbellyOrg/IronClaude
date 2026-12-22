@@ -33,6 +33,9 @@ from superclaude.cli.issue_watch.predicates import (
 SCHEMA_VERSION = 3
 """Store schema version this module reads and writes."""
 
+STORE_SIZE_LIMIT = 1_048_576
+"""Saved ``dispatch.json`` size (bytes) above which the commit point may trim (FU-11)."""
+
 DRY_RUN_SCHEMA_VERSION = 1
 """Version of ``dry-run.json``; separate so an older shadow file stays valid."""
 
@@ -385,6 +388,15 @@ def _to_raw(doc: StoreDoc) -> dict:
     }
 
 
+def serialize_store(doc: StoreDoc) -> bytes:
+    """Return the exact bytes ``FileStore.save`` writes for ``doc``.
+
+    One body for the file and for the size check, so a size test cannot drift from the file.
+    """
+    text = json.dumps(_to_raw(doc), sort_keys=True, indent=2, ensure_ascii=True)
+    return text.encode() + b"\n"
+
+
 def _fsync_dir(path: Path) -> None:
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:
@@ -449,9 +461,8 @@ class FileStore:
         """Write ``doc`` atomically, force mode 0600, then fsync ``state_dir``."""
         from superclaude.cli.swarm.atomic import write_prepared_bytes  # C18
 
-        text = json.dumps(_to_raw(doc), sort_keys=True, indent=2, ensure_ascii=True)
         path = self.state_dir / STORE_FILE
-        write_prepared_bytes(path, text.encode() + b"\n")
+        write_prepared_bytes(path, serialize_store(doc))
         os.chmod(path, 0o600)
         _fsync_dir(self.state_dir)
 
@@ -907,6 +918,60 @@ def day_cap_count(doc: StoreDoc, now: datetime) -> int:
     times = [e.consumed_at for e in doc.entries.values() if e.consumed_at]
     times.extend(doc.consumed_log)
     return sum(1 for t in times if _in_window(t, now))
+
+
+def trim_eligible(
+    entry: Entry, discovered: frozenset[int] | None, now: datetime
+) -> bool:
+    """True when ``entry`` is inert and may leave a store that is over its size limit.
+
+    The four clauses run in order and short-circuit: (1) state ``failed``; (2) it never
+    launched (``launches`` 0, ``consumed_at``, ``pending_at`` and ``operation_id`` null);
+    (3) its backoff has elapsed; (4) a complete discovery read lacks the issue. The state
+    test comes first because ``backoff_elapsed`` raises for any other state. Total on
+    every valid ``Entry``: it never raises and reads no clock.
+    """
+    if entry.state != "failed":
+        return False
+    if (
+        entry.launches != 0
+        or entry.consumed_at is not None
+        or entry.pending_at is not None
+        or entry.operation_id is not None
+    ):
+        return False
+    if not backoff_elapsed(entry, now):
+        return False
+    return discovered is not None and entry.issue not in discovered
+
+
+def trim_store(
+    doc: StoreDoc,
+    discovered: frozenset[int] | None,
+    now: datetime,
+    limit: int = STORE_SIZE_LIMIT,
+) -> tuple[StoreDoc, tuple[int, ...], int]:
+    """Remove the inert ``failed`` entries when the saved file would exceed ``limit``.
+
+    Returns ``(doc, removed issue numbers ascending, size)``; ``size`` is the byte length
+    of the returned document. At or below ``limit``, with ``discovered`` None (no complete
+    read), or with nothing eligible, the same ``doc`` object comes back unchanged. Only
+    ``entries`` changes, so ``day_cap_count`` is equal before and after. Pure: no I/O,
+    no clock, no mutation of ``doc``.
+    """
+    size = len(serialize_store(doc))
+    if size <= limit or discovered is None:
+        return doc, (), size
+    removed = tuple(
+        sorted(n for n, e in doc.entries.items() if trim_eligible(e, discovered, now))
+    )
+    if not removed:
+        return doc, (), size
+    gone = set(removed)
+    trimmed = replace(
+        doc, entries={n: e for n, e in doc.entries.items() if n not in gone}
+    )
+    return trimmed, removed, len(serialize_store(trimmed))
 
 
 def reset_entry(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:

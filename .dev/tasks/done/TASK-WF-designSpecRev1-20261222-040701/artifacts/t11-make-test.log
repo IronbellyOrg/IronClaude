@@ -1,0 +1,3 @@
+make test exit code: 0
+==== 44597 passed, 91 skipped, 8 xfailed, 9 warnings in 3154.90s (0:52:34) =====
+note: this is the second full run on the same tree. The first run (before chmod 755 on two scripts whose on-disk mode had drifted to 700) ended 3 failed, 44594 passed; its log is ./artifacts/t11-make-test-run1.log. No byproducts of the run were left outside ignored paths (git status above shows only the task's own changes).

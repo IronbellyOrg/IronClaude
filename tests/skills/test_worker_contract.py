@@ -1585,6 +1585,30 @@ def test_contract_has_no_hourly_restart_limit():
     assert "rolling 60 minutes" not in _contract()
 
 
+_H7_RECORD_SENTENCE = (
+    "The record it writes (`full-submit`, a newline, the branch) is what lets the "
+    "launch-level guard and the git pre-push hook allow pushes to that one branch "
+    "and no other."
+)
+
+
+def _check_h7_record_sentence(text: str) -> None:
+    # Whitespace runs are collapsed on both sides, so a line re-wrap does not matter.
+    squash = lambda s: " ".join(s.split())  # noqa: E731
+    assert squash(_H7_RECORD_SENTENCE) in squash(text), (
+        "H7 lost the one-branch record sentence"
+    )
+
+
+def test_h7_record_sentence_is_pinned():
+    _check_h7_record_sentence(_contract())
+
+
+def test_h7_record_sentence_check_fails_when_sentence_is_removed():
+    with pytest.raises(AssertionError):
+        _check_h7_record_sentence(_contract().replace(_H7_RECORD_SENTENCE, ""))
+
+
 _OLD_LOCK_SENTENCE = "reports `blocked` with the path."
 _LOCK_NO_MUTATION = "never deletes, moves or edits the lock"
 
@@ -4603,7 +4627,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git push",
-        "6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
+        "6. Push the current feature branch with `git push origin <branch>`, never to the default branch or to a development, staging or release branch, and never with `--force` or `--force-with-lease`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",

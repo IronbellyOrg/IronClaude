@@ -1,0 +1,26 @@
+{
+  "variant-A": {
+    "CORR-2": {
+      "claim": "Technical approaches are feasible with stated constraints is not met in variant-A after re-evaluating both passes",
+      "evidence": "NOT MET. (1) The removal set includes the attempts_exhausted tombstone, which cycle.py:1643-1644 routes to _reclaim (a launch block) and which Advocate A withdraws in its own Round 1 concession 1 and Round 2 section 1 item 1, so the approach breaks the stated constraint of never dropping a launch-blocking entry. (2) Section 4 adds trimmed and store_bytes to the audit key set, types and rules but never changes audit.warning_line, whose parameters are fixed (audit.py:641-656, no trimmed or store_bytes), so cycle.py:1052-1062 _warn would raise TypeError. Pass 1 rightly found the pure function and the commit placement feasible (section 3, cycle.py:2150-2166), but two defects outweigh that.",
+      "verdict": "NOT MET"
+    },
+    "CORR-4": {
+      "claim": "No internal contradictions is not met in variant-A after re-evaluating both passes",
+      "evidence": "NOT MET. REQ-W13-013 (MUST) says no cycle launches an issue whose launch-blocking entry existed before the trim, while the section 8 row for the attempts_exhausted entry says it 'may launch once on its standing approval instead of waiting for reset' and section 2 makes that tombstone eligible. The tombstone is a launch block (cycle.py:1643-1644, 1473-1485), so the requirement and the eligibility rule contradict each other.",
+      "verdict": "NOT MET"
+    }
+  },
+  "variant-C": {
+    "CORR-1": {
+      "claim": "No factual errors or hallucinated claims is not met in variant-C after re-evaluating both passes",
+      "evidence": "NOT MET. Pass 2 verified the cited sources (cli.py:562, approval_record.py:44-45, complete.py:425-469) and they hold. But three advocates, including Variant C's own advocate (Round 1, Factual errors found, item 4), confirm that the repeated claim that the source 'does not supply' an eligible class (sections 1, 2 and 7) is overstated, because a launch-free failed entry exists (record.py:237-238, 603-625). The section 8 row 'Delete elapsed failures or exhausted attempts ... Bypasses retry refusal' is true only for the tombstone (record.py:615-623; Round 1 Advocate A, factual error 4). These are confirmed factual errors in the text.",
+      "verdict": "NOT MET"
+    },
+    "STR-3": {
+      "claim": "Clear separation of concerns between sections is met in variant-C after re-evaluating both passes",
+      "evidence": "MET. Sections 2 (Eligibility rule), 3 (Trim mechanism), 4 (Outcome when protected entries exceed 1 MiB), 5 (Interactions), 6 (Requirements list), 7 (Acceptance tests), 8 (Risks), 9 (Out of scope) and 10 (Effort) each carry one distinct primary concern. Pass 1's defect, the completion-evidence rejection stated in both section 2 and section 5, is duplication within a related topic, not a mixing of concerns; the same overlap of rule and rationale appears in section 2 of the other two variants, which both passes accepted.",
+      "verdict": "MET"
+    }
+  }
+}
