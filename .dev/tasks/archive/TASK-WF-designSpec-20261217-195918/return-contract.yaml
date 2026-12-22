@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261217-195918
+plan_path: ./TASK-WF-designSpec-20261217-195918.md
+source_path: ./source.md
+source_origin: .dev/issues/917/design-spec.md   # with a Revision 1 section (rules RV-1 to RV-11) appended to the design text
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/REPORT.md
+unresolved:
+  - "Three surgical fix cycles ran under the owner's standing order (blockers M01, M03, M04; then 14 Medium and 4 follow-up findings plus the owner's wide-margin number; then 9 more). The last re-review (review 4 of 4, scoped to changed lines) PASSED with 0 blocking findings. Findings and verdicts of the re-reviews: .dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/rereview-cycles.md."
+  - "Carried, not repaired (cap of three fix cycles used): F1 (Task 17 marker location wording), F2 (Task 5: do quota caps apply after the 30th pick), and notes F3 to F5. F5 is for the owner: a wide margin of 1.25 times the best other score cannot be met when the best other Q (a rate capped at 1.0) is above 0.8."
+  - "SUPERSEDED by TASK-WF-designSpec-20261217-210400: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-designSpec-20261217-195121
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 6}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: 0480bda362361ef721b7934851bf370183ca7d4adffbd41d2df91db55735135b
+superseded_by: TASK-WF-designSpec-20261217-210400

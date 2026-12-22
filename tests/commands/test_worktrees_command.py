@@ -12,7 +12,16 @@ COMMAND = ROOT / "src/superclaude/commands/worktrees.md"
 
 GUIDE = ROOT / "docs/user-guide/commands.md"
 SCRIPT = ROOT / "scripts/worktree_cleanup.py"
-OPTION_ROWS = ["list", "archive", "retire", "prune", "--apply", "--as", "--out"]
+OPTION_ROWS = [
+    "list",
+    "archive",
+    "retire",
+    "prune",
+    "--apply",
+    "--as",
+    "--skip",
+    "--out",
+]
 REASON_LABELS = [
     "oneoff",
     "abandoned",
@@ -30,6 +39,7 @@ PERSON_ONLY = (
     "Let the coordinator or a worker pass `--as`; the coordinator route stays exactly "
     "`archive <worktree>` then `retire <worktree> --apply`"
 )
+SKIP_PERSON_ONLY = "Let the coordinator or a worker pass `--skip`; like `--as`, it is for a person only"
 # Derived from _rule1 to _rule8 of scripts/worktree_cleanup.py; used word for word in both files.
 RULES_UNDER_AS = (
     "Under `--as <label>` four rules change. "
@@ -38,7 +48,9 @@ RULES_UNDER_AS = (
     "closed without merging, `landed-pr<N>` needs it merged, and the other four labels "
     "need no pull request. "
     "Rule 3 keeps the worktree only when the commits on no remote branch could not be counted. "
-    "Rule 5 no longer keeps changed tracked files. "
+    "Rule 5 no longer keeps changed tracked files or untracked files outside `.dev/`; "
+    "untracked files outside `.dev/` are saved under `--as`, with the token and "
+    "URL-password checks. "
     "For `retire --as` the other rules apply as written."
 )
 FORBIDDEN_OPTIONS = ["--force", "--yes", "--unattended"]
@@ -95,7 +107,7 @@ def test_frontmatter_fields():
     assert "personas" in fields
     assert (
         fields["argument-hint"]
-        == '"<list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]"'
+        == '"<list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--skip <path>] [--out <dir>]"'
     )
 
 
@@ -195,6 +207,7 @@ def test_the_shared_block_matches_the_script():
     assert '(wt.detached or not wt.branch) and i.reason != "detached"' in code
     assert "if i.local_commits is None:" in code
     assert "if s.changed_tracked and not i.reason:" in code
+    assert "if s.untracked_outside_dev and not i.reason:" in code
 
 
 def test_as_is_on_archive_and_retire_only_with_the_six_labels():
@@ -222,6 +235,17 @@ def test_as_is_person_only_and_the_coordinator_route_is_unchanged():
     will_not = _section("Boundaries").split("**Will Not:**", 1)[1]
     assert PERSON_ONLY in will_not
     assert "The reason is typed by a person" in _section("Options")
+
+
+def test_skip_is_person_only_like_as():
+    will_not = _section("Boundaries").split("**Will Not:**", 1)[1]
+    assert SKIP_PERSON_ONLY in will_not
+    assert "archive <worktree> [--as <label> [--apply]] [--skip <path>]" in _section(
+        "Usage"
+    )
+    guide = GUIDE.read_text(encoding="utf-8")
+    section = guide.split("### `/sc:worktrees`", 1)[1].split("\n### ", 1)[0]
+    assert "the coordinator or a worker never passes `--as` or `--skip`" in section
 
 
 def test_no_text_says_every_verb_is_a_dry_run():

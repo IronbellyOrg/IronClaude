@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "reviewer-1-analyzer-sonnet",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 22,
+      "denominator": 30,
+      "qual_score": 0.7333333333333333,
+      "quant_score": 0.9230769231,
+      "variant_score": 0.8282051282166667,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Adherence summary: 'Spec units audited: 12 tasks plus the source's end-to-end proof requirement'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 6: 'no task proves the exited end of the wait, send, or open --shell against real Orca'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 3: tests that list the scripts folder depend on the script set; row 7: Tasks 8 to 10 never run ready first",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Adherence summary: 'Blocking: rows 1-5. Medium: rows 6, 7. Note: row 8.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Notes: 'tests/skills/test_release_testing_templates.py and tests/commands/test_release_testing_command.py were not fully read'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 3(c) claims the record tests scan every script; the advocate conceded only the promote test does (test_release_testing_promote.py:463-477)",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 2: 'By the plan's own rule, that pin of removed text is deleted, not rewritten.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 5 text 'Blocking (Decision)' with label MEDIUM; header '4 blocking' vs summary 'rows 1-5'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "Header 'Total deviations: 8 (4 blocking, ...)' contradicts summary 'Blocking: rows 1-5'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Every Deviations row carries file:line evidence (e.g. row 1: refs/promote.md:71)",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Order: Deviations, Adherence summary, Notes, Correctness gaps",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Single heading level (##) under one title; no orphaned subsection",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Correctness gaps kept in a separate advisory table from the Deviations table",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 final verdict for reviewer-1-analyzer-sonnet",
+          "evidence": "Re-read: explicit cross-references to 'finding C-04 of the T1 card' and 'rows 1-5' meet 'cross-references'",
+          "verdict": "MET",
+          "pass_1_evidence": "Cross-references: 'This matches finding C-04 of the T1 card'; summary cites 'rows 1-5'",
+          "pass_2_evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no table of contents or index"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Follows the reflect-reviewer Output Format: header fields, Deviations table, Adherence summary, Notes, Correctness gaps",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "Notes hedge: 'Other prose pins on the changed SKILL.md text may exist there'; row 3(c) 'would fail them' is conditional",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 3 names exact tests and lines (test_release_testing_e2e_install.py:849-857)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Each section is summarizable in one sentence (findings, counts, unread files, advisory gaps)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "Domain terms used without definition: 'GnnC', 'Tier C', 'LIVE ready'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 2 names the action: delete the pin of removed text; row 3: 'Task 4 only runs its own test file'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; severities are given but no probability",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no mitigation per risk",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 7: 'no rule for what to do when a live run in Tasks 8 to 10 exposes a defect in live-session.sh'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 7: 'the workspace may sit on an older head with a dead port forward'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 3: no task re-runs the existing tests, so the validation mechanism misses the break",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-1-analyzer-sonnet",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no empty or single-element case",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 7: workspace state between tasks (older head, dead port forward) crosses task boundaries",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 8: the a5_problems regex guard at test_release_testing_step_files.py:53,61",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 3: the exact list of 7 scripts at test_release_testing_e2e_install.py:849-857 diverges once an 8th script exists",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-analyzer-sonnet",
+          "evidence": "Row 3: the new script interacts with existing tests; row 7: Tasks 8-10 edits vs Task 12 'unchanged'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-qa-haiku",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.7170454545,
+      "variant_score": 0.70852272725,
+      "invariant_met": 2,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-2-qa-haiku",
+          "evidence": "Adherence summary: 'Spec units audited: 18, using the supplied source-requirement matrix'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-2-qa-haiku",
+          "evidence": "Row 4: 'A run that never reaches the behaviour being tested can meet the listed criteria'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-2-qa-haiku",
+          "evidence": "Row 1: Task 5's grep depends on refs/promote.md:71, which no task edits",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-qa-haiku",
+          "evidence": "Header: 'Review outcome: FAIL, blocking findings remain.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-qa-haiku",
+          "evidence": "Notes: 'No commands or tests were run, and no files were written.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in reviewer-2-qa-haiku",
+          "evidence": "Calibrator: 'All four rows' citations checked out on disk'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; the calibrator noted 'The card gives no explicit fixes'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-qa-haiku",
+          "evidence": "Every row is category Drift while texts type Decision or Missing; labels all MEDIUM on Blocking rows",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-2-qa-haiku",
+          "evidence": "Counts agree: 4 deviations, 14 adherent + 3 deviating + 1 unverified = 18 units",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-qa-haiku",
+          "evidence": "Every Deviations row carries file:line evidence (e.g. row 4: XC-cross-cutting.md:289-291, :364-366)",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-qa-haiku",
+          "evidence": "Order: Deviations, Adherence summary, Notes",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-qa-haiku",
+          "evidence": "Single heading level (##) under one title; no orphaned subsection",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-2-qa-haiku",
+          "evidence": "Notes separate unverified items from the Deviations table",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-2-qa-haiku",
+          "evidence": "Cross-references: Notes cite 'Findings 3 and 4 cover these missing checks' and 'Finding 1'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-2-qa-haiku",
+          "evidence": "Follows the reflect-reviewer Output Format: header fields, Deviations table, Adherence summary, Notes",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-qa-haiku",
+          "evidence": "Rows state outcomes directly, e.g. row 1 'cannot pass its own acceptance checks as written'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-qa-haiku",
+          "evidence": "Row 4 names exact step-file lines (XC-cross-cutting.md:289-291, :364-366)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-qa-haiku",
+          "evidence": "Each section is summarizable in one sentence (findings, counts, limits)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 final verdict for reviewer-2-qa-haiku",
+          "evidence": "Re-read: the card defines no acronym because it uses none; its terms are the step file's own names",
+          "verdict": "MET",
+          "pass_1_evidence": "Uses plain names instead of codes: 'the promotion guide', 'the running guide', 'the instruction-removal task'",
+          "pass_2_evidence": "Terms 'safety test', 'Part 3', 'judge ruling' are not defined"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; rows name affected actions but no next step",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no probability assessment",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no mitigation per risk",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in reviewer-2-qa-haiku",
+          "evidence": "Row 4: an unexercised safety probe would be accepted, a failure mode of the proof",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no external dependency failure discussed",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-qa-haiku",
+          "evidence": "Row 4: the PRECONDITION counts are the validation mechanism the acceptance omits",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no empty or single-element case",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no state interaction across components",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-qa-haiku",
+          "evidence": "Row 4: the PRECONDITION guards of XC-cross-cutting.md:364-366 are missing from the acceptance",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in reviewer-2-qa-haiku",
+          "evidence": "No evidence found: searched sections Deviations, Adherence summary, Notes; no count divergence",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-2-qa-haiku",
+          "evidence": "Row 1: Task 5's deletions interact with the untouched refs/promote.md and the test at :1032-1035",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "reviewer-1-analyzer-sonnet"
+}

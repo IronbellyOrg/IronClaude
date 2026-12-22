@@ -1,8 +1,8 @@
 #!/bin/bash
 # file-tests.sh: the parent issue and one issue per test of a release candidate.
 #
-# Usage   : file-tests.sh open [--commit <X>] --development <role value> --staging <role value>
-#                              --release <role value>
+# Usage   : file-tests.sh open [--commit <X>] [--tests fast|full] --development <role value>
+#                              --staging <role value> --release <role value>
 #           file-tests.sh rows --parent <P> --commit <X> --development <role value>
 #                              --staging <role value> --release <role value>
 # Roles  : the three role arguments have no default and no file path; a missing one is a
@@ -27,10 +27,17 @@
 #       gh issue create --repo <R> --type Task --label enhancement --title
 #           "[RELEASE TEST] candidate <sha7>" --body-file <templates/parent-body.md filled>
 #     the settings pass, the read-backs and PARENT <P> X=<X> state=new.
+#   The test mode: --tests fast puts the mode line '<!-- sc:release-testing tests=fast -->'
+#   directly above the candidate marker of a new parent; without it (or with --tests full) the
+#   body is the filled template as it is, and a parent with no mode line is full. rows and
+#   record.sh build read the mode back from the parent (tests_mode in common.sh). On an open
+#   parent the mode is kept: a --tests that differs from it prints
+#   REFUSE mode_conflict P=<P> tests=<the parent's mode>, exit 1, before anything is written.
 # Output  : open prints, one stdout line each, in this order:
 #   UNSET parent <item>: <reason>             a setting or read-back that failed (zero or more)
 #   PARENT <P> X=<X> state=new|open           always the last line once the parent is known
-#   REFUSE <token>: <what to do>              exit 1 (candidate_open prints the form above)
+#   REFUSE <token>: <what to do>              exit 1 (candidate_open and mode_conflict print the
+#                                             forms above)
 #   usage text on stderr only                 exit 2
 #   Exit 0 only with no UNSET line. UNSET items: type, label (also the watcher's trigger label
 #   being present), body (the candidate marker, the closing marker, a heading), the helper's
@@ -60,6 +67,13 @@
 #   catalogue is malformed (bad_catalogue) or expands to more than 100 rows (too_many_rows),
 #   when the parent is not an open candidate parent of the login (no_parent), and when the
 #   issue type Test, the label enhancement or the helper is missing.
+#   Expansion: a group row Gnn becomes one row with the Tier A and B entries of its step file,
+#   then its Tier C entries; its Runner is live when the step file at X has a '#### ' entry under
+#   '### Tier C', else agent. Every other row is taken as it is, with
+#   Fast parent (the mode line of open): only the catalogue rows whose safety is yes are filed,
+#   set and counted (select_rows in common.sh), so a rerun or a resume files the same rows. A
+#   sub-issue of the login that already holds the row marker of a row whose safety is not yes
+#   refuses mode_conflict before anything is created; a full parent files every row.
 #   Expansion: a group row Gnn becomes Gnn (the Tier A and B entries of its step file, run by an
 #   agent) and, when the step file at X has a '#### ' entry under '### Tier C', GnnC (the Tier C
 #   entries, run in a live session, Complexity Complex). Every other row is taken as it is, with
@@ -84,7 +98,7 @@
 #   number,author'); none: the words 'none found' and one WARN line.
 # Output  : rows prints, one stdout line each, in this order:
 #   WARN promotion_pr: ...                    only when no promotion pull request was found
-#   EXISTS <id> #<n> | FILED <id> #<n>        one per row, in catalogue order (Gnn before GnnC)
+#   EXISTS <id> #<n> | FILED <id> #<n>        one per row, in catalogue order
 #   orphan <id> #<n>: ...                     zero or more
 #   SET <id> #<n> ok | UNSET <id> #<n> <item>: <reason>   one SET or one or more UNSET per row
 #   ROWS filed=<a> exists=<b> orphan=<c> unset=<d>        always the last line (unset counts
@@ -99,7 +113,8 @@
 #
 # Helpers shared with the other scripts (usage_error, refuse, origin_repo, need_set, parse_flags,
 # clip, make_work, catalogue_rows, find_candidates, read_subs, found_number, expand_rows and what
-# expand_rows calls) are in common.sh next to this file and are sourced from there.
+# expand_rows calls, tests_mode, select_rows) are in common.sh next to this file and are sourced
+# from there.
 
 set -u -o pipefail
 
@@ -107,7 +122,7 @@ SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=common.sh
 . "$SELF_DIR/common.sh"
 USAGE_LINES=(
-    'usage: file-tests.sh open [--commit <X>] --development <role value> --staging <role value> --release <role value>'
+    'usage: file-tests.sh open [--commit <X>] [--tests fast|full] --development <role value> --staging <role value> --release <role value>'
     '       file-tests.sh rows --parent <P> --commit <X> --development <role value> --staging <role value> --release <role value>'
 )
 
@@ -292,7 +307,7 @@ issue_from_url() {
 
 # create_parent: fills the template and creates the issue; P = its number.
 create_parent() {
-    local body url
+    local body url marker
     read_template
     shopt -u patsub_replacement 2>/dev/null
     body=${TEMPLATE//'{{COMMIT}}'/"$X"}
@@ -300,6 +315,11 @@ create_parent() {
     case "$body" in
         *'{{'*) refuse gh_failed "the parent body template has a slot this script does not fill" ;;
     esac
+    # A fast parent carries the mode line directly above its candidate marker.
+    if [ "$TESTS_ARG" = fast ]; then
+        marker="<!-- sc:release-testing candidate X=$X -->"
+        body=${body//"$marker"/"$MODE_LINE"$'\n'"$marker"}
+    fi
     printf '%s' "$body" >"$WORK/parent-body.md"
     url=$(gh issue create --repo "$R" --type "$PARENT_TYPE" --label "$PARENT_LABEL" \
         --title "[RELEASE TEST] candidate ${X:0:7}" --body-file "$WORK/parent-body.md" \
@@ -313,7 +333,7 @@ create_parent() {
 
 cmd_open() {
     local n XP lc out rc line
-    parse_flags "commit development staging release" "$@"
+    parse_flags "commit development staging release tests" "$@"
     need_set development staging release
     origin_repo
     make_work
@@ -338,6 +358,12 @@ cmd_open() {
                     exit 1
                     ;;
             esac
+        fi
+        # The mode of an open parent is kept; a --tests that differs from it is refused.
+        tests_mode "$(jq -c '.[0]' <<<"$CAND")"
+        if [ -n "$TESTS_ARG" ] && [ "$TESTS_ARG" != "$TESTS_MODE" ]; then
+            printf 'REFUSE mode_conflict P=%s tests=%s\n' "$P" "$TESTS_MODE"
+            exit 1
         fi
         find_prepare_script
         settings_pass "$P" high complex
@@ -494,18 +520,22 @@ cmd_rows() {
             ;;
     esac
     X=$XP
+    tests_mode "$CANDP"
 
     # Everything that can refuse is done before the first create.
     read_row_template
     expand_rows
     total=$(jq 'length' <<<"$ROWS_JSON")
     [ "$total" -gt 0 ] || refuse bad_catalogue "the catalogue has no rows; nothing was created"
-    [ "$total" -le "$ROW_CAP" ] ||
-        refuse too_many_rows "the catalogue expands to $total rows and a parent holds at most $ROW_CAP; nothing was created"
     check_repo_has "$ROW_TYPE"
     find_prepare_script
     find_promotion_pr
     read_subs
+    # A fast parent files and sets only the safety rows; the loops below count the selection.
+    select_rows
+    total=$(jq 'length' <<<"$ROWS_JSON")
+    [ "$total" -le "$ROW_CAP" ] ||
+        refuse too_many_rows "the catalogue expands to $total rows and a parent holds at most $ROW_CAP; nothing was created"
 
     # Dry run: every row body is filled and checked for a left slot before the first create.
     for ((i = 0; i < total; i++)); do

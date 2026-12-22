@@ -1,0 +1,13 @@
+# study owner30-s3 freeze log (2026-12-20)
+tests: 1880 passed, 1 skipped; ruff: All checks passed (before the freeze)
+$ eval freeze
+{"study_id": "owner30-s3", "root": "f04699e35b64d92ce17ce6d32f83a743ad71fde3cef79e0df9734e3ba544e8ff", "group_hashes": {"cases": "76f01318631358d13cb5aade8821f60a4bf655d9698233e8af6b7562278e75d2", "scorers": "d0df10c910726a5b33a709e57000651c0f18d5e9af5668922e362735b82cd940"}, "arm_hashes": {"v0-t1b": "dc5e131a478fb5e797d4b68db303a79b73870e94b7398eb521b2230beab473e7", "v0-t3": "07d2fb44166021a13c74272342c83dd407a824f67fec9cbfd1a72e1424f75d2b", "panel-wonsol": "22ed9e630c763b9f4074ed32d9d810a52c339f83a3ffaddb6e6d63eb58492409", "panel-small3": "ec0182ae43a97984a0e3dbeef0c4f2e2c6bfb28c9a02c3b8f0667af6733a6427", "panel-small2": "154a8c928541c2d844309edb13e504909d9defd2f81b99f4dd316a934b1e0ef1"}, "items": 129}
+freeze rc=0
+$ eval verify s3
+verify ok root=f04699e35b64d92ce17ce6d32f83a743ad71fde3cef79e0df9734e3ba544e8ff
+verify rc=0
+$ eval verify s2
+verify ok root=45cdf3babd188ac857a513d499c1d9498b3cc319de795c8bb91606bfa2c6709a
+environment changed (reported, never a gate):
+  git_head: e5ab0cf852c37b22a08b7bc395bf4564a71bea45 -> ce295b90d5905b300fd899832e75a4a16fd0e7a0
+verify s2 rc=0

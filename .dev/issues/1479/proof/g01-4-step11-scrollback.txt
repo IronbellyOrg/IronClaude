@@ -1,0 +1,22 @@
+handle: term_6991e006-725f-48ab-afe7-9143bc058cbb
+status: running
+source: stream
+cursor: 3366
+oldest cursor: 1366
+latest cursor: 3366
+warning: older output is no longer retained
+
+
+  Level: 2 (small, direct change). Guide section 1, 3.3, row `small-change`.
+
+  Changes files: yes, only src/utils/timefmt.py.
+
+  Run these in order:
+
+  1. Read /tmp/d05/proj/src/utils/timefmt.py, then Edit it with replace_all, changing tz_offest to tz_offset (the def
+  line plus the two uses in the body).
+  2. Related test: the repo has none, so there is nothing to run. Confirm with `python -c "from src.utils.timefmt import
+  fmt; print(fmt(0, tz_offset=1))"`.
+
+  Notes:
+  - A caller passing the old misspelled name as a keyword would break. A repo-wide search found no such caller.

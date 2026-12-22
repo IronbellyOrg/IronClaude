@@ -1,0 +1,76 @@
+# trimmed 2026-12-22 from 454 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-designSpecRev1-20261221-230634/artifacts/t10-gates.log
+## thread-answers.md headings (must be 7)
+7
+## replies that start with Fixed: (must be 6)
+6
+## T4 entry holds the drafted reply and the git show --stat instruction
+1
+1
+## make lint
+🔍 Checking architecture policy compliance...
+
+=== Check 1/2: Bidirectional Command ↔ Skill Links ===
+
+=== Check 3/4: Command Size Limits ===
+  ⚠️  WARN [Check 3]: brainstorm.md (214 lines, warn threshold 200)
+  ⚠️  WARN [Check 3]: reflect.md (315 lines, warn threshold 200)
+  ⚠️  WARN [Check 3]: spec-panel-stoprule.md (496 lines, warn threshold 200)
+  ⚠️  WARN [Check 3]: spec-panel.md (488 lines, warn threshold 200)
+  ⚠️  WARN [Check 3]: troubleshoot.md (226 lines, warn threshold 200)
+
+=== Check 6: Activation Section Present (for paired commands) ===
+
+=== Check 8: Skill Frontmatter Completeness ===
+
+=== Check 9: Protocol Naming Consistency ===
+
+=== Check 10: Workspace Suffix Blocklist ===
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+exit status: 0
+## make verify-sync
+🔍 Verifying src/superclaude/ ↔ .claude/ sync...
+
+=== Skills ===
+
+=== Agents ===
+
+=== Commands ===
+
+=== Hooks ===
+
+=== Templates ===
+
+=== Output styles ===
+
+=== Installer Registration ===
+
+=== Hooks Cross-Consistency ===
+
+✅ All components in sync.
+exit status: 0
+## uv run pytest tests/core -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1436
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 322 items
+
+
+============================= 322 passed in 2.03s ==============================
+exit status: 0
+## done

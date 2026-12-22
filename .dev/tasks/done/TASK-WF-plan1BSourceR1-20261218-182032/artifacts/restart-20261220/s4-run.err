@@ -1,0 +1,4 @@
+# trimmed 2026-12-22 from 1155 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/restart-20261220/s4-run.err
+2026-12-20T20:23:24Z start panel-small2-c04-r1-seat-1-a1 slot=3
+2026-12-20T20:40:29Z end v0-t1b-c10-r2-v0-a1 valid
+2026-12-20T21:10:46Z end panel-small2-c07-r3-chair-a1 valid

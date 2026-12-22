@@ -1,0 +1,20 @@
+contract_version: "1.9.0"
+status: partial   # one citation dropped by the evidence validator (corrected in REPORT.md)
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/approval-case/.dev/tasks/to-do/TASK-WF-acceptTheIssuePi-20261219-202122/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/approval-case/.dev/tasks/to-do/TASK-WF-acceptTheIssuePi-20261219-202122/artifacts/reflect-pre/audit.log
+confidence_calibrated: 0.80
+escalation_rule_matched: null
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+citations_total: 21
+citations_revalidated: 20
+citations_dropped: 1
+evidence_validator_ran: true
+finding_counts: {blocking: 0, label_high: 0, medium: 1, note: 2}
+needs_human_decision: false

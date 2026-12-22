@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261217-222719
+plan_path: ./TASK-WF-designSpec-20261217-222719.md
+source_path: ./source.md
+source_origin: .dev/issues/917/design-spec.md   # with a Revision 1 section (rules RV-1 to RV-11) appended to the design text
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/REPORT.md
+unresolved:
+  - "Six surgical cycles ran under the owner's standing order: cycles 1 to 3 repaired the review findings, cycle 4 applied the owner's wide margin (count 25% fewer bad decisions), cycle 5 fixed the three carried gaps and recorded A-1 (public repository, scores committed) and A-2 (glm-5.4) as answered (addendum 3), cycle 6 aligned the bad-count definition with FR-A-071 and FR-A-057. The last scoped re-check (review 7) PASSED with 0 blocking findings. Record: .dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/rereview-cycles.md."
+  - "Carried, not repaired: Medium: what the bad count and the share do for a valid case with no call with a known outcome (Task 9 should pin it when written), F1 (Task 17 marker location wording), F2 (Task 5 quota caps after the 30th pick); Notes: 'on the same cases' is loose when the configurations have different valid-case sets; inline review tags in the plan prose; Task 20 names the share in prose only."
+remediation_route: surgical
+supersedes: TASK-WF-designSpec-20261217-222137
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 4}
+regenerations: 1
+fix_cycles: 6
+reviewed_plan_sha256: 7557cb2f6228644200cecd702be72146241c174ffa2798f41a634713ec97a805

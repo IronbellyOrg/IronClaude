@@ -1,0 +1,57 @@
+{
+  "environment": "gateway",
+  "review_kind": "first",
+  "reviewers": [
+    {
+      "alias": "review-seat-5a",
+      "fallback_depth": 0,
+      "fallbacks": [
+        "claude-sonnet-5-5"
+      ],
+      "launch": null,
+      "model": "muse-wonder-1.0",
+      "model_name": "Muse Wonder 1.0",
+      "reviewer_id": "t5a-1",
+      "seed": null,
+      "slot_id": "t5a",
+      "stand_in": false,
+      "strategy": "fixed",
+      "tier": "tier5a"
+    },
+    {
+      "alias": "review-seat-5b",
+      "fallback_depth": 0,
+      "fallbacks": [],
+      "launch": null,
+      "model": "gpt-6.1-sol",
+      "model_name": "GPT 6.1 Sol",
+      "reviewer_id": "t5b-1",
+      "seed": "615602133|t5b|1",
+      "slot_id": "t5b",
+      "stand_in": false,
+      "strategy": "random",
+      "tier": "tier5b"
+    },
+    {
+      "alias": "review-seat-5c",
+      "fallback_depth": 0,
+      "fallbacks": [],
+      "launch": null,
+      "model": "muse-ember-1.0",
+      "model_name": "Muse Ember 1.0",
+      "reviewer_id": "t5c-1",
+      "seed": "615602133|t5c|1",
+      "slot_id": "t5c",
+      "stand_in": false,
+      "strategy": "random",
+      "tier": "tier5c"
+    }
+  ],
+  "run_id": "owner30-s3",
+  "schema": "review-panel-resolution/1",
+  "template_id": "wonsol",
+  "template_sha256": "6f55bb2e7ce0fcb7f83f8c07e8120b7d624b76d5ddd971cd4656a097f6c1fed8",
+  "template_version": "1.0.0",
+  "tiers_sha256": "4d82a99ccb04a176c7baa288f6ea7e09a1aa2241277d2d3efa89b7c8db58c8c0",
+  "tiers_version": "1.4.0"
+}

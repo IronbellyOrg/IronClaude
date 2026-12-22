@@ -28,6 +28,7 @@ CONSUMED_FIELDS = (
     "asks[].question",
     "asks[].options",
     "asks[].project_key",
+    "asks[].project_folder",  # issue 1238: the transcript's real folder; an older sweep omits it
     "asks[].source_path",  # issue 1298: the file a file ask was written to
     "asks[].quality",
     "asks[].repairs",

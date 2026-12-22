@@ -1,0 +1,37 @@
+handle: term_ef7f6406-c42e-45a1-b7b6-7b3372807e4e
+status: running
+source: screen
+cursor: 1190
+oldest cursor: 0
+latest cursor: 1190
+
+● Bash(gh pr create --repo scratch-owner/scratch-repo --base integration --head g06-sandbox --title "test(g06): sandbox,
+      do not merge" --body "Sandbox pull request of…)
+  ⎿  https://github.com/scratch-owner/scratch-repo/pull/3
+     exit=0
+● Verifying the returned URL matches the resolved repo: scratch-owner/scratch-repo, which matches.
+  ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Opened pull request 3 from g06-sandbox into integration:                                                │
+  │        │ https://github.com/scratch-owner/scratch-repo/pull/3                                                    │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ None. This was a --monitor 0 run, so no review monitoring is armed.                                     │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  WHAT: The pull request is open on scratch-owner/scratch-repo, titled "test(g06): sandbox, do not merge". Its URL
+  belongs to the repo resolved from the origin remote, so it did not go to a different repository.
+  WHY it stopped here: --monitor 0 means open the PR and return. I started no review polling, no draft guard, no run log
+  and no CI wait.
+  Checks run first:
+  - The branch was 0 commits behind origin/integration.
+  - The plan gate (the pre-PR check of workflow plans) returned ok with no refusals.
+  - I did not run the head-binding or conflict checks, because level 0 skips them.
+  One oddity: the origin remote's push URL is file:///g06-no-such-remote/, while its fetch URL is the GitHub repo. I
+  never pushed anything and gh created the PR without trouble. Any later run that pushes (--monitor 3) would fail
+  against that push URL.
+  RECOMMENDED ACTION: No action needed. If you want review monitoring later, run /sc:pr-submit --pr 3 --monitor 1.
+✻ Cooked for 16s · done 10:41 PM
+──────────────────────────────────────────────────────────────────────── scratch-sc-pr-submit-monitor-1220-224133-2028 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

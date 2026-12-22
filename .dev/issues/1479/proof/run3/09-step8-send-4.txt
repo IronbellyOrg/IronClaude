@@ -1,0 +1,3 @@
+$ live-session.sh send --environment rt-staging-1478 --terminal term_21e65fbf-8731-4041-ab41-8fe3f3aa078d --line '<Down arrow plus Enter on the trust screen>' --out 09-step8-screen-4.txt
+LIVE idle terminal=term_21e65fbf-8731-4041-ab41-8fe3f3aa078d screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/run3/09-step8-screen-4.txt
+exit=0

@@ -1,0 +1,4 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-8-seed.sh   # seed the first-run answers (G01 Step 8)
+printf '%s\n' '{"hasCompletedOnboarding": true, "theme": "dark", "projects": {"/tmp/d05/plain": {"hasTrustDialogAccepted": true}}}' > /tmp/d05/home/.claude.json
+LIVE check exit=0
+exit=0

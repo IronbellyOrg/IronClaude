@@ -1,0 +1,6 @@
+tests/review/test_review_telemetry.py ..............................     [ 99%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================= 1701 passed, 1 skipped in 46.10s =======================
+All checks passed!
+rc=pytest:0 ruff:0

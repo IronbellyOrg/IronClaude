@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder /tmp/rt-g06s5.Ls44yOPf/scratch --line '/sc:pr-submit --monitor 0 --head g06-sandbox --base integration --title "test(g06): sandbox, do not merge" --body "Sandbox pull request of release test G06 Step 5."' --out 13-g06-step5a-2-screen.txt
+LIVE idle terminal=term_32daff23-b7ad-40db-8fde-c1ce2cbe7719 screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/run3/13-g06-step5a-2-screen.txt
+exit=0

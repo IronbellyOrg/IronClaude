@@ -638,6 +638,7 @@ def test_marker_ask_is_listed_with_age_flag_and_the_question(ctx):
                 "multi_select": False,
                 "alias": None,
                 "project_key": None,  # this row has no transcript file
+                "project_folder": None,
                 "source_path": None,
                 "quality": [],
                 "repairs": None,

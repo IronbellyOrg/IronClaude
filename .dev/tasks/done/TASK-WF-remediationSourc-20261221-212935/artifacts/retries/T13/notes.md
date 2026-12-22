@@ -1,0 +1,2 @@
+91429a198b58ba03a08699735807a0d0dfffff8f
+A1 r1-1 F1.1 note scripts/worktree_cleanup.py:5609 ac=scope amiss:n,false:n,harm:n,constraint:n for retire --apply on a worktree whose .dev/decisions holds a ledger, the ledger mirror copy runs before the no-match skip refusal, so nothing written holds for the worktree and the evidence repo but not for that mirror; the order exists before this task and applies to every failed save

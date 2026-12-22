@@ -1,0 +1,229 @@
+{
+ "summary": {
+  "parsed_count": 0,
+  "inferred_count": 18,
+  "matched": 15,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.8333,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-002",
+   "INF-003",
+   "INF-018"
+  ],
+  "S_dev_density": 0.1667,
+  "S_scope_tasks": 12
+ },
+ "matrix": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Build exactly the design in .dev/issues/1479/design.md (written by /sc:design on this branch; its proofs are in .dev/issues/1479/proof/).",
+   "matched_task_ids": [
+    "T9"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": "T9"
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Build small: the issue's 'Build small' section binds the plan",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5714,
+   "best_task": "T4"
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "never follow sc-iteration-plan or sc-iteration-clickup",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.3333,
+   "best_task": "T1"
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "scripts/common.sh, scripts/file-tests.sh, scripts/run-test.sh",
+   "matched_task_ids": [
+    "T1"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T1"
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "new scripts/live-session.sh",
+   "matched_task_ids": [
+    "T9"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T9"
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "SKILL.md, refs/run.md, refs/helpers.md, refs/result.md",
+   "matched_task_ids": [
+    "T5"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T5"
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "templates/catalogue.md",
+   "matched_task_ids": [
+    "T1"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T1"
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "docs/testing/release/ (README.md",
+   "matched_task_ids": [
+    "T7"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T7"
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "G01-routing-help.md",
+   "matched_task_ids": [
+    "T8"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T8"
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "G06-pr-git-closeout.md",
+   "matched_task_ids": [
+    "T9"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T9"
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "G17-session-ccsession.md",
+   "matched_task_ids": [
+    "T7"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T7"
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "XC-cross-cutting.md",
+   "matched_task_ids": [
+    "T2"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T2"
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "rehearsal.md line 79",
+   "matched_task_ids": [
+    "T3"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T3"
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "CHANGELOG.md [Unreleased]",
+   "matched_task_ids": [
+    "T11"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": "T11"
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the tests named in design section 4.5",
+   "matched_task_ids": [
+    "T6"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8333,
+   "best_task": "T6"
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "One small test per behaviour, script behaviour only; no prose-pinning tests.",
+   "matched_task_ids": [
+    "T4"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8182,
+   "best_task": "T4"
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Include one implementation task that proves the new script end to end on the test workspace clay/rt-staging-1478 (environment rt-staging-1478): ready, one G06 Tier C entry, the G01 Step 13 and G06 Step 5 rewrites, and A5 Part 2 then Part 3 with the step-file fixes, recording commands and outputs under .dev/issues/1479/proof/.",
+   "matched_task_ids": [
+    "T9"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6316,
+   "best_task": "T9"
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "read gh issue 1479 on IronbellyOrg/IronClaude with --comments (correction comments win over the body).",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5,
+   "best_task": "T8"
+  }
+ ]
+}

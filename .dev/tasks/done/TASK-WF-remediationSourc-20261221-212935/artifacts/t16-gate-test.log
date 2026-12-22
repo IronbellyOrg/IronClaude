@@ -1,0 +1,34 @@
+# trimmed 2026-12-22 from 43639 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/artifacts/t16-gate-test.log
+Running tests...
+uv run pytest
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1342/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1342
+configfile: pyproject.toml
+testpaths: tests
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 43526 items / 1 skipped
+
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval FAILED [  6%]
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module FAILED [  6%]
+=================================== FAILURES ===================================
+__________ test_ruff_flags_synthetic_anthropic_import_under_cli_eval ___________
+tests/cli/eval/test_claude_process_adapter.py:457: in test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+    assert "TID251" in result.stdout, (
+E   AssertionError: Expected TID251 ban-api violation in ruff output; got: ''
+E   assert 'TID251' in ''
+E    +  where '' = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1342/.venv/bin/python', '-m', 'ruff', 'check', '--no-cache', '/home/coder/workspaces/worktrees/IronClaude/issue-1342/src/superclaude/cli/eval/_t02_19_ban_probe.py'], returncode=1, stdout='', stderr='/home/coder/workspaces/worktrees/IronClaude/issue-1342/.venv/bin/python: No module named ruff\n').stdout
+___________________ test_ruff_passes_on_real_adapter_module ____________________
+tests/cli/eval/test_claude_process_adapter.py:481: in test_ruff_passes_on_real_adapter_module
+    assert result.returncode == 0, (
+E   AssertionError: adapter module trips its own ban rule: '' '/home/coder/workspaces/worktrees/IronClaude/issue-1342/.venv/bin/python: No module named ruff\n'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1342/.venv/bin/python', '-m', 'ruff', 'check', '--no-cache', '--select=TID251', '/home/coder/workspaces/worktrees/IronClaude/issue-1342/src/superclaude/cli/eval/claude_process.py'], returncode=1, stdout='', stderr='/home/coder/workspaces/worktrees/IronClaude/issue-1342/.venv/bin/python: No module named ruff\n').returncode
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+= 2 failed, 43428 passed, 89 skipped, 8 xfailed, 9 warnings in 2934.53s (0:48:54) =
+make: *** [Makefile:15: test] Error 1
+rc=2

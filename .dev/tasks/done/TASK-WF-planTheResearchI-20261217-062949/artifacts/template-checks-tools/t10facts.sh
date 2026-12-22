@@ -1,5 +1,5 @@
 #!/bin/bash
-# Task 10: record the facts of the recommended copy and of the diff in one file, and keep the scripts in the package.
+# Task 10: record the facts of the recommended copy and of the diff in one file.
 set -u -o pipefail
 W=$(ls -d /tmp/t10-recommended.* | head -1)
 HERE=$(cd "$(dirname "$0")" && pwd)  # <package>/artifacts/template-checks-tools
@@ -26,5 +26,4 @@ OUT=$ART/template-checks-tools/build-facts.txt
   echo "saved diff size in bytes: $(wc -c < $ART/recommended-template.diff)"
 } > $OUT
 cat $OUT
-cp /tmp/reflect-961/t10build.sh /tmp/reflect-961/t10check.sh /tmp/reflect-961/t10verify.sh /tmp/reflect-961/t10facts.sh $ART/template-checks-tools/
 ls $ART/template-checks-tools

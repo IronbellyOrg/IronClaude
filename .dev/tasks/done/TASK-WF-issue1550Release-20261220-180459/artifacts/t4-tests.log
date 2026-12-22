@@ -1,0 +1,8 @@
+$ uv run ruff check tests/commands/test_release_testing_command.py
+All checks passed!
+1 file already formatted
+$ make verify-sync
+✅ All components in sync.
+$ uv run pytest tests/commands/test_release_testing_command.py tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_coverage.py tests/skills/test_release_testing_templates.py tests/skills/test_release_testing_step_files.py tests/skills/test_release_testing_baselines.py -q
+
+============================= 246 passed in 6.68s ==============================

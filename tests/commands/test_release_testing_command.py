@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/release-testing.md"
 SKILL = ROOT / "src/superclaude/skills/sc-release-testing-protocol/SKILL.md"
 
-OPTION_ROWS = ["--commit", "--coder-repo", "--coder-workflow"]
+OPTION_ROWS = ["--commit", "--fast", "--coder-repo", "--coder-workflow"]
 FORBIDDEN_OPTIONS = [
     "--repo",
     "--dry-run",
@@ -66,7 +66,8 @@ def test_frontmatter_fields():
     assert "mcp-servers" in fields
     assert "personas" in fields
     assert fields["argument-hint"] == (
-        '"[--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"'
+        '"[--commit <sha>] [--fast] [--coder-repo <owner/repo>] '
+        '[--coder-workflow <file>]"'
     )
 
 
@@ -75,7 +76,7 @@ def test_no_model_is_set():
     assert not re.search(r"^model:", _text(), re.M)
 
 
-def test_options_table_lists_exactly_the_three_arguments():
+def test_options_table_lists_exactly_the_four_arguments():
     assert _options_first_cells() == OPTION_ROWS
 
 
@@ -99,7 +100,7 @@ def test_options_agree_with_the_skill_text():
     assert "--team" not in skill and "--team" not in _text()
     usage = _text().split("## Usage", 1)[1].split("```", 2)[1]
     assert (
-        "[--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"
+        "[--commit <sha>] [--fast] [--coder-repo <owner/repo>] [--coder-workflow <file>]"
         in usage
     )
 

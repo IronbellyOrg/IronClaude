@@ -1,0 +1,1 @@
+codegraph run state: index_state=fresh access=mcp checked_at=2026-12-21T21:34:46Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1342 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1342 cli_version=1.6.2

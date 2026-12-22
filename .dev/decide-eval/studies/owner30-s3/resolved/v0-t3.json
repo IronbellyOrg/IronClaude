@@ -1,0 +1,29 @@
+{
+  "environment": "gateway",
+  "review_kind": "first",
+  "reviewers": [
+    {
+      "alias": "claude-gw-tier3[1m]",
+      "fallback_depth": 0,
+      "fallbacks": [
+        "qwen4-max"
+      ],
+      "launch": null,
+      "model": "glm-5.4",
+      "model_name": "GLM 5.4",
+      "reviewer_id": "t3-1",
+      "seed": null,
+      "slot_id": "t3",
+      "stand_in": false,
+      "strategy": "fixed",
+      "tier": "tier3"
+    }
+  ],
+  "run_id": "owner30-s3",
+  "schema": "review-panel-resolution/1",
+  "template_id": "decide-eval-solo-t3",
+  "template_sha256": "82eb7d989daefb7e3eff4805f0ab2d20e696517bfdfce9bebdb718f90f93c812",
+  "template_version": "1.0.0",
+  "tiers_sha256": "4d82a99ccb04a176c7baa288f6ea7e09a1aa2241277d2d3efa89b7c8db58c8c0",
+  "tiers_version": "1.4.0"
+}

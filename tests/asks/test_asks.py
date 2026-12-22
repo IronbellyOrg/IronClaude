@@ -222,11 +222,10 @@ def test_lookalike_folders_are_dropped_from_both_roots(tmp_path):
         assert key(str(tools_worker)) not in keys
 
 
-def test_a_key_collision_with_an_owned_folder_is_a_known_limit(tmp_path):
-    # Augment finding on PR 1569: the owned child `worktrees/IronClaude/tools-issue-5` and the
-    # foreign `worktrees/IronClaude-tools/issue-5` encode to one project key, and an ask carries
-    # only that key, so the relay cannot tell them apart. The test pins the documented limit (see
-    # `own_project_keys`); a lossless key from the sweep would turn the last assert around.
+def _collision_asks(tmp_path: Path) -> tuple[Path, list[dict]]:
+    """The exact collision of PR 1569: the owned child `worktrees/IronClaude/tools-issue-5` and the
+    foreign `worktrees/IronClaude-tools/issue-5` encode to one project key. Returns the main
+    checkout and three asks: the owned child's, the foreign folder's, and an old one (no folder)."""
     main, worker, _other, _foreign = _build_project_layout(tmp_path)
     owned = worker.parent / "tools-issue-5"
     foreign = main.parent / "worktrees" / "IronClaude-tools" / "issue-5"
@@ -235,11 +234,55 @@ def test_a_key_collision_with_an_owned_folder_is_a_known_limit(tmp_path):
     key = relay._project_key
     assert key(str(owned)) == key(str(foreign))
     assert key(str(owned)) in _keys_from(tmp_path, main)
+    shared = key(str(owned))
+    return main, [
+        an_ask("ask1:O:rec:u#0", project_key=shared, project_folder=str(owned)),
+        an_ask("ask1:F:rec:u#0", project_key=shared, project_folder=str(foreign)),
+        an_ask("ask1:OLD:rec:u#0", project_key=shared),
+    ]
+
+
+@pytest.mark.parametrize("from_worker", [False, True])
+def test_a_key_collision_keeps_the_owned_folder_and_drops_the_foreign_one(
+    tmp_path, from_worker
+):
+    # Issue 1238: the ask carries the transcript's real folder, so the relay compares real folders
+    # and the foreign folder is not relayed although its key is in the owned set.
+    main, asks = _collision_asks(tmp_path)
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(
+        main.parent / "worktrees" / "IronClaude" / "issue-7" if from_worker else main
+    )
+    ids = [a["ask_id"] for a in relay.own_project_asks(payload)]
+    assert "ask1:O:rec:u#0" in ids
+    assert "ask1:F:rec:u#0" not in ids
+    assert (
+        "ask1:OLD:rec:u#0" in ids
+    )  # an old ask without the folder is judged by its key, as before
+
+
+def test_an_expired_ask_of_the_foreign_folder_is_not_listed(tmp_path):
+    main, asks = _collision_asks(tmp_path)
+    payload = payload_of(tmp_path, [{**a, "expired": True} for a in asks])
+    payload["scope"]["root"] = str(main)
+    assert relay.expired_asks(payload) == ["ask1:O:rec:u#0", "ask1:OLD:rec:u#0"]
+
+
+@pytest.mark.parametrize("folder", [123, ["x"], "relative/dir", "", "/etc/elsewhere"])
+def test_an_ask_with_an_unusable_project_folder_is_dropped(tmp_path, folder):
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
     payload = payload_of(
-        tmp_path, [an_ask("ask1:F:rec:u#0", project_key=key(str(foreign)))]
+        tmp_path,
+        [
+            an_ask(
+                "ask1:X:rec:u#0",
+                project_key=relay._project_key(str(worker)),
+                project_folder=folder,
+            )
+        ],
     )
     payload["scope"]["root"] = str(main)
-    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:F:rec:u#0"]
+    assert relay.own_project_asks(payload) == []
 
 
 def test_a_main_checkout_with_no_worktree_folder_raises_nothing(tmp_path):

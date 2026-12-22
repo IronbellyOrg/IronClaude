@@ -1,0 +1,40 @@
+handle: term_0a81bec4-7bfc-4feb-9772-d23612dd9566
+status: running
+source: screen
+cursor: 2925
+oldest cursor: 925
+latest cursor: 2925
+warning: older output is no longer retained
+
+● ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Checked PR 3 against this checkout. The run stopped before it created or changed anything, with status  │
+  │        │ terminal_halted and reason pr_head_mismatch.                                                            │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ You switch this checkout to the PR's branch, then re-run the command.                                   │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  What happened: The PR 3 monitor did not start. PR 3 (scratch-owner/scratch-repo, base integration) has its head on
+  branch g06-sandbox at commit cd205b8. This checkout is on g06-other at f429df8, so the protocol's head check failed.
+  Why: At monitor level 1 and above, the protocol requires the checkout to be the PR's head branch and commit. g06-other
+  sits one commit (f429df8, "other") ahead of the PR head, and that commit is not in the PR. A fix proposed from here
+  could be grounded in code the PR doesn't contain.
+  Checks that passed:
+  - The PR is open, not a draft, on origin, and mergeable.
+  - The plan gate (the check that must pass before attaching) returned ok with no refusals.
+  - gh pr checks supports --json.
+  - superclaude.pr_submit.ci imports under /opt/uv/tools/superclaude/bin/python. It does not import from this folder's
+    own uv run.
+  Side notes:
+  - No run log was opened, no PR was changed, and no reviewer was contacted.
+  - The origin push URL is file:///g06-no-such-remote/, so a push from here would fail. That does not matter at monitor
+    level 1, which never pushes.
+  My recommendation: Run git checkout g06-sandbox, which already matches cd205b8 locally. Then re-run /sc:pr-submit
+  --monitor 1 --pr 3. Your f429df8 commit stays on g06-other and is not lost.
+  - Yes, switch: the re-run attaches to PR 3 and starts polling for the Augment and Codex reviews.
+  - No, stay on g06-other: the monitor can't run on PR 3, and nothing changes.
+✻ Worked for 44s · done 10:42 PM
+──────────────────────────────────────────────────────────────────────── scratch-sc-pr-submit-monitor-1220-224159-1f20 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

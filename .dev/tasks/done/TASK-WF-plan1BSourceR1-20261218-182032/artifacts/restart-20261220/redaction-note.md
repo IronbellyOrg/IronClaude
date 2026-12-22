@@ -1,0 +1,2 @@
+Redaction note: the three files s4-score.log, retries/T17/prompt-3-1.md and retries/T18/prompt-1-1.md had the private data root path replaced by the words <private data root> (path words only) so that leak-guard passes; the reviewer prompts otherwise match the template.
+Ledger repair (2026-12-21): the separators of the three T17: Ruling lines 41 to 43 were changed to ' — ' so that they match the Ruling grammar (what — why — cost-if-wrong); wording unchanged.

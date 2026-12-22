@@ -1,0 +1,5 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file 12-g06-tierc-check.sh --source /tmp/rt-g06c.tNXsqS2J.rt-env
+git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"
+status exit=0
+LIVE check exit=0
+exit=0

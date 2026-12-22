@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 ART = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this file sits in artifacts/measurements-tools/
 ROOT = subprocess.run(["git", "-C", ART, "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
@@ -69,6 +70,28 @@ def count(sample, variant):
     )
 
 
+def selftest():
+    """Read-only check: three lookup cases, then every row of counts.json against a fresh count(). Returns 0 or 1."""
+    bad = 0
+    for lines, line_no, want in ((["# a", "x", "## b", "y"], 4, 2), (["x"] * 40, 40, 0), (["x"] * 81, 81, 2)):
+        got = lookup(lines, line_no)
+        if got != want:
+            print(f"lookup mismatch: lookup({lines!r}, {line_no}) = {got}, expected {want}")
+            bad = 1
+    saved = json.load(open(f"{os.path.dirname(os.path.abspath(__file__))}/counts.json", encoding="utf-8"))
+    pairs = [(s, v) for s in ("pr951", "small", "large") for v in ("incumbent", "variant-a", "variant-b", "variant-c")]
+    if len(saved) != len(pairs):
+        print(f"counts.json has {len(saved)} rows, expected {len(pairs)}")
+        bad = 1
+    for (s, v), row in zip(pairs, saved):
+        now = count(s, v)
+        if now != row:
+            diff = {k: (row.get(k), now.get(k)) for k in now if row.get(k) != now.get(k)}
+            print(f"count mismatch {s} {v}: (saved, now) {diff}")
+            bad = 1
+    return bad
+
+
 def main():
     rows = [count(s, v) for s in ("pr951", "small", "large") for v in ("incumbent", "variant-a", "variant-b", "variant-c")]
     json.dump(rows, open(f"{os.path.dirname(os.path.abspath(__file__))}/counts.json", "w"), indent=1)
@@ -79,4 +102,8 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        rc = selftest()
+        print("SELFTEST OK" if rc == 0 else "SELFTEST FAILED")
+        sys.exit(rc)
     main()

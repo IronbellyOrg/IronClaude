@@ -1,0 +1,26 @@
+$ uv run pytest -p no:cacheprovider tests/review/decide/eval/test_harvest.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 78 items
+
+tests/review/decide/eval/test_harvest.py ............................... [ 39%]
+...............................................                          [100%]
+
+============================== 78 passed in 0.71s ==============================
+exit=0
+$ (old regex and label function, run in isolation to show the regression test would fail without the fix)
+old code raises TypeError on 2 of 2 sample lines
+$ uv run pytest -p no:cacheprovider tests/review/decide -q
+....................                                                     [100%]
+
+============================= 871 passed in 38.34s =============================
+$ uv run pytest -p no:cacheprovider tests/review -q
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================= 1672 passed, 1 skipped in 42.76s =======================
+$ uv run ruff check --no-cache src/superclaude/cli/review tests/review/decide
+All checks passed!

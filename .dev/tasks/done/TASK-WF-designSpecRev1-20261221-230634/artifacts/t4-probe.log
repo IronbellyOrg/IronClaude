@@ -1,0 +1,16 @@
+pr951-incumbent.md 100 body lines
+pr951-variant-a.md 102 body lines
+pr951-variant-b.md 138 body lines
+pr951-variant-c.md 105 body lines
+small-incumbent.md 93 body lines
+small-variant-a.md 95 body lines
+small-variant-b.md 100 body lines
+small-variant-c.md 101 body lines
+large-incumbent.md 103 body lines
+large-variant-a.md 105 body lines
+large-variant-b.md 143 body lines
+large-variant-c.md 110 body lines
+as-merged reference and difference note written
+exit status: 0
+git status --short (renderings):
+git status lines: 0

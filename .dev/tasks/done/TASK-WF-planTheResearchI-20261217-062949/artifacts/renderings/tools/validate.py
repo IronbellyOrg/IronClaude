@@ -136,10 +136,10 @@ def check_table_row(line, rows, errs, where, variant_c_verification):
         claim = rows[m.group(1)][0]
         if "Marked not run:" in claim:
             want = ("not run", "UNVERIFIED")
-        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|reports|checked)\b", claim):
+        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|report(?:s|ed)|checked)\b", claim):
             want = ("ran", "INFERRED")
         else:
-            want = ("not known", "not known")
+            want = ("not run", "UNVERIFIED")
         if (result, label) != want:
             errs.append(f"{where}: result and label {result}/{label} do not follow the rule {want}")
 
@@ -342,6 +342,11 @@ def selftest():
     # the same defect in a PR 951 rendering: a closing keyword
     p951 = open(f"{REND}/pr951-incumbent.md", encoding="utf-8").read().replace("Refs #376 [fact 5.1]", "Closes #376 [fact 5.1] [fact 5.2]")
     cases.append(("a closing keyword in a sample whose sheet says the issue is not finished", ("pr951", "incumbent", p951)))
+    # a variant C verification row carrying a bare not known result: the strict rule must reject it
+    vc = open(f"{REND}/large-variant-c.md", encoding="utf-8").read().split("\n")
+    r = next(k for k, l in enumerate(vc) if "| not run | UNVERIFIED |" in l)
+    vc[r] = vc[r].replace("| not run | UNVERIFIED |", "| not known | not known |", 1)
+    cases.append(("a variant C verification row with a bare not known result", ("large", "variant-c", "\n".join(vc))))
     bad = 0
     for label, payload in cases:
         if isinstance(payload, tuple):

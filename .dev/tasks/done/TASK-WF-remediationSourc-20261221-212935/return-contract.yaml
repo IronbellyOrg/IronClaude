@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-remediationSourc-20261221-212505
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: eef4dc4ce259f67237bf7188596b1506048716328005793d72e94e327c215737
+status: success
+slug: TASK-WF-remediationSourc-20261221-212935
+plan_path: ./TASK-WF-remediationSourc-20261221-212935.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-worktree-archive-refuses-claimed-worktrees-20261221191203/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1342/.dev/reflect/pre-TASK-WF-remediationSourc-20261221-203714-20261221204130/REPORT.md
+unresolved:
+  - "reflect_report_path is the first full review (FAIL: 3 blocking, 4 medium, 10 note); the blocking findings were repaired and the re-review passed on changed lines plus prior blockers (artifacts/re-review-2.md); the one Medium pass was repaired and the final review passed (artifacts/final-review.md)"
+  - "follow-up candidates, not repaired: final review N1 (MAJOR, skips matched before or after expand_nested), N2, N3 (MINOR); re-review notes N1, N2 (MINOR); first-review MINOR findings F8 to F17 (adversarial merged card)"
+  - "the codegraph grounding note of the first plan stayed in the archived package .dev/tasks/archive/TASK-WF-remediationSourc-20261221-203714/artifacts/codegraph-grounding.md"

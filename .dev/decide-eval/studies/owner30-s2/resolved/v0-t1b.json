@@ -1,0 +1,30 @@
+{
+  "environment": "gateway",
+  "review_kind": "first",
+  "reviewers": [
+    {
+      "alias": "claude-gw-tier1b[1m]",
+      "fallback_depth": 0,
+      "fallbacks": [
+        "gpt-6.1-sol",
+        "muse-wonder-full-1.0"
+      ],
+      "launch": null,
+      "model": "claude-sonnet-5-5",
+      "model_name": "Claude Sonnet 5.5",
+      "reviewer_id": "t1b-1",
+      "seed": null,
+      "slot_id": "t1b",
+      "stand_in": false,
+      "strategy": "fixed",
+      "tier": "tier1b"
+    }
+  ],
+  "run_id": "owner30-s2",
+  "schema": "review-panel-resolution/1",
+  "template_id": "decide-eval-solo-t1b",
+  "template_sha256": "84c29d352606d36b069c759e7e92761bf35f3a1f08de5bdfba46c1a3efcd2037",
+  "template_version": "1.0.0",
+  "tiers_sha256": "4d82a99ccb04a176c7baa288f6ea7e09a1aa2241277d2d3efa89b7c8db58c8c0",
+  "tiers_version": "1.4.0"
+}

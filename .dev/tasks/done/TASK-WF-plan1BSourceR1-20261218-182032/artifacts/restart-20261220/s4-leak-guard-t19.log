@@ -1,0 +1,3 @@
+$ eval leak-guard (staged after the second Task 19 fix pass)
+leak-guard: 29 staged file(s), 72 private source(s), 0 hit(s)
+leak-guard rc=0

@@ -1,0 +1,19 @@
+# t17 fix freeze log (2026-12-19)
+$ eval freeze --study .dev/decide-eval/studies/owner30-s2
+freeze rc=0
+{"study_id": "owner30-s2", "root": "45cdf3babd188ac857a513d499c1d9498b3cc319de795c8bb91606bfa2c6709a", "group_hashes": {"cases": "74df6c44d70a18bd1483825bafda45f45db9acef72badd29e7b772630e1cea54", "scorers": "91fd440d86f576a257fd7ac06bcd51be5347c8dfa340f2a8303987893672e72b"}, "arm_hashes": {"v0-t1b": "37a8c56b322058e9b6abd4f21d0d5a3c02ef37f2d6d635d10576072aa561e2b8", "v0-t3": "2253664d902a567199f6742fc24ef438bab650729434b1d76d08e218fa84eb68", "panel-wonsol": "8378c7d3d39ba3cc3071e6e8d88141b9c01f34a6a648b2abee6e4acc9a8cac21", "panel-small3": "5fd8173ca7ac661e5bd8f1df07fd279e01dfc7cb160c502aee6766b25c6fdec9", "panel-small2": "e535311858e8f97dbcf216c3e6c9e5eee147a4a9d0d2258df11857289937d2bf"}, "items": 129}
+
+$ pre_guard.py (before staging)
+pre_guard rc=0; private sources: 30; hits: 0
+
+$ git add .dev/tasks .dev/decide-eval/studies/owner30-s2   (staged: 20 files, of which 9 under the study folder)
+$ eval leak-guard --study <private root of owner30-s2>
+leak-guard: 20 staged file(s), 44 private source(s), 0 hit(s)
+leak-guard rc=0
+
+$ eval verify --study .dev/decide-eval/studies/owner30-s2
+verify ok root=45cdf3babd188ac857a513d499c1d9498b3cc319de795c8bb91606bfa2c6709a
+verify rc=0
+
+$ eval verify --study .dev/decide-eval/studies/owner30-s1 (after the SUPERSEDED.md marker in its private root)
+verify ok root=1b8a76f599a4...; verify rc=0 (environment changes reported only: repository head, launcher runner.py digest)

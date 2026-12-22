@@ -1,0 +1,193 @@
+diff --git a/tests/docs/test_private_repo_protection_decision.py b/tests/docs/test_private_repo_protection_decision.py
+index 15176a727..3be23b2bb 100644
+--- a/tests/docs/test_private_repo_protection_decision.py
++++ b/tests/docs/test_private_repo_protection_decision.py
+@@ -261,4 +261,188 @@ def test_rules_on_strings(text, message):
+ 
+ 
++def _on_block(rule):
++    return lambda text: rule(_latest_block(text))
++
++
++def _without(key):
++    return tuple(line for line in _CONFIRMED_LINES if not line.startswith(key))
++
++
++def _headings(names):
++    return tuple(f"## {name}" for name in names)
++
++
++_DEP = "Recommendation depends on:"
++_BODY = ("## Reason", "x", "## Options considered", "y")
++_NO_SENTENCE = _record(1).replace(_SENTENCE, "Something else.", 1)
++_KEYS = ("Direction:", "Spending:", "Route:", "Execution:", "Evidence:")
++
++# (id, rule applied to the text, broken text, match for that rule's own message)
++_BROKEN = [
++    (
++        "paired-header-before-end",
++        check_paired,
++        "Decision record rev 1\n\nDecision record rev 2",
++        "a header comes before the previous block ended",
++    ),
++    (
++        "paired-orphan-end",
++        check_paired,
++        "End of decision record rev 1",
++        "no matching header",
++    ),
++    (
++        "paired-wrong-number",
++        check_paired,
++        "Decision record rev 1\n\nEnd of decision record rev 2",
++        "no matching header",
++    ),
++    (
++        "paired-no-end",
++        check_paired,
++        "Decision record rev 1",
++        "a header has no end marker",
++    ),
++    ("paired-no-header", check_paired, "nothing here", "the page has no header"),
++    ("sentence-not-first", _on_block(check_sentence), _NO_SENTENCE, "is not first"),
++    (
++        "sentence-twice",
++        _on_block(check_sentence),
++        _record(1, extra=(_SENTENCE,)),
++        "is not once",
++    ),
++    (
++        "staleness-wrong-line",
++        _on_block(check_staleness),
++        _record(1).replace(_STALENESS, "Some other line."),
++        "staleness line does not follow the sentence",
++    ),
++    (
++        "staleness-sentence-missing",
++        _on_block(check_staleness),
++        _NO_SENTENCE,
++        "sentence is missing",
++    ),
++    (
++        "status-unknown-value",
++        _on_block(check_status),
++        _record(1, "maybe"),
++        "is not one of",
++    ),
++    (
++        "status-two-lines",
++        _on_block(check_status),
++        _record(1, extra=("Status: proposed",)),
++        "expected exactly one Status line",
++    ),
++    (
++        "status-none",
++        _on_block(check_status),
++        _record(1).replace("Status: proposed", "Note: proposed"),
++        "expected exactly one Status line",
++    ),
++    (
++        "decision-while-proposed",
++        _on_block(check_decision),
++        _record(1, extra=("Decision: A",)),
++        "if and only if",
++    ),
++    (
++        "decision-missing-when-confirmed",
++        _on_block(check_decision),
++        _record(1, "confirmed"),
++        "if and only if",
++    ),
++    *[
++        (
++            f"confirmed-lines-no-{key.rstrip(':').lower()}",
++            _on_block(check_confirmed_lines),
++            _record(2, "confirmed", _without(key)),
++            re.escape(f"needs a {key} line"),
++        )
++        for key in _KEYS
++    ],
++    (
++        "open-route-other-sentence",
++        _on_block(check_open_route),
++        _record(1, extra=("Route: open", "Some other sentence.")),
++        "Route: open needs the printed sentence",
++    ),
++    (
++        "dependencies-reason-cites-unlisted",
++        _on_block(check_dependencies),
++        _record(
++            1,
++            extra=(
++                f"{_DEP} F1",
++                "## Reason",
++                "F1 and F2 are cited.",
++                "## Options considered",
++                "y",
++            ),
++        ),
++        re.escape("cited but not listed as a dependency: ['F2']"),
++    ),
++    (
++        "dependencies-options-cites-unlisted",
++        _on_block(check_dependencies),
++        _record(
++            1,
++            extra=(
++                f"{_DEP} F1",
++                "## Reason",
++                "F1.",
++                "## Options considered",
++                "F3 is cited.",
++            ),
++        ),
++        re.escape("cited but not listed as a dependency: ['F3']"),
++    ),
++    (
++        "dependencies-whole-token",
++        _on_block(check_dependencies),
++        _record(
++            1,
++            extra=(
++                f"{_DEP} F10",
++                "## Reason",
++                "F1 is cited.",
++                "## Options considered",
++                "y",
++            ),
++        ),
++        re.escape("cited but not listed as a dependency: ['F1']"),
++    ),
++    (
++        "dependencies-line-missing",
++        _on_block(check_dependencies),
++        _record(1, extra=_BODY),
++        re.escape("expected one 'Recommendation depends on:' line"),
++    ),
++    (
++        "section-order-swapped",
++        _on_block(check_section_order),
++        _record(1, extra=_headings([_SECTIONS[1], _SECTIONS[0], *_SECTIONS[2:]])),
++        "the sections are out of order",
++    ),
++    (
++        "section-order-missing",
++        _on_block(check_section_order),
++        _record(1, extra=_headings(_SECTIONS[:-1])),
++        "a required section is missing",
++    ),
++]
++
++
++@pytest.mark.parametrize(
++    ("rule", "text", "message"),
++    [case[1:] for case in _BROKEN],
++    ids=[case[0] for case in _BROKEN],
++)
++def test_each_rule_fails_when_its_input_is_broken(rule, text, message):
++    with pytest.raises(AssertionError, match=message):
++        rule(text)
++
++
+ _FIGURE = re.compile(
+     r"\d+\s+(?:\w+\s+){0,2}(?:seats?|repositor(?:y|ies)|in total|live|archived)"

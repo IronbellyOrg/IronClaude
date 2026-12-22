@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-workflowSource2-20261220-181924
+plan_path: ./TASK-WF-workflowSource2-20261220-181924.md
+source_path: ./source.md
+source_origin: .dev/issues/1479/workflow-source-2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review after the Medium pass: PASS, scope changed lines plus the dependencies they touch (review 3 of 4 before it: scoped PASS, changed lines plus prior blockers)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/finalreview-workflowSource2-20261220182023/REPORT.md
+unresolved:
+  - "6 Medium findings of /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-workflowSource2-20261220171904/REPORT.md (D-008 to D-013: login prompt rule for G01 Step 8, SKILL.md:82 wait sentence, Task 12 version choice, G01 Step 8 folder setup, close on an exited terminal, one-host session guard) were unreadable by remediate.py medium-ids (that report has no findings block) and were not repaired; they stay follow-up candidates"
+supersedes: TASK-WF-workflowSource2-20261220-181213
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: aa1a80c4a67d7598bc4758afae523db813a423a76e167ca79537053c63075a09

@@ -1,0 +1,12 @@
+# T12 part 1: the version moves (ready twice), 20 Dec
+$ coder templates versions list VSCode-AIDev02-Staging (before)
+NAME                            CREATED AT            CREATED BY  STATUS     ACTIVE  
+precious_willis62               2026-12-17T03:10:18Z  ryan        Succeeded          
+stg-35c13f457b94-49965437255-1  2026-12-17T03:11:06Z  ryan        Succeeded          
+stg-35c13f457b94-49969847578-1  2026-12-17T03:42:56Z  ryan        Succeeded  Active  
+stg-5afaa2037c38-50453431383-1  2026-12-19T06:17:20Z  ryan        Succeeded          
+stg-85cb8f4683c3-50503702027-1  2026-12-19T15:15:56Z  ryan        Succeeded          
+exit=0
+$ coder list (before)
+WORKSPACE               TEMPLATE                STATUS   HEALTHY  LAST BUILT  CURRENT VERSION                   OUTDATED  STARTS AT  STOPS AFTER  
+  clay/rt-staging-1478  VSCode-AIDev02-Staging  Started  true     5h31m       stg-85cb8f4683c3-50503702027-1    true                 1d           

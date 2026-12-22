@@ -1,0 +1,3 @@
+$ eval leak-guard (final staged state of the restart)
+leak-guard: 34 staged file(s), 72 private source(s), 0 hit(s)
+leak-guard rc=0

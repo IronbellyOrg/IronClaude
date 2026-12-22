@@ -1,0 +1,1 @@
+{"created_contract": false, "made_artifacts": false, "ops": [["ins", 22, "  - \"SUPERSEDED by TASK-WF-designSpec-20261217-193951: do not run /sc:implement on this package.\""], ["ins", 23, "superseded_by: TASK-WF-designSpec-20261217-193951"]]}

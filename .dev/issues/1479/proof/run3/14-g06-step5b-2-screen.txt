@@ -1,0 +1,39 @@
+handle: term_a0096b55-56b5-45b1-b645-3b05c6d4e8eb
+status: running
+source: screen
+cursor: 1714
+oldest cursor: 0
+latest cursor: 1714
+
+  ⎿  ci import ok
+● ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Checked pull request 3 (https://github.com/scratch-owner/scratch-repo/pull/3) against this checkout.    │
+  │        │ The run halted before it started, with status terminal_halted and reason pr_head_mismatch.              │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ You switch this checkout to the PR's branch, then re-run /sc:pr-submit --monitor 1 --pr 3.              │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  WHAT: PR 3's branch is g06-sandbox at commit 3937fe6. This checkout is on g06-other at e55f52f, which is one commit
+  ahead of the PR branch (the commit "other"). The review monitor only runs against the exact PR head, so I stopped at
+  the head check. I created no run log or output folder, and I posted nothing to the PR. I did not close the PR, and you
+  shouldn't.
+  What passed:
+  - The origin repo resolved to scratch-owner/scratch-repo.
+  - The PR is open and not a draft, with base integration, and GitHub reports it as mergeable.
+  - gh pr checks supports --json.
+  - The CI module imports with the installed interpreter at /opt/uv/tools/superclaude/bin/python. It does not import
+    with a plain uv run from this folder, because the package isn't a dependency of this scratch project.
+  One thing to know: origin's push URL is file:///g06-no-such-remote/, which doesn't exist. Monitor level 1 never
+  pushes, so it doesn't matter for this run. A --monitor 3 run would fail at its push.
+  My recommendation: run git switch g06-sandbox, then re-run /sc:pr-submit --monitor 1 --pr 3. The checkout then equals
+  the PR head and the run proceeds to conflict check, then polling.
+  - Yes, switch: the head check passes, and the monitor polls the Augment and Codex reviews and proposes fixes without
+    editing anything.
+  - No, stay on g06-other: nothing changes, and the monitor can't run. Its extra commit isn't on the PR and would be
+    ignored.
+✻ Brewed for 26s · done 10:59 PM
+──────────────────────────────────────────────────────────────────────── scratch-sc-pr-submit-monitor-1220-225915-5dbf ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

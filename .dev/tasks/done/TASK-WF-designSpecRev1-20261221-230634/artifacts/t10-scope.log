@@ -1,0 +1,260 @@
+## git diff --name-only (2 paths)
+allowed: .github/PULL_REQUEST_TEMPLATE.md
+allowed: docs/developer-guide/contributing-code.md
+
+## git diff --cached --name-only (73 paths)
+allowed: .dev/tasks/archive/TASK-WF-designSpec-20261221-195257/TASK-WF-designSpec-20261221-195257.md
+allowed: .dev/tasks/archive/TASK-WF-designSpec-20261221-195257/artifacts/archive-undo.txt
+allowed: .dev/tasks/archive/TASK-WF-designSpec-20261221-195257/artifacts/codegraph-grounding.md
+allowed: .dev/tasks/archive/TASK-WF-designSpec-20261221-195257/return-contract.yaml
+allowed: .dev/tasks/archive/TASK-WF-designSpec-20261221-195257/source.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-210251/TASK-WF-designSpecRev1-20261221-210251.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-210251/artifacts/archive-undo.txt
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-210251/artifacts/codegraph-grounding.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-210251/return-contract.yaml
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-210251/source.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/TASK-WF-designSpecRev1-20261221-224625.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/artifacts/archive-undo.txt
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/artifacts/old-plan.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/artifacts/plan.diff
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/artifacts/prior-findings.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/artifacts/revision-log.md
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/return-contract.yaml
+allowed: .dev/tasks/archive/TASK-WF-designSpecRev1-20261221-224625/source.md
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/measurements-tools/count.py
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation-tools/build_recommendation.py
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation.md
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/README.md
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/large-variant-c.md
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/pr951-variant-c.md
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/small-variant-c.md
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/write_readme.py
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/template-checks-tools/t10facts.sh
+allowed: .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/variants/variant-c-reviewer-first.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/TASK-WF-designSpecRev1-20261221-230634.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/codegraph.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/old-plan.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/plan.diff
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/prior-findings.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T1/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T1/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T10/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T2/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T2/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T3/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T3/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T4/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T4/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T5/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T5/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T6/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T6/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T7/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T7/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T8/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T8/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T9/prompt-1-1.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/retries/T9/q0-head
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/revision-log.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t1-baseline.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t1-red.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t1-sync.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t10-gates.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t2-check.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t3-selftest.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t4-check.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t4-probe.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t5-check.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t5-validate.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t6-readme.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t7-check.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t7-leftovers.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t8-check.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/artifacts/t9-check.log
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/progress.md
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/return-contract.yaml
+allowed: .dev/tasks/to-do/TASK-WF-designSpecRev1-20261221-230634/source.md
+
+## git ls-files --others --exclude-standard (169 paths)
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/assemble_scoring.py
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/base-selection-part1.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/base-selection-part3.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/base-selection.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/candidate-inputs.json
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/debate-transcript.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/diff-analysis.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/merge-log.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/quant-scores.json
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/reconciliation-decisions.json
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/refactor-plan.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/return-contract.yaml
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/round1-advocate-A.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/round1-advocate-B.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/scoring-block.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/scoring-pass-1.json
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/scoring-pass-2.json
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/scoring-record.json
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/validated-scoring.json
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/validation-diagnostic.txt
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/variant-1-opus-architect.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/adversarial/variant-2-sonnet-refactorer.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/adversarial/merged-output.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/design-spec-rev1.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/design-spec.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/enrichment/codebase-context.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/merged-requirements.md
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/return-contract.yaml
+known extra (neither staged nor deleted): .dev/brainstorms/20261221-191444-pr-template-rollout/seed-brief.md
+DEVIATION: .dev/decisions/decisions.lock
+DEVIATION: .dev/decisions/issue-1436.jsonl
+known extra (neither staged nor deleted): .dev/issues/1436/accuracy-check.md
+known extra (neither staged nor deleted): .dev/issues/1436/claim-comment.md
+known extra (neither staged nor deleted): .dev/issues/1436/criteria.md
+known extra (neither staged nor deleted): .dev/issues/1436/estimate/20261221T191201Z-f3a634/classified.json
+known extra (neither staged nor deleted): .dev/issues/1436/estimate/20261221T191201Z-f3a634/input.md
+known extra (neither staged nor deleted): .dev/issues/1436/estimate/20261221T191201Z-f3a634/output.md
+known extra (neither staged nor deleted): .dev/issues/1436/estimate/20261221T191201Z-f3a634/result.json
+known extra (neither staged nor deleted): .dev/issues/1436/estimate/20261221T191201Z-f3a634/validated.json
+known extra (neither staged nor deleted): .dev/issues/1436/issue-summary.md
+known extra (neither staged nor deleted): .dev/issues/1436/issue.json
+known extra (neither staged nor deleted): .dev/issues/1436/launch-prompt.md
+known extra (neither staged nor deleted): .dev/issues/1436/next-steps.md
+known extra (neither staged nor deleted): .dev/issues/1436/recommend.md
+known extra (neither staged nor deleted): .dev/issues/1436/result.md
+known extra (neither staged nor deleted): .dev/issues/1436/scout.md
+known extra (neither staged nor deleted): .dev/issues/1436/stage.md
+allowed: .dev/issues/1436/thread-answers.md
+known extra (neither staged nor deleted): .dev/issues/1436/worker-plan/TASK-WF-designSpecRev1-20261221-224625.md
+known extra (neither staged nor deleted): .dev/issues/1436/worker-plan/source.md
+known extra (neither staged nor deleted): .dev/reflect/final-review-designSpecRev1-20261221-230634/REPORT.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/REPORT-body.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/REPORT-draft.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/REPORT.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/assemble_scoring.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/base-selection-part1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/base-selection-part3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/base-selection.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/candidate-inputs.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/debate-part-head.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/debate-part-matrix.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/debate-part-tail.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/debate-transcript.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/diff-analysis.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/invariant-probe.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/merge-log.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/quant-scores.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/reconciliation-decisions.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/refactor-plan.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/return-contract.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/round1-advocate-1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/round1-advocate-2.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/round1-advocate-3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/round2-advocate-1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/round2-advocate-2.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/round2-advocate-3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/scoring-block.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/scoring-pass-1.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/scoring-pass-2.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/scoring-record.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/validated-scoring.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/validation-diagnostic.txt
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/variant-1-original.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/variant-2-original.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/adversarial/variant-3-original.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/adversarial/merged-verdict.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/build_report.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/coverage-matrix.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/coverage.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/evidence-validation.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/finalize.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/input-snapshot.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/make_briefs.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/reflection-card.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/report-citations.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/artifacts/tier_decision.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/metrics.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/regen-revision1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/return-contract.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-briefs/reviewer-1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-briefs/reviewer-2.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-briefs/reviewer-3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-cards/reviewer-1-calibration.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-cards/reviewer-1-card.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-cards/reviewer-2-calibration.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-cards/reviewer-2-card.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-cards/reviewer-3-calibration.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/reviewer-cards/reviewer-3-card.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpec-20261221200414/t1-card.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/REPORT-body.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/REPORT-draft.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/REPORT.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/assemble_scoring.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/base-selection-part1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/base-selection-part3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/base-selection.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/candidate-inputs.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/debate-part-head.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/debate-part-matrix.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/debate-part-tail.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/debate-transcript.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/diff-analysis.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/invariant-probe.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/merge-log.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/quant-scores.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/reconciliation-decisions.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/refactor-plan.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/return-contract.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/round1-advocate-1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/round1-advocate-2.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/round1-advocate-3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/round2-advocate-1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/round2-advocate-2.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/round2-advocate-3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/scoring-block.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/scoring-pass-1.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/scoring-pass-2.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/scoring-record.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/validated-scoring.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/validation-diagnostic.txt
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/variant-1-original.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/variant-2-original.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/adversarial/variant-3-original.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/adversarial/merged-verdict.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/build_report.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/coverage-matrix.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/coverage.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/drift_check.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/evidence-validation.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/finalize.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/input-snapshot.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/make_briefs.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/report-citations.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/tier_decision.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/artifacts/wave0.py
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/metrics.json
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/return-contract.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-briefs/reviewer-1.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-briefs/reviewer-2.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-briefs/reviewer-3.md
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-cards/reviewer-1-calibration.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-cards/reviewer-1-card.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-cards/reviewer-2-calibration.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-cards/reviewer-2-card.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-cards/reviewer-3-calibration.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/reviewer-cards/reviewer-3-card.yaml
+known extra (neither staged nor deleted): .dev/reflect/pre-designSpecRev1-20261221210822/t1-card.md
+known extra (neither staged nor deleted): .dev/reflect/re-review-designSpecRev1-20261221-224625/REPORT.md
+allowed: tests/core/test_pr_template_headings.py
+
+## forbidden files in any of the three lists (t10check.sh, measurements.md, CLAUDE.md, anything under the project settings and mirror folder)
+none
+
+## summary
+deviations: 2
+DEVIATION in [git ls-files --others --exclude-standard]: .dev/decisions/decisions.lock
+DEVIATION in [git ls-files --others --exclude-standard]: .dev/decisions/issue-1436.jsonl
+
+## note on the two deviations
+The folder .dev/decisions/ (decisions.lock and issue-1436.jsonl) is untracked and no task of this plan writes it: it is the decision ledger of the Orca run for issue 1436, already present before Task 1 ran (the final review of the plan, finding F1, names it). It is neither staged nor deleted and is not part of the change to ship. These two paths are the only deviations; reported to the coordinator.

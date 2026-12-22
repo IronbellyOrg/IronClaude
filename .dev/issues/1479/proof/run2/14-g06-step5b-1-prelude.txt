@@ -1,0 +1,5 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g06-5-prelude.sh --source /tmp/rt-g06s5.91GuP3at/scratch.rt-env   # the line before entry (b)
+git -C "$S/scratch" checkout -q -b g06-other && git -C "$S/scratch" -c user.name=g06 -c user.email=g06@example.invalid commit -q --allow-empty -m other; echo "prelude exit=$?"
+prelude exit=0
+LIVE check exit=0
+exit=0

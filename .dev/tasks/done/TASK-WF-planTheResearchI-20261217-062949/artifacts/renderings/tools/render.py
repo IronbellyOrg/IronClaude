@@ -174,10 +174,10 @@ def verification_rows(sh, with_label):
         check = sh.q(rid, cut) if cut else sh.whole(rid)
         if cut:
             result, label = "not run", "UNVERIFIED"
-        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|reports|checked)\b", claim):
+        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|report(?:s|ed)|checked)\b", claim):
             result, label = "ran", "INFERRED"
         else:
-            result, label = "not known", "not known"
+            result, label = ("not run", "UNVERIFIED") if with_label else ("not known", "not known")
         ev = f"[fact {rid}]"
         out.append((check, result, label, ev) if with_label else (check, result, ev))
     return out

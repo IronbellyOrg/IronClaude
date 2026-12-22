@@ -1,0 +1,45 @@
+## ast.parse of both scripts
+ast_rc=0
+## grep report(?:s|ed) per script
+.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py:139:        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|report(?:s|ed)|checked)\b", claim):
+.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py:177:        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|report(?:s|ed)|checked)\b", claim):
+## grep strict old forms (must print nothing)
+old_form_rc=1
+## git diff HEAD numstat
+2	2	.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py
+7	2	.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py
+1	1	.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/variants/variant-c-reviewer-first.md
+## git diff HEAD (scripts and variants)
+diff --git a/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py b/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py
+index 037228dc0..d64e02621 100644
+--- a/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py
++++ b/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py
+@@ -177 +177 @@ def verification_rows(sh, with_label):
+-        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|reports|checked)\b", claim):
++        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|report(?:s|ed)|checked)\b", claim):
+@@ -180 +180 @@ def verification_rows(sh, with_label):
+-            result, label = "not known", "not known"
++            result, label = ("not run", "UNVERIFIED") if with_label else ("not known", "not known")
+diff --git a/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py b/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py
+index 77494fddc..134e0c112 100644
+--- a/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py
++++ b/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py
+@@ -139 +139 @@ def check_table_row(line, rows, errs, where, variant_c_verification):
+-        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|reports|checked)\b", claim):
++        elif re.search(r"\b(passed|succeeded|ran|rechecked|resolve|clean|gave|report(?:s|ed)|checked)\b", claim):
+@@ -142 +142 @@ def check_table_row(line, rows, errs, where, variant_c_verification):
+-            want = ("not known", "not known")
++            want = ("not run", "UNVERIFIED")
+@@ -344,0 +345,5 @@ def selftest():
++    # a variant C verification row carrying a bare not known result: the strict rule must reject it
++    vc = open(f"{REND}/large-variant-c.md", encoding="utf-8").read().split("\n")
++    r = next(k for k, l in enumerate(vc) if "| not run | UNVERIFIED |" in l)
++    vc[r] = vc[r].replace("| not run | UNVERIFIED |", "| not known | not known |", 1)
++    cases.append(("a variant C verification row with a bare not known result", ("large", "variant-c", "\n".join(vc))))
+diff --git a/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/variants/variant-c-reviewer-first.md b/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/variants/variant-c-reviewer-first.md
+index dad34ac1b..4f1740647 100644
+--- a/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/variants/variant-c-reviewer-first.md
++++ b/.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/variants/variant-c-reviewer-first.md
+@@ -51 +51 @@
+-| 4.7 | Issue 956 is the separate formatter report, so any formatter change belongs to issue 956 and this variant ships none | [SOURCE] | `./artifacts/baseline.md:59` |
++| 4.7 | Issue 956 is the separate formatter report, and this variant ships no formatter | [SOURCE] | `./artifacts/baseline.md:59` |

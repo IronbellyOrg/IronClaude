@@ -1,0 +1,18 @@
+## grep -c 'IronbellyOrg/IronClaude#1436' (must print 1)
+1
+## closing-word grep, Refs case (must print nothing)
+grep status: 1
+## banned words outside the quoted criterion rows (only the quoted REQ-1436003 row may match)
+46:| REQ-1436003: Every open review thread of pull request 1435 is answered or fixed, and 
+## section headings
+1:## Scope in one line
+5:## Look at first
+9:## Changed areas
+18:## Verification
+40:## How this meets the acceptance criteria
+50:## Related Issues
+54:## Changes
+## last line
+After the submit step, the printed URL must start with https://github.com/IronbellyOrg/IronClaude/pull/
+## git status of the file (?? = not staged)
+?? .dev/issues/1436/pr-body.md

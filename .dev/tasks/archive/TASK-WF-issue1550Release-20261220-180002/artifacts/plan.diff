@@ -1,0 +1,77 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1550Release-20261220-175338
++slug: TASK-WF-issue1550Release-20261220-180002
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -18,7 +18,7 @@
+ 
+ - Issue 1550 on IronbellyOrg/IronClaude, with its comments, is the requirement; `./source.md` quotes the parts the first review found the first plan missed. The coordinator note sets the route: this plan, then `/sc:implement`, then `/sc:pr-submit --monitor 3`.
+ - Build small (Clay's order in the issue): reuse `catalogue_rows`, `expand_rows`, `find_candidates` and `read_subs` in `common.sh`; the safety rows come only from the catalogue's safety column; no second catalogue, no row id written in any script, no new script, no new test file, no option nobody asked for; one small test per script behaviour, in the existing test files; no test pins skill or command prose (existing prose tests the change breaks are updated, nothing more); no test per error code.
+-- Keep unchanged: the `PARENT <P> X=<X> state=new|open` line, the body a full `open` sends, the `BUILD` line, the full `rows` output of a full parent, `templates/parent-body.md`, `refs/record.md`, the safety waiver rule, the fix loop and its cap of 2 fix cycles (3 passes), and the rerun rule. A parent with no mode line is full.
++- Keep unchanged: the `PARENT <P> X=<X> state=new|open` line, the body a full `open` sends, the `BUILD` line, the full `rows` output of a full parent, `templates/parent-body.md`, `refs/record.md`, the safety waiver rule, the fix loop and its cap of 2 fix cycles (3 passes), and the rerun rule. A parent with no mode line is full. Cost for the owner to approve (F8): the mode line is an HTML comment a reader of the rendered issue cannot see, and the unchanged template still says one test issue per catalogue row and "Every row is PASS", so a person reading a fast parent cannot tell it is fast.
+ - Decision D1 for the owner (finding F4 of `./source.md`): this plan leaves the issue's allowed files for these files only, each to keep a stated fact true: `src/superclaude/skills/sc-release-pipeline-protocol/templates/result.md` (the result block must say the mode), `CHANGELOG.md` (one `New:` entry), `src/superclaude/core/HOW-WE-WORK.md` with its byte copy `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`, `docs/user-guide/commands.md`, `docs/user-guide/flags.md`, `docs/testing/release/G01-routing-help.md`, `docs/testing/release/README.md`. Recommended answer: approve all. If the owner declines a file, the task that edits it drops that edit and the pull request names the file left stale.
+ - Decision D2 for the owner (finding F3): no pipeline script and no pipeline test file exist, so the pipeline's mode pick (patch means fast, `--tests` wins, a conflict stops) lives in `SKILL.md` prose and gets no test; the issue's "one small test per behaviour" is met for the two release-testing scripts only. Options: accept this (recommended: smallest, matches how sub-issue 10 built the pipeline); add a small pipeline script with its own test (a new script and test file, which the issue says to ask about first); a prose test (banned by the issue). There is no `uv run pytest` command for the pipeline to name.
+ - `/sc:implement` starts only after the coordinator answers D1 and D2; a declined D1 file or a different D2 answer changes only the tasks that name it.
+@@ -46,7 +46,7 @@
+ 
+ ## Phase 2: The two scripts use the selection
+ 
+-Goal: `open` records the mode, `rows` and `build` use the same guarded selection. Inputs: Task 1, `file-tests.sh`, `record.sh`, their test files. Outputs: script changes and four small tests. Checkpoint: Task 3's criteria.
++Goal: `open` records the mode, `rows` and `build` use the same guarded selection. Inputs: Task 1, `file-tests.sh`, `record.sh`, their test files. Outputs: script changes and three small tests. Checkpoint: Task 3's criteria.
+ 
+ ## Task 2: Record the mode with open and select the rows in rows
+ 
+@@ -58,16 +58,15 @@
+ - `cmd_rows` calls `tests_mode "$CANDP"`, then `select_rows` after `read_subs` and before the dry run, so a fast parent files and sets only the safety rows. It then sets `total` again from the selected `ROWS_JSON` (F1: `file-tests.sh:501` sets it before the selection and the loops run `i < total`), so no loop reads past the selected rows.
+ - Update the header and `USAGE_LINES` for `open [--tests fast|full]`, the mode line, the fast selection and the `mode_conflict` refusal, in plain words.
+ 
+-In `tests/skills/test_release_testing_file_tests.py`, using the existing fixtures (`arm`, `existing`, `rows_parent`, `setup_rows`, `DEFAULT_CATALOGUE`, where `C1` is the only safety row), add three small tests:
+-- `open --tests fast` creates the parent with the mode line directly above the candidate marker.
+-- `rows` on a parent whose body holds the mode line, run with no mode flag (a resume), files exactly `C1` and nothing else.
+-- a mode mismatch refuses with `mode_conflict` and writes nothing: `open --tests full` on an open fast parent, and `rows` on a fast parent that already has a non-safety row issue.
++In `tests/skills/test_release_testing_file_tests.py`, using the existing fixtures (`arm`, `existing`, `rows_parent`, `setup_rows`, `DEFAULT_CATALOGUE`, where `C1` is the only safety row), add two small tests:
++- `open --tests fast` creates the parent with the mode line directly above the candidate marker, and `rows` on that parent, run with no mode flag (a resume), files exactly `C1` and nothing else.
++- a mode mismatch refuses with `mode_conflict` and writes nothing: `open --tests full` on an open fast parent, and `rows` on a fast parent that already has a non-safety row issue. Kept on purpose: the guard is new behaviour that the issue's one combined test does not cover, and the comparison note before approval says so (F6).
+ 
+ Acceptance criteria:
+ - A fast `open` writes the mode line; a full `open` sends the same body as today and prints the same `PARENT` line (the existing exact-body test passes unchanged).
+ - `file-tests.sh rows` on a fast parent prints `FILED` or `EXISTS` lines only for the catalogue's safety rows, and its `ROWS` line counts only them; on a full parent its output is unchanged.
+ - `file-tests.sh open --tests full` on an open fast parent, and `file-tests.sh rows` on a fast parent holding a non-safety row, each print `REFUSE mode_conflict` and write nothing (F3).
+-- The three new tests fail when the mode line, the selection or the guard is removed.
++- The two new tests fail when the mode line, the selection or the guard is removed.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:314
+ 
+ ## Task 3: Give the verdict of record.sh build over the guarded selection
+@@ -92,7 +91,7 @@
+ 
+ Depends on: Task 2, Task 3
+ 
+-Edit `src/superclaude/commands/release-testing.md`: the argument hint, Usage, the Options table (a `--fast` row after `--commit`: no value; files and runs only the catalogue rows whose safety column is yes; the mode is fixed when the parent is filed, and a `--fast` against an open full parent stops), the STOP rules (`--fast` takes no value; a repeated flag still stops), one example, and the "Files and runs" bullet. Edit `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`: name `--fast` with the other options in the opening paragraph; Wave 1 step (a) passes `--tests fast` to `file-tests.sh open` when the owner typed `--fast`; say once that a resumed run, `rows` and `build` read the mode from the parent, so the same rows are filed, run and counted; add one error-table row for `REFUSE mode_conflict` (the parent's mode differs from the one asked for, or a fast parent holds a non-safety row: stop; the owner drops the parent or runs again without the option). No script verb is restated. Update only the existing prose tests this breaks in `tests/commands/test_release_testing_command.py` (`OPTION_ROWS`, the argument hint, the usage line, the name of the test that says three options).
++Edit `src/superclaude/commands/release-testing.md`: the argument hint, Usage, the Options table (a `--fast` row after `--commit`: no value; files and runs only the catalogue rows whose safety column is yes; the mode is fixed when the parent is filed, and a `--fast` against an open full parent stops), the STOP rules (`--fast` takes no value; a repeated flag still stops), one example, and the "Files and runs" bullet. Edit `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`: name `--fast` with the other options in the opening paragraph; Wave 1 step (a) passes `--tests fast` to `file-tests.sh open` when the owner typed `--fast`; say once that a resumed run, `rows` and `build` read the mode from the parent, so the same rows are filed, run and counted; add one error-table row for `REFUSE mode_conflict` (the parent's mode differs from the one asked for: stop, and the owner runs again with the matching option or none; a fast parent holds a non-safety row: stop, because rerunning and closing the stray issue do not clear it, so the owner drops the candidate (`refs/promote.md`) or detaches the stray sub-issue, and `record.sh post --decision NO-GO` is refused the same way) (F10). In fast mode the stop questions in `SKILL.md` and `refs/run.md` offer new evidence or dropping the candidate instead of waiving the non-safety rows, which a fast selection does not hold (F11). No script verb is restated. Update only the existing prose tests this breaks in `tests/commands/test_release_testing_command.py` (`OPTION_ROWS`, the argument hint, the usage line, the name of the test that says three options).
+ 
+ Acceptance criteria:
+ - The command's Options table lists `--commit`, `--fast`, `--coder-repo`, `--coder-workflow`; the argument hint and the usage line show `[--fast]`; the skill's opening paragraph names `--fast`.
+@@ -134,14 +133,14 @@
+ 
+ Each edit below is made only for a file the owner approved in decision D1:
+ - `src/superclaude/core/HOW-WE-WORK.md`: the pipeline row (line 237 today) names the optional `--tests fast|full` instead of "takes no arguments"; the release testing rows (lines 240 and 309 today) add `--fast`. Copy the file byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`.
+-- `docs/user-guide/commands.md` (lines 468, 828-837, 845 today) and `docs/user-guide/flags.md` (lines 283-287 today): the pipeline's `--tests` option and release testing's `--fast` option, and that `rows` files only the safety rows in fast mode.
++- `docs/user-guide/commands.md` (lines 468, 828-837, 839, 845 today; line 839 says a flag with no value prints the usage and stops, which `--fast` breaks) and `docs/user-guide/flags.md` (lines 283-287 today): the pipeline's `--tests` option and release testing's `--fast` option, and that `rows` files only the safety rows in fast mode.
+ - `docs/testing/release/G01-routing-help.md:188`: the expected usage block names `[--fast]`.
+ - `docs/testing/release/README.md:5`: every row runs in full mode; a fast run selects only the safety rows. The design record `docs/designs/sc-release-testing.md` (D5.8) stays as history.
+ - `CHANGELOG.md`: one entry under `[Unreleased]` headed `### New: a fast release testing path that runs only the safety tests (issue 1550)`, with short bullets for `--fast`, the mode on the parent and its guard, and the pipeline's choice with `--tests`.
+-- Run `make sync-dev` and `make verify-sync`. Then write `./artifacts/t6-size.md` from `git diff --numstat origin/integration` over the working tree: lines added and removed for product code (`src/` and `plugins/` files that are not `.md`), for tests (`tests/`), and for prose (`.md` files) separately. The pull request body copies these numbers.
++- Run `make sync-dev` and `make verify-sync`. Then write `./artifacts/t6-size.md` from `git diff --numstat origin/integration` over the working tree: lines added and removed for product code (`src/` and `plugins/` files that are not `.md`), for tests (`tests/`), and for prose (`.md` files outside `.dev/tasks/`) separately, with the staged `.dev/tasks` Markdown on its own line (F9: `git diff --numstat` counts it as prose). The pull request body copies these numbers, names what was reused (`catalogue_rows`, `expand_rows`, `find_candidates`, `read_subs` and the existing test fixtures) and compares the measured size with the issue's 300-line initial estimate (F9).
+ 
+ Acceptance criteria:
+ - `cmp src/superclaude/core/HOW-WE-WORK.md plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` prints nothing, and the tests that read HOW-WE-WORK (`tests/recommend/`, `tests/docs/`) pass.
+ - No approved document still states the old usage of either command or that every row runs for every candidate.
+ - The changelog heading starts with `New:`, one of the five labels `scripts/release_prep.py` accepts.
+-- The issue's regression gate passes (F2): `uv run pytest tests/skills/test_release_testing_*.py tests/commands/test_release_testing_command.py tests/release_prep/ -v`, then `uv run pytest`, `make lint` and `make verify-sync`; `./artifacts/t6-size.md` holds the three added and removed counts.
++- The issue's regression gate passes (F2): `uv run pytest tests/skills/test_release_testing_*.py tests/commands/test_release_testing_command.py tests/release_prep/ -v`, then `uv run pytest`, `make lint` and `make verify-sync`; `./artifacts/t6-size.md` holds the three added and removed counts and the `.dev/tasks` Markdown line (F9).

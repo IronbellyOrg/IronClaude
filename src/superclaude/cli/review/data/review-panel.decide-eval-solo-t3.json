@@ -1,0 +1,11 @@
+{
+  "schema": "review-panel/1",
+  "template_id": "decide-eval-solo-t3",
+  "version": "1.0.0",
+  "description": "Decide eval arm: one seat on Tier 3 (fixed anchor), no other seat.",
+  "distinct_across_slots": true,
+  "apply_to": ["first"],
+  "slots": [
+    {"slot_id": "t3", "tier": "tier3", "count": 1, "strategy": "fixed"}
+  ]
+}

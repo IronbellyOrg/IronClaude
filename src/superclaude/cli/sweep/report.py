@@ -13,7 +13,8 @@ shown), ``record_time``, ``age_seconds``, ``past_limit`` (True when older than t
 delivery limit of WORKER-CONTRACT.md S14, None when the age is unknown),
 ``past_degraded_limit`` (the same against the 15 minute degraded limit), ``moved_on``,
 ``multi_select``, ``alias``, ``project_key`` (the Claude project folder of the session's
-transcript, None without one) and, since issue 1298, ``source_path`` (the file a file ask was
+transcript, None without one), ``project_folder`` (issue 1238, additive: the real folder the
+session was launched in, from the transcript's own ``cwd``, else None; the key is lossy) and, since issue 1298, ``source_path`` (the file a file ask was
 written to, else None), ``quality`` (the ids of the checks the ask failed, a list), ``repairs``
 (the id of the earlier ask this one repairs, else None) and ``fields`` (the parsed ask block with
 every string sanitized, else None). The dashboard of issues 409 and 716 reads this key.
@@ -1176,6 +1177,13 @@ def to_json(
                     None
                     if r.row.transcript_path is None
                     else sanitize(r.row.transcript_path.parent.name)
+                ),
+                # the real folder the session was launched in (issue 1238), from the transcript's
+                # own ``cwd``; the key above is lossy, so the relay compares this one when it is set
+                "project_folder": (
+                    None
+                    if getattr(r.row, "transcript_folder", None) is None
+                    else sanitize(r.row.transcript_folder)
                 ),
             }
             for ask, r, age in _open_asks(result, ctx)

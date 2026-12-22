@@ -1,0 +1,3 @@
+======================= 1815 passed, 1 skipped in 53.25s =======================
+ruff: All checks passed!
+rc=pytest:0 ruff:0

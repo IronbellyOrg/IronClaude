@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import fnmatch
 import functools
 import hashlib
 import json
@@ -60,7 +61,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, NamedTuple
 
 # --- constants -------------------------------------------------------------
 
@@ -72,6 +73,13 @@ DEFAULT_OUT = "~/.local/state/worktree-cleanup"
 # GitHub refuses a file over 100 MB; ignored archives are split into parts of this size.
 # A module constant so a test can lower it.
 ARCHIVE_PART_BYTES = 85 * 1024 * 1024
+
+# A save never writes more than this many files per package (issue 1342, item 6). A module
+# constant so a test can lower it.
+SAVE_MAX_FILES = 200
+
+# Names under .dev/issues/<digits>/ that are never saved (gate output, deleted at retire).
+NOT_SAVED_NAME_GLOBS = ("gate-*.log", "gate-*.txt")
 
 OWNERS = ("ironbellyorg", "ironbellygroup")
 
@@ -103,6 +111,43 @@ BUILD_OUTPUT_PATHS = (
     (".claude", "skills"),
     (".claude", "templates"),
 )
+
+# A `.git` under one of these is a package cache's own checkout, not a person's clone, so
+# `walk_worktree` does not count it. Not all of BUILD_OUTPUT_PATHS: a clone under
+# `.claude/skills/x/.git` may hold unpushed commits and still counts.
+GENERATED_CHECKOUT_PATHS = ((".cache", "uv"),)
+
+# What the issue claim writes to `.claude/settings.local.json` in a worker worktree
+# (`prepare_worker_settings` in the sc-issue-protocol `orca_worktree.py`; a test keeps
+# the two in step). A file that parses to exactly one of these is generated state.
+CLAIM_SETTINGS_PATH = ".claude/settings.local.json"
+CLAIM_SETTINGS_MAX_BYTES = 4096
+CLAIM_ENV_KEY = "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"
+CLAIM_SETTINGS: tuple[dict[str, Any], ...] = (
+    {"promptSuggestionEnabled": False, "env": {CLAIM_ENV_KEY: "false"}},
+)
+# `make sync-dev` copies `src/superclaude/output-styles/NAME` to `.claude/output-styles/NAME`.
+OUTPUT_STYLES_SOURCE = "src/superclaude/output-styles"
+OUTPUT_STYLES_MAX_BYTES = 1024 * 1024
+# A session's own lock file; it is generated only while the process it names is gone.
+SESSION_LOCK_PATH = ".claude/scheduled_tasks.lock"
+SESSION_LOCK_MAX_BYTES = 4096
+
+# Folders that are only build or test output in one repo, anchored at the worktree top and
+# keyed by the lowercase `owner/repo` of the origin remote (never by the checkout folder
+# name). An unknown repo, an unreadable origin or a non-GitHub origin matches nothing, so
+# the worktree is refused as before. Never list an environment file, `.claude/history`,
+# `.claude/projects`, `.serena` (but its cache) or `.git` here; a test pins that.
+# The IronOrca key was read from that checkout's origin
+# (https://github.com/IronbellyOrg/IronOrca.git) on 2026-12-21.
+GENERATED_FOLDERS_BY_REPO: dict[str, tuple[tuple[str, ...], ...]] = {
+    "ironbellyorg/ironorca": (
+        (".tmp", "vitest-zod-cache"),
+        (".anti-slop-plugin",),
+        (".cache", "typecheck"),
+        ("out",),
+    ),
+}
 
 EXIT_OK = 0
 EXIT_USAGE = 64
@@ -396,6 +441,9 @@ class Runner:
     landed_paths: tuple[str, ...] = field(default_factory=default_landed_paths)
     # Paths saved and verified in the evidence repo, per worktree folder (real path).
     saved_paths: dict[str, set[str]] = field(default_factory=dict)
+    # Paths left out of a verified save (over the limit, skipped or not saved), per worktree
+    # folder (real path). git clean may take them; git restore and every other check may not.
+    dropped_paths: dict[str, set[str]] = field(default_factory=dict)
     # Worktree selectors whose Orca terminals may be closed (every other rule passed
     # and the save is verified).
     close_authorized: set[str] = field(default_factory=set)
@@ -413,6 +461,15 @@ class Runner:
 
     def register_saved(self, worktree: str, paths: list[str]) -> None:
         self.saved_paths.setdefault(os.path.realpath(worktree), set()).update(paths)
+
+    def register_dropped(self, worktree: str, paths: Sequence[str]) -> None:
+        """Let ``git clean`` take ``paths``: the dropped set a verified save built from its
+        own candidates (``ArchiveResult.dropped``). A path that is also saved is refused."""
+        real = os.path.realpath(worktree)
+        both = sorted(set(paths) & self.saved_paths.get(real, set()))
+        if both:
+            raise RefusedCommand(f"a dropped path is also in the saved list: {both[0]}")
+        self.dropped_paths.setdefault(real, set()).update(paths)
 
     def register_worktree(self, folder: str) -> None:
         self.worktrees.add(os.path.realpath(folder))
@@ -799,14 +856,17 @@ class Runner:
             )
         if cwd is None or stdin is None:
             raise RefusedCommand("git clean needs a worktree folder and a path list")
-        allowed = self.saved_paths.get(os.path.realpath(cwd), set())
+        real = os.path.realpath(cwd)
+        allowed = self.saved_paths.get(real, set()) | self.dropped_paths.get(
+            real, set()
+        )
         paths = [p for p in stdin.decode("utf-8", "surrogateescape").split("\0") if p]
         if not paths:
             raise RefusedCommand("git clean with no paths")
         outside = [p for p in paths if p not in allowed]
         if outside:
             raise RefusedCommand(
-                f"git clean refused for a path not in the saved list: {outside[0]}"
+                f"git clean refused for a path not in the saved or dropped list: {outside[0]}"
             )
 
     # -- running ---------------------------------------------------------------
@@ -1346,6 +1406,144 @@ def classify_status(raw: str) -> LocalState:
     return state
 
 
+def _read_small_regular(path: str, limit: int) -> bytes | None:
+    """The bytes of a regular, non-symlink file of at most ``limit`` bytes; None otherwise."""
+    try:
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            return None
+        with open(path, "rb") as handle:
+            data = handle.read(limit + 1)
+    except OSError:
+        return None
+    return data if len(data) <= limit else None
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    keys = [k for k, _ in pairs]
+    if len(set(keys)) != len(keys):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+
+def _reject_json_constant(name: str) -> None:
+    raise ValueError(f"{name} is not valid JSON")
+
+
+def _canonical_json(value: Any) -> str:
+    # dumps writes False as false and 0 as 0, so a number never passes for a boolean
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def _is_claim_settings(data: bytes | None) -> bool:
+    """True when the bytes are strict JSON equal to one entry of ``CLAIM_SETTINGS``."""
+    if data is None:
+        return False
+    try:
+        parsed = json.loads(
+            data.decode("utf-8"),
+            object_pairs_hook=_no_duplicate_keys,
+            parse_constant=_reject_json_constant,
+        )
+        return _canonical_json(parsed) in {_canonical_json(c) for c in CLAIM_SETTINGS}
+    except (ValueError, RecursionError):  # UnicodeDecodeError is a ValueError
+        return False
+
+
+def _is_dead_session_lock(worktree: str, rel: str, proc_root: str) -> bool:
+    """True when the lock names a process that no longer exists (fail closed otherwise).
+
+    ``proc_root`` counts only when it is a real process folder, shown by this process's own
+    entry being in it; then "no such entry" for the lock's pid means the process is gone.
+    """
+    full = os.path.join(worktree, *PurePosixPath(rel).parts)
+    try:
+        if os.lstat(full).st_uid != os.getuid():
+            return False
+    except OSError:
+        return False
+    data = _read_small_regular(full, SESSION_LOCK_MAX_BYTES)
+    if data is None:
+        return False
+    try:
+        doc = json.loads(
+            data.decode("utf-8"),
+            object_pairs_hook=_no_duplicate_keys,
+            parse_constant=_reject_json_constant,
+        )
+    except (ValueError, RecursionError):
+        return False
+    pid = doc.get("pid") if isinstance(doc, dict) else None
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    try:
+        os.stat(os.path.join(proc_root, str(os.getpid())))
+    except OSError:
+        return False
+    try:
+        os.stat(os.path.join(proc_root, str(pid)))
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    return False
+
+
+def _is_generated_claude_file(worktree: str, rel: str, proc_root: str) -> bool:
+    parts = PurePosixPath(rel).parts
+    if rel == SESSION_LOCK_PATH:
+        return _is_dead_session_lock(worktree, rel, proc_root)
+    if rel == CLAIM_SETTINGS_PATH:
+        return _is_claim_settings(
+            _read_small_regular(
+                os.path.join(worktree, *parts), CLAIM_SETTINGS_MAX_BYTES
+            )
+        )
+    if len(parts) == 3 and parts[:2] == (".claude", "output-styles"):
+        copy = _read_small_regular(
+            os.path.join(worktree, *parts), OUTPUT_STYLES_MAX_BYTES
+        )
+        source = _read_small_regular(
+            os.path.join(worktree, *OUTPUT_STYLES_SOURCE.split("/"), parts[2]),
+            OUTPUT_STYLES_MAX_BYTES,
+        )
+        return copy is not None and copy == source
+    return False
+
+
+def _in_generated_folder(rel: str, origin: OriginInfo | None) -> bool:
+    """True when ``rel`` lies in a folder the table lists for this repo and is no secret name."""
+    if origin is None:
+        return False
+    entries = GENERATED_FOLDERS_BY_REPO.get(f"{origin.owner}/{origin.repo}".lower())
+    if not entries or SECRET_NAME_RE.search(rel):
+        return False
+    parts = PurePosixPath(rel).parts
+    return any(parts[: len(entry)] == entry for entry in entries)
+
+
+def accept_generated_claude_state(
+    worktree: str,
+    state: LocalState,
+    proc_root: str = "/proc",
+    origin: OriginInfo | None = None,
+) -> None:
+    """Move the claim's settings file, the sync-dev output styles, a dead session's lock and
+    the table's folders for this repo to ``ignored_generated``.
+
+    Judged by content, so a person's own file of the same name stays in ``ignored_unknown``.
+    A file that cannot be read or checked also stays there (fail closed).
+    """
+    keep: list[str] = []
+    for path in state.ignored_unknown:
+        if _is_generated_claude_file(worktree, path, proc_root) or _in_generated_folder(
+            path, origin
+        ):
+            state.ignored_generated.append(path)
+        else:
+            keep.append(path)
+    state.ignored_unknown[:] = keep
+
+
 @dataclass
 class WorktreeFacts:
     """Everything read about one worktree. A missing value is None; the reason is in failures."""
@@ -1418,6 +1616,16 @@ def walk_worktree(top: str) -> tuple[int, list[str], list[str]]:
                 size += os.lstat(os.path.join(dirpath, fname)).st_size
             except OSError as exc:
                 errors.append(f"{exc.filename}: {exc.strerror}")
+
+    def in_generated_checkout(rel: str) -> bool:
+        parts = PurePosixPath(rel.replace(os.sep, "/")).parts
+        return any(
+            parts[i : i + len(pair)] == pair
+            for pair in GENERATED_CHECKOUT_PATHS
+            for i in range(len(parts) - len(pair) + 1)
+        )
+
+    nested = [rel for rel in nested if not in_generated_checkout(rel)]
     return size, nested, errors
 
 
@@ -1429,6 +1637,7 @@ def gather_facts(
     runner: Runner,
     wt: GitWorktree,
     orca: OrcaWorktree | None = None,
+    proc_root: str = "/proc",
 ) -> WorktreeFacts:
     """Read the facts of one worktree. Every failed read is a note, never an exception."""
     facts = WorktreeFacts(worktree=wt)
@@ -1462,6 +1671,8 @@ def gather_facts(
         "git status",
     )
     facts.state = classify_status(out) if out is not None else None
+    if facts.state is not None:
+        accept_generated_claude_state(wt.path, facts.state, proc_root, facts.origin)
     out = read(["git", "log", "-1", "--format=%ct"], "git log")
     if out is not None and out.strip().isdigit():
         facts.last_commit_ts = float(out.strip())
@@ -1517,6 +1728,31 @@ class ProcScan:
 # An unreadable entry of one of these commands is ignored when its command line is read
 # and does not name the worktree; every other unreadable entry keeps the worktree.
 OUTSIDE_HELPER_COMMANDS = frozenset({"chrome-sandbox"})
+# Orca's own helper processes (for example /opt/Orca/orca-ide --type=zygote) are matched by
+# their command line, not by a command name that changes with each Orca build.
+ORCA_HELPER_DIR = "/opt/Orca/"
+
+
+def _is_outside_helper(
+    command: str, cmdline: str | None, worktree_paths: Sequence[str] = ()
+) -> bool:
+    """True when an unreadable entry is a helper that is not inside the worktree.
+
+    A command line that was not read never qualifies. A command line that names one of
+    ``worktree_paths`` never qualifies. Otherwise the entry qualifies when its command is
+    a listed helper, or its first word (normalised, so ``/opt/Orca/../x`` is out) lies under
+    ORCA_HELPER_DIR and a later word starts with ``--type=``.
+    """
+    if cmdline is None or any(p and p in cmdline for p in worktree_paths):
+        return False
+    if command in OUTSIDE_HELPER_COMMANDS:
+        return True
+    words = cmdline.split()
+    return (
+        bool(words)
+        and os.path.normpath(words[0]).startswith(ORCA_HELPER_DIR)
+        and any(w.startswith("--type=") for w in words[1:])
+    )
 
 
 def _read_comm_and_cmdline(entry: str) -> tuple[str, str | None]:
@@ -1572,7 +1808,7 @@ def scan_processes(
                 continue
             command, cmdline = _read_comm_and_cmdline(entry)
             unreadable.append((pid, command, cmdline))
-            if command in OUTSIDE_HELPER_COMMANDS and cmdline is not None:
+            if _is_outside_helper(command, cmdline):
                 notes.append(
                     f"pid {pid}: unreadable {command} entry, ignored unless its command line names the worktree"
                 )
@@ -1587,8 +1823,8 @@ def scan_processes(
 def processes_inside(scan: ProcScan, worktree_path: str) -> list[tuple[int, str]]:
     """(pid, command) of every process that may be inside the worktree.
 
-    An unreadable entry counts unless it is a named outside helper whose command line was
-    read and does not name the worktree.
+    An unreadable entry counts unless it is an outside helper (see _is_outside_helper) whose
+    command line was read and does not name the worktree.
     """
     top = os.path.realpath(worktree_path)
     found = [
@@ -1597,12 +1833,7 @@ def processes_inside(scan: ProcScan, worktree_path: str) -> list[tuple[int, str]
         if cwd == top or cwd.startswith(top + os.sep)
     ]
     for pid, command, cmdline in scan.unreadable:
-        if (
-            command in OUTSIDE_HELPER_COMMANDS
-            and cmdline is not None
-            and top not in cmdline
-            and worktree_path not in cmdline
-        ):
+        if _is_outside_helper(command, cmdline, (top, worktree_path)):
             continue
         found.append((pid, command))
     return found
@@ -1844,14 +2075,23 @@ class Issue:
     sources: tuple[str, ...]
 
 
+# Only these sources keep a worktree (rule 4); the others are shown but never count.
+COUNTED_SOURCES = ("closing reference", "branch name", "folder name")
+
+
 @dataclass(frozen=True)
 class IssueFacts:
     issues: tuple[Issue, ...]
     failures: tuple[str, ...]
+    notes: tuple[str, ...] = ()
 
     @property
     def open_issues(self) -> list[Issue]:
-        return [i for i in self.issues if i.state != "CLOSED"]
+        return [
+            i
+            for i in self.issues
+            if i.state != "CLOSED" and any(s in COUNTED_SOURCES for s in i.sources)
+        ]
 
     @property
     def none_found(self) -> bool:
@@ -1954,13 +2194,23 @@ def collect_issues(
 
     issues: list[Issue] = []
     failures: list[str] = list(unread)
+    notes: list[str] = []
+
+    def lookup_failed(key: tuple[str, int], label: str, where: list[str]) -> None:
+        # a failed lookup of an issue that can never count is a note, shown as UNKNOWN
+        if any(s in COUNTED_SOURCES for s in where):
+            failures.append(f"issue lookup failed: {label}")
+        else:
+            notes.append(f"issue lookup failed: {label} (named only in {where[0]})")
+            issues.append(Issue(names[key], key[1], "UNKNOWN", tuple(where)))
+
     for key, where in sources.items():
         repo, number = names[key], key[1]
         label = f"{repo}#{number}"
         if not known[key]:
             is_pr = _is_pull_request(runner, repo, number)
             if is_pr is None:
-                failures.append(f"issue lookup failed: {label}")
+                lookup_failed(key, label, where)
                 continue
             if is_pr:
                 continue  # a pull request number is not an issue
@@ -1970,8 +2220,8 @@ def collect_issues(
         elif outcome == "missing" and not known[key]:
             continue  # a number in a name or text that is no issue of that repo
         else:
-            failures.append(f"issue lookup failed: {label}")
-    return IssueFacts(tuple(issues), tuple(failures))
+            lookup_failed(key, label, where)
+    return IssueFacts(tuple(issues), tuple(failures), tuple(notes))
 
 
 # --- the eight rules and the table ----------------------------------------------
@@ -2187,8 +2437,9 @@ def _rule5(i: RuleInputs) -> str | None:
     if s is None:
         return "ignored local state: git status could not be read"
     if s.changed_tracked and not i.reason:  # under a reason they are saved as patches
-        return f"{_plural(len(s.changed_tracked), 'changed tracked file')}"
-    if s.untracked_outside_dev:
+        changed = _plural(len(s.changed_tracked), "changed tracked file")
+        return f"{changed}; --as <label> saves them as a patch"
+    if s.untracked_outside_dev and not i.reason:  # under a reason they are saved too
         return f"{_plural(len(s.untracked_outside_dev), 'untracked file')} outside .dev"
     if s.ignored_unknown:
         shown = ", ".join(s.ignored_unknown[:3])
@@ -2414,6 +2665,12 @@ class ArchiveResult:
     tracked_paths: tuple[str, ...] = ()
     tip: str = ""
     objects_digest: str = ""
+    # worktree-relative files left out of the save (over the limit, skipped or not saved),
+    # each a regular file or a symlink that passed dropped_path_ok; never read or scanned
+    dropped: frozenset[str] = frozenset()
+    # files left out of the save that failed dropped_path_ok: never cleared, so the removal
+    # keeps the worktree and names them
+    left_in_place: frozenset[str] = frozenset()
 
 
 def _fail(why: str, scratch: str = "") -> ArchiveResult:
@@ -2466,11 +2723,19 @@ def file_has_secret(path: str, *, urls: bool = False) -> bool:
     return _scan_stream(path, urls=urls)
 
 
-def first_secret(worktree: str, rels: Sequence[str]) -> str | None:
-    """The first saved path whose name or content looks like a secret, else None."""
+def first_secret(
+    worktree: str, rels: Sequence[str], *, urls: bool = False
+) -> str | None:
+    """The first saved path whose name or content looks like a secret, else None.
+
+    With ``urls`` a URL that carries a password counts too (archive passes it for files
+    outside .dev and .superclaude).
+    """
     for rel in rels:
-        # shortcut: saved .dev and .superclaude files get name and token checks only, no URL-password check, so a real password pasted into a note is copied to the evidence repo; add urls=True here once the follow-up chooses between refusing, warning and a per-note allow marker.
-        if SECRET_NAME_RE.search(rel) or file_has_secret(os.path.join(worktree, rel)):
+        # shortcut: saved .dev and .superclaude files get name and token checks only, no URL-password check, so a real password pasted into a note is copied to the evidence repo; pass urls=True for them too once the follow-up chooses between refusing, warning and a per-note allow marker.
+        if SECRET_NAME_RE.search(rel) or file_has_secret(
+            os.path.join(worktree, rel), urls=urls
+        ):
             return rel
     return None
 
@@ -2618,6 +2883,140 @@ def expand_nested(worktree: str, rels: Sequence[str]) -> tuple[list[str], list[s
                 if os.path.islink(os.path.join(dirpath, d)):
                     out.append(f"{here}/{d}")
     return out, sorted(set(nested))
+
+
+# --- the save limit (issue 1342, item 6): pure helpers, no file reads except lstat ------
+
+_NOT_SAVED_PATH_RE = re.compile(r"\.dev/issues/[0-9]+/([^/]+)")
+# Reports, results and summaries rank first when they are small.
+_SUMMARY_SUFFIXES = (".md", ".txt", ".json", ".yaml", ".patch")
+_SUMMARY_MAX_BYTES = 1024 * 1024
+# Only paths under these folders may be dropped by the limit; anything else is always kept.
+_DROPPABLE_TOPS = (".dev", ".superclaude")
+
+
+def not_saved_name(path: str) -> bool:
+    """True for ``.dev/issues/<digits>/<name>`` where the name matches NOT_SAVED_NAME_GLOBS."""
+    m = _NOT_SAVED_PATH_RE.fullmatch(path)
+    return m is not None and any(
+        fnmatch.fnmatchcase(m.group(1), g) for g in NOT_SAVED_NAME_GLOBS
+    )
+
+
+def normalize_skips(values: Sequence[str]) -> list[str]:
+    """Canonical posix form of each ``--skip`` value; ValueError (naming it) for a bad one."""
+    out: list[str] = []
+    for value in values:
+        canon = PurePosixPath(value).as_posix().rstrip("/") if value else ""
+        if (
+            canon in ("", ".")
+            or value.startswith("/")
+            or ".." in PurePosixPath(value).parts
+            or "\\" in value
+            or "\0" in value
+            or "\n" in value
+        ):
+            raise ValueError(f"unusable --skip value {value!r}")
+        out.append(canon)
+    return out
+
+
+def skip_matches(path: str, skips: Sequence[str]) -> bool:
+    """True when ``path`` is a skip or lies under one (whole path components only)."""
+    return any(path == s or path.startswith(s + "/") for s in skips)
+
+
+@dataclass(frozen=True)
+class SaveUnit:
+    """One thing the limit keeps or drops whole: a file, or a nested git folder.
+
+    ``files`` is its weight (a nested git folder counts every file under it, its ``.git``
+    files included) and ``size`` the sum of the lstat sizes.
+    """
+
+    path: str
+    files: int = 1
+    size: int = 0
+    nested: bool = False
+
+
+class SplitResult(NamedTuple):
+    """The units kept, the units dropped, and ``overflow``: the file count of the units that
+    can never be dropped when they alone exceed the limit (0 otherwise)."""
+
+    kept: list[SaveUnit]
+    dropped: list[SaveUnit]
+    overflow: int = 0
+
+
+def _rank(unit: SaveUnit) -> tuple[int, int, int, str]:
+    summary = (
+        not unit.nested
+        and PurePosixPath(unit.path).suffix.lower() in _SUMMARY_SUFFIXES
+        and unit.size < _SUMMARY_MAX_BYTES
+    )
+    return (
+        0 if summary else 1,
+        len(PurePosixPath(unit.path).parts),
+        unit.size,
+        unit.path,
+    )
+
+
+def split_for_limit(units: Sequence[SaveUnit], limit: int) -> SplitResult:
+    """Keep at most ``limit`` files, critical evidence and summaries first.
+
+    Order: class (small summaries first), shallower, smaller, name; a unit that does not fit
+    is dropped whole and the next one is tried. Units outside ``.dev`` and ``.superclaude``
+    are always kept and use up the limit first; if they alone exceed it nothing is dropped
+    and ``overflow`` says how many files they hold. A pure function of its arguments.
+    """
+    fixed: list[SaveUnit] = []
+    free: list[SaveUnit] = []
+    for u in units:
+        top = PurePosixPath(u.path).parts[0]
+        (free if top in _DROPPABLE_TOPS else fixed).append(u)
+    used = sum(u.files for u in fixed)
+    if used > limit:
+        return SplitResult(sorted(units, key=lambda u: u.path), [], used)
+    kept, dropped = list(fixed), []
+    for u in sorted(free, key=_rank):
+        if used + u.files <= limit:
+            kept.append(u)
+            used += u.files
+        else:
+            dropped.append(u)
+    return SplitResult(
+        sorted(kept, key=lambda u: u.path), sorted(dropped, key=lambda u: u.path)
+    )
+
+
+def dropped_path_ok(worktree: str, rel: str) -> bool:
+    """True when ``rel`` may be registered for ``git clean``: a regular file or a symlink.
+
+    Same lexical checks as ``check_save_paths``, the real path of a regular file must be
+    inside the worktree, and so must the folder a symlink sits in and the target it names
+    (fail closed). A fifo, socket, device, plain folder or vanished path is not ok.
+    """
+    if (
+        not rel
+        or "\n" in rel
+        or "\0" in rel
+        or rel.startswith("/")
+        or ".." in PurePosixPath(rel).parts
+    ):
+        return False
+    full = os.path.join(worktree, rel)
+    top = os.path.realpath(worktree)
+    try:
+        mode = os.lstat(full).st_mode
+    except OSError:
+        return False
+    if stat.S_ISLNK(mode):
+        return _inside_top(
+            os.path.realpath(os.path.dirname(full)), top
+        ) and _inside_top(os.path.realpath(full), top)
+    return stat.S_ISREG(mode) and os.path.realpath(full).startswith(top + os.sep)
 
 
 def _display(folder: str, worktree: str | None) -> str:
@@ -3744,13 +4143,32 @@ def _publish_pending_commits(runner: Runner, clone: str) -> str | None:
     return _push(runner, clone)
 
 
+def one_line(text: str) -> str:
+    """``text`` on one line with no table pipe: every line break and run of spaces is one space."""
+    return " ".join(text.split()).replace("|", "/")
+
+
+DROPPED_GROUP_LINE = "- dropped group: "  # a MANIFEST line the reuse check reads back
+# dropped paths a MANIFEST lists by name; beyond that only the count
+MANIFEST_MAX_DROPPED = 200
+
+
+def _manifest_groups(clone: str, folder: str) -> set[str]:
+    """The dropped group names a saved folder's MANIFEST.md records (none in an older one)."""
+    with open(os.path.join(clone, folder, MANIFEST_NAME), encoding="utf-8") as handle:
+        return {
+            line[len(DROPPED_GROUP_LINE) :]
+            for line in handle.read().splitlines()
+            if line.startswith(DROPPED_GROUP_LINE)
+        }
+
+
 def _manifest(
     facts: WorktreeFacts, pr: PullRequest | None, repo_slug: str, saved_at: str, count: int,
     sums: Mapping[str, str], reason: str | None = None, saved: UnsharedSaved | None = None,
+    dropped: Sequence[str] = (), groups: Sequence[str] = (), skips: Sequence[str] = (),
+    gate_logs: int = 0,
 ) -> str:  # fmt: skip
-    def one_line(text: str) -> str:
-        return " ".join(text.split()).replace("|", "/")
-
     rows = "\n".join(f"| {name} | {sums[name]} |" for name in sorted(sums))
     lines = [
         f"# Saved copy of {os.path.basename(facts.worktree.path)}\n",
@@ -3784,6 +4202,19 @@ def _manifest(
         f"- files saved: {count}\n",
         f"## Checksums (SHA-256)\n\n| file | sha256 |\n|---|---|\n{rows}\n",
     ]
+    # files left out of the save (deleted at retire): each item is written when it has a
+    # value, so a skip whose files all stayed in place is still recorded
+    if dropped or skips or gate_logs or groups:
+        lines.append("## Not saved\n")
+        if dropped:
+            lines.append(f"- files not saved: {len(dropped)}")
+        if gate_logs:
+            lines.append(f"- not-saved gate logs: {gate_logs}")
+        lines += [f"- skipped: {one_line(s)}" for s in skips]
+        lines += [f"{DROPPED_GROUP_LINE}{one_line(g)}" for g in sorted(groups)]
+        if len(dropped) <= MANIFEST_MAX_DROPPED:
+            lines += [f"- dropped: {one_line(p)}" for p in sorted(dropped)]
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -3796,6 +4227,7 @@ def archive_worktree(
     now: datetime | None = None,
     log: Callable[[str], None] | None = None,
     reason: str | None = None,
+    skip: Sequence[str] = (),
 ) -> ArchiveResult:
     """Save the untracked and ignored ``.dev`` files of a merged worktree and verify the copy.
 
@@ -3807,6 +4239,11 @@ def archive_worktree(
     are saved as patches and the commits on no remote ref as a bundle too (the worktree
     must be registered with ``Runner.register_worktree``), and an earlier folder is reused
     only when its manifest records the same tip, objects digest and patch digests.
+
+    At most ``SAVE_MAX_FILES`` files are kept (``split_for_limit``). The rest, the
+    ``skip`` paths (a person's --skip) and the not-saved gate logs form one dropped set
+    (``ArchiveResult.dropped``): those files are never opened, hashed or scanned, and
+    every check and scan runs on the kept files only.
     """
     say = log or (lambda _m: None)
     if reason is None and (pr is None or pr.state != "MERGED"):
@@ -3817,7 +4254,10 @@ def archive_worktree(
         facts.worktree.path,
         f"{facts.origin.owner}/{facts.origin.repo}",
     )
-    untracked = sorted(set(facts.state.untracked_dev))
+    # (1) the candidates; untracked files outside .dev are saved only under a reason
+    untracked = sorted(
+        {*facts.state.untracked_dev, *(facts.state.untracked_outside_dev if reason is not None else ())}
+    )  # fmt: skip
     ignored = sorted(
         p
         for p in set(facts.state.ignored_dev)
@@ -3827,25 +4267,116 @@ def archive_worktree(
             and {"node_modules", ".venv"} & set(PurePosixPath(p).parts)
         )
     )
-    if not untracked and not ignored and reason is None:
-        return ArchiveResult(True, verified="nothing to save")
-    problem = check_save_paths(worktree, untracked + ignored)
+    # (2) every skip must name candidates, before anything is listed, read or written
+    try:
+        skips = normalize_skips(skip)
+    except ValueError as exc:
+        return _fail(str(exc))
+    bases = [p.rstrip("/") for p in untracked + ignored]
+    for s in skips:
+        inside = next((b for b in bases if s.startswith(b + "/")), None)
+        if inside is not None:
+            return _fail(
+                f"--skip {s} lies inside {inside}, which is saved or left out whole; skip {inside} instead"
+            )
+        if not any(skip_matches(b, [s]) for b in bases):
+            return _fail(f"--skip {s} matches no file to save")
+
+    def size_of(rel: str) -> int:
+        try:
+            return os.lstat(os.path.join(worktree, rel)).st_size
+        except OSError:
+            return 0  # a vanished file weighs nothing and never refuses here
+
+    # (3) each candidate is one unit: a file, or a nested git folder listed file by file
+    # (its .git files included). A candidate whose own path fails the lexical and
+    # containment checks is never walked. Rule (design A14, implementer note 6): a skipped
+    # or dropped nested folder is expanded to its files, and each file must pass
+    # dropped_path_ok before it joins the dropped set; a folder that cannot be listed is
+    # never expanded, so it is never cleared.
+    listed: dict[str, tuple[list[str], list[str], str, bool]] = {}
+    leaving: list[str] = []  # not saved and skipped: dropped before the count
+    units: list[SaveUnit] = []
+    pairs = [(p, False) for p in untracked] + [(p, True) for p in ignored]
+    for rel, from_ignored in pairs:
+        if rel in listed:
+            continue
+        files: list[str] = [rel]
+        roots: list[str] = []
+        error = ""
+        if check_save_paths(worktree, [rel]) is None:
+            try:
+                files, roots = expand_nested(worktree, [rel])
+            except OSError as exc:
+                error = type(exc).__name__
+        listed[rel] = (files, roots, error, from_ignored)
+        if not_saved_name(rel) or skip_matches(rel.rstrip("/"), skips):
+            leaving.append(rel)
+        else:
+            units.append(
+                SaveUnit(rel, len(files), sum(map(size_of, files)), files != [rel])
+            )
+    # (4) the limit, by unit; a folder that cannot be listed counts as one file and ranks last
+    split = split_for_limit([u for u in units if not listed[u.path][2]], SAVE_MAX_FILES)
+    if split.overflow:
+        return _fail(
+            f"{split.overflow} files outside .dev exceed the limit of {SAVE_MAX_FILES}; "
+            "a person passes --skip for the ones to leave out"
+        )
+    kept, limit_drops = list(split.kept), list(split.dropped)
+    room = SAVE_MAX_FILES - sum(u.files for u in kept)
+    for unit in (x for x in units if listed[x.path][2]):
+        if room >= 1 or PurePosixPath(unit.path).parts[0] not in _DROPPABLE_TOPS:
+            kept.append(unit)
+            room -= 1
+        else:
+            limit_drops.append(unit)
+    untracked = sorted(
+        {f for u in kept if not listed[u.path][3] for f in listed[u.path][0]}
+    )
+    ignored = sorted(
+        {f for u in kept if listed[u.path][3] for f in listed[u.path][0]}
+        - set(untracked)
+    )
+    # (5) one dropped set (R2:F4): the limit's drops, the skipped and the not-saved paths
+    leave = {f for rel in leaving for f in listed[rel][0]} | {
+        f for u in limit_drops for f in listed[u.path][0]
+    }
+    leave -= {*untracked, *ignored}
+    dropped = frozenset(p for p in leave if dropped_path_ok(worktree, p))
+    left = frozenset(leave - dropped)  # never cleared: the removal keeps the worktree
+    # nothing kept but something dropped still writes a folder: its MANIFEST records the
+    # deletion (design A16(b))
+    if not kept and not dropped and reason is None:
+        return ArchiveResult(
+            True, verified="nothing to save", dropped=dropped, left_in_place=left
+        )
+    # the MANIFEST group of a dropped file: a nested unit's root, else its first three parts
+    unit_of = {f: rel for rel in leaving for f in listed[rel][0]}
+    unit_of.update({f: u.path for u in limit_drops for f in listed[u.path][0]})
+    group_of = {
+        f: unit_of[f].rstrip("/")
+        if listed[unit_of[f]][0] != [unit_of[f]]
+        else "/".join(PurePosixPath(f).parts[:3])
+        for f in dropped
+    }
+    tail = f" dropped={len(dropped)} limit={SAVE_MAX_FILES}" if dropped else ""
+    if dropped:
+        say(f"left out of the save:{tail}")
+    # (6) from here on only the kept files are checked, read and scanned
+    problem = check_save_paths(worktree, [u.path for u in kept])
     if problem:
         return _fail(problem)
-    # a nested git folder is listed file by file, and each file is checked as a plain one
-    try:
-        untracked, nested_u = expand_nested(worktree, untracked)
-        ignored, nested_i = expand_nested(worktree, ignored)
-    except OSError as exc:
-        return _fail(f"a folder could not be listed ({type(exc).__name__})")
-    untracked, ignored = sorted(set(untracked)), sorted(set(ignored) - set(untracked))
+    unlisted = next((listed[u.path][2] for u in kept if listed[u.path][2]), "")
+    if unlisted:
+        return _fail(f"a folder could not be listed ({unlisted})")
     problem = check_save_paths(worktree, untracked + ignored)
     if problem:
         return _fail(problem)
     stored = {p: stored_name(p) for p in untracked + ignored}
     if len(set(stored.values())) != len(stored):
         return _fail("two saved paths would have the same name in the saved copy")
-    nested = sorted({*nested_u, *nested_i})
+    nested = sorted({r for u in kept for r in listed[u.path][1]})
     top = os.path.realpath(worktree)
     scanned = tuple(_display(f, top) + "/.git/" for f in nested)
     # every scan runs before anything is written; the digests come first, so a file that
@@ -3855,8 +4386,19 @@ def archive_worktree(
         problem = scan_nested_repos(runner, nested, worktree)
         if problem:
             return _fail(problem)
-        secret = first_secret(
-            worktree, [p for p in stored if not p.startswith(scanned)]
+        # files outside .dev and .superclaude (saved under --as) get the URL-password check too
+        secret = next(
+            (
+                p
+                for p in stored
+                if not p.startswith(scanned)
+                and first_secret(
+                    worktree,
+                    [p],
+                    urls=PurePosixPath(p).parts[0] not in (".dev", ".superclaude"),
+                )
+            ),
+            None,
         )
     except (OSError, ValueError) as exc:
         return _fail(f"a file could not be read ({type(exc).__name__})")
@@ -3946,13 +4488,35 @@ def archive_worktree(
             bundle_digest=same[-1][1].get("bundle", "") if same else "",
             tracked_paths=work.paths, tip=work.tip, objects_digest=work.objects_digest,
         )  # fmt: skip
-    if reused and not todo_untracked and not todo_ignored:
-        n = _count_files(os.path.join(evidence_dir, reused[0]))
-        return ArchiveResult(
-            True, "", reused[0], n, every, f"VERIFIED {reused[0]} files={n}",
-            digests_now, **extra,
-        )  # fmt: skip
+    extra.update(dropped=dropped, left_in_place=left)
     free = [c for c in candidates if c not in existing]
+    if reused and not todo_untracked and not todo_ignored:
+        # a late drop: a dropped group no MANIFEST of this pull request names (design A11)
+        late: list[str] = []
+        if dropped:
+            try:
+                named = set().union(
+                    *(_manifest_groups(evidence_dir, c) for c in existing)
+                )
+            except (OSError, ValueError) as exc:
+                return _fail(
+                    f"an earlier saved folder could not be read ({type(exc).__name__})"
+                )
+            late = sorted(f for f in dropped if one_line(group_of[f]) not in named)
+        if not late or not free:
+            n = _count_files(os.path.join(evidence_dir, reused[0]))
+            line = f"VERIFIED {reused[0]} files={n}{tail}"
+            # at the three-folder cap the last folder is reused and the log says so
+            if late:
+                say(
+                    f"late drop: {_plural(len(late), 'file')} left out after the last save "
+                    "named in no MANIFEST of this pull request, which already has three "
+                    f"saved folders; {reused[0]} is reused"
+                )
+                line += f" late={len(late)}"
+            return ArchiveResult(
+                True, "", reused[0], n, every, line, digests_now, **extra
+            )  # fmt: skip
     if not free:
         return _fail("this pull request already has three saved folders")
     folder = free[0]
@@ -3977,10 +4541,11 @@ def archive_worktree(
         unshared: UnsharedSaved | None = None
         if work is not None:
             unshared = write_unshared_work(partial, work)
-        # under a reason a folder with no ignored file gets no empty archive
+        # under a reason a folder with no ignored file gets no empty archive, and neither
+        # does a folder that saves no file (it records dropped files only)
         parts = (
             _write_archive(partial, worktree, todo_ignored)
-            if todo_ignored or reason is None
+            if todo_ignored or (reason is None and todo_untracked)
             else []
         )
         members = list(archive_members(parts)) if parts else []
@@ -4018,9 +4583,11 @@ def archive_worktree(
         ) as handle:
             handle.write(
                 _manifest(
-                    facts, pr, repo_slug, saved_at, len(saved), sums, reason, unshared
+                    facts, pr, repo_slug, saved_at, len(saved), sums, reason, unshared,
+                    sorted(dropped), sorted(set(group_of.values())), skips,
+                    sum(1 for f in dropped if not_saved_name(f)),
                 )
-            )
+            )  # fmt: skip
         os.makedirs(os.path.dirname(final), exist_ok=True)
         os.rename(partial, final)
     except (OSError, ValueError, tarfile.TarError) as exc:
@@ -4055,8 +4622,9 @@ def archive_worktree(
     if unshared is not None:
         extra["bundle_digest"] = unshared.sums.get(BUNDLE_NAME, "")
     return ArchiveResult(
-        True, "", folder, n, every, f"VERIFIED {folder} files={n}", digests_now, **extra
-    )
+        True, "", folder, n, every, f"VERIFIED {folder} files={n}{tail}", digests_now,
+        **extra,
+    )  # fmt: skip
 
 
 # --- the removal pipeline (steps 1 to 7 of "what a removal is") ------------------
@@ -4156,6 +4724,7 @@ def remove_worktree(
     log: Callable[[str], None] | None = None,
     reason: str | None = None,
     before_removal: Callable[[str, Mapping[str, str]], str | None] | None = None,
+    skip: Sequence[str] = (),
 ) -> RemovalResult:
     """Remove one removable worktree, step by step; every step fails closed (apply only).
 
@@ -4174,6 +4743,9 @@ def remove_worktree(
     paths and the local commit count with the save, and the tracked edits are restored
     (``git restore``) before the worktree is removed without ``--force``. They are put back
     from the saved patches when a later step fails.
+
+    ``skip`` is a person's --skip list (``retire`` only; ``prune`` never passes one), handed
+    to the save. With no save to run, any skip matches nothing and refuses before any step.
     """
     say = log or (lambda _m: None)
     steps: list[str] = []
@@ -4196,6 +4768,7 @@ def remove_worktree(
 
     # 1. save
     verified, digests = "", {}
+    dropped: frozenset[str] = frozenset()  # cleared with the saved files, never hashed
     saved: ArchiveResult | None = None
     local_before: int | None = None
     if reason is not None or _has_dev_files(facts.state):
@@ -4204,12 +4777,14 @@ def remove_worktree(
         ):  # the save reads the worktree with git, so it is registered
             runner.register_worktree(wt.path)
         saved = archive_worktree(
-            runner, facts, pr, evidence_dir, evidence_repo, log=say, reason=reason
-        )
+            runner, facts, pr, evidence_dir, evidence_repo, log=say, reason=reason,
+            skip=skip,
+        )  # fmt: skip
         if not saved.ok:
             return RemovalResult("failed", saved.reason, tuple(steps))
         runner.register_saved(wt.path, sorted(saved.saved_paths))
-        verified, digests = saved.verified, saved.digests
+        runner.register_dropped(wt.path, sorted(saved.dropped))
+        verified, digests, dropped = saved.verified, saved.digests, saved.dropped
         steps.append(f"saved: {verified}")
         if (
             reason is not None
@@ -4222,6 +4797,13 @@ def remove_worktree(
                     tuple(steps),
                     verified=verified,
                 )
+    elif skip:
+        # no save runs, so a skip names no file to save: refuse as the save would
+        try:
+            why = f"--skip {normalize_skips(skip)[0]} matches no file to save"
+        except ValueError as exc:
+            why = str(exc)
+        return RemovalResult("failed", _fail(why).reason)
 
     # 2. close the Orca terminals, only now: every rule passed and the save is verified
     if orca is not None and orca.live_terminal_count > 0:
@@ -4244,7 +4826,7 @@ def remove_worktree(
     # 3. check again: a terminal may have been working
     # A fact that cannot be read is a lookup failure (failed, exit 69); a fact that was read
     # and differs is a change (kept).
-    again = gather_facts(runner, wt, orca)
+    again = gather_facts(runner, wt, orca, proc_root=proc_root)
     unreadable = ""
     if not again.present:
         unreadable = "the folder could not be read"
@@ -4408,9 +4990,16 @@ def remove_worktree(
         )
 
     try:
-        # 4. clear exactly the saved files
-        if digests:
-            paths = sorted(digests)
+        # a left-out file that failed dropped_path_ok is never cleared: keep the worktree
+        left = sorted(saved.left_in_place) if saved is not None else []
+        if left:
+            return failed_after_restore(
+                f"{len(left)} files could not be cleared: "
+                + ", ".join(p if p.isprintable() else repr(p) for p in left[:3])
+            )
+        # 4. clear exactly the saved files and the files left out of the save
+        if digests or dropped:
+            paths = sorted(digests) + sorted(dropped)
             stdin = b"".join(
                 p.encode("utf-8", "surrogateescape") + b"\0" for p in paths
             )
@@ -4423,7 +5012,10 @@ def remove_worktree(
                 return failed_after_restore(
                     f"clearing the saved files failed: {_refusal_text(cleared.stderr)}"
                 )
-            steps.append(f"cleared {len(paths)} saved files")
+            steps.append(
+                f"cleared {len(digests)} saved files"
+                + (f" and {len(dropped)} files left out of the save" if dropped else "")
+            )
 
         # 5. remove the worktree
         if orca is not None:
@@ -4568,6 +5160,14 @@ def parse_reason(text: str) -> str:
     )
 
 
+def parse_skip(text: str) -> str:
+    """argparse ``type`` for --skip: the canonical path, or a usage error (exit 64)."""
+    try:
+        return normalize_skips([text])[0]
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+
+
 class UsageParser(argparse.ArgumentParser):
     """Every usage error exits with EXIT_USAGE (64) instead of argparse's status 2."""
 
@@ -4619,6 +5219,16 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
             help="why the worktree is finished without a merged pull request: "
             + ", ".join(REASON_FIXED)
             + ", closed-pr<N> or landed-pr<N>",
+        )
+        p.add_argument(
+            "--skip",
+            action="append",
+            type=parse_skip,
+            default=None,
+            metavar="PATH",
+            help="for a person only: leave this worktree-relative file or folder out of "
+            "the save (it is deleted at retire); repeat for more; a path that matches no "
+            "file to save refuses",
         )
     sub.add_parser(
         "prune",
@@ -4755,6 +5365,7 @@ def assess(
     orca_known: bool = True,
     reason: str | None = None,
     fetch: bool = False,
+    proc_root: str = "/proc",
 ) -> Entry:
     """Read every fact of one worktree and apply the eight rules.
 
@@ -4762,7 +5373,7 @@ def assess(
     label is read, and the local-only commits are counted (after a ``git fetch --prune
     origin`` when ``fetch`` is true, else from the refs fetched last time).
     """
-    facts = gather_facts(runner, wt, orca)
+    facts = gather_facts(runner, wt, orca, proc_root=proc_root)
     inp = RuleInputs(
         facts=facts,
         now=now,
@@ -4794,9 +5405,9 @@ def assess(
         )
         if reason and not lookup.ok:
             # the own pull request could not be read, so its issues are unknown
-            issues = IssueFacts(
-                issues.issues,
-                (*issues.failures, f"issue lookup failed: {lookup.reason}"),
+            issues = dataclasses.replace(
+                issues,
+                failures=(*issues.failures, f"issue lookup failed: {lookup.reason}"),
             )
         inp = dataclasses.replace(
             inp, pr_lookup=lookup, landed=landed, after=after, issues=issues
@@ -4828,7 +5439,9 @@ def _assess_all(
     scan = scan_processes(proc_root)
     own = [cwd, os.path.abspath(__file__)]
     return [
-        assess(runner, cfg, wt, orca, scan, now, own, found.orca_known)
+        assess(
+            runner, cfg, wt, orca, scan, now, own, found.orca_known, proc_root=proc_root
+        )
         for wt, orca in found.worktrees
     ]
 
@@ -4850,6 +5463,19 @@ def resolve_selector(
         return named[0], ""
     if named:
         return None, f"{selector} matches {len(named)} worktrees; give the full path"
+    # REPO/FOLDER: the repo folder's name and the worktree folder's name, case-sensitive
+    parts = selector.rstrip("/").split("/")
+    if len(parts) == 2 and all(parts):
+        pair = [
+            p
+            for p in found.worktrees
+            if os.path.basename(p[0].repo_path.rstrip("/")) == parts[0]
+            and os.path.basename(p[0].path.rstrip("/")) == parts[1]
+        ]
+        if len(pair) == 1:
+            return pair[0], ""
+        if pair:
+            return None, f"{selector} matches {len(pair)} worktrees; give the full path"
     return None, f"{selector} is not a git worktree of one of our repos"
 
 
@@ -4979,10 +5605,12 @@ def _apply_removal(
     proc_root: str,
     note: Callable[[str], None],
     reason: str | None = None,
+    skip: Sequence[str] = (),
 ) -> tuple[str, str, str]:
     """(status, reason, saved copy cell) for one removable worktree under --apply.
 
-    ``reason`` is the --as label of ``retire``; ``prune`` never passes one.
+    ``reason`` is the --as label of ``retire`` and ``skip`` its --skip list; ``prune``
+    passes neither.
 
     A worktree whose ``.dev/decisions`` holds a ledger source first has it copied to its mirror
     in the Coordinator checkout (``superclaude asks retire-copy``); a nonzero exit fails the removal
@@ -5008,7 +5636,7 @@ def _apply_removal(
     try:
         done = remove_worktree(
             runner, entry.inp, entry.pr, str(cfg["evidence_dir"]),
-            str(cfg["evidence_repo"]), proc_root, note, reason, guard,
+            str(cfg["evidence_repo"]), proc_root, note, reason, guard, skip=skip,
         )  # fmt: skip
     except (OSError, RefusedCommand) as exc:
         return "failed", f"{type(exc).__name__} while removing", ""
@@ -5181,6 +5809,7 @@ def _one_worktree(
         found.orca_known,
         reason=args.reason,
         fetch=bool(args.apply),
+        proc_root=proc_root,
     )
     row = table_row(entry.inp, entry.decision, entry.repo_name)
     d = entry.decision
@@ -5229,6 +5858,7 @@ def _one_worktree(
             saved = archive_worktree(
                 runner, entry.inp.facts, entry.pr, str(cfg["evidence_dir"]),
                 str(cfg["evidence_repo"]), log=log, reason=args.reason,
+                skip=args.skip or (),
             )  # fmt: skip
         except (OSError, RefusedCommand) as exc:
             print(f"error: saved copy failed: {type(exc).__name__}", file=sys.stderr)
@@ -5247,8 +5877,9 @@ def _one_worktree(
         print("dry run: nothing was removed; add --apply to remove it")
         return EXIT_OK
     status, why, _cell = _apply_removal(
-        runner, cfg, entry, locks, proc_root, log, reason=args.reason
-    )
+        runner, cfg, entry, locks, proc_root, log, reason=args.reason,
+        skip=args.skip or (),
+    )  # fmt: skip
     print(f"{status}: {why}")
     if status == "removed":
         return EXIT_OK

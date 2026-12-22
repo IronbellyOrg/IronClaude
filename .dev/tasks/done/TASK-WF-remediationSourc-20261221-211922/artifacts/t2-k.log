@@ -1,0 +1,6 @@
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 121 items / 119 deselected / 2 selected
+
+tests/sweep/test_asks.py ..                                              [100%]
+
+====================== 2 passed, 119 deselected in 1.01s =======================

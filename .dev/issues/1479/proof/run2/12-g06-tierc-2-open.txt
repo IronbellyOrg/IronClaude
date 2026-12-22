@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder /tmp/rt-g06c.tNXsqS2J --line '/sc:pr-submit --monitor 0 --max-rounds 7' --out 12-g06-tierc-2-screen.txt
+LIVE idle terminal=term_cd1af361-4967-4a25-8061-081c019f066d screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/run2/12-g06-tierc-2-screen.txt
+exit=0

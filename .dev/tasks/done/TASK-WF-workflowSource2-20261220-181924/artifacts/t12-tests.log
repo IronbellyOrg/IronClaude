@@ -1,0 +1,6 @@
+
+=== T12 final-tree check: all release-testing tests, after the step-file fixes ===
+tests/skills/test_primitive_dual_surface_lookup.py ....                  [100%]
+
+======================= 1101 passed in 383.33s (0:06:23) =======================
+rc=0

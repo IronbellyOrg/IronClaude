@@ -11,11 +11,12 @@
 # in no script; the dispatch and cmd_* functions belong to their script.
 #
 # Tokens refused here: no_origin upstream_origin (origin_repo), gh_failed (the reads below),
-#   bad_catalogue no_steps (the row expansion).
+#   bad_catalogue no_steps (the row expansion), mode_conflict bad_catalogue (select_rows).
 # upstream_origin: origin is the public upstream project. The skill never reads or writes there,
 #   so origin_repo refuses it as the release prep script does (lower-cased owner and repo).
 # Reuse: record.sh uses clip, make_work, catalogue_rows, find_candidates, read_subs,
-#   found_number and expand_rows (with the helpers and the state expand_rows needs) from here.
+#   found_number and expand_rows (with the helpers and the state expand_rows needs) from here,
+#   and file-tests.sh and record.sh both use tests_mode and select_rows (the fast selection).
 
 # ---------------------------------------------------------------------------
 # State
@@ -39,6 +40,7 @@ HEAD_ARG=""
 CODER_REPO_ARG=""
 CODER_WORKFLOW_ARG=""
 CODER_REF_ARG=""
+TESTS_ARG=""    # --tests fast|full
 NO_REPEAT=""    # a script sets 1 to make parse_flags refuse a flag given twice (default: last value wins)
 SEEN_FLAGS=""   # the flag names parse_flags has seen in the current call
 USAGE_LINES=()
@@ -51,6 +53,11 @@ P=""
 WORK=""     # private temporary folder (removed on exit)
 CAND=""     # JSON array of the open candidate parents of the running login
 SUBS='[]'   # the sub-issues of the parent written by the running login
+
+# The test mode of the parent (set by tests_mode, read by select_rows). A parent whose body has
+# the mode line is fast: only the catalogue rows whose safety is yes are filed and counted.
+TESTS_MODE=full
+MODE_LINE='<!-- sc:release-testing tests=fast -->'
 
 # The owner and repo of the public upstream project, lower case.
 UPSTREAM='superclaude-org/superclaude_framework'
@@ -89,7 +96,7 @@ parse_flags() {
     SEEN_FLAGS=" "
     while [ $# -gt 0 ]; do
         case "$1" in
-            --development | --staging | --release | --baseline | --commit | --parent | --pr | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref) ;;
+            --development | --staging | --release | --baseline | --commit | --parent | --pr | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref | --tests) ;;
             *) usage_error "unknown argument: $1" ;;
         esac
         name=${1#--}
@@ -145,6 +152,9 @@ parse_flags() {
             head)
                 [[ "$value" =~ ^[0-9a-f]{40}$ ]] || usage_error "--head needs a 40-digit lowercase hex commit sha"
                 ;;
+            tests)
+                [[ "$value" == fast || "$value" == full ]] || usage_error "--tests needs fast or full"
+                ;;
         esac
         case "$name" in
             development) DEV=$value ;;
@@ -163,6 +173,7 @@ parse_flags() {
             coder-repo) CODER_REPO_ARG=$value ;;
             coder-workflow) CODER_WORKFLOW_ARG=$value ;;
             coder-ref) CODER_REF_ARG=$value ;;
+            tests) TESTS_ARG=$value ;;
         esac
         shift 2
     done
@@ -402,8 +413,8 @@ append_row() {
         <<<"$ROWS_JSON") || refuse gh_failed "jq failed while expanding the catalogue"
 }
 
-# expand_rows: ROWS_JSON = the rows to file (D5.3): Gnn, GnnC when the step file at X holds a
-# Tier C entry, and the cross-cutting rows as they are. Reads only git and the catalogue.
+# expand_rows: ROWS_JSON = the rows to file (D5.3): one row per group, all its tiers, and the
+# cross-cutting rows as they are. Reads only git and the catalogue.
 expand_rows() {
     local cat humans id name covers steps paths safety cx ab c e us=$'\037'
     cat=$(catalogue_rows) || {
@@ -430,16 +441,13 @@ expand_rows() {
             R_ID=$id R_CHECK=$(neutral "$name") R_RUNNER=agent R_ENTRIES=$ab
             R_TIERS="Tier A and Tier B steps, run by an agent"
             R_TESTS="the Tier A and Tier B steps of \`$steps\`, in order, one shell per tier; a pytest folder a step names as covered by C1 is not rerun"
+            if [ -n "$c" ]; then
+                R_RUNNER=live R_ENTRIES=${ab:+$ab$'\n'}$c
+                R_TIERS="Tier A and Tier B steps by the runner, Tier C steps in live sessions on the Coder test workspace"
+                R_TESTS+="; then the Tier C steps, typed into live sessions on the Coder test workspace"
+            fi
             [ "$R_HUMAN" = 0 ] || R_RUNNER=human
             append_row
-            if [ -n "$c" ]; then
-                R_ID="${id}C" R_CHECK=$(neutral "$name (Tier C, live session)") R_RUNNER=live R_ENTRIES=$c
-                R_TIERS="Tier C steps, run in a live Claude Code session"
-                R_TESTS="the Tier C steps of \`$steps\`, typed into a live session of the installed candidate"
-                R_CX=complex
-                [ "$R_HUMAN" = 0 ] || R_RUNNER=human
-                append_row
-            fi
         else
             e=$(step_entries row "$id" <<<"$STEP_TEXT")
             [ -n "$e" ] || refuse no_steps "$steps has no entry '#### row: $id' at $X; nothing was created"
@@ -449,4 +457,40 @@ expand_rows() {
             append_row
         fi
     done < <(jq -r '.[] | [.id, .name, .covers, .steps, .paths, .safety, .complexity] | join("\u001f")' <<<"$cat")
+}
+
+# tests_mode <parent issue JSON>: TESTS_MODE = fast when a line of the parent body is exactly the
+# mode line (a trailing carriage return ignored), else full. A parent with no mode line is full.
+tests_mode() {
+    TESTS_MODE=full
+    if jq -e --arg m "$MODE_LINE" '(.body // "") | split("\n") | any(rtrimstr("\r") == $m)' \
+        <<<"$1" >/dev/null 2>&1; then
+        TESTS_MODE=fast
+    fi
+}
+
+# select_rows: run after expand_rows and read_subs. Full mode changes nothing. Fast mode keeps in
+# ROWS_JSON only the rows whose safety is yes (a Gnn goes with its GnnC row). Before that it
+# refuses mode_conflict when a sub-issue of the running login under the parent carries the row
+# marker of an expanded row whose safety is not yes: a fast parent never files one, so its mode
+# line was edited after filing or an older copy filed it. It refuses bad_catalogue when no row is
+# left, so no verdict is ever computed over zero rows. Reads only; nothing is written.
+select_rows() {
+    local stray
+    [ "$TESTS_MODE" = fast ] || return 0
+    # SUBS can be larger than one command-line argument can carry, so jq reads it from a file.
+    printf '%s' "$SUBS" >"$WORK/select-subs.json"
+    stray=$(jq -r --slurpfile subs "$WORK/select-subs.json" --arg p "$P" '
+        [ .[] | select(.safety != "yes") | .id ] as $out
+        | [ $subs[0][] | .body | split("\n")[] | rtrimstr("\r")
+            | capture("^<!-- sc:release-testing row=(?<id>[A-Z][0-9A-Za-z]*) parent=(?<pp>[0-9]+) -->$")?
+            | select(.pp == $p) | .id | select(. as $i | $out | index($i) != null) ]
+        | unique | join(" ")' <<<"$ROWS_JSON") ||
+        refuse gh_failed "jq failed while checking the filed rows of #$P"
+    [ -z "$stray" ] ||
+        refuse mode_conflict "the fast parent #$P holds issues for rows outside the safety rows ($stray): its mode line was changed after filing or an older copy filed them; drop the candidate or detach those issues; nothing was written"
+    ROWS_JSON=$(jq -c '[ .[] | select(.safety == "yes") ]' <<<"$ROWS_JSON") ||
+        refuse gh_failed "jq failed while selecting the safety rows"
+    [ "$(jq 'length' <<<"$ROWS_JSON")" -gt 0 ] ||
+        refuse bad_catalogue "the catalogue has no safety rows, so a fast run has nothing to file or count; nothing was created"
 }

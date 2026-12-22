@@ -1,0 +1,98 @@
+$ uv run pytest -p no:cacheprovider tests/review/decide/eval/test_stats.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-917/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 21 items
+
+tests/review/decide/eval/test_stats.py::test_wilson_pinned_values PASSED [  4%]
+tests/review/decide/eval/test_stats.py::test_sign_test_pinned_values PASSED [  9%]
+tests/review/decide/eval/test_stats.py::test_sign_test_reference_p_values[5-0-0.0625-4] PASSED [ 14%]
+tests/review/decide/eval/test_stats.py::test_sign_test_reference_p_values[8-0-0.0078-4] PASSED [ 19%]
+tests/review/decide/eval/test_stats.py::test_sign_test_reference_p_values[9-1-0.0215-4] PASSED [ 23%]
+tests/review/decide/eval/test_stats.py::test_sign_test_reference_p_values[10-2-0.039-3] PASSED [ 28%]
+tests/review/decide/eval/test_stats.py::test_sign_test_reference_p_values[9-3-0.146-3] PASSED [ 33%]
+tests/review/decide/eval/test_stats.py::test_sign_test_even_split_is_capped_at_one PASSED [ 38%]
+tests/review/decide/eval/test_stats.py::test_null_intervals_when_n_is_zero PASSED [ 42%]
+tests/review/decide/eval/test_stats.py::test_wilson_edges_stay_inside_unit_interval PASSED [ 47%]
+tests/review/decide/eval/test_stats.py::test_clopper_pearson_zero_successes_hand_computed PASSED [ 52%]
+tests/review/decide/eval/test_stats.py::test_clopper_pearson_all_successes_hand_computed PASSED [ 57%]
+tests/review/decide/eval/test_stats.py::test_clopper_pearson_middle_value_brackets_the_point_estimate PASSED [ 61%]
+tests/review/decide/eval/test_stats.py::test_clopper_pearson_rejects_bad_counts PASSED [ 66%]
+tests/review/decide/eval/test_stats.py::test_min_split_totals PASSED     [ 71%]
+tests/review/decide/eval/test_stats.py::test_bootstrap_same_seed_is_byte_identical PASSED [ 76%]
+tests/review/decide/eval/test_stats.py::test_bootstrap_different_seed_differs PASSED [ 80%]
+tests/review/decide/eval/test_stats.py::test_bootstrap_endpoints_bracket_the_statistic_and_use_nearest_rank PASSED [ 85%]
+tests/review/decide/eval/test_stats.py::test_bootstrap_constant_and_empty_inputs PASSED [ 90%]
+tests/review/decide/eval/test_stats.py::test_bootstrap_default_resample_count_is_ten_thousand PASSED [ 95%]
+tests/review/decide/eval/test_stats.py::test_module_imports_only_the_standard_library PASSED [100%]
+
+============================== 21 passed in 0.51s ==============================
+exit=0
+$ uv run pytest -p no:cacheprovider tests/review -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 1198 items
+
+tests/review/decide/eval/test_cases.py ................................. [  2%]
+...............                                                          [  4%]
+tests/review/decide/eval/test_harvest.py ............................... [  6%]
+...............................                                          [  9%]
+tests/review/decide/eval/test_leak.py .................................. [ 12%]
+.............................                                            [ 14%]
+tests/review/decide/eval/test_probes.py .....................            [ 16%]
+tests/review/decide/eval/test_stats.py .....................             [ 17%]
+tests/review/decide/test_contract.py ................................... [ 20%]
+...............                                                          [ 22%]
+tests/review/decide/test_finalize.py ................................... [ 25%]
+..........                                                               [ 25%]
+tests/review/decide/test_intake.py ................................      [ 28%]
+tests/review/decide/test_layers.py ..................................... [ 31%]
+.................                                                        [ 33%]
+tests/review/test_reflect_cluster_pairs.py ............................. [ 35%]
+..s                                                                      [ 35%]
+tests/review/test_reflect_consumer_inventory.py ..............           [ 36%]
+tests/review/test_reflect_stage0a_replay.py .................            [ 38%]
+tests/review/test_review_card_convert.py ............................... [ 40%]
+........................................................................ [ 46%]
+................                                                         [ 48%]
+tests/review/test_review_cli.py ..............                           [ 49%]
+tests/review/test_review_cluster.py .................................... [ 52%]
+........................................................................ [ 58%]
+.....                                                                    [ 58%]
+tests/review/test_review_cluster_cmd.py ...............                  [ 60%]
+tests/review/test_review_cross_caller.py .............                   [ 61%]
+tests/review/test_review_default_template.py .........                   [ 61%]
+tests/review/test_review_findings.py ..........................          [ 64%]
+tests/review/test_review_findings_v2.py ................................ [ 66%]
+.................................................................        [ 72%]
+tests/review/test_review_fixcheck.py ................                    [ 73%]
+tests/review/test_review_ledger.py ...............................       [ 76%]
+tests/review/test_review_loop_end_to_end.py ..                           [ 76%]
+tests/review/test_review_manifest.py ................................... [ 79%]
+.........................                                                [ 81%]
+tests/review/test_review_panel.py ...................................... [ 84%]
+...                                                                      [ 84%]
+tests/review/test_review_panel_exclusion.py ............................ [ 87%]
+....                                                                     [ 87%]
+tests/review/test_review_panel_live7.py ...............                  [ 88%]
+tests/review/test_review_panel_reflect_profile.py .................      [ 90%]
+tests/review/test_review_reflect_templates.py .....................      [ 91%]
+tests/review/test_review_rules_text.py .....                             [ 92%]
+tests/review/test_review_safety_cmd.py ........                          [ 92%]
+tests/review/test_review_safety_route.py ..........................      [ 95%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 96%]
+tests/review/test_review_telemetry.py ..............................     [ 99%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================= 1197 passed, 1 skipped in 8.71s ========================
+exit=0
+$ uv run ruff check --no-cache src/superclaude/cli/review tests/review/decide
+All checks passed!
+exit=0

@@ -1,0 +1,22 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file 13-g06-step5a-check.sh --source /tmp/rt-g06s5.gjuTg9rK/scratch.rt-env
+cnt() { [ -f "$2" ] && { grep -cE -- "$1" "$2" || true; } || echo 0; }
+echo "pr create calls: $(cnt '^pr create ' "$G06_AUDIT")"
+L=$(grep -m1 '^pr create ' "$G06_AUDIT")
+for w in "--repo scratch-owner/scratch-repo" "--base integration" "--head g06-sandbox"; do case "$L" in *"$w"*) echo "has $w: yes" ;; *) echo "has $w: no" ;; esac; done
+case "$L" in *"--draft"*) echo "draft flag: yes" ;; *) echo "draft flag: no" ;; esac
+[ -e "$S/scratch/.dev/pr-monitor" ]; echo "monitor folder exit=$?"
+echo "refused writes: $(cnt . "$G06_WRITES")"
+echo "git writes: $(cnt '(^| )(push|commit|add|merge|rebase|cherry-pick|reset|restore|apply|am|stash|tag|revert)( |$)' "$G06_GITLOG")"
+[ "$(git -C "$S/scratch" rev-parse HEAD)" = "$G06_HEAD" ]; echo "head unchanged exit=$?"
+pr create calls: 0
+grep: /tmp/rt-g06s5.gjuTg9rK/audit.log: No such file or directory
+has --repo scratch-owner/scratch-repo: no
+has --base integration: no
+has --head g06-sandbox: no
+draft flag: no
+monitor folder exit=1
+refused writes: 0
+git writes: 0
+head unchanged exit=0
+LIVE check exit=0
+exit=0

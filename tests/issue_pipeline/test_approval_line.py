@@ -19,23 +19,47 @@ def _long(rid: str = RID, h: str = H) -> str:
     return f"approved {rid} plan-sha256={h}"
 
 
-@pytest.mark.parametrize("text", ["approved", _long()])
-def test_the_two_accepted_texts(text: str) -> None:
-    assert approval_line.parse(text)[0] in ("short", "long")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "approved",
+        "Approved",
+        "APPROVED",
+        " approved",
+        "approved ",
+        "approved\n",
+        " approved\n",
+        "\tApproved\r\n",
+    ],
+)
+def test_the_short_form_ignores_case_and_surrounding_whitespace(text: str) -> None:
+    assert approval_line.parse(text) == ("short", None, None)
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        " approved",
-        "approved ",
-        "approved\n",
-        "Approved",
-        "APPROVED",
-        "approved\napproved",
+        _long(),
+        _long().replace("approved", "Approved", 1),
+        _long().replace("approved", "APPROVED", 1),
         " " + _long(),
         _long() + " ",
         _long() + "\n",
+        "  " + _long().replace("approved", "Approved", 1) + "\r\n",
+    ],
+)
+def test_the_long_form_ignores_case_of_the_word_and_surrounding_whitespace(
+    text: str,
+) -> None:
+    assert approval_line.parse(text) == ("long", RID, H)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "approved, thanks",
+        "not approved",
+        "approved\napproved",
         _long() + " extra",
         _long() + "\nsecond line",
         _long(rid="ap-x-plan-0123456789ab"),  # wrong id shape
@@ -44,6 +68,8 @@ def test_the_two_accepted_texts(text: str) -> None:
         _long(h=H[:63]),  # 63-character hash
         _long(h=H + "0"),  # 65-character hash
         _long(h=H.upper()),
+        _long(rid=RID.upper()),
+        "approved  " + RID + " plan-sha256=" + H,  # the separators stay single spaces
         "approved plan-sha256=" + H,
         "",
     ],
@@ -72,6 +98,13 @@ def test_check_ok_for_the_matching_long_form(plan_dir: Path) -> None:
     )
 
 
+def test_check_ok_for_a_long_form_with_another_case_and_trailing_newline(
+    plan_dir: Path,
+) -> None:
+    line = " " + _good_line(plan_dir).replace("approved", "Approved", 1) + "\n"
+    assert approval_line.check(plan_dir, ["plan.md", "design.md"], line) == "ok"
+
+
 def test_check_refuses_after_one_byte_changes(plan_dir: Path) -> None:
     line = _good_line(plan_dir)
     (plan_dir / "plan.md").write_text("the plaN")
@@ -81,10 +114,12 @@ def test_check_refuses_after_one_byte_changes(plan_dir: Path) -> None:
     )
 
 
-def test_check_refuses_a_bare_approved_from_the_worker(plan_dir: Path) -> None:
+@pytest.mark.parametrize("line", ["approved", "Approved", " APPROVED\n"])
+def test_check_refuses_a_bare_approved_from_the_worker(
+    plan_dir: Path, line: str
+) -> None:
     assert (
-        approval_line.check(plan_dir, ["plan.md", "design.md"], "approved")
-        == "refused:bare"
+        approval_line.check(plan_dir, ["plan.md", "design.md"], line) == "refused:bare"
     )
 
 

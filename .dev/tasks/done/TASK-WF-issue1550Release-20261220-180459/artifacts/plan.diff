@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1550Release-20261220-180002
++slug: TASK-WF-issue1550Release-20261220-180459
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -91,7 +91,7 @@
+ 
+ Depends on: Task 2, Task 3
+ 
+-Edit `src/superclaude/commands/release-testing.md`: the argument hint, Usage, the Options table (a `--fast` row after `--commit`: no value; files and runs only the catalogue rows whose safety column is yes; the mode is fixed when the parent is filed, and a `--fast` against an open full parent stops), the STOP rules (`--fast` takes no value; a repeated flag still stops), one example, and the "Files and runs" bullet. Edit `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`: name `--fast` with the other options in the opening paragraph; Wave 1 step (a) passes `--tests fast` to `file-tests.sh open` when the owner typed `--fast`; say once that a resumed run, `rows` and `build` read the mode from the parent, so the same rows are filed, run and counted; add one error-table row for `REFUSE mode_conflict` (the parent's mode differs from the one asked for: stop, and the owner runs again with the matching option or none; a fast parent holds a non-safety row: stop, because rerunning and closing the stray issue do not clear it, so the owner drops the candidate (`refs/promote.md`) or detaches the stray sub-issue, and `record.sh post --decision NO-GO` is refused the same way) (F10). In fast mode the stop questions in `SKILL.md` and `refs/run.md` offer new evidence or dropping the candidate instead of waiving the non-safety rows, which a fast selection does not hold (F11). No script verb is restated. Update only the existing prose tests this breaks in `tests/commands/test_release_testing_command.py` (`OPTION_ROWS`, the argument hint, the usage line, the name of the test that says three options).
++Edit `src/superclaude/commands/release-testing.md`: the argument hint, Usage, the Options table (a `--fast` row after `--commit`: no value; files and runs only the catalogue rows whose safety column is yes; the mode is fixed when the parent is filed, and a `--fast` against an open full parent stops), the STOP rules (`--fast` takes no value; a repeated flag still stops), one example, and the "Files and runs" bullet. Edit `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`: name `--fast` with the other options in the opening paragraph; Wave 1 step (a) passes `--tests fast` to `file-tests.sh open` when the owner typed `--fast`; say once that a resumed run, `rows` and `build` read the mode from the parent, so the same rows are filed, run and counted; add one error-table row for `REFUSE mode_conflict` (the parent's mode differs from the one asked for: stop, and the owner runs again with the matching option or none; a fast parent holds a non-safety row: stop, because rerunning and closing the stray issue do not clear it, so the owner drops the candidate (`refs/promote.md`) or detaches the stray sub-issue, and `record.sh post --decision NO-GO` is refused the same way) (F10). In fast mode the stop questions in `SKILL.md` offer new evidence or dropping the candidate instead of waiving the non-safety rows, which a fast selection does not hold (F11). No script verb is restated. Update only the existing prose tests this breaks in `tests/commands/test_release_testing_command.py` (`OPTION_ROWS`, the argument hint, the usage line, the name of the test that says three options).
+ 
+ Acceptance criteria:
+ - The command's Options table lists `--commit`, `--fast`, `--coder-repo`, `--coder-workflow`; the argument hint and the usage line show `[--fast]`; the skill's opening paragraph names `--fast`.

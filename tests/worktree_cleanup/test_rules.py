@@ -110,7 +110,7 @@ def case(wc, good, name):
         "after-unknown": (dataclasses.replace(good, after=wc.AfterPr("unknown", None)), 3, "HEAD is not the pull request's head"),
         "after-missing": (dataclasses.replace(good, after=None), 3, "HEAD is not the pull request's head"),
         "issue-open": (
-            dataclasses.replace(good, issues=wc.IssueFacts((wc.Issue("o/r", 21, "OPEN", ("x",)),), ())),
+            dataclasses.replace(good, issues=wc.IssueFacts((wc.Issue("o/r", 21, "OPEN", ("closing reference",)),), ())),
             4, "issue #21 is open",
         ),
         "issue-failed": (
@@ -118,7 +118,11 @@ def case(wc, good, name):
             4, "issue lookup failed: o/r#4",
         ),
         "issue-missing": (dataclasses.replace(good, issues=None), 4, "issue lookup failed"),
-        "changed": (s(changed_tracked=["a", "b"]), 5, "2 changed tracked files"),
+        "changed": (
+            s(changed_tracked=["a", "b"]),
+            5,
+            "2 changed tracked files; --as <label> saves them as a patch",
+        ),
         "untracked": (s(untracked_outside_dev=["a"]), 5, "1 untracked file outside .dev"),
         "ignored-local": (s(ignored_unknown=[".env", "x.key"]), 5, "ignored local state: .env, x.key"),
         "state-unread": (with_facts(wc, good, state=None), 5, "ignored local state: git status could not be read"),
@@ -593,7 +597,10 @@ def test_idle_six_days_and_created_three_days_ago(wc, runner_cls, throwaway_repo
 @pytest.mark.parametrize(
     "mutate,reason",
     [
-        (lambda p: write(p / "README.md", "edited\n"), "1 changed tracked file"),
+        (
+            lambda p: write(p / "README.md", "edited\n"),
+            "1 changed tracked file; --as <label> saves them as a patch",
+        ),
         (lambda p: write(p / "loose.txt"), "1 untracked file outside .dev"),
         (
             lambda p: write(p / ".env", "NAME=placeholder\n"),
@@ -818,15 +825,51 @@ def test_an_open_issue_keeps_the_worktree_through_each_of_the_four_places(
     pr = dataclasses.replace(base, closing=(wc.IssueRef(None, 31),))
     d = decided(pr, "topic", None, {("issue", "view", "31", SLUG): issue_reply("OPEN")})
     assert (d.rule, d.reason) == (4, "issue #31 is open")
-    # 2. a #N in the pull request body
-    pr = dataclasses.replace(base, body="Fixes #32.")
-    assert decided(pr, "topic", None, open_issue(32)).reason == "issue #32 is open"
-    # 3. a number in the branch name
+    # 2. a number in the branch name
     assert (
         decided(base, "docs-333-topic", None, open_issue(333)).reason
         == "issue #333 is open"
     )
-    # 4. Orca's card comment
+    # 3. a number in the folder name
+    runner = runner_cls(replies={"gh": gh_fake(wc, open_issue(335))})
+    found = wc.collect_issues(runner, SLUG, base, "topic", "/w/wts/issue-335")
+    d = wc.decide(dataclasses.replace(good, issues=found))
+    assert (d.rule, d.reason) == (4, "issue #335 is open")
+    # a closed issue in a counted place does not keep it
+    closed = {
+        ("pr", "view", "333", SLUG): NOT_FOUND,
+        ("issue", "view", "333", SLUG): issue_reply("CLOSED"),
+    }
+    assert decided(base, "docs-333-topic", None, closed).decision == "removable"
+
+
+def test_an_open_issue_named_only_by_a_mention_does_not_keep_the_worktree(
+    wc, runner_cls, good
+):
+    def inputs(pr, branch, orca_row, table):
+        runner = runner_cls(replies={"gh": gh_fake(wc, table)})
+        found = wc.collect_issues(runner, SLUG, pr, branch, "/w/wts/plain", orca_row)
+        return dataclasses.replace(good, issues=found)
+
+    def open_issue(n):
+        return {
+            ("pr", "view", str(n), SLUG): NOT_FOUND,
+            ("issue", "view", str(n), SLUG): issue_reply("OPEN"),
+        }
+
+    base = good.pr_lookup.pr
+    # a #N in the pull request body: removable, and the table still shows it
+    inp = inputs(
+        dataclasses.replace(base, body="Fixes #32."), "topic", None, open_issue(32)
+    )
+    assert wc.decide(inp).decision == "removable"
+    assert wc.table_row(inp, wc.decide(inp))["issues"] == "#32 OPEN"
+    # a number in the title
+    inp = inputs(
+        dataclasses.replace(base, title="Part of #36"), "topic", None, open_issue(36)
+    )
+    assert wc.decide(inp).decision == "removable"
+    # Orca's card comment
     card = dataclasses.replace(
         wc.parse_orca_worktrees(
             (
@@ -837,23 +880,97 @@ def test_an_open_issue_keeps_the_worktree_through_each_of_the_four_places(
         ).items[0],
         comment="sc:issue IronbellyOrg/IronClaude#34",
     )
-    assert decided(base, "topic", card, open_issue(34)).reason == "issue #34 is open"
-    # a closed issue in the same place does not keep it
-    closed = {
-        ("pr", "view", "34", SLUG): NOT_FOUND,
-        ("issue", "view", "34", SLUG): issue_reply("CLOSED"),
+    inp = inputs(base, "topic", card, open_issue(34))
+    assert wc.decide(inp).decision == "removable"
+    assert wc.table_row(inp, wc.decide(inp))["issues"] == "#34 OPEN"
+    # the Orca linked issue is not counted either
+    linked = dataclasses.replace(card, comment="", linked_issue=(None, 37))
+    assert (
+        wc.decide(inputs(base, "topic", linked, open_issue(37))).decision == "removable"
+    )
+    # the same issue as a body mention and in the branch name keeps the worktree
+    both = dataclasses.replace(base, body="Fixes #333.")
+    inp = inputs(both, "docs-333-topic", None, open_issue(333))
+    assert wc.decide(inp).reason == "issue #333 is open"
+    # a text that names #917 and #924, branch issue-926, 926 closed: removable
+    table = {
+        **open_issue(917),
+        **open_issue(924),
+        ("pr", "view", "926", SLUG): NOT_FOUND,
+        ("issue", "view", "926", SLUG): issue_reply("CLOSED"),
     }
-    assert decided(base, "topic", card, closed).decision == "removable"
+    text = dataclasses.replace(base, body="Follows #917 and #924.")
+    assert wc.decide(inputs(text, "issue-926", None, table)).decision == "removable"
+
+
+def test_an_open_issue_named_only_by_an_orca_reference_does_not_keep_the_worktree(
+    wc, runner_cls, good
+):
+    # issue 38 is in no branch name, folder name, closing reference or text: only Orca's reference list has it
+    reply = json.dumps(
+        {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "ok": True,
+            "result": {
+                "references": [
+                    {
+                        "id": "ref-1",
+                        "kind": "issue",
+                        "number": 38,
+                        "title": "linked issue",
+                        "url": f"https://github.com/{SLUG}/issues/38",
+                    }
+                ]
+            },
+        }
+    )
+    table = {("issue", "view", "38", SLUG): issue_reply("OPEN")}
+    runner = runner_cls(replies={"gh": gh_fake(wc, table)})
+    found = wc.collect_issues(
+        runner,
+        SLUG,
+        good.pr_lookup.pr,
+        "topic",
+        "/w/wts/plain",
+        None,
+        wc.parse_orca_references(reply),
+    )
+    assert [(i.number, i.state, i.sources) for i in found.issues] == [
+        (38, "OPEN", ("Orca reference",))
+    ]
+    inp = dataclasses.replace(good, issues=found)
+    assert wc.decide(inp).decision == "removable"
+    assert wc.table_row(inp, wc.decide(inp))["issues"] == "#38 OPEN"
 
 
 def test_an_issue_lookup_that_fails_keeps_the_worktree(wc, runner_cls, good):
+    # a closing reference, a branch number and a folder number fail closed
+    no_pr = {("pr", "view", "44", SLUG): NOT_FOUND}
+    closing = dataclasses.replace(good.pr_lookup.pr, closing=(wc.IssueRef(None, 44),))
+    plain = good.pr_lookup.pr
+    for pr, branch, folder, table in (
+        (closing, "topic", "/w/wts/plain", {}),
+        (plain, "docs-44-x", "/w/wts/plain", no_pr),
+        (plain, "topic", "/w/wts/issue-44", no_pr),
+    ):
+        runner = runner_cls(replies={"gh": gh_fake(wc, table)})
+        found = wc.collect_issues(runner, SLUG, pr, branch, folder)
+        d = wc.decide(dataclasses.replace(good, issues=found))
+        assert (d.rule, d.reason) == (4, f"issue lookup failed: {SLUG}#44")
+
+
+def test_a_failed_lookup_of_a_mention_is_a_note_and_the_table_says_unknown(
+    wc, runner_cls, good
+):
     runner = runner_cls(
         replies={"gh": gh_fake(wc, {("pr", "view", "44", SLUG): NOT_FOUND})}
     )
     pr = dataclasses.replace(good.pr_lookup.pr, body="see #44")
     found = wc.collect_issues(runner, SLUG, pr, "topic", "/w/wts/plain")
-    d = wc.decide(dataclasses.replace(good, issues=found))
-    assert (d.rule, d.reason) == (4, f"issue lookup failed: {SLUG}#44")
+    assert found.failures == () and len(found.notes) == 1
+    inp = dataclasses.replace(good, issues=found)
+    assert wc.decide(inp).decision == "removable"
+    assert wc.table_row(inp, wc.decide(inp))["issues"] == "#44 UNKNOWN"
 
 
 def test_rule_4_none_found_passes_and_the_table_says_so(wc, runner_cls, good):
@@ -991,12 +1108,30 @@ def test_without_a_reason_rule_3_ignores_the_local_count(wc, good):
     assert wc.decide(inp).decision == "removable"
 
 
-def test_rule_5_under_a_reason_accepts_tracked_edits_but_nothing_else(wc, good):
+def test_changed_tracked_files_message_names_as(wc, good):
+    inp = with_facts(wc, good, state=state(wc, changed_tracked=["a", "b"]))
+    assert (
+        wc._rule5(inp) == "2 changed tracked files; --as <label> saves them as a patch"
+    )
+    assert wc.decide(inp).unread is False
+    # under a reason the edits are saved as patches, so there is no refusal to explain
+    assert wc._rule5(reasoned(wc, inp, "abandoned")) is None
+
+
+def test_rule_5_under_a_reason_accepts_tracked_edits_and_untracked_files_only(wc, good):
     edited = with_facts(wc, good, state=state(wc, changed_tracked=["a", "b"]))
     assert wc.decide(reasoned(wc, edited, "abandoned")).decision == "removable"
-    assert wc.decide(dataclasses.replace(edited)).reason == "2 changed tracked files"
+    assert (
+        wc.decide(dataclasses.replace(edited)).reason
+        == "2 changed tracked files; --as <label> saves them as a patch"
+    )
+    # untracked files outside .dev are saved under a reason; without one they still refuse
+    loose = with_facts(wc, good, state=state(wc, untracked_outside_dev=["x"]))
+    d = wc.decide(reasoned(wc, loose, "abandoned"))
+    assert (d.decision, d.rule, d.note) == ("removable", None, "as abandoned")
+    d = wc.decide(loose)
+    assert (d.rule, d.reason) == (5, "1 untracked file outside .dev")
     for change, reason in (
-        ({"untracked_outside_dev": ["x"]}, "1 untracked file outside .dev"),
         ({"ignored_unknown": [".env"]}, "ignored local state: .env"),
     ):
         inp = reasoned(wc, with_facts(wc, good, state=state(wc, **change)), "abandoned")
@@ -1013,7 +1148,7 @@ def test_rule_5_under_a_reason_accepts_tracked_edits_but_nothing_else(wc, good):
 
 @pytest.mark.parametrize(
     "name,rule",
-    [("issue-open", 4), ("untracked", 5), ("process", 6), ("nested", 6), ("idle", 7),
+    [("issue-open", 4), ("ignored-local", 5), ("process", 6), ("nested", 6), ("idle", 7),
      ("young", 7), ("pinned", 8), ("keep-file", 8)],
 )  # fmt: skip
 def test_rules_4_5_6_7_and_8_still_keep_the_worktree_under_a_reason(

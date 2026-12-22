@@ -1,0 +1,48 @@
+{
+  "environment": "gateway",
+  "excluded": {
+    "classes": [],
+    "models": []
+  },
+  "review_kind": "first",
+  "reviewers": [
+    {
+      "alias": "claude-gw-tier3[1m]",
+      "fallback_depth": 0,
+      "fallbacks": [
+        "qwen4-max"
+      ],
+      "launch": null,
+      "model": "glm-5.4",
+      "model_name": "GLM 5.4",
+      "reviewer_id": "t3a-1",
+      "seed": null,
+      "slot_id": "t3a",
+      "stand_in": false,
+      "strategy": "fixed",
+      "tier": "tier3"
+    },
+    {
+      "alias": "claude-gw-tier3[1m]",
+      "fallback_depth": 1,
+      "fallbacks": [],
+      "launch": null,
+      "model": "qwen4-max",
+      "model_name": "Qwen 4 Max",
+      "reviewer_id": "t3b-1",
+      "seed": "615602133|t3b|1",
+      "slot_id": "t3b",
+      "stand_in": false,
+      "strategy": "random",
+      "tier": "tier3"
+    }
+  ],
+  "run_id": "owner30-s3",
+  "schema": "review-panel-resolution/1",
+  "skipped_slots": [],
+  "template_id": "decide-eval-small2",
+  "template_sha256": "a287199932b18189a1c8879c8cf3aa90cb3ccba61fa01310d14a364ca3ebcb2e",
+  "template_version": "1.0.0",
+  "tiers_sha256": "4d82a99ccb04a176c7baa288f6ea7e09a1aa2241277d2d3efa89b7c8db58c8c0",
+  "tiers_version": "1.4.0"
+}

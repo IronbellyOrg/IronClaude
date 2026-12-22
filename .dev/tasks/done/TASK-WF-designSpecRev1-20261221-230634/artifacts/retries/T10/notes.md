@@ -1,0 +1,2 @@
+b6447fb0a1c24ea52890590c888054f4dd57b967
+A1 r1-1 F1.1 note ./artifacts/t10-scope.log:256 ac=scope n,n,n,n The untracked folder .dev/decisions/ (decisions.lock, issue-1436.jsonl) is outside the allowed files and the three known extras; it is the Orca decision ledger of issue 1436, existed before Task 1, is not written by this plan, and is reported in the scope log as a deviation with a note; the coordinator decides whether to list it among the known extras.

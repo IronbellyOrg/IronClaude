@@ -1,0 +1,4 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file a5-3-tree.sh --source /tmp/rt-a5.dtR8ES9U/scratch.rt-env   # the tree hash, right before the session
+tree > "$S/tree.before"
+LIVE check exit=0
+exit=0

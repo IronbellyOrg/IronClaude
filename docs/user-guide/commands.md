@@ -465,7 +465,7 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 ### `/sc:release-pipeline` - Run a Whole Release
 
-Run `/sc:release-pipeline` with no arguments in your own IronClaude session, never as a worker. It chooses the version, prepares a temporary checkout and waits for you to merge the prep pull request. Approval alone does not start testing.
+Run `/sc:release-pipeline [--tests fast|full]` in your own IronClaude session, never as a worker. `--tests` sets the release testing mode: without it a patch release runs only the safety tests and a minor or major release runs them all, and a resumed run needs the same option again. It chooses the version, prepares a temporary checkout and waits for you to merge the prep pull request. Approval alone does not start testing.
 
 Testing reports any workspace work left to you and asks for a decision after two failed fix rounds. A verified GO starts release immediately. After the merge-back and issue closure, the pipeline starts the Coder pin update if needed. Approve its held checks and merge the Coder pull request to finish. If interrupted, repeat the same command to resume, including during the pin wait.
 
@@ -825,7 +825,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 **Syntax:**
 
 ```
-/sc:release-testing [--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]
+/sc:release-testing [--commit <sha>] [--fast] [--coder-repo <owner/repo>] [--coder-workflow <file>]
 ```
 
 **Options:**
@@ -833,16 +833,17 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 | Argument | Required | What it does |
 |----------|----------|--------------|
 | `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
+| `--fast` | no | No value. Files and runs only the catalogue tests whose safety column is yes. The mode is fixed when the parent is filed: a resumed run keeps it, and `--fast` against an open full parent stops |
 | `--coder-repo <owner/repo>` | no | The Coder repository that holds the staging template workflow. Without it, the skill setting `CODER_REPO` is used |
 | `--coder-workflow <file>` | no | The workflow file of that repository that builds the Coder test template. Without it, the skill setting `CODER_WORKFLOW` is used. The branch the workflow runs from is the skill setting `CODER_REF` |
 
-An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--coder-repo` that is not `owner/repo` or names the public upstream project, a `--coder-workflow` that is not a `.yml` or `.yaml` file name or any argument that is not a flag prints the usage and stops with no write.
+An unknown flag, a flag with no value (`--fast` is the one flag that takes none), a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--coder-repo` that is not `owner/repo` or names the public upstream project, a `--coder-workflow` that is not a `.yml` or `.yaml` file name or any argument that is not a flag prints the usage and stops with no write.
 
 **What it does:**
 
 1. Intake: one script (`scripts/preflight.sh`) reads the three branch roles (development, staging, release), checks that `gh` is signed in and `jq` is installed, and checks the merged prep pull request. A missing role or tool stops the run with nothing written.
 2. Promote: `file-tests.sh open` opens the candidate parent issue (every issue is filed unassigned, and nothing is asked first), and `scripts/promote.sh run` puts the commit on the staging branch through a pull request pinned to it. A person approves or merges that pull request by hand when a rule asks for it, and the command waits for that in the background and goes on by itself. Once the commit is on the staging branch, the command starts the Coder test template build for that commit (`scripts/build-template.sh run`): one dispatch of the staging template workflow, the run read back, and the new template version reported. A failed build is reported and the tests go on; the schedule of that workflow stays as a backstop.
-3. File and run: `file-tests.sh rows` opens one issue per catalogue test. The command runs every `agent` and `live` row, grades each finding by its consequence and posts each result, with its commands and exit codes, as one comment on the row's issue (`scripts/record.sh result`). Rows of kind `human` are listed in the result and never run.
+3. File and run: `file-tests.sh rows` opens one issue per catalogue test (with `--fast`, only the tests whose safety column is yes). The command runs every `agent` and `live` row, grades each finding by its consequence and posts each result, with its commands and exit codes, as one comment on the row's issue (`scripts/record.sh result`). Rows of kind `human` are listed in the result and never run.
 4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `promote.sh merge` once it has landed (the command waits for it) and settled with `/sc:closeout`. Rows the fix touches run again. There are at most 2 fix cycles (3 passes) per candidate.
 5. Record: `scripts/record.sh build` writes the Release Candidate Record and its verdict (PASS, FAIL or ESCALATE) from the evidence. On a PASS verdict the command files one issue for each Medium finding, shows a read-only list of the files changed since the docs update (a prompt for you, not a gate), posts GO with `record.sh post` and asks nothing. GO is posted only over a PASS verdict; NO-GO is posted only on your word. The command then runs `record.sh check`, the one check `/sc:release` runs, and prints `next` in words (the release stage is next) only after that check passes.
 
@@ -933,7 +934,7 @@ An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not
 **Syntax:**
 
 ```
-/sc:worktrees <list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]
+/sc:worktrees <list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--skip <path>] [--out <dir>]
 ```
 
 **Options:**
@@ -946,16 +947,19 @@ An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not
 | `prune` | Applies the same decision to every worktree. Without `--apply` it prints the table and writes `prune-<UTC stamp>.md` and `.json` under `--out`; with `--apply` it removes the removable ones |
 | `--apply` | Actually removes (`retire` and `prune`). Without it nothing is removed, closed or cleared |
 | `--as <label>` | `archive` and `retire` only, never `prune` or `list`. The label is one of `oneoff`, `abandoned`, `cancelled`, `detached`, `closed-pr<N>` or `landed-pr<N>`. The reason is typed by a person. `archive --as` is a dry run until `--apply`; with it, it also saves tracked edits as patches and commits on no remote branch as a bundle. A possible secret refuses the save, and an open issue refuses both verbs. A process inside, or a failed process scan, refuses `archive --as` even with an Orca terminal open; `retire --as` treats a process inside as it does without `--as`. `retire --as` keeps the idle floor and the pinning keeps. `archive` stops only for rules 1 to 5; under `--as` it also stops for a process inside the worktree or a failed process scan; the idle floor and pinning never block a save. A worktree holding a nested checkout is saved by `archive --as` but still kept by `retire --as` |
+| `--skip <path>` | `archive` and `retire` only, for a person only, like `--as`; the coordinator and workers never pass it. Leaves this worktree-relative file or folder out of the save; it is listed in the saved copy's manifest and deleted at retire. Repeat it for more paths. A path that matches no file to save, or that lies inside a folder that is saved or left out whole, refuses the save |
 | `--out <dir>` | The folder for the table files and the per-repo lock files. Never inside a worktree. Default `~/.local/state/worktree-cleanup` |
 
-**The eight rules.** A worktree is removed only when all of these hold, and the first one that fails is the reason shown: (1) it is a linked worktree of one of our repos, not the main checkout, not the folder you run in, not locked and not detached; (2) its own pull request is merged, judged from the pull request and not from commit ancestry; (3) nothing was added after that pull request; (4) every issue it relates to is closed; (5) nothing unsaved is in it, which means no changed tracked file, no untracked file outside `.dev/` and no ignored file that is not build output; (6) nothing but its own Orca terminals is using it; (7) it has been idle for the idle floor (7 days) and is not new; (8) it is not pinned in Orca and has no keep file. Anything the command cannot read counts as a reason to keep the worktree. Under `--as <label>` four rules change. Rule 1 no longer keeps a detached worktree when the label is `detached`. Rule 2 is the label: `closed-pr<N>` needs pull request N on this worktree's branch closed without merging, `landed-pr<N>` needs it merged, and the other four labels need no pull request. Rule 3 keeps the worktree only when the commits on no remote branch could not be counted. Rule 5 no longer keeps changed tracked files. For `retire --as` the other rules apply as written. `archive` stops only for rules 1 to 5; under `--as` it also stops for a process inside the worktree or a failed process scan; the idle floor and pinning never block a save.
+**The eight rules.** A worktree is removed only when all of these hold, and the first one that fails is the reason shown: (1) it is a linked worktree of one of our repos, not the main checkout, not the folder you run in, not locked and not detached; (2) its own pull request is merged, judged from the pull request and not from commit ancestry; (3) nothing was added after that pull request; (4) every issue it relates to is closed; (5) nothing unsaved is in it, which means no changed tracked file, no untracked file outside `.dev/` and no ignored file that is not build output; (6) nothing but its own Orca terminals is using it; (7) it has been idle for the idle floor (7 days) and is not new; (8) it is not pinned in Orca and has no keep file. Anything the command cannot read counts as a reason to keep the worktree. Under `--as <label>` four rules change. Rule 1 no longer keeps a detached worktree when the label is `detached`. Rule 2 is the label: `closed-pr<N>` needs pull request N on this worktree's branch closed without merging, `landed-pr<N>` needs it merged, and the other four labels need no pull request. Rule 3 keeps the worktree only when the commits on no remote branch could not be counted. Rule 5 no longer keeps changed tracked files or untracked files outside `.dev/`; untracked files outside `.dev/` are saved under `--as`, with the token and URL-password checks. For `retire --as` the other rules apply as written. `archive` stops only for rules 1 to 5; under `--as` it also stops for a process inside the worktree or a failed process scan; the idle floor and pinning never block a save.
+
+Rule 4 counts only an issue named by the pull request's closing reference, the branch name or the folder name; an issue only mentioned elsewhere (the pull request title or body, the Orca card comment, the Orca linked issue) is shown but never keeps the worktree. Rule 5 treats these ignored files as generated, judged by content: the issue claim's `.claude/settings.local.json` when it holds exactly what the claim writes, a file in `.claude/output-styles/` that is byte for byte its sync-dev source, a `.claude/scheduled_tasks.lock` whose process is gone (a dead session's lock), and the folders a fixed table lists as build or test output for that repo (for IronOrca `.tmp/vitest-zod-cache`, `.anti-slop-plugin`, `.cache/typecheck` and `out`); any other ignored file still keeps the worktree. Rule 6 no longer keeps a worktree for an unreadable process that is one of Orca's own helpers (its command under `/opt/Orca/` with a `--type=` argument) when its command line does not name the worktree. A save writes at most 200 files per package: files outside `.dev/` and `.superclaude/` always count first, and when they alone pass the limit the save is refused and a person passes `--skip`; of the rest, small summaries (`.md`, `.txt`, `.json`, `.yaml` and `.patch` under 1 MiB) are kept first, then shallower and smaller files, and what does not fit is not saved, is listed in the saved copy's manifest and is deleted at retire. Gate logs (`gate-*.log` and `gate-*.txt` under `.dev/issues/<number>/`) are never saved and are deleted at retire. A `<worktree>` is a path, a unique folder name or `REPO/FOLDER` (the repo folder's name and the worktree folder's name).
 
 **What a removal does, in order:**
 
 1. Saves the untracked and ignored `.dev/` files to the evidence repo, checks the saved copy against GitHub and prints `VERIFIED`.
 2. Closes the worktree's Orca terminals, only after every rule passed and the save was verified.
 3. Checks the worktree again; a change or a process still inside keeps it.
-4. Clears exactly the saved files, and nothing else.
+4. Clears exactly the saved files and the files left out of the save (paths named with `--skip`, files over the limit and the not-saved gate logs), and nothing else.
 5. Removes the worktree without force, removes its local branch with the safe form of the branch delete (a branch that git says is not fully merged, as after a squash merge, is reported as kept), and reads the result back.
 
 A failure at any step keeps the worktree and shows the cause.
@@ -968,7 +972,7 @@ A failure at any step keeps the worktree and shows the cause.
 
 **Stops outside a checkout:** the command runs only inside an IronClaude checkout that has `scripts/worktree_cleanup.py`; anywhere else it prints that and runs nothing.
 
-**Who may run it:** a person, or the coordinator after the person's yes in chat for that exact worktree (`archive` first, then `retire --apply`, never `prune`, and the coordinator or a worker never passes `--as`). It closes terminals and removes work, so a dispatched worker never runs it: it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
+**Who may run it:** a person, or the coordinator after the person's yes in chat for that exact worktree (`archive` first, then `retire --apply`, never `prune`, and the coordinator or a worker never passes `--as` or `--skip`). It closes terminals and removes work, so a dispatched worker never runs it: it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
 
 **Examples:**
 

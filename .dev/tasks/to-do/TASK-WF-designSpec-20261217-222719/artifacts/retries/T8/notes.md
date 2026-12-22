@@ -1,0 +1,3 @@
+f1db5cccbeea5190be9e3d1e5f1d952bcd33624f
+A1 r1-1 F1.1 note src/superclaude/cli/review/decide/eval/judge.py:108-113 ac=T8.AC1 n,n,n,n when both sides of a pair are novel picks, pair_key returns the sorted join of the two novel ids, not a single novel-<sha8>; the requirement words cover only one novel side and no test covers the two-novel edge (fix if needed: state it in a comment or the requirements)
+A1 r1-1 F2.1 note src/superclaude/cli/review/decide/eval/cases.py:312-314 ac=scope n,n,n,n the judge context is the arms' own text with [x01 <time>] per excerpt, which FR-A-061 ("the same text the arms saw") and FR-A-034 need for evidence_refs, while the same requirement says the judge sees no timestamp; judge.py:141-146 follows the first sentence

@@ -1,0 +1,31 @@
+# trimmed 2026-12-22 from 1494 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-issue1550Release-20261220-180459/artifacts/t6-gate-targeted.log
+$ uv run pytest tests/skills/test_release_testing_*.py tests/commands/test_release_testing_command.py tests/release_prep/ -v
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1550/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1550
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 1464 items
+
+tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n FAILED [  4%]
+=================================== FAILURES ===================================
+_______ test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n _______
+tests/skills/test_release_testing_build_template.py:312: in test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+    assert stat.S_IMODE(SCRIPT.stat().st_mode) == 0o755
+E   AssertionError: assert 448 == 493
+E    +  where 448 = <built-in function S_IMODE>(33216)
+E    +    where <built-in function S_IMODE> = stat.S_IMODE
+E    +    and   33216 = os.stat_result(st_mode=33216, st_ino=86555726, st_dev=2064, st_nlink=1, st_uid=1000, st_gid=1000, st_size=18443, st_atime=1797780945, st_mtime=1797780832, st_ctime=1797780832).st_mode
+E    +      where os.stat_result(st_mode=33216, st_ino=86555726, st_dev=2064, st_nlink=1, st_uid=1000, st_gid=1000, st_size=18443, st_atime=1797780945, st_mtime=1797780832, st_ctime=1797780832) = stat()
+E    +        where stat = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1550/src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh').stat
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n - AssertionError: assert 448 == 493
+ +  where 448 = <built-in function S_IMODE>(33216)
+ +    where <built-in function S_IMODE> = stat.S_IMODE
+ +    and   33216 = os.stat_result(st_mode=33216, st_ino=86555726, st_dev=2064, st_nlink=1, st_uid=1000, st_gid=1000, st_size=18443, st_atime=1797780945, st_mtime=1797780832, st_ctime=1797780832).st_mode
+ +      where os.stat_result(st_mode=33216, st_ino=86555726, st_dev=2064, st_nlink=1, st_uid=1000, st_gid=1000, st_size=18443, st_atime=1797780945, st_mtime=1797780832, st_ctime=1797780832) = stat()
+ +        where stat = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1550/src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh').stat
+================== 1 failed, 1463 passed in 333.51s (0:05:33) ==================
+rc=1

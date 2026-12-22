@@ -1,0 +1,4 @@
+$ coder ssh clay/rt-staging-1478: the minstar notice in the transcript of the Step 9 to 11 session
+      5 --minstar has no effect without --plugin (the local surface has no stars); ignoring it.\
+      1 --minstar has no effect without --plugin (the local surface has no stars); ignoring it.\n\n```text\nGoal: Rena
+exit=0

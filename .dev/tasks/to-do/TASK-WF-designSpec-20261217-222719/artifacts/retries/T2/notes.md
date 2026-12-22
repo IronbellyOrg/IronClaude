@@ -1,0 +1,5 @@
+6885fcccf3d2630a9900c9bc7eeec1abd5680d50
+A1 r1-1 F1.1 minor src/superclaude/cli/review/decide/contract.py:455-460 ac=T2.AC1 n,n,n,n on the command line a request with a wrong schema and non-empty decisions exits 2 ("cannot read rows") instead of 22 when the rows file is missing; write_result is correct and the skill runs intake first (fix if needed: validate the request in finalize_main before reading rows)
+A1 r1-1 F1.2 note src/superclaude/cli/review/decide/contract.py:297-307 ac=scope n,n,n,n an extra reply id has no request row, so it makes the run PARTIAL with a reason and no failed row; necessary deviation from "all rows ok gives READY", pinned by a test
+A1 r1-1 F1.3 note src/superclaude/cli/review/decide/contract.py:97-105 ac=T2.AC3 n,n,n,n stage_timeout_s accepts NaN and Infinity because json.loads parses them
+A1 r1-1 F1.4 note src/superclaude/cli/review/decide/contract.py:291 ac=T2.AC1 n,n,n,n the existence check and os.replace are separate steps, so a writer racing between them could be overwritten; the plan prescribes temporary name then rename

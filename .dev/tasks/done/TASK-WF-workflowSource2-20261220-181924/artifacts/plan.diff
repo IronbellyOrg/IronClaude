@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-workflowSource2-20261220-181213
++slug: TASK-WF-workflowSource2-20261220-181924
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -99,7 +99,7 @@
+ In `src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md`: the helper brief may run a whole group row, its Tier C part with `scripts/live-session.sh` (`setup`, `check`, `open`, `send`, `close`; never `ready`), still posting nothing; the shared-folder section keeps G02 then G04 (one row each now; delete "The same holds for their Tier C rows"); the section "Driving a live Tier C session" becomes the method of design section 4.3, written once:
+ - On the test workspace, after `LIVE ready`.
+ - The scripted tiers of G01, G02, G04 and G17: one `check` block that clones `https://github.com/<R>` into a new `/tmp` folder, checks out the head and runs `scripts/run-test.sh run --row <Gnn> --commit <head> --staging <staging> --file <evidence file>` there (its own throwaway install), then a second `check` that prints the evidence file and its outputs folder, which go into this session's evidence.
+-- The reuse entries of those tiers (G01 Step 5, G02 Step 3, G04 Step 3, G17 Step 4 hold only a `reuse:` line, which `run-test.sh` reports `NOBLOCK` and leaves to the session; D-006): after `LIVE ready` and again after every later `ready` (each one empties `/tmp`), one `check` per reused block, with the workspace's real HOME and never inside `run-test.sh` (G01 Step 16 compares `/tmp/d05/real.cksum` with the real `~/.claude`), so the folders the live parts use exist.
++- The reuse entries of those tiers (G01 Step 5, G02 Step 3, G04 Step 3, G17 Step 4 hold only a `reuse:` line, which `run-test.sh` reports `NOBLOCK` and leaves to the session; D-006): after `LIVE ready` and again after every later `ready` (each one empties `/tmp`), one `check` per reused block, with the workspace's real HOME and never inside `run-test.sh` (G01 Step 16 compares `/tmp/d05/real.cksum` with the real `~/.claude`), so the folders the live parts use exist; G04 Step 3 is skipped when G02 Step 3 ran in the same pass, because both make `/tmp/d06` and the D06 block refuses an existing folder (R1:F1).
+ - Per Tier C part, `setup` with the step's setup lines; the session folder is where the block ends; when the step names its working folder by a variable (G07, G10) the block file ends with `cd` to it; a one-line start (G14) is that line without its final `claude`; the step's `export` lines reach the session through the settings file.
+ - A step that puts its own `bin` folder first (G01 Step 13, G06 Step 5, A5 Part 2, A5 Part 3) is set up with `--path-first ../bin`, so the session never reaches the real, logged-in `gh`.
+ - One fresh session per entry with `open`; a later line of the same entry with `send`, only into a session this run opened for that entry, never into a worker, coordinator or person's terminal (the script refuses a handle it did not open); two `claude` starts in one entry (G15 Step 23, then Step 24) are two `open` calls, each after its own `setup`.

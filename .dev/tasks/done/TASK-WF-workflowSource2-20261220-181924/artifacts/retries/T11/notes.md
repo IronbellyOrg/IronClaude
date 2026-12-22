@@ -1,0 +1,4 @@
+27d119285967c843b38daa6d5cf47d0825a75057
+A1 r1-1 note ./artifacts/t11-suite.md:8 ac=T11.AC2 reviewer found no verify-sync evidence in t11-tests.log and no base output for 3 of 6 failures; fixed by appending t11-sync.log and the base runs, re-review marked both resolved
+A2 r2-1 note ./artifacts/t11-tests.log:65 ac=T11.AC2 the one open finding was that the full run predates the last edit of live-session.sh and its test (open registers the folder); resolved by evidence, not by another attempt (Clay's review cap: an evidence gap that gives no wrong result): the 1097 release-testing tests and ruff were rerun on the final tree, all passed
+note: the diff also holds the 3-line live-session.sh change (open registers the folder with orca repo add) and its test assert, found during the Task 12 proof; they are Task 12's finding, listed under files= for the record
