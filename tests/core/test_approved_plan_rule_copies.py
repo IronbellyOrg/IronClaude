@@ -139,3 +139,19 @@ def test_the_goal_block_still_says_a_fix_approach_is_not_an_approved_plan():
     ), (
         "src/superclaude/skills/sc-issue-protocol/refs/chains.md lost the Fix-approach sentence"
     )
+
+
+def test_an_official_spec_is_copied_into_the_issue_folder_and_the_status_read_is_allowed():
+    """Review of PR 1601: only `<D>` travels into the execution worktree, and the skill's own
+    call rules must allow the read-only status read of claim Wave 4."""
+    claim = _SRC / "skills/sc-issue-protocol/refs/claim.md"
+    skill = _SRC / "skills/sc-issue-protocol/SKILL.md"
+    assert "copies that file into `<D>/spec-evidence/`" in _read(claim), claim.name
+    assert ".dev/issues/<N>/spec-evidence/" in _read(_GUIDE), (
+        "start-rule block of the guide"
+    )
+    text = _read(skill)
+    assert text.count("`--read-status`") >= 3, (
+        "src/superclaude/skills/sc-issue-protocol/SKILL.md"
+    )
+    assert "only with `--prepare`: assigns" not in text
