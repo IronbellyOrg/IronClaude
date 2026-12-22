@@ -584,9 +584,11 @@ class ReflectRunner:
             "after a primary failure)",
             f"argv: {argv}",
             f"stdin: {scorer_stdin}",
-            "note: the reviewer paths above are symbolic (an upper bound); the "
-            f"real files are {swarm_dir}/{REFLECT_REVIEW_LENS}-00-<model>.final.md "
-            f"and, for fallback reviewers, under {swarm_dir}/fallback-<slot>/",
+            "note: the reviewer paths above are the primary reviewer slots, shown "
+            f"symbolically; the real files are {swarm_dir}/{REFLECT_REVIEW_LENS}-"
+            "00-<model>.final.md and so on. With fallback on, each fallback reviewer "
+            f"that succeeds (files under {swarm_dir}/fallback-<slot>/) adds one more "
+            "path to both lists, so the real lists can be longer than shown",
         ]
         return "\n".join(lines)
 
