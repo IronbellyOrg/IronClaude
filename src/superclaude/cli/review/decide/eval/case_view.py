@@ -1,0 +1,78 @@
+"""Show the frozen scorer the study's case folder (LIVE layer, used by `runner.score_main`).
+
+The six-word audit and the frozen scorer read `cases/` and `keys/` of the private root they are
+given. A study whose `study.json` sets `case_dir` keeps both in a sibling folder (the case root,
+`freeze._case_root`), which freeze, verify, run and judge already use. `case_view` links the two
+folders into the private root for the length of the score call and removes the links afterwards,
+so no frozen scorer byte changes (the scorer closure is `freeze.SCORER_ROOTS`; this module is
+imported by none of them).
+
+Rules, in order:
+
+- A study without `case_dir` (the case root is the private root): nothing is done.
+- `<case root>/cases` and `<case root>/keys` must be folders.
+- A link already at the private-root name that points at exactly the expected folder is a
+  leftover of a killed run: it is reused and removed at the end.
+- Any other entry at those names (folder, file or another link) is refused with `E-CASE-VIEW`:
+  the scorer would otherwise read files that the freeze never hashed. Nothing is deleted.
+- Each link is made inside the `try`, so a failure on the second one removes the first.
+- At the end only a link that still points at the expected folder is unlinked; never a folder
+  and never the target.
+
+This module opens no key file. It is not registered in `cases.KEY_OPENERS`.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from superclaude.cli.review.decide.eval import cases, leak
+from superclaude.cli.review.decide.eval.runner_env import RunnerError
+
+CODE = "E-CASE-VIEW"
+# Built from the registered constants, not from new literals.
+_NAMES = (leak.CASES_DIRNAME, cases.KEYS_DIRNAME)
+
+
+def _is_own_link(link: Path, target: Path) -> bool:
+    return link.is_symlink() and os.readlink(link) == str(target)
+
+
+@contextmanager
+def case_view(private: Path, case_root: Path) -> Iterator[None]:
+    """Link `<case_root>/cases` and `<case_root>/keys` into `private` while the block runs."""
+    if os.path.realpath(private) == os.path.realpath(case_root):
+        yield
+        return
+    plan: list[tuple[Path, Path, bool]] = []  # (link, target, already there)
+    for name in _NAMES:
+        link, target = Path(private) / name, Path(case_root) / name
+        if not target.is_dir():
+            raise RunnerError(
+                f"study.json names case_dir {Path(case_root).name}, which holds no {name}/ folder",
+                CODE,
+            )
+        if _is_own_link(link, target):
+            plan.append((link, target, True))
+        elif os.path.lexists(link):
+            raise RunnerError(
+                f"the private root holds its own {name} entry, but study.json names case_dir "
+                f"{Path(case_root).name}; move it away",
+                CODE,
+            )
+        else:
+            plan.append((link, target, False))
+    made = [(link, target) for link, target, there in plan if there]
+    try:
+        for link, target, there in plan:
+            if not there:
+                os.symlink(target, link, target_is_directory=True)
+                made.append((link, target))
+        yield
+    finally:
+        for link, target in made:
+            if _is_own_link(link, target):
+                link.unlink()

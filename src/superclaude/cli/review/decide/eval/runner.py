@@ -65,6 +65,7 @@ from superclaude.cli.review.decide.eval import (
     leak,
 )
 from superclaude.cli.review.decide.eval import runner_judge as rj
+from superclaude.cli.review.decide.eval.case_view import case_view
 from superclaude.cli.review.decide.eval.runner_env import (
     Deps,
     InputChanged,
@@ -933,7 +934,9 @@ def score_main(args: list[str]) -> None:
     Verifies, then runs `frozen_entry.py score` from `frozen/`, which calls
     `score.score_study` and its guards (`E-ALREADY-SCORED`, `E-CALLS-OPEN`, `E-FREEZE-ROOT`...).
     The study files the scorer reads are copied beside the cases when the committed folder
-    and the private root differ. Exit 0; 1 on a named refusal; 2 on usage."""
+    and the private root differ. A study with `case_dir` has its `cases/` and `keys/` linked into
+    the private root for the length of the call (`case_view`), so the audit and the frozen scorer
+    read the hashed case folder. Exit 0; 1 on a named refusal; 2 on usage."""
     parser = _parser("score", launches=False)
     parser.add_argument("--public-dir")
     parser.add_argument("--isolation-ok", action="store_true")
@@ -941,6 +944,13 @@ def score_main(args: list[str]) -> None:
     ns = parser.parse_args(args)
     deps = make_deps()
     study = open_study(ns, deps, entry=False)
+    with case_view(study.private, study.case_root):
+        _score_frozen(study, ns, deps)
+
+
+def _score_frozen(study: Study, ns: argparse.Namespace, deps: Deps) -> NoReturn:
+    """The audit, the study-file copy and the frozen scorer run of `score_main` (always ends
+    with `sys.exit`, so `case_view` removes its links on the way out)."""
     # The six-word audit gates scoring: `eval audit` says "scoring is blocked" on a hit, so
     # scoring runs the same audit and refuses on a hit (it never reads a saved result).
     try:
