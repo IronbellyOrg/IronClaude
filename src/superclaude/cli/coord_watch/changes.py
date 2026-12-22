@@ -409,14 +409,14 @@ def detect(
     for row_id in sorted(set(state.baseline) - set(obs.rows)):
         prev = state.baseline[row_id]
         candidates.pop(f"diff:{row_id}", None)
+        if (
+            source_of(row_id) not in scanned
+        ):  # a partial scan of its source removes nothing, a held row's hold included
+            continue
         if prev.get("entered_in_ask") or prev.get("held_at") is not None:
             # it was never announced, so it is not "gone" (a held row just drops its hold)
             baseline.pop(row_id, None)
             snapshot.pop(row_id, None)
-            continue
-        if (
-            source_of(row_id) not in scanned
-        ):  # a partial scan of its source removes nothing
             continue
         if source_of(row_id) in (SOURCE_INBOX, SOURCE_PR):
             # add-only (issue 1347, stage 2, Task 12; Task 11 after the owner's ruling of 2026-12-22 that the

@@ -946,6 +946,21 @@ def test_unknown_599_600_and_restart(tmp_path):
         assert "held_at" not in due.snapshot["orca:u"]  # the hold is cleared
 
 
+def test_a_partial_worker_scan_that_misses_a_held_row_keeps_its_hold():
+    first = detect(obs(100, row("orca:d1"), unknown()), seeded(row("orca:d1")), at(100))
+    assert first.baseline["orca:u"]["held_at"] == at(100)
+
+    # the workers source is not scanned complete, so the missing held row keeps its hold
+    partial = detect(
+        src_obs(400, row("orca:d1"), scanned=frozenset()), first.state(), at(400)
+    )
+    assert partial.changes == () and partial.baseline["orca:u"]["held_at"] == at(100)
+
+    # the grace period does not restart: the row announces at held_at + 600
+    due = detect(obs(700, row("orca:d1"), unknown()), partial.state(), at(700))
+    assert kinds(due) == [("new_row", "orca:u")]
+
+
 def test_held_at_and_joined_at_are_not_watched_fields():
     from superclaude.cli.coord_watch.observation import FINGERPRINT_FIELDS
 
