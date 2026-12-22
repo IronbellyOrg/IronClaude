@@ -761,7 +761,7 @@ def test_a_file_removed_while_the_readers_run_leaves_the_record_incomplete(env):
     def remove_a_file(call: fk.Call) -> None:
         if not removed:
             victim = env.root / "keys" / "c02.build.json"
-            victim.unlink()
+            victim.unlink(missing_ok=True)  # two readers can start at the same moment
             removed.append(victim)
 
     env.fakes.on_start = remove_a_file
