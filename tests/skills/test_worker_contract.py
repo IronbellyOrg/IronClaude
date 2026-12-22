@@ -6370,6 +6370,9 @@ _PM_PHRASES = {
         "needs no grant row",
         "Saving is not acting",
         "a `none` line never replaces a saved number",
+        # issue 1593, review of pull request 1606: a saved word can move up to succeeded
+        "takes the word `succeeded` when a later result file holds the same number",
+        "a saved `succeeded` word is never replaced",
     ],
     "notice": [
         "The notice keys on the saved number, never on `result.md`",
@@ -6798,6 +6801,7 @@ _PM_MUTATIONS = [
     ),
     ("is a hint only", ""),
     ("only after that print", ""),
+    ("a saved `succeeded` word is never replaced", ""),
 ]
 
 
@@ -6960,6 +6964,7 @@ _SW_BLOCK_PHRASES = {
     "add_number": "adds its number beside the saved ones",
     "all_triggers": "At every start, wake and wait timeout, for each pull request number",
     "none_keeps_saved": "a `none` line never replaces a saved number",
+    "upgrade_word": "takes the word `succeeded` when a later result file holds the same number",
     "unknown_told_once": "told to the person once per number and reason",
     "print_then_mark": "only after that print",
 }
@@ -7030,7 +7035,12 @@ class _Replay:
                 continue
             if s["outcome"] != "succeeded" and not self.sw["save_every_outcome"]:
                 continue
-            if pr in self.saved or pr in self.asked:
+            if pr in self.asked:
+                continue
+            if pr in self.saved:
+                # a saved word moves up to succeeded and never back down
+                if self.sw["upgrade_word"] and s["outcome"] == "succeeded":
+                    self.saved[pr] = "succeeded"
                 continue
             if not self.sw["add_number"]:
                 for old in [n for n in self.saved if n not in self.asked]:
@@ -7309,6 +7319,34 @@ def test_the_replay_keeps_a_question_after_a_crash_between_the_print_and_the_mar
     assert (
         _row_crash_between_print_and_mark(sw).prints == []
     )  # a mark before the print loses it
+
+
+def test_a_later_succeeded_result_for_a_saved_partial_number_takes_the_succeeded_word():
+    # Augment review of pull request 1606: partial is saved first, succeeded comes later
+    r = _Replay(_current_switches())
+    r.turn("wake", [_src(812, "partial")])
+    assert r.saved == {812: "partial"}
+    r.turn("wake", [_src(812, "succeeded", "result.done")])
+    assert r.saved == {812: "succeeded"}
+    r.turn("wake", [_src(812, "partial")])  # a later non-succeeded word never lowers it
+    assert r.saved == {812: "succeeded"}
+    assert r.prints == []  # a word change asks no merge question
+
+
+@pytest.mark.parametrize("order", [("partial", "succeeded"), ("succeeded", "partial")])
+def test_the_saved_word_does_not_depend_on_which_copy_is_read_first(order):
+    r = _Replay(_current_switches())
+    r.turn(
+        "wake", [_src(812, order[0], "result.md"), _src(812, order[1], "result.done")]
+    )
+    assert r.saved == {812: "succeeded"}
+
+
+def test_without_the_upgrade_sentence_the_first_saved_word_stays():
+    r = _Replay(dict(_current_switches(), upgrade_word=False))
+    r.turn("wake", [_src(812, "partial")])
+    r.turn("wake", [_src(812, "succeeded", "result.done")])
+    assert r.saved == {812: "partial"}
 
 
 def test_the_replay_records_only_stubbed_reads_requests_and_questions():
