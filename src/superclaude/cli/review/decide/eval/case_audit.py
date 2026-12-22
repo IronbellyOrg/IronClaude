@@ -383,9 +383,14 @@ def _write_record(
     moved_to: str,
     *,
     final: bool = True,
+    seen: dict[str, str] | None = None,
 ) -> dict[str, int]:
     """Write `leak-audit.json`. The record written before the drops move any file is not final:
-    it says `"complete": false`, so a run interrupted before the moves can never be frozen."""
+    it says `"complete": false`, so a run interrupted before the moves can never be frozen.
+    `seen` holds the file hashes taken when the run started: a file added or changed since
+    (the drops only remove files) was never put to a reader, so the record is not complete."""
+    hashes = freeze.case_file_hashes(case_root)
+    unchanged = seen is None or all(seen.get(rel) == h for rel, h in hashes.items())
     by = [r["status"] for r in records.values()]
     survivors = len(list((case_root / leak.CASES_DIRNAME).glob("*.public.json")))
     before = _eligible_before(out_root, len(records))
@@ -411,8 +416,8 @@ def _write_record(
             "schema": AUDIT_SCHEMA,
             "study_id": out_root.name,
             "reader_model": READER_MODEL,
-            "complete": final and counts["unaudited"] == 0,
-            "inputs_digest": freeze.case_inputs_digest(case_root),
+            "complete": final and unchanged and counts["unaudited"] == 0,
+            "inputs_digest": freeze.digest_of_hashes(hashes),
             "counts": counts,
             "cases": shown,
         },
@@ -459,6 +464,7 @@ def audit_root(
 
     The study passes its own root twice; the development cases pass `dev/` and the pilot root.
     Returns the counts written. Raises `RunnerError` for an interrupted call."""
+    seen = freeze.case_file_hashes(case_root)  # what the readers of this run are shown
     prior = _load_prior(out_root)
     records = {c: r for c, r in prior.items() if r["status"] == "dropped"}
     publics = sorted((case_root / leak.CASES_DIRNAME).glob("*.public.json"))
@@ -490,12 +496,12 @@ def audit_root(
                 _record_of(outcomes[2 * i]), _record_of(outcomes[2 * i + 1]), keys[cid]
             )
     _write_record(
-        case_root, out_root, records, moved_to, final=False
+        case_root, out_root, records, moved_to, final=False, seen=seen
     )  # the decisions, before any file moves
     for cid, rec in sorted(records.items()):
         if rec["status"] == "dropped" and not rec.get("moved"):
             rec["moved"] = drop_case(case_root, cid)
-    return _write_record(case_root, out_root, records, moved_to)
+    return _write_record(case_root, out_root, records, moved_to, seen=seen)
 
 
 # ---------------------------------------------------------------- the command

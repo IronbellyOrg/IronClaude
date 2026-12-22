@@ -947,13 +947,26 @@ def case_inputs_digest(case_root: str | os.PathLike[str]) -> str:
     `leak-audit.json` (a hash of a key file shows nothing of it); freeze recomputes it, so a
     case or key edited, added or removed after the audit is refused. KEY OPENER: it reads the
     key files, as freeze does to hash them."""
-    root = Path(case_root)
+    return digest_of_hashes(case_file_hashes(case_root))
+
+
+def digest_of_hashes(hashes: dict[str, str]) -> str:
     h = hashlib.sha256()
-    for name in AUDITED_DIRS:
-        for p in sorted(q for q in (root / name).rglob("*") if q.is_file()):
-            h.update(f"{p.relative_to(root).as_posix()}\0".encode())
-            h.update(hashlib.sha256(p.read_bytes()).digest())
+    for rel, digest in sorted(hashes.items()):
+        h.update(f"{rel}\0{digest}\n".encode())
     return h.hexdigest()
+
+
+def case_file_hashes(case_root: str | os.PathLike[str]) -> dict[str, str]:
+    """The sha256 of every file under `requests/`, `cases/`, `excerpts/` and `keys/` of
+    `case_root`, by relative path. KEY OPENER (see `case_inputs_digest`)."""
+    root = Path(case_root)
+    return {
+        p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        for name in AUDITED_DIRS
+        for p in sorted((root / name).rglob("*"))
+        if p.is_file()
+    }
 
 
 def _require_requests_match_cases(case_root: Path) -> None:

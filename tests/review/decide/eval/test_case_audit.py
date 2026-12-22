@@ -426,7 +426,7 @@ def test_no_leak_reader_call_of_a_whole_run_holds_key_bytes(env, key_opens):
             assert "Choose option three" not in text
             assert "human_option_id" not in text and "owner_words" not in text
     # the only functions that opened keys/ are the registered key openers of this module
-    allowed = {"read_key", "drop_case", "case_inputs_digest"}
+    allowed = {"read_key", "drop_case", "case_inputs_digest", "case_file_hashes"}
     assert key_opens and all(allowed & set(stack) for stack in key_opens)
 
 
@@ -733,6 +733,23 @@ def test_a_run_stopped_before_the_drops_move_leaves_the_record_incomplete(
     assert env.run() == 0  # the rerun finishes the moves without a new call
     assert env.record()["complete"] is True
     assert not (env.root / "cases" / "c02.public.json").exists()
+
+
+def test_a_case_added_while_the_readers_run_leaves_the_record_incomplete(env):
+    """The record is complete only when every file now in the case folders is one the readers of
+    this run were shown (the drops only remove files)."""
+    env.build()
+    added = []
+
+    def add_a_case(call: fk.Call) -> None:
+        if not added:
+            added.append(True)
+            make_cases(env.root, ["c30"])  # an operator adds a case mid-run
+
+    env.fakes.on_start = add_a_case
+    env.run()
+    assert env.record()["complete"] is False
+    assert (env.root / "cases" / "c30.public.json").is_file()
 
 
 def test_a_run_stopped_between_calls_finishes_only_the_calls_that_were_not_done(env):

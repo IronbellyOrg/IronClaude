@@ -28,6 +28,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -465,14 +466,17 @@ def render_summary(
 
 def _write(path: Path, text: str) -> None:
     """Write a new file and rename it over `path`: a symlink planted at `path` (the committed
-    study folder is checkout content) is replaced, never followed to its target."""
+    study folder is checkout content) is replaced, never followed to its target. The temporary
+    file has its own random name (created exclusively), so two renders never share one."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.unlink(missing_ok=True)  # removes a planted link itself, not what it points at
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
-    with os.fdopen(fd, "wb") as fh:
-        fh.write(text.encode("utf-8"))
-    os.replace(tmp, path)
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(text.encode("utf-8"))
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
 
 
 def render_study(study: Path, public_dir: Path | None = None) -> list[Path]:

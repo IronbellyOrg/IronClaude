@@ -181,6 +181,11 @@ def test_a_symlink_planted_at_a_report_path_is_replaced_not_followed(scored, tmp
     assert target.read_text(encoding="utf-8") == "untouched"
     for planted in (committed / "report-public.md", study / "report.md"):
         assert planted.is_file() and not planted.is_symlink()
+    # each write has its own temporary file, and none is left behind
+    assert not [p for p in committed.iterdir() if p.name.endswith(".tmp")]
+    assert [p.name for p in study.iterdir() if p.name.endswith(".tmp")] == [
+        "report.md.tmp"
+    ]
 
 
 # ---------------------------------------------------------------- the limits text (AC-A-18)
