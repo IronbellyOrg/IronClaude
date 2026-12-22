@@ -4,8 +4,11 @@
 #   the repository root; that is the base of the missing-path warning and of the inventory
 #   subtraction. kind is "ignore-everywhere" (collect_ignore in tests/conftest.py) or
 #   "serial-only" (run once, without xdist, by the serial step of the lint job).
-# shards: the shard count K of the held-back split job graph (null while no split is enabled).
-# lanes: the recorded test lanes. approved_assignment is used only by later-trigger lanes.
+# shards: the shard count K of the split job graph: the one place it is written. The template lane
+#   below becomes the lanes shard-0 to shard-<K-1> when the file is loaded (tests/ci_support/lanes.py).
+# lanes: the recorded test lanes. approved_assignment is used only by later-trigger lanes. A lane may
+#   carry a group; the shard lanes are the group "big", which keeps meaning "the job named Test on
+#   Python 3.10" for the ledger.
 exclusions:
   # The folder tests/sprint/ does not exist in this checkout, so this entry is stale and harmless.
   - path: tests/sprint/test_property_based.py
@@ -13,16 +16,19 @@ exclusions:
   - path: tests/cli/test_verify_sync_hooks.py
     kind: serial-only
 
-shards: null
+shards: 7
 
 lanes:
-  # The job named "Test on Python 3.10" (.github/workflows/test.yml, job "test").
-  - name: big
+  # The template of the shard jobs (job "shard" of .github/workflows/test.yml); the gate job "test",
+  # named "Test on Python 3.10", needs all of them. The shard count is the prediction of the stage 2
+  # plan from the timing record (tests/ci_support/timings.json); a hosted run replaces it.
+  - name: shard
     trigger: per-push
     runs_on_event: [push, pull_request, workflow_dispatch]
     selection:
-      paths: [tests]
-    artifact: ci-record-big
+      sharded: true
+    artifact: ci-record-shard-{index}
+    group: big
     approved_assignment: []
   # The two legs of the swarm-marker-matrix job (.github/workflows/test.yml line 80).
   - name: swarm-imm

@@ -50,11 +50,13 @@ A change to these files fails a test even when the behaviour is fine. Change the
 
 | Job | What it runs | Evidence |
 |---|---|---|
-| `test` (Python 3.10) | Installs `.[dev]` and `pytest-xdist`, runs `make sync-dev`, then `pytest -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py` | `test.yml:11-47` |
+| `plan` ("Plan the shards") | Since the change for issue 1420: `scripts/ci_selection.py check --phase plan`, then `partition`, which reads the shard count from `tests/ci_support/lanes.yaml` and hands the count, the assignment hash and the shard indexes to the next jobs | `test.yml` (working tree, job `plan`; the tag has one job `test` at `test.yml:11-47`) |
+| `shard` ("Test shard N of K", one job per shard) | Installs `.[dev]` and `pytest-xdist`, runs `make sync-dev`, recomputes the files of its shard and compares the assignment hash, then `pytest -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py "@<file list>"` | `test.yml` (working tree, job `shard`) |
+| `test` ("Test on Python 3.10", the gate) | Needs `plan` and `shard`, requires one record per expected shard and fails unless every needed job succeeded; it runs no pytest | `test.yml` (working tree, job `test`) |
 | `swarm-marker-matrix` | `pytest tests/swarm/ -m imm` and `-m inv`, one lane each | `test.yml:49-80` |
 | `lint` ("Lint, Plugin, Sync and Dependency Checks") | `scripts/ruff.sh check src/ tests/`, `scripts/ruff.sh format --check src/ tests/`, the plugin-loaded and fixtures checks, `make verify-deps`, `make sync-dev`, `make verify-sync`, `make lint-architecture`, then `tests/cli/test_verify_sync_hooks.py` serially | `test.yml:82-142` |
 | `doctor-check` | Installs the Claude CLI, runs `superclaude install` and `superclaude doctor --verbose` | `test.yml:144-189` |
-| `test-summary` | Needs the four jobs above; at the tag it fails if any failed or was cancelled, and since the change for issue 1420 it fails unless every one succeeded (a skipped job fails it too) and checks the recorded lanes (see the last section) | `test.yml:191-200` (at the tag) |
+| `test-summary` ("Test Summary") | At the tag it needs the four jobs above (`test`, `swarm-marker-matrix`, `lint`, `doctor-check`) and fails if any failed or was cancelled; since the change for issue 1420 it needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint` and `doctor-check`, fails unless every one succeeded (a skipped job fails it too) and checks the recorded lanes (see the last section) | `test.yml:191-200` (at the tag) |
 
 Two rules follow from the file:
 
@@ -65,43 +67,49 @@ The workflow `branches:` lists are literal and must hold every role value of `.g
 
 ## CI selection, recording and trials
 
-This section is the foundation for making the Python 3.10 job faster (issue 1420). It adds measurement, a completeness check and a trial workflow; it does not change which tests run. The goal of a five times faster job is a target of that issue, not a result of this change: the hosted runs that would show it are started separately by the coordinator.
+This section describes how the Python 3.10 job is made faster (issue 1420). It adds measurement, a completeness check, a trial workflow and the split of the one `test` job into a planner, shard jobs and a gate job; it does not change which tests run. The goal of a five times faster job is a target of that issue, not a result of this change: the hosted runs that would show it are started separately by the coordinator.
+
+### The job graph
+
+The planner `plan` ("Plan the shards") checks the plan and runs `partition`; it hands the shard count `K`, the assignment hash and the list of shard indexes to the shard jobs. Each shard job "Test shard N of K" recomputes the files of its shard, fails if its assignment hash differs from the planner's or its list is empty, and runs those files through a pytest argument file (`"@<file>"`, which needs pytest 8.2 or later). The gate job `test`, which keeps the display name "Test on Python 3.10" that the staging parity script and the branch protection list, needs `plan` and `shard`, requires one record per expected shard and runs no pytest. `test-summary` ("Test Summary") needs all of them. The shard count is written once, as `shards` in `tests/ci_support/lanes.yaml`; the workflow never types it. A change of `shards` changes the job names that the staging parity check compares between the proof head and the latest merged pull request head, so a new count is merged into the development branch before the next staging proof is cut.
 
 ### Recording and the lane table
 
 - `pytest --ci-record DIR` (registered in `tests/conftest.py`, written by `tests/ci_support/record.py`) saves what a run collected and deselected in `DIR/record.json`, and the seconds of each test in `DIR/timing-*.json`. The environment variable `CI_LANE` names the lane in the record. Without the option nothing is recorded, so `make test` and `uv run pytest` behave as before. Under xdist only one process writes `record.json` and every worker writes its own timing file.
-- `tests/ci_support/lanes.yaml` is the one place that lists the paths that must not run in a shared run (loaded by `tests/ci_support/lanes.py`). Entries of kind `ignore-everywhere` feed `collect_ignore` in `tests/conftest.py`; the one entry of kind `serial-only` is `tests/cli/test_verify_sync_hooks.py`. It also names the four recorded lanes and their artifacts: `big` (`ci-record-big`), `swarm-imm` (`ci-record-swarm-imm`), `swarm-inv` (`ci-record-swarm-inv`) and `lint-serial` (`ci-record-lint-serial`).
-- `tests/cli/test_verify_sync_hooks.py` raises `SerialOnlyError` when it is imported inside an xdist worker. Running the whole suite with `-n` and no `--ignore=tests/cli/test_verify_sync_hooks.py` therefore stops at that guard; the `test` job passes the `--ignore`, and the serial step of the `lint` job runs the file alone.
+- `tests/ci_support/lanes.yaml` is the one place that lists the paths that must not run in a shared run (loaded by `tests/ci_support/lanes.py`). Entries of kind `ignore-everywhere` feed `collect_ignore` in `tests/conftest.py`; the one entry of kind `serial-only` is `tests/cli/test_verify_sync_hooks.py`. It also names the recorded lanes and their artifacts: one template lane `shard` that the loader expands into `shard-0` to `shard-<K-1>` (artifacts `ci-record-shard-<i>`), where `shards` is the one place the count K is written, and which together form the lane group `big` (the meaning of the old single lane: the job "Test on Python 3.10"); `swarm-imm` (`ci-record-swarm-imm`), `swarm-inv` (`ci-record-swarm-inv`) and `lint-serial` (`ci-record-lint-serial`). A ledger destination that names `big` is met by the union of the shard lanes' records.
+- `tests/cli/test_verify_sync_hooks.py` raises `SerialOnlyError` when it is imported inside an xdist worker. Running the whole suite with `-n` and no `--ignore=tests/cli/test_verify_sync_hooks.py` therefore stops at that guard; the `shard` jobs pass the `--ignore`, and the serial step of the `lint` job runs the file alone.
 
 ### The command line tool
 
 `scripts/ci_selection.py` uses only the standard library and PyYAML. Exit code 0 is ok, 1 is a failed check and 2 is an unreadable input; `--json` prints JSON for machines. Its subcommands:
 
 - `scripts/ci_selection.py inventory` lists the test files that should run (the files under `testpaths`, minus the exclusions).
-- `scripts/ci_selection.py check --phase plan|job|summary|compare` is the completeness check. `plan` needs every test file in exactly one lane, `job` compares one lane's record with its planned files, its marker expression and the ledger, `summary` needs a current record of every lane of the run, and `compare` lists every difference between a candidate and a baseline. `--baseline` (job and summary) records the run and does not evaluate it.
+- `scripts/ci_selection.py check --phase plan|job|summary|compare` is the completeness check. `plan` needs every test file in exactly one lane, `job` compares one lane's record with its planned files, its marker expression and the ledger, `summary` needs a current record of every lane of the run, and `compare` lists every difference between a candidate and a baseline, comparing the lanes of one group as one entry (the baseline's folder `ci-record-<group>`, the one-lane record of the unchanged workflow, against the merged shard records); `--expected FILE` names the files or ids (one per line, an optional reason after a tab) whose one-sided difference is accepted and printed as a note, and a changed outcome is never accepted. `--baseline` (job and summary) records the run and does not evaluate it.
 - `scripts/ci_selection.py ledger --validate` checks the ledger, and `ledger --markdown` prints it as a table for a pull request.
-- `scripts/ci_selection.py partition --shards K [--index i]` assigns whole files to shards from the timing record (used only by the held-back split job graph).
+- `scripts/ci_selection.py partition [--shards K] [--index i]` assigns whole files to shards from the timing record, through the one function `shard_bins`. With no option it reads `shards` from `tests/ci_support/lanes.yaml`; an explicit `--shards` still overrides it and never goes through the table. The planner and the shard jobs call it with no option.
 - `scripts/ci_selection.py timings --from DIR` regenerates the timing record `tests/ci_support/timings.json` from the `timing-*.json` files of a run; it is the one regeneration command, and the record stays frozen from the first matched baseline run to the last final run.
-- `scripts/ci_selection.py lane --name NAME` prints the pytest words of one lane.
+- `scripts/ci_selection.py lane --name NAME` prints the pytest words of one lane; for a shard lane it prints the sorted files of that shard and an `--ignore` for the serial-only file.
 - `scripts/ci_selection.py trials [--verify]` checks the saved trial manifests: every manifest is there, none overlaps another, and with `--verify` every listed id still collects.
 - `scripts/ci_selection.py report --baseline FILE... --candidate FILE...` reads saved `gh run view <id> --json jobs` files and prints, for each reading, the ratio against one fifth of the baseline median, the time until all required results, the bounding job and a verdict.
 
-Locally: `make ci-check` runs the inventory, `ledger --validate` and the plan phase of `check`; `make ci-lane LANE=<name>` runs one lane (`ARGS="--collect-only -qq"` adds pytest arguments).
+Locally: `make ci-check` runs the inventory, `ledger --validate` and the plan phase of `check`; `make ci-lane LANE=<name>` runs one lane (`ARGS="--collect-only -qq"` adds pytest arguments), so `make ci-lane LANE=shard-<i>` runs one shard locally.
 
 ### The ledger
 
 `tests/ci_support/ledger.yaml` lists every test that is dropped, merged, moved, reduced or kept on purpose, so that a test that disappears from a lane is always explained. The five actions are `drop`, `merge`, `move`, `reduce` and `keep`. A row other than `keep` needs the protection lost, why the return on investment is too low, what still covers it, how to revert it, an approver, and the time saved (measured worker seconds and run links). The file starts with one `keep` row for every id that the big job and a swarm lane both collect today; their approver reads "pending: reviewer of this pull request" until the owner names who approves ledger actions.
 
-### Fail-closed aggregation and the four artifacts
+### Fail-closed aggregation and the artifacts
 
-Each of the four lanes writes its record, uploads it as its own artifact (each upload step sets `overwrite: true`, so a re-run of a failed job can upload again) and ends with `scripts/ci_selection.py check --phase job`. The `test-summary` job ("Test Summary") downloads the four artifacts without merging, runs `check --phase summary`, and fails unless every job it needs succeeded. A manual `workflow_dispatch` run has the boolean input `baseline`; set to true it passes `--baseline` to every check step.
+Each lane (every shard lane, `swarm-imm`, `swarm-inv` and `lint-serial`) writes its record, uploads it as its own artifact (each upload step sets `overwrite: true`, so a re-run of a failed job can upload again) and ends with `scripts/ci_selection.py check --phase job`. The `test-summary` job ("Test Summary") downloads the artifacts of every lane without merging, runs `check --phase summary`, and fails unless every job it needs succeeded. A manual `workflow_dispatch` run has the boolean input `baseline`; set to true it passes `--baseline` to every check step.
 
 ### The trial workflow
 
-`.github/workflows/ci-trial.yml` ("CI trial") starts only by hand, with the inputs `strategy`, `arm` and `manifest`. It repeats the install steps of the `test` job and runs one saved batch of tests, from `tests/ci_support/trials/S-01.txt` to `tests/ci_support/trials/S-10.txt`, once per run. Run `uv run python scripts/ci_selection.py trials --verify` before every trial: the ids of a manifest can be renamed by a later change, and `--verify` reports any that no longer collect.
+`.github/workflows/ci-trial.yml` ("CI trial") starts only by hand, with the inputs `strategy`, `arm` and `manifest`. It repeats the install steps of the `shard` job (the first four steps, which the gate job `test` no longer holds) and runs one saved batch of tests, from `tests/ci_support/trials/S-01.txt` to `tests/ci_support/trials/S-10.txt`, once per run. Run `uv run python scripts/ci_selection.py trials --verify` before every trial: the ids of a manifest can be renamed by a later change, and `--verify` reports any that no longer collect.
 
 Because a workflow that only starts by hand has no run on a pull request head, the staging proof (row P3 of `docs/developer-guide/branch-protection.md`) has one extra step: once `ci-trial.yml` is on the staging branch, the owner starts `gh workflow run "CI trial" --repo IronbellyOrg/IronClaude --ref <the proof head branch>` and the run must show in the run list of the proof head.
 
-### Decision still open
+### The owner's answer and the decisions still open
 
-Whether splitting the one job into several jobs that run side by side counts toward the five times target (decision D1 of the design, with the question whether the time until all required results is also a target) is not settled, and nothing here chooses. The split job graph exists only as the draft `tests/ci_support/drafts/reading-a-test.yml.draft`, outside the workflow folder, so GitHub never runs it.
+On 2026-12-22 the owner answered the question whether splitting the one job into jobs that run side by side counts toward the five times target (decision D1 of the design): "9) yes - we also have the capacity to spin up more runners if needed". The longest shard job therefore counts, and the time until every required result is printed beside it; whether that time is also a target stays open. The five times target is not claimed as a result of this change: no hosted run of the split graph has measured it yet, and a prediction from the timing record is not a result.
+
+Three decisions are still open and are not decided here: the sample rule for the baseline and final runs (until the owner rules, at least three runs of each and the median with its spread), who approves ledger actions (the 191 `keep` rows still read "pending: reviewer of this pull request"), and whether tests may move to a later lane (no `move` row is written).

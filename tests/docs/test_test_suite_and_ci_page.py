@@ -29,9 +29,7 @@ PATHS = (
     "tests/ci_support/trials/S-01.txt",
     "tests/ci_support/trials/S-10.txt",
     "docs/developer-guide/branch-protection.md",
-    "tests/ci_support/drafts/reading-a-test.yml.draft",
 )
-DRAFT = "tests/ci_support/drafts/reading-a-test.yml.draft"
 COMMANDS = (
     "pytest --ci-record DIR",
     "CI_LANE",
@@ -40,7 +38,7 @@ COMMANDS = (
     "make ci-lane LANE=<name>",
     "trials --verify",
     "timings --from DIR",
-    "ci-record-big",
+    "ci-record-shard-",
     "ci-record-swarm-imm",
     "ci-record-swarm-inv",
     "ci-record-lint-serial",
@@ -68,10 +66,6 @@ def test_every_path_the_section_names_exists_and_is_named_in_it(path):
     assert (REPO / path).exists(), path
 
 
-def test_the_section_names_the_split_draft_by_its_real_path():
-    assert DRAFT in SECTION
-
-
 @pytest.mark.parametrize("name", COMMANDS)
 def test_every_command_and_name_is_in_the_section(name):
     assert name in SECTION, name
@@ -84,18 +78,47 @@ def test_every_subcommand_of_the_tool_is_described():
         )
 
 
-def test_every_ledger_action_and_the_four_lanes_are_named():
+def test_every_ledger_action_and_the_lanes_are_named():
     for word in ("drop", "merge", "move", "reduce", "keep"):
         assert f"`{word}`" in SECTION, word
     for lane in ("big", "swarm-imm", "swarm-inv", "lint-serial"):
         assert f"`{lane}`" in SECTION, lane
 
 
-def test_the_open_owner_decision_is_said_to_be_unsettled():
-    assert "D1" in SECTION
-    assert "not settled" in SECTION
-    assert "five times" in SECTION  # the target is not claimed as a result
-    assert "not a result" in SECTION
+def test_the_section_describes_the_job_graph_and_the_one_place_of_the_shard_count():
+    for name in (
+        "Plan the shards",
+        "Test shard N of K",
+        "Test on Python 3.10",
+        "`shards` in `tests/ci_support/lanes.yaml`",
+        "make ci-lane LANE=shard-<i>",
+        "staging parity",
+    ):
+        assert name in SECTION, name
+
+
+def test_the_section_quotes_the_owners_answer_and_names_the_three_open_decisions():
+    assert (
+        '"9) yes - we also have the capacity to spin up more runners if needed"'
+        in SECTION
+    )
+    for decision in (
+        "the sample rule for the baseline and final runs",
+        "who approves ledger actions",
+        "whether tests may move to a later lane",
+    ):
+        assert decision in SECTION, decision
+    assert "five times target is not claimed as a result" in SECTION
+
+
+def test_no_page_text_calls_the_split_graph_a_draft_or_not_wired():
+    for text in (
+        PAGE,
+        (REPO / ".github" / "workflows" / "README.md").read_text(encoding="utf-8"),
+    ):
+        assert "reading-a-test" not in text
+        assert "not wired" not in text
+        assert "ci-record-big" not in text
 
 
 def test_the_makefile_has_the_two_targets_the_section_describes():

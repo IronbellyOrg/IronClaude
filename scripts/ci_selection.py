@@ -373,6 +373,50 @@ def partition(
     return [sorted(b) for b in bins], totals
 
 
+def shard_bins(
+    files: list[str], rows: list[dict], timings: dict, count: int
+) -> tuple[list[list[str]], list[float]]:
+    """The one function that decides which files a shard holds: the ordered bins and their totals.
+
+    Files that a ledger ``move`` row sends to a later lane are removed first; the rest are weighed with
+    ``file_seconds`` and assigned by ``partition`` (the count is capped at the file count)."""
+    moved = moved_files(rows)
+    kept = [path for path in files if path not in moved]
+    return partition(kept, file_seconds(kept, timings), count)
+
+
+def _shard_index(lane: dict) -> int | None:
+    index = (lane.get("selection") or {}).get("shard")
+    return index if isinstance(index, int) and not isinstance(index, bool) else None
+
+
+def shard_assignment(
+    table: dict, files: list[str], rows: list[dict], timings: dict
+) -> dict[str, set[str]]:
+    """One entry for every shard lane of ``table``: ``shard-i`` maps to bin ``i`` as a set.
+
+    No shard lane gives an empty mapping. A lane whose index is at or above the capped bin count, and every
+    lane when no file is left after the moves (``shard_bins`` raises on an empty input) or when ``shards`` is
+    not a positive integer (``check_plan`` reports that), gets an empty set, so a lookup never raises."""
+    names = {
+        lane["name"]: _shard_index(lane)
+        for lane in table["lanes"]
+        if _shard_index(lane) is not None
+    }
+    if not names:
+        return {}
+    count = table.get("shards")
+    moved = moved_files(rows)
+    left = [path for path in files if path not in moved]
+    if not left or not isinstance(count, int) or isinstance(count, bool) or count < 1:
+        return {name: set() for name in names}
+    bins, _ = shard_bins(files, rows, timings, count)
+    return {
+        name: set(bins[index]) if index < len(bins) else set()
+        for name, index in names.items()
+    }
+
+
 def assignment_hash(bins: list[list[str]]) -> str:
     return hashlib.sha256(
         json.dumps({"shards": len(bins), "assignment": bins}, sort_keys=True).encode()
@@ -380,11 +424,25 @@ def assignment_hash(bins: list[list[str]]) -> str:
 
 
 def _cmd_partition(args: argparse.Namespace) -> int:
+    count = args.shards
+    if count is None:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                count = lanes.load_lanes(args.lanes).get("shards")
+        except (OSError, ValueError) as exc:
+            raise InputError(f"cannot read the lane table: {exc}") from exc
+        if count is None:
+            raise InputError(
+                "partition needs --shards, or a `shards` value in the lane table"
+            )
+        if not isinstance(count, int) or isinstance(count, bool):
+            raise InputError(
+                f"the `shards` of the lane table is not an integer: {count!r}"
+            )
     files, notes = inventory(REPO_ROOT, args.lanes)
-    moved = moved_files(load_ledger(args.ledger))
-    files = [path for path in files if path not in moved]
-    bins, totals = partition(
-        files, file_seconds(files, load_timings(args.timings)), args.shards
+    bins, totals = shard_bins(
+        files, load_ledger(args.ledger), load_timings(args.timings), count
     )
     if args.index is not None:
         if args.index < 0 or args.index >= len(bins):
@@ -406,7 +464,7 @@ def _cmd_partition(args: argparse.Namespace) -> int:
                 {
                     "hash": digest,
                     "shards": len(bins),
-                    "requested": args.shards,
+                    "requested": count,
                     "totals": [round(t, 3) for t in totals],
                     "files": [len(b) for b in bins],
                 },
@@ -415,7 +473,7 @@ def _cmd_partition(args: argparse.Namespace) -> int:
         )
         return EXIT_OK
     print(f"assignment-hash: {digest}")
-    capped = f" (capped from {args.shards})" if len(bins) != args.shards else ""
+    capped = f" (capped from {count})" if len(bins) != count else ""
     print(f"shards: {len(bins)}{capped}")
     for index, (members, total) in enumerate(zip(bins, totals, strict=True)):
         print(f"shard {index}: {len(members)} files, {total:.1f} seconds")
@@ -544,9 +602,14 @@ def _selection(lane: dict) -> dict:
     return lane.get("selection") or {}
 
 
+def _is_shard_lane(lane: dict) -> bool:
+    return _shard_index(lane) is not None
+
+
 def _is_path_lane(lane: dict) -> bool:
-    return bool(_selection(lane).get("paths")) and not _selection(lane).get(
-        "marker_expression"
+    return _is_shard_lane(lane) or (
+        bool(_selection(lane).get("paths"))
+        and not _selection(lane).get("marker_expression")
     )
 
 
@@ -554,8 +617,22 @@ def _covers(paths: list[str], file: str) -> bool:
     return any(file == p or file.startswith(p.rstrip("/") + "/") for p in paths)
 
 
-def lane_files(lane: dict, files: list[str], serial: set[str]) -> set[str]:
-    """Test files a lane plans: the files under its paths; a serial-only file only when the lane names it."""
+def lane_files(
+    lane: dict,
+    files: list[str],
+    serial: set[str],
+    assignment: dict[str, set[str]] | None = None,
+) -> set[str]:
+    """Test files a lane plans: the files under its paths; a serial-only file only when the lane names it.
+
+    A shard lane plans the set ``assignment[<lane name>]`` that ``shard_assignment`` made; without an
+    assignment it raises ``ValueError``."""
+    if _is_shard_lane(lane):
+        if assignment is None:
+            raise ValueError(
+                f"lane {lane['name']!r} is a shard lane: its files come from shard_assignment"
+            )
+        return set(assignment[lane["name"]])
     paths = _selection(lane).get("paths") or []
     chosen = {f for f in files if f not in serial and _covers(paths, f)}
     return chosen | {p for p in paths if p in serial}
@@ -591,12 +668,19 @@ def _listed(items: list[str]) -> str:
     )
 
 
-def check_plan(table: dict, rows: list[dict], files: list[str]) -> list[str]:
-    """Plan phase: every file is in exactly one path-selected lane; the shard count fits the files."""
+def check_plan(
+    table: dict, rows: list[dict], files: list[str], timings: dict | None = None
+) -> list[str]:
+    """Plan phase: every file is in exactly one path-selected lane; the shard count fits the files.
+
+    ``timings`` weighs the files of the shard lanes (default: an empty record, every file weighs the same)."""
     problems: list[str] = []
     serial = {e["path"] for e in table["exclusions"] if e["kind"] == "serial-only"}
+    assignment = shard_assignment(table, files, rows, timings or {})
     path_lanes = [lane for lane in table["lanes"] if _is_path_lane(lane)]
-    planned = {lane["name"]: lane_files(lane, files, serial) for lane in path_lanes}
+    planned = {
+        lane["name"]: lane_files(lane, files, serial, assignment) for lane in path_lanes
+    }
     for path in sorted(set(files) | serial):
         owners = [name for name, members in planned.items() if path in members]
         if not owners:
@@ -616,12 +700,17 @@ def check_plan(table: dict, rows: list[dict], files: list[str]) -> list[str]:
     if shards is not None:
         if not isinstance(shards, int) or isinstance(shards, bool) or shards < 1:
             problems.append(f"shards: {shards!r} is not a positive integer")
-        elif shards > len(files):
-            problems.append(
-                f"shards: the shard count {shards} exceeds the file count {len(files)}"
-            )
+        else:
+            left = len(files) - len(moved_files(rows) & set(files))
+            if shards > left:
+                problems.append(
+                    f"shards: the shard count {shards} exceeds the file count {left}"
+                )
         if not files:
             problems.append("the expected shard list is empty")
+    empty = [name for name, members in assignment.items() if not members]
+    if empty:
+        problems.append(f"shard lanes with no test file: {_listed(empty)}")
     return problems
 
 
@@ -636,15 +725,23 @@ def _repo_relative(path: str, root: Path = REPO_ROOT) -> str:
 
 
 def check_job(
-    record: dict, lane_name: str, table: dict, rows: list[dict], files: list[str]
+    record: dict,
+    lane_name: str,
+    table: dict,
+    rows: list[dict],
+    files: list[str],
+    timings: dict | None = None,
 ) -> list[str]:
-    """Job phase: what one lane collected and deselected against its plan, the lane table and the ledger."""
+    """Job phase: what one lane collected and deselected against its plan, the lane table and the ledger.
+
+    ``timings`` weighs the files of the shard lanes (default: an empty record, every file weighs the same)."""
     lane = next((entry for entry in table["lanes"] if entry["name"] == lane_name), None)
     if lane is None:
         raise InputError(f"no lane named {lane_name!r} in the lane table")
     problems: list[str] = []
     serial = {e["path"] for e in table["exclusions"] if e["kind"] == "serial-only"}
-    planned = lane_files(lane, files, serial)
+    assignment = shard_assignment(table, files, rows, timings or {})
+    planned = lane_files(lane, files, serial, assignment)
     collected_files = {
         nodeid.split("::", 1)[0] for nodeid in record.get("collected", [])
     }
@@ -799,6 +896,10 @@ def check_summary(
             f"ids collected by two per-push lanes without a ledger row: {_listed(duplicated)}"
         )
     by_name = {lane["name"]: lane for lane in table["lanes"]}
+    groups: dict[str, list[str]] = {}
+    for lane in table["lanes"]:
+        if lane.get("group"):
+            groups.setdefault(lane["group"], []).append(lane["name"])
     for index, row in enumerate(rows, start=1):
         action, destination = row.get("action"), row.get("destination")
         label = f"ledger row {index}"
@@ -809,9 +910,16 @@ def check_summary(
                 else list(destination or [])
             )
             for lane_name in lane_names:
-                if lane_name not in loaded:
+                # A destination names one lane, or a lane group: the union of the records of the group's
+                # lanes that were loaded must hold the id (a group with no loaded record is skipped).
+                if lane_name in loaded:
+                    sources, what = [lane_name], f"lane {lane_name}"
+                else:
+                    sources = [n for n in groups.get(lane_name, []) if n in loaded]
+                    what = f"lane group {lane_name}"
+                if not sources:
                     continue
-                have = set(loaded[lane_name]["collected"])
+                have = {n for source in sources for n in loaded[source]["collected"]}
                 missing = [n for n in row.get("node_ids") or [] if n not in have]
                 missing += [
                     f
@@ -820,7 +928,7 @@ def check_summary(
                 ]
                 if missing:
                     problems.append(
-                        f"{label}: destination lane {lane_name} runs on {event} and did not collect {_listed(missing)}"
+                        f"{label}: destination {what} runs on {event} and did not collect {_listed(missing)}"
                     )
         elif action == "move" and isinstance(destination, dict):
             target = by_name.get(destination.get("lane"))
@@ -842,58 +950,138 @@ def check_summary(
     return problems, notes
 
 
+def load_expected(path: str | Path) -> dict[str, str]:
+    """The expected-differences file: one entry per line (a whole test file path or a full node id), an optional
+    reason after the first tab; blank lines and lines that start with ``#`` are skipped. Returns entry -> reason."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise InputError(
+            f"cannot read the expected-differences file {path}: {exc}"
+        ) from exc
+    entries: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        entry, _, reason = line.partition("\t")
+        entries[entry.strip()] = reason.strip()
+    return entries
+
+
+def _merge_group_outcomes(
+    recorder, folders: list[tuple[str, Path]]
+) -> tuple[dict[str, str], list[str]]:
+    """The outcomes of every folder of a lane group merged; the ids found in two folders (never merged twice)."""
+    merged: dict[str, str] = {}
+    origin: dict[str, str] = {}
+    twice: list[str] = []
+    for name, folder in folders:
+        try:
+            outcomes = recorder.merged_outcomes(folder)
+        except (OSError, ValueError, KeyError) as exc:
+            raise InputError(f"cannot read the records of lane {name}: {exc}") from exc
+        for nodeid, outcome in outcomes.items():
+            if nodeid in merged:
+                twice.append(f"{nodeid} (in {origin[nodeid]} and {name})")
+                continue
+            merged[nodeid] = outcome
+            origin[nodeid] = name
+    return merged, sorted(twice)
+
+
 def check_compare(
-    baseline_dir: Path, candidate_dir: Path, table: dict, rows: list[dict]
-) -> list[str]:
-    """Compare the collected tests and outcomes of a candidate with a baseline, every difference needing a ledger row."""
+    baseline_dir: Path,
+    candidate_dir: Path,
+    table: dict,
+    rows: list[dict],
+    expected: dict[str, str] | None = None,
+) -> tuple[list[str], list[str]]:
+    """Compare the collected tests and outcomes of a candidate with a baseline; returns (problems, notes).
+
+    The lanes that share a ``group`` form one entry named after the group: its candidate side merges the
+    records of every lane artifact of the group, its baseline side is the folder ``ci-record-<group>`` when it
+    exists and the merged lane artifacts otherwise. A lane without a group is compared as one entry. Every
+    difference needs a non-keep ledger row, except a one-sided difference of an ``expected`` entry (a whole file
+    path or a full node id), which is returned as a note; a changed outcome is never expected."""
     from tests.ci_support import record as recorder
 
+    expected = expected or {}
     problems: list[str] = []
+    notes: list[str] = []
+    used: set[str] = set()
+    units: dict[str, list[dict]] = {}
     for lane in table["lanes"]:
-        base, cand = baseline_dir / lane["artifact"], candidate_dir / lane["artifact"]
-        if not (base / "record.json").is_file() or not (cand / "record.json").is_file():
+        units.setdefault(lane.get("group") or lane["name"], []).append(lane)
+    for unit, members in units.items():
+        grouped = any(lane.get("group") for lane in members)
+        label = f"lane group {unit}" if grouped else f"lane {unit}"
+        cand_folders = [(m["name"], candidate_dir / m["artifact"]) for m in members]
+        single = baseline_dir / f"ci-record-{unit}"
+        if grouped and (single / "record.json").is_file():
+            base_folders = [(unit, single)]
+        else:
+            base_folders = [(m["name"], baseline_dir / m["artifact"]) for m in members]
+        absent = [
+            f"{folder.name}/record.json"
+            for _, folder in (*base_folders, *cand_folders)
+            if not (folder / "record.json").is_file()
+        ]
+        if absent:
+            where = "the baseline or the candidate folder"
             problems.append(
-                f"lane {lane['name']}: record.json is missing in the baseline or the candidate folder"
+                f"{label}: record.json is missing in {where}: {_listed(absent)}"
+                if grouped
+                else f"{label}: record.json is missing in {where}"
             )
             continue
-        try:
-            before, after = (
-                recorder.merged_outcomes(base),
-                recorder.merged_outcomes(cand),
+        before, doubled_before = _merge_group_outcomes(recorder, base_folders)
+        after, doubled_after = _merge_group_outcomes(recorder, cand_folders)
+        if doubled_before or doubled_after:
+            problems.append(
+                f"{label}: ids with an outcome in two lane records: {_listed(doubled_before + doubled_after)}"
             )
-        except (OSError, ValueError, KeyError) as exc:
-            raise InputError(
-                f"cannot read the records of lane {lane['name']}: {exc}"
-            ) from exc
+            continue
         not_run = sorted(i for i, o in before.items() if o == recorder.NOT_RUN)
         if not_run:
             problems.append(
-                f"lane {lane['name']}: the baseline holds {len(not_run)} not-run id(s) ({_listed(not_run)}) and is rejected as a comparison input"
+                f"{label}: the baseline holds {len(not_run)} not-run id(s) ({_listed(not_run)}) and is rejected as a comparison input"
             )
             continue
-        # (node id, text): the id stays whole, because a parameter of an id can itself contain ": "
+        # (node id, text, one-sided): the id stays whole, because a parameter of an id can itself contain ": "
         differences = [
-            (i, f"{i}: only in the baseline") for i in sorted(set(before) - set(after))
+            (i, f"{i}: only in the baseline", True)
+            for i in sorted(set(before) - set(after))
         ]
         differences += [
-            (i, f"{i}: only in the candidate") for i in sorted(set(after) - set(before))
+            (i, f"{i}: only in the candidate", True)
+            for i in sorted(set(after) - set(before))
         ]
         differences += [
-            (i, f"{i}: {before[i]} became {after[i]}")
+            (i, f"{i}: {before[i]} became {after[i]}", False)
             for i in sorted(set(before) & set(after))
             if before[i] != after[i]
         ]
-        # a keep row says the test still runs in two lanes, so it explains no removed or changed test
-        unexplained = [
-            text
-            for nodeid, text in differences
-            if not any(approves(row) and row_covers(row, nodeid) for row in rows)
-        ]
+        unexplained = []
+        for nodeid, text, one_sided in differences:
+            entry = next(
+                (e for e in (nodeid, nodeid.split("::", 1)[0]) if e in expected), None
+            )
+            if one_sided and entry is not None:
+                used.add(entry)
+                notes.append(
+                    f"expected: {nodeid} ({expected[entry] or 'no reason given'})"
+                )
+            # a keep row says the test still runs in two lanes, so it explains no removed or changed test
+            elif not any(approves(row) and row_covers(row, nodeid) for row in rows):
+                unexplained.append(text)
         if unexplained:
             problems.append(
-                f"lane {lane['name']}: differences with no ledger row: {_listed(unexplained)}"
+                f"{label}: differences with no ledger row: {_listed(unexplained)}"
             )
-    return problems
+    notes.extend(
+        f"unused expected entry: {entry}" for entry in expected if entry not in used
+    )
+    return problems, notes
 
 
 def _need(args: argparse.Namespace, *names: str) -> None:
@@ -929,12 +1117,17 @@ def _cmd_check(args: argparse.Namespace) -> int:
     )
     if args.phase == "plan":
         files, _ = inventory(REPO_ROOT, args.lanes)
-        problems = check_plan(table, rows, files)
+        problems = check_plan(table, rows, files, load_timings(args.timings))
     elif args.phase == "job":
         _need(args, "record", "lane")
         files, _ = inventory(REPO_ROOT, args.lanes)
         problems = check_job(
-            _load_json(Path(args.record)), args.lane, table, rows, files
+            _load_json(Path(args.record)),
+            args.lane,
+            table,
+            rows,
+            files,
+            load_timings(args.timings),
         )
     elif args.phase == "summary":
         _need(args, "records", "commit", "run_id", "attempt", "event", "needs_json")
@@ -957,9 +1150,14 @@ def _cmd_check(args: argparse.Namespace) -> int:
         notes.extend(found)
     else:
         _need(args, "baseline_records", "candidate_records")
-        problems = check_compare(
-            Path(args.baseline_records), Path(args.candidate_records), table, rows
+        problems, found = check_compare(
+            Path(args.baseline_records),
+            Path(args.candidate_records),
+            table,
+            rows,
+            load_expected(args.expected) if args.expected else None,
         )
+        notes.extend(found)
     # The workflow runs one phase directly, never `ledger --validate`: a malformed row (a missing or unknown
     # action) must fail every phase, whatever else the phase finds.
     problems = [f"ledger: {p}" for p in validate_rows(rows)] + problems
@@ -991,7 +1189,9 @@ Phases: plan (every test file is in exactly one lane, the shard count fits), job
 collected ids against its planned files, deselected ids against its marker expression and the ledger,
 no ignore outside the exclusion source), summary (every per-push lane's record of this run and commit
 exists; ids collected by two lanes and ledger destinations are accounted for), compare (a candidate's
-collected tests and outcomes against a baseline's, every difference needing a ledger row).
+collected tests and outcomes against a baseline's, every difference needing a ledger row; the lanes of one
+group are compared as one entry, and --expected FILE lists the files or ids whose one-sided difference is
+accepted and printed as a note).
 
 A deselected id is accounted for only by the lane's marker expression (never when `-k` or `--deselect`
 removed it, so a run that uses `-k` accounts for none by marker) or by a non-keep ledger row.
@@ -1003,14 +1203,27 @@ is matched by id prefix, as pytest does.
 
 
 # ----- lane command -----
-def lane_words(table: dict, name: str) -> list[str] | None:
+def lane_words(
+    table: dict, name: str, assignment: dict[str, set[str]] | None = None
+) -> list[str] | None:
     """The pytest words of one lane: its paths, ``-m`` for a marker expression, and ``--ignore`` for every serial-only
-    file a selected folder holds (as the parallel command of the workflow does). None when the lane selects no path."""
+    file a selected folder holds (as the parallel command of the workflow does). None when the lane selects no path.
+
+    A shard lane gives the sorted files of its shard (``assignment[name]``, from ``shard_assignment``) and an
+    ``--ignore`` for every serial-only file."""
     lane = next((entry for entry in table["lanes"] if entry["name"] == name), None)
     if lane is None:
         raise InputError(
             f"no lane named {name!r}; the lanes are {', '.join(entry['name'] for entry in table['lanes'])}"
         )
+    serial = [e["path"] for e in table["exclusions"] if e["kind"] == "serial-only"]
+    if _is_shard_lane(lane):
+        if assignment is None:
+            raise ValueError(
+                f"lane {name!r} is a shard lane: its files come from shard_assignment"
+            )
+        members = sorted(assignment[name])
+        return [*members, *[f"--ignore={path}" for path in serial]] if members else None
     selection = _selection(lane)
     paths = list(selection.get("paths") or [])
     if not paths:
@@ -1018,7 +1231,6 @@ def lane_words(table: dict, name: str) -> list[str] | None:
     words = list(paths)
     if selection.get("marker_expression"):
         words += ["-m", selection["marker_expression"]]
-    serial = [e["path"] for e in table["exclusions"] if e["kind"] == "serial-only"]
     return words + [
         f"--ignore={path}"
         for path in serial
@@ -1033,7 +1245,12 @@ def _cmd_lane(args: argparse.Namespace) -> int:
             table = lanes.load_lanes(args.lanes)
     except (OSError, ValueError) as exc:
         raise InputError(f"cannot read the lane table: {exc}") from exc
-    words = lane_words(table, args.name)
+    assignment = None
+    lane = next((entry for entry in table["lanes"] if entry["name"] == args.name), None)
+    if lane is not None and _is_shard_lane(lane):
+        files, _ = inventory(REPO_ROOT, args.lanes)
+        assignment = shard_assignment(table, files, load_ledger(), load_timings())
+    words = lane_words(table, args.name, assignment)
     if words is None:
         print(
             f"lane {args.name} selects no path; pytest with no path would run the whole suite, so nothing runs",
@@ -1624,8 +1841,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_part.add_argument(
         "--shards",
         type=int,
-        required=True,
-        help="requested shard count K (capped at the file count)",
+        default=None,
+        help="requested shard count K (capped at the file count); an explicit count never goes through "
+        "the lane table; without it the `shards` of the lane table is used",
     )
     p_part.add_argument(
         "--index",
@@ -1727,10 +1945,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="compare: records folder of the candidate",
     )
     p_chk.add_argument(
+        "--expected",
+        default=None,
+        help="compare: file of expected differences, one whole test file path or full node id per line, "
+        "an optional reason after the first tab; a one-sided difference of an entry is printed as a note "
+        "and does not fail",
+    )
+    p_chk.add_argument(
         "--lanes", default=None, help="lane table (default tests/ci_support/lanes.yaml)"
     )
     p_chk.add_argument(
         "--ledger", default=None, help="ledger (default tests/ci_support/ledger.yaml)"
+    )
+    p_chk.add_argument(
+        "--timings",
+        default=None,
+        help="plan and job: timing record that weighs the files of the shard lanes (default tests/ci_support/timings.json)",
     )
     p_chk.set_defaults(func=_cmd_check)
 

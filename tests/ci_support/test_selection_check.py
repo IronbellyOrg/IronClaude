@@ -49,11 +49,45 @@ DROP_A2 = {
 }
 
 
+BIG_LANE = {
+    "name": "big",
+    "trigger": "per-push",
+    "runs_on_event": ["push", "pull_request", "workflow_dispatch"],
+    "selection": {"paths": ["tests"]},
+    "artifact": "ci-record-big",
+    "approved_assignment": [],
+}
+
+
+def with_shard_lanes(table, shards):
+    """``table`` with its lanes ``big`` or ``shard-<i>`` replaced by ``shards`` shard lanes (``shards`` set)."""
+    shard_lanes = [
+        {
+            **BIG_LANE,
+            "name": f"shard-{index}",
+            "selection": {"sharded": True, "shard": index},
+            "artifact": f"ci-record-shard-{index}",
+            "group": "big",
+        }
+        for index in range(shards)
+    ]
+    others = [
+        lane
+        for lane in table["lanes"]
+        if lane["name"] != "big" and not lane["name"].startswith("shard-")
+    ]
+    return {**table, "shards": shards, "lanes": [*shard_lanes, *others]}
+
+
 @pytest.fixture(scope="module")
 def table():
+    """The real lane table with its shard lanes replaced by the former path lane ``big`` and ``shards`` null,
+    so that the generic plan, job and summary logic is tested on small file lists."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return lanes.load_lanes()
+        real = lanes.load_lanes()
+    others = [lane for lane in real["lanes"] if not lane["name"].startswith("shard-")]
+    return {**real, "shards": None, "lanes": [BIG_LANE, *others]}
 
 
 # ----- the marker evaluator -----
@@ -143,6 +177,131 @@ def test_a_shard_count_above_the_file_count_and_an_empty_list_fail(cli, table):
     )
     assert any("empty" in p for p in cli.check_plan({**table, "shards": 2}, [], []))
     assert cli.check_plan({**table, "shards": 3}, [], FILES) == []
+
+
+# ----- shard lanes -----
+MOVE_B = {
+    "files": ["tests/b/test_b.py"],
+    "action": "move",
+    "destination": {"lane": "nightly", "trigger": "scheduled"},
+}
+
+
+def _union(assignment):
+    return [path for members in assignment.values() for path in sorted(members)]
+
+
+def test_shard_sets_are_disjoint_and_together_hold_every_file(cli, table):
+    sharded = with_shard_lanes(table, 3)
+    assignment = cli.shard_assignment(sharded, FILES, [], {})
+    assert list(assignment) == ["shard-0", "shard-1", "shard-2"]
+    assert sorted(_union(assignment)) == sorted(FILES)
+    assert len(_union(assignment)) == len(set(_union(assignment)))
+    assert cli.check_plan(sharded, [], FILES) == []
+
+
+def test_a_table_without_a_shard_lane_has_an_empty_assignment(cli, table):
+    assert cli.shard_assignment(table, FILES, [], {}) == {}
+
+
+def test_a_shard_lane_without_an_assignment_is_an_error(cli, table):
+    lane = with_shard_lanes(table, 2)["lanes"][0]
+    with pytest.raises(ValueError, match="shard lane"):
+        cli.lane_files(lane, FILES, set())
+
+
+def test_a_record_of_one_shard_that_collected_a_file_of_another_fails_naming_it(
+    cli, table
+):
+    sharded = with_shard_lanes(table, 3)
+    assignment = cli.shard_assignment(sharded, FILES, [], {})
+    own = sorted(assignment["shard-1"])
+    stray = sorted(assignment["shard-2"])[0]
+    assert cli.check_job(_record(_all_ids(*own)), "shard-1", sharded, [], FILES) == []
+    problems = cli.check_job(
+        _record(_all_ids(*own, stray)), "shard-1", sharded, [], FILES
+    )
+    assert any(
+        "files outside the plan of lane shard-1" in p and stray in p for p in problems
+    )
+
+
+def test_a_shard_with_no_collected_id_fails(cli, table):
+    sharded = with_shard_lanes(table, 3)
+    planned = sorted(cli.shard_assignment(sharded, FILES, [], {})["shard-0"])
+    problems = cli.check_job(_record([]), "shard-0", sharded, [], FILES)
+    assert any(
+        "planned files with no collected id of lane shard-0" in p and planned[0] in p
+        for p in problems
+    )
+
+
+def test_a_file_moved_by_a_ledger_row_is_in_no_shard_and_the_row_accounts_for_it(
+    cli, table
+):
+    sharded = with_shard_lanes(table, 2)
+    without = cli.shard_assignment(sharded, FILES, [], {})
+    assert "tests/b/test_b.py" in _union(without)
+    moved = cli.shard_assignment(sharded, FILES, [MOVE_B], {})
+    assert "tests/b/test_b.py" not in _union(moved)
+    assert sorted(_union(moved)) == sorted(set(FILES) - {"tests/b/test_b.py"})
+    assert cli.check_plan(sharded, [MOVE_B], FILES) == []
+    # only a move row to a later trigger removes the file; a keep row for it does not
+    keep = {**MOVE_B, "action": "keep"}
+    assert "tests/b/test_b.py" in _union(
+        cli.shard_assignment(sharded, FILES, [keep], {})
+    )
+
+
+def test_a_shard_count_above_the_file_count_is_reported_and_raises_nothing(cli, table):
+    sharded = with_shard_lanes(table, 9)
+    assignment = cli.shard_assignment(sharded, FILES, [], {})
+    assert sorted(assignment) == [f"shard-{i}" for i in range(9)]
+    assert sum(1 for members in assignment.values() if members) == len(FILES)
+    assert all(isinstance(members, set) for members in assignment.values())
+    problems = cli.check_plan(sharded, [], FILES)
+    assert any("the shard count 9 exceeds the file count 3" in p for p in problems)
+    assert any(
+        "shard lanes with no test file" in p and "shard-8" in p for p in problems
+    )
+
+
+def test_a_shard_count_within_the_inventory_but_above_the_files_left_after_a_move_fails(
+    cli, table
+):
+    sharded = with_shard_lanes(table, 3)
+    assert cli.check_plan(sharded, [], FILES) == []
+    problems = cli.check_plan(sharded, [MOVE_B], FILES)
+    assert any("the shard count 3 exceeds the file count 2" in p for p in problems)
+
+
+def test_a_file_with_no_timing_entry_weighs_the_mean_and_is_not_dropped(cli, table):
+    timings = {
+        "files": {
+            "tests/a/test_a.py": {"seconds": 10.0, "items": 2},
+            "tests/b/test_b.py": {"seconds": 2.0, "items": 1},
+        }
+    }
+    sharded = with_shard_lanes(table, 2)
+    assignment = cli.shard_assignment(sharded, FILES, [], timings)
+    # the swarm file has no entry and weighs the mean (6.0), so it joins the lighter shard
+    assert assignment == {
+        "shard-0": {"tests/a/test_a.py"},
+        "shard-1": {"tests/b/test_b.py", "tests/swarm/test_s.py"},
+    }
+
+
+def test_a_ledger_that_moves_every_file_leaves_empty_shards_and_fails_the_plan(
+    cli, table
+):
+    sharded = with_shard_lanes(table, 2)
+    rows = [{**MOVE_B, "files": list(FILES)}]
+    assert cli.shard_assignment(sharded, FILES, rows, {}) == {
+        "shard-0": set(),
+        "shard-1": set(),
+    }
+    problems = cli.check_plan(sharded, rows, FILES)
+    assert any("shard lanes with no test file: shard-0, shard-1" in p for p in problems)
 
 
 # ----- job phase -----
@@ -332,14 +491,14 @@ LANE_ARTIFACT = {
 def _write_lane(
     root: Path, lane: str, collected, attempt="1", commit="c0ffee", run_id="77", **extra
 ):
-    folder = root / LANE_ARTIFACT[lane]
+    folder = root / LANE_ARTIFACT.get(lane, f"ci-record-{lane}")
     folder.mkdir(parents=True, exist_ok=True)
     body = {
         "schema": "ci-record/1",
         "commit": commit,
         "run_id": run_id,
         "run_attempt": attempt,
-        "job": LANE_JOBS[lane],
+        "job": LANE_JOBS.get(lane, "shard"),
         "lane": lane,
         "collected": sorted(collected),
         "deselected": [],
@@ -519,9 +678,119 @@ def test_a_partial_rerun_passes_for_a_successful_job_and_fails_for_a_failed_one(
     assert any("attempt 1, not 2" in p and "'failure'" in p for p in problems)
 
 
+def _shard_records(tmp_path: Path, per_shard: dict[str, list[str]]) -> Path:
+    """Records of the three shard lanes and of the other three lanes of the sharded table."""
+    root = tmp_path / "records"
+    root.mkdir()
+    lanes_ids = {
+        "swarm-imm": ["tests/swarm/test_s.py::test_s_imm"],
+        "swarm-inv": ["tests/swarm/test_s.py::test_s_inv"],
+        "lint-serial": IDS[SERIAL],
+        **per_shard,
+    }
+    for lane, collected in lanes_ids.items():
+        _write_lane(root, lane, collected)
+    return root
+
+
+def _three_shards():
+    return {
+        "shard-0": _all_ids("tests/a/test_a.py"),
+        "shard-1": _all_ids("tests/b/test_b.py"),
+        "shard-2": _all_ids("tests/swarm/test_s.py"),
+    }
+
+
+def test_a_keep_row_naming_the_group_is_met_by_any_shard_lane_that_collected_the_id(
+    cli, table, tmp_path
+):
+    sharded = with_shard_lanes(table, 3)
+    root = _shard_records(tmp_path, _three_shards())
+    problems, notes = _summary(cli, sharded, [KEEP_IMM, KEEP_INV], root)
+    assert problems == []
+    assert "record shard-2: attempt 1" in notes
+
+
+def test_a_keep_row_naming_the_group_fails_naming_it_when_no_shard_collected_the_id(
+    cli, table, tmp_path
+):
+    sharded = with_shard_lanes(table, 3)
+    root = _shard_records(tmp_path, {**_three_shards(), "shard-2": []})
+    problems, _ = _summary(cli, sharded, [KEEP_IMM, KEEP_INV], root)
+    assert any(
+        "lane group big" in p and "did not collect" in p and "test_s_imm" in p
+        for p in problems
+    )
+    # a keep row that names a single lane behaves as before
+    only_swarm = {**KEEP_IMM, "destination": ["swarm-imm"]}
+    assert _summary(cli, sharded, [only_swarm, KEEP_INV], root)[0] == [
+        p for p in problems if "ledger row 2" in p
+    ]
+
+
+def _real_keep_ids(cli, rows, lane):
+    """The ids (a whole file as ``<file>::x``) that the real keep rows send to ``lane``."""
+    ids = []
+    for row in rows:
+        destination = row.get("destination")
+        if row.get("action") == "keep" and lane in (destination or []):
+            ids += list(row.get("node_ids") or [])
+            ids += [f"{f}::x" for f in row.get("files") or []]
+    return sorted(set(ids))
+
+
+def test_the_real_ledger_passes_with_records_that_follow_the_real_table_and_names_the_group(
+    cli, tmp_path
+):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        real = lanes.load_lanes()
+    rows = cli.load_ledger()
+    swarm = {
+        lane: _real_keep_ids(cli, rows, lane) for lane in ("swarm-imm", "swarm-inv")
+    }
+    shared = sorted({*swarm["swarm-imm"], *swarm["swarm-inv"]})
+    assert shared, "the real ledger holds keep rows for the swarm lanes"
+    big = _real_keep_ids(cli, rows, "big")
+    assert set(shared) <= set(big)
+
+    ok = tmp_path / "ok"
+    ok.mkdir()
+    per_lane = {f"shard-{i}": [] for i in range(real["shards"])}
+    per_lane["shard-1"] = (
+        big  # one shard lane holds every id the real keep rows name for `big`
+    )
+    per_lane.update(swarm)
+    per_lane["lint-serial"] = IDS[SERIAL]
+    for lane, collected in per_lane.items():
+        _write_lane(ok, lane, collected)
+    problems, _ = _summary(cli, real, rows, ok)
+    assert problems == []
+    # no shard lane collected the swarm ids: the group `big` is named
+    gone = tmp_path / "gone"
+    gone.mkdir()
+    for lane in swarm:
+        _write_lane(gone, lane, swarm[lane])
+    for i in range(real["shards"]):
+        _write_lane(gone, f"shard-{i}", [])
+    _write_lane(gone, "lint-serial", IDS[SERIAL])
+    problems, _ = _summary(cli, real, rows, gone)
+    assert any("destination lane group big" in p for p in problems)
+
+
+def test_a_group_with_no_loaded_record_is_skipped_like_an_absent_lane(
+    cli, table, tmp_path
+):
+    sharded = with_shard_lanes(table, 3)
+    root = _shard_records(tmp_path, {})  # no shard record at all
+    problems, _ = _summary(cli, sharded, [KEEP_IMM, KEEP_INV], root)
+    assert len([p for p in problems if "is missing" in p]) == 3
+    assert not any("lane group big" in p for p in problems)
+
+
 # ----- compare -----
 def _outcome_folder(root: Path, name: str, outcomes: dict[str, str], lane="big"):
-    folder = root / name / LANE_ARTIFACT[lane]
+    folder = root / name / LANE_ARTIFACT.get(lane, f"ci-record-{lane}")
     folder.mkdir(parents=True)
     (folder / "record.json").write_text(
         json.dumps({"collected": sorted(outcomes)}), encoding="utf-8"
@@ -543,7 +812,10 @@ def _compare(cli, table, rows, tmp_path, before, after):
         **table,
         "lanes": [lane for lane in table["lanes"] if lane["name"] == "big"],
     }
-    return cli.check_compare(tmp_path / "base", tmp_path / "cand", narrowed, rows)
+    problems, _ = cli.check_compare(
+        tmp_path / "base", tmp_path / "cand", narrowed, rows
+    )
+    return problems
 
 
 def test_every_difference_between_candidate_and_baseline_needs_a_ledger_row(
@@ -604,6 +876,205 @@ def test_a_baseline_with_a_not_run_id_is_rejected_as_a_comparison_input(
         and "not-run" in problems[0]
         and "rejected as a comparison input" in problems[0]
     )
+
+
+# ----- compare of a split candidate with a one-lane baseline -----
+BEFORE = {
+    "tests/a/test_a.py::test_a1": "passed",
+    "tests/a/test_a.py::test_a2": "passed",
+    "tests/b/test_b.py::test_b1": "passed",
+}
+SERIAL_BEFORE = {f"{SERIAL}::test_v1": "passed", f"{SERIAL}::test_v2": "passed"}
+
+
+def _split_compare(
+    cli,
+    table,
+    tmp_path,
+    per_shard,
+    rows=(),
+    expected=None,
+    before=BEFORE,
+    serial_after=SERIAL_BEFORE,
+):
+    """The baseline holds ``ci-record-big`` and ``ci-record-lint-serial``; the candidate three shard folders."""
+    sharded = with_shard_lanes(table, 3)
+    narrowed = {
+        **sharded,
+        "lanes": [
+            lane
+            for lane in sharded["lanes"]
+            if lane["name"].startswith("shard-") or lane["name"] == "lint-serial"
+        ],
+    }
+    _outcome_folder(tmp_path, "base", before, lane="big")
+    _outcome_folder(tmp_path, "base", SERIAL_BEFORE, lane="lint-serial")
+    for lane, outcomes in per_shard.items():
+        _outcome_folder(tmp_path, "cand", outcomes, lane=lane)
+    _outcome_folder(tmp_path, "cand", serial_after, lane="lint-serial")
+    return cli.check_compare(
+        tmp_path / "base", tmp_path / "cand", narrowed, list(rows), expected
+    )
+
+
+def _by_shard(outcomes):
+    names = sorted(outcomes)
+    return {f"shard-{i}": {n: outcomes[n] for n in names[i::3]} for i in range(3)}
+
+
+def test_a_split_candidate_with_every_id_and_outcome_matches_the_one_lane_baseline(
+    cli, table, tmp_path
+):
+    problems, notes = _split_compare(cli, table, tmp_path, _by_shard(BEFORE))
+    assert problems == [] and notes == []
+
+
+def test_an_id_missing_from_every_shard_shows_as_only_in_the_baseline_by_group(
+    cli, table, tmp_path
+):
+    after = {k: v for k, v in BEFORE.items() if not k.endswith("test_a2")}
+    problems, _ = _split_compare(cli, table, tmp_path, _by_shard(after))
+    assert len(problems) == 1
+    assert "lane group big" in problems[0]
+    assert "test_a2: only in the baseline" in problems[0]
+
+
+def test_a_changed_outcome_in_one_shard_is_reported(cli, table, tmp_path):
+    after = {**BEFORE, "tests/b/test_b.py::test_b1": "failed"}
+    problems, _ = _split_compare(cli, table, tmp_path, _by_shard(after))
+    assert len(problems) == 1 and "test_b1: passed became failed" in problems[0]
+
+
+def test_the_serial_hook_lane_is_compared_as_its_own_entry(cli, table, tmp_path):
+    lost = {f"{SERIAL}::test_v1": "passed"}
+    problems, _ = _split_compare(
+        cli, table, tmp_path, _by_shard(BEFORE), serial_after=lost
+    )
+    assert len(problems) == 1
+    assert problems[0].startswith("lane lint-serial:") and "test_v2" in problems[0]
+
+
+def test_an_id_in_two_shard_records_and_a_missing_shard_record_are_problems(
+    cli, table, tmp_path
+):
+    shards = _by_shard(BEFORE)
+    shards["shard-1"] = {**shards["shard-1"], **shards["shard-0"]}
+    problems, _ = _split_compare(cli, table, tmp_path, shards)
+    assert any("ids with an outcome in two lane records" in p for p in problems)
+    second = tmp_path / "second"
+    second.mkdir()
+    fewer = _by_shard(BEFORE)
+    del fewer["shard-2"]
+    problems, _ = _split_compare(cli, table, second, fewer)
+    assert any("shard-2" in p and "missing" in p for p in problems)
+    assert all("lane group big" in p for p in problems if "missing" in p)
+
+
+def test_an_id_only_in_the_baseline_whose_file_is_expected_passes_with_a_note(
+    cli, table, tmp_path
+):
+    after = {k: v for k, v in BEFORE.items() if "test_b.py" not in k}
+    expected = {"tests/b/test_b.py": "the file was deleted in this pull request"}
+    problems, notes = _split_compare(
+        cli, table, tmp_path, _by_shard(after), expected=expected
+    )
+    assert problems == []
+    assert notes == [
+        "expected: tests/b/test_b.py::test_b1 (the file was deleted in this pull request)"
+    ]
+    # the same difference without the file in the input fails
+    second = tmp_path / "second"
+    second.mkdir()
+    problems, notes = _split_compare(cli, table, second, _by_shard(after))
+    assert len(problems) == 1 and "test_b1: only in the baseline" in problems[0]
+    assert notes == []
+
+
+def test_an_expected_file_does_not_cover_a_changed_outcome_or_an_unlisted_file(
+    cli, table, tmp_path
+):
+    expected = {"tests/b/test_b.py": "renamed"}
+    changed = {**BEFORE, "tests/b/test_b.py::test_b1": "failed"}
+    problems, notes = _split_compare(
+        cli, table, tmp_path, _by_shard(changed), expected=expected
+    )
+    assert len(problems) == 1 and "test_b1: passed became failed" in problems[0]
+    assert notes == ["unused expected entry: tests/b/test_b.py"]
+    second = tmp_path / "second"
+    second.mkdir()
+    after = {k: v for k, v in BEFORE.items() if "test_a.py" not in k}
+    problems, _ = _split_compare(
+        cli, table, second, _by_shard(after), expected=expected
+    )
+    assert len(problems) == 1 and "test_a1: only in the baseline" in problems[0]
+
+
+def test_an_expected_node_id_covers_only_that_id_and_a_ledger_row_still_counts(
+    cli, table, tmp_path
+):
+    after = {k: v for k, v in BEFORE.items() if "test_a" not in k}
+    expected = {"tests/a/test_a.py::test_a1": ""}
+    problems, notes = _split_compare(
+        cli, table, tmp_path, _by_shard(after), expected=expected
+    )
+    assert len(problems) == 1 and "test_a2: only in the baseline" in problems[0]
+    assert "test_a1" not in problems[0]
+    assert notes == ["expected: tests/a/test_a.py::test_a1 (no reason given)"]
+    second = tmp_path / "second"
+    second.mkdir()
+    problems, _ = _split_compare(
+        cli, table, second, _by_shard(after), rows=[DROP_A2], expected=expected
+    )
+    assert problems == []
+
+
+def test_the_compare_command_prints_the_expected_notes_and_exits_zero(
+    cli, tmp_path, capsys
+):
+    count = cli.lanes.load_lanes()["shards"]
+    for lane, outcomes in {
+        "big": BEFORE,
+        "swarm-imm": {},
+        "swarm-inv": {},
+        "lint-serial": SERIAL_BEFORE,
+    }.items():
+        _outcome_folder(tmp_path, "base", outcomes, lane=lane)
+    candidate = {f"shard-{i}": {} for i in range(count)}
+    candidate["shard-0"] = {k: v for k, v in BEFORE.items() if "test_b.py" not in k}
+    candidate.update({"swarm-imm": {}, "swarm-inv": {}, "lint-serial": SERIAL_BEFORE})
+    for lane, outcomes in candidate.items():
+        _outcome_folder(tmp_path, "cand", outcomes, lane=lane)
+    expected = tmp_path / "expected.txt"
+    expected.write_text("tests/b/test_b.py\tdeleted here\n", encoding="utf-8")
+    command = ["check", "--phase", "compare"]
+    command += ["--baseline-records", str(tmp_path / "base")]
+    command += ["--candidate-records", str(tmp_path / "cand")]
+    assert cli.main(command) == 1
+    assert "test_b1: only in the baseline" in capsys.readouterr().out
+    assert cli.main([*command, "--expected", str(expected)]) == 0
+    out = capsys.readouterr().out
+    assert "expected: tests/b/test_b.py::test_b1 (deleted here)" in out
+    assert "check compare: ok" in out
+
+
+def test_the_expected_file_is_read_with_a_tab_before_the_reason(cli, tmp_path):
+    path = tmp_path / "expected.txt"
+    entry = "tests/a/test_a.py::test_x[a # b]"
+    path.write_text(
+        "# the removed tests of this pull request\n"
+        "\n"
+        "tests/b/test_b.py\tdeleted with the module\n"
+        f"{entry}\trenamed to test_y[a # b]\n"
+        "tests/c/test_c.py\n",
+        encoding="utf-8",
+    )
+    assert cli.load_expected(path) == {
+        "tests/b/test_b.py": "deleted with the module",
+        entry: "renamed to test_y[a # b]",
+        "tests/c/test_c.py": "",
+    }
+    with pytest.raises(cli.InputError):
+        cli.load_expected(tmp_path / "none.txt")
 
 
 # ----- the command -----

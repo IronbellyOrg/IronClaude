@@ -1,0 +1,42 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1420
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, xdist-3.9.0
+collected 20 items
+
+tests/ci_support/test_lanes.py ....................                      [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+tests/ci_support/test_lanes.py::test_table_has_one_lane_per_shard_and_the_three_other_lanes
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/test_lanes.py:46: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    table = lanes.load_lanes()
+
+tests/ci_support/test_lanes.py::test_table_has_one_lane_per_shard_and_the_three_other_lanes
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.py:138: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    return [lane["name"] for lane in load_lanes(path)["lanes"]]
+
+tests/ci_support/test_lanes.py::test_table_has_one_lane_per_shard_and_the_three_other_lanes
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.py:152: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    for entry in load_lanes(path)["lanes"]:
+
+tests/ci_support/test_lanes.py::test_every_shard_lane_carries_the_group_big_and_its_index
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/test_lanes.py:71: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    table = lanes.load_lanes()
+
+tests/ci_support/test_lanes.py::test_expected_artifacts_for_each_event
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/test_lanes.py:83: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    count = lanes.load_lanes()["shards"]
+
+tests/ci_support/test_lanes.py::test_expected_artifacts_for_each_event
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.py:145: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    for lane in load_lanes(path)["lanes"]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 20 passed, 7 warnings in 0.45s ========================
