@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261222-093052
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 3}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 301d4213eec6e0872d53e656a9c6e55748952337d301625732d789a0119875c9
+status: success
+slug: TASK-WF-designSpec-20261222-093417
+plan_path: ./TASK-WF-designSpec-20261222-093417.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-065136-issue-1301-shared-template-layout/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-093417/artifacts/final-review.md
+unresolved:
+  - "reflect_status records the final review (scoped: changed lines of the Medium pass; verdict PASS, no blocking finding). The full pre-review of the first plan is .dev/tasks/archive/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/REPORT.md (verdict FAIL, 2 blocking, 3 Medium, 10 Note; repaired by one surgical pass and one Medium pass)."
+  - "Non-blocking follow-up candidates of the final review (5 Medium, 1 Note) are listed in ./artifacts/final-review.md and were not repaired (the one Medium pass is used)."
+  - "Owner decisions 1 to 3 (section 9 of ./source.md: Priority leaving the top of Standard and Full; relative order versus adjacency; scope approval for four files outside the issue's allowed list) are open; implementation waits for the owner's answer."
+  - "SUPERSEDED by TASK-WF-designSpecR2-20261222-160730: do not run /sc:implement on this package."
+superseded_by: TASK-WF-designSpecR2-20261222-160730

@@ -1,0 +1,12 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0            # debate-transcript.md: 28 of 28 points agreed after round 2 (round 1 alone 16 of 28)
+convergence_status: CONVERGED_WITH_INVARIANT_BLOCK   # the probe gate was blocked by INV-009 (HIGH, UNADDRESSED); the plan repair route is the remedy
+base_variant: V1                  # base-selection.md: V1 0.89 against V2 0.696929825, margin 0.193
+source_cards:
+  - ../reviewer-cards/reviewer-1-card.yaml
+  - ../reviewer-cards/reviewer-2-card.yaml
+merged_output_path: merged-output.md
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 10}
+unaddressed_invariants: [INV-009]
+artifacts_dir: adversarial/

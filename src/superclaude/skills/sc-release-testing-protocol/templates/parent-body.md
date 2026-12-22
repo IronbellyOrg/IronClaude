@@ -1,3 +1,5 @@
+## Priority
+High: the release is blocked until this candidate is tested.
 ## Feature Summary
 Release candidate {{COMMIT}} (a development commit), promoted to {{STAGING}} for testing. This issue is the lock and the state of the run; its sub-issues are the test rows.
 ## Problem Statement
@@ -15,8 +17,6 @@ Fixes of anything but Blocking findings, new features, and any change to the rel
 Every path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.
 ## Related Issues/PRs
 The sub-issues of this issue are the test rows; the promotion pull request is named in the Release Candidate Record.
-## Priority
-High: the release is blocked until this candidate is tested.
 ## Fix approach
 A Blocking finding is fixed in its own pull request cut from {{STAGING}}; anything else waits for the next release.
 ## Test plan

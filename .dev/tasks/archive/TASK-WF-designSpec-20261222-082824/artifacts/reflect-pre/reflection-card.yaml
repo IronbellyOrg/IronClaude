@@ -1,0 +1,20 @@
+# Blind calibration of the Tier 1 card (Wave 1D). Written by the orchestrator from the calibrator agent's returned report.
+card: t1-card.md
+calibrator_model_class: opus          # disjoint from the Tier 2 reviewer classes (sonnet, haiku)
+calibrator_diversity: full
+calibration:
+  citation_grounding: 0.72
+  coverage_completeness: 0.75
+  deviation_classification_clarity: 0.35
+  risk_surface_coverage: 0.50
+  recommendation_actionability: 0.85
+  C: 0.63
+  escalation_recommendation: escalate
+  reason: "C 0.63 is below 0.85; S_dev_density 0.2667 is above 0.20"
+notes_from_calibrator:
+  - "F1's premise (launch rule: one commit only after the last step) is true: .dev/issues/1301/launch-prompt.md lines 21, 23, 28; the card did not cite it."
+  - "INF-016 pointer is partly wrong: plan line 21 does not mention the level bullets; only Task 5 and Task 6 acceptance do (Tasks 7 and 8 name them in the task body)."
+  - "Tasks 11 and 12 carry no Covers line (they serve no listed criterion)."
+  - "Task 9 declares Depends on Task 8 only, but its acceptance (all 28 items pass) also needs Tasks 5 to 7 done; harmless when tasks run in order."
+  - "The card used severity labels, not the rubric's deviation categories; the card did not name the spec's D-1 refinement or the Task 4 versus source section 8 step 4 ordering."
+  - "Inputs absent: assertions_path, card_mtime, tasklist_path, locus_path, behaviour_definitions_path."

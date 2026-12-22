@@ -18,7 +18,12 @@ _REPO = Path(__file__).resolve().parents[2]
 _CORE = _REPO / "src/superclaude/core"
 _CLAUDE = _CORE / "CLAUDE.md"
 
-_COMMON = ["What was tried", "Relevant files and links", "Done when"]
+_COMMON = [
+    "Priority",
+    "What was tried",
+    "Relevant files and links",
+    "Acceptance Criteria",
+]
 _HEADINGS = {
     "ISSUE-HANDOFF.md": [*_COMMON, "Who it is for"],
     "ISSUE-BACKLOG.md": [*_COMMON, "Pick-up note"],
@@ -37,7 +42,7 @@ def test_body_files_shipped_and_installed_flat(tmp_path):
 
 
 @pytest.mark.parametrize("name", sorted(_HEADINGS))
-def test_body_file_has_exactly_its_four_headings(name):
+def test_body_file_has_exactly_its_five_headings(name):
     lines = (_CORE / name).read_text(encoding="utf-8").splitlines()
     headings = [line for line in lines if line.startswith("#")]
     assert headings == [f"## {title}" for title in _HEADINGS[name]]
@@ -85,7 +90,7 @@ def test_lite_stub_carries_priority_levels_and_the_bridge_phrase(name):
     for level in _PRIORITY_LEVELS:
         assert f"\n- {level}: " in text, level
     assert "N/A: not known: <what was searched>" in text
-    assert "Priority, the plan and Done when are never N/A" in text
+    assert "Priority, the plan and Acceptance Criteria are never N/A" in text
     assert "who needs it" in text
     assert "~/.claude/ISSUE-TIERS.md" in text
 
@@ -123,7 +128,7 @@ def test_new_tier_file_names_priority_levels_bridge_phrase_and_tiers_file(name):
     for level in _PRIORITY_LEVELS:
         assert f"\n- {level}: " in text, level
     assert "N/A: not known: <what was searched>" in text
-    assert "Priority, the plan and Done when are never N/A" in text
+    assert "Priority, the plan and Acceptance Criteria are never N/A" in text
     assert "who needs it" in text
     assert "~/.claude/ISSUE-TIERS.md" in text
     assert "typed go in chat" in text
@@ -134,8 +139,15 @@ def test_standard_file_has_a_proposal_steps_item_and_a_failing_test_check():
     assert "(a proposal until the owner answers)" in text
     assert "a test that fails without the change" in text
     assert "Complexity" not in text  # Complexity is a GitHub field set from the depth
-    for heading in ("## [HUMAN]", "## [AGENT]", "## Done when", "## Pick-up note"):
+    for heading in (
+        "## Priority",
+        "## [HUMAN]",
+        "## [AGENT]",
+        "## Acceptance Criteria",
+        "## Pick-up note",
+    ):
         assert heading in text, heading
+    assert text.index("## Priority") < text.index("## [HUMAN]")
 
 
 _FULL_BODY_MARKER = "<!-- issue-template: full -->"
@@ -176,8 +188,10 @@ def test_full_file_guide_and_judge_changes():
     )
     assert "Type:" not in metadata and "Suggested label" not in metadata
     assert "Complexity" not in text  # Complexity is a GitHub field set from the depth
-    # "Done when" must sit inside the first 20,000 characters of an unfilled body
-    assert text.index("## Done when") < 20_000
+    # "Acceptance Criteria" must sit inside the first 20,000 characters of an unfilled body
+    # (a whole-line match, so that guide text quoting the heading cannot satisfy it)
+    assert text.index("\n## Acceptance Criteria\n") < 20_000
+    assert text.index("\n## Priority\n") < text.index("\n## 👤 [HUMAN]\n")
 
 
 def test_full_file_gates_do_not_hard_code_one_repository_make_targets():

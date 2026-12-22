@@ -1,0 +1,48 @@
+{
+  "V1": [
+    {
+      "id": "STR-2",
+      "claim": "Consistent hierarchy depth (no orphaned subsections) is met in V1 (re-evaluated; the two passes disagreed)",
+      "evidence": "Re-evaluated against both passes. The author's own text uses one pattern throughout: bold section labels ('**What I checked and found true**', '**Findings**') each followed by flat bullets, and every finding is a '- **F<n> (severity, kind).**' bullet. The two '##' headings ('## Findings block', '## Blind calibration') are the same appended sections that V2 carries, so they do not make V1's own hierarchy inconsistent; the sub-bullet nesting difference pass 2 noted is local to the F1 bullet list and leaves no orphaned subsection. V2's STR-2 was judged MET on the same standard.",
+      "verdict": "MET"
+    },
+    {
+      "id": "RISK-2",
+      "claim": "Provides a correction or mitigation for each identified defect is met in V1 (re-evaluated; the two passes disagreed)",
+      "evidence": "Re-evaluated against both passes. F1 gives two repairs ('Those tests' expected lists must be updated, and the plan must say that is allowed. Alternatively, the new rows must be made opt-in'); F2 gives two ('L4b either joins the in-memory exceptions or gets a mutation'); F3 states the true lines ('Line 74 is `_FENCE`; the heading regexes are `_ATX` (line 75) and `_BOLD_LINE` (line 76)'); F4 says it needs no change ('That is harmless because the reader accepts both names'); the two Not verified items are named 'stop-rule risks, not wrong edits', and the plan's own stop rule (plan line 67) is their mitigation. Every identified item has a correction or an explicit statement that none is needed. V2's RISK-2 was judged MET on the same standard.",
+      "verdict": "MET"
+    }
+  ],
+  "V2": [
+    {
+      "id": "CLR-2",
+      "claim": "Concrete rather than abstract (specific actions, not general principles) is met in V2 (re-evaluated; the two passes disagreed)",
+      "evidence": "Re-evaluated against both passes. The prose avoids task ids and test names, but each finding names a concrete object and action: F1 'lists that omit the new Project Priority and agreement-check lines' with 'test_issue_prepare.py:1025-1062'; F2 'all 28 comparison cases to pass' with the omitted prerequisites (handoff, backlog, Standard updates) and the plan range 186-196; F3 lists the four omitted behaviours ('case-insensitive option matching, reading the value back after writing, the agreement output format, and reporting a mismatch as partial preparation'). The actions (update the expectations, add the dependencies, add the matrix rows) are specific. The findings block names Task 16, Task 17 and Task 12.",
+      "verdict": "MET"
+    },
+    {
+      "id": "CLR-5",
+      "claim": "Actionable next steps or decision points clearly identified is met in V2 (re-evaluated; the two passes disagreed)",
+      "evidence": "Re-evaluated against both passes. F1 is labelled 'Blocking (Decision)' and says 'Correcting this changes the required test-update work and when the passing-test gate runs', which names the two things to change (the test updates and the gate timing); F2 says 'Correcting this makes the prerequisite list match the acceptance check', which is the edit to the Depends on line; F3 says 'adding the missing coverage rows changes the inventory'. Each finding states the decision or edit, though without an option list.",
+      "verdict": "MET"
+    },
+    {
+      "id": "RISK-3",
+      "claim": "Addresses failure modes and recovery procedures is met in V2 (re-evaluated; the two passes disagreed)",
+      "evidence": "Re-evaluated against both passes. F1 gives the failure mode ('Existing tests compare the complete output against lists that omit the new Project Priority and agreement-check lines. Adding tests cannot repair those comparisons.') and the recovery ('Correcting this changes the required test-update work and when the passing-test gate runs'). It does not name the output row or final line that shows the failure, so the evidence is thin, but both halves are stated.",
+      "verdict": "MET"
+    },
+    {
+      "id": "INV-2",
+      "claim": "Handles state variable interactions across component boundaries is met in V2 (re-evaluated; the two passes disagreed)",
+      "evidence": "Re-evaluated against both passes. F1 ties helper output to test-fixture state across the helper and test files: 'The helper-change step requires new output but also requires the existing tests to pass before their test setup is extended', and the block says the gate needs 'earlier test-fixture changes'. That is the interaction between the fake World's setup state and the helper's output. It is less explicit than V1's ('the fake World has no `priorityField`'), which V1 scored MET on the same criterion.",
+      "verdict": "MET"
+    },
+    {
+      "id": "INV-3",
+      "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in V2 (re-evaluated; the two passes disagreed)",
+      "evidence": "Re-evaluated against both passes. F2 names a missing precondition guard in the plan: 'the declared dependencies permit the check before those files are ready' (Task 12 omits Tasks 8-10 while requiring all 28 cases to pass), and F1 names an unguarded gate ('the helper test gate cannot pass as written'). Both are guard-condition gaps in the plan's own acceptance structure.",
+      "verdict": "MET"
+    }
+  ]
+}

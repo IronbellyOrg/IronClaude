@@ -1,0 +1,421 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "V1",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 27,
+      "denominator": 30,
+      "qual_score": 0.9,
+      "quant_score": 0.930384615,
+      "variant_score": 0.9151923075,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements of the review brief (verdict, plan-versus-spec findings with citations, task coverage, deviation classification) is not met in V1",
+          "evidence": "No evidence found - searched sections [opening paragraph, What I checked, Findings F1-F4, findings-v2 block]. Findings and citations are present, but there is no PASS/FAIL word (only 'Two defects in the plan's own acceptance checks do not hold up') and no deviation-taxonomy label on any finding (only category tags 'unpassable-check', 'other').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios of the plan is met in V1",
+          "evidence": "F1: 'a closed issue gets a Project Priority closed row' and 'Before Task 17, the fake World has no priorityField, so the extra row is `not set ... field not found` and the last line becomes `prepare: partial`'; F2 names mutation 7 giving 'a Priority count of 0'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in V1",
+          "evidence": "F1: 'Task 16 requires test_issue_prepare.py to \"still pass\" before Task 17. Task 17 and the Constraints forbid changing an existing test' - traces the Task 16 to Task 17 test dependency, plus 'Even after Task 17 extends the World'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria (what a corrected plan must show) is met in V1",
+          "evidence": "F1: 'Those tests' expected lists must be updated, and the plan must say that is allowed. Alternatively, the new rows must be made opt-in.' F2: 'L4b either joins the in-memory exceptions or gets a mutation, which would change the 28-item count.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is out of scope or not verified is met in V1",
+          "evidence": "'I ran nothing.' and the 'Not verified.' bullet: 'The Task 3 prediction of exactly 9 failed and 19 passed ... Whether `## Acceptance Criteria` stays before character 20,000 of `ISSUE-FULL.md` ... is also unmeasured.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in V1",
+          "evidence": "No evidence found - searched sections [F1-F4, findings block, calibration]. F4 is false: Task 20 names done-check.md as a lead (plan line 290; calibrator per_finding F4 0.15, 'F4 wrong (Task 20 names done-check.md)'). Plan line ranges in F1, F2, F3 citations (55, 76, 97, 69) are wrong per diff-analysis X-004.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches (repairs proposed) are feasible is met in V1",
+          "evidence": "F1 offers two feasible repairs: update the four expected lists and allow it in the plan, or make the new rows opt-in; F2: add L4b to the in-memory exceptions or give it a mutation. Diff-analysis U-001 and U-002 verified both as true.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in V1",
+          "evidence": "Consistent use of 'Task 16', 'Task 17', 'layout_problems', 'fake World', 'blocking' / 'minor' across prose and the findings-v2 block (F1/F2 blocking, F3/F4 minor in both).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in V1",
+          "evidence": "Prose severity matches block: F1 '(blocking, unpassable check)' = block severity MAJOR blocking:true; F2 same; F3 and F4 '(minor)' = MINOR blocking:false. The opening 'Almost every name, line and quoted sentence ... exists exactly as quoted' is consistent with F3 flagging one off line number.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the card is met in V1",
+          "evidence": "F1 names four tests with line ranges (1025-1033, 1052-1062, 1079-1089, 1152-1159) and the mechanism; F2 walks mutation 2 and mutation 7 to show no L4b message; block quotes plan line text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in V1",
+          "evidence": "Order: summary paragraph, 'What I checked and found true', 'Findings' (F1-F4, Not verified), '## Findings block', self-report line, '## Blind calibration'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in V1 (re-evaluated; the two passes disagreed)",
+          "evidence": "Re-evaluated against both passes. The author's own text uses one pattern throughout: bold section labels ('**What I checked and found true**', '**Findings**') each followed by flat bullets, and every finding is a '- **F<n> (severity, kind).**' bullet. The two '##' headings ('## Findings block', '## Blind calibration') are the same appended sections that V2 carries, so they do not make V1's own hierarchy inconsistent; the sub-bullet nesting difference pass 2 noted is local to the F1 bullet list and leaves no orphaned subsection. V2's STR-2 was judged MET on the same standard.",
+          "verdict": "MET",
+          "pass_1_evidence": "Bold section labels with flat bullets; findings are all '- **F<n> (severity, kind).**' bullets with sub-bullets only where needed.",
+          "pass_2_evidence": "Sections are bold pseudo-headings ('**What I checked and found true**', '**Findings**') while later sections use '## Findings block' and '## Blind calibration'; sub-bullet nesting differs between F1, F2 and F3"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in V1",
+          "evidence": "'What I checked and found true' is separate from 'Findings'; the machine block '## Findings block' is separate from prose; calibration is a separate attached section.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids (cross-references, structured findings block) is met in V1",
+          "evidence": "Prose ids F1-F4 match the block ids F1-F4 one to one; block carries refs ('REQ-1301004') and citation roles; 'Not verified' points to 'the T1 card F2'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of a reviewer card (findings-v2 block, self-report line, calibration block) is met in V1",
+          "evidence": "Contains '```findings-v2' block, 'reviewer_model_self_report: claude-gw-tier1b (Claude, run through the gateway tier1b alias)' and 'calibration:' block with card_score_C 0.77.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in V1",
+          "evidence": "F1 says exactly which tests, which rows ('Project Priority' and 'Priority check') and the resulting last line 'prepare: partial'; F3 says 'Line 74 is `_FENCE`; the heading regexes are `_ATX` (line 75) and `_BOLD_LINE` (line 76)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in V1",
+          "evidence": "Test function names quoted ('test_a_closed_issue_gets_no_field_read_or_write'), line ranges, exact message strings ('Acceptance Criteria is not after Priority').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in V1",
+          "evidence": "Each section is one-sentence summarizable: what was verified true, defects found, what was not run, machine findings, self-report, calibration.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Terms defined on first use is not met in V1",
+          "evidence": "No evidence found - searched sections [summary, What I checked, F1-F4, Not verified]. 'L4b', 'fake World', 'mutation items', 'stop-rule risks', '28 items' and 'the T1 card F2' are used without definition in the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in V1",
+          "evidence": "F1: 'Fixing this changes the Task 16 acceptance check and the Task 17 rule. Those tests' expected lists must be updated ... Alternatively, the new rows must be made opt-in.' F2: 'L4b either joins the in-memory exceptions or gets a mutation'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 distinct defects or risks with an impact statement is met in V1",
+          "evidence": "F1 (check cannot pass: 'Task 16's acceptance check cannot pass, and Task 17 cannot fix it as written'), F2 ('a required message is unproven'), and the Not verified stop-rule risks (9 failed and 19 passed; 20,000 characters).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a correction or mitigation for each identified defect is met in V1 (re-evaluated; the two passes disagreed)",
+          "evidence": "Re-evaluated against both passes. F1 gives two repairs ('Those tests' expected lists must be updated, and the plan must say that is allowed. Alternatively, the new rows must be made opt-in'); F2 gives two ('L4b either joins the in-memory exceptions or gets a mutation'); F3 states the true lines ('Line 74 is `_FENCE`; the heading regexes are `_ATX` (line 75) and `_BOLD_LINE` (line 76)'); F4 says it needs no change ('That is harmless because the reader accepts both names'); the two Not verified items are named 'stop-rule risks, not wrong edits', and the plan's own stop rule (plan line 67) is their mitigation. Every identified item has a correction or an explicit statement that none is needed. V2's RISK-2 was judged MET on the same standard.",
+          "verdict": "MET",
+          "pass_1_evidence": "F1 and F2 carry repairs, but F3 ('the statement is true, but the line number is off') and F4 ('harmless ... not in the Task 20 lead list') state no correction, and the Not verified risks name no mitigation.",
+          "pass_2_evidence": "F1 two repairs (update lists and allow it, or opt-in rows); F2 two options (exception or ninth mutation); F3 states the true lines 75 and 76"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery is met in V1",
+          "evidence": "F1 shows how it appears ('the extra row is `not set ... field not found` and the last line becomes `prepare: partial`') and the recovery (update expected lists or make rows opt-in).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios (Project field, gh calls, test fakes) is met in V1",
+          "evidence": "F1: 'Before Task 17, the fake World has no `priorityField`' (test fake failure scenario) and 'Exit 0 on a partial result is real, because `main` returns 0 whenever the issue was read'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism for detection is met in V1",
+          "evidence": "F2: 'A `layout_problems` that never emits L4b would pass all 28 items' and proposes giving L4b a mutation so the check would catch it; F1 identifies the existing exact-list tests as the detecting check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in V1",
+          "evidence": "F1: 'a closed issue gets a Project Priority closed row' (closed-issue case, test at 1152-1159); F2: mutation 7 'gives a Priority count of 0 and no after-or-before comparison'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in V1",
+          "evidence": "F1: 'Before Task 17, the fake World has no `priorityField`, so the extra row is `not set ... field not found` and the last line becomes `prepare: partial`' - helper output interacting with fake World state and test expectations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in V1",
+          "evidence": "F2: 'A `layout_problems` that never emits L4b would pass all 28 items, so a required message is unproven' - an unguarded required rule; also 'Exit 0 on a partial result is real'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence is met in V1",
+          "evidence": "F2 ties to the '28-item count' ('which would change the 28-item count'); 'Not verified' names 'exactly 9 failed and 19 passed'; F3 off-by-one line range 'Line 74 is `_FENCE`; the heading regexes are `_ATX` (line 75)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when components combine is met in V1",
+          "evidence": "F1: 'Even after Task 17 extends the World, the exact lists no longer match' - interaction of the Task 16 output change with the Task 17 fixture extension and the no-edit rule.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "V2",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 20,
+      "denominator": 30,
+      "qual_score": 0.6666666666666666,
+      "quant_score": 0.956190476,
+      "variant_score": 0.8114285713333333,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements of the review brief (verdict, findings with citations, task coverage, deviation classification) is met in V2",
+          "evidence": "Verdict: '**FAIL: one blocking finding and two nonblocking findings.**'; classification: '1. **Blocking (Decision), Drift: the helper test gate cannot pass as written.**'; coverage audit in F3 ('the coverage matrix leaves required behavior unrepresented'); citations as file:line ranges.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios of the plan is not met in V2",
+          "evidence": "No evidence found - searched sections [opening, findings 1-3, findings block, closing paragraph]. Only the single exact-output-list failure (F1) is covered; no closed-issue, missing-field or empty-case scenario is named.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in V2",
+          "evidence": "Finding 2: 'It does not depend on the handoff, backlog, or Standard updates. Numerical execution order works, but the declared dependencies permit the check before those files are ready.' Finding 1 traces helper-change step before the next step.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria (what a corrected plan must show) is met in V2",
+          "evidence": "Finding 2: 'Correcting this makes the prerequisite list match the acceptance check.' F1 block claim: 'The passing-test gate requires explicit updates to existing expectations and earlier test-fixture changes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is out of scope or not verified is met in V2",
+          "evidence": "'No commands ran and no files changed. Runtime results, live Project fields, and the predicted test counts remain unverified.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in V2",
+          "evidence": "No evidence found - searched sections [findings 1-3, block, calibration]. F3 says 'The plan substantially carries these requirements' and block says 'Tasks 16-17 carry them' including case-insensitive option matching, which diff-analysis C-004 shows false (plan line 240 has no case-insensitive Project match); calibrator notes 'case-insensitive option matching is not stated for Task 16'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches (repairs proposed) are feasible is met in V2",
+          "evidence": "F1: update existing expectations and move the test-fixture change earlier; F2: add the omitted Tasks 8-10 to the dependency list; F3: add the missing coverage rows. All are feasible plan edits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is not met in V2",
+          "evidence": "No evidence found - searched sections [prose findings, block]. Prose calls F2 and F3 'Medium' while the block gives 'severity':'MAJOR'; 'Decision' and 'consumer-unknown' are used as deviation labels but are not 4-category taxonomy words (diff-analysis U-007).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is not met in V2",
+          "evidence": "No evidence found - searched sections [prose, block]. Prose: '2. **Medium, Drift, consumer-unknown' vs block '\"id\":\"F2\",\"severity\":\"MAJOR\",\"blocking\":false'; F3 same mismatch; self-report 'ChatGPT' against header 'model: claude-haiku-5-5'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the card is met in V2",
+          "evidence": "Each finding ends with 'Evidence:' paths and line ranges (plan 240-256 with tests/skills/test_issue_prepare.py:1025-1062; plan 186-196; source.md:118-119 with coverage-matrix.json:540-595) and a stated mechanism.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in V2",
+          "evidence": "Verdict line, numbered findings 1-3 (blocking first), closing unverified note, '## Findings block', self-report, '## Blind calibration'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in V2",
+          "evidence": "Three numbered findings, each with the same pattern: bold label, explanation, 'Correcting this changes ...', 'Evidence:' and '(F<n>)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in V2",
+          "evidence": "Findings prose, the unverified note ('No commands ran...'), the '## Findings block' and the '## Blind calibration' are separate blocks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids (cross-references, structured findings block) is met in V2",
+          "evidence": "Each numbered finding ends with '(F1)', '(F2)', '(F3)' that map to the block ids F1-F3.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of a reviewer card is met in V2",
+          "evidence": "Has '```findings-v2' block, 'reviewer_model_self_report: ChatGPT; exact runtime model identifier unavailable.' and a 'calibration:' block with card_score_C 0.72.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in V2",
+          "evidence": "No evidence found - searched sections [findings 1-3]. Prose refers to 'The helper-change step', 'the next step' and 'The documentation step' without task numbers, so which task is meant is ambiguous until the block (Task 16/17/12) is read.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in V2 (re-evaluated; the two passes disagreed)",
+          "evidence": "Re-evaluated against both passes. The prose avoids task ids and test names, but each finding names a concrete object and action: F1 'lists that omit the new Project Priority and agreement-check lines' with 'test_issue_prepare.py:1025-1062'; F2 'all 28 comparison cases to pass' with the omitted prerequisites (handoff, backlog, Standard updates) and the plan range 186-196; F3 lists the four omitted behaviours ('case-insensitive option matching, reading the value back after writing, the agreement output format, and reporting a mismatch as partial preparation'). The actions (update the expectations, add the dependencies, add the matrix rows) are specific. The findings block names Task 16, Task 17 and Task 12.",
+          "verdict": "MET",
+          "pass_1_evidence": "No evidence found - searched sections [findings 1-3]. Prose names no test, task id or output line text ('Existing tests compare the complete output against lists that omit the new Project Priority and agreement-check lines'); concreteness lives only in the line-range citations.",
+          "pass_2_evidence": "F1 names 'the new Project Priority and agreement-check lines' and test lines 1025-1062; F2 'all 28 comparison cases'; F3 lists 'case-insensitive option matching, reading the value back after writing, the agreement output format, and reporting a mismatch as partial preparation'"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in V2",
+          "evidence": "Each finding is one sentence summarizable (gate unpassable; dependency list incomplete; coverage matrix incomplete); other sections are verdict, unverified note, block, calibration.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Terms defined on first use is not met in V2",
+          "evidence": "No evidence found - searched sections [findings 1-3, block]. 'Decision', 'Drift', 'consumer-unknown', 'agreement check' and 'coverage matrix' are used without definition in the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in V2 (re-evaluated; the two passes disagreed)",
+          "evidence": "Re-evaluated against both passes. F1 is labelled 'Blocking (Decision)' and says 'Correcting this changes the required test-update work and when the passing-test gate runs', which names the two things to change (the test updates and the gate timing); F2 says 'Correcting this makes the prerequisite list match the acceptance check', which is the edit to the Depends on line; F3 says 'adding the missing coverage rows changes the inventory'. Each finding states the decision or edit, though without an option list.",
+          "verdict": "MET",
+          "pass_1_evidence": "Each finding states what correcting it changes: 'Correcting this changes the required test-update work and when the passing-test gate runs'; 'Correcting this makes the prerequisite list match the acceptance check'; 'adding the missing coverage rows changes the inventory and coverage percentages'.",
+          "pass_2_evidence": "Prose gives effects of correction rather than the edit: F1 'Correcting this changes the required test-update work and when the passing-test gate runs'; F3 'adding the missing coverage rows changes the inventory and coverage percentages'; no explicit instruction on whether existing tests may be edited"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 distinct defects or risks with an impact statement is met in V2",
+          "evidence": "Three distinct defects with impact: F1 'the helper test gate cannot pass as written'; F2 the dependency list 'permit[s] the check before those files are ready'; F3 'a coverage-evidence defect, not missing implementation scope'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a correction or mitigation for each identified defect is met in V2",
+          "evidence": "F1: 'requires explicit updates to existing expectations and earlier test-fixture changes'; F2: 'Correcting this makes the prerequisite list match the acceptance check'; F3: 'adding the missing coverage rows'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in V2 (re-evaluated; the two passes disagreed)",
+          "evidence": "Re-evaluated against both passes. F1 gives the failure mode ('Existing tests compare the complete output against lists that omit the new Project Priority and agreement-check lines. Adding tests cannot repair those comparisons.') and the recovery ('Correcting this changes the required test-update work and when the passing-test gate runs'). It does not name the output row or final line that shows the failure, so the evidence is thin, but both halves are stated.",
+          "verdict": "MET",
+          "pass_1_evidence": "F1: 'Existing tests compare the complete output against lists that omit the new Project Priority and agreement-check lines. Adding tests cannot repair those comparisons.' (failure mode) with the update-expectations recovery.",
+          "pass_2_evidence": "No evidence found - searched sections [F1, F2, F3 prose and block]. F1 says the gate 'cannot pass' but not how it shows (which output row, which final line) or a recovery path."
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in V2",
+          "evidence": "No evidence found - searched sections [findings 1-3, closing note]. Only the closing note lists 'live Project fields' as unverified; no failure scenario for the live field, gh calls or fake World is described.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism for detection is not met in V2",
+          "evidence": "No evidence found - searched sections [findings 1-3, block]. No check or test is proposed that would catch a defect; the cards only describe existing gates.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in V2",
+          "evidence": "No evidence found - searched sections [findings 1-3, closing note]. No empty, single-element, closed-issue or issue-not-on-Project case is named.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in V2 (re-evaluated; the two passes disagreed)",
+          "evidence": "Re-evaluated against both passes. F1 ties helper output to test-fixture state across the helper and test files: 'The helper-change step requires new output but also requires the existing tests to pass before their test setup is extended', and the block says the gate needs 'earlier test-fixture changes'. That is the interaction between the fake World's setup state and the helper's output. It is less explicit than V1's ('the fake World has no `priorityField`'), which V1 scored MET on the same criterion.",
+          "verdict": "MET",
+          "pass_1_evidence": "No evidence found - searched sections [findings 1-3, block]. F1 mentions 'earlier test-fixture changes' but never says what state the fake World holds before and after or how helper output interacts with it.",
+          "pass_2_evidence": "F1: 'requires the existing tests to pass before their test setup is extended' - helper output against test setup/fixtures; 'Existing tests compare the complete output against lists that omit the new Project Priority and agreement-check lines'"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in V2 (re-evaluated; the two passes disagreed)",
+          "evidence": "Re-evaluated against both passes. F2 names a missing precondition guard in the plan: 'the declared dependencies permit the check before those files are ready' (Task 12 omits Tasks 8-10 while requiring all 28 cases to pass), and F1 names an unguarded gate ('the helper test gate cannot pass as written'). Both are guard-condition gaps in the plan's own acceptance structure.",
+          "verdict": "MET",
+          "pass_1_evidence": "No evidence found - searched sections [findings 1-3, block]. No missing validation or unguarded assumption in the plan's checks is identified.",
+          "pass_2_evidence": "F2: 'the declared dependencies permit the check before those files are ready' (missing prerequisite guard); F1 gate that cannot pass"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence is not met in V2",
+          "evidence": "No evidence found - searched sections [findings 1-3, closing note]. '28 comparison cases' and 'predicted test counts remain unverified' are mentioned, but no count or line-range divergence is analysed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when components combine is met in V2",
+          "evidence": "F2: 'Numerical execution order works, but the declared dependencies permit the check before those files are ready' and F1: the helper-change gate interacting with the next step's no-edit rule.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "V1"
+}
