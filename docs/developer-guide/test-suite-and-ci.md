@@ -52,7 +52,7 @@ A change to these files fails a test even when the behaviour is fine. Change the
 |---|---|---|
 | `test` (Python 3.10) | Installs `.[dev]` and `pytest-xdist`, runs `make sync-dev`, then `pytest -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py` | `test.yml:11-47` |
 | `swarm-marker-matrix` | `pytest tests/swarm/ -m imm` and `-m inv`, one lane each | `test.yml:49-80` |
-| `lint` ("Lint, Plugin, Sync and Dependency Checks") | `ruff check src/ tests/`, `ruff format --check`, the plugin-loaded and fixtures checks, `make verify-deps`, `make sync-dev`, `make verify-sync`, `make lint-architecture`, then `tests/cli/test_verify_sync_hooks.py` serially | `test.yml:82-142` |
+| `lint` ("Lint, Plugin, Sync and Dependency Checks") | `scripts/ruff.sh check src/ tests/`, `scripts/ruff.sh format --check src/ tests/`, the plugin-loaded and fixtures checks, `make verify-deps`, `make sync-dev`, `make verify-sync`, `make lint-architecture`, then `tests/cli/test_verify_sync_hooks.py` serially | `test.yml:82-142` |
 | `doctor-check` | Installs the Claude CLI, runs `superclaude install` and `superclaude doctor --verbose` | `test.yml:144-189` |
 | `test-summary` | Needs the four jobs above; fails if any failed or was cancelled | `test.yml:191-200` |
 

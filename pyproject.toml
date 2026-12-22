@@ -47,11 +47,6 @@ dev = [
     "pytest-cov>=4.0.0",
     "pytest-benchmark>=4.0.0",
     "scipy>=1.10.0",  # For A/B testing
-    # Pinned exactly: `ruff format` output is version-sensitive, so an
-    # unpinned floor let CI install newer ruffs whose reformatting drifted
-    # `ruff format --check` red against the committed tree. Pin so CI and
-    # local format deterministically agree; bump deliberately + reformat.
-    "ruff==0.15.20",
     "mypy>=1.0",
 ]
 test = [

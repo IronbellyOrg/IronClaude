@@ -1,0 +1,17 @@
+== uv run ruff left in the two docs (expect none) ==
+git grep exit=1 (1 means none)
+== launcher lines ==
+.github/workflows/README.md:20:  - `ruff check` and `ruff format --check`, run through the launcher `scripts/ruff.sh`; `.ruff-version` is the one place the ruff version i
+.github/workflows/README.md:55:scripts/ruff.sh check src/ tests/
+.github/workflows/README.md:58:scripts/ruff.sh format --check src/ tests/
+.github/workflows/README.md:61:scripts/ruff.sh format src/ tests/
+docs/developer-guide/test-suite-and-ci.md:55:| `lint` ("Lint, Plugin, Sync and Dependency Checks") | `scripts/ruff.sh check src/ tests/`, `scripts/ruff.sh format --check 
+== ruff-version in the workflows README ==
+20:  - `ruff check` and `ruff format --check`, run through the launcher `scripts/ruff.sh`; `.ruff-version` is the one place the ruff version is set
+== diff size per file ==
+ .github/workflows/README.md               | 8 ++++----
+ docs/developer-guide/test-suite-and-ci.md | 2 +-
+ 2 files changed, 5 insertions(+), 5 deletions(-)
+== format check of the two docs (Markdown in scope) ==
+2 files already formatted
+rc=0

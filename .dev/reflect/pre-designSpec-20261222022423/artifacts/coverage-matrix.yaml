@@ -1,0 +1,201 @@
+# coverage matrix (Wave 1B). Script text (run: uv run python /tmp/coverage_match.py SPEC TASKLIST /tmp/inf_quotes.json OUTDIR):
+# import json, re, sys
+# from fractions import Fraction
+# SPEC, TL, QJ, OUT = sys.argv[1:5]
+# ID_RE = re.compile(r"\b(R-\d+|REQ-\d+|SPEC-\d+|T-\d+)\b")
+# RANGE_RE = re.compile(r"\b(R|REQ|SPEC|T)-(\d+)\.\.(\d+)\b")
+# STOP = set("a an the and or but of in on at to for from by with as is are was were be been being it its this that these those not no do does did has have had will would can could may must should".split())
+# spec = open(SPEC, encoding="utf-8").read().split("\n")
+# blank = lambda t: not t.strip()
+# is_item = lambda t: re.match(r"\s*([-*+]|\d+\.)\s", t)
+# # Pass 1: ids outside fenced blocks, first-appearance order
+# first, fence = {}, False
+# for n, t in enumerate(spec, 1):
+#     if t.lstrip().startswith("```"):
+#         fence = not fence
+#         continue
+#     if fence:
+#         continue
+#     for m in RANGE_RE.finditer(t):
+#         for k in range(int(m[2]), int(m[3]) + 1):
+#             first.setdefault(f"{m[1]}-{k:0{len(m[2])}d}", n)
+#     for i in ID_RE.findall(RANGE_RE.sub("", t)):
+#         first.setdefault(i, n)
+# firstlines = set(first.values())
+# 
+# def span(n):
+#     t = spec[n - 1]
+#     if t.startswith("|"):
+#         return (n, n)
+#     if t.startswith("#"):
+#         lvl, e = len(t) - len(t.lstrip("#")), n
+#         for k in range(n + 1, len(spec) + 1):
+#             u = spec[k - 1]
+#             if (u.startswith("#") and len(u) - len(u.lstrip("#")) <= lvl) or k in firstlines:
+#                 break
+#             e = k
+#         return (n, e)
+#     if is_item(t):
+#         e = n
+#         for k in range(n + 1, len(spec) + 1):
+#             u = spec[k - 1]
+#             if blank(u) or is_item(u) or not u[0].isspace():
+#                 break
+#             e = k
+#         return (n, e)
+#     stop = lambda u: blank(u) or u.startswith(("#", "|", "```")) or is_item(u)
+#     s = e = n
+#     while s > 1 and not stop(spec[s - 2]):
+#         s -= 1
+#     while e < len(spec) and not stop(spec[e]):
+#         e += 1
+#     return (s, e)
+# 
+# spans = {i: span(n) for i, n in first.items()}
+# # tasklist: task sections (heading through Acceptance criteria)
+# tasks, cur = {}, None
+# for t in open(TL, encoding="utf-8").read().split("\n"):
+#     m = re.match(r"## Task (\d+):", t)
+#     if m:
+#         cur = int(m[1]); tasks[cur] = [t]; continue
+#     if t.startswith("## "):
+#         cur = None; continue
+#     if cur is not None:
+#         tasks[cur].append(t)
+# words = lambda s: {w for w in re.findall(r"[a-z0-9]+", s.casefold()) if w not in STOP}
+# tw = {n: words("\n".join(ls)) for n, ls in tasks.items()}
+# rows = []
+# for i, n in first.items():
+#     hit = [k for k, ls in sorted(tasks.items()) if any(re.search(r"\b" + re.escape(i) + r"\b", l) for l in ls)]
+#     rows.append(dict(id=i, src="parsed", line=n, span=spans[i], tasks=hit, method="exact" if hit else "none"))
+# # Pass 2: quote-pinned rows; parsed span wins
+# dropped, k = [], 0
+# for q in sorted(json.load(open(QJ, encoding="utf-8")), key=lambda d: (d["line"], d["pos"])):
+#     if any(a <= q["line"] <= b for a, b in spans.values()):
+#         dropped.append(q["line"]); continue
+#     qw = words(q["quote"])
+#     best = max(((Fraction(len(qw & tw[n]), len(qw)), -n) for n in tw), default=(Fraction(0), 0))
+#     ok = best[0] >= Fraction(3, 5)
+#     k += 1
+#     rows.append(dict(id=f"INF-{k:03d}", src="inferred", line=q["line"], quote=q["quote"], ratio=float(best[0]),
+#                      best=-best[1], tasks=[-best[1]] if ok else [], method="containment" if ok else "none"))
+#     print(f"INF-{k:03d} line={q['line']} ratio={float(best[0]):.4f} best=Task {-best[1]} -> {'Task %d' % -best[1] if ok else 'none'}")
+# print("dropped (inside a parsed span), lines:", dropped)
+# for r in rows:
+#     if r["src"] == "parsed":
+#         print(r["id"], "first line", r["line"], "span", r["span"], "tasks", r["tasks"], r["method"])
+# T = lambda ts: "[" + ", ".join(f"Task {n}" for n in ts) + "]"
+# J = lambda s: json.dumps(s, ensure_ascii=False)
+# hdr = "".join("# " + l + "\n" for l in open(__file__, encoding="utf-8").read().split("\n"))
+# m = ["# coverage matrix (Wave 1B). Script text (run: uv run python /tmp/coverage_match.py SPEC TASKLIST /tmp/inf_quotes.json OUTDIR):", hdr.rstrip("\n"), "---"]
+# for r in rows:
+#     if r["src"] == "parsed":
+#         m.append(f"- {{requirement_id: {r['id']}, source: parsed, citation: \"source.md:{r['line']}\", span: \"{r['span'][0]}-{r['span'][1]}\", matched_task_ids: {T(r['tasks'])}, match_method: {r['method']}}}")
+#     else:
+#         m.append(f"- {{requirement_id: {r['id']}, source: inferred, quote: {J(r['quote'])}, citation: \"source.md:{r['line']}\", matched_task_ids: {T(r['tasks'])}, match_method: {r['method']}, ratio: {r['ratio']:.4f}}}")
+# open(OUT + "/coverage-matrix.yaml", "w", encoding="utf-8").write("\n".join(m) + "\n")
+# P = [r for r in rows if r["src"] == "parsed"]; I = [r for r in rows if r["src"] == "inferred"]
+# pm, im = sum(bool(r["tasks"]) for r in P), sum(bool(r["tasks"]) for r in I)
+# up = [r["id"] for r in P if not r["tasks"]]; ui = [r["id"] for r in I if not r["tasks"]]
+# S = dict(parsed_count=len(P), parsed_matched=pm, inferred_count=len(I), inferred_matched=im,
+#          coverage_pct=round(pm / len(P), 4) if P else None, coverage_pct_union=round((pm + im) / (len(P) + len(I)), 4),
+#          unmapped_requirements=up, unmapped_requirements_union=up + ui,
+#          S_dev_density=round(len(up + ui) / (len(P) + len(I)), 4), coverage_degraded="parsed-sparse" if len(I) > len(P) else None)
+# print(json.dumps(S))
+# md = ["## Inferred requirements (Pass 2)", "", "| id | quote | citation | match result |", "|----|-------|----------|--------------|"]
+# for r in I:
+#     md.append(f"| {r['id']} | {r['quote'].replace('|', chr(92) + '|')} | source.md:{r['line']} | {', '.join('Task %d' % n for n in r['tasks']) or 'none'} |")
+# open(OUT + "/inferred-requirements.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+# 
+---
+- {requirement_id: REQ-1, source: parsed, citation: "source.md:3", span: "3-5", matched_task_ids: [], match_method: none}
+- {requirement_id: REQ-13, source: parsed, citation: "source.md:3", span: "3-5", matched_task_ids: [], match_method: none}
+- {requirement_id: REQ-618001, source: parsed, citation: "source.md:3", span: "3-5", matched_task_ids: [Task 1, Task 2, Task 7, Task 12], match_method: exact}
+- {requirement_id: REQ-618006, source: parsed, citation: "source.md:3", span: "3-5", matched_task_ids: [Task 9, Task 12], match_method: exact}
+- {requirement_id: REQ-618005, source: parsed, citation: "source.md:81", span: "81-81", matched_task_ids: [Task 3, Task 4, Task 8, Task 9, Task 11], match_method: exact}
+- {requirement_id: REQ-618002, source: parsed, citation: "source.md:162", span: "162-162", matched_task_ids: [Task 5, Task 6, Task 7, Task 12], match_method: exact}
+- {requirement_id: REQ-618003, source: parsed, citation: "source.md:163", span: "163-163", matched_task_ids: [Task 2, Task 3, Task 9, Task 10, Task 12], match_method: exact}
+- {requirement_id: REQ-618004, source: parsed, citation: "source.md:164", span: "164-164", matched_task_ids: [Task 11], match_method: exact}
+- {requirement_id: INF-001, source: inferred, quote: "One thing needs the owner's confirmation before merge: the direction of the version flow (IronClaude's file is the source and Coder follows it, not the other way round)", citation: "source.md:10", matched_task_ids: [Task 12], match_method: containment, ratio: 0.6316}
+- {requirement_id: INF-002, source: inferred, quote: "Make local runs, pre-commit, CI, the tests and the `/sc:pr-submit` format gate use the same ruff version, named in one place, with Markdown kept in the formatter's scope", citation: "source.md:15", matched_task_ids: [], match_method: none, ratio: 0.5833}
+- {requirement_id: INF-003, source: inferred, quote: "coordinator decision: `repro/boundary_fork_repro.py` is reformatted too, layout only", citation: "source.md:15", matched_task_ids: [Task 12], match_method: containment, ratio: 0.8000}
+- {requirement_id: INF-004, source: inferred, quote: "In scope: `.ruff-version`, `scripts/ruff.sh`, `pyproject.toml`, `.pre-commit-config.yaml`, `.github/workflows/test.yml`, `Makefile`, two test files, one docstring, the `/sc:pr-submit` skill text, four documentation files, and the reformat of seven files.", citation: "source.md:16", matched_task_ids: [], match_method: none, ratio: 0.5172}
+- {requirement_id: INF-005, source: inferred, quote: "Out of scope: any edit to the private Coder repository (section 8 describes its change); lint-rule selection; widening CI beyond `src/ tests/`", citation: "source.md:17", matched_task_ids: [], match_method: none, ratio: 0.4737}
+- {requirement_id: INF-006, source: inferred, quote: "Nothing depends on the ruff on PATH or in the venv.", citation: "source.md:33", matched_task_ids: [Task 6], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-007, source: inferred, quote: "One line, `<major>.<minor>.<patch>` (digits only) and a newline.", citation: "source.md:38", matched_task_ids: [], match_method: none, ratio: 0.5000}
+- {requirement_id: INF-008, source: inferred, quote: "No other file or environment variable names a ruff version (no `RUFF_VERSION` override: a second input would be a second source).", citation: "source.md:39", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8182}
+- {requirement_id: INF-009, source: inferred, quote: "Mode 100755 in git (`git ls-files -s scripts/ruff.sh` prints `100755`); `set -euo pipefail`;", citation: "source.md:42", matched_task_ids: [Task 2], match_method: containment, ratio: 0.9231}
+- {requirement_id: INF-010, source: inferred, quote: "passes shellcheck at `--severity=warning` (the repository's hook, `.pre-commit-config.yaml` shellcheck entry).", citation: "source.md:42", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8333}
+- {requirement_id: INF-011, source: inferred, quote: "Root: the parent of the script's own directory, resolved from `${BASH_SOURCE[0]}`; the script never changes directory, so ruff's config discovery still starts from the caller's directory.", citation: "source.md:43", matched_task_ids: [Task 2], match_method: containment, ratio: 0.9474}
+- {requirement_id: INF-012, source: inferred, quote: "Because the root comes from the script's location, a copy of the script plus a `.ruff-version` in any directory works (used by the negative tests in section 9).", citation: "source.md:43", matched_task_ids: [Task 2], match_method: containment, ratio: 0.6111}
+- {requirement_id: INF-013, source: inferred, quote: "Version: read C1, strip trailing whitespace and CR; reject anything that is not `^[0-9]+\\.[0-9]+\\.[0-9]+$`, an empty file, or a missing file, with exit code 2 and a stderr message that names the path and the offending value (first 40 characters).", citation: "source.md:44", matched_task_ids: [Task 2], match_method: containment, ratio: 0.7692}
+- {requirement_id: INF-014, source: inferred, quote: "shortcut: three numeric parts only, allow a pre-release suffix when a bump needs one.", citation: "source.md:44", matched_task_ids: [Task 2], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-015, source: inferred, quote: "Run: `exec uvx \"ruff@${version}\" \"$@\"`. All arguments pass through unchanged; the launcher adds no flag, and exit code, stdout and stderr are ruff's.", citation: "source.md:45", matched_task_ids: [Task 2], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-016, source: inferred, quote: "If `uvx` is not on PATH it exits 127 with a message that names uv as the requirement.", citation: "source.md:45", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8889}
+- {requirement_id: INF-017, source: inferred, quote: "Writes nothing to the repository (ruff's own `.ruff_cache/` is git-ignored, `.gitignore:184`).", citation: "source.md:46", matched_task_ids: [Task 2], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-018, source: inferred, quote: "Replaces `.pre-commit-config.yaml:126-134` (stale comment that names a missing `quick-check.yml`, the `astral-sh/ruff-pre-commit` repo, `rev: v0.15.20`).", citation: "source.md:49", matched_task_ids: [Task 5], match_method: containment, ratio: 0.9091}
+- {requirement_id: INF-019, source: inferred, quote: "# ruff version comes from .ruff-version via scripts/ruff.sh (the only place a version is named).", citation: "source.md:52", matched_task_ids: [Task 5], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-020, source: inferred, quote: "entry: scripts/ruff.sh", citation: "source.md:57", matched_task_ids: [Task 5], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-021, source: inferred, quote: "args: [format, --force-exclude]", citation: "source.md:58", matched_task_ids: [Task 5], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-022, source: inferred, quote: "language: script", citation: "source.md:59", matched_task_ids: [Task 5], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-023, source: inferred, quote: "files: '^(src|tests)/.*\\.(py|pyi|md)$'", citation: "source.md:60", matched_task_ids: [Task 5], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-024, source: inferred, quote: "`pass_filenames` stays at its default (true): pre-commit appends the staged file names.", citation: "source.md:63", matched_task_ids: [Task 5], match_method: containment, ratio: 0.9091}
+- {requirement_id: INF-025, source: inferred, quote: "`--force-exclude` is required: measured today, `uvx ruff@0.17.7 format --check src/superclaude/cli/review/decide/eval/_proc.py` exits 1 (it would reformat a frozen scorer), and with `--force-exclude` it exits 0.", citation: "source.md:63", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8400}
+- {requirement_id: INF-026, source: inferred, quote: "`ruff check src/ tests/` becomes `scripts/ruff.sh check src/ tests/`; `ruff format --check src/ tests/` becomes `scripts/ruff.sh format --check src/ tests/`. Step names stay.", citation: "source.md:66", matched_task_ids: [Task 11], match_method: containment, ratio: 0.9091}
+- {requirement_id: INF-027, source: inferred, quote: "The install step (`uv pip install -e \".[dev]\"`, :98) stays, because other steps in the job need the dev extra.", citation: "source.md:66", matched_task_ids: [Task 3], match_method: containment, ratio: 0.9286}
+- {requirement_id: INF-028, source: inferred, quote: "Add `RUFF := scripts/ruff.sh` after `SHELL := /bin/bash` (line 2). `Makefile:50` becomes `$(RUFF) check .`; `Makefile:55` becomes `$(RUFF) format .`.", citation: "source.md:69", matched_task_ids: [Task 4], match_method: containment, ratio: 0.9375}
+- {requirement_id: INF-029, source: inferred, quote: "Scope stays the whole repository; `make lint` still depends on `lint-architecture` (:48).", citation: "source.md:69", matched_task_ids: [Task 4], match_method: containment, ratio: 0.9000}
+- {requirement_id: INF-030, source: inferred, quote: "`tests/cli/eval/test_ban_import_rule.py:49-55`, in `_run_ruff` (:39): the command list becomes `[str(REPO_ROOT / \"scripts\" / \"ruff.sh\"), \"check\", \"--no-cache\", str(target)]`; update the docstring lines naming `uv run ruff` (:5, :8, :14, :19, :40, :80).", citation: "source.md:72", matched_task_ids: [Task 6], match_method: containment, ratio: 0.9143}
+- {requirement_id: INF-031, source: inferred, quote: "`tests/cli/eval/test_claude_process_adapter.py:435-448` and `:466-475`: replace `sys.executable, \"-m\", \"ruff\"` with the same launcher path (both files define `REPO_ROOT`); update the wording at :9 and :420.", citation: "source.md:73", matched_task_ids: [Task 6], match_method: containment, ratio: 0.9655}
+- {requirement_id: INF-032, source: inferred, quote: "`src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:356` (VG-4) becomes: run `uvx \"ruff@$(cat .ruff-version)\" format --check src/ tests/` when the repository root has `.ruff-version`, otherwise `uv run ruff format --check src/ tests/`; keep the sentence that a green VG-3 does not imply a green VG-4.", citation: "source.md:77", matched_task_ids: [Task 8], match_method: containment, ratio: 0.9677}
+- {requirement_id: INF-033, source: inferred, quote: "The skill installs into other projects, so it names no repository script and keeps the fallback.", citation: "source.md:77", matched_task_ids: [Task 8], match_method: containment, ratio: 0.8182}
+- {requirement_id: INF-034, source: inferred, quote: "`src/superclaude/pr_submit/fsm.py:551`, docstring of `run_validation_gates` (:542): replace `uv run ruff format --check` with the same pair of forms. Text only, no behaviour; `VALIDATION_GATES` (:533) and `MANDATORY_GATES` (:539) are untouched.", citation: "source.md:78", matched_task_ids: [Task 8], match_method: containment, ratio: 0.8889}
+- {requirement_id: INF-035, source: inferred, quote: "`.github/workflows/README.md:20` names `.ruff-version`; lines 55, 58, 61 use `scripts/ruff.sh`.", citation: "source.md:82", matched_task_ids: [Task 10], match_method: containment, ratio: 0.9333}
+- {requirement_id: INF-036, source: inferred, quote: "`docs/developer-guide/test-suite-and-ci.md:55` names the launcher commands.", citation: "source.md:83", matched_task_ids: [Task 10], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-037, source: inferred, quote: "Not edited: `docs/designs/issue-watcher.md:97,841` and `docs/testing/v6.0.0/post-release-report.md:141` (dated records that quote 0.15.20).", citation: "source.md:84", matched_task_ids: [], match_method: none, ratio: 0.3000}
+- {requirement_id: INF-038, source: inferred, quote: "A tracked `.ruff-version` is the source", citation: "source.md:90", matched_task_ids: [Task 1], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-039, source: inferred, quote: "Ruff leaves the `dev` extra; the two tests call C2", citation: "source.md:93", matched_task_ids: [Task 6], match_method: containment, ratio: 0.8750}
+- {requirement_id: INF-040, source: inferred, quote: "No guard test file", citation: "source.md:95", matched_task_ids: [Task 2], match_method: containment, ratio: 0.6667}
+- {requirement_id: INF-041, source: inferred, quote: "Reformat with 0.17.7 in the same change as the switch", citation: "source.md:96", matched_task_ids: [Task 3], match_method: containment, ratio: 0.7143}
+- {requirement_id: INF-042, source: inferred, quote: "edit docs and skill text first, run the format last so the final bytes are formatted", citation: "source.md:96", matched_task_ids: [Task 11], match_method: containment, ratio: 0.8333}
+- {requirement_id: INF-043, source: inferred, quote: "delete the comment and `\"ruff==0.15.20\"`; no replacement; `[tool.ruff]` at :175-194 untouched", citation: "source.md:105", matched_task_ids: [Task 7], match_method: containment, ratio: 0.9091}
+- {requirement_id: INF-044, source: inferred, quote: "Seven paths, formatted with `scripts/ruff.sh format --force-exclude <paths>` after every text edit above:", citation: "source.md:116", matched_task_ids: [Task 11], match_method: containment, ratio: 0.7143}
+- {requirement_id: INF-045, source: inferred, quote: "`src/superclaude/examples/release-spec-template.md`, `src/superclaude/templates/documents/release-spec-template.md`, `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, `src/superclaude/skills/sc-validate-tests-protocol/SKILL.md`, `src/superclaude/skills/sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md`, `src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md`, `repro/boundary_fork_repro.py`.", citation: "source.md:116", matched_task_ids: [Task 11], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-046, source: inferred, quote: "Baseline measured today at 0.17.7: `format --check src/ tests/` flags 6 files, `format --check .` flags 7; `check` passes on both scopes (\"All checks passed!\").", citation: "source.md:116", matched_task_ids: [Task 11], match_method: containment, ratio: 0.9474}
+- {requirement_id: INF-047, source: inferred, quote: "No `exclude` for `*.md` is added.", citation: "source.md:116", matched_task_ids: [Task 2], match_method: containment, ratio: 0.6667}
+- {requirement_id: INF-048, source: inferred, quote: "Then `make sync-dev` (copies `src/` to the ignored `.claude/` mirrors; never stage `.claude/`).", citation: "source.md:116", matched_task_ids: [Task 11], match_method: containment, ratio: 0.9091}
+- {requirement_id: INF-049, source: inferred, quote: "The one text change: `{{SC_PLACEHOLDER:data_model_code}}` becomes `{{SC_PLACEHOLDER: data_model_code}}` at `src/superclaude/examples/release-spec-template.md:142` and `src/superclaude/templates/documents/release-spec-template.md:140`; the templates' own `grep -c '{{SC_PLACEHOLDER:'` still matches.", citation: "source.md:116", matched_task_ids: [Task 11], match_method: containment, ratio: 0.8400}
+- {requirement_id: INF-050, source: inferred, quote: "Of the twelve files the issue names, six no longer exist, and `uv.lock` is not tracked (`.gitignore` lists it), so neither needs an edit.", citation: "source.md:116", matched_task_ids: [Task 12], match_method: containment, ratio: 0.8125}
+- {requirement_id: INF-051, source: inferred, quote: "missing, empty, multi-line, `v0.17.7`, `0.17`, CRLF-only | missing, empty, multi-line, `v`-prefixed and two-part values exit 2 with a message; a trailing CR or space is stripped and accepted", citation: "source.md:122", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8261}
+- {requirement_id: INF-052, source: inferred, quote: "exit 127, message names uv", citation: "source.md:123", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8000}
+- {requirement_id: INF-053, source: inferred, quote: "`uvx` fails; the gate is red, no fallback to PATH ruff (it would bring back the mismatch); open item: pre-warm the uv cache in the Coder image", citation: "source.md:124", matched_task_ids: [], match_method: none, ratio: 0.5556}
+- {requirement_id: INF-054, source: inferred, quote: "root comes from the script's real location", citation: "source.md:125", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8333}
+- {requirement_id: INF-055, source: inferred, quote: "untouched because of `--force-exclude`", citation: "source.md:127", matched_task_ids: [Task 11], match_method: containment, ratio: 0.7500}
+- {requirement_id: INF-056, source: inferred, quote: "its own `.ruff-version` is old; CI checks the merge result; the mandatory pre-PR rebase (`CLAUDE.md`, Pre-PR checks, step 2) aligns both", citation: "source.md:128", matched_task_ids: [], match_method: none, ratio: 0.5000}
+- {requirement_id: INF-057, source: inferred, quote: "in a workspace with no dev extra it runs the PATH ruff; it equals the gate only while the image ruff equals `.ruff-version`; the contributor docs say so and the criterion text needs amending on the issue", citation: "source.md:129", matched_task_ids: [Task 12], match_method: containment, ratio: 0.7619}
+- {requirement_id: INF-058, source: inferred, quote: "IronClaude pull request: change `.ruff-version`, run `scripts/ruff.sh format .` at that version, commit the file and the reformatted files together; CI is green only if the format matches.", citation: "source.md:133", matched_task_ids: [Task 12], match_method: containment, ratio: 0.9000}
+- {requirement_id: INF-059, source: inferred, quote: "It merges to `integration` and reaches `master` by the normal release.", citation: "source.md:134", matched_task_ids: [Task 12], match_method: containment, ratio: 0.8333}
+- {requirement_id: INF-060, source: inferred, quote: "Coder's image build then installs the version in IronClaude's `.ruff-version` as `/usr/local/bin/ruff` and fails its build if `ruff --version` differs; Coder's Renovate stops bumping ruff.", citation: "source.md:135", matched_task_ids: [Task 12], match_method: containment, ratio: 0.7778}
+- {requirement_id: INF-061, source: inferred, quote: "How Coder fetches the file, and whether it needs a read token (the repository's `CLAUDE.md` calls it a private fork; a memory note says it is public), is UNVERIFIED.", citation: "source.md:135", matched_task_ids: [Task 12], match_method: containment, ratio: 0.6500}
+- {requirement_id: INF-062, source: inferred, quote: "No contract check across repositories: CI cannot read Coder, and gates never read the PATH ruff.", citation: "source.md:135", matched_task_ids: [Task 12], match_method: containment, ratio: 0.7500}
+- {requirement_id: INF-063, source: inferred, quote: "Disagreement windows: gates, none. A bare `ruff` on a workspace PATH differs from step 2 until the workspace image is rebuilt after step 3.", citation: "source.md:136", matched_task_ids: [Task 12], match_method: containment, ratio: 0.7500}
+- {requirement_id: INF-064, source: inferred, quote: "If Coder bumps its own pin first, no IronClaude gate changes.", citation: "source.md:136", matched_task_ids: [Task 12], match_method: containment, ratio: 0.7778}
+- {requirement_id: INF-065, source: inferred, quote: "Launcher prints the file's version | `scripts/ruff.sh --version` | `ruff 0.17.7`", citation: "source.md:142", matched_task_ids: [Task 2], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-066, source: inferred, quote: "Launcher rejects a bad file | copy `scripts/ruff.sh` and a `.ruff-version` containing `abc` to a temporary directory laid out as `<tmp>/scripts/ruff.sh`, run it | exit 2", citation: "source.md:143", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8421}
+- {requirement_id: INF-067, source: inferred, quote: "Single source | `git grep -nE '0\\.1[5-9]\\.[0-9]+' -- pyproject.toml .pre-commit-config.yaml .github/workflows Makefile`; `git grep -nE '^\\s+(uvx )?ruff ' .github/workflows` | both print nothing; `grep -c 'scripts/ruff.sh' .github/workflows/test.yml` prints `2`", citation: "source.md:144", matched_task_ids: [Task 2], match_method: containment, ratio: 0.6774}
+- {requirement_id: INF-068, source: inferred, quote: "Format, CI scope | `scripts/ruff.sh format --check src/ tests/` | exit 0 (baseline today: 6 files flagged)", citation: "source.md:145", matched_task_ids: [Task 11], match_method: containment, ratio: 0.9375}
+- {requirement_id: INF-069, source: inferred, quote: "Format, whole repo | `scripts/ruff.sh format --check .` | exit 0 (baseline: 7)", citation: "source.md:146", matched_task_ids: [Task 11], match_method: containment, ratio: 0.8182}
+- {requirement_id: INF-070, source: inferred, quote: "Lint | `make lint` | exit 0", citation: "source.md:147", matched_task_ids: [Task 3], match_method: containment, ratio: 0.7500}
+- {requirement_id: INF-071, source: inferred, quote: "Hook | `uvx pre-commit run ruff-format --all-files`, then `git status --porcelain src/superclaude/cli/review/decide/eval/` | exit 0, then no output", citation: "source.md:148", matched_task_ids: [Task 2], match_method: containment, ratio: 0.9091}
+- {requirement_id: INF-072, source: inferred, quote: "Shell lint | `uvx pre-commit run shellcheck --files scripts/ruff.sh` | exit 0", citation: "source.md:149", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8462}
+- {requirement_id: INF-073, source: inferred, quote: "Mode | `git ls-files -s scripts/ruff.sh` | `100755`", citation: "source.md:150", matched_task_ids: [Task 2], match_method: containment, ratio: 0.8889}
+- {requirement_id: INF-074, source: inferred, quote: "Tests | `uv run pytest tests/cli/eval/ tests/unit/test_cli_install.py -v` with no `.venv/bin/ruff` | pass", citation: "source.md:151", matched_task_ids: [Task 11], match_method: containment, ratio: 0.8000}
+- {requirement_id: INF-075, source: inferred, quote: "Sync | `make sync-dev && make verify-sync` | exit 0", citation: "source.md:152", matched_task_ids: [Task 11], match_method: containment, ratio: 1.0000}
+- {requirement_id: INF-076, source: inferred, quote: "Full suite | `make test`, run alone, once | pass, or any remaining failure shown to fail identically on a clean `origin/integration` copy", citation: "source.md:153", matched_task_ids: [], match_method: none, ratio: 0.3333}
+- {requirement_id: INF-077, source: inferred, quote: "CI | the `lint` job on the pull request | green", citation: "source.md:154", matched_task_ids: [Task 3], match_method: containment, ratio: 0.8333}
+- {requirement_id: INF-078, source: inferred, quote: "VG-4 on an unrelated change | the skill's VG-4 text in a worktree with and without `.ruff-version` | passes in both forms", citation: "source.md:155", matched_task_ids: [Task 8], match_method: containment, ratio: 0.8571}
+- {requirement_id: INF-079, source: inferred, quote: "the pull request body and result file state the option and reason (the coordinator copies them to the issue)", citation: "source.md:161", matched_task_ids: [Task 12], match_method: containment, ratio: 0.7500}
+- {requirement_id: INF-080, source: inferred, quote: "Direction (needs the owner's confirmation, UNVERIFIED against the 2026-12-09 claim comment, which the issue text does not carry): if \"Coder-derived\" means Coder's process writes `.ruff-version` into IronClaude, sections 1 to 7 stay and only section 8 flips (Coder bumps first and its bot opens the IronClaude pull request with the reformat).", citation: "source.md:170", matched_task_ids: [Task 12], match_method: containment, ratio: 0.6341}
+- {requirement_id: INF-081, source: inferred, quote: "First use of a version needs PyPI (CI and every machine); a PyPI outage turns the lint job red.", citation: "source.md:171", matched_task_ids: [], match_method: none, ratio: 0.4615}
+- {requirement_id: INF-082, source: inferred, quote: "`scripts/ruff.sh` is bash; Windows without Git Bash or WSL is unsupported (UNVERIFIED, no Windows host).", citation: "source.md:172", matched_task_ids: [], match_method: none, ratio: 0.4545}
+- {requirement_id: INF-083, source: inferred, quote: "The pre-commit and shellcheck rows need `uvx pre-commit`, because `pre-commit` and `shellcheck` are not installed in this workspace.", citation: "source.md:174", matched_task_ids: [Task 5], match_method: containment, ratio: 0.6667}

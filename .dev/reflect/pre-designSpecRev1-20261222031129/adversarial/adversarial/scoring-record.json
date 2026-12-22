@@ -1,0 +1,798 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 1 audits only the 11 earlier-finding revision requirements, not all explicit requirements of the source spec.",
+     "evidence": "Adherence summary: 'Spec units audited: 11 mandatory revision requirements ... All 12 tasks were also read'; no coverage of the spec section 9 verification rows or REQ-618001 to 006.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 1 examines failure scenarios of the plan's checks (missing uvx, symlink, CRLF).",
+     "evidence": "Earlier findings 6 and 10 and Notes: 'The unspecified helper executables in the missing-`uvx` probe do not establish an impossible check'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 1 identifies a missing prerequisite in a task's dependency list.",
+     "evidence": "Deviation 3: 'declares only the version-file task as a dependency, but its acceptance check also calls the launcher created by the launcher task' (plan:43-45, plan:164).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 1 gives a verdict but no completion criteria for resolving its findings.",
+     "evidence": "No evidence found - searched sections: Deviations, Adherence summary, Earlier findings, Notes; only 'Verdict: FAIL' and counts.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 1 does not state what its review excludes beyond a closing no-commands remark.",
+     "evidence": "No evidence found - searched sections: header, Adherence summary, Notes; only 'No commands were run and no files were changed'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 1's claims check against the plan and spec (plan:28, plan:59, spec:199, spec:213 verified); severity is arguable but no factual error found.",
+     "evidence": "Deviation 1: 'The constraint says no task stages anything, but the launcher acceptance check explicitly requires the staging command for scripts/ruff.sh' - matches plan:28 and plan:59.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 1's one suggested approach is feasible.",
+     "evidence": "Deviation 2: 'The check needs an explicit scope that separates formatter changes from evidence files and generated copies'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 1 uses its severity and category terms consistently.",
+     "evidence": "Header 'Total deviations: 3 ... two blocking findings and one note' matches the table (two HIGH Blocking, one LOW Note).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 1 has no internal contradiction in its counts or verdicts.",
+     "evidence": "'Fully resolved 10 / Partly resolved 1 / Open 0' equals the 11 listed earlier findings; only M5 is Partly resolved.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 1 backs each finding with file:line evidence and rationale.",
+     "evidence": "Every table row has an Evidence column, e.g. 'plan:28, plan:59; spec:199, spec:213'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 1 orders sections logically.",
+     "evidence": "Deviations table, then Adherence summary, Earlier findings, Notes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 1 keeps a consistent heading hierarchy.",
+     "evidence": "Single level of '##' sections under the title; no orphaned subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 1 separates findings, resolution status and non-defect notes.",
+     "evidence": "Separate sections: '## Deviations', '## Adherence summary', '## Notes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 1 provides citation keys and cross-references.",
+     "evidence": "'Citation keys: plan / spec' and 'See finding 1.' in item 5.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 1 follows the reflect-reviewer deviation-report convention.",
+     "evidence": "Header fields, deviation table with Category/Location/Severity and the four-category count line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 1 states its findings without hedging.",
+     "evidence": "'Following the ban prevents the required check; following the check violates the ban.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 1 is concrete, naming tasks, lines and commands.",
+     "evidence": "'seven-path acceptance check', plan:218, plan:28, plan:59.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each Variant 1 section has a clear purpose.",
+     "evidence": "Deviations = defects; Earlier findings = status of each prior B/M finding; Notes = items judged non-defects.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 1 uses unexplained labels and terms (B1/M5, Decision, Drift, Git-recorded mode).",
+     "evidence": "'Hook checks before reformatting: Resolved (B1)' and '**Blocking (Decision):**' with no definition of the codes or the taxonomy.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 1 gives no concrete fix or next step for its blocking findings.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes; no 'Fix' or recommendation (finding 1 only states the conflict).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 1 rates severity only, with no probability assessment.",
+     "evidence": "Severity column HIGH/HIGH/LOW; no probability anywhere in the report.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 1 offers no mitigation for its risks.",
+     "evidence": "No evidence found - searched sections: Deviations, Adherence summary, Notes.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 1 does not discuss recovery procedures.",
+     "evidence": "No evidence found - searched sections: all; only contradictions described.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 1 does not analyse external dependency failure scenarios.",
+     "evidence": "No evidence found - searched sections: all; uvx and formatter download need appears only as plan content in earlier finding 9.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 1 proposes no monitoring or validation mechanism.",
+     "evidence": "Closing line: 'No commands were run ... Runtime results remain unverified'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 1 does not address collection boundary conditions.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 1 identifies state interactions across task boundaries (staging state vs mode check; snapshot vs evidence log).",
+     "evidence": "Deviation 1: 'staging ban ... contradicts' the Git-recorded mode check; Deviation 2: evidence log 'is not one of the seven paths'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 1 does not find guard or validation gaps.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes; it states the missing-uvx probe 'does not establish an impossible check'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 1 does not look for count or off-by-one divergences.",
+     "evidence": "No evidence found - searched sections: all.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 1 identifies interaction effects of combined plan constraints.",
+     "evidence": "Deviation 1: 'Following the ban prevents the required check; following the check violates the ban.'",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 1 does not cover all explicit requirements of the source spec.",
+     "evidence": "Adherence summary: 'Spec units audited: 11 mandatory revision requirements' only; the spec's section 9 verification rows and REQ-618001 to REQ-618006 are not audited row by row (3 findings in total).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 1 addresses some edge cases and failure scenarios.",
+     "evidence": "Earlier finding 6 lists the launcher edge cases (shortened error value, symlink resolution, missing uvx exit path); finding 10 covers the CRLF limit; finding 1 shows the staging ban blocking the mode check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 1 identifies a dependency/prerequisite gap.",
+     "evidence": "Row 3: 'declares only the version-file task as a dependency, but its acceptance check also calls the launcher created by the launcher task' (plan:43-45, plan:164, plan:174).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 1 defines no success or completion criteria for the plan beyond a bare verdict.",
+     "evidence": "No evidence found - searched sections: Deviations, Adherence summary, Notes. Only 'Verdict: FAIL, with two blocking findings and one note'; no statement of what a passing plan needs.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 1 does not specify what is out of scope for the review.",
+     "evidence": "No evidence found - searched sections: header, Notes. Notes only list items judged 'not a separate defect'; no explicit out-of-scope list.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 1 has no verified factual error.",
+     "evidence": "Rows 1 and 3 match plan:28/59 and plan:164/174; row 2's facts (log not among seven paths) are true, though its Blocking severity is arguable, which is a judgement, not a false statement.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 1 proposes almost no technical approach, so feasibility cannot be shown.",
+     "evidence": "Rows 1 and 3 give no fix; row 2 only says 'The check needs an explicit scope that separates formatter changes from evidence files and generated copies'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 1 uses terminology consistently.",
+     "evidence": "Severity labels 'Blocking (Decision)' / 'Note' map to HIGH / LOW and the header says 'two blocking findings and one note'; categories use the same Drift label throughout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 1 has no internal contradictions.",
+     "evidence": "Summary counts 10 resolved + 1 partly resolved = 11 matches the listed items 1-11; total 3 deviations matches the table.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 1 supports its claims with file:line evidence.",
+     "evidence": "Each row has an evidence column, e.g. row 1 'plan:28, plan:59; spec:199, spec:213'; each earlier finding cites plan and spec lines.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 1 orders sections logically.",
+     "evidence": "Header, citation keys, Deviations table, Adherence summary, Earlier findings, Notes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 1 keeps a consistent heading hierarchy.",
+     "evidence": "Single h1 with h2 sections Deviations, Adherence summary, Notes; no orphaned subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 1 separates concerns between sections.",
+     "evidence": "Findings in the table, resolution status of earlier findings in 'Earlier findings', non-defects in 'Notes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 1 has navigation aids.",
+     "evidence": "'Citation keys' block defining plan and spec, and cross-reference 'See finding 1' and 'Finding 2 is a separate conflict' inside earlier findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 1 follows the reflect-reviewer report convention.",
+     "evidence": "Deviation table with Category/Location/Evidence/Severity columns plus Adherence summary with Authorized expansion/Necessary deviation/Drift/Regression counts.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 1 uses direct language.",
+     "evidence": "Statements such as 'Following the ban prevents the required check; following the check violates the ban' and 'as written, completing the required evidence output violates the task-wide change limit'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 1 is concrete.",
+     "evidence": "Quotes specific plan lines and commands (plan:28, `git add scripts/ruff.sh`, plan:218 seven-path check, log file).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose.",
+     "evidence": "'Deviations', 'Adherence summary', 'Earlier findings', 'Notes' each state what they cover.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 1 defines its labels and terms where used.",
+     "evidence": "Earlier findings are introduced as 'Hook checks before reformatting: Resolved (B1)' with description before the code; 'Citation keys' define plan and spec.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 1 gives few actionable next steps.",
+     "evidence": "Only finding 2 hints a remedy; findings 1 and 3 name no fix and there is no recommendations section.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 1 does not give probability and impact for its risks.",
+     "evidence": "Only a severity column (HIGH, HIGH, LOW); no probability assessment anywhere.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 1 gives no mitigation for each finding.",
+     "evidence": "Rows 1 and 3 have no fix; row 2 only 'needs an explicit scope'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 1 does not address recovery procedures.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes. Failure modes are stated as contradictions; no recovery.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 1 does not consider external dependency failures.",
+     "evidence": "No evidence found - searched sections: all. Notes mention the missing-uvx probe only as not a defect.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 1 offers no monitoring/validation mechanism for risk detection.",
+     "evidence": "No evidence found - searched sections: all; the Earlier findings list re-checks resolutions but proposes no detector.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 1 does not address collection boundary conditions.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 1 handles state interactions across components.",
+     "evidence": "Row 1: git index state needed by the mode check vs the plan-wide no-staging constraint; row 2: evidence log output vs the task-start snapshot change limit.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 1 identifies no unguarded-assumption gaps beyond the contradictions.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes; Notes mark helper executables and the 'here' path as not defects.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 1 covers no count divergence.",
+     "evidence": "No evidence found - searched sections: all; no off-by-one or count mismatches reviewed.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 1 considers interaction effects between plan features.",
+     "evidence": "Rows 1 and 2: the staging ban interacts with the mode check, and the seven-path limit interacts with the required evidence log.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-2",
+     "claim": "Variant 1's one suggested approach is feasible.",
+     "evidence": "Compared both passes: the only approach the report proposes is the clause 'needs an explicit scope that separates formatter changes from evidence files and generated copies' (row 2), which is not a concrete approach; rows 1 and 3 propose none; and the premise of row 2 (Task 11 cannot pass its own seven-path check) was shown not to hold under the executor's tracked-diff rule (advocates and calibrator agree: a wording ambiguity). No specific feasible technical approach is evidenced, so the criterion is NOT MET.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Deviation 2: 'The check needs an explicit scope that separates formatter changes from evidence files and generated copies'.",
+     "pass_2_evidence": "Rows 1 and 3 give no fix; row 2 only says 'The check needs an explicit scope that separates formatter changes from evidence files and generated copies'."
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 1 uses unexplained labels and terms (B1/M5, Decision, Drift, Git-recorded mode).",
+     "evidence": "Compared both passes: every earlier-finding code in the Adherence summary is introduced beside its description ('Hook checks before reformatting: Resolved (B1)', 'Launcher executable mode unchecked: Partly resolved (M5)') and the Citation keys block defines plan and spec; the report uses no matrix ids, no 'T1 card' and no 'matcher'. The grade words are the brief's vocabulary. MET.",
+     "verdict": "MET",
+     "pass_1_evidence": "'Hook checks before reformatting: Resolved (B1)' and '**Blocking (Decision):**' with no definition of the codes or the taxonomy.",
+     "pass_2_evidence": "Earlier findings are introduced as 'Hook checks before reformatting: Resolved (B1)' with description before the code; 'Citation keys' define plan and spec."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 2,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 0,
+    "Invariant & Edge Case Coverage": 2
+   },
+   "total_met": 17,
+   "denominator": 30,
+   "qual_score": 0.5666666666666667,
+   "quant_score": 0.982353,
+   "variant_score": 0.7745098333333333,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 2 audits the spec broadly, including the verification table, earlier findings and acceptance criteria.",
+     "evidence": "Adherence summary: 'Spec units audited: 55 ... 14 verification rows ... 11 earlier findings ... REQ-618001 to REQ-618006' plus a row-by-row spec-section-9 table.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 2 covers many edge cases and failure scenarios.",
+     "evidence": "Row 5 (random mktemp name containing Z), row 13 (PATH lacking bash), row 14 (line-number shift).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 2 identifies dependency and prerequisite gaps.",
+     "evidence": "Row 3: 'Depends on: Task 1 ... launcher is created in Task 2'; Row 4: Task 5 and Task 6 'no link between them'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 2 defines pass conditions for each spec check.",
+     "evidence": "Table 'Can it pass where it sits?' mapping spec:142-155 to plan bullets, plus per-row 'Fix:'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 2 states what it did not file or verify.",
+     "evidence": "'REQ-618005 ... I filed no row' and 'Not verified: whether `make lint-architecture` passes today'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 2 row 7 contains a verified factual error about .gitignore.",
+     "evidence": "Row 7: 'root `artifacts/` folder, which `.gitignore` does not ignore' - but .gitignore line 86 has `*.log`, which ignores `./artifacts/t11-vg4-forms.log`.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 2's proposed fixes are feasible.",
+     "evidence": "Row 2 'locate the item by its `**VG-4**` text'; row 11 'archive of origin/integration into a fresh /tmp directory'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 2 uses severity and category terms consistently.",
+     "evidence": "'Total deviations: 14 (2 Blocking, 9 Medium, 3 Note)' matches rows 1-2, 3-11, 12-14.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 2's counts are internally consistent.",
+     "evidence": "'Fully adherent: 41 ... Drift: 14' = 55 audited units.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 2 supports each row with citations and marks inference.",
+     "evidence": "Row 6: 'plan:66; .pre-commit-config.yaml:119-123' with '[INFERRED: package entry point not read]'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 2 orders sections logically.",
+     "evidence": "Deviations, Adherence summary with earlier findings and verification table, Notes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 2 keeps a consistent hierarchy.",
+     "evidence": "Three '##' sections under the title.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 2 separates findings, coverage table and notes.",
+     "evidence": "'## Deviations', '## Adherence summary', '## Notes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 2 cross-references rows and plan/spec lines.",
+     "evidence": "'see row 8', 'Line-locator defect (row 2)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 2 follows the reflect-reviewer report convention.",
+     "evidence": "Header, deviation table, adherence counts, earlier-findings list.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 2 is direct; uncertainty is explicitly labelled.",
+     "evidence": "'[INFERRED: ruff's magic-trailing-comma and line-length behaviour ...]' and closing statement on what was inferred.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 2 is concrete with exact commands and lines.",
+     "evidence": "Row 6: '`uvx --from shellcheck-py shellcheck --severity=warning scripts/ruff.sh`'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each Variant 2 section has a clear purpose.",
+     "evidence": "Deviations; adherence/earlier findings; verification table; Notes on what was checked.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 2 explains terms on first use.",
+     "evidence": "'magic trailing commas (a trailing comma that makes ruff put each item on its own line)'; 'unused-import error, F401'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 2 gives a concrete fix for most findings.",
+     "evidence": "Row 1 'Fix: add an explicit exception to plan:28'; row 9 'Fix: add `scripts/ruff.sh check` on the two files'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 2 rates 14 findings by severity with likelihood statements, including a numeric probability.",
+     "evidence": "Row 5: 'roughly a 15% chance for a 10-character random name'; severities Blocking/Medium/Note.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 2 gives no mitigation for several findings (rows 3, 8, 12, 13, 14).",
+     "evidence": "Rows 3, 8, 12-14 contain no 'Fix:'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 2 describes failure modes and recovery.",
+     "evidence": "Row 11: no method for the clean copy of origin/integration; suggested fix an archive into /tmp. Row 2: executor 'finds a different item on line 356'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 2 considers external tool and repo failure scenarios.",
+     "evidence": "Row 6 shellcheck-py executable name; row 11 origin/integration clean copy; Notes on pre-commit behaviour.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 2 proposes validation mechanisms.",
+     "evidence": "Row 9 adds a ruff check in Task 6; verification table checks which plan bullet validates each spec row.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 2 does not address empty/single/max collection boundaries.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes; it only verifies membership of six present and six missing files.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 2 finds state interactions across tasks.",
+     "evidence": "Row 4: Task 6 edits the file Task 5 expects clean; Notes: `make test` may leave tracked files changed and disturb plan:218.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 2 finds guard gaps.",
+     "evidence": "Row 10: no check for environment-variable override, repository writes, or a Markdown exclude in extend-exclude.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 2 finds count and line-number divergences.",
+     "evidence": "Row 12: documentation count 'three' vs spec 'four documentation files'; row 14: 'lines 55, 58 and 61' shift if line 20 adds a line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 2 identifies interaction effects of combined tasks.",
+     "evidence": "Row 2: Task 11 reformats SKILL.md, then quotes line 356 'exactly as written'; row 7 log location vs staging rule.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 2 covers the spec's requirements.",
+     "evidence": "Adherence summary: 'Spec units audited: 55' = 14 verification rows, 11 earlier findings, 5 revision notes, 6 REQ-618001 to REQ-618006 acceptance criteria, 19 inferred rows; plus a per-row table of spec section 9.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 2 addresses edge cases and failure scenarios.",
+     "evidence": "Row 5 random uppercase Z in the mktemp path; row 13 missing bash in a PATH-less setup (exit 127); row 14 line shift in README; row 6 shellcheck fallback failing.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 2 identifies dependencies.",
+     "evidence": "Row 3 (Task 8 depends on Task 1 but uses the Task 2 launcher) and row 4 (Task 5 and Task 6 both depend only on Task 2 yet touch test_ban_import_rule.py).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 2 defines whether each completion criterion can pass.",
+     "evidence": "Table 'Spec section 9 verification table' with a column 'Can it pass where it sits?' for all 14 rows, e.g. 'spec:149 shell lint ... Primary command yes; fallback no (row 6)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 2 states what it did not verify or deliberately excluded.",
+     "evidence": "Notes: 'Not verified: whether `make lint-architecture` passes today...'; 'REQ-618005's literal command ... I filed no row'; 'INF-037 ... No row filed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 2 contains a verified factual error.",
+     "evidence": "Row 7 states the root 'artifacts/' folder is not ignored ('.gitignore (no root artifacts entry; matches only at :89)') so the log would be staged; .gitignore line 86 is '*.log', which ignores `./artifacts/t11-vg4-forms.log` (the report's own calibration note says 'row 7 unsupported').",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 2 proposes feasible remedies.",
+     "evidence": "Row 6: `uvx --from shellcheck-py shellcheck --severity=warning scripts/ruff.sh`; row 11: `git archive origin/integration` into a fresh /tmp dir; row 2: locate the item by its `**VG-4**` text.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 2 uses terms consistently.",
+     "evidence": "Header '14 (2 Blocking, 9 Medium, 3 Note)' matches rows 1-2 Blocking/HIGH, rows 3-11 Medium, rows 12-14 Note/LOW.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 2 has no internal contradictions.",
+     "evidence": "Counts: 41 fully adherent + 14 Drift = 55 spec units audited; earlier-findings statuses (B4 partly resolved, M5 conflicts) match rows 2 and 1.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 2 backs claims with file:line evidence and marks inferences.",
+     "evidence": "Evidence column per row (e.g. 'SKILL.md:97-154 ... trailing commas at :100, :112, :116, :137, :141; long line :145') and '[INFERRED]' tags for tool-behaviour claims.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 2 orders sections logically.",
+     "evidence": "Deviations, Adherence summary, Earlier findings, verification table, Notes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 2 has a consistent hierarchy.",
+     "evidence": "h1 title with h2 'Deviations', 'Adherence summary', 'Notes'; no orphaned subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 2 separates concerns.",
+     "evidence": "Findings table, earlier-finding status list, spec-row coverage table and notes are separate.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 2 has cross-references.",
+     "evidence": "Rows referenced from earlier findings and the table ('see row 8', 'Conflicts with plan:28 (row 1)').",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 2 follows the reflect-reviewer report convention.",
+     "evidence": "Deviation table with Category/Location/Evidence/Severity, adherence counts line 'Authorized expansion: 0 | ... Drift: 14 | Regression: 0'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 2 is mostly direct and labels uncertainty.",
+     "evidence": "Plain assertions such as 'The plan contradicts itself' and explicit '[INFERRED]' tags instead of vague hedges; fixes stated as 'Fix: ...'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 2 is concrete.",
+     "evidence": "Row 5 gives 'roughly a 15% chance for a 10-character random name'; row 2 names the exact lines and commands.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose.",
+     "evidence": "'Deviations', 'Adherence summary', 'Earlier findings', 'Spec section 9 verification table', 'Notes' each stated.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 2 uses undefined labels and domain terms.",
+     "evidence": "'INF-004/005', 'the T1 card', 'the matcher', 'M5', 'VG-4' and 'REQ-618005' appear without definition in the report body (only 'magic trailing comma' and 'F401' are explained).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 2 identifies actionable next steps and decision points.",
+     "evidence": "Rows 1, 2, 4, 5, 6, 9, 11 each give 'Fix: ...'; rows 1 and 2 flagged 'Blocking (Decision)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 2 assesses likelihood and impact for several risks.",
+     "evidence": "Severity per row (HIGH/MEDIUM/LOW), row 5 'roughly a 15% chance', row 4 'If Task 6 runs first, the file shows as modified and Task 5's check fails'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 2 gives mitigations for only some findings.",
+     "evidence": "Rows 3, 7, 8, 10, 12, 13 and 14 have no stated fix (row 8 and row 10 describe the problem only).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 2 describes failure modes and recovery.",
+     "evidence": "Row 11: no method for the 'clean copy of origin/integration' and the safe recovery 'git archive origin/integration' into /tmp; row 13: 'env's own No such file error (exit 127)' as the failure mode.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 2 considers external-tool failure.",
+     "evidence": "Row 6: the fallback `uvx shellcheck-py` fails because the package installs `shellcheck`; Notes: hook fetch and pre-commit behaviour marked [INFERRED].",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 2 gives validation mechanisms.",
+     "evidence": "Row 9 recommends adding `scripts/ruff.sh check` on the edited files; verification table checks every spec row; Notes flag the `make test` side-effect risk to the snapshot comparison.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 2 does not address collection boundary conditions.",
+     "evidence": "No evidence found - searched sections: Deviations, Notes; no empty/single/maximum collection case.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 2 handles state interactions across components.",
+     "evidence": "Row 4 shared file state between Tasks 5 and 6; Notes: 'tests/cli/test_verify_sync_hooks.py ... rewrites hook files in place ... could disturb plan:218'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 2 identifies guard gaps.",
+     "evidence": "Row 10: 'three spec rules ... no check covers them' (no env override, no repo writes, no Markdown exclude); row 9: missed unused import not guarded by a lint check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 2 covers count divergence.",
+     "evidence": "Row 12: documentation-file count four vs three (spec:16, spec:30, spec:212); row 14: README hit lines 55, 58, 61 shift if line 20 edit adds a line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 2 considers interaction effects.",
+     "evidence": "Row 2: the Task 11 reformat shifts SKILL.md line 356 used by VG-4; row 10: an `extend-exclude` of `*.md` would pass Task 7 and both format checks.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CLR-4",
+     "claim": "Variant 2 explains terms on first use.",
+     "evidence": "Compared both passes: the report glosses 'magic trailing comma' and 'F401', and defines its earlier-finding codes in parentheses, but it also uses 'INF-004/005', 'the matcher', 'the T1 card' and 'VG-4' without any definition in the report body (Notes bullet 3 and row 12). Several terms are undefined on first use, so NOT MET.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "'magic trailing commas (a trailing comma that makes ruff put each item on its own line)'; 'unused-import error, F401'.",
+     "pass_2_evidence": "'INF-004/005', 'the T1 card', 'the matcher', 'M5', 'VG-4' and 'REQ-618005' appear without definition in the report body (only 'magic trailing comma' and 'F401' are explained)."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 26,
+   "denominator": 30,
+   "qual_score": 0.8666666666666667,
+   "quant_score": 0.964706,
+   "variant_score": 0.9156863333333334,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-2-original"
+}

@@ -1,0 +1,35 @@
+parsed_count: 8
+parsed_matched: 6
+inferred_count: 83
+inferred_matched: 73
+coverage_pct: 0.7500
+coverage_pct_union: 0.8681
+unmapped_requirements:
+  - REQ-1
+  - REQ-13
+unmapped_requirements_union:
+  - REQ-1
+  - REQ-13
+  - INF-002
+  - INF-004
+  - INF-005
+  - INF-007
+  - INF-037
+  - INF-053
+  - INF-056
+  - INF-076
+  - INF-081
+  - INF-082
+S_dev_density: 0.1319   # 12 unmapped (union) / 91 total (union); missing_implementations_count = 0
+coverage_degraded: parsed-sparse   # inferred_count 83 > parsed_count 8
+coverage_undefined: false
+extraction_notes:
+  - "REQ-1 and REQ-13 come from source.md:3 ('REQ-1 to REQ-13, called M-REQ below'): references to the brainstorm merged-requirements.md, not requirements of this spec. Kept in the parsed set (mechanical rule); no tasklist task names them, so they are unmapped and lower parsed coverage_pct to 0.7500 (without them: 6/6)."
+  - "'REQ-1 to REQ-13' is not a '<PREFIX>-NNN..MMM' token, so no range expansion applied; REQ-2 to REQ-12 are not parsed."
+  - "REQ-618001 and REQ-618006 first appear at source.md:3 ('REQ-618001 to REQ-618006', a prose range with the same wording, not expanded); the other four first appear in the C8 bullet (:81, REQ-618005) and the traceability table (:162-164)."
+  - "No fenced-code ids skipped that matter; the YAML fence at source.md:51-61 holds no ID-shaped token."
+  - "The sc:issue:criteria block (source.md:176-184) repeats REQ-618001..006; those are later occurrences, not new ids."
+  - "83 INF rows, 0 dropped for overlapping a parsed span (the only multi-line parsed span, source.md:3-5, holds no INF quote)."
+  - "Containment is a bag-of-words test: several task assignments are only the best lexical fit (e.g. INF-026 maps to Task 11 at 0.9091 though Task 3 carries the CI edit; INF-040/INF-047 map to Task 2 at 0.6667 though they are negative constraints stated in the tasklist Constraints block, which is outside every task section)."
+  - "Unmapped INF rows are mostly scope or risk statements: INF-002 (purpose), INF-004/005 (in and out of scope lists), INF-007 (C1 one-line format), INF-037 (docs not edited), INF-053 (no-network behaviour), INF-056 (branch cut before a bump), INF-076 (full suite make test), INF-081 (PyPI), INF-082 (Windows)."
+  - "Notable real gaps by content: no task runs the full-suite check `make test` (INF-076); the C1 file-format check is covered only by Task 1 acceptance wording at ratio 0.5000 (INF-007)."

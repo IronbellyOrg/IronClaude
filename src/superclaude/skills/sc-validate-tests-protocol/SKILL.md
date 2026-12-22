@@ -251,11 +251,11 @@ def calculate_confidence(scores, context):
             base_confidence *= 0.85  # Ambiguous
 
     # Boost for compound phrases
-    if context.get('compound_phrase_matched'):
+    if context.get("compound_phrase_matched"):
         base_confidence = min(0.95, base_confidence + 0.15)
 
     # Reduce for vague input
-    if context.get('vague_input') or context.get('no_keywords'):
+    if context.get("vague_input") or context.get("no_keywords"):
         base_confidence *= 0.7
 
     return round(base_confidence, 2)

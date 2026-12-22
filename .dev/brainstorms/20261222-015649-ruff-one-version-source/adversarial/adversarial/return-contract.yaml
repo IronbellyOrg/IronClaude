@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261222-015649-ruff-one-version-source/adversarial/merged-output.md"
+  convergence_score: 0.83
+  artifacts_dir: ".dev/brainstorms/20261222-015649-ruff-one-version-source/adversarial/adversarial/"
+  status: "success"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 3   # C-003 (derived V1), C-006 (guard test, dropped by the plan), A-002 (literal REQ-618005 command)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # Round 2.5 skipped at --depth quick

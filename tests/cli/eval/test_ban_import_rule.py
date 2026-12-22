@@ -2,21 +2,21 @@
 
 Pins the FR-G1 static contract: anywhere under ``src/superclaude/cli/eval/``,
 an ``import anthropic`` (or any of the explicitly-banned attribute paths)
-must fail ``uv run ruff check`` with TID251 (``flake8-tidy-imports``
+must fail ``scripts/ruff.sh check`` with TID251 (``flake8-tidy-imports``
 banned-api). Coverage:
 
-* **Clean tree exits 0.** ``uv run ruff check src/superclaude/cli/eval/``
+* **Clean tree exits 0.** ``scripts/ruff.sh check src/superclaude/cli/eval/``
   against the unmodified source tree must exit with status 0. Together
   with the synthetic-injection branch below, this pins that the ban
   rule is *configured* and *not silently no-op*.
 * **Synthetic ``import anthropic`` exits non-zero.** A throwaway file
   is written under ``src/superclaude/cli/eval/_probe_synth/`` with a
-  single ``import anthropic`` line; ``uv run ruff check`` must exit
+  single ``import anthropic`` line; ``scripts/ruff.sh check`` must exit
   non-zero and the output must mention ``TID251`` and ``anthropic``.
   The probe file is removed in a ``finally`` block so the tree returns
   to the clean state regardless of test outcome.
 
-The test deliberately uses subprocess invocations of ``uv run ruff``
+The test deliberately uses subprocess invocations of ``scripts/ruff.sh``
 instead of importing ruff in-process because (a) the linter behaviour we
 are pinning is the **CLI** invocation invoked by CI / pre-commit hooks
 and (b) ruff's Python API surface is not part of its public contract,
@@ -37,7 +37,7 @@ PROBE_DIR = EVAL_PKG / "_probe_synth_ban_import_rule"
 
 
 def _run_ruff(target: Path) -> subprocess.CompletedProcess[str]:
-    """Run ``uv run ruff check <target>`` capturing exit code and output.
+    """Run ``scripts/ruff.sh check <target>`` capturing exit code and output.
 
     Uses ``--no-cache`` so a previous run that cached a clean result
     cannot mask a freshly-injected ``import anthropic``. We deliberately
@@ -47,7 +47,7 @@ def _run_ruff(target: Path) -> subprocess.CompletedProcess[str]:
     """
 
     return subprocess.run(
-        ["uv", "run", "ruff", "check", "--no-cache", str(target)],
+        [str(REPO_ROOT / "scripts" / "ruff.sh"), "check", "--no-cache", str(target)],
         capture_output=True,
         text=True,
         cwd=str(REPO_ROOT),
@@ -77,7 +77,7 @@ def cleanup_probe_dir():
 
 
 def test_clean_tree_passes_ruff_check(cleanup_probe_dir):
-    """``uv run ruff check src/superclaude/cli/eval/`` exits 0 on master.
+    """``scripts/ruff.sh check src/superclaude/cli/eval/`` exits 0 on master.
 
     The cleanup fixture guarantees no stale probe file is present at
     the start of this test, so a failure here is a real lint regression
