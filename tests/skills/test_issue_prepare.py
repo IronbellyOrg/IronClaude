@@ -1461,6 +1461,45 @@ def test_an_existing_project_value_is_kept_in_the_check_when_the_option_is_missi
     assert lines[-1] == "prepare: partial"
 
 
+def test_an_existing_field_value_is_kept_in_the_check_when_the_option_is_missing(
+    tmp_path,
+):
+    world = World()
+    world.org_fields = [
+        org_field(101, "Complexity", ["Simple", "Medium", "Complex"]),
+        org_field(102, "Priority", ["Urgent", "Low"]),
+    ]
+    world.field_values[102] = "Low"
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: field Priority High: option not found" in lines
+    assert (
+        "not set: priority check: field Low | project High | labels none"
+        " | body High: mismatch (field)"
+    ) in lines
+    assert world.field_posts == []
+
+
+def test_a_failed_project_read_is_unchecked_and_never_agrees(tmp_path):
+    world = ReadFails("projectItems")
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: Project Priority High: lookup failed" in lines
+    assert (
+        "not set: priority check: field High | project unread | labels none"
+        " | body High: unchecked (project read failed)"
+    ) in lines
+    assert not any("agree" in line for line in lines)
+    assert lines[-1] == "prepare: partial"
+
+
+def test_an_unread_project_and_a_label_mismatch_are_both_named(tmp_path):
+    world = ReadFails("projectItems", labels=["priority: low"])
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert (
+        "not set: priority check: field High | project unread | labels low"
+        " | body High: mismatch (labels); unchecked (project read failed)"
+    ) in lines
+
+
 def test_a_denied_project_write_and_an_ignored_one_are_reported(tmp_path):
     world = World()
     world.deny = {"priority_project_mutation"}

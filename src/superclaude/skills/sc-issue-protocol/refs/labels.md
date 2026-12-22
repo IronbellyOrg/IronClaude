@@ -47,6 +47,7 @@ The Priority issue field is the source of an issue's priority; the `## Priority`
 - It compares four places and prints one `priority check:` line: the issue field, the Project field, the issue's priority labels (a label named `priority` followed by a separator and a level word, for example `priority: high`) and the level of the body.
 - Labels are checked, never written or removed: the repository has no priority label today, so a label that disagrees is reported as a mismatch and left alone.
 - A missing organization field, option, Project, item, Project field or Project option is a `not set` line and never a STOP; nothing is created. A mismatch makes the helper print `prepare: partial`.
+- A Project read that fails (as opposed to a Project, item or field that is confirmed absent) is never `agree`: the check line shows `project unread` and ends `unchecked (project read failed)`, and the run is `prepare: partial`.
 
 ## At run time
 

@@ -303,7 +303,7 @@ class Report:
         # key "field" (issue field) is set once that part ran, the key "project" only when
         # the issue's live Project item and its Priority field were found; a value of None
         # means the place is unset.
-        self.priority_seen: dict[str, str | None] = {}
+        self.priority_seen: dict[str, str | bool | None] = {}
 
     def prepared(self, item: str, subject: str) -> None:
         self.rows[item] = Row(item, "prepared", subject)
@@ -845,16 +845,20 @@ def sync_fields(ctx: Context, report: Report) -> None:
             continue
         field_id, options = found
         option = next((o for o in options if o.casefold() == value.casefold()), None)
+        if name == "Priority":
+            # the existing value is saved before the requested option is judged, so the
+            # check shows what the issue holds even when the option is missing
+            priority_options = options
+            if current is None:
+                current = read_field_values(ctx) or {}
+            report.priority_seen["field"] = _option_name(
+                options, current.get(str(field_id))
+            )
         if option is None:
             report.not_set(name, subject, "option not found")
             continue
         if current is None:  # read once, and only when something may be written
             current = read_field_values(ctx) or {}
-        if name == "Priority":
-            priority_options = options
-            report.priority_seen["field"] = _option_name(
-                options, current.get(str(field_id))
-            )
         if current.get(str(field_id)) == option.casefold():
             report.already(name, subject)
         else:
@@ -1172,6 +1176,13 @@ def sync_iteration(ctx: Context, report: Report, project_id: str, item: Item) ->
         report.not_set("Iteration", ITERATION_SUBJECT, "not applied after write")
 
 
+def _project_unread(report: Report, reason: str | None) -> None:
+    """Remember that the Project Priority could not be read (a failed read), as opposed to
+    a Project, item or field that is confirmed absent, so the check never says ``agree``."""
+    if not reason or reason == "lookup failed":
+        report.priority_seen["project_unread"] = True
+
+
 def sync_project_priority(ctx: Context, report: Report, settings: Settings) -> None:
     """Set the Project's Priority field on the issue's live item to ``--priority``; read it back.
 
@@ -1184,11 +1195,13 @@ def sync_project_priority(ctx: Context, report: Report, settings: Settings) -> N
     subject = f"Project Priority {value}"
     project_id, reason = resolve_project(ctx, settings)
     if project_id is None:
+        _project_unread(report, reason)
         report.not_set("Project Priority", subject, reason or "lookup failed")
         return
     report.project_id = project_id
     item, reason = locate_item(ctx, project_id)
     if item is None:
+        _project_unread(report, reason)
         report.not_set("Project Priority", subject, reason or "lookup failed")
         return
     field = item.priority_field
@@ -1212,6 +1225,7 @@ def sync_project_priority(ctx: Context, report: Report, settings: Settings) -> N
         return
     after = read_live(ctx, project_id)
     if after is None:
+        _project_unread(report, "lookup failed")
         report.not_set("Project Priority", subject, "lookup failed")
         return
     report.priority_seen["project"] = after.priority
@@ -1235,7 +1249,10 @@ def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
     want = (ctx.priority or "").casefold()
     seen = report.priority_seen
     field = seen.get("field")
-    project = seen.get("project") if "project" in seen else "n/a"
+    unread = bool(seen.get("project_unread"))
+    project = (
+        "unread" if unread else seen.get("project") if "project" in seen else "n/a"
+    )
     levels = sorted(
         {
             m.group(1).casefold()
@@ -1250,16 +1267,19 @@ def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
     places = []
     if field is None or field.casefold() != want:
         places.append("field")
-    if project != "n/a" and (project is None or project.casefold() != want):
+    if (
+        not unread
+        and project != "n/a"
+        and (project is None or project.casefold() != want)
+    ):
         places.append("project")
     if any(level != want for level in levels):
         places.append("labels")
-    if places:
-        report.not_set(
-            "Priority check",
-            f"priority check: {shown}",
-            f"mismatch ({', '.join(places)})",
-        )
+    if places or unread:
+        reasons = [f"mismatch ({', '.join(places)})"] if places else []
+        if unread:
+            reasons.append("unchecked (project read failed)")
+        report.not_set("Priority check", f"priority check: {shown}", "; ".join(reasons))
     else:
         report.prepared("Priority check", f"priority check: {shown}: agree")
 
