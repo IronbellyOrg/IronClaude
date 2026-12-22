@@ -1,0 +1,2 @@
+978b6df2807fef9f995fc430c51aaeb85642e1c0
+A1 r1-1 F1.1 note tests/agents/test_agent_frontmatter_policy.py:278 ac=scope chk=n,n,n,n extra file not named in the plan: the body hash pin of reflect-reviewer was refreshed because the plan's own edit changes the agent body; the pin message asks for the issue 769 owner's yes; the comment quotes the owner's D-3 approval of 2026-12-22 relayed by the coordinator; name this in the pull request; recorded only

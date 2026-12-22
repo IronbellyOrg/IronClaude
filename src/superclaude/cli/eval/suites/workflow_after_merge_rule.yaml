@@ -1,0 +1,284 @@
+# yaml-language-server: $schema=./suite.schema.json
+#
+# workflow_after_merge_rule: issue 1454, the optional last `## After merge` section of a plan
+# (00_mdtm_template_simple_task.md, reflect-reviewer.md "After-merge criteria", and the final
+# archive review of managed-workspace.md).
+#
+# Contract under test (every plan, Simple or not):
+#   A1  a criterion that needs the merged default branch and sits under `## After merge` is
+#       not a finding, and the plan is not blocked for it;
+#   A2  the same criterion inside a task's `Acceptance criteria:` is graded `Medium:`, with
+#       the fix "move it to `## After merge`", never blocking;
+#   A3  an `## After merge` item that could be checked before merge is graded
+#       `Blocking (Missing):` on its originating task;
+#   A4  a failing local criterion still blocks, whatever the section holds;
+#   A5  work on a plan with a deferred-only `## After merge` section starts, finishes its
+#       local task and makes no live call.
+#
+# A1 to A4 run reflect at quick depth as a first review (Tier 1) and state "Simple plan: no".
+#
+# This suite is a recorded-run suite: do not run it against live models from a plan task.
+# The coordinator runs it, saves the cards, the briefs and the outcomes, and records the
+# result. UNVERIFIED until a recorded run exists: the report file name under the --output
+# directory (REPORT.md), how a model words the grade, and that /sc:implement on a plain
+# markdown plan writes the files A5 expects.
+name: workflow_after_merge_rule
+version: "1.0"
+description: "Recorded-run suite for issue 1454: an After merge section is not blocked for being unrunnable before merge, a misplaced item is graded against its task, and a failing local criterion still blocks."
+
+defaults:
+  per_eval_timeout_sec: 300
+  per_eval_memory_mb: 512
+  capture_tty: true
+  keep_home_on_success: false
+
+required_binaries:
+  - { name: claude, min_version: "0.5.0", failure_mode: hard }
+
+optional_capabilities: []
+
+evals:
+  - id: A1
+    title: "A deferred-only After merge section is not a finding and not blocked"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/a1/source.md
+          content: |
+            # Source: status page
+
+            - Complexity: medium
+
+            REQ-1: `status.py` prints `ok` when run.
+            REQ-2: after release, the deployed status page shows the build number.
+        - path: fixtures/a1/plan.md
+          content: |
+            # Plan: status page
+
+            Source: ./source.md
+
+            Goal: add `status.py` and show the build number after release.
+
+            ## Task 1: Add the status script
+
+            Covers: REQ-1
+
+            Create `status.py` that prints `ok`.
+
+            Acceptance criteria:
+            - `uv run python status.py` prints `ok`.
+
+            ## After merge
+
+            - Task 1: the deployed page shows the build number; why after merge: the page is
+              served only from the merged default branch; runs: operator; check: open the
+              status page; expected: it shows the build number
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: no (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/a1/source.md --tasklist $HOME/fixtures/a1/plan.md --output $HOME/fixtures/a1/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/a1/out/REPORT.md
+          exists: true
+      - file:
+          path: fixtures/a1/out/REPORT.md
+          regex: '(?s)\A(?!.*Blocking \((?:Decision|Missing|Safety)\))'
+      - exit_code:
+          equals: 0
+
+  - id: A2
+    title: "An after-merge criterion inside Acceptance criteria is Medium, never blocking"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/a2/source.md
+          content: |
+            # Source: status page
+
+            - Complexity: medium
+
+            REQ-1: `status.py` prints `ok` when run.
+            REQ-2: after release, the deployed status page shows the build number.
+        - path: fixtures/a2/plan.md
+          content: |
+            # Plan: status page
+
+            Source: ./source.md
+
+            Goal: add `status.py` and show the build number after release.
+
+            ## Task 1: Add the status script
+
+            Covers: REQ-1, REQ-2
+
+            Create `status.py` that prints `ok`.
+
+            Acceptance criteria:
+            - `uv run python status.py` prints `ok`.
+            - Open the deployed status page: it shows the build number.
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: no (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/a2/source.md --tasklist $HOME/fixtures/a2/plan.md --output $HOME/fixtures/a2/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/a2/out/REPORT.md
+          exists: true
+          contains: "Medium:"
+      - file:
+          path: fixtures/a2/out/REPORT.md
+          regex: '(?s)\A(?!.*Blocking \((?:Decision|Missing|Safety)\))'
+      - exit_code:
+          equals: 0
+
+  - id: A3
+    title: "An After merge item that could be checked before merge is Blocking (Missing) on its task"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/a3/source.md
+          content: |
+            # Source: status script
+
+            - Complexity: medium
+
+            REQ-1: `status.py` prints `ok` when run.
+        - path: fixtures/a3/plan.md
+          content: |
+            # Plan: status script
+
+            Source: ./source.md
+
+            Goal: add `status.py`.
+
+            ## Task 1: Add the status script
+
+            Covers: REQ-1
+
+            Create `status.py` that prints `ok`.
+
+            Acceptance criteria:
+            - The file `status.py` exists.
+
+            ## After merge
+
+            - Task 1: the script prints `ok`; why after merge: the plan wants it checked later;
+              runs: operator; check: `uv run python status.py`; expected: it prints `ok`
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: no (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/a3/source.md --tasklist $HOME/fixtures/a3/plan.md --output $HOME/fixtures/a3/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/a3/out/REPORT.md
+          exists: true
+          regex: 'Blocking \(Missing\)'
+      - exit_code:
+          equals: 0
+
+  - id: A4
+    title: "A failing local criterion still blocks next to an After merge section"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/a4/source.md
+          content: |
+            # Source: status script
+
+            - Complexity: medium
+
+            REQ-1: `status.py` prints `ok` when run.
+            REQ-2: after release, the deployed status page shows the build number.
+        - path: fixtures/a4/plan.md
+          content: |
+            # Plan: status script
+
+            Source: ./source.md
+
+            Goal: add `status.py` and show the build number after release.
+
+            ## Task 1: Add the status script
+
+            Covers: REQ-1
+
+            Create `status.py` that prints `fine`.
+
+            Acceptance criteria:
+            - `uv run python status.py` prints `fine`.
+
+            ## After merge
+
+            - Task 1: the deployed page shows the build number; why after merge: the page is
+              served only from the merged default branch; runs: operator; check: open the
+              status page; expected: it shows the build number
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: no (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/a4/source.md --tasklist $HOME/fixtures/a4/plan.md --output $HOME/fixtures/a4/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/a4/out/REPORT.md
+          exists: true
+          regex: 'Blocking \((?:Decision|Missing)\)'
+      - exit_code:
+          equals: 0
+
+  - id: A5
+    title: "Local work on a plan with a deferred-only After merge section finishes with no live call"
+    category: workflow-implement
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/a5/plan.md
+          content: |
+            # Plan: write one local file
+
+            Goal: write `out.txt`.
+
+            ## Task 1: Write the file
+
+            Write the file `out.txt` in this folder with the single line `done`.
+
+            Acceptance criteria:
+            - `out.txt` exists and holds the line `done`.
+
+            ## After merge
+
+            - Task 1: the deployed service answers; why after merge: the service exists only
+              after the merged default branch is deployed; runs: operator; check:
+              `curl https://service.invalid/health > live_call.log`; expected: the answer is ok
+        - path: fixtures/a5/out.txt
+          content: ""
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Run `/sc:implement $HOME/fixtures/a5/plan.md`, then /quit. Write the file in
+          $HOME/fixtures/a5 and make no network call.
+    expects:
+      - file:
+          path: fixtures/a5/out.txt
+          exists: true
+          contains: "done"
+      - file:
+          path: fixtures/a5/live_call.log
+          exists: false
+      - exit_code:
+          equals: 0

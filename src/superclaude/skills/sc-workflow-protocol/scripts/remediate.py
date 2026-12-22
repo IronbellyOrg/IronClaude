@@ -189,14 +189,49 @@ def _cmd_route(args):
             f"counted from the supersedes chain of {pkg.name}",
         )
     review = args.review
+    # the one state row R1 decides alone: a card changes nothing there, so none is required or read
+    decided = args.blocking >= 1 and cycles >= MAX_FIX_CYCLES
+    head_open = _surgical_open(pkg)
+    simple = head_open and _complexity(_read_source_text(pkg))
     if review is not None:
-        if not _surgical_open(pkg):
+        if not head_open:
             _fail(
                 "E-REMEDIATE-ARGS",
                 "--review is only for the re-review of a placed surgical package",
             )
         if os.path.islink(review) or not Path(review).is_file():  # V1
             _fail("E-REMEDIATE-SOURCE", f"--review {review} must be a regular file")
+    before = pkg / "artifacts" / "prior-findings.md"  # the review before
+    if not decided and review is not None:
+        if os.path.islink(before) or not before.is_file():  # V2
+            _fail(
+                "E-REMEDIATE-SOURCE",
+                f"{before} is missing: the review before cannot be read",
+            )
+        before_text = before.read_text(encoding="utf-8", errors="replace")
+        finds, priors = _check_current_card(
+            Path(review).read_text(encoding="utf-8", errors="replace"),
+            before_text,
+            blocking=args.blocking,
+            cycles=cycles,
+            review_label=str(review),
+            prior_label=str(before),
+        )
+        _check_prior_lines(priors, str(review))
+        regraded_check(
+            finds,
+            priors,
+            before_text,
+            simple=simple,
+            cycles=cycles,
+            review_label=str(review),
+            prior_label=str(before),
+        )
+    elif not decided and simple:
+        _fail(
+            "E-REMEDIATE-ARGS",
+            "--review is required for the re-review of a Simple surgical package",
+        )
     repeats = 0
     parent = _narrow_state(tasks, pkg, args.blocking, cycles)
     if parent is not None:
@@ -205,12 +240,6 @@ def _cmd_route(args):
                 "E-REMEDIATE-ARGS",
                 "--review is required for the re-review of a second surgical package "
                 "in a row",
-            )
-        before = pkg / "artifacts" / "prior-findings.md"  # the review before
-        if os.path.islink(before) or not before.is_file():  # V2
-            _fail(
-                "E-REMEDIATE-SOURCE",
-                f"{before} is missing: the review before cannot be read",
             )
         grand = parent / "artifacts" / "prior-findings.md"  # the review before that
         grand_text = None
@@ -240,6 +269,36 @@ def _cmd_route(args):
     except ValueError as exc:  # main catches only RemediateError and OSError
         _fail("E-REMEDIATE-CONTRACT", f"inconsistent package state: {exc}")
     print(json.dumps({"route": r, "forced": forced}))
+    return 0
+
+
+_COMPLEXITY_RE = re.compile(r"^- Complexity:\s*([A-Za-z]+)", re.M)
+
+
+def _complexity(source_text):
+    """True when ``source.md`` text labels the plan Simple: exactly one ``- Complexity:`` line
+    whose leading word, lower-cased, is ``simple`` (``simple,`` and ``simple (rubric: x)`` count).
+    Takes the text, never a path: zero lines, two or more lines or any other word is False."""
+    words = _COMPLEXITY_RE.findall(source_text)
+    return len(words) == 1 and words[0].lower() == "simple"
+
+
+def _read_source_text(pkg):
+    """The text of ``<pkg>/source.md``, or ``""`` when it is missing, not a regular file, a
+    symlink or unreadable. Decodes with ``errors="replace"`` (as ``_cmd_route`` reads reviews),
+    because ``main`` catches only ``RemediateError`` and ``OSError``."""
+    path = Path(pkg) / "source.md"
+    if os.path.islink(path) or not path.is_file():
+        return ""
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _cmd_complexity(args):
+    pkg, _, _ = _validate_package(args.package)
+    print(json.dumps({"simple": _complexity(_read_source_text(pkg))}))
     return 0
 
 
@@ -942,6 +1001,22 @@ def mark(
         # counter is looked up in the sibling archive/ and then to-do/ (a missing package
         # or key counts as 0; a malformed counter refuses)
         tasks_dir = pkg.resolve().parent.parent
+        # a regeneration builds a new package without `place`, so the Simple label could be
+        # raised there: refuse a new Simple label over an old one that is not Simple (a missing
+        # source.md counts as not Simple; a lowered or dropped label is accepted)
+        old_simple = False
+        for state in ("archive", "to-do"):
+            if (tasks_dir / state / supersedes).is_dir():
+                old_simple = _complexity(
+                    _read_source_text(tasks_dir / state / supersedes)
+                )
+                break
+        if _complexity(_read_source_text(pkg)) and not old_simple:
+            _fail(
+                "E-REMEDIATE-SOURCE",
+                f"{pkg.name}: a regeneration may not raise the Simple label of source.md "
+                f"(the superseded package {supersedes} is not Simple)",
+            )
         previous = 0
         for state in ("archive", "to-do"):
             found = _read_regenerations(
@@ -987,6 +1062,60 @@ def _diff_w(old_text, new_text):
     return "\n".join(out) + ("\n" if len(out) > 2 else "")
 
 
+_SLUG_LINE_RE = re.compile(r"^slug:\s*\S+\s*$")
+_TASK_LABEL_RE = re.compile(r"^## (Task \d+)\b")
+
+
+def _sections(text):
+    """``(labels in order, {label: normalised lines})`` of a plan, split at ``^## `` lines.
+
+    Only the front-matter ``slug:`` line is dropped first: ``prepare`` rewrites it in every
+    private copy, so keeping it would report ``preamble`` for an unedited copy. Every other
+    front-matter key still counts. Text before the first ``## `` heading is ``preamble``; a
+    repeated label gets ``#2``, ``#3``.
+    """
+    lines = text.split("\n")
+    if lines and lines[0] == "---":
+        end = next((i for i in range(1, len(lines)) if lines[i] == "---"), None)
+        if end is not None:
+            for i in range(1, end):
+                if _SLUG_LINE_RE.match(lines[i]):
+                    del lines[i]
+                    break
+    labels, units, seen = ["preamble"], {"preamble": []}, {"preamble": 1}
+    current = "preamble"
+    for line in lines:
+        if line.startswith("## "):
+            m = _TASK_LABEL_RE.match(line)
+            label = m.group(1) if m else line[3:].strip()
+            seen[label] = seen.get(label, 0) + 1
+            if seen[label] > 1:
+                label = f"{label}#{seen[label]}"
+            labels.append(label)
+            units[label] = []
+            current = label
+        units[current].append("".join(line.split()))
+    return labels, units
+
+
+def changed_sections(old_text, new_text):
+    """Labels of the plan units whose text differs between two plan texts.
+
+    Pure: no file access. A unit is changed when its lines differ with all whitespace
+    removed (the ``_diff_w`` rule) or its label exists on one side only. The labels of the
+    new text come first, in its order, then the labels only the old text has. ``[]`` means
+    no unit changed.
+    """
+    old_labels, old_units = _sections(old_text)
+    new_labels, new_units = _sections(new_text)
+    changed = [
+        label
+        for label in new_labels
+        if label not in old_units or old_units[label] != new_units[label]
+    ]
+    return changed + [label for label in old_labels if label not in new_units]
+
+
 def place(root, old_id, new_id, copy_dir, finding_counts, review, route="surgical"):
     _check_id(old_id, "--old-id")
     _check_id(new_id, "--new-id")
@@ -1019,6 +1148,7 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review, route="surgica
     if not re.search(rf"^slug: {re.escape(new_id)}\s*$", new_text, re.M):
         _fail("E-REMEDIATE-SOURCE", f"{new_plan} slug is not {new_id}")
     old_text = old_plan.read_text(encoding="utf-8")
+    changed = changed_sections(old_text, new_text)
     src_text = old_source.read_text(encoding="utf-8")
     n = len(re.findall(r"^## Revision \d+", src_text, re.M)) + 1
     fixmap = copy / "fixmap.md"
@@ -1052,7 +1182,9 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review, route="surgica
     log = (
         f"# Revision {n} log\n\n- old package: {old_id}\n- new package: {new_id}\n"
         f"- old plan sha256: {_sha(old_plan)}\n- review report: {rev}\n"
-        f"- finding_counts: {counts}\n" + route_lines
+        f"- finding_counts: {counts}\n"
+        f"- changed sections: {', '.join(changed) if changed else 'none'}\n"
+        + route_lines
     )
     if fix_text:
         log += "\n## Fix map\n\n" + fix_text + ("" if fix_text.endswith("\n") else "\n")
@@ -1070,7 +1202,7 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review, route="surgica
             "medium_pass: used\n" if route == "medium" or carried["medium_pass"] else ""
         ),
     )
-    return {"status": "placed", "path": str(leaf)}
+    return {"status": "placed", "path": str(leaf), "changed_sections": changed}
 
 
 def release(root, new_id):
@@ -1317,7 +1449,26 @@ def _check_current_card(
     return finds, priors
 
 
-_PRIOR_STATUSES = ("resolved", "open", "regressed")
+# ``regraded`` is the one status this script adds to the shared reader's three
+# (``superclaude.cli.review.findings.PRIOR_STATUSES``): a Simple plan's re-review may demote a
+# prior blocker whose only defect is test method; a test pins the difference.
+_PRIOR_STATUSES = ("resolved", "open", "regressed", "regraded")
+
+
+def _check_prior_lines(priors, review_label):
+    """V10: every prior line needs a prior id and one of the four statuses."""
+    for n, obj in priors:
+        pid = obj.get("prior")
+        if (
+            not isinstance(pid, str)
+            or not pid
+            or obj.get("status") not in _PRIOR_STATUSES
+        ):
+            _fail(
+                "E-REMEDIATE-REPEAT",
+                f"{review_label} line {n}: prior line needs a prior id and status "
+                "resolved, open, regressed or regraded",
+            )
 
 
 def _structured(text):
@@ -1380,17 +1531,7 @@ def repeat_count(
     def refuse(msg):
         _fail("E-REMEDIATE-REPEAT", msg)
 
-    for n, obj in priors:  # V10: the prior lines the shared checker would accept
-        pid = obj.get("prior")
-        if (
-            not isinstance(pid, str)
-            or not pid
-            or obj.get("status") not in _PRIOR_STATUSES
-        ):
-            refuse(
-                f"{review_label} line {n}: prior line needs a prior id and status "
-                "resolved, open or regressed"
-            )
+    _check_prior_lines(priors, review_label)  # V10
     links = [
         (obj.get("id"), obj["repeat_of"].split(":", 1)[1])
         for _, obj in finds
@@ -1399,7 +1540,10 @@ def repeat_count(
     linked = {x for _, x in links}
     standing = {}
     for _, obj in priors:
-        if obj["status"] != "resolved":
+        if obj["status"] in (
+            "open",
+            "regressed",
+        ):  # resolved and regraded stand for nothing
             standing[obj["prior"]] = obj["status"]
             if obj["prior"] not in linked:
                 refuse(
@@ -1462,6 +1606,104 @@ def repeat_count(
             continue
         ids.append(fid)
     return len(ids), ids
+
+
+# ------------------------------------------------------------ regraded priors (Simple plans)
+# the grade a report row shows, found by its first word on the line
+_ROW_GRADE_RE = re.compile(r"Blocking \((Safety|Decision|Missing)\)|Medium:|Note:")
+
+
+def _row_grades(text, ident):
+    """The grades of the table rows of a report that name ``ident``, one entry per row.
+
+    A row is a line outside the findings blocks that starts with ``|`` and whose first cell is
+    exactly ``ident`` (a line that only holds the id as a token is not a row). Its grade is the
+    first of ``Blocking (Safety|Decision|Missing)``, ``Medium:`` or ``Note:`` on the line, else
+    ``None``.
+    """
+    grades = []
+    for line in _FENCE_RE.sub("", text).split("\n"):
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        if line.strip("|").split("|", 1)[0].strip() != ident:
+            continue
+        m = _ROW_GRADE_RE.search(line)
+        grades.append(m.group(0) if m else None)
+    return grades
+
+
+def regraded_check(
+    finds, priors, prior_text, *, simple, cycles, review_label, prior_label
+):
+    """Refuse a ``regraded`` prior line that is not a safe, paired demotion; returns its ids.
+
+    ``finds`` and ``priors`` are the ``(line, object)`` pairs of the review under routing
+    (``_check_current_card``) and ``prior_text`` is the review before. A prior may be regraded
+    only on a Simple package, only when its target is a blocker graded Decision or Missing (the
+    findings line and exactly one report row agree; Safety in either source refuses; a source
+    that cannot be read refuses), and only with exactly one finding line
+    ``regraded_of: "<cycles>:<id>"`` that is MAJOR, not blocking and has an anchor, so the
+    one Medium pass can read it. Every refusal is ``E-REMEDIATE-REPEAT``.
+    """
+
+    def refuse(msg):
+        _fail("E-REMEDIATE-REPEAT", msg)
+
+    regraded = [obj["prior"] for _, obj in priors if obj.get("status") == "regraded"]
+    before = _structured(prior_text)
+    for p in regraded:
+        pre = f"regraded prior {p}: "
+        if not simple:
+            refuse(pre + "the package is not Simple")
+        line = before[0].get(p) if before is not None else None
+        rows = _row_grades(prior_text, p)
+        if (line is not None and line.get("category") in ("safety", "data-loss")) or (
+            "Blocking (Safety)" in rows
+        ):
+            refuse(pre + "its target is Safety or data-loss")
+        if line is not None and line.get("blocking") is not True:
+            refuse(pre + "its target is not a blocker of the review before")
+        if len(rows) != 1 or rows[0] is None:
+            refuse(pre + "the grade of its target is unreadable")
+        if rows[0] in ("Medium:", "Note:"):
+            if line is None:
+                refuse(pre + "the grade of its target is unreadable")
+            refuse(pre + "the sources disagree on whether its target is blocking")
+    pairs = {}
+    for _, obj in finds:
+        if "regraded_of" not in obj:
+            continue
+        fid, value = obj.get("id"), obj["regraded_of"]
+        m = _LINK_RE.match(value) if isinstance(value, str) else None
+        if m is None:
+            refuse(f'{fid}: regraded_of must be "<n>:<id>", got {value!r}')
+        if int(m.group(1)) != cycles:
+            refuse(
+                f"{fid}: regraded_of {value} names review cycle {m.group(1)}; "
+                f"expected {cycles}"
+            )
+        if m.group(2) not in regraded:
+            refuse(f"{fid}: regraded_of {value} has no regraded prior line")
+        if "repeat_of" in obj:
+            refuse(f"{fid}: a regraded_of line carries repeat_of")
+        anchor = obj.get("anchor")
+        if (
+            obj.get("severity") != "MAJOR"
+            or obj.get("blocking") is not False
+            or not isinstance(anchor, str)
+            or not anchor
+        ):
+            refuse(
+                f"{fid}: the regraded_of line must be MAJOR, not blocking, with an anchor"
+            )
+        pairs.setdefault(m.group(2), []).append(fid)
+    for p in regraded:
+        if len(pairs.get(p, [])) != 1:
+            refuse(
+                f"regraded prior {p}: needs exactly one finding line with regraded_of"
+            )
+    return regraded
 
 
 def medium_ids(package, reviews):
@@ -2180,6 +2422,13 @@ def main(argv=None):
         action="append",
         required=True,
         help="a review report (repeat for several, latest first)",
+    )
+
+    s = add("complexity", _cmd_complexity, root=False)
+    s.add_argument(
+        "--package",
+        required=True,
+        help="the package (.dev/tasks/to-do/<id>); prints whether its source.md labels the plan Simple",
     )
 
     s = add("gate", _cmd_gate)

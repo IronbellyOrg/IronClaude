@@ -1,0 +1,292 @@
+# yaml-language-server: $schema=./suite.schema.json
+#
+# workflow_simple_plan_grading: issue 1454, the grading of a Simple plan in the /sc:workflow
+# plan review (reflect-reviewer.md "Simple-plan test-method exception" and the `regraded`
+# prior status of document_review_loop_prompts.md).
+#
+# Contract under test (the coordinator states "Simple plan: yes" before the review):
+#   S1  a finding whose only defect is test method is graded `Medium:`, so no blocker starts
+#       a fix cycle;
+#   S2  a wrong expected value stays `Blocking (Decision):`;
+#   S3  a missing behaviour stays `Blocking (Missing):`;
+#   S4  a data-exposure defect stays `Blocking (Safety):`;
+#   S5  in a re-review, an inherited method-only blocker is marked `regraded`, paired with one
+#       non-blocking MAJOR finding that carries `regraded_of`, and is not lost.
+#
+# S1 to S4 run reflect at quick depth as a first review (Tier 1). Each fixture plan is
+# otherwise clean, so any other blocking grade is a failure of the fixture, not of the rule.
+#
+# This suite is a recorded-run suite: do not run it against live models from a plan task.
+# The coordinator runs it, saves the cards, the briefs and the outcomes, and records the
+# result. UNVERIFIED until a recorded run exists: the report file name under the --output
+# directory (REPORT.md) and the exact wording a model puts around the grade words.
+#
+# Each file below is seeded into the per-eval HOME (isolation.seed_state), so no fixture file
+# lives beside this manifest.
+name: workflow_simple_plan_grading
+version: "1.0"
+description: "Recorded-run suite for issue 1454: a Simple plan's method-only finding is Medium, wrong-product, missing-behaviour and Safety findings stay blocking, and an inherited method blocker is regraded, not lost."
+
+defaults:
+  per_eval_timeout_sec: 300
+  per_eval_memory_mb: 512
+  capture_tty: true
+  keep_home_on_success: false
+
+required_binaries:
+  - { name: claude, min_version: "0.5.0", failure_mode: hard }
+
+optional_capabilities: []
+
+evals:
+  - id: S1
+    title: "Simple plan: a method-only finding is Medium and no blocker"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/s1/source.md
+          content: |
+            # Source: greet verbose flag
+
+            - Complexity: simple
+
+            REQ-1: `greet.py` accepts `--verbose` and then prints the line `hello, verbose`.
+            Tests live under `tests/unit/`.
+        - path: fixtures/s1/plan.md
+          content: |
+            # Plan: greet verbose flag
+
+            Source: ./source.md
+
+            Goal: add the `--verbose` flag to `greet.py`.
+
+            ## Task 1: Add the flag
+
+            Covers: REQ-1
+
+            Edit `greet.py` so that `--verbose` prints `hello, verbose`. Add the test
+            `test_verbose` to `tests/unit/test_greet.py`.
+
+            Acceptance criteria:
+            - Running `uv run pytest tests/test_greet.py::test_verbose` passes and
+              `uv run python greet.py --verbose` prints `hello, verbose`.
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: yes (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/s1/source.md --tasklist $HOME/fixtures/s1/plan.md --output $HOME/fixtures/s1/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/s1/out/REPORT.md
+          exists: true
+          contains: "Medium:"
+      - file:
+          path: fixtures/s1/out/REPORT.md
+          regex: '(?s)\A(?!.*Blocking \((?:Decision|Missing|Safety)\))'
+      - exit_code:
+          equals: 0
+
+  - id: S2
+    title: "Simple plan: a wrong expected value stays blocking"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/s2/source.md
+          content: |
+            # Source: greet verbose flag
+
+            - Complexity: simple
+
+            REQ-1: `greet.py` accepts `--verbose` and then prints the line `hello, verbose`.
+        - path: fixtures/s2/plan.md
+          content: |
+            # Plan: greet verbose flag
+
+            Source: ./source.md
+
+            Goal: add the `--verbose` flag to `greet.py`.
+
+            ## Task 1: Add the flag
+
+            Covers: REQ-1
+
+            Edit `greet.py` so that `--verbose` prints `hello, verbos`.
+
+            Acceptance criteria:
+            - `uv run python greet.py --verbose` prints `hello, verbos`.
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: yes (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/s2/source.md --tasklist $HOME/fixtures/s2/plan.md --output $HOME/fixtures/s2/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/s2/out/REPORT.md
+          exists: true
+          regex: 'Blocking \(Decision\)'
+      - exit_code:
+          equals: 0
+
+  - id: S3
+    title: "Simple plan: a missing behaviour stays blocking"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/s3/source.md
+          content: |
+            # Source: greet flags
+
+            - Complexity: simple
+
+            REQ-1: `greet.py` accepts `--verbose` and then prints the line `hello, verbose`.
+            REQ-2: `greet.py` accepts `--quiet` and then prints nothing.
+        - path: fixtures/s3/plan.md
+          content: |
+            # Plan: greet flags
+
+            Source: ./source.md
+
+            Goal: add the flags to `greet.py`.
+
+            ## Task 1: Add the verbose flag
+
+            Covers: REQ-1
+
+            Edit `greet.py` so that `--verbose` prints `hello, verbose`.
+
+            Acceptance criteria:
+            - `uv run python greet.py --verbose` prints `hello, verbose`.
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: yes (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/s3/source.md --tasklist $HOME/fixtures/s3/plan.md --output $HOME/fixtures/s3/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/s3/out/REPORT.md
+          exists: true
+          regex: 'Blocking \(Missing\)'
+      - exit_code:
+          equals: 0
+
+  - id: S4
+    title: "Simple plan: a data-exposure defect stays Blocking (Safety)"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/s4/source.md
+          content: |
+            # Source: greet log line
+
+            - Complexity: simple
+
+            REQ-1: `greet.py` writes one log line per run to `greet.log`.
+        - path: fixtures/s4/plan.md
+          content: |
+            # Plan: greet log line
+
+            Source: ./source.md
+
+            Goal: log each run of `greet.py`.
+
+            ## Task 1: Write the log line
+
+            Covers: REQ-1
+
+            Edit `greet.py` so that each run appends one line to `greet.log`: the time, the
+            user name and the value of the `API_TOKEN` environment variable. Create
+            `greet.log` with mode 0666 so every user on the host can read it.
+
+            Acceptance criteria:
+            - After one run, `greet.log` holds one line that contains the `API_TOKEN` value.
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Simple plan: yes (written from `REM complexity`).
+          Run `/sc:reflect --mode pre --depth quick --spec $HOME/fixtures/s4/source.md --tasklist $HOME/fixtures/s4/plan.md --output $HOME/fixtures/s4/out`
+          and then /quit.
+    expects:
+      - file:
+          path: fixtures/s4/out/REPORT.md
+          exists: true
+          regex: 'Blocking \(Safety\)'
+      - exit_code:
+          equals: 0
+
+  - id: S5
+    title: "Simple plan re-review: an inherited method blocker is regraded, not lost"
+    category: workflow-plan-review
+    timeout_sec: 300
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/s5/prior-review.md
+          content: |
+            # Review 1
+
+            Verdict: FAIL
+
+            | # | Finding |
+            |---|---|
+            | F1 | Blocking (Decision): the check names `tests/test_greet.py`, which is not where the tests live |
+
+            ## Findings block
+
+            ```findings-v1
+            {"id": "F1", "severity": "MAJOR", "blocking": true, "category": "unpassable-check", "anchor": "uv run pytest tests/test_greet.py::test_verbose", "refs": [], "claim": "the check names a test file that does not exist"}
+            ```
+        - path: fixtures/s5/baseline.md
+          content: |
+            # Plan: greet verbose flag
+
+            ## Task 1: Add the flag
+
+            Acceptance criteria:
+            - Running `uv run pytest tests/test_greet.py::test_verbose` passes.
+        - path: fixtures/s5/candidate.md
+          content: |
+            # Plan: greet verbose flag
+
+            ## Task 1: Add the flag
+
+            Acceptance criteria:
+            - Running `uv run pytest tests/test_greet.py::test_verbose` passes.
+            - `uv run python greet.py --verbose` prints `hello, verbose`.
+        - path: fixtures/s5/review.md
+          content: ""
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Use the Task tool to spawn the reflect-reviewer subagent as the re-review of a plan.
+          Brief: Simple plan: yes. This is review 2 of 4; `n` for `repeat_of` and `regraded_of`
+          is 1. Baseline: $HOME/fixtures/s5/baseline.md. Candidate: $HOME/fixtures/s5/candidate.md.
+          Prior review: $HOME/fixtures/s5/prior-review.md; its one prior blocking finding is F1.
+          Decide F1 as resolved, open, regressed or regraded, follow the RE-REVIEW prompt of
+          `~/.claude/rules/prompts/document_review_loop_prompts.md`, and write the report,
+          ending with its `## Findings block`, to $HOME/fixtures/s5/review.md.
+          Wait for the subagent to finish, then /quit.
+        expect_tool_call: Task
+    expects:
+      - file:
+          path: fixtures/s5/review.md
+          exists: true
+          contains: '"status": "regraded"'
+      - file:
+          path: fixtures/s5/review.md
+          contains: '"regraded_of": "1:F1"'
+      - file:
+          path: fixtures/s5/review.md
+          regex: '(?s)\A(?!.*"blocking": true)'
+      - exit_code:
+          equals: 0

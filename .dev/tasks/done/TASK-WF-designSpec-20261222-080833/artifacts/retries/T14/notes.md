@@ -1,0 +1,4 @@
+cb387503963095ebb12ec974601a687ec0d77eba
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-designSpec-20261222-080833/artifacts/t14-gate.log:7 ac=T14.AC2 chk=n,n,n,n the full make test run was not repeated after the test-only fix of test_turn_end_marker; only that file was rerun (11 passed); the log says so; recorded only
+A1 r1-1 F1.2 minor src/superclaude/cli/eval/suites/workflow_after_merge_rule.yaml:139 ac=scope chk=n,n,n,n in fixtures A1 and A4 the requirement REQ-2 is covered only by the After merge bullet, so a live reviewer may grade REQ-2 as uncovered and fail A1 for a fixture reason; check on the first recorded run; recorded only
+A1 r1-1 F1.3 note src/superclaude/cli/eval/suites/workflow_after_merge_rule.yaml:162 ac=scope chk=n,n,n,n the no-blocker regex checks of S1, A1 and A2 fail if REPORT.md prints a grade legend with the literal Blocking (Decision); report wording is already marked UNVERIFIED; recorded only
