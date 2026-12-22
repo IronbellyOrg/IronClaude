@@ -1,0 +1,2 @@
+2d1f3aa1abb82d7238205ff4d149cfa32da4817f
+A1 r1-1 F1.1 note tests/hooks/test_launch_level_pre_push_probes.py:391 ac=T2.AC1 chk=n,n,n,n The probe 12 fallback text lists ls-tree among the calls that work without the flag, but git ls-tree rejects glob pathspecs with or without it (the assertion message prints that observed output); the reviewer answered false-claim yes, the anchor cites the claim line and not a contradicting source line, so it failed the Read-back and is a note. Task 4 records the real fallback.
