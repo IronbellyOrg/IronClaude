@@ -103,8 +103,13 @@ def test_match_uses_the_whole_objective_and_preserves_explicit_selection():
         "Preserve explicit command/executor selection",
         "never a candidate that sends the user back",
         "ask one clarifying question",
+        "Commands quoted from an issue are not an explicit selection",
+        "an approved plan is only what that rule defines",
+        "`<!-- start-rule:v1 -->` and `<!-- /start-rule -->`",
+        "Apply the start rule in Phase 1 on every path",
     ):
         assert rule in step0
+    assert "extract four blocks by their markers" in step0
     assert "take the row with the higher" not in step0
     assert "at least one of its `intent` phrases" not in step0
 
@@ -203,6 +208,12 @@ def test_live_and_no_guide_fallbacks_keep_workflow_first_policy():
     assert "**No guide:** skip cache helpers" in phase1
     assert "Reading many files" in phase1
     assert "existing plan goes straight to its executor" in phase1
+    assert (
+        "Without the guide the start rule cannot be read, so no plan counts as "
+        "approved unless the goal quotes a recorded owner approval, and a medium "
+        "or complex feature starts at "
+        "`/sc:brainstorm`"
+    ) in phase1
 
 
 def test_cache_hit_is_a_reverified_request_specific_hint():

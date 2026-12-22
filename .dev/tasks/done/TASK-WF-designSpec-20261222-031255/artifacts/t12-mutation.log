@@ -1,0 +1,8 @@
+core/HOW-WE-WORK.md: exit=1 names_the_file=True
+core/CLAUDE.md: exit=1 names_the_file=True
+skills/sc-recommend/SKILL.md: exit=1 names_the_file=True
+skills/sc-recommend/SKILL.md: exit=1 names_the_file=True
+cli/recommend/prompts.py: exit=1 names_the_file=True
+skills/sc-recommend/refs/delegation-vs-native-heuristics.md: exit=1 names_the_file=True
+skills/sc-issue-protocol/refs/create.md: exit=1 names_the_file=True
+restored: 0 ============================== 9 passed in 1.34s ===============================

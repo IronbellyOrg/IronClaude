@@ -180,7 +180,9 @@ E. Missing target/backing skill is unavailable. Material input, authority or
 <PHASE-1 - OUTCOME FIRST, THEN IMPLEMENTATION LIMITS AND NET VALUE>
 Report-only inspection and specialist artifact generation do not require an
 implementation plan from file/output count. Preserve adequate existing plans and
-explicit executor identity; memory save/load is not executor recovery.
+explicit executor identity; memory save/load is not executor recovery; a plan
+counts as approved only as the guide's start rule defines it, and an issue's Fix
+approach does not.
 
 For actual implementation, more than 5 edits or more than one source file plus
 its matching test requires a written plan (level 3): workflow then

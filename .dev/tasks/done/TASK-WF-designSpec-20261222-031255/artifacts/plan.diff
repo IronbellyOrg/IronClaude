@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261222-030712
++slug: TASK-WF-designSpec-20261222-031255
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -58,7 +58,7 @@
+ 
+ ## Task 3: Add the start-rule block to the routing guide
+ 
+-Edit `src/superclaude/core/HOW-WE-WORK.md`. Insert a new block between the markers `<!-- start-rule:v1 -->` and `<!-- /start-rule -->` directly before the `## Routing table` heading (line 323), after the `other-commands` block (lines 295-317) and its closing paragraph (line 319). Write the block from `./source.md` section 4 verbatim in substance: the four definitions (evidence words, recorded owner approval, the principle that evidence reaches `/sc:workflow` only while recorded owner approval alone reaches the plan's executor, document goals), the rule table of 15 rows R1 to R15 with the 8 columns row, type / complexity, status, evidence, recorded owner approval, user's own executor selection, start and floor, the precedence sentence (user's own typed executor selection, then recorded owner approval, then status Plan, then status Research or Spec, then complexity with evidence) and the notes. No table cell holds a `|` character (write "or"). Leave the level block (lines 11-25), the `other-commands` block and the `routing-table` block (lines 329-364, including the `simple-plan` and `feature-existing` rows at lines 335-336) unchanged.
++Edit `src/superclaude/core/HOW-WE-WORK.md`. Insert a new block between the markers `<!-- start-rule:v1 -->` and `<!-- /start-rule -->` directly before the `## Routing table` heading (line 323), after the `other-commands` block (lines 295-317) and its closing paragraph (line 319). Write the block from `./source.md` section 4 verbatim in substance: the four definitions (evidence words, recorded owner approval, the principle that evidence reaches `/sc:workflow` only while recorded owner approval alone reaches the plan's executor, document goals), the rule table of 15 rows R1 to R15 with the 8 columns row, type / complexity, status, evidence, recorded owner approval, user's own executor selection, start and floor, the precedence sentence (user's own typed executor selection, then recorded owner approval, then status Plan, then status Research or Spec, then complexity with evidence) and the notes. Write the R14 type cell as "bug, complex or complexity unreadable" and the R15 type cell as "type unreadable, or feature with complexity unreadable", so the table states what Task 1 implements: a bug with an unreadable complexity stays `not-applicable`, `bug`, and a feature with an unreadable complexity keeps the floor and starts as R7 (N2). No table cell holds a `|` character (write "or"). Leave the level block (lines 11-25), the `other-commands` block and the `routing-table` block (lines 329-364, including the `simple-plan` and `feature-existing` rows at lines 335-336) unchanged.
+ 
+ Covers: REQ-1101001, REQ-1101002, REQ-1101004
+ 

@@ -1,0 +1,6 @@
+guide R8 mutation: exit 1
+['E   AssertionError: ("row R8 guide floor \'not-applicable, `simple`\' for \'- Type: feature\\']
+exempt_reason mutation: exit 1
+['E   AssertionError: ("row R8 guide floor \'not-applicable, `evidence`\' for \'- Type: feature\\']
+restored: ++++++++++++++++++++++++++++++-
+ 1 file changed, 45 insertions(+), 1 deletion(-)

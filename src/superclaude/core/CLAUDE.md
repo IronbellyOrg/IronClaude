@@ -83,7 +83,7 @@ Match the requested outcome and any explicit command or existing plan first. Mos
 
 A twelve-file feature across several sessions still uses level 3. Inspection breadth is not mutation breadth: reading thirty files for an explanation or report does not require an implementation plan.
 
-When an adequate approved plan already exists, use its existing executor directly; do not rebuild it. Managed workflow packages use `/sc:implement`. Explicit `/sc:implement` selection retains that executor's own semantics, even if the source resembles a task-file checklist.
+When an adequate approved plan already exists, use its existing executor directly; do not rebuild it. Managed workflow packages use `/sc:implement`. Explicit `/sc:implement` selection retains that executor's own semantics, even if the source resembles a task-file checklist. Approved means an owner decision on record or a spec the owner approved; an agent-written plan, including an issue's Fix approach, is a proposal (see the start rule).
 
 <!-- /level-table -->
 

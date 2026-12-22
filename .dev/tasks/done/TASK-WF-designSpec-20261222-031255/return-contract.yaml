@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-031255
+plan_path: ./TASK-WF-designSpec-20261222-031255.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-014356-recommend-approved-plan-rule/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1101/.dev/reflect/pre-designSpec-20261222021955/REPORT.md
+unresolved:
+  - "reflect scope: the final review covered changed lines plus prior blockers (verdict PASS, .dev/reflect/pre-designSpec-20261222021955/final-review-REPORT.md); the first review (REPORT.md in the same folder) was status partial because one citation was dropped (R1-F3, claim.md:58)"
+  - "Medium follow-up, not repaired: R1-F3 (three SKILL.md statements and two ledger keys in tests/skills/test_worker_contract.py go stale after the Wave 4 status read)"
+  - "Medium follow-up, not repaired: R2-F2 (Task 6 No-guide sentence does not name the start rule that Task 12 checks)"
+  - "Medium follow-up, not repaired: a bug with an unreadable complexity and official-spec evidence matches no start-rule row (final review N1)"
+  - "Note follow-ups: R1-F4, R1-F5, R2-F3, Task 5 parity-test reading of R14 and R15 cells (final review N2), docs/designs/sc-issue-command.md:289"
+  - "source.md is the original spec snapshot plus a Revision section: the repaired plan text takes precedence where the two differ (R1-F2 and R2-F1 wording at source.md lines 75, 139, 159 and the R14 and R15 table cells were repaired in the plan only)"
+supersedes: TASK-WF-designSpec-20261222-030712
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 64733e977dd58c9264771549aadabb8e0f82820b615b59b5d0aa93f582fbc785
