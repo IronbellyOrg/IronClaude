@@ -31,10 +31,14 @@ pytestmark = pytest.mark.skipif(
 
 GOOD = b"1.2.3\n"
 
+# The stub prints the folder it runs in, then each argument, and exits with $STUB_EXIT
+# (0 when unset), so a test can see what the launcher passes on and keeps.
 STUB_UVX = """#!/bin/sh
+printf 'CWD=%s\\n' "$(pwd -P)"
 for arg in "$@"; do
   printf 'ARG=%s\\n' "$arg"
 done
+exit "${STUB_EXIT:-0}"
 """
 
 # Behaves like BSD readlink before macOS 12.3: no -f option.
@@ -68,9 +72,14 @@ class Harness:
         script: Path | None = None,
         with_uvx: bool = True,
         cwd: Path | None = None,
+        stub_exit: int = 0,
     ) -> subprocess.CompletedProcess[str]:
         dirs = [self.stub_dir, self.bin_dir] if with_uvx else [self.bin_dir]
-        env = {"PATH": os.pathsep.join(str(d) for d in dirs), "HOME": str(self.root)}
+        env = {
+            "PATH": os.pathsep.join(str(d) for d in dirs),
+            "HOME": str(self.root),
+            "STUB_EXIT": str(stub_exit),
+        }
         return subprocess.run(
             [str(BASH), str(script or self.script), *args],
             env=env,
@@ -154,12 +163,34 @@ def test_a_good_value_reaches_uvx_with_every_argument_unchanged(
     result = harness.run("check", "--force-exclude", "a b", "")
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == [
+        f"CWD={os.path.realpath(harness.root)}",
         "ARG=ruff@1.2.3",
         "ARG=check",
         "ARG=--force-exclude",
         "ARG=a b",
         "ARG=",
     ]
+
+
+@pytest.mark.parametrize("status", [1, 2, 42])
+def test_the_exit_status_of_ruff_is_kept(harness: Harness, status: int) -> None:
+    harness.pin(GOOD)
+    result = harness.run("check", stub_exit=status)
+    # The stub ran (so the status is ruff's, not the launcher's own exit 2) and the
+    # launcher handed its status on unchanged.
+    assert "ARG=ruff@1.2.3" in result.stdout.splitlines()
+    assert result.returncode == status
+
+
+def test_the_callers_working_folder_is_kept(harness: Harness, tmp_path: Path) -> None:
+    harness.pin(GOOD)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    result = harness.run("check", cwd=elsewhere)
+    assert result.returncode == 0, result.stderr
+    # ruff finds its config from the caller's folder, so the launcher must not leave it.
+    assert result.stdout.splitlines()[0] == f"CWD={os.path.realpath(elsewhere)}"
+    assert result.stdout.splitlines()[0] != f"CWD={os.path.realpath(harness.root)}"
 
 
 def test_a_missing_uvx_exits_127_and_names_uv(harness: Harness) -> None:
@@ -193,4 +224,8 @@ def test_the_root_is_found_through_a_symlink_to_the_script(
     elsewhere.mkdir()
     result = harness.run("--version", script=link, cwd=elsewhere)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.splitlines() == ["ARG=ruff@1.2.3", "ARG=--version"]
+    assert result.stdout.splitlines() == [
+        f"CWD={os.path.realpath(elsewhere)}",
+        "ARG=ruff@1.2.3",
+        "ARG=--version",
+    ]
