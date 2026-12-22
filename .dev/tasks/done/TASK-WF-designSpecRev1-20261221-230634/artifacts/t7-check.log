@@ -1,0 +1,13 @@
+## numstat HEAD
+1	1	.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation-tools/build_recommendation.py
+1	1	.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation.md
+## grep -c 'and not known otherwise' (must be 0 per file)
+.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation-tools/build_recommendation.py:0
+.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation.md:0
+## grep -n 'not known otherwise' over recommendation.md and measurements.md (must print nothing)
+grep rc=1
+## status of recommendation files
+ M .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation-tools/build_recommendation.py
+ M .dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation.md
+## README row 2.5
+| 2.5 | In variant C a row of the verification table gets the result not run and the label UNVERIFIED when its sheet row says marked not run or says nothing about a check, and the result ran and the label INFERRED when its sheet row reports a check as done | [SOURCE] | `./artifacts/renderings/tools/render.py` and `./artifacts/renderings/tools/validate.py` |

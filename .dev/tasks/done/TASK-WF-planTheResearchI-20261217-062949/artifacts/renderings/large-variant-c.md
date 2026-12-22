@@ -1,4 +1,4 @@
-Rendering of sample large with variant variant-c (version: ./artifacts/variants/variant-c-reviewer-first.md, file sha256 starting 481e59d956e7; facts from ./artifacts/samples/large-facts.md; body fetched 2026-12-17T07:36:48Z [fact 1.2], last updated 2026-12-17T03:04:14Z [fact 1.2], head commit 8dbbdeae4e1eb6a8c0acd741c1f0dc8b14a57e47 [fact 1.3])
+Rendering of sample large with variant variant-c (version: ./artifacts/variants/variant-c-reviewer-first.md, file sha256 starting 533ab1eca902; facts from ./artifacts/samples/large-facts.md; body fetched 2026-12-17T07:36:48Z [fact 1.2], last updated 2026-12-17T03:04:14Z [fact 1.2], head commit 8dbbdeae4e1eb6a8c0acd741c1f0dc8b14a57e47 [fact 1.3])
 
 ---
 
@@ -25,14 +25,14 @@ not known
 
 | Check | Result | Label | Evidence or reason |
 |---|---|---|---|
-| The body says failing-first tests cover row bodies, parsed results and waivers above 131072 bytes for build and post, plus a proposal and a row filing, and that each fails on the old scripts with Argument list too long [fact 4.1] | not known | not known | [fact 4.1] |
-| The body says jq wrapper tests keep each refusal reachable [fact 4.2] | not known | not known | [fact 4.2] |
+| The body says failing-first tests cover row bodies, parsed results and waivers above 131072 bytes for build and post, plus a proposal and a row filing, and that each fails on the old scripts with Argument list too long [fact 4.1] | not run | UNVERIFIED | [fact 4.1] |
+| The body says jq wrapper tests keep each refusal reachable [fact 4.2] | not run | UNVERIFIED | [fact 4.2] |
 | The body says a static test fails when a growing value is given to jq as --arg or --argjson again, checked with the old defects put back on a copy [fact 4.3] | ran | INFERRED | [fact 4.3] |
-| The body says the runbook check and its damage tests pin each added sentence and tie the catalogue ids to the seed paragraph [fact 4.4] | not known | not known | [fact 4.4] |
+| The body says the runbook check and its damage tests pin each added sentence and tie the catalogue ids to the seed paragraph [fact 4.4] | not run | UNVERIFIED | [fact 4.4] |
 | The body says the full suite had 5 failures, of which one was caused by this change and then fixed, three fail the same way on a clean origin/integration and one wall-clock test passes alone [fact 4.5] | ran | INFERRED | [fact 4.5] |
-| The body marks one item unverified, namely that no script adds each row to the Project [fact 4.6] | not known | not known | [fact 4.6] |
-| The body lists three deviations, which are the changed a6-baseline.md file that the plan did not list, the Tier C row names G01C to G15C and G17C, and the unverified Project step [fact 4.7] | not known | not known | [fact 4.7] |
-| The body says the pull request adds a static check and extends an existing runbook check and adds no gate or validator that generates or constrains agent output [fact 4.8] | not known | not known | [fact 4.8] |
+| The body marks one item unverified, namely that no script adds each row to the Project [fact 4.6] | not run | UNVERIFIED | [fact 4.6] |
+| The body lists three deviations, which are the changed a6-baseline.md file that the plan did not list, the Tier C row names G01C to G15C and G17C, and the unverified Project step [fact 4.7] | not run | UNVERIFIED | [fact 4.7] |
+| The body says the pull request adds a static check and extends an existing runbook check and adds no gate or validator that generates or constrains agent output [fact 4.8] | not run | UNVERIFIED | [fact 4.8] |
 | No item is marked not run in the body, and the body reports 5 failures of the full suite with explanations [fact 4.9] | ran | INFERRED | [fact 4.9] |
 
 ## Related Issues

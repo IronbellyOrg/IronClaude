@@ -1,0 +1,14 @@
+## validate.py to /tmp/t1436-val.txt
+exit status: 0
+## validate.py --selftest to /tmp/t1436-self.txt
+exit status: 0
+## write_readme.py once
+README written
+exit status: 0
+## validate.py once more
+checked 12 renderings plus the reference and the notes; FAILURES: 0
+exit status: 0
+## numstat README
+5	5	.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/README.md
+## grep tasks/to-do (must print nothing)
+grep rc=1

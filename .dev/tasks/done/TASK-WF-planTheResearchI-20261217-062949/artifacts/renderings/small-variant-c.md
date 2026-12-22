@@ -1,4 +1,4 @@
-Rendering of sample small with variant variant-c (version: ./artifacts/variants/variant-c-reviewer-first.md, file sha256 starting 481e59d956e7; facts from ./artifacts/samples/small-facts.md; body fetched 2026-12-17T07:36:51Z [fact 1.2], last updated 2026-12-16T04:59:32Z [fact 1.2], head commit 88b1146bf4aa73b6b6aa27215729cc4889e48bb2 [fact 1.3])
+Rendering of sample small with variant variant-c (version: ./artifacts/variants/variant-c-reviewer-first.md, file sha256 starting 533ab1eca902; facts from ./artifacts/samples/small-facts.md; body fetched 2026-12-17T07:36:51Z [fact 1.2], last updated 2026-12-16T04:59:32Z [fact 1.2], head commit 88b1146bf4aa73b6b6aa27215729cc4889e48bb2 [fact 1.3])
 
 ---
 
@@ -27,8 +27,8 @@ not known
 | The body says both tags resolve to the commits it names [fact 4.2] | ran | INFERRED | [fact 4.2] |
 | The body says tests/cli/test_install_user_setup.py gave 68 passed, ruff check and ruff format check were clean and make lint passes [fact 4.3] | ran | INFERRED | [fact 4.3] |
 | The body says make verify-sync reports drift in the fresh worktree because its gitignored copy was never populated, and that this change touches no synced files [fact 4.4] | ran | INFERRED | [fact 4.4] |
-| The body says the change edits one test file and one docs page and no gate or validator file [fact 4.5] | not known | not known | [fact 4.5] |
-| Nothing is marked not run in the body, and the verify-sync check is reported with drift [fact 4.6] | not known | not known | [fact 4.6] |
+| The body says the change edits one test file and one docs page and no gate or validator file [fact 4.5] | not run | UNVERIFIED | [fact 4.5] |
+| Nothing is marked not run in the body, and the verify-sync check is reported with drift [fact 4.6] | ran | INFERRED | [fact 4.6] |
 
 ## Related Issues
 

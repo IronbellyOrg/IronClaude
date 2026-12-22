@@ -1,0 +1,4 @@
+grep_rc=1
+bash_n_rc=0
+1	2	.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/template-checks-tools/t10facts.sh
+# Task 10: record the facts of the recommended copy and of the diff in one file.

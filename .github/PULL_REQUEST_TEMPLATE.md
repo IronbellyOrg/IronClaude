@@ -1,18 +1,44 @@
 # Pull Request
 
-## Summary
+## Scope in one line
 
-<!-- Briefly explain the purpose of this PR -->
+<!-- What this PR changes and why, in one line -->
+
+## Look at first
+
+<!-- The file or area a reviewer should open first, and why -->
+
+## Changed areas
+
+<!-- One row per area, meaning the first folder of a path, with the files or directories touched -->
+| Area | Files or directories | What changed |
+|---|---|---|
+| | | |
+
+## Verification
+
+<!-- One row per check. Result is `ran`, `not run` or `not applicable`. A ran row needs evidence, and a not run or not applicable row needs a reason. Label each claim VERIFIED, INFERRED or UNVERIFIED, and write "not known: <what was checked>" for what you could not find out. -->
+| Check | Result | Label | Evidence or reason |
+|---|---|---|---|
+| | | | |
+
+## How this meets the acceptance criteria
+
+<!-- One row per item of the issue's acceptance criteria or done-when list, quoted as the issue writes it (keep its ID, such as REQ-1436001, if it has one). Met is `yes`, `partly` or `no`. Where shown names the Verification row, file or commit that shows it, or gives the reason when Met is not `yes`; a `partly` or `no` row means the Related Issues section below uses Refs #N, not Closes #N. When the issue has no such list, write one line: not applicable: <why>. Do not paste review results or CI check status here; reviewers read those live on GitHub. -->
+| Criterion | Met | Where shown, or why not |
+|---|---|---|
+| | | |
+
+## Related Issues
+
+<!-- Include related issue numbers, if any: Closes #N only when this PR finishes the issue, Refs #N when work remains -->
+Closes #
+Refs #
 
 ## Changes
 
 <!-- List the major changes -->
 -
-
-## Related Issues
-
-<!-- Include related issue numbers, if any -->
-Closes #
 
 ## Skill, command or agent changes (not available yet)
 
@@ -58,10 +84,6 @@ Not applicable: this PR does not change a skill, command or agent.
 - [ ] Update documentation as needed (README, CLAUDE.md, docs/, etc.).
 - [ ] Add comments to complex logic.
 - [ ] Properly document API changes.
-
-## Testing Methods
-
-<!-- How to verify this PR works -->
 
 ## Screenshots (if applicable)
 
