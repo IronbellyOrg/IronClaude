@@ -1,3 +1,4 @@
+<!-- trimmed 2026-12-22 from 515 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/artifacts/retries/T9/prompt-1-1.md -->
 7835702623ae23f11b5121ff8061996a28e166b3
 Review one task for spec compliance.
 
@@ -15,16 +16,7 @@ AC ids (in source order):
 T9.AC1: A new file tests/worktree_cleanup/test_save_limit.py tests each function: not_saved_name matches .dev/issues/12/gate-a.log and gate-b.txt and does not match .dev/issues/12/sub/gate-a.log, .dev/tasks/x/gate-lint-result.txt, gate-x.txt outside .dev or .dev/issues/ab/gate-a.log; normalize_skips accepts and canonicalizes valid values and refuses each bad value listed above; skip_matches respects component boundaries; split_for_limit returns all kept at exactly L, exactly L kept and the lowest ranked dropped at L plus 1, is deterministic, keeps a nested unit whole, weighs it by its file count including its .git files and drops one nested unit over the limit whole (R2:F6), always keeps outside-.dev units and reports overflow when they alone exceed the limit; dropped_path_ok rejects a newline name, an absolute path, a .. part, a symlink target outside, a fifo and a plain folder and accepts a regular file and a symlink inside.
 T9.AC2: test_the_drop_set_is_a_pure_function_of_candidates_their_sizes_the_limit_and_the_skip_list runs split_for_limit twice with shuffled input and gets the same result.
 T9.AC3: tests/worktree_cleanup/test_runner.py's no .remove( and no literal guards still pass.
-Global constraints: 
-## Constraints
-
-- All production code changes are in scripts/worktree_cleanup.py. The script is standalone: it imports only the standard library and never imports from src/superclaude.
-- Fail closed everywhere: a value that cannot be read or checked keeps the worktree or refuses the save, as the script's module docstring says.
-- The design sources are the files in .dev/troubleshoot/bug-worktree-archive-refuses-claimed-worktrees-20261221191203/ (REPORT.md, adversarial/merged-output.md with amendments A1 to A16 and the implementer notes, candidate-fixes.md, tier2-quality-engineer-hypothesis.md sections B to E, coordinator-addenda.md). A task that says "per the design" means those files; where they differ, the amendments in merged-output.md win.
-- --skip is a person-only flag, like --as: the coordinator route stays archive then retire --apply with no new flag; no document may tell the coordinator or a worker to pass --skip.
-- Existing guards in the suite stay true: no .remove( call in the script (tests/worktree_cleanup/test_runner.py AST guard), no literal .env or hosts.yml in the script, no new em dashes or en dashes in the script or any tests/worktree_cleanup file, new notes avoid the words listed in tests/worktree_cleanup/test_safety.py.
-- The baseline before any change is 946 passed for tests/worktree_cleanup; every task keeps that suite green apart from the exact-text and stub edits it names.
-- The pull request body lists every design choice that is not an owner ruling under the words "agent default, not an owner ruling": the generated-folder table and its four entries, the ranking by extension and size, the table key, the output styles byte compare, the not-saved glob list, the URL-password check outside .dev, the Orca linked issue exclusion and the single-digit issue number gap.
+Global constraints: [trimmed: 10 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 16-25)]
 Start sha: 7835702623ae23f11b5121ff8061996a28e166b3
 Diff against the start snapshot: 
 diff --git a/scripts/worktree_cleanup.py b/scripts/worktree_cleanup.py
@@ -493,23 +485,4 @@ Delta diff from the previous reviewed tree (empty on the first review):
 Earlier blocking findings of this start (empty on the first review): 
 Saved-probe re-check hit locations (may be empty): 
 
-Do not trust the implementer's report.
-
-First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
-
-For every finding answer four questions, each yes or no:
-1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
-2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
-3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
-4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
-
-Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
-
-Write one line per finding:
-F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
-Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
-
-Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
-
-You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
-The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.
+[trimmed: 20 lines copied from src/superclaude/skills/sc-implement-protocol/refs/qa.md (lines 332-351)]

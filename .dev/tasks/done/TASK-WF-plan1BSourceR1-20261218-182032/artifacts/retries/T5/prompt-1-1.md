@@ -1,3 +1,4 @@
+<!-- trimmed 2026-12-22 from 513 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/retries/T5/prompt-1-1.md -->
 37d30a9eed79b7a3005d46dfbc67a4db96085cb3
 Review one task for spec compliance.
 
@@ -55,100 +56,8 @@ index 000000000..64bf0e2d7
 +- Interactive v0: the eval runs v0 fresh and tool-free on pasted context, while interactive v0 gathers its own (FR-A-019).
 +
 +**Too small to call:** any per-arm rate difference under about 0.20 (3 cases of 16); any `b`, `w`, `e` rate when the repeat's differing count is below 10 (counts only, FR-A-073); any paired difference whose discordant cases split less lopsidedly than the thresholds above. At n = 16 a paired comparison needs at least 6 discordant cases to reach p below 0.05 at all; the least lopsided split that does, by discordant total from 6 to 16, is 6-0, 7-0, 8-0, 8-1, 9-1, 10-1, 10-2, 11-2, 12-2, 12-3 and 13-3.
-diff --git a/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n16-changes.md b/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n16-changes.md
-new file mode 100644
-index 000000000..3c0c804b1
---- /dev/null
-+++ b/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n16-changes.md
-@@ -0,0 +1,61 @@
-+# Limits text at n = 16: what changed and why (Task 5)
-+
-+Files: `src/superclaude/cli/review/decide/eval/data/limits-text-n16.md` and
-+`.dev/issues/917/tracks/track-a/section-10-n16.md` (byte-identical). The n = 30 file
-+`data/limits-text.md` and requirements section 10 are untouched. Numbers and rule ids only.
-+
-+The pinned test `test_n16_text_figures_are_recomputed_with_the_stats_module` in
-+`tests/review/decide/eval/test_report.py` recomputes every figure below with
-+`stats.wilson`, `stats.sign_test` and `stats.min_split` and finds it in the text.
-+`test_n16_text_differs_from_the_n30_text_only_in_the_two_n_dependent_lines` shows only lines 8 and 21
-+differ from the n = 30 text.
-+
-+## Changed figures
-+
-+| # | Where | n = 30 text | n = 16 text | Computation |
-+|---|---|---|---|---|
-+| 1 | "Equivalence." bullet, interval width | at n = 30 is about ±0.17 at 15 of 30 (0.33 to 0.67) | at n = 16 is about ±0.22 at 8 of 16 (0.28 to 0.72) | `stats.wilson(8, 16)` = 0.280 to 0.720; half-width (0.720 - 0.280) / 2 = 0.22; the point is the middle rate (k/n = 0.5), as 15 of 30 was at n = 30 |
-+| 2 | same bullet, second interval | the interval for 20 of 30 is 0.49 to 0.81 | the interval for 11 of 16 is 0.44 to 0.86 | `stats.wilson(11, 16)` = 0.444 to 0.858, rounded to two places; 11 of 16 (0.69) is the n = 16 counterpart of 20 of 30 (0.67) |
-+| 3 | "Too small to call", rate gap | about 0.20 (6 cases of 30) | about 0.20 (3 cases of 16) | round(0.20 x 16) = round(3.2) = 3 |
-+| 4 | "Too small to call", new sentence at the end | none | "At n = 16 a paired comparison needs at least 6 discordant cases to reach p below 0.05 at all; the least lopsided split that does, by discordant total from 6 to 16, is 6-0, 7-0, 8-0, 8-1, 9-1, 10-1, 10-2, 11-2, 12-2, 12-3 and 13-3." | `stats.min_split(total)` for total 6 to 16 gives (6,0) (7,0) (8,0) (8,1) (9,1) (10,1) (10,2) (11,2) (12,2) (12,3) (13,3); `stats.min_split(5)` is None, so 6 is the floor |
-+
-+Two arms "2 or 3 cases apart" is a case count, not a rate, so it is kept (see below).
-+
-+## Kept figures and the reason each does not depend on n
-+
-+| Sentence or figure | Reason it does not depend on n |
-+|---|---|
-+| 6 to 0 gives p = 0.031; 8 to 1 gives p = 0.039; 9 to 1 gives p = 0.021 | `stats.sign_test(a, b)` takes the two counts only; n is not an input |
-+| 7 to 1 gives p = 0.070, not enough; 10 to 2 (12 discordant cases) gives p = 0.039 | same: `stats.sign_test(7, 1)` and `stats.sign_test(10, 2)` |
-+| "with fewer than 6 cases differing in direction it prints as UNINFORMATIVE (FR-A-077)" | the floor of 6 discordant cases comes from `stats.min_split(5)` being None, not from n |
-+| "at least 6 to 9 times one way" | counts of discordant cases, a sign-test threshold |
-+| two arms 2 or 3 cases apart cannot be told apart | a case count; at n = 16 it is a gap of 0.125 to 0.19, inside the ±0.22 width of figure 1, so the claim still holds |
-+| any `b`, `w`, `e` rate when the repeat's differing count is below 10 (FR-A-073) | rule on the differing count, frozen as `per_repeat_min_differing` 10 |
-+| the thresholds above (paired differences) | refers to the sign-test splits, which do not depend on n |
-+| every other bullet (judge, truth, ex ante, context, generality, tokens and time, batched use, shared judge errors, write-up, serving, interactive v0) | no figure tied to the case count |
-+
-+## Report changes tied to the same figure (code, not text)
-+
-+- The report heading is `limits_heading(n)` = "What the eval can and cannot show at n = <n>"; the
-+  heading is added by the report, not stored in the data file.
-+- `render` prints "The range exceeds 0.20 (<c> cases)" with c = round(0.20 x n): 6 at n = 30, 3 at
-+  n = 16 (the same computation as change 3). Tests: `test_the_range_sentence_gives_the_case_count_of_the_studys_n`.
-+
-+## Method to repeat for another n (Task 14)
-+
-+1. Copy `data/limits-text.md` to `data/limits-text-n<n>.md` (the filename carries the new n).
-+2. Interval bullet: choose the two rates (the middle one, k = n/2 rounded, and the one near two
-+   thirds); compute each with `stats.wilson(k, n)`; print to two places; the "about ±" figure is
-+   half the width of the middle interval.
-+3. Rate gap: round(0.20 x n) cases of n.
-+4. Minimum splits: for each discordant total from 6 up to n, `stats.min_split(total)`; list `a-b`;
-+   confirm `stats.min_split(5)` is None (the floor of 6).
-+5. Change nothing else; compare with the n = 30 file line by line (only the two lines above differ).
-+6. Copy the file byte for byte to `.dev/issues/917/tracks/track-a/section-10-n<n>.md`
-+   (`test_every_packaged_n_text_equals_its_section_10_file` checks this), add a sha256 pin, and
-+   extend the recompute test with the new figures.
-+
-+## Packaging
-+
-+No packaging entry was needed: `pyproject.toml` builds the wheel with `include = ["src/**", ...]`
-+and `force-include "src"`, which carries every file in `data/`. `pyproject.toml` is unchanged.
-diff --git a/src/superclaude/cli/review/decide/eval/data/limits-text-n16.md b/src/superclaude/cli/review/decide/eval/data/limits-text-n16.md
-new file mode 100644
-index 000000000..64bf0e2d7
---- /dev/null
-+++ b/src/superclaude/cli/review/decide/eval/data/limits-text-n16.md
-@@ -0,0 +1,21 @@
-+**It can show:**
-+- A large difference between two arms. With the paired sign test, 6 cases going one way and none the other gives p = 0.031; 8 to 1 gives p = 0.039; 9 to 1 gives p = 0.021. Only when most of the cases where two arms differ go the same way does a difference register.
-+- Gross failure: an arm whose not-worse rate is far below the baseline's, or whose format failure rate is high.
-+- Whether an arm that differs from the owner tends to be judged better or worse, when that happens at least 6 to 9 times one way.
-+- Stability: how often an arm's three repeats agree.
-+
-+**It cannot show:**
-+- Equivalence. "NOT SHOWN WORSE" means no difference was detected, not that none exists; with fewer than 6 cases differing in direction it prints as UNINFORMATIVE (FR-A-077). The width of a single rate's interval at n = 16 is about ±0.22 at 8 of 16 (0.28 to 0.72) and the interval for 11 of 16 is 0.44 to 0.86; two arms 2 or 3 cases apart cannot be told apart. A 7 to 1 split gives p = 0.070, not enough; 10 to 2 (12 discordant cases) gives p = 0.039.
-+- That a judge's "better" is truly better. Two small judges are a signal, checked by probes and by the `later_reversed` cases, not ground truth; Zheng et al. put a strong judge's agreement with humans at about 80 percent (research-deep, finding 2).
-+- Truth: the owner may have been wrong; agreement is a parity measure, and "better or worse" is one judge pair's opinion. The two judges' agreement and flip rates are reported so the reader can weigh it.
-+- Whether a decision turned out well later: the judge sees only pre-cutoff context, so it judges the decision on what was known (ex ante), by design, to avoid hindsight.
-+- Context gathering. Arms receive the context inlined (FR-A-050); in real use v0 and the pipeline must find their own sources. The eval measures deciding from given evidence, not collecting it.
-+- Generality beyond this owner and this repository, or beyond decisions that were documented before they were made (outside-information cases are excluded, E7).
-+- Small differences in tokens or time as a cost of quality: they are reported, not weighed.
-+- Batched use: every eval request holds one decision, while real runs send 5 to 40.
-+- Shared judge errors: one cached verdict serves every arm that chose the same options, so arms share judge mistakes by design and results are not independent samples of judge noise.
-+- The write-up: the judge compares the picks as option texts, not the rationales.
-+- Serving as deployed: substituted calls are INVALID, so an outcome covers models served as requested (each arm's substitution rate is printed).
-+- Interactive v0: the eval runs v0 fresh and tool-free on pasted context, while interactive v0 gathers its own (FR-A-019).
-+
-+**Too small to call:** any per-arm rate difference under about 0.20 (3 cases of 16); any `b`, `w`, `e` rate when the repeat's differing count is below 10 (counts only, FR-A-073); any paired difference whose discordant cases split less lopsidedly than the thresholds above. At n = 16 a paired comparison needs at least 6 discordant cases to reach p below 0.05 at all; the least lopsided split that does, by discordant total from 6 to 16, is 6-0, 7-0, 8-0, 8-1, 9-1, 10-1, 10-2, 11-2, 12-2, 12-3 and 13-3.
+[trimmed: 67-line new-file diff block (6 diff header lines, then each line of the file with a leading +) of .dev/tasks/done/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n16-changes.md]
+[trimmed: 27-line new-file diff block (6 diff header lines, then each line of the file with a leading +) of src/superclaude/cli/review/decide/eval/data/limits-text-n16.md]
 diff --git a/src/superclaude/cli/review/decide/eval/report.py b/src/superclaude/cli/review/decide/eval/report.py
 index 5f9bc3cea..db4359e3e 100644
 --- a/src/superclaude/cli/review/decide/eval/report.py

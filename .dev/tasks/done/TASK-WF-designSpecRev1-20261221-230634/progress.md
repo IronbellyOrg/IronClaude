@@ -1,7 +1,7 @@
 # implement ledger — source: ./TASK-WF-designSpecRev1-20261221-230634.md — created: 2026-12-21T23:12:43Z
 PLAN: sha256=3076c7d68508a53530b3f570d137c9661bc3210acad9aa0df6f758b8d5bcbfe6 source_sha256=a86ed1191f0171b9fd749c4a0c79cede7b0ad782d7754bc5dcf5c2b780694655
 T1: start sha=c135ccae82037b7e569defe539daf5d512667544
-T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@tests/core/test_pr_template_headings.py:18,T1.AC2@./artifacts/t1-red.log:14,T1.AC3@./artifacts/t1-baseline.log:459,T1.AC4@./artifacts/t1-baseline.log:14 extras=lint:pass,typecheck:skip,test:fail files=tests/core/test_pr_template_headings.py
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@tests/core/test_pr_template_headings.py:18,T1.AC2@./artifacts/t1-red.log:14,T1.AC3@./artifacts/t1-baseline.log:80,T1.AC4@./artifacts/t1-baseline.log:13 extras=lint:pass,typecheck:skip,test:fail files=tests/core/test_pr_template_headings.py
 T2: start sha=d7f294f37a715187b7efcb834404eb688cd2c621
 T2: complete verdict=compliant ac=T2.AC1,T2.AC2 evidence=T2.AC1@.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/template-checks-tools/t10facts.sh:29,T2.AC2@./artifacts/t2-check.log:3 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/template-checks-tools/t10facts.sh
 T3: start sha=23dc0978a95b743dd6c55dcbeea81043757ded04
@@ -15,12 +15,12 @@ T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3 evidence=T6.AC1@./artifac
 T7: start sha=e32ea1121338e0c8a440a8c2dc8822da0f55e3ad
 T7: complete verdict=compliant ac=T7.AC1,T7.AC2,T7.AC3,T7.AC4 evidence=T7.AC1@./artifacts/t7-check.log:2,T7.AC2@.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation.md:86,T7.AC3@./artifacts/t7-leftovers.md:3,T7.AC4@./artifacts/t7-check.log:2 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation-tools/build_recommendation.py,.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation.md
 T8: start sha=c9ad2c695976cf9de004d18a1b70d1518aa9e739
-T8: complete verdict=compliant ac=T8.AC1,T8.AC2,T8.AC3,T8.AC4,T8.AC5 evidence=T8.AC1@.github/PULL_REQUEST_TEMPLATE.md:25,T8.AC2@.github/PULL_REQUEST_TEMPLATE.md:25,T8.AC3@.github/PULL_REQUEST_TEMPLATE.md:61,T8.AC4@./artifacts/t8-check.log:48,T8.AC5@./artifacts/t8-check.log:494 extras=lint:pass,typecheck:skip,test:pass files=.github/PULL_REQUEST_TEMPLATE.md
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2,T8.AC3,T8.AC4,T8.AC5 evidence=T8.AC1@.github/PULL_REQUEST_TEMPLATE.md:25,T8.AC2@.github/PULL_REQUEST_TEMPLATE.md:25,T8.AC3@.github/PULL_REQUEST_TEMPLATE.md:61,T8.AC4@./artifacts/t8-check.log:46,T8.AC5@./artifacts/t8-check.log:113 extras=lint:pass,typecheck:skip,test:pass files=.github/PULL_REQUEST_TEMPLATE.md
 T9: start sha=fc05a1ee6b203e8a1f786366f1a2cc8a0a28b327
 T9: complete verdict=compliant ac=T9.AC1,T9.AC2,T9.AC3 evidence=T9.AC1@docs/developer-guide/contributing-code.md:262,T9.AC2@docs/developer-guide/contributing-code.md:226,T9.AC3@docs/developer-guide/contributing-code.md:221 extras=lint:skip,typecheck:skip,test:skip files=docs/developer-guide/contributing-code.md
 T10: start sha=b6447fb0a1c24ea52890590c888054f4dd57b967
-T10: complete verdict=compliant ac=T10.AC1,T10.AC2,T10.AC3 evidence=T10.AC1@.dev/issues/1436/thread-answers.md:5,T10.AC2@./artifacts/t10-gates.log:452,T10.AC3@./artifacts/t10-scope.log:255,notes@./artifacts/retries/T10/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=.dev/issues/1436/thread-answers.md
+T10: complete verdict=compliant ac=T10.AC1,T10.AC2,T10.AC3 evidence=T10.AC1@.dev/issues/1436/thread-answers.md:5,T10.AC2@./artifacts/t10-gates.log:74,T10.AC3@./artifacts/t10-scope.log:255,notes@./artifacts/retries/T10/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=.dev/issues/1436/thread-answers.md
 T11: start sha=bf8b2ea33b2244629efb40f33c9ce1df18344a6f
 T11: complete verdict=compliant ac=T11.AC1,T11.AC2,T11.AC3 evidence=T11.AC1@.dev/issues/1436/pr-body.md:52,T11.AC2@./artifacts/t11-check.log:4,T11.AC3@.dev/issues/1436/pr-body.md:62 extras=lint:skip,typecheck:skip,test:skip files=.dev/issues/1436/pr-body.md
-FINAL: pass evidence=.github/PULL_REQUEST_TEMPLATE.md:25,tests/core/test_pr_template_headings.py:18,./artifacts/t10-gates.log:452 state=65a44d17b006f7da6e87011bd35dbbc4fea74810267f51fe5164f3075bb1ae18
+FINAL: pass evidence=.github/PULL_REQUEST_TEMPLATE.md:25,tests/core/test_pr_template_headings.py:18,./artifacts/t10-gates.log:74 state=65a44d17b006f7da6e87011bd35dbbc4fea74810267f51fe5164f3075bb1ae18
 ARCHIVE: start id=TASK-WF-designSpecRev1-20261221-230634 token=cd57242d2ada7575

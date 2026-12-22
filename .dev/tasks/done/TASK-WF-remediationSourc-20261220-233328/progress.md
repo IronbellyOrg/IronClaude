@@ -11,8 +11,8 @@ T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4,T4.AC5 evidence=T4
 T5: start sha=9e2cbd495bcfa4daa9861c73c1053dfcf009668f
 T5: complete verdict=compliant ac=T5.AC1,T5.AC2 evidence=T5.AC1@docs/developer-guide/sweep-engine.md:69,T5.AC2@docs/developer-guide/sweep-engine.md:69 extras=lint:skip,typecheck:skip,test:skip files=docs/developer-guide/sweep-engine.md
 T6: start sha=25974cfb4107433feff21b9cf2ba7c646148ea02
-T6: complete verdict=compliant ac=T6.AC1,T6.AC2 evidence=T6.AC1@./artifacts/t6-lint.log:190,T6.AC2@./artifacts/t6-sweep.log:1409 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/commands.py
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2 evidence=T6.AC1@./artifacts/t6-lint.log:190,T6.AC2@./artifacts/t6-sweep.log:10 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/commands.py
 FINAL: issues evidence=./artifacts/retries/T3/prompt-1-1.md:11 state=54cc23f0d4882cb10da8f9aec7e9d350155c768cdf99d93441e930c8a1d3e4b9
 T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@tests/sweep/test_quiet_publication.py:197,T3.AC1@tests/sweep/test_quiet_publication.py:212,T3.AC1@tests/sweep/test_quiet_publication.py:222,T3.AC2@./artifacts/t3-check.log:66,T3.AC3@tests/sweep/conftest.py:34 extras=lint:pass,typecheck:skip,test:pass files=tests/sweep/test_quiet_publication.py
-FINAL: pass evidence=src/superclaude/cli/sweep/commands.py:540,tests/sweep/test_trim_tracked.py:41,tests/sweep/test_trim_tracked_real_git.py:105,docs/developer-guide/sweep-engine.md:69,./artifacts/t6-sweep.log:1409 state=54cc23f0d4882cb10da8f9aec7e9d350155c768cdf99d93441e930c8a1d3e4b9
+FINAL: pass evidence=src/superclaude/cli/sweep/commands.py:540,tests/sweep/test_trim_tracked.py:41,tests/sweep/test_trim_tracked_real_git.py:105,docs/developer-guide/sweep-engine.md:69,./artifacts/t6-sweep.log:10 state=54cc23f0d4882cb10da8f9aec7e9d350155c768cdf99d93441e930c8a1d3e4b9
 ARCHIVE: start id=TASK-WF-remediationSourc-20261220-233328 token=1b1c19a0a4d78653

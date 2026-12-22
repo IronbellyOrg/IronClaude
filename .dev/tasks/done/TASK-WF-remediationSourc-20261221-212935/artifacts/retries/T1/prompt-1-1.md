@@ -1,18 +1,10 @@
+<!-- trimmed 2026-12-22 from 472 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/artifacts/retries/T1/prompt-1-1.md -->
 67740964ff90b053514f487e4103a1301b499f95
 Review one task for spec compliance.
 
 Task brief: 
 ## Task 1: Accept the claim's settings file and sync-dev output styles by content
-
-Edit scripts/worktree_cleanup.py. Add the constant CLAIM_SETTINGS, a tuple holding the dict that the claim writes ({"promptSuggestionEnabled": False, "env": {"CLAIM_ENV_KEY": "false"}} where the key is CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION), copied from prepare_worker_settings in src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py (lines 552 to 625). Add a helper called from gather_facts (line 1428) right after facts.state = classify_status(out) (line 1464) that moves two kinds of path from state.ignored_unknown to state.ignored_generated. First, the exact path .claude/settings.local.json, only when it is a regular file (lstat, not a symlink) of at most 4096 bytes, decodes as strict UTF-8, parses with json using an object_pairs_hook that rejects duplicate keys and a parse_constant that rejects NaN and Infinity, and its canonical dump (sort_keys, fixed separators) equals the canonical dump of an entry of CLAIM_SETTINGS (compare booleans with is, never ==, so 0 does not pass for False). Second, a path .claude/output-styles/NAME (one level, no subfolder) only when src/superclaude/output-styles/NAME exists in the same worktree and both are regular non-symlink files of at most 1 MiB with identical bytes. Any read error, bad shape or difference leaves the path in ignored_unknown. Do not add output-styles or settings entries to BUILD_OUTPUT_PATHS. The existing pass of classify_status stays pure.
-
-Acceptance criteria:
-- A new file tests/worktree_cleanup/test_claimed_state.py (do not import fixtures into it) holds test_claim_settings_and_sync_dev_styles_do_not_keep_a_worktree: on a real throwaway repo with the claim's 107-byte file and two byte-identical style files ignored through .git/info/exclude, rule 5 returns None, decide is removable and state.ignored_unknown is empty; the same case fails on the current code with the text ignored local state followed by the three paths.
-- Negative cases stay in ignored_unknown and are named in the refusal: an extra top-level key, an extra key in env, a merge with a person's keys, promptSuggestionEnabled set to 0, true or "false", env value "true" or false, missing env, an empty object, a list, null, invalid or truncated JSON, an empty file, a byte order mark, NaN in an extra key (must not raise), duplicate keys, a symlink to a valid claim file, a directory at the path, the claim plus 8 KiB of spaces, an unreadable file (skip when running as root).
-- test_archive_of_a_claimed_worktree_with_only_generated_state_saves_nothing (R2:F7): archive of a real worktree holding only the claim settings file and byte-identical sync-dev output styles prints VERIFIED or nothing to save.
-- test_a_changed_or_unknown_output_style_still_keeps_it: a style file with different bytes, a style file with no counterpart under src/superclaude/output-styles, a symlinked style file and a style file in a subfolder all stay refused.
-- test_claim_settings_constant_matches_the_writer loads orca_worktree.py by file path with importlib, runs prepare_worker_settings on a real linked worktree from throwaway_repo.add_worktree and asserts the parsed file equals an entry of the script's CLAIM_SETTINGS, and that the same file plus one extra key does not.
-- tests/worktree_cleanup/test_facts.py and test_rules.py tests that pin .env and uv.lock behaviour (test_facts.py lines 358 to 410, test_rules.py lines 613 to 621) still pass unchanged.
+[trimmed: 10 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 30-39)]
 
 AC ids (in source order):
 T1.AC1: A new file tests/worktree_cleanup/test_claimed_state.py (do not import fixtures into it) holds test_claim_settings_and_sync_dev_styles_do_not_keep_a_worktree: on a real throwaway repo with the claim's 107-byte file and two byte-identical style files ignored through .git/info/exclude, rule 5 returns None, decide is removable and state.ignored_unknown is empty; the same case fails on the current code with the text ignored local state followed by the three paths.
@@ -21,16 +13,7 @@ T1.AC3: test_archive_of_a_claimed_worktree_with_only_generated_state_saves_nothi
 T1.AC4: test_a_changed_or_unknown_output_style_still_keeps_it: a style file with different bytes, a style file with no counterpart under src/superclaude/output-styles, a symlinked style file and a style file in a subfolder all stay refused.
 T1.AC5: test_claim_settings_constant_matches_the_writer loads orca_worktree.py by file path with importlib, runs prepare_worker_settings on a real linked worktree from throwaway_repo.add_worktree and asserts the parsed file equals an entry of the script's CLAIM_SETTINGS, and that the same file plus one extra key does not.
 T1.AC6: tests/worktree_cleanup/test_facts.py and test_rules.py tests that pin .env and uv.lock behaviour (test_facts.py lines 358 to 410, test_rules.py lines 613 to 621) still pass unchanged.
-Global constraints: 
-## Constraints
-
-- All production code changes are in scripts/worktree_cleanup.py. The script is standalone: it imports only the standard library and never imports from src/superclaude.
-- Fail closed everywhere: a value that cannot be read or checked keeps the worktree or refuses the save, as the script's module docstring says.
-- The design sources are the files in .dev/troubleshoot/bug-worktree-archive-refuses-claimed-worktrees-20261221191203/ (REPORT.md, adversarial/merged-output.md with amendments A1 to A16 and the implementer notes, candidate-fixes.md, tier2-quality-engineer-hypothesis.md sections B to E, coordinator-addenda.md). A task that says "per the design" means those files; where they differ, the amendments in merged-output.md win.
-- --skip is a person-only flag, like --as: the coordinator route stays archive then retire --apply with no new flag; no document may tell the coordinator or a worker to pass --skip.
-- Existing guards in the suite stay true: no .remove( call in the script (tests/worktree_cleanup/test_runner.py AST guard), no literal .env or hosts.yml in the script, no new em dashes or en dashes in the script or any tests/worktree_cleanup file, new notes avoid the words listed in tests/worktree_cleanup/test_safety.py.
-- The baseline before any change is 946 passed for tests/worktree_cleanup; every task keeps that suite green apart from the exact-text and stub edits it names.
-- The pull request body lists every design choice that is not an owner ruling under the words "agent default, not an owner ruling": the generated-folder table and its four entries, the ranking by extension and size, the table key, the output styles byte compare, the not-saved glob list, the URL-password check outside .dev, the Orca linked issue exclusion and the single-digit issue number gap.
+Global constraints: [trimmed: 10 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 16-25)]
 Start sha: 67740964ff90b053514f487e4103a1301b499f95
 Diff against the start snapshot: 
 diff --git a/scripts/worktree_cleanup.py b/scripts/worktree_cleanup.py
@@ -450,23 +433,4 @@ Delta diff from the previous reviewed tree (empty on the first review):
 Earlier blocking findings of this start (empty on the first review): 
 Saved-probe re-check hit locations (may be empty): 
 
-Do not trust the implementer's report.
-
-First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
-
-For every finding answer four questions, each yes or no:
-1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
-2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
-3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
-4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
-
-Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
-
-Write one line per finding:
-F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
-Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
-
-Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
-
-You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
-The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.
+[trimmed: 20 lines copied from src/superclaude/skills/sc-implement-protocol/refs/qa.md (lines 332-351)]
