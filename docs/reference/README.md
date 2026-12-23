@@ -22,5 +22,6 @@ This folder holds reference material: troubleshooting guides, diagnostic procedu
 | [complexity-evaluator-evaluation.md](./complexity-evaluator-evaluation.md) | Where the complexity evaluator should live (Review Panel, skill or script library) and how to compare a script baseline, a small model and Jev |
 | [complexity-rescore-evidence.md](./complexity-rescore-evidence.md) | The evidence of the blind re-scores of the complexity framework: 5 fit items by the same model family and all 12 holdout items by another model family, with the figures and the proxy-log lines |
 | [Complexity test set and scorer comparison: protocol](./complexity-test-set-design.md) | How the answer set is built, how scorers are compared, and how the final confirmation works; design only |
+| [complexity-test-set-counts.md](./complexity-test-set-counts.md) | The method and counts of the complexity test set so far: version 2 ratings, the sealed final set and their limits |
 | [review-panel-callers.md](./review-panel-callers.md) | How the four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, and who decides the verdict |
 | [review-panel-live7.md](./review-panel-live7.md) | The shape of the live 7-reviewer panel (`@live7`), its `tier2b` model list and how to switch it on (issue 346) |
