@@ -1049,8 +1049,8 @@ def trim_store(
     return trimmed, removed, len(serialize_store(trimmed))
 
 
-COMPACT_CLAIMED_AGE = timedelta(days=30)
-"""A ``claimed`` entry is finished once its last change is this old (an owner-reviewable default)."""
+COMPACT_CLAIMED_AGE = timedelta(days=10)
+"""A ``claimed`` entry is finished once its last change is this old (the owner chose 10 days)."""
 
 
 def compact_eligible(

@@ -3294,13 +3294,15 @@ def test_compact_eligible_by_state_and_fields__w13s2():
     for reason in ("spawn_error", "pending_orphan", "claim_not_observed"):
         raw = entry_raw(7, state="abandoned", last_reason=reason)
         assert compact_kind(raw) is None, reason
-    # a claimed entry: 30 days is the line, whatever the other fields say
+    # a claimed entry: 10 days is the line (the owner's choice), whatever the other fields say
     claimed = STATE_RAWS["claimed"](7)
-    thirty = record.COMPACT_CLAIMED_AGE
-    assert thirty == timedelta(days=30)
-    just_before = W13_T0 + thirty - timedelta(seconds=1)
-    assert compact_kind(claimed, now=just_before) is None  # 29 d 23 h 59 min 59 s
-    assert compact_kind(claimed, now=W13_T0 + thirty) == "claimed"  # exactly 30 days
+    ten = record.COMPACT_CLAIMED_AGE
+    assert ten == timedelta(days=10)
+    just_before = W13_T0 + ten - timedelta(seconds=1)
+    assert compact_kind(claimed, now=just_before) is None  # 9 d 23 h 59 min 59 s
+    assert compact_kind(claimed, now=W13_T0 + ten) == "claimed"  # exactly 10 days
+    just_after = W13_T0 + ten + timedelta(seconds=1)
+    assert compact_kind(claimed, now=just_after) == "claimed"  # 10 d 0 h 0 min 1 s
     # each protecting field, set in turn on an otherwise finished tombstone
     tomb = doc_of(tombstone_raw(7)).entries[7]
     for over in (
