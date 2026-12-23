@@ -1189,16 +1189,20 @@ def test_another_stage_and_another_issue_are_not_affected_by_the_limit(
     assert ar.adopt_create(adir, 6, "plan", T)["round"] == 1
 
 
-def test_a_person_opens_a_round_beyond_the_limit_with_an_explicit_round(
+def test_round_5_is_refused_again_after_an_approved_round_4(
     adir: Path,
 ) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
     made = ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1)
     assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS + 1)
-    # the explicit round is the only route: the next default call is refused again
+    # one approved round opens one round: the next default call is refused again
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
     ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    before = sorted(os.listdir(adir))
+    with pytest.raises(ar.ApprovalError) as refused:
+        ar.adopt_create(adir, 5, "plan", T)
+    assert (refused.value.reason, refused.value.next_round) == ("round-limit", 5)
+    assert sorted(os.listdir(adir)) == before
     # and an explicit round still obeys the other rules
     assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=9)) == "bad-round"
 
@@ -1209,7 +1213,8 @@ def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
     assert refused.exit_code != 0
     lines = refused.output.splitlines()
     assert lines[0] == "refused:round-limit"
-    assert "a person must decide" in refused.output
+    assert "a person must decide: 3 rounds of this issue" in refused.output
+    assert "says yes to the coordinator" in refused.output
     assert "--round 4" in refused.output
     # the route it names works, once, and prints the round
     opened = _cli_json("adopt-create", str(adir), "--issue", "5", "--round", "4")
@@ -1220,6 +1225,7 @@ def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
     again = _cli("adopt-create", str(adir), "--issue", "5")
     assert again.output.splitlines()[0] == "refused:round-limit"
     assert "--round 5" in again.output and "--round 4" not in again.output
+    assert "4 rounds of this issue" in again.output  # the real number, not the limit
 
 
 # --- issue 1626 Task 5: --round and the settled choice on the adopt verbs ----------------------

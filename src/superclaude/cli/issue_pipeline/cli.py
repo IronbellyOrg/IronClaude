@@ -52,9 +52,10 @@ def _run_record(action: Callable[[], dict[str, Any]]) -> None:
         click.echo(f"refused:{exc.reason}")
         if exc.reason == "round-limit" and exc.next_round is not None:
             click.echo(
-                f"a person must decide: {approval_record.MAX_ROUNDS} rounds of this issue and "
-                f"stage are used; to open round {exc.next_round} on purpose, "
-                f"run adopt-create again with --round {exc.next_round}"
+                f"a person must decide: {exc.next_round - 1} rounds of this issue and stage are "
+                f"used; round {exc.next_round} opens only after a person says yes to the "
+                f"coordinator, which records the words, runs adopt-create with --round "
+                f"{exc.next_round} and starts the worker"
             )
         raise SystemExit(_EXIT_REFUSED) from None
     click.echo(json.dumps(result, sort_keys=True))
@@ -127,8 +128,8 @@ _ROUND = click.option(
     default=None,
     help=(
         "The round to name; with none, the latest round (adopt-mark) or the next one "
-        "(adopt-create, refused as round-limit after 3 rounds). A person types --round "
-        "to open a round beyond that limit on purpose; the coordinator never passes it."
+        "(adopt-create, refused as round-limit after 3 rounds). The coordinator passes "
+        "--round to adopt-create only for a round that a person approved in their own words."
     ),
 )
 

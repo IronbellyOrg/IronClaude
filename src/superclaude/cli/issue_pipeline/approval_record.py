@@ -306,9 +306,9 @@ def adopt_create(
     A default call opens at most ``MAX_ROUNDS`` rounds of one issue and stage: when the
     latest round is ``settled`` and is already round ``MAX_ROUNDS`` or more, it refuses
     ``round-limit`` and writes nothing, so a person decides. The count is the number of
-    adoption rows only, never a file time or a claim file. A person opens a further round
-    on purpose with the explicit ``round`` (latest + 1), which the limit does not refuse;
-    the coordinator never passes it.
+    adoption rows only, never a file time or a claim file. The explicit ``round``
+    (latest + 1) is not refused by the limit: the coordinator passes it only after a
+    person said yes to that one round (WORKER-CONTRACT H6).
     """
     d = Path(directory)
     _adoption_path(d, issue, stage)  # issue and stage are checked before anything else
