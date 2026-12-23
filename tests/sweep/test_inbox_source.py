@@ -285,6 +285,25 @@ def test_each_message_is_one_line(procs, root, subject, body, expected):
     assert one.line == expected and "\n" not in one.line
 
 
+def test_a_refused_report_status_from_a_worker_is_kept_as_one_line_with_its_subject(
+    procs, root
+):
+    # issue 1620 (WC-22): a worker whose Dispatch was closed sends one unthreaded `status`; only the
+    # coord-watch and ask-relay senders are left out, so it reaches the watcher as an inbox row.
+    subject = "[REPORT-REFUSED] report written, worker_done refused"
+    body = (
+        "[REPORT-REFUSED] report path .dev/reports/run/return-contract.yaml\n"
+        "task task_1 dispatch ctx_1 outcome succeeded"
+    )
+    procs.unread = [message("msg_1", sender="term_7", subject=subject, body=body)]
+
+    messages, source = read(root)
+
+    assert messages == (InboxMessage("msg_1", "term_7", "status", subject),)
+    assert "\n" not in messages[0].line
+    assert source.unscanned is None
+
+
 # --- the coordinator Run, and every way a read can fail ----------------------------------------
 
 

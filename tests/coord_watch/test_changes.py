@@ -41,7 +41,16 @@ def at(seconds: int) -> str:
     return (T0 + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def row(row_id, *, cls="working", kind=None, rule="running", unread=False, result=None):
+def row(
+    row_id,
+    *,
+    cls="working",
+    kind=None,
+    rule="running",
+    unread=False,
+    result=None,
+    progress="advancing",
+):
     return Row(
         row_id=row_id,
         class_name=cls,
@@ -52,6 +61,7 @@ def row(row_id, *, cls="working", kind=None, rule="running", unread=False, resul
         result=result,
         notes=(),
         unread=unread,
+        progress=progress,
     )
 
 
@@ -127,6 +137,7 @@ def test_a_new_row_that_is_a_decision_is_only_a_new_row_check_p():
             "policy": None,
             "person_started": False,
             "result": None,
+            "progress": "advancing",
         },
     }
     assert result.snapshot["orca:d2"]["waiting_kind"] == "a"
@@ -206,6 +217,93 @@ def test_a_result_only_difference_is_a_result_changed():
     )
 
     assert kinds(result) == [("result_changed", "orca:d1")]
+
+
+# --- a worker that goes quiet (issue 1599) -------------------------------------------------------
+
+
+def adopted(result) -> DetectorState:
+    """The state after an accepted send: the baseline becomes the detection's snapshot."""
+    return DetectorState(baseline=result.snapshot, seeded=True)
+
+
+def test_a_row_that_goes_quiet_sends_one_wake_and_then_nothing_while_it_stays_quiet():
+    state = seeded(row("orca:d1"))
+
+    first = detect(obs(300, row("orca:d1", progress="quiet")), state, at(300))
+    assert first.quiet  # the first observation only creates a candidate
+    cand = first.candidates["diff:orca:d1"]
+    assert (cand["kind"], cand["from"], cand["to"]) == (
+        "class_changed",
+        {"progress": "advancing"},
+        {"progress": "quiet"},
+    )
+
+    woke = detect(
+        obs(300 + HYSTERESIS_S, row("orca:d1", progress="quiet")),
+        first.state(),
+        at(300 + HYSTERESIS_S),
+    )
+    assert kinds(woke) == [("class_changed", "orca:d1")]
+    assert woke.changes[0]["from"] == {"progress": "advancing"}
+    assert woke.changes[0]["to"] == {"progress": "quiet"}
+
+    # Detection.state() keeps the old baseline; only an accepted send adopts the snapshot
+    third = detect(
+        obs(300 + 2 * HYSTERESIS_S, row("orca:d1", progress="quiet")),
+        adopted(woke),
+        at(300 + 2 * HYSTERESIS_S),
+    )
+    assert not third.changes and not third.candidates
+
+
+def test_a_row_that_returns_to_advancing_before_confirmation_sends_nothing():
+    state = seeded(row("orca:d1"))
+
+    result = run(
+        state,
+        obs(300, row("orca:d1", progress="quiet")),
+        obs(360, row("orca:d1")),
+        obs(360 + HYSTERESIS_S, row("orca:d1")),
+    )
+
+    assert not result.changes and not result.candidates
+
+
+def test_a_row_that_returns_to_advancing_after_the_wake_sends_one_change_back():
+    state = seeded(row("orca:d1", progress="quiet"))
+
+    back = run(
+        state,
+        obs(300, row("orca:d1")),
+        obs(300 + HYSTERESIS_S, row("orca:d1")),
+    )
+    assert kinds(back) == [("class_changed", "orca:d1")]
+    assert back.changes[0]["from"] == {"progress": "quiet"}
+    assert back.changes[0]["to"] == {"progress": "advancing"}
+
+    after = detect(
+        obs(300 + 2 * HYSTERESIS_S, row("orca:d1")),
+        adopted(back),
+        at(300 + 2 * HYSTERESIS_S),
+    )
+    assert not after.changes and not after.candidates
+
+
+def test_a_baseline_written_without_progress_sends_nothing_for_an_advancing_row():
+    record = fold(None, row("orca:d1"), at(0))
+    del record["progress"]  # a baseline file written before issue 1599
+    state = DetectorState(
+        baseline={"orca:d1": {**record, "entered_in_ask": False}}, seeded=True
+    )
+
+    result = run(
+        state,
+        obs(300, row("orca:d1")),
+        obs(300 + HYSTERESIS_S, row("orca:d1")),
+    )
+
+    assert not result.changes and not result.candidates
 
 
 def test_hysteresis_floor_one_second_short_reports_nothing_and_the_floor_itself_reports():

@@ -1,0 +1,3 @@
+uv run pytest tests/skills tests/sweep tests/coord_watch tests/issue_pipeline (summary line only), 2026-12-22:
+===== 13361 passed, 18 skipped, 2 xfailed, 1 warning in 1199.97s (0:19:59) =====
+pytest exit=0

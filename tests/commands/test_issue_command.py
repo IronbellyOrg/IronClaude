@@ -512,7 +512,7 @@ def test_prepare_boundaries_keep_every_old_will_not_line():
         in will
     )
     assert "set Status and Pipeline on the issue's existing live Project item" in will
-    assert "- Write any issue field other than Complexity.\n" in will_not
+    assert "- Write any issue field other than Complexity and Priority.\n" in will_not
     assert "- Create labels, issue types, issue fields, ClickUp tasks" in will_not
     for phrase in (
         "write the `Approved` field, record a grant row or any approval",

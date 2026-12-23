@@ -25,6 +25,7 @@ from superclaude.cli.coord_watch.observation import (
 from superclaude.cli.sweep import probes
 from superclaude.cli.sweep.classify import (
     NOTE_CONTRACT_UNREADABLE,
+    NOTE_EXITED_CONTRADICTED,
     NOTE_EXITED_UNREADABLE,
     NOTE_INCONSISTENT,
     NOTE_ORCA_NOT_OBSERVED,
@@ -53,11 +54,14 @@ def row(
     notes=(),
     result=None,
     lifecycle=None,
+    progress=None,
     **kw,
 ):
     dims = {"result": result}
     if lifecycle is not None:  # None leaves the key out: a payload with no lifecycle
         dims["lifecycle"] = lifecycle
+    if progress is not None:  # None leaves the key out: a payload with no progress
+        dims["progress"] = progress
     return {
         "row_id": row_id,
         "class": cls,
@@ -365,6 +369,45 @@ def test_a_settled_terminal_ask_row_with_the_exit_note_is_read_and_is_not_a_deci
     assert unread_ids(obs) == []
     assert obs.complete is True
     assert [r.row_id for r in obs.rows.values() if r.decision] == []
+
+
+def test_the_contradicted_exit_note_is_not_an_unread_note(tmp_path):
+    # issue 1620: a display note must neither create a trigger nor block the first seeding (issue 1443).
+    # It fails if the note were changed to start with an ``UNREAD_NOTES`` string.
+    assert not NOTE_EXITED_CONTRADICTED.startswith(observation.UNREAD_NOTES)
+    rows = [
+        row("orca:d1", notes=[NOTE_EXITED_CONTRADICTED]),
+        settled("orca:d2", notes=[NOTE_EXITED_UNREADABLE, NOTE_EXITED_CONTRADICTED]),
+    ]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_gaining_the_contradicted_exit_note_alone_is_not_a_change(tmp_path):
+    # the note is not in the fingerprint: the detector sees the same row before and after
+    before = observe(
+        payload(tmp_path, rows=[settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE])]),
+        tmp_path,
+    ).rows["orca:d1"]
+    after = observe(
+        payload(
+            tmp_path,
+            rows=[
+                settled(
+                    "orca:d1", notes=[NOTE_EXITED_UNREADABLE, NOTE_EXITED_CONTRADICTED]
+                )
+            ],
+        ),
+        tmp_path,
+    ).rows["orca:d1"]
+
+    record = fold(None, before, T0)
+
+    assert NOTE_EXITED_CONTRADICTED in after.notes
+    assert diff_fields(record, after) == []
 
 
 def live_shaped(tmp_path):
@@ -877,9 +920,49 @@ def test_cleaned_is_not_a_fingerprint_field_and_a_row_without_it_is_valid():
         "policy",
         "person_started",
         "result",
+        "progress",
     )
     assert set(built(cleaned=True).fields()) == set(observation.FINGERPRINT_FIELDS)
     assert built().cleaned is False  # a Row built without it, as the other tests do
+
+
+# --- progress (issue 1599): only an exact "quiet" differs from the old behaviour -------------------
+
+
+@pytest.mark.parametrize(
+    ("given", "read"),
+    [
+        ("quiet", "quiet"),
+        ("advancing", "advancing"),
+        ("unknown", "advancing"),
+        (None, "advancing"),  # the key is left out of the payload
+        (7, "advancing"),
+        ("", "advancing"),
+        ("QUIET", "advancing"),
+    ],
+)
+def test_only_an_exact_quiet_progress_is_read_as_quiet(tmp_path, given, read):
+    obs = observe(payload(tmp_path, rows=[row("orca:d1", progress=given)]), tmp_path)
+
+    assert isinstance(
+        obs, Observation
+    )  # an odd or missing value never makes the payload unusable
+    assert obs.rows["orca:d1"].progress == read
+
+
+def test_diff_fields_reads_a_record_without_progress_as_advancing():
+    record = fold(None, built(), T0)
+    del record["progress"]  # a baseline file written before issue 1599
+
+    assert diff_fields(record, built()) == []
+    assert diff_fields(record, built(progress="quiet")) == ["progress"]
+
+
+def test_a_progress_only_difference_is_the_one_changed_field():
+    record = fold(None, built(progress="quiet"), T0)
+
+    assert diff_fields(record, built(progress="advancing")) == ["progress"]
+    assert diff_fields(record, built(progress="quiet")) == []
 
 
 @pytest.mark.parametrize(
