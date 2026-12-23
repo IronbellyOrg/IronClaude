@@ -106,9 +106,12 @@ def problems(workflow: dict, text: str, table: dict, serial: list[str]) -> list[
         ):
             found.append(f"aggregator {name} has no `exit 1` step")
     if "test-summary" in aggregators:
-        # the summary lists every other job: the planner, the shards and the gate too
+        # the summary lists every other job, the planner and the shards too; only the gate, which
+        # runs beside it and has no need of its own that the summary lacks, is left out
         unlisted = sorted(
-            set(jobs) - {"test-summary"} - set(aggregators["test-summary"]["needs"])
+            set(jobs)
+            - {"test-summary", "test"}
+            - set(aggregators["test-summary"]["needs"])
         )
         if unlisted:
             found.append(
@@ -468,7 +471,15 @@ def test_negative_control_a_job_missing_from_the_summary_needs_is_found(
 def test_negative_control_a_summary_that_omits_a_split_graph_job_is_found(
     workflow, table, serial, job
 ):
-    workflow["jobs"]["test-summary"]["needs"].remove(job)
+    needs = workflow["jobs"]["test-summary"]["needs"]
+    if job == "test":  # the gate runs beside the summary (M-02)
+        assert job not in needs
+        assert not any(
+            "test-summary does not list" in p
+            for p in run_rules(workflow, table, serial)
+        )
+        return
+    needs.remove(job)
     assert any(
         "test-summary does not list" in p and job in p
         for p in run_rules(workflow, table, serial)

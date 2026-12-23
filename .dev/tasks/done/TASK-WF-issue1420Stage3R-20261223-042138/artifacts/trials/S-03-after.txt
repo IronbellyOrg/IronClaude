@@ -1,0 +1,9 @@
+9.15s call     tests/hooks/test_launch_level_guard.py::test_speed_large_commands[git-status-lines-64KB]
+7.94s call     tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[git-status-lines-64KB]
+7.62s call     tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[heredoc-git-words-64KB]
+7.62s call     tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[backslash-lines-64KB]
+7.51s call     tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[1MB-big]
+6.80s call     tests/hooks/test_launch_level_guard.py::test_speed_large_commands[heredoc-git-words-64KB]
+6.56s call     tests/hooks/test_launch_level_guard.py::test_speed_large_commands[backslash-lines-64KB]
+5.39s call     tests/hooks/test_launch_level_guard.py::test_speed_large_commands[1MB-big]
+================ 8 passed, 4478 deselected, 1 warning in 59.24s ================

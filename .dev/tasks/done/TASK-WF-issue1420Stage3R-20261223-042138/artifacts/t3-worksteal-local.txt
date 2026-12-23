@@ -1,0 +1,5 @@
+$ uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_pre_push.py -q -n 4 --dist worksteal
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====== 4894 passed, 1 skipped, 1 xfailed, 5 warnings in 329.39s (0:05:29) ======
