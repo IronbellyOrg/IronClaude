@@ -1,0 +1,901 @@
+# Task 7 smoke log: creator.sh publication verbs in throwaway repositories (local bare origin, roles file copy, copy of the shared protected-branch helper under the repository .claude/skills/sc-git-protocol/scripts/, HOME set to an empty folder)
+# A fake gh (answers only the one read-only list call from a rows file, records every call and any other call as an attempted write) and a fake uv (answers the plan gate; forwards the call form "run --no-project python <path>/vcs.py" to the real uv) are first on PATH. Section I runs the real uv and the real plan gate script.
+# Harness: /tmp/impl/t7-smoke.sh (run as: bash /tmp/impl/t7-smoke.sh). Output follows.
+
+################ A. record-commit, gate, push-check, record-push, wave 6
+--- stage.txt (the approved set the commit must equal):
+
+$ cat .dev/skill-creator/e783af5b819a/stage.txt
+Skill creator stage plan
+plan: TASK-WF-rehearsal-20261201-000000
+ledger: .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+stage:
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+- src/foo.py
+conflicts:
+left out:
+[exit 0]
+=== record-commit before any commit exists, with a wrong key
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/e783af5b819a --key deadbeefdead
+creator.sh record-commit: --key is not the key of .dev/skill-creator/e783af5b819a
+[exit 2]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/e783af5b819a --key e783af5b819a
+record-commit: refused E-SKC-COMMIT no_commit HEAD is still the baseline commit
+[exit 1]
+=== wave-check 6 before commit.md
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 6
+wave-check: refused 6 E-SKC-COMMIT no_commit_record .dev/skill-creator/e783af5b819a/commit.md
+[exit 1]
+=== the session stages and commits (plain git lines), then record-commit
+
+$ git log --oneline -n 2
+1ef166b feat: add x
+975f10a seed
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/e783af5b819a --key e783af5b819a
+record-commit: ok 1ef166b32c92f58b10b414d4db30c199eb15895b
+[exit 0]
+
+$ cat .dev/skill-creator/e783af5b819a/commit.md
+Skill creator commit
+commit: 1ef166b32c92f58b10b414d4db30c199eb15895b
+branch: feature/sample
+base: 975f10acb65c8dd85ead762193df49fab4742d2e
+key: e783af5b819a
+plan gate: not run
+pushed: no
+paths:
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+- src/foo.py
+left out:
+[exit 0]
+=== record-commit again keeps the record
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/e783af5b819a --key e783af5b819a
+record-commit: ok 1ef166b32c92f58b10b414d4db30c199eb15895b
+[exit 0]
+
+$ cmp /tmp/skc-t7.R5ayKX/commit.before .dev/skill-creator/e783af5b819a/commit.md
+[exit 0]
+=== wave-check 6 with plan gate: not run
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 6
+wave-check: refused 6 E-SKC-PLAN-GATE plan_gate_not_run .dev/skill-creator/e783af5b819a/commit.md
+[exit 1]
+=== push-check before the gate
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/e783af5b819a
+push-check: refused E-SKC-PLAN-GATE plan_gate_not_run
+[exit 1]
+=== gate ok, then kept
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh gate --run .dev/skill-creator/e783af5b819a
+gate: ok
+[exit 0]
+
+$ cat .dev/skill-creator/e783af5b819a/gate.json
+{"status": "ok", "base": "x", "packages": [], "refusals": [], "unreviewed": []}
+[exit 0]
+
+$ grep -n ^plan gate .dev/skill-creator/e783af5b819a/commit.md
+6:plan gate: ok
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh gate --run .dev/skill-creator/e783af5b819a
+gate: kept
+[exit 0]
+
+$ grep -c  /tmp/skc-t7.R5ayKX/fake/uv-calls.log
+3
+[exit 0]
+=== push-check: needed, then the session pushes, then done
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/e783af5b819a
+push-check: needed feature/sample
+[exit 0]
+--- record-push before the push:
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-push --run .dev/skill-creator/e783af5b819a
+record-push: refused E-SKC-PUSH not_on_origin remote tip none, recorded 1ef166b32c92f58b10b414d4db30c199eb15895b
+[exit 1]
+
+$ git push -q -u origin feature/sample
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/e783af5b819a
+push-check: done
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-push --run .dev/skill-creator/e783af5b819a
+record-push: ok
+[exit 0]
+
+$ grep -n ^pushed .dev/skill-creator/e783af5b819a/commit.md
+7:pushed: yes
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 6
+wave-check: ok 6
+[exit 0]
+=== next: no intake in this repository, so wave 1 is the first unfinished (every proof is built in section J)
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 1 -
+[exit 0]
+
+################ B. gate refused by the plan gate, then push-check refuses
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh gate --run .dev/skill-creator/fb014bfd4336
+gate: refused E-SKC-PLAN-GATE
+[exit 1]
+
+$ grep -n ^plan gate .dev/skill-creator/fb014bfd4336/commit.md
+6:plan gate: refused
+[exit 0]
+
+$ cat .dev/skill-creator/fb014bfd4336/gate.json
+{"status": "refused", "base": "x", "packages": [], "refusals": [{"package": "P1", "code": "E-PLAN-GATE", "message": "m"}], "unreviewed": []}
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/fb014bfd4336
+push-check: refused E-SKC-PLAN-GATE plan_gate_refused
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/fb014bfd4336 --wave 6
+wave-check: refused 6 E-SKC-PLAN-GATE plan_gate_refused .dev/skill-creator/fb014bfd4336/commit.md
+[exit 1]
+=== the gate ran only through uv (the call form):
+
+$ grep remediate /tmp/skc-t7.R5ayKX/fake/uv-calls.log
+uv run --no-project /tmp/skc-t7.R5ayKX/a/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/integration
+uv run --no-project /tmp/skc-t7.R5ayKX/b/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/integration
+[exit 0]
+=== gate is rerun after the refusal and now answers ok
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh gate --run .dev/skill-creator/fb014bfd4336
+gate: ok
+[exit 0]
+
+################ C. push-check refusals: moved branch, later commit, lost commit, role and listed branches, unreadable roles and list
+=== a later commit on the branch
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-PUSH head_moved recorded 8c973d5a43ce0b30c224189a524f6000df161883, HEAD 716ac10d643eb94c7cd0344fea23a1f93501f92f
+[exit 1]
+=== the branch moves back (reset): the recorded commit is no longer in the history
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-PUSH commit_gone recorded 8c973d5a43ce0b30c224189a524f6000df161883 is not in the history of HEAD
+[exit 1]
+=== another branch
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-PUSH branch_moved recorded feature/sample, now feature/other
+[exit 1]
+=== commit.md recorded on a role branch and on a branch only the shared list names
+
+# on integration
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-PUSH protected_branch integration is named by a role or by the protected list
+[exit 1]
+
+# on staging
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-PUSH protected_branch staging is named by a role or by the protected list
+[exit 1]
+
+# on master
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-PUSH protected_branch master is named by a role or by the protected list
+[exit 1]
+
+# on main
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-PUSH protected_branch main is named by a role or by the protected list
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: needed feature/sample
+[exit 0]
+=== the roles file can no longer be read
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-NOT-IRONCLAUDE roles_file roles.development is missing or is not a plain branch name in .github/branch-roles.conf
+[exit 1]
+=== the shared protected list can no longer be read
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: refused E-SKC-NOT-IRONCLAUDE protected_list the git protocol helper vcs.py is in neither skill folder
+[exit 1]
+=== the remote already has the commit, then the remote moved (record-push refuses)
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: needed feature/sample
+[exit 0]
+
+$ git push -q -u origin feature/sample
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh push-check --run .dev/skill-creator/0674ae6f7b06
+push-check: done
+[exit 0]
+--- the write verbs of the script ran no git write and no gh write:
+
+$ cat /tmp/skc-t7.R5ayKX/fake/gh-writes.log
+[exit 0]
+
+################ D. record-commit refusals and adopt
+=== no trailer
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/2b06b6b188eb --key 2b06b6b188eb
+record-commit: refused E-SKC-COMMIT no_trailer the commit message holds no line Skill-creator-run: 2b06b6b188eb
+[exit 1]
+=== the commit holds one more file than the stage list
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/2b06b6b188eb --key 2b06b6b188eb
+record-commit: refused E-SKC-COMMIT file_list_differs src/extra.txt
+[exit 1]
+=== two commits on top of the baseline
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/2b06b6b188eb --key 2b06b6b188eb
+record-commit: refused E-SKC-COMMIT parent_not_baseline the only parent of HEAD must be 2d0cb1d28d86ccc3f2158580dd16efabf0103ebd
+[exit 1]
+=== adopt: a run commit already at HEAD, commit.md never written
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/2b06b6b188eb --plan-id TASK-WF-rehearsal-20261201-000000 --key 2b06b6b188eb
+stage-plan: adopt 280c0e4a8515e2cd95e41cdc42cf8a5c8b46ac61
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/2b06b6b188eb --key 2b06b6b188eb --adopt
+record-commit: ok 280c0e4a8515e2cd95e41cdc42cf8a5c8b46ac61
+[exit 0]
+
+$ cat .dev/skill-creator/2b06b6b188eb/commit.md
+Skill creator commit
+commit: 280c0e4a8515e2cd95e41cdc42cf8a5c8b46ac61
+branch: feature/sample
+base: 2d0cb1d28d86ccc3f2158580dd16efabf0103ebd
+key: 2b06b6b188eb
+plan gate: not run
+pushed: no
+paths:
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+- src/foo.py
+left out:
+[exit 0]
+=== adopt of a commit that holds a path outside the approved set
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh record-commit --run .dev/skill-creator/2b06b6b188eb --key 2b06b6b188eb --adopt
+record-commit: refused E-SKC-COMMIT outside_approved_set src/outside.txt
+[exit 1]
+
+################ E. wave 7: wave-check fixtures, pr-lookup, next (repository A, branch pushed, tip = recorded commit)
+=== no pr-submit folder at all
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED no_run_log folder=none
+[exit 1]
+=== an empty folder
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED no_run_log folder=.dev/skill-creator/e783af5b819a/pr-submit
+[exit 1]
+=== a log ending terminal_clean
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: ok 7
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: done 7 https://github.com/skc-t7.R5ayKX/a-origin/pull/7
+[exit 0]
+--- the same, the lookup unreadable: the number alone
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: done 7 #7
+[exit 0]
+=== each of the other five terminal events (a reason at the top level of the event, one in the payload)
+
+# terminal_max_rounds
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_max_rounds reason=needs_human_decision unmatched none_found
+[exit 1]
+
+# terminal_halted
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched none_found
+[exit 1]
+
+# terminal_timeout
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_timeout reason=needs_human_decision unmatched none_found
+[exit 1]
+
+# terminal_augment_no_response
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_augment_no_response reason=needs_human_decision unmatched none_found
+[exit 1]
+
+# terminal_failed
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_failed reason=needs_human_decision unmatched none_found
+[exit 1]
+
+# terminal_halted with the reason in the payload
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=fix_commit_failed unmatched none_found
+[exit 1]
+
+# no reason recorded
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=none unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 1 -
+[exit 0]
+=== a log with no terminal event
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED no_terminal_event log=.dev/skill-creator/e783af5b819a/pr-submit/monitor-run-7.jsonl
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: resume .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-7.jsonl
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 1 -
+[exit 0]
+=== a terminal_clean followed by a later terminal event: the last terminal event counts
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_failed reason=none unmatched none_found
+[exit 1]
+=== a log that is not JSON lines, and two logs in the folder
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED unreadable_log reason=none .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-7.jsonl
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-PR-LOOKUP ambiguous_log .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-7.jsonl .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-8.jsonl
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP ambiguous_log .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-7.jsonl .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-8.jsonl
+[exit 1]
+
+################ F. the identification rule: a recorded failure and a later person-run log
+=== one later log that passes all five checks
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: warn 7 W-SKC-PR-ATTACHED person-run=.dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: done 7 https://github.com/skc-t7.R5ayKX/a-origin/pull/7 person-run=.dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 1 -
+[exit 0]
+=== the same log in pr-submit's default folder
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: warn 7 W-SKC-PR-ATTACHED person-run=.dev/pr-monitor/pr-7-20261222/monitor-run-7.jsonl
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: done 7 https://github.com/skc-t7.R5ayKX/a-origin/pull/7 person-run=.dev/pr-monitor/pr-7-20261222/monitor-run-7.jsonl
+[exit 0]
+=== the same log failing one check at a time
+--- 1 other repository
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_repository
+[exit 1]
+--- 2 other pull request number in the events
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_pull_request
+[exit 1]
+--- 3a other head branch in the events
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_head_branch
+[exit 1]
+--- 3b the lookup finds a pull request with another base
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_head_branch
+[exit 1]
+--- 3c the lookup finds a fork pull request
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_head_branch
+[exit 1]
+--- 3d the lookup finds two pull requests / the read fails
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_head_branch
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_head_branch
+[exit 1]
+--- 4a the log records a revision the remote tip does not have
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_revision
+[exit 1]
+--- 4b the remote branch moved on (tip is not the recorded revision)
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_revision
+[exit 1]
+--- 5a the log is older than the failure
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:written_after
+[exit 1]
+--- 5b the same run id
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:written_after
+[exit 1]
+--- 5c the first timestamp is null
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:written_after
+[exit 1]
+--- 5d the failure's terminal event has no timestamp
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=none unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:written_after
+[exit 1]
+=== no later log at all
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched none_found
+[exit 1]
+=== two logs that pass: ambiguous
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision ambiguous_person_runs .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl .dev/pr-monitor/pr-7-x/monitor-run-7.jsonl
+[exit 1]
+=== the one that passes has no terminal event, or a failure of its own
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision person_run_unfinished .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_max_rounds reason=round_cap unmatched .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-7.jsonl:written_after
+[exit 1]
+=== the one that passes, in the default folder, ends with a failure of its own
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision person_run terminal_max_rounds reason=round_cap
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision person_run terminal_max_rounds reason=round_cap
+[exit 1]
+=== a candidate log that cannot be read
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED unreadable_log reason=none .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl
+[exit 1]
+=== no commit.md: the identification rule cannot run
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision no_commit_record
+[exit 1]
+
+################ G. pr-lookup with no log in the newest folder
+=== no pull request: create, in the next free folder
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: create .dev/skill-creator/e783af5b819a/pr-submit
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 1 -
+[exit 0]
+--- the lookup call the script made (read-only, names its repository):
+
+$ tail -n 1 /tmp/skc-t7.R5ayKX/fake/gh-calls.log
+gh pr list --repo skc-t7.R5ayKX/a-origin --head feature/sample --base integration --state all --limit 30 --json number,state,url,headRefName,baseRefName,isCrossRepository --jq .[] | [.number, .state, .url, .headRefName, .baseRefName, .isCrossRepository] | @tsv
+[exit 0]
+=== an empty first folder: the next free one is -2
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: create .dev/skill-creator/e783af5b819a/pr-submit-2
+[exit 0]
+=== one open pull request and no log of it: attach
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: attach 7 .dev/skill-creator/e783af5b819a/pr-submit-2
+[exit 0]
+=== one pull request with another head / another repository / a fork flag
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP mismatch pr=7 head=feature/other base=integration cross_repository=false https://github.com/skc-t7.R5ayKX/a-origin/pull/7
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP mismatch pr=7 head=feature/sample base=integration cross_repository=false https://github.com/else/where/pull/7
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP mismatch pr=7 head=feature/sample base=integration cross_repository=true https://github.com/skc-t7.R5ayKX/a-origin/pull/7
+[exit 1]
+=== closed and merged
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP closed CLOSED pr=7 https://github.com/skc-t7.R5ayKX/a-origin/pull/7
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP closed MERGED pr=7 https://github.com/skc-t7.R5ayKX/a-origin/pull/7
+[exit 1]
+=== two pull requests
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP ambiguous numbers=7,9
+[exit 1]
+=== the read fails
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+=== an open pull request whose log is only in pr-submit's default folder (not this run's)
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP log_unattributed pr=7 log=.dev/pr-monitor/pr-7-x/monitor-run-7.jsonl is not in a folder of this run
+[exit 1]
+=== an open pull request whose log is in an older folder of this run, newest folder empty
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED person_run_unfinished reason=none .dev/skill-creator/e783af5b819a/pr-submit/monitor-run-7.jsonl
+[exit 1]
+=== pr-lookup without commit.md
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+creator.sh pr-lookup: .dev/skill-creator/e783af5b819a/commit.md is missing: wave 6 is not finished
+[exit 2]
+=== every gh call of the whole run: only the list call; attempted writes:
+
+$ sort -u /tmp/skc-t7.R5ayKX/fake/gh-calls.log
+gh pr list --repo skc-t7.R5ayKX/a-origin --head feature/sample --base integration --state all --limit 30 --json number,state,url,headRefName,baseRefName,isCrossRepository --jq .[] | [.number, .state, .url, .headRefName, .baseRefName, .isCrossRepository] | @tsv
+[exit 0]
+
+$ cat /tmp/skc-t7.R5ayKX/fake/gh-writes.log
+[exit 0]
+
+################ H. next over the proofs (a run whose waves 1 to 7 are in different states)
+--- nothing yet: wave 1, unfinished intake
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/h/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/f3aae2227e52
+next: 1 -
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/h/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/f3aae2227e52
+next: 2 .dev/skill-creator/f3aae2227e52/brainstorm
+[exit 0]
+--- a failed brainstorm: the next free folder
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/h/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/f3aae2227e52
+next: 2 .dev/skill-creator/f3aae2227e52/brainstorm-2
+[exit 0]
+--- brainstorm done, design not started
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/h/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/f3aae2227e52
+next: 3 .dev/skill-creator/f3aae2227e52/design
+[exit 0]
+
+################ J. next over a run whose waves 1 to 6 are finished (repository A: the commit is pushed and recorded)
+--- each wave 1 to 6 is ok or warn; the first unfinished wave is 7, and no folder exists yet
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 1
+wave-check: ok 1
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 2
+wave-check: ok 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 3
+wave-check: ok 3
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 4
+wave-check: ok 4
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 5
+wave-check: warn 5 W-SKC-ARCHIVE-BLOCKED package=to-do
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 6
+wave-check: ok 6
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 7 .dev/skill-creator/e783af5b819a/pr-submit
+[exit 0]
+--- a log with no terminal event: the folder to resume in
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 7 .dev/skill-creator/e783af5b819a/pr-submit
+[exit 0]
+--- a recorded failure: no call at all
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 7 -
+[exit 0]
+--- a clean log: every wave is finished
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 8 -
+[exit 0]
+--- a failed planning call (package contract status failed) in wave 4, and an unresolved package
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 4 .dev/skill-creator/e783af5b819a/workflow-2
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh next --run .dev/skill-creator/e783af5b819a
+next: 4 -
+[exit 0]
+
+################ I. the real plan gate through the real uv (call form: uv run --no-project remediate.py gate --root . --base origin/<development>)
+
+$ env HOME=/tmp/skc-t7.R5ayKX/home bash /tmp/skc-t7.R5ayKX/i/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh gate --run .dev/skill-creator/1d3ce7dccfd5
+gate: refused E-SKC-PLAN-GATE
+[exit 1]
+
+$ cat .dev/skill-creator/1d3ce7dccfd5/gate.json
+{"status": "refused", "base": "origin/integration", "packages": [{"id": "TASK-WF-rehearsal-20261201-000000", "state": "to-do", "verdict": null, "open_blockers": [], "reviewed_plan_sha256": null, "refused": true}], "refusals": [{"package": "TASK-WF-rehearsal-20261201-000000", "state": "to-do", "code": "E-PLAN-CONTRACT", "key": "return-contract.yaml", "message": "TASK-WF-rehearsal-20261201-000000: return-contract.yaml: missing"}], "unreviewed": []}
+[exit 0]
+
+$ grep -n ^plan gate .dev/skill-creator/1d3ce7dccfd5/commit.md
+6:plan gate: refused
+[exit 0]
+
+# done; scratch folder /tmp/skc-t7.R5ayKX
+
+
+################ RE-RUN AFTER THE FIX (review-1 findings F1.1 and F1.2): this section was appended after the fix; the sections above are the first run and are unchanged
+# Change: creator.sh pr_list_rows refuses a lookup row that is not six tab-separated fields with a numeric first field as read_failed (F1.2); v_pr_lookup applies the identification rule with a log found only in pr-submit default folders as the recorded failure (F1.1).
+# Harness: /tmp/impl/t7-rerun.sh (new cases R1 and R2, repository A built quietly through record-push) and the unchanged /tmp/impl/t7-smoke.sh run again in full (PYTHONDONTWRITEBYTECODE=1).
+# Full first-run harness re-run: 689 lines of output as before; after normalising temp-folder names, run keys and commit ids the only difference to the first run is one line, the case "an open pull request whose log is only in pr-submit default folder, log ends terminal_clean":
+#   before: pr: refused E-SKC-PR-LOOKUP log_unattributed pr=7 log=.dev/pr-monitor/pr-7-x/monitor-run-7.jsonl is not in a folder of this run
+#   after:  pr: refused E-SKC-STEP-FAILED terminal_clean reason=none unmatched none_found
+# Every wave 7 fixture of sections E and F (wave-check ok / warn / refused, pr-lookup done / resume / create / attach) printed the same lines as in the first run.
+
+# re-run after the fix (F1.1 default-folder log, F1.2 lookup row parse); harness /tmp/impl/t7-rerun.sh
+
+################ R1. F1.1: one OPEN row, no log in the run's folders, a log only in .dev/pr-monitor/pr-7-<time>/
+--- default-folder log ends terminal_halted (reason needs_human_decision)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched none_found
+[exit 1]
+--- default-folder log ends terminal_max_rounds (reason needs_human_decision)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_max_rounds reason=needs_human_decision unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_max_rounds reason=needs_human_decision unmatched none_found
+[exit 1]
+--- default-folder log ends terminal_timeout (reason needs_human_decision)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_timeout reason=needs_human_decision unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_timeout reason=needs_human_decision unmatched none_found
+[exit 1]
+--- default-folder log ends terminal_augment_no_response (reason needs_human_decision)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_augment_no_response reason=needs_human_decision unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_augment_no_response reason=needs_human_decision unmatched none_found
+[exit 1]
+--- default-folder log ends terminal_failed (reason needs_human_decision)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_failed reason=needs_human_decision unmatched none_found
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_failed reason=needs_human_decision unmatched none_found
+[exit 1]
+--- terminal_halted with no recorded reason
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=none unmatched none_found
+[exit 1]
+--- that folder absent: the lost-create attach still works
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: attach 7 .dev/skill-creator/e783af5b819a/pr-submit
+[exit 0]
+--- default-folder log with no terminal event
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED person_run_unfinished reason=none .dev/pr-monitor/pr-7-20261222/monitor-run-7.jsonl
+[exit 1]
+--- default-folder log that is not JSON lines
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED unreadable_log reason=none .dev/pr-monitor/pr-7-20261222/monitor-run-7.jsonl
+[exit 1]
+--- default-folder log ends terminal_clean (nothing else): the log is taken as the recorded result, no later person run
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_clean reason=none unmatched none_found
+[exit 1]
+--- failed default-folder log F and a later passing person-run log L in another default folder: done person-run
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: done 7 https://github.com/skc-t7.wKw14B/a-origin/pull/7 person-run=.dev/pr-monitor/pr-7-20261222-b/monitor-run-7.jsonl
+[exit 0]
+--- failed default-folder log F and a later log L that passes but ends terminal_failed with its own reason
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision person_run terminal_failed reason=own_reason
+[exit 1]
+--- F failed, a later log L of another repository
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/pr-monitor/pr-7-20261222-b/monitor-run-7.jsonl:same_repository
+[exit 1]
+--- closed row with a default-folder log: closed comes first (unchanged)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP closed CLOSED pr=7 https://github.com/skc-t7.wKw14B/a-origin/pull/7
+[exit 1]
+--- a log in the run's own older folder (unchanged path): halted
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched none_found
+[exit 1]
+--- wave-check 7 on a run folder with a default-folder log only (reads the run's folders only, unchanged)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED no_run_log folder=none
+[exit 1]
+--- no pull request call other than the list call:
+
+$ sort -u /tmp/skc-t7.wKw14B/fake/gh-calls.log
+gh pr list --repo skc-t7.wKw14B/a-origin --head feature/sample --base integration --state all --limit 30 --json number,state,url,headRefName,baseRefName,isCrossRepository --jq .[] | [.number, .state, .url, .headRefName, .baseRefName, .isCrossRepository] | @tsv
+[exit 0]
+
+$ cat /tmp/skc-t7.wKw14B/fake/gh-writes.log
+[exit 0]
+
+################ R2. F1.2: lookup rows that do not parse
+--- a line that is not a row (garbage line)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+--- five fields
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+--- seven fields
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+--- six fields, the number is not digits
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+--- one good row and one bad row
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+--- the gh read itself fails (exit 1)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-PR-LOOKUP read_failed
+[exit 1]
+--- a good row and an empty answer still work
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: attach 7 .dev/skill-creator/e783af5b819a/pr-submit
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: create .dev/skill-creator/e783af5b819a/pr-submit
+[exit 0]
+--- a bad row also stops with a log present: clean log of the run, then 'done' falls back to #7 (the read failed)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: done 7 #7
+[exit 0]
+--- a bad row, a failed log and a later passing log: the identification rule cannot check the head, so it does not pass
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: refused 7 E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_head_branch
+[exit 1]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: refused E-SKC-STEP-FAILED terminal_halted reason=needs_human_decision unmatched .dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl:same_head_branch
+[exit 1]
+--- the same with a good row: the person run passes (control)
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh wave-check --run .dev/skill-creator/e783af5b819a --wave 7
+wave-check: warn 7 W-SKC-PR-ATTACHED person-run=.dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl
+[exit 0]
+
+$ env HOME=/tmp/skc-t7.wKw14B/home bash /tmp/skc-t7.wKw14B/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh pr-lookup --run .dev/skill-creator/e783af5b819a
+pr: done 7 https://github.com/skc-t7.wKw14B/a-origin/pull/7 person-run=.dev/skill-creator/e783af5b819a/pr-submit-2/monitor-run-7.jsonl
+[exit 0]
+--- every gh call of this run: only the list call; attempted writes:
+
+$ sort -u /tmp/skc-t7.wKw14B/fake/gh-calls.log
+gh pr list --repo skc-t7.wKw14B/a-origin --head feature/sample --base integration --state all --limit 30 --json number,state,url,headRefName,baseRefName,isCrossRepository --jq .[] | [.number, .state, .url, .headRefName, .baseRefName, .isCrossRepository] | @tsv
+[exit 0]
+
+$ cat /tmp/skc-t7.wKw14B/fake/gh-writes.log
+[exit 0]
+# done; scratch folder /tmp/skc-t7.wKw14B
+
+# checks after the fix
+$ bash -n src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh
+[exit 0]
+$ uv run pytest tests/identity/test_no_typed_names.py -q
+35 passed, 1 warning
+$ uv run pytest tests/skills/test_worker_contract.py -k "write_verb or classified" -q
+1 failed, 2 passed: test_every_write_verb_hit_is_classified fails only on the one classified gh pr list line (src ... creator.sh:2306), as before the fix; Task 10 adds its classification row
+$ grep -nwE "master|main|integration|staging" creator.sh
+lines 37, 153 and 2020 only (roles.staging comment and read_role staging); no typed branch name

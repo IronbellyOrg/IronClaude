@@ -1,0 +1,2 @@
+bbc6ea86e70a744e6f495568bb0aafbe241eca55
+A1 r1-1 F1.1 note src/superclaude/skills/sc-skill-creator-protocol/refs/submit.md:9 ac=T10.AC5 amiss:n,false:n,harm:n,constraint:n the worker rule section omits two sentences of the design text of "Who can continue the run" (the worker keeps its existing intake route and required scope checks, reviews and plan gate; other existing exceptions apply only to the actions they cover); the required rule itself is present

@@ -3417,6 +3417,14 @@ _ITERPLAN_REASON = (
     "/sc:iteration-plan is on the never-as-worker list; the line is error text or a source label of its "
     "gh wrapper, which refuses every write call outside a closed list of writes"
 )
+_SKILL_CREATOR_REASON = (
+    "/sc:skill-creator has no unattended conversion; workers can invoke it but only a session "
+    "already authorized for this action performs it, after transfer to the coordinator if needed"
+)
+_SKILL_CREATOR_READ = (
+    "a read-only pull request lookup (gh pr list with --repo, --head, --base and --state all) "
+    "that decides attach or create; it writes nothing"
+)
 
 # (repo-relative path, verb(s), stripped line) -> (category, one-line reason)
 WRITE_VERB_CLASSIFICATION = {
@@ -5280,6 +5288,31 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'M=$(gh pr view "$N" --repo "$R" --json mergeCommit </dev/null 2>/dev/null | jq -r \'.mergeCommit.oid // empty\' 2>/dev/null)',
     ): ("read-only", _RT_READ),
+    (
+        "src/superclaude/skills/sc-skill-creator-protocol/refs/submit.md",
+        "git add",
+        "git add .dev/tasks",
+    ): ("no-command", _SKILL_CREATOR_REASON),
+    (
+        "src/superclaude/skills/sc-skill-creator-protocol/refs/submit.md",
+        "git add",
+        "git add -- <each path of the stage list, written out>",
+    ): ("no-command", _SKILL_CREATOR_REASON),
+    (
+        "src/superclaude/skills/sc-skill-creator-protocol/refs/submit.md",
+        "git commit",
+        'git commit --only -m "feat: add /sc:<x> command and sc-<x>-protocol skill" -m "Skill-creator-run: <key>" -- <each path of the stage list, written out>',
+    ): ("no-command", _SKILL_CREATOR_REASON),
+    (
+        "src/superclaude/skills/sc-skill-creator-protocol/refs/submit.md",
+        "git push",
+        "git push -u origin <branch>",
+    ): ("no-command", _SKILL_CREATOR_REASON),
+    (
+        "src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh",
+        "gh pr",
+        'out=$(gh pr list --repo "$repo" --head "$branch" --base "$base" --state all --limit 30 --json number,state,url,headRefName,baseRefName,isCrossRepository --jq \'.[] | [.number, .state, .url, .headRefName, .baseRefName, .isCrossRepository] | @tsv\' </dev/null 2>/dev/null) || refuse pr-lookup E-SKC-PR-LOOKUP read_failed',
+    ): ("read-only", _SKILL_CREATOR_READ),
 }
 
 

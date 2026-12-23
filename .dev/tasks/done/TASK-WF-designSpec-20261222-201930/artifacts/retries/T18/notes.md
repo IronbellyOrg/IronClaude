@@ -1,0 +1,3 @@
+b22b83b4fedad634564d8942f13517d3ce4c5ca8
+A1 r1-1 O1 note tests/skills/test_skill_creator_script.py:1 ac=scope amiss:n,false:n,harm:n,constraint:n record-commit refusals file_list_differs and outside_approved_set have no test in the script test file (a mutation that accepts a commit with an unrelated file survived the Task 18 tests); the design names no test for them
+A1 r1-1 O2 note tests/skills/test_skill_creator_script.py:3 ac=scope amiss:n,false:n,harm:n,constraint:n no test covers a clean log found only in a default folder with one OPEN row (the script prints terminal_clean unmatched none_found; the spec is silent)

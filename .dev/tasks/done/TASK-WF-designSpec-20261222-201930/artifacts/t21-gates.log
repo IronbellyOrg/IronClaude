@@ -1,0 +1,15 @@
+make sync-dev | exit=0
+make verify-sync | exit=0
+make lint | exit=0
+scripts/ruff.sh check src/ tests/ | exit=0
+scripts/ruff.sh format --check src/ tests/ | exit=0
+make ci-check | exit=0
+uv run pytest tests/skills/test_skill_creator_protocol.py tests/skills/test_skill_creator_script.py tests/skills/test_release_testing_coverage.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_step_files.py tests/skills/test_turn_end_marker.py tests/skills/test_review_severity_rule.py tests/agents/test_tavily_tool_parity.py tests/recommend/test_routing_refresh.py tests/core/test_how_we_work_routing_table.py tests/commands/test_routing_plugin_parity.py tests/commands/test_frontmatter_delimiters.py tests/skills/test_worker_contract.py tests/docs/test_post_release_docs.py tests/identity/test_no_typed_names.py tests/identity/test_roles_file.py tests/skills/test_primitive_dual_surface_lookup.py tests/skills/test_mcp_proxy_names.py tests/skills/test_model_alias_policy.py tests/cli/test_install_retired_files.py tests/cli/test_issue_body_templates.py -v -p no:cacheprovider | exit=0
+make test | exit=2
+# Listed apart (not passes): make test exit=2 is 3 failed, 46992 passed, 118 skipped, 8 xfailed. The 3 failures are file-mode tests of scripts this change does not touch:
+# FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+# FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+# FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+# Cause: in this checkout those scripts are on disk with mode 0700 (the index says 100755; 55 files under src/, scripts/ and tests/ are 0700, dated 2026-12-21 17:26, before this work), and the tests want exactly 0755.
+# Base proof: git clone --local --no-hardlinks . /tmp/base-check (committed base 8f6e5411d); the same 3 tests in that clone: 3 passed (files there are 0755). The clone was removed. So the failure is not on the base and is not caused by this change: it is the file mode of this working checkout. Not a pass. Fix, for the coordinator to decide: chmod 755 on those files (no content or index change).
+# make ci-check needs no registration: lanes.yaml has no time or slow-test rule; tests/skills/test_skill_creator_script.py and test_skill_creator_protocol.py are inside lane "big" (paths: [tests], run with -n auto) and in the inventory; ledger ok: 191 row(s); check plan: ok.

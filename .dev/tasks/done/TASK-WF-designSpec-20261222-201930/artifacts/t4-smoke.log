@@ -1,0 +1,215 @@
+# Task 4 smoke log: creator.sh in a throwaway repository (local bare origin, roles file copy, protected-list helper copy under the repository's .claude/skills/sc-git-protocol/scripts/, HOME set to an empty folder)
+# Harness: /tmp/impl/t4-smoke.sh (run as: bash /tmp/impl/t4-smoke.sh). Output follows.
+
+=== preflight on a feature branch
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight
+preflight: ok
+[exit 0]
+=== preflight on the three role branches, a list-only branch and a detached HEAD
+
+# on branch integration
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight
+preflight: refused E-SKC-BRANCH role_branch integration is named by a role of the roles file: use a feature branch
+[exit 1]
+
+# on branch staging
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight
+preflight: refused E-SKC-BRANCH role_branch staging is named by a role of the roles file: use a feature branch
+[exit 1]
+
+# on branch master
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight
+preflight: refused E-SKC-BRANCH role_branch master is named by a role of the roles file: use a feature branch
+[exit 1]
+
+# on branch main
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight
+preflight: refused E-SKC-BRANCH protected_branch main is protected (protected-name): use a feature branch
+[exit 1]
+
+# detached HEAD
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight
+preflight: refused E-SKC-BRANCH detached_head HEAD is not on a branch
+[exit 1]
+=== preflight, other refusals
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight --from nosuchfile.md
+preflight: refused E-SKC-FROM-MISSING not_a_readable_file nosuchfile.md
+[exit 1]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight --from big-lines.txt
+preflight: refused E-SKC-FROM-MISSING too_many_lines big-lines.txt lines=2001
+[exit 1]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh preflight --from src
+preflight: refused E-SKC-FROM-MISSING not_a_readable_file src
+[exit 1]
+=== preflight writes nothing
+
+$ ls .dev
+ls: cannot access '.dev': No such file or directory
+[exit 2]
+=== open-run first, then rerun with other spacing and capitals
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<Make\ a\ Skill\ \ \ for\ X
+open-run: .dev/skill-creator/f7158fba42bf first
+[exit 0]
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<\ \ make\ a\ skill\ for\ x\ \ 
+open-run: .dev/skill-creator/f7158fba42bf rerun
+[exit 0]
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<make\ a\ skill\ for\ y
+open-run: .dev/skill-creator/a4a46def96de first
+[exit 0]
+=== --from: --capture yes --from a and --capture no --from a (a path spelled two ways) give one run
+
+$ env HOME=<empty> bash creator.sh open-run --capture yes --from /tmp/skc-smoke.6ylkhp/notes.md <<<from\ run
+open-run: .dev/skill-creator/51267789037e first
+[exit 0]
+
+$ env HOME=<empty> bash creator.sh open-run --capture no --from /tmp/skc-smoke.6ylkhp/../skc-smoke.6ylkhp/notes.md <<<from\ run
+open-run: .dev/skill-creator/51267789037e rerun
+[exit 0]
+1
+=== a saved preflight.md that holds another command line under the same key
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<make\ a\ skill\ for\ x
+open-run: refused E-SKC-RUN-FOLDER key_collision .dev/skill-creator/f7158fba42bf/preflight.md holds another command line
+[exit 1]
+
+$ cat .dev/skill-creator/f7158fba42bf/preflight.md
+Skill creator preflight
+key: f7158fba42bf
+description: other words
+capture: no
+from: none
+branch: feature/sample
+started: 2026-12-22T20:46:24Z
+reruns:
+- 2026-12-22T20:46:24Z
+[exit 0]
+=== baseline written once, then kept
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh baseline --run .dev/skill-creator/f7158fba42bf
+baseline: written 0
+[exit 0]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh baseline --run .dev/skill-creator/f7158fba42bf/
+baseline: kept
+[exit 0]
+
+$ cat .dev/skill-creator/f7158fba42bf/baseline.txt
+Skill creator baseline
+head: d651befb70f52f34f38eb297577b81ef230a82d5
+branch: feature/sample
+written: 2026-12-22T20:46:25Z
+paths:
+- none
+[exit 0]
+=== stage-guard
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-guard --run .dev/skill-creator/f7158fba42bf --at start
+stage-guard: ok
+[exit 0]
+=== name-check
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh name-check --run .dev/skill-creator/f7158fba42bf --name good-name
+name-check: ok good-name
+[exit 0]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh name-check --run .dev/skill-creator/f7158fba42bf --name Bad_Name
+name-check: refused E-SKC-NAME-TAKEN malformed Bad_Name
+[exit 1]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh name-check --run .dev/skill-creator/f7158fba42bf --name issue-thing
+name-check: refused E-SKC-NAME-TAKEN issue_prefix issue-thing
+[exit 1]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh name-check --run .dev/skill-creator/f7158fba42bf --name roadmap
+name-check: refused E-SKC-NAME-TAKEN retired roadmap
+[exit 1]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh name-check --run .dev/skill-creator/f7158fba42bf --name taken
+name-check: refused E-SKC-NAME-TAKEN taken src/superclaude/skills/sc-taken-protocol is in the working tree
+[exit 1]
+=== a symlinked .dev/skill-creator
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<another\ one
+open-run: refused E-SKC-RUN-FOLDER symlink .dev/skill-creator
+[exit 1]
+=== a rerun on another branch, a dirty fresh start, a partly staged package
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<make\ a\ skill\ for\ x
+open-run: refused E-SKC-BRANCH branch_changed the run started on feature/sample, this is feature/other
+[exit 1]
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<a\ fresh\ run
+open-run: refused E-SKC-BRANCH dirty_checkout entries=1 first=stray.txt
+[exit 1]
+
+$ env HOME=<empty> bash creator.sh open-run --capture no <<<a\ partial\ fresh\ run
+open-run: refused E-SKC-PARTIAL-STAGE .dev/tasks/to-do/pkg/a.md (before the run)
+[exit 1]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-guard --run .dev/skill-creator/f7158fba42bf --at start
+stage-guard: refused E-SKC-PARTIAL-STAGE .dev/tasks/to-do/pkg/a.md (during the run)
+[exit 1]
+MM .dev/tasks/to-do/pkg/a.md
+=== the run's own package move is told apart from a person's partial stage
+AD .dev/tasks/to-do/pkgrun/a.md
+?? .dev/tasks/done/
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-guard --run .dev/skill-creator/f7158fba42bf --at build
+stage-guard: ok
+[exit 0]
+
+$ env HOME=/tmp/skc-smoke.6ylkhp/home bash /tmp/skc-smoke.6ylkhp/work/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-guard --run .dev/skill-creator/f7158fba42bf --at build
+stage-guard: refused E-SKC-PARTIAL-STAGE .dev/tasks/to-do/pkg/a.md (during the run)
+[exit 1]
+=== done
+/tmp/skc-smoke.6ylkhp
+
+# Static checks on the script in this checkout
+$ ls -l src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh
+-rwxr-xr-x 1 coder coder 27541 Dec 22 20:45 src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh
+$ bash -n src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh
+[exit 0]
+$ grep -nwE 'master|main|integration|staging' src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh   (every hit must be a role key or a comment about role keys)
+37:#           roles.staging, roles.release) and from the shared protected-branch list of the
+149:    read_role staging STG
+$ grep -nE '\{\{|\bgh\b' src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh   (no hit expected)
+[exit 1 ; 1 = no hit]
+$ uv run pytest tests/identity/test_no_typed_names.py -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 35 passed, 1 warning in 1.46s =========================
+$ uv run pytest tests/skills/test_worker_contract.py -k 'write_verb or classified' -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 3 passed, 1637 deselected, 1 warning in 0.83s =================
+# header names all fifteen verbs and the exit codes:
+preflight: 1
+open-run: 1
+baseline: 1
+stage-guard: 1
+name-check: 1
+next: 1
+wave-check: 1
+snapshot: 1
+build-check: 1
+stage-plan: 1
+record-commit: 1
+gate: 1
+push-check: 1
+record-push: 1
+pr-lookup: 1
+# Exit    : 0 the verb did its job (its line says what);
+#           1 refused (the line names the E-SKC- code; the session stops with that code);
+#           2 a usage or tool error (bad arguments, a missing tool, an unreadable run file;
+#             stderr says which; the session stops E-SKC-STEP-FAILED naming the verb).
+# Contract: no prompt; the only stdin read is the description of open-run; the branch names

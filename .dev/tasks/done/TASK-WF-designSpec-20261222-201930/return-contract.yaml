@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-201930
+plan_path: ./TASK-WF-designSpec-20261222-201930.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261221-issue-1572-skill-creator/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1572/.dev/reflect/pre-TASK-WF-designSpec-20261222-183248-20261222184353/final-review.md
+unresolved:
+  - "Reflect scope: first review (Tier 2, REPORT.md in the same folder) plus three scoped re-reviews (re-review-2, re-review-3, re-review-4.md) and one final review (final-review.md), all PASS at the end; later reviews cover changed lines and prior blockers, not the whole plan."
+  - "Repaired chain: 183248 (archived) to 195704 (archived) to 200838 (archived) to 201554 (archived) to 201930 (this package). Blockers B1, B2, B3 (cycle 1), F1 (cycle 2) and F2 (cycle 3) are resolved."
+  - "Follow-up candidates left open after the Medium pass, recorded and not repaired: M1 (the stop code E-SKC-NOT-IRONCLAUDE now also comes at wave 6, Task 12 row text says wave 0), M2 (Task 7 smoke does not set up the copied shared list), M3 (no acceptance bullet for the push-check stop, the fourth Recovery line with Run folder none, and the wave 5 reminder)."
+  - "Notes, never repaired: the Task 12 fourth Recovery line drops the spec's 'for a recorded pr-submit result' limit; the by-hand reading of 'remaining hit' in the Task 4 search check; N1 --unattended wording, N2 reason of the release-prep test, N3 scan-root count."
+  - "Medium count gap: medium-ids printed unreadable 9 because contract counts passed to place stated medium 3 for reports whose findings block holds no Medium rows; the four readable Medium findings of the last review were all repaired."
+  - "source.md of this package is a byte-exact copy made with cp and cmp of the design spec (330813 bytes), not written through the Write tool; the Revision sections were added by place."
+  - "Package artifacts/codegraph-grounding.md was written in the first repaired package and stays in the archived package TASK-WF-designSpec-20261222-195704/artifacts/."
+supersedes: TASK-WF-designSpec-20261222-201554
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 6c25b16a926fb284723b77549e9baa50771739b799bb57ed16e99b50a5febaf7

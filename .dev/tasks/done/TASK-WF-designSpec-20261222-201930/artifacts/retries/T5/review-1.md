@@ -1,0 +1,7 @@
+053aad92156423345a44a4b69305577aa74039c2 tree=26976962299a2d7e650bc76b2f5e0acb700134b1
+T5.AC1 met src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh:1072-1104
+T5.AC2 unmet src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh:827-831,917-923 findings=F1.1
+T5.AC3 met src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh:731-768,946-1053
+T5.AC4 met src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh:691-714
+F1.1 sev=blocking trigger=B1 ac=T5.AC2 at=src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh:827-831,917-923 anchor="wave-check prints one line of the three shapes above for each case of the table in section 2.3" chk=y,n,n,n family=wave3-shape-code fix=take Shape out of SPEC_TOPICS so a spec with no Shape section reaches the final check and prints E-SKC-NOT-A-PAIR, keeping the other topics checked first first=start origin=new: A spec with no ## Shape section stops with E-SKC-STEP-FAILED spec_topics_missing missing=Shape; the table says a missing Shape: pair line is E-SKC-NOT-A-PAIR instead.
+F1.2 sev=minor trigger=none ac=scope at=src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh:691-714 anchor=section_of treats any line starting "# " as a heading chk=n,n,n,n family=section-of-fence fix=skip lines inside a fenced code block when looking for headings first=start origin=new: section_of does not skip fenced code blocks; a "# comment" line in a fenced block of Registration ends the section early and gives a false registration_incomplete refusal.

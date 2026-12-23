@@ -1,0 +1,4 @@
+bb852619c64cfafa85f90a02fb8a587676db0812
+A1 r1-1 F1.2 minor tests/skills/test_skill_creator_script.py:2181 ac=scope amiss:n,false:n,harm:n,constraint:n SCENARIOS is defined and never used
+A2 r2-1 O1 note src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh:1283 ac=scope amiss:n,false:n,harm:n,constraint:n between_stretch labels a path covered only by a folder entry of files= as unexplained even when the build created it and a person later edited it; the design row for between_attempts would label it between_attempts; the stop is the same E-SKC-OWNERSHIP, only the label differs
+A2 r2-1 O2 note tests/skills/test_skill_creator_script.py:23 ac=scope amiss:n,false:n,harm:n,constraint:n the module docstring says nothing touches the repository tree, but test_added_behaviour_reaches_verification writes the proof file into the plan artifacts folder as the AC orders

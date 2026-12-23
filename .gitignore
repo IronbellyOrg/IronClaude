@@ -263,6 +263,8 @@ uv.lock
 .dev/sweeps/
 # Kept worker return contracts (superclaude contract keep): operator-local copies, never tracked.
 .dev/run-contracts/
+# /sc:skill-creator run folders: the resume files of each run; the task package and the product files are committed instead.
+.dev/skill-creator/
 # e2e-reflect harness sprint-state (same ephemeral exitcode/state, nested
 # under per-scenario test dirs). FU-001 forbids tracking .sprint-exitcode.
 .dev/e2e-reflect/**/sprint-state/

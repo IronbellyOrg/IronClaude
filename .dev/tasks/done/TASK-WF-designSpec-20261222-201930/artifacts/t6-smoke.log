@@ -1,0 +1,426 @@
+################ A. before the first call: a planned target changed after the baseline
+=== a person edits a planned target after the baseline (waves 1 to 4)
+file sha256: 9581962ce2dfc460
+index: 7dfe005a5a4f5978
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/e783af5b819a
+build-check: refused E-SKC-OWNERSHIP before_build src/foo.py
+[exit 1]
+--- no snapshot was written:
+
+$ ls .dev/skill-creator/e783af5b819a
+baseline.txt
+conflict.md
+preflight.md
+workflow
+[exit 0]
+--- conflict.md:
+
+$ cat .dev/skill-creator/e783af5b819a/conflict.md
+Skill creator ownership conflict
+wave: 5
+checked: 2026-12-22T21:20:36Z
+paths:
+- src/foo.py	before_build	baseline.txt
+recovery:
+git status --short -- src/foo.py
+git diff -- src/foo.py
+[exit 0]
+file sha256: 9581962ce2dfc460
+index: 7dfe005a5a4f5978
+=== the person puts the file back: build-check ok, then snapshots
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/e783af5b819a
+build-check: ok checked=2
+[exit 0]
+=== snapshot before-build twice
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/e783af5b819a --at before-build
+snapshot: written .dev/skill-creator/e783af5b819a/before-build.txt 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/e783af5b819a --at before-build
+snapshot: kept .dev/skill-creator/e783af5b819a/before-build.txt
+[exit 0]
+
+$ cmp /tmp/skc-t6.K3MG9s/b1.txt .dev/skill-creator/e783af5b819a/before-build.txt
+[exit 0]
+--- before-build.txt:
+
+$ cat .dev/skill-creator/e783af5b819a/before-build.txt
+Skill creator build record
+head: ace7d3ca61190ac22c021b0e3b31d94eb71db53a
+branch: feature/sample
+written: 2026-12-22T21:20:36Z
+attempt: 1
+ledger-lines: 2
+paths:
+??	-	2e9cab6d95d3277823e8223e19bda4e6735b0323	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+??	-	173d79d42f280f0ef076a90a7d67ec1db6faae0c	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+[exit 0]
+=== an unnamed non-target change is left alone
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/a/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/e783af5b819a
+build-check: ok checked=3
+[exit 0]
+
+################ B. one attempt, then the person edits between attempts and after the build
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/fb014bfd4336
+build-check: ok checked=2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fb014bfd4336 --at before-build
+snapshot: written .dev/skill-creator/fb014bfd4336/before-build.txt 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fb014bfd4336 --at attempt-end
+snapshot: written .dev/skill-creator/fb014bfd4336/build-1-end.txt 3
+[exit 0]
+--- build-1-end.txt (note the evidence: section):
+
+$ cat .dev/skill-creator/fb014bfd4336/build-1-end.txt
+Skill creator build record
+head: 4aa85c8ce1ff81827bdc3bffe5c9cfd621875450
+branch: feature/sample
+written: 2026-12-22T21:20:37Z
+attempt: 1
+ledger-lines: 4
+paths:
+ M	b917a726c93f902e43291d9009d6488385133b67	a4b58db736083f3027b165a160ee0421a698e7e2	src/foo.py
+??	-	2e9cab6d95d3277823e8223e19bda4e6735b0323	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+??	-	990bf123e6d85c9598095cd309082099ba173383	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+evidence:
+eec21047316f6005d6b9669182a4bba919f3b1a6	unchanged	-
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fb014bfd4336 --at attempt-end
+snapshot: kept .dev/skill-creator/fb014bfd4336/build-1-end.txt
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/fb014bfd4336
+build-check: ok checked=2
+[exit 0]
+=== the person edits the delivered file between attempts
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/fb014bfd4336
+build-check: refused E-SKC-OWNERSHIP between_attempts src/foo.py
+[exit 1]
+=== after-build, then a person edit after the build is refused at wave 6
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fb014bfd4336 --at after-build
+snapshot: written .dev/skill-creator/fb014bfd4336/after-build.txt 3
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fb014bfd4336 --at after-build
+snapshot: kept .dev/skill-creator/fb014bfd4336/after-build.txt
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/fb014bfd4336 --plan-id TASK-WF-rehearsal-20261201-000000 --key fb014bfd4336
+stage-plan: ok stage=3 left_out=0
+[exit 0]
+--- stage.txt:
+
+$ cat .dev/skill-creator/fb014bfd4336/stage.txt
+Skill creator stage plan
+plan: TASK-WF-rehearsal-20261201-000000
+ledger: .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+stage:
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+- src/foo.py
+conflicts:
+left out:
+[exit 0]
+file sha256: 623abbbd34ffe594
+index: 7dfe005a5a4f5978
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/b/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/fb014bfd4336 --plan-id TASK-WF-rehearsal-20261201-000000 --key fb014bfd4336
+stage-plan: refused E-SKC-OWNERSHIP after_build src/foo.py
+[exit 1]
+file sha256: 623abbbd34ffe594
+index: 7dfe005a5a4f5978
+--- conflict.md:
+
+$ cat .dev/skill-creator/fb014bfd4336/conflict.md
+Skill creator ownership conflict
+wave: 6
+checked: 2026-12-22T21:20:38Z
+paths:
+- src/foo.py	after_build	after-build.txt
+recovery:
+git status --short -- src/foo.py
+git diff -- src/foo.py
+[exit 0]
+
+################ C. a cut-off attempt
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/0674ae6f7b06
+build-check: ok checked=2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/0674ae6f7b06 --at before-build
+snapshot: written .dev/skill-creator/0674ae6f7b06/before-build.txt 2
+[exit 0]
+=== the session was cut off with no change: resumes
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/0674ae6f7b06
+build-check: ok checked=2
+[exit 0]
+=== an unfinished task changed a planned file, no end record
+file sha256: a42611443b15aa3f
+index: 7dfe005a5a4f5978
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/0674ae6f7b06
+build-check: refused E-SKC-OWNERSHIP unexplained src/foo.py
+[exit 1]
+file sha256: a42611443b15aa3f
+index: 7dfe005a5a4f5978
+--- conflict.md:
+
+$ cat .dev/skill-creator/0674ae6f7b06/conflict.md
+Skill creator ownership conflict
+wave: 5
+checked: 2026-12-22T21:20:39Z
+paths:
+- src/foo.py	unexplained	attempt 1 has no end record and no matching FINAL digest covers it
+recovery:
+git status --short -- src/foo.py
+git diff -- src/foo.py
+[exit 0]
+=== the file is put back to the verified start state: resumes
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/0674ae6f7b06
+build-check: ok checked=2
+[exit 0]
+=== attempt 2 starts after the cut-off and carries the evidence
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/c/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/0674ae6f7b06 --at attempt-start
+snapshot: written .dev/skill-creator/0674ae6f7b06/build-2-start.txt 2
+[exit 0]
+--- build-2-start.txt:
+
+$ cat .dev/skill-creator/0674ae6f7b06/build-2-start.txt
+Skill creator build record
+head: 65792321ca412e2a821914ebb0abb54703d35a0f
+branch: feature/sample
+written: 2026-12-22T21:20:40Z
+attempt: 2
+ledger-lines: 3
+paths:
+??	-	2e9cab6d95d3277823e8223e19bda4e6735b0323	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+??	-	b865a05ff89120bd5639fa67c482ab11951d4a68	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+evidence:
+eec21047316f6005d6b9669182a4bba919f3b1a6	unchanged	-
+[exit 0]
+
+################ D. completed task changed by a later task; a head that moved
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/2b06b6b188eb --at before-build
+snapshot: written .dev/skill-creator/2b06b6b188eb/before-build.txt 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/2b06b6b188eb --at attempt-end
+snapshot: written .dev/skill-creator/2b06b6b188eb/build-1-end.txt 4
+[exit 0]
+--- build-1-end.txt (evidence rows: tree, blob, path; a tree that differs nowhere has one unchanged marker):
+
+$ cat .dev/skill-creator/2b06b6b188eb/build-1-end.txt
+Skill creator build record
+head: 84bbbe966075aa95d21c9d02057dd674a122e5e5
+branch: feature/sample
+written: 2026-12-22T21:20:40Z
+attempt: 1
+ledger-lines: 6
+paths:
+ M	d0e0fd661801c4c3bce1ec217d272b788e2a4955	9582f937f3e89c8c9a61bcc375431f13e5e605d9	src/bar.py
+ M	b917a726c93f902e43291d9009d6488385133b67	4a95091ce0f6c3fc637e8d6b44539af5e7eac572	src/foo.py
+??	-	2e9cab6d95d3277823e8223e19bda4e6735b0323	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+??	-	f6fe7d8362e95f60251cd4db789831fe6c23572e	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+evidence:
+eec21047316f6005d6b9669182a4bba919f3b1a6	unchanged	-
+3ffbe1a01a8e17e8889ee247d7844b5a42347bf5	990bf123e6d85c9598095cd309082099ba173383	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+3ffbe1a01a8e17e8889ee247d7844b5a42347bf5	a4b58db736083f3027b165a160ee0421a698e7e2	src/foo.py
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/2b06b6b188eb
+build-check: refused E-SKC-OWNERSHIP completed_task_changed src/foo.py
+[exit 1]
+=== stage-plan: foo.py was changed by task 2, which does not name it
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/2b06b6b188eb --plan-id TASK-WF-rehearsal-20261201-000000 --key 2b06b6b188eb
+stage-plan: refused E-SKC-OWNERSHIP completed_task_changed src/foo.py
+[exit 1]
+=== a commit lands on the branch during the run
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/d/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/2b06b6b188eb
+build-check: refused E-SKC-OWNERSHIP head_moved HEAD
+[exit 1]
+
+################ E. finished build: FINAL digest with a fake uv (cut off before the end record)
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/e/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/964264dd69bd --at before-build
+snapshot: written .dev/skill-creator/964264dd69bd/before-build.txt 2
+[exit 0]
+=== the digest matches: the last stretch is explained
+
+$ env PATH=/tmp/skc-t6.K3MG9s/fakebin:/home/coder/.claude/rm-guard/0dfa9e81064efda69e58af0136d403a5:/home/coder/.config/orca/linux-orca-cli-shim:/home/coder/.local/bin:/opt/nvm/versions/node/v24.24.0/bin:/home/coder/.local/bin:/home/coder/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games FAKE_STATE=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/e/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/964264dd69bd
+build-check: ok checked=2
+[exit 0]
+=== the digest differs: a change after the final review
+
+$ env PATH=/tmp/skc-t6.K3MG9s/fakebin:/home/coder/.claude/rm-guard/0dfa9e81064efda69e58af0136d403a5:/home/coder/.config/orca/linux-orca-cli-shim:/home/coder/.local/bin:/opt/nvm/versions/node/v24.24.0/bin:/home/coder/.local/bin:/home/coder/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games FAKE_STATE=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/e/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/964264dd69bd
+build-check: refused E-SKC-OWNERSHIP after_build src/foo.py
+[exit 1]
+--- conflict.md:
+
+$ cat .dev/skill-creator/964264dd69bd/conflict.md
+Skill creator ownership conflict
+wave: 5
+checked: 2026-12-22T21:20:42Z
+paths:
+- src/foo.py	after_build	FINAL state aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, now bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+recovery:
+git status --short -- src/foo.py
+git diff -- src/foo.py
+[exit 0]
+
+################ G. start trees pruned from git: the evidence copied into the end record still explains the changes
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/g/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fc7bf84771b0 --at before-build
+snapshot: written .dev/skill-creator/fc7bf84771b0/before-build.txt 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/g/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fc7bf84771b0 --at attempt-end
+snapshot: written .dev/skill-creator/fc7bf84771b0/build-1-end.txt 4
+[exit 0]
+--- build-1-end.txt:
+
+$ cat .dev/skill-creator/fc7bf84771b0/build-1-end.txt
+Skill creator build record
+head: be62dfa5a2550800e99145ed9d41f304a40db649
+branch: feature/sample
+written: 2026-12-22T21:20:43Z
+attempt: 1
+ledger-lines: 6
+paths:
+ M	d0e0fd661801c4c3bce1ec217d272b788e2a4955	9582f937f3e89c8c9a61bcc375431f13e5e605d9	src/bar.py
+ M	b917a726c93f902e43291d9009d6488385133b67	a4b58db736083f3027b165a160ee0421a698e7e2	src/foo.py
+??	-	2e9cab6d95d3277823e8223e19bda4e6735b0323	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+??	-	f6fe7d8362e95f60251cd4db789831fe6c23572e	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+evidence:
+eec21047316f6005d6b9669182a4bba919f3b1a6	unchanged	-
+3ffbe1a01a8e17e8889ee247d7844b5a42347bf5	990bf123e6d85c9598095cd309082099ba173383	.dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+3ffbe1a01a8e17e8889ee247d7844b5a42347bf5	a4b58db736083f3027b165a160ee0421a698e7e2	src/foo.py
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/g/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/fc7bf84771b0
+build-check: ok checked=2
+[exit 0]
+=== git drops the unreferenced trees (a throwaway repository only)
+
+$ git gc -q --prune=now
+[exit 0]
+
+$ git cat-file -e 3ffbe1a01a8e17e8889ee247d7844b5a42347bf5^{tree}
+fatal: Not a valid object name 3ffbe1a01a8e17e8889ee247d7844b5a42347bf5^{tree}
+[exit 128]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/g/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/fc7bf84771b0
+build-check: ok checked=2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/g/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/fc7bf84771b0 --at after-build
+snapshot: written .dev/skill-creator/fc7bf84771b0/after-build.txt 4
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/g/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/fc7bf84771b0 --plan-id TASK-WF-rehearsal-20261201-000000 --key fc7bf84771b0
+stage-plan: ok stage=4 left_out=0
+[exit 0]
+
+################ H. a task changed a path that its record does not name: the conflict names the tree
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/h/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/f3aae2227e52 --at before-build
+snapshot: written .dev/skill-creator/f3aae2227e52/before-build.txt 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/h/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/f3aae2227e52 --at attempt-end
+snapshot: written .dev/skill-creator/f3aae2227e52/build-1-end.txt 4
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/h/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh build-check --run .dev/skill-creator/f3aae2227e52
+build-check: refused E-SKC-OWNERSHIP unexplained src/bar.py
+[exit 1]
+--- conflict.md:
+
+$ cat .dev/skill-creator/f3aae2227e52/conflict.md
+Skill creator ownership conflict
+wave: 5
+checked: 2026-12-22T21:20:45Z
+paths:
+- src/bar.py	unexplained	tree 627f34edb4520a1737c91e4808666a0befa93bd5
+recovery:
+git status --short -- src/bar.py
+git diff -- src/bar.py
+git diff 627f34edb4520a1737c91e4808666a0befa93bd5 -- src/bar.py
+[exit 0]
+
+################ I. left-out lists at wave 6 (a person's notes file, a .claude file, another package) and the adopt line
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/i/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/1d3ce7dccfd5 --at before-build
+snapshot: written .dev/skill-creator/1d3ce7dccfd5/before-build.txt 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/i/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/1d3ce7dccfd5 --at attempt-end
+snapshot: written .dev/skill-creator/1d3ce7dccfd5/build-1-end.txt 3
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/i/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/1d3ce7dccfd5 --at after-build
+snapshot: written .dev/skill-creator/1d3ce7dccfd5/after-build.txt 3
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/i/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/1d3ce7dccfd5 --plan-id TASK-WF-rehearsal-20261201-000000 --key 1d3ce7dccfd5
+stage-plan: ok stage=3 left_out=3
+[exit 0]
+
+$ cat .dev/skill-creator/1d3ce7dccfd5/stage.txt
+Skill creator stage plan
+plan: TASK-WF-rehearsal-20261201-000000
+ledger: .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+stage:
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/TASK-WF-rehearsal-20261201-000000.md
+- .dev/tasks/to-do/TASK-WF-rehearsal-20261201-000000/progress.md
+- src/foo.py
+conflicts:
+left out:
+- .claude/local.md (not approved)
+- .dev/tasks/to-do/OTHER-PKG/other.md (other package: staged, not committed)
+- notes.txt (during the run)
+[exit 0]
+=== the run commit lands (a commit made by the harness only), commit.md not written: stage-plan adopts it
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/i/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/1d3ce7dccfd5 --plan-id TASK-WF-rehearsal-20261201-000000 --key 1d3ce7dccfd5
+stage-plan: adopt 21d0657a9f12526c344c1135fc7e70096757b24a
+[exit 0]
+=== a path outside the checkout in a files= field
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/k/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/1ec7ffee36b3 --at before-build
+snapshot: written .dev/skill-creator/1ec7ffee36b3/before-build.txt 2
+[exit 0]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/k/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/1ec7ffee36b3 --plan-id TASK-WF-rehearsal-20261201-000000 --key 1ec7ffee36b3
+stage-plan: refused E-SKC-COMMIT outside_repo ../outside.txt
+[exit 1]
+
+################ F. usage and the script's own limits
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/k/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh snapshot --run .dev/skill-creator/1ec7ffee36b3 --at nowhere
+creator.sh snapshot: --at takes before-build, attempt-start, attempt-end or after-build
+[exit 2]
+
+$ env HOME=/tmp/skc-t6.K3MG9s/home bash /tmp/skc-t6.K3MG9s/k/src/superclaude/skills/sc-skill-creator-protocol/scripts/creator.sh stage-plan --run .dev/skill-creator/1ec7ffee36b3 --plan-id TASK-WF-rehearsal-20261201-000000
+creator.sh stage-plan: --plan-id and --key are required
+[exit 2]
+=== the repository stays untouched by the script (git status lists only the run's own files):
+?? .dev/
+tmp: /tmp/skc-t6.K3MG9s

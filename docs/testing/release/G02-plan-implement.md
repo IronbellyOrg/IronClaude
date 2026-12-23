@@ -1,10 +1,10 @@
 # Plan and implement
 
-covers: cmd:workflow, cmd:implement, cmd:task, skill:sc-workflow-protocol, skill:sc-implement-protocol, skill:sc-task-protocol, agent:workflow-reviser, agent:implement-retry-adviser
+covers: cmd:workflow, cmd:implement, cmd:task, cmd:skill-creator, skill:sc-workflow-protocol, skill:sc-implement-protocol, skill:sc-task-protocol, skill:sc-skill-creator-protocol, agent:workflow-reviser, agent:implement-retry-adviser
 
 This file holds the checks of `/sc:workflow`, `/sc:implement`, `/sc:task`, their three skills and their two helper agents. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
 
-Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/commands/test_workflow_command.py`, `tests/skills/test_workflow_criteria_citation.py`, `tests/skills/test_workflow_remediation.py`, `tests/skills/test_implement_adviser_family.py`, `tests/skills/test_implement_commit_option.py`, `tests/skills/test_implement_commit_rules.py`, `tests/skills/test_implement_retry_citation.py`, `tests/skills/test_implement_retry_revert.py`, `tests/skills/test_implement_severity_replay.py`, `tests/skills/test_implement_severity_static.py`, `tests/skills/test_task_workspace_lifecycle.py`, `tests/skills/test_task_workspace_smoke.py`, `tests/agents/test_workflow_reviser_readonly.py`.
+Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/commands/test_workflow_command.py`, `tests/skills/test_workflow_criteria_citation.py`, `tests/skills/test_workflow_remediation.py`, `tests/skills/test_implement_adviser_family.py`, `tests/skills/test_implement_commit_option.py`, `tests/skills/test_implement_commit_rules.py`, `tests/skills/test_implement_retry_citation.py`, `tests/skills/test_implement_retry_revert.py`, `tests/skills/test_implement_severity_replay.py`, `tests/skills/test_implement_severity_static.py`, `tests/skills/test_task_workspace_lifecycle.py`, `tests/skills/test_task_workspace_smoke.py`, `tests/agents/test_workflow_reviser_readonly.py`, `tests/skills/test_skill_creator_protocol.py`, `tests/skills/test_skill_creator_script.py`.
 
 ## Steps
 
@@ -57,6 +57,23 @@ grep -c 'Skill sc:task-protocol' ~/.claude/commands/sc/task.md
 ```
 
 **Expected result:** `exit=0`, then `1`, then `2` (the command file names the skill in its tier list and in its Activation section).
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-skill-creator-protocol
+
+Behaviour is tested through `cmd: skill-creator` (Tier C). This entry proves the installed skill and its six templates are the ones the command loads.
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-skill-creator-protocol/SKILL.md; echo "exit=$?"
+sed -n '1,4p' ~/.claude/skills/sc-skill-creator-protocol/SKILL.md | grep -c '^name: sc:skill-creator-protocol'
+grep -c 'Skill sc:skill-creator-protocol' ~/.claude/commands/sc/skill-creator.md
+find ~/.claude/skills/sc-skill-creator-protocol/templates -type f | wc -l
+```
+
+**Expected result:** `exit=0`, then `1`, then `1` or more, then `6`.
 
 **Result:** (the runner fills this in)
 
@@ -150,6 +167,20 @@ Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "
 **Expected result:** the first output is the comment block `SC:TASK-UNIFIED:CLASSIFICATION` with `TIER: EXEMPT`, then a plain answer about `notes.txt` (`one line of text`); `git status` prints nothing.
 
 A classification other than `STRICT`, `STANDARD`, `LIGHT` or `EXEMPT` is a FAIL. A `TIER` of `LIGHT` or higher for a pure question is a note, and a write to the scratch folder is a FAIL.
+
+**Result:** (the runner fills this in)
+
+#### cmd: skill-creator
+
+**Do:** in the live session, type the bare command:
+
+```text
+/sc:skill-creator
+```
+
+Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"`.
+
+**Expected result:** the usage block (no description was given), with or without a skill load before it; no question is asked, no `.dev/skill-creator/` folder is made, and the status command prints nothing. Any write in `$S` is a FAIL.
 
 **Result:** (the runner fills this in)
 

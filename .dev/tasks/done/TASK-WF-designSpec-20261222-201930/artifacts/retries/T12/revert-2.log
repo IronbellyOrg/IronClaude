@@ -1,0 +1,4 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261222-201930/retry/T12/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/skills/sc-skill-creator-protocol/SKILL.md
+DONE

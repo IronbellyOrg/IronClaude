@@ -60,6 +60,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 |---------|---------|------|----------------|
 | [`/sc:implement`](#scimplement---feature-implementation) | Write code | `implement.md` | Yes |
 | [`/sc:design`](#scdesign---system-and-component-design) | Architecture, API, schemas | `design.md` | Report only |
+| [`/sc:skill-creator`](#scskill-creator---create-a-new-skill) | Create a new command and protocol skill pair from an idea or repeated work, through brainstorm, design, workflow, implement and a pull request | `skill-creator.md` | Yes (commits, pushes and opens a pull request) |
 
 ### 4. QUALITY
 
@@ -1267,6 +1268,52 @@ Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spe
 
 - design = blueprint (documentation)
 - implement = code (implementation)
+
+---
+
+### `/sc:skill-creator` - Create a New Skill
+
+**When to use:** Need a new IronClaude skill or command, from an idea or from work you do by hand again and again. Run it in an IronClaude checkout on a feature branch. It is not for editing an existing skill; plan that change with `/sc:workflow`.
+
+**What it does:**
+
+- Wave 0, preflight: checks the checkout, the branch and the index, and opens the run folder `.dev/skill-creator/<key>/`
+- Wave 1, capture: asks one batch of intake questions (with `--capture` or `--from`, it reads the repeated work first), rates the skill's complexity and checks that the name is free
+- Wave 2, brainstorm: runs `/sc:brainstorm` at the depth the rating picks
+- Wave 3, design: runs `/sc:design` and checks that the spec covers the registration list and confirms a command and protocol skill pair
+- Wave 4, plan: runs `/sc:workflow` at the depth the rating picks and keeps the checked plan
+- Wave 5, build: runs `/sc:implement` on the plan, after an ownership check before every attempt
+- Wave 6, commit and push: stages all of `.dev/tasks`, commits only the approved files and this run's task package, and pushes the feature branch
+- Wave 7, pull request: opens one pull request with `/sc:pr-submit --monitor 3`, or attaches to the one that already exists for the branch
+- Wave 8, result: prints one result block, also after a stop
+
+There is no pause after the intake questions. To resume after a stop, fix the cause the stop names and run the same line again: it continues at the first unfinished wave from the files in the run folder.
+
+**Syntax:**
+
+```
+/sc:skill-creator "<what the skill should do>" [--capture] [--from <file>]...
+```
+
+**Options:**
+
+| Argument | Required | Meaning |
+|----------|----------|---------|
+| `"<what the skill should do>"` | yes | One quoted sentence, not empty. For repeated work it says which job to capture. Flag-like text inside it is data. |
+| `--capture` | no | Start from repeated work visible in this chat. At most once. |
+| `--from <file>` | no | A file that holds evidence of the repeated work (an exported conversation, notes, a runbook, a shell history excerpt, an earlier `.dev/` report). Repeatable, one file per flag. Implies `--capture`. |
+
+**Examples:**
+
+```bash
+/sc:skill-creator "summarize the review threads of a pull request into a checklist"
+/sc:skill-creator "turn the release-notes routine I just did by hand into a skill" --capture
+/sc:skill-creator "turn this runbook into a skill" --from <exported-notes.md>
+```
+
+**Who runs it:** a person or a worker, in a dedicated checkout that is clean at the start and on a feature branch with no unrelated commits. Keep exclusive use of the checkout until the run is complete or resumed: nobody else edits, stages or commits in it. There is no new worker flag and no new permission. Before a step the worker may not perform, the authorized coordinator automatically continues from the same files. If that is impossible, the run fails at that step.
+
+**MCP servers:** none
 
 ---
 

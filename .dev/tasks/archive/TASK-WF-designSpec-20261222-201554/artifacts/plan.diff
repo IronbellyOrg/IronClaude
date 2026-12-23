@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261222-200838
++slug: TASK-WF-designSpec-20261222-201554
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -91,7 +91,7 @@
+ Acceptance criteria:
+ - Start state: none, reads no runtime id at start: ./source.md:643
+ - The file exists, is executable, `bash -n` passes, and the header names all fifteen verbs of the table in section 2.8 and the exit codes 0, 1 and 2.
+-- The script holds no branch name in any form (a search of it for each name that `PROTECTED_BRANCHES` lists finds none), reads the names beyond the three roles only from the shared protected-branch list (F1), and `uv run pytest tests/identity/test_no_typed_names.py -q` passes unchanged.
++- No protected branch name is used in the script as a branch value (F2): a search of it for each name that `PROTECTED_BRANCHES` lists finds no hit that is quoted or in backticks as a branch to use, in a comparison or `case` pattern, or after `origin/`, `refs/heads/`, `--base` or `--base-branch`, and each remaining hit is a role key (the key argument of `read_role`, the `roles.<role>` key path) or a comment about role keys; the names beyond the three roles are read only from the shared protected-branch list (F1); and `uv run pytest tests/identity/test_no_typed_names.py -q` passes unchanged.
+ - In a throwaway repository created under a temporary folder with a copy of the roles file and, beside it, a copy of the shared protected-branch list (F1: the helper folder of the git protocol skill in the project `.claude/skills/` folder of that repository, with the home folder of the run set to an empty temporary folder so that copy is the one found), `preflight` prints `preflight: ok` on a feature branch and a refusal line with `E-SKC-BRANCH` on a branch named by each of the three roles, on a branch that the shared list names (F1, including the one the case of `./source.md` line 835 uses, the refusal coming from the copied list), and on a detached HEAD; `open-run` prints `open-run: <run> first` and then `open-run: <run> rerun` for the same description with other spacing and capitals, and `E-SKC-RUN-FOLDER` for a saved `preflight.md` holding another command line; the commands and outputs are written to `./artifacts/t4-smoke.log`.
+ - The script contains no `gh` line, no `{{` text and none of the five classified write-verb lines; its only `git` writes are none (it never runs `git add`, `commit`, `push`, `reset`, `restore`, `stash`, `rm` or `clean`).
+ 

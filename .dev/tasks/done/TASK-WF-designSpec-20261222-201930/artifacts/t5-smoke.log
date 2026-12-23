@@ -1,0 +1,258 @@
+# Task 5 smoke log: wave-check for waves 1 to 5 against hand-made proof folders
+# run on 2026-12-22T20:57:04Z with: bash /tmp/t5/smoke.sh (fixtures are built in a temporary repository)
+
+$ bash -n creator.sh
+bash -n: exit 0
+
+temporary repository: /tmp/t5-repo.QRRoEM (created by this script, removed at the end)
+=== wave 1: intake.md
+$ bash creator.sh wave-check --run .dev/skill-creator/w1-ok/ --wave 1
+wave-check: ok 1
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w1-status/ --wave 1
+wave-check: refused 1 E-SKC-STEP-FAILED intake_unfinished the first line is not Status: complete
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w1-fill/ --wave 1
+wave-check: refused 1 E-SKC-STEP-FAILED intake_unfinished fill_marker_line=7
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w1-sum/ --wave 1
+wave-check: refused 1 E-SKC-STEP-FAILED complexity_lines the Sum line is missing or holds a value outside its set
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w1-rating/ --wave 1
+wave-check: refused 1 E-SKC-STEP-FAILED complexity_lines the Rating line is missing or holds a value outside its set
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w1-depth/ --wave 1
+wave-check: refused 1 E-SKC-STEP-FAILED complexity_lines the Workflow depth line is missing or holds a value outside its set
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w1-none/ --wave 1
+wave-check: refused 1 E-SKC-STEP-FAILED no_intake .dev/skill-creator/w1-none/intake.md
+exit=1
+  -> as expected
+=== wave 2: brainstorm contracts
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-success/ --wave 2
+wave-check: ok 2
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-partial/ --wave 2
+wave-check: warn 2 W-SKC-BRAINSTORM-PARTIAL .dev/skill-creator/w2-partial/brainstorm
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-failed/ --wave 2
+wave-check: refused 2 E-SKC-STEP-FAILED failed reason=no usable report directory folder=.dev/skill-creator/w2-failed/brainstorm
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-dry/ --wave 2
+wave-check: refused 2 E-SKC-STEP-FAILED dry-run folder=.dev/skill-creator/w2-dry/brainstorm
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-nocontract/ --wave 2
+wave-check: refused 2 E-SKC-STEP-FAILED no_contract .dev/skill-creator/w2-nocontract/brainstorm
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-nomerged/ --wave 2
+wave-check: refused 2 E-SKC-STEP-FAILED no_merged_requirements status=success folder=.dev/skill-creator/w2-nomerged/brainstorm
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-retry/ --wave 2
+wave-check: ok 2
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w2-retry-bad/ --wave 2
+wave-check: refused 2 E-SKC-STEP-FAILED failed folder=.dev/skill-creator/w2-retry-bad/brainstorm-2
+exit=1
+  -> as expected
+=== wave 3: design contract and spec
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-ok/ --wave 3
+wave-check: ok 3
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-none/ --wave 3
+wave-check: ok 3
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-nonebare/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED template_use_incomplete added_none_unreasoned
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-noadded/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED template_use_incomplete added_missing
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-emptyrow/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED template_use_incomplete added_row_empty
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-notu/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED spec_topics_missing missing=Template use
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-notopic/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED spec_topics_missing missing=Evaluation
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-nopair/ --wave 3
+wave-check: refused 3 E-SKC-NOT-A-PAIR no_shape_pair .dev/skill-creator/w3-nopair/design/x-spec.md
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-failed/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED worker_failed folder=.dev/skill-creator/w3-failed/design
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-nospec/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED no_spec .dev/skill-creator/w3-nospec/design
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-nocontract/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED no_contract .dev/skill-creator/w3-nocontract/design
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-retry/ --wave 3
+wave-check: ok 3
+exit=0
+  -> as expected
+=== wave 4: workflow contract and one resolved package
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-ok/ --wave 4
+wave-check: ok 4
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-warn/ --wave 4
+wave-check: warn 4 W-SKC-REVIEW-SKIPPED reflect_status=partial reflect_report_path=/tmp/reflect/REPORT.md
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-skip/ --wave 4
+wave-check: warn 4 W-SKC-REVIEW-SKIPPED reflect_status=skipped reflect_report_path=/tmp/reflect/REPORT.md
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-failrev/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED review_fail open_blockers=[F1, F2]
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-pfail/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED package_status_failed package=.dev/tasks/to-do/P-pfail
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-wpart/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED worker_partial folder=.dev/skill-creator/w4-wpart/workflow
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-stop/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED worker_failed reason=E-NO-SOURCE folder=.dev/skill-creator/w4-stop/workflow
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-null/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED package_unresolved no usable report_path in the newest workflow contract
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-both/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED package_both_locations P-both is in to-do and in done
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-neither/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED package_missing P-gone is in neither to-do nor done
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-mism/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED package_mismatch the package contract names OTHER-ID, the report_path names P-mism
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-arch/ --wave 4
+wave-check: ok 4
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w4-nocontract/ --wave 4
+wave-check: refused 4 E-SKC-STEP-FAILED no_contract .dev/skill-creator/w4-nocontract/workflow
+exit=1
+  -> as expected
+=== wave 5: package ledgers
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-ok/ --wave 5
+wave-check: ok 5
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-warn/ --wave 5
+wave-check: warn 5 W-SKC-ARCHIVE-BLOCKED package=to-do
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-issues/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED final_issues FINAL: issues evidence=./artifacts/f.log:3 state=2222222222222222222222222222222222222222222222222222222222222222
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-stale/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED stale_final FINAL: pass evidence=./artifacts/f.log:3 state=2222222222222222222222222222222222222222222222222222222222222222
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-nofinal/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED no_final no FINAL record
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-incomplete/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED task_not_complete T2=blocked
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-nostart/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED task_not_complete T2=none
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-donefail/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED archive_failed FINAL: pass evidence=./artifacts/f.log:3 state=2222222222222222222222222222222222222222222222222222222222222222
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-notarch/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED not_archived the package is still in to-do and no ARCHIVE: failed record ends the ledger
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-retry/ --wave 5
+wave-check: ok 5
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-noledger/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED no_ledger .dev/tasks/to-do/L-nol/progress.md
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w5-unresolved/ --wave 5
+wave-check: refused 5 E-SKC-STEP-FAILED package_missing L-zzz is in neither to-do nor done
+exit=1
+  -> as expected
+=== usage errors
+$ creator.sh wave-check --run .dev/skill-creator/w1-ok/ --wave 6  -> exit=2 : creator.sh wave-check: wave 6 is not available in this version of the script
+$ creator.sh wave-check --run .dev/skill-creator/w1-ok/ --wave 0  -> exit=2 : creator.sh wave-check: wave 0 is not available in this version of the script
+$ creator.sh wave-check --run .dev/skill-creator/w1-ok/ --wave x  -> exit=2 : creator.sh wave-check: --wave takes a number from 1 to 7
+$ creator.sh wave-check --run .dev/skill-creator/w1-ok/   -> exit=2 : creator.sh wave-check: --wave takes a number from 1 to 7
+$ creator.sh wave-check --run .dev/skill-creator/nope/ --wave 1 -> exit=2 : creator.sh wave-check: the run folder .dev/skill-creator/nope does not exist
+=== read-only check
+tree under .dev/ and git status identical before and after every wave-check on every case: yes
+=== summary: pass=52 fail=0
+
+# Addendum: wave 3 re-run after the fix to F1.1 (a spec with no Shape heading must give E-SKC-NOT-A-PAIR)
+# run on 2026-12-22T21:03:47Z with: bash /tmp/t5fix/rerun.sh (only the wave 3 Shape cases and their neighbours; the 52 results above are from the first run and are unchanged)
+=== wave 3 re-run after the fix to the Shape check
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-ok/ --wave 3
+wave-check: ok 3
+exit=0
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-noshapesec/ --wave 3
+wave-check: refused 3 E-SKC-NOT-A-PAIR no_shape_pair .dev/skill-creator/w3-noshapesec/design/x-spec.md
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-nopair/ --wave 3
+wave-check: refused 3 E-SKC-NOT-A-PAIR no_shape_pair .dev/skill-creator/w3-nopair/design/x-spec.md
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-notopic/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED spec_topics_missing missing=Evaluation
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-noshape-notopic/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED spec_topics_missing missing=Evaluation
+exit=1
+  -> as expected
+$ bash creator.sh wave-check --run .dev/skill-creator/w3-noshape-notu/ --wave 3
+wave-check: refused 3 E-SKC-STEP-FAILED spec_topics_missing missing=Template use
+exit=1
+  -> as expected
+=== summary: pass=6 fail=0

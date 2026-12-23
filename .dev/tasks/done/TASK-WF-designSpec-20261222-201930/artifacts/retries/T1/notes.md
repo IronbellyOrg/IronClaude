@@ -1,0 +1,2 @@
+1d49f49cfdfe363390fcd310daa67f6a69267419
+A1 r1-1 F1.1 note tests/skills/skill_checks.py:353-355 ac=scope chk=amiss:n,false:n,harm:n,constraint:n (the reviewer answered constraint:y; the quoted text is from section 5 of source.md and is not byte-present in the plan Constraints or in a task instruction, so its anchor failed the read-back) check_waves takes its consumers only from a ## Waves table, so a skill that sequences work in prose steps gets "no wave uses it" for refs and templates; the creator design uses a waves table, so Task 1 is not affected
