@@ -1,0 +1,21 @@
+{
+  "variant-1": {
+    "CLR-4": {
+      "claim": "Acronyms and domain terms defined on first use is not met in variant-1 after re-evaluating both passes",
+      "evidence": "NOT MET. Pass 2 credits that the card uses no acronyms. Pass 1 found plan terms used without definition: 'seeded tombstone' (R1-F1), 'compact rows' (R1-F2) and 'retry allowance' (R1-F5) appear with no gloss on first use. The criterion covers domain terms as well as acronyms, and variant-2 is held to the same reading (NOT MET in both of its passes for 'PR 1611', 'REQ-821001', 'D-14').",
+      "verdict": "NOT MET"
+    },
+    "RISK-5": {
+      "claim": "Includes monitoring or validation mechanism for risk detection is not met in variant-1 after re-evaluating both passes",
+      "evidence": "NOT MET. Pass 2 cites the F-14 ruling ('cannot detect the boundary error') and F-10 ('specify no check'). Both are statements that a check is missing, not a mechanism the card offers. Variant-2 earns this criterion in pass 1 by naming checks that exist ('Task 1's own pytest criterion catches them', 'make test in Task 11 would still catch a break'); variant-1 names none. Searched: Findings, Checked and sound, Disagreements.",
+      "verdict": "NOT MET"
+    }
+  },
+  "variant-2": {
+    "RISK-3": {
+      "claim": "Addresses failure modes and recovery procedures is not met in variant-2 after re-evaluating both passes",
+      "evidence": "NOT MET. R2-F1 gives a failure mode ('the test's saved > LIMIT and entries == before checks both fail') and R2-F3 names a detection backstop ('make test in Task 11 would still catch a break'). Neither is a recovery procedure: no finding says what to do (rewrite the old test, swap the task order). Variant-1 earns the criterion because R1-F2 states a fix ('reversing that dependency removes the unsafe intermediate state'). Searched: Findings, Checked and sound, Disagreements.",
+      "verdict": "NOT MET"
+    }
+  }
+}

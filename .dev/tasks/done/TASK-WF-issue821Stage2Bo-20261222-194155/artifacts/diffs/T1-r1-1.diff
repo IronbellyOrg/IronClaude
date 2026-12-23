@@ -1,0 +1,527 @@
+git diff 8676d33dfe2ae245de4edabf5cc3a3523d15c706 -- src/superclaude/cli/issue_watch/record.py tests/issue_watch/test_record.py tests/issue_watch/test_cycle.py
+
+diff --git a/src/superclaude/cli/issue_watch/record.py b/src/superclaude/cli/issue_watch/record.py
+index 194d14654..f889c759c 100644
+--- a/src/superclaude/cli/issue_watch/record.py
++++ b/src/superclaude/cli/issue_watch/record.py
+@@ -15,7 +15,7 @@ import re
+ import stat
+ from collections.abc import Callable, Iterable, Iterator, Mapping
+ from contextlib import AbstractContextManager, contextmanager
+-from dataclasses import asdict, dataclass, replace
++from dataclasses import asdict, dataclass, field, replace
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ from typing import Protocol
+@@ -30,7 +30,7 @@ from superclaude.cli.issue_watch.predicates import (
+     valid_operation_id,
+ )
+ 
+-SCHEMA_VERSION = 3
++SCHEMA_VERSION = 4
+ """Store schema version this module reads and writes."""
+ 
+ STORE_SIZE_LIMIT = 1_048_576
+@@ -98,6 +98,25 @@ class Entry:
+     launch_prompt: str | None = None
+ 
+ 
++COMPLETED_KINDS = frozenset({"claimed", "exhausted"})
++"""The two kinds of finished entry a compact row stands for (FU-11, issue 821 stage 2)."""
++
++
++@dataclass(frozen=True)
++class Completed:
++    """A compact row of the ``completed`` map: what is left of a finished entry.
++
++    ``kind`` is ``claimed`` or ``exhausted`` (the ``attempts_exhausted`` tombstone);
++    ``since`` is the entry's ``updated_at``; ``floor`` is its re-arm floor;
++    ``approval_event_id`` is kept because the closing step reads it from the entry.
++    """
++
++    kind: str
++    since: datetime
++    floor: datetime
++    approval_event_id: int | None = None
++
++
+ @dataclass(frozen=True)
+ class StoreDoc:
+     """The whole ``dispatch.json`` document, keyed by ``int`` issue numbers."""
+@@ -111,6 +130,7 @@ class StoreDoc:
+     entries: Mapping[int, Entry]
+     seen_status: Mapping[int, tuple[str, datetime]]
+     rearmed: Mapping[int, datetime]
++    completed: Mapping[int, Completed] = field(default_factory=dict)
+ 
+ 
+ @dataclass(frozen=True)
+@@ -142,8 +162,10 @@ _STORE_KEYS = frozenset(
+         "entries",
+         "seen_status",
+         "rearmed",
++        "completed",
+     }
+ )
++_COMPLETED_KEYS = frozenset({"kind", "since", "floor", "approval_event_id"})
+ _STATUS_WORD = re.compile(r"[A-Za-z][A-Za-z0-9 +\-]{0,39}")
+ """A closed Project Status word: at most 40 characters, no text from an issue."""
+ _SEEN_KEYS = frozenset({"status", "at"})
+@@ -242,6 +264,23 @@ def _entry(key: object, raw: object) -> Entry:
+     return entry
+ 
+ 
++def _completed(key: object, raw: object) -> Completed:
++    """One row of the ``completed`` map: exactly ``kind``, ``since``, ``floor`` and the event id."""
++    _issue_key(key)
++    if not isinstance(raw, dict) or set(raw) != _COMPLETED_KEYS:
++        raise _invalid()
++    kind = raw["kind"]
++    if not isinstance(kind, str) or kind not in COMPLETED_KINDS:
++        raise _invalid()
++    _opt(raw["approval_event_id"], _is_int)
++    return Completed(
++        kind=kind,
++        since=_time(raw["since"]),
++        floor=_time(raw["floor"]),
++        approval_event_id=raw["approval_event_id"],
++    )
++
++
+ def validate(raw: object) -> StoreDoc:
+     """Check a parsed ``dispatch.json`` (design section 7.2) and convert it.
+ 
+@@ -269,6 +308,12 @@ def validate(raw: object) -> StoreDoc:
+         raise _invalid()
+     if not isinstance(consumed_log, list):
+         raise _invalid()
++    if not isinstance(raw["completed"], dict):
++        raise _invalid()
++    completed = {_issue_key(k): _completed(k, v) for k, v in raw["completed"].items()}
++    entry_map = {_issue_key(k): _entry(k, v) for k, v in entries.items()}
++    if completed.keys() & entry_map.keys():  # an issue is in at most one map
++        raise _invalid()
+     return StoreDoc(
+         schema_version=raw["schema_version"],
+         created_at=_time(raw["created_at"]),
+@@ -276,9 +321,10 @@ def validate(raw: object) -> StoreDoc:
+         last_completed_cycle_at=_opt_time(raw["last_completed_cycle_at"]),
+         considered={_issue_key(k): _time(v) for k, v in considered.items()},
+         consumed_log=tuple(_time(t) for t in consumed_log),
+-        entries={_issue_key(k): _entry(k, v) for k, v in entries.items()},
++        entries=entry_map,
+         seen_status={_issue_key(k): _seen(v) for k, v in seen_status.items()},
+         rearmed={_issue_key(k): _time(v) for k, v in rearmed.items()},
++        completed=completed,
+     )
+ 
+ 
+@@ -317,9 +363,15 @@ def _migrate_2_to_3(doc: dict) -> dict:
+     return {**doc, "schema_version": 3}
+ 
+ 
++def _migrate_3_to_4(doc: dict) -> dict:
++    """Version 3 to 4: add the empty ``completed`` map (issue 821 stage 2). Pure."""
++    return {**doc, "schema_version": 4, "completed": {}}
++
++
+ MIGRATIONS: dict[int, Callable[[dict], dict]] = {
+     1: _migrate_1_to_2,
+     2: _migrate_2_to_3,
++    3: _migrate_3_to_4,
+ }
+ """Version v -> pure function producing the v + 1 document."""
+ 
+@@ -385,6 +437,15 @@ def _to_raw(doc: StoreDoc) -> dict:
+             for n, (status, at) in doc.seen_status.items()
+         },
+         "rearmed": {str(n): format_utc(t) for n, t in doc.rearmed.items()},
++        "completed": {
++            str(n): {
++                "kind": row.kind,
++                "since": format_utc(row.since),
++                "floor": format_utc(row.floor),
++                "approval_event_id": row.approval_event_id,
++            }
++            for n, row in doc.completed.items()
++        },
+     }
+ 
+ 
+@@ -1100,6 +1161,7 @@ def init_state(state_dir: Path, now: datetime) -> FileStore:
+         entries={},
+         seen_status={},
+         rearmed={},
++        completed={},
+     )
+     _to_raw(doc)  # a naive ``now`` raises ValueError before anything is created
+     lock_path = state_dir / LOCK_FILE
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index 9f9373b3d..6f2453680 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -5982,6 +5982,7 @@ def _v0_store(tmp_state) -> record.FileStore:
+             0: _v0_to_v1,
+             1: record.MIGRATIONS[1],
+             2: record.MIGRATIONS[2],
++            3: record.MIGRATIONS[3],
+         },
+     )
+ 
+@@ -5997,7 +5998,7 @@ def test_a_real_cycle_saves_a_migrated_store_at_the_current_version__df17_c9(
+     assert (res.exit_code, res.reason) == (5, "rate_limited")
+     written = json.loads(path.read_text(encoding="utf-8"))
+     assert path.read_bytes() != before
+-    assert written["schema_version"] == record.SCHEMA_VERSION == 3
++    assert written["schema_version"] == record.SCHEMA_VERSION == 4
+     assert "legacy_note" not in written
+     assert deps.runner.calls == []
+ 
+@@ -6048,13 +6049,14 @@ def _v2_store(tmp_state) -> None:
+     path.write_bytes(json.dumps(raw).encode())
+ 
+ 
+-def test_a_real_cycle_saves_a_schema_2_store_migrated_to_3(tmp_path, tmp_state):
++def test_a_real_cycle_saves_a_schema_2_store_migrated_to_4(tmp_path, tmp_state):
+     _v2_store(tmp_state)
+     deps = make_deps(tmp_path, tmp_state)
+     res = cycle.run_cycle(deps, False)
+     assert (res.exit_code, res.reason) == (5, "rate_limited")
+     written = json.loads((tmp_state.state_dir / "dispatch.json").read_text("utf-8"))
+-    assert written["schema_version"] == 3
++    assert written["schema_version"] == 4
++    assert written["completed"] == {}
+     assert written["entries"]["9"]["retry_at"] == format_utc(CYCLE_NOW)
+     assert written["entries"]["9"]["launch_prompt"] is None
+ 
+diff --git a/tests/issue_watch/test_record.py b/tests/issue_watch/test_record.py
+index 932833009..60742c885 100644
+--- a/tests/issue_watch/test_record.py
++++ b/tests/issue_watch/test_record.py
+@@ -52,6 +52,7 @@ TOP_KEYS = [
+     "entries",
+     "seen_status",
+     "rearmed",
++    "completed",
+ ]
+ ENTRY_KEYS = [
+     "issue",
+@@ -133,7 +134,7 @@ def failed_entry_raw(n: int = 9) -> dict:
+ def store_raw(**over: object) -> dict:
+     """A valid on-disk document with one ``pending`` and one ``failed`` entry."""
+     raw = {
+-        "schema_version": 3,
++        "schema_version": 4,
+         "created_at": "2026-11-07T10:00:00Z",
+         "next_permitted_at": None,
+         "last_completed_cycle_at": "2026-11-07T11:30:00Z",
+@@ -142,6 +143,7 @@ def store_raw(**over: object) -> dict:
+         "entries": {"7": entry_raw(7), "9": failed_entry_raw(9)},
+         "seen_status": {"7": {"status": "In review", "at": T0}},
+         "rearmed": {"7": T0},
++        "completed": {},
+     }
+     return _apply(raw, over)
+ 
+@@ -182,7 +184,7 @@ def hold(store: FileStore):
+ def test_valid_document_loads_with_int_keys_and_aware_times(tmp_state):
+     put(tmp_state, store_raw())
+     doc = tmp_state.load()
+-    assert doc.schema_version == 3
++    assert doc.schema_version == 4
+     assert doc.created_at == datetime(2026, 11, 7, 10, 0, tzinfo=timezone.utc)
+     assert sorted(doc.entries) == [7, 9]
+     assert sorted(doc.considered) == [7, 9]
+@@ -421,8 +423,8 @@ def test_ac22_naive_or_non_z_time_is_store_invalid__nfr011(tmp_state, place, bad
+ 
+ @pytest.mark.parametrize(
+     "version",
+-    [True, False, "1", 1.0, None, 4, 99, 0, -1],
+-    ids=["true", "false", "str", "float", "null", "four", "99", "zero", "minus1"],
++    [True, False, "1", 1.0, None, 5, 99, 0, -1],
++    ids=["true", "false", "str", "float", "null", "five", "99", "zero", "minus1"],
+ )
+ def test_ac22_bad_schema_version_is_store_invalid__nfr011(tmp_state, version):
+     assert_invalid(tmp_state, json.dumps(store_raw(schema_version=version)).encode())
+@@ -441,7 +443,7 @@ def test_validate_rejects_non_dict_input_without_touching_files():
+ def v0_raw() -> dict:
+     """A test-only v0 document: version 0 plus a legacy key the step removes."""
+     raw = store_raw(schema_version=0, seen_status={}, rearmed={})
+-    for key in ("seen_status", "rearmed"):  # a v0/v1 document has neither map
++    for key in ("seen_status", "rearmed", "completed"):  # a v0 to v3 document has none
+         del raw[key]
+     for entry in raw["entries"].values():
+         del entry["retry_at"], entry["launch_prompt"]
+@@ -456,7 +458,12 @@ def v0_to_v1(doc: dict) -> dict:
+     return new
+ 
+ 
+-V0_STEPS = {0: v0_to_v1, 1: record.MIGRATIONS[1], 2: record.MIGRATIONS[2]}
++V0_STEPS = {
++    0: v0_to_v1,
++    1: record.MIGRATIONS[1],
++    2: record.MIGRATIONS[2],
++    3: record.MIGRATIONS[3],
++}
+ EMPTY_MAPS = {"seen_status": {}, "rearmed": {}}
+ 
+ 
+@@ -464,7 +471,7 @@ def test_ac22_migrate_keeps_every_entry_and_consumed_at__nfr011():
+     old = v0_raw()
+     snapshot = json.dumps(old, sort_keys=True)
+     moved = migrate(old, migrations=V0_STEPS)
+-    assert moved["schema_version"] == 3
++    assert moved["schema_version"] == 4
+     assert json.dumps(old, sort_keys=True) == snapshot  # input never mutated
+     assert moved["entries"] == store_raw()["entries"]
+     doc = validate(moved)
+@@ -480,7 +487,7 @@ def test_migrate_current_version_is_returned_as_is():
+ 
+ 
+ def test_migrations_ship_the_v1_step_and_default_has_no_step_for_v0():
+-    assert set(record.MIGRATIONS) == {1, 2}
++    assert set(record.MIGRATIONS) == {1, 2, 3}
+     with pytest.raises(StoreError) as info:
+         migrate(v0_raw())
+     assert info.value.reason == "store_invalid"
+@@ -513,7 +520,7 @@ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
+         ({}, {}),
+         ({"schema_version": True}, {}),
+         ({"schema_version": "0"}, {0: v0_to_v1}),
+-        ({"schema_version": 4}, {0: v0_to_v1}),
++        ({"schema_version": 5}, {0: v0_to_v1}),
+         ({"schema_version": 0}, {}),
+         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 0}}),
+         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 2}}),
+@@ -563,7 +570,7 @@ def test_ac22_saving_a_migrated_store_writes_the_current_version__nfr011(tmp_sta
+     store = FileStore(tmp_state.state_dir, migrations=V0_STEPS)
+     store.save(store.load())
+     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
+-    assert written["schema_version"] == 3
++    assert written["schema_version"] == 4
+     assert "legacy_note" not in written
+     assert store.load().entries[7].consumed_at == FIXED_NOW
+     assert store.migrated is False
+@@ -1824,12 +1831,12 @@ def test_ac17_init_state_writes_an_empty_store_stamped_with_now__fr026(tmp_path)
+     store = init_state(tmp_path / "state", FIXED_NOW)
+     doc = store.load()
+     assert doc.created_at == FIXED_NOW
+-    assert doc.schema_version == 3
++    assert doc.schema_version == 4
+     assert doc.next_permitted_at is None
+     assert doc.last_completed_cycle_at is None
+     assert (dict(doc.considered), doc.consumed_log, dict(doc.entries)) == ({}, (), {})
+     assert json.loads((store.state_dir / "dispatch.json").read_bytes()) == {
+-        "schema_version": 3,
++        "schema_version": 4,
+         "created_at": T0,
+         "next_permitted_at": None,
+         "last_completed_cycle_at": None,
+@@ -1838,6 +1845,7 @@ def test_ac17_init_state_writes_an_empty_store_stamped_with_now__fr026(tmp_path)
+         "entries": {},
+         "seen_status": {},
+         "rearmed": {},
++        "completed": {},
+     }
+     assert (store.state_dir / "lock").read_bytes() == b""
+     later = init_state(tmp_path / "later", NOW_B)
+@@ -2451,28 +2459,28 @@ def test_set_last_completed_stamps_exactly_now_and_nothing_else():
+ def v1_raw() -> dict:
+     """A version 1 store: no ``seen_status`` and no ``rearmed``."""
+     raw = store_raw(schema_version=1)
+-    del raw["seen_status"], raw["rearmed"]
++    del raw["seen_status"], raw["rearmed"], raw["completed"]
+     for entry in raw["entries"].values():
+         del entry["retry_at"], entry["launch_prompt"]
+     return raw
+ 
+ 
+-def test_a_version_1_store_loads_migrated_and_is_saved_at_version_3(tmp_state):
++def test_a_version_1_store_loads_migrated_and_is_saved_at_version_4(tmp_state):
+     put(tmp_state, v1_raw())
+     doc = tmp_state.load()
+     assert tmp_state.migrated is True
+-    assert doc.schema_version == 3
++    assert doc.schema_version == 4
+     assert (dict(doc.seen_status), dict(doc.rearmed)) == ({}, {})
+     assert sorted(doc.entries) == [7, 9]
+     tmp_state.save(doc)
+     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
+-    assert written["schema_version"] == 3
++    assert written["schema_version"] == 4
+     assert written["seen_status"] == {} and written["rearmed"] == {}
+     assert tmp_state.load() == doc and tmp_state.migrated is False
+ 
+ 
+-def test_a_version_4_store_is_still_refused(tmp_state):
+-    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=4)).encode())
++def test_a_version_5_store_is_still_refused(tmp_state):
++    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=5)).encode())
+ 
+ 
+ # ---------------------------------------- schema 3: retry_at and launch_prompt (W11)
+@@ -2481,6 +2489,7 @@ def test_a_version_4_store_is_still_refused(tmp_state):
+ def v2_raw() -> dict:
+     """A version 2 store: entries have neither ``retry_at`` nor ``launch_prompt``."""
+     raw = store_raw(schema_version=2)
++    del raw["completed"]
+     raw["entries"]["8"] = entry_raw(
+         8,
+         state="unknown",
+@@ -2496,7 +2505,7 @@ def test_a_version_2_store_migrates_with_the_retry_stamp(tmp_state):
+     put(tmp_state, v2_raw())
+     doc = tmp_state.load()
+     assert tmp_state.migrated is True
+-    assert doc.schema_version == 3
++    assert doc.schema_version == 4
+     assert doc.entries[8].retry_at == datetime(2026, 11, 7, 12, 30, tzinfo=timezone.utc)
+     assert doc.entries[7].retry_at is None and doc.entries[9].retry_at is None
+     assert all(e.launch_prompt is None for e in doc.entries.values())
+@@ -3241,3 +3250,138 @@ def test_a_trimmed_store_validates_and_loads__w13(tmp_state):
+     assert validate(record._to_raw(trimmed)) == trimmed
+     tmp_state.save(trimmed)
+     assert tmp_state.load() == trimmed
++
++
++# ------------------------------------------- completed rows, schema 4 (W13 stage 2)
++
++
++def completed_raw(kind: str = "claimed", **over: object) -> dict:
++    """A valid row of the ``completed`` map."""
++    raw = {
++        "kind": kind,
++        "since": T0,
++        "floor": "2026-11-07T12:05:00Z",
++        "approval_event_id": 22,
++    }
++    return _apply(raw, over)
++
++
++def test_migration_3_to_4_adds_an_empty_completed_map__w13s2():
++    old = store_raw(schema_version=3)
++    del old["completed"]
++    snapshot = json.dumps(old, sort_keys=True)
++    moved = migrate(old)
++    assert moved["schema_version"] == 4 and moved["completed"] == {}
++    assert json.dumps(old, sort_keys=True) == snapshot  # input never mutated
++    assert {k: v for k, v in moved.items() if k not in ("schema_version", "completed")} == {
++        k: v for k, v in old.items() if k != "schema_version"
++    }
++    doc = validate(moved)
++    assert dict(doc.completed) == {} and sorted(doc.entries) == [7, 9]
++
++
++def test_a_schema_3_file_loads_migrated_with_an_empty_completed_map__w13s2(tmp_state):
++    old = store_raw(schema_version=3)
++    del old["completed"]
++    put(tmp_state, old)
++    doc = tmp_state.load()
++    assert tmp_state.migrated is True
++    assert dict(doc.completed) == {}
++
++
++def test_a_store_with_completed_rows_round_trips__w13s2(tmp_state):
++    raw = store_raw(
++        entries={"9": failed_entry_raw(9)},
++        completed={
++            "7": completed_raw("claimed"),
++            "12": completed_raw("exhausted", approval_event_id=None),
++        },
++    )
++    put(tmp_state, raw)
++    doc = tmp_state.load()
++    assert tmp_state.migrated is False
++    assert doc.completed[7] == record.Completed(
++        "claimed",
++        datetime(2026, 11, 7, 12, 0, tzinfo=timezone.utc),
++        datetime(2026, 11, 7, 12, 5, tzinfo=timezone.utc),
++        22,
++    )
++    assert doc.completed[12].kind == "exhausted" and doc.completed[12].approval_event_id is None
++    assert validate(record._to_raw(doc)) == doc
++    tmp_state.save(doc)
++    first = (tmp_state.state_dir / "dispatch.json").read_bytes()
++    assert tmp_state.load() == doc
++    tmp_state.save(tmp_state.load())
++    assert (tmp_state.state_dir / "dispatch.json").read_bytes() == first  # byte-identical
++    assert json.loads(first)["completed"] == record._to_raw(doc)["completed"]
++
++
++@pytest.mark.parametrize(
++    "row",
++    [
++        completed_raw("running"),
++        completed_raw(kind=None),
++        {**completed_raw(), "extra": 1},
++        {k: v for k, v in completed_raw().items() if k != "floor"},
++        {k: v for k, v in completed_raw().items() if k != "approval_event_id"},
++        completed_raw(since="2026-11-07 12:00:00"),
++        completed_raw(floor="2026-11-07T12:05:00+00:00"),
++        completed_raw(approval_event_id=True),
++        completed_raw(approval_event_id="22"),
++        "claimed",
++        None,
++    ],
++    ids=[
++        "unknown-kind",
++        "null-kind",
++        "extra-key",
++        "missing-floor",
++        "missing-event-id",
++        "bad-since",
++        "bad-floor",
++        "bool-event-id",
++        "str-event-id",
++        "not-an-object",
++        "null-row",
++    ],
++)
++def test_validate_rejects_a_malformed_completed_row__w13s2(tmp_state, row):
++    assert_invalid(tmp_state, json.dumps(store_raw(completed={"12": row})).encode())
++
++
++@pytest.mark.parametrize("key", ["0", "abc", "-3", "012", "1" * 10])
++def test_validate_rejects_a_bad_completed_key__w13s2(tmp_state, key):
++    assert_invalid(
++        tmp_state, json.dumps(store_raw(completed={key: completed_raw()})).encode()
++    )
++
++
++def test_validate_rejects_a_completed_map_that_is_not_an_object__w13s2(tmp_state):
++    assert_invalid(tmp_state, json.dumps(store_raw(completed=[])).encode())
++
++
++def test_validate_rejects_an_issue_in_both_maps__w13s2(tmp_state):
++    # 7 and 9 are entries of store_raw
++    for n in ("7", "9"):
++        assert_invalid(
++            tmp_state, json.dumps(store_raw(completed={n: completed_raw()})).encode()
++        )
++    ok = store_raw(completed={"12": completed_raw()})
++    assert validate(ok).completed[12].kind == "claimed"
++
++
++def test_completed_is_the_last_defaulted_field_of_the_store_doc__w13s2():
++    fields = list(StoreDoc.__dataclass_fields__)
++    assert fields[-1] == "completed"
++    doc = StoreDoc(
++        schema_version=4,
++        created_at=FIXED_NOW,
++        next_permitted_at=None,
++        last_completed_cycle_at=None,
++        considered={},
++        consumed_log=(),
++        entries={},
++        seen_status={},
++        rearmed={},
++    )
++    assert dict(doc.completed) == {}
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep and Read): StoreDoc is constructed by keyword in tests/issue_pipeline/test_discover.py:60 and tests/issue_watch/test_slo_helper.py:118 (both run green: completed has a default). validate and FileStore.load are used by src/superclaude/cli/issue_pipeline/discover.py:396, src/superclaude/cli/issue_watch/dispatch.py:231 and cli.py (tests of these modules ran green). SCHEMA_VERSION is read by tests/issue_pipeline/test_discover.py:61 and tests/issue_watch/test_slo_helper.py:119 (same value, no pin). No other writer of the store top-level keys exists.

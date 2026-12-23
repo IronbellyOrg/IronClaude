@@ -1,0 +1,56 @@
+git diff e5a0e2d231073430520fe2f27e44359f108ec3fa -- .dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-194155/artifacts/pr-body.md
+
+
+=== new untracked file .dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-194155/artifacts/pr-body.md (full contents) ===
+Refs IronbellyOrg/IronClaude#821
+
+## In plain words
+
+Background: the watcher keeps one record per issue in `dispatch.json`, and finished records never left. Pull request 1611 already removes launch-free `failed` records above 1 MiB. This change handles the rest of the finished ones: it shrinks them into small rows instead of deleting them, so the launch guard still sees them.
+
+What each answer does: the four defaults below are choices of mine that the owner may change. Keep them: the change merges as it is. Change one: that default is edited here before the merge, and the design text follows it.
+
+Risks: the file can still pass 1 MiB, because rows are never dropped. A claimed record that was turned into a row and back has lost its launch folder and prompt (see Limits).
+
+## What the change does
+
+- Above 1 MiB (1,048,576 bytes), at the end of a cycle and after the earlier trim, the watcher turns two kinds of finished record into rows: a tombstone (an issue that failed three times and was never launched), and a claimed record that has not changed for 30 days. In both cases the issue must be absent from a complete discovery read. Nothing else is touched: `launched`, `unknown`, `pending`, `failed` and every record that carries launch evidence stay as they are.
+- A row keeps four facts: its kind, the time it was last changed, the floor that the re-arm check uses, and the approval event id. A launch time still inside the 24 hour window moves to the day cap log, so the day cap count does not change. A row is less than a third of the size of its full record (a test asserts it).
+- A row is never dropped. When a cycle examines the issue again, the row becomes its record again before any check runs, so every refusal and every re-arm works as before. In a dry run the record stays in memory and nothing is written.
+- `status` and the coordinator listing read a row as the record it stands for and save nothing. `reset` removes a tombstone row and refuses a claimed row, as it does for a claimed record.
+- The store schema moves from 3 to 4 with one new map, `completed`. An older file migrates on load. An issue is in `entries` or in `completed`, never both.
+- The size warning in `audit.jsonl` gains a third count, `compacted_entries`, next to `store_bytes` and `trimmed_entries`.
+- The two design documents (`docs/designs/issue-watcher.md` and `docs/designs/issue-watcher-setup.md`) describe schema 4, the two new transitions and the new count.
+
+## Four defaults open to the owner's review
+
+1. The completion record lives inside `dispatch.json` as schema 4, not in a separate file.
+2. A tombstone is finished at once: no waiting period.
+3. A claimed record is finished after 30 days without a change and absence from discovery.
+4. Rows are never dropped, so the file can still pass 1 MiB with rows alone. The size warning keeps saying so.
+
+## Limits
+
+- A claimed row that is turned back carries no launch folder, prompt, operation id, launch times or approver fields. It keeps its approval event id, its claim time and its re-arm floor. The coordinator listing shows it as a `report` row with the word `level-unknown`, unless a kept prompt line exists; then it is `governed` or `unadopted` as that line says. It is never missing from the list.
+- A schema 4 file is refused by a schema 3 binary. Going back needs a copy of the file saved before the upgrade.
+- The audit line carries counts, not issue numbers.
+- No in-flight cap exists in the code today. A future cap must say whether a compact row counts toward it.
+- A tombstone or claimed record whose issue is still discovered is not compacted.
+
+## Not delivered here
+
+The issue body also holds two sibling items that this change does not deliver: the check that refuses a state folder that is not on a local disk, and the owner runbook update after the live test. They stay with their own work, which is why this body uses `Refs`.
+
+## Follow-ups named, not filed
+
+- Per-issue audit lines, if the owner wants them.
+- A different finished-evidence rule, if the owner chooses one.
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep): the task writes one new text file, the pull request body draft, inside the package folder. No code, test or document reads it; the delivering session reads it when it opens the pull request and adds the gate results then. The grep checks of the acceptance criteria print 1 and 0.
