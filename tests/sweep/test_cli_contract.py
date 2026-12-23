@@ -1197,7 +1197,7 @@ def test_zero_counts_are_present_for_every_class(env):
 
     assert payload["rows"] == []
     counts = payload["summary"]["counts"]
-    assert list(counts) == list(CLASSES)  # all eight classes, in CLASSES order
+    assert list(counts) == list(CLASSES)  # all nine classes, in CLASSES order
     assert set(counts.values()) == {0}
     assert payload["summary"]["bound_reached"] == 0
     assert (payload["summary"]["visible"], payload["summary"]["total"]) == (0, 0)

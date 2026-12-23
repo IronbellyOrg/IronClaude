@@ -1,0 +1,4 @@
+117822fa09817a415c749a2d04461a23ddc868bd
+reviewed=fbea653eda772efd6e28a833065c009cbc7199d1 ref=r3-1
+F3.1 sev=blocking trigger=B2 ac=scope at=docs/user-guide/commands.md:918 anchor=src/superclaude/cli/sweep/classify.py:283 chk=n,y,n,n family=guide-overclaim fix=in all three files replace "a session with an open question is never `working`" with "a session whose log ends in an open `DECISION NEEDED:` line or a pending selection is never `working`", and say that a live worker with a `blocked` contract whose brief says `ask the coordinator` is not classed as waiting and can read `working` first=A3 origin=new: The text says a session with an open question is never `working`, however fresh its last reply. That is false for a live worker whose contract says `blocked` with a question in it, under `ask the coordinator`.
+applied tree=0a4db9e222616d9394962112a58c8e222a0933ed
