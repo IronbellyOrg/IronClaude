@@ -334,6 +334,37 @@ def test_a_second_lstat_oserror_leaves_the_claim_adopted(world, monkeypatch):
     assert any(count >= 2 for count in seen.values())
 
 
+@pytest.mark.parametrize("kind", ["directory", "symlink"])
+def test_a_claim_file_swapped_after_the_type_check_leaves_the_claim_adopted(
+    world, monkeypatch, kind
+):
+    # the type check (claim_file) and the modification time (the rule's own lstat) are two
+    # calls; a path swapped between them must not supply a "newer" time of a non-file
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    folder = world.root / "issue-9" / ".dev" / "issues" / "9"
+    swapped = folder / "swapped"
+    if kind == "directory":
+        swapped.mkdir()
+    else:
+        swapped.symlink_to(folder / "next-steps.md")
+    os.utime(swapped, ns=(newer, newer), follow_symlinks=False)
+    real = discover.claim_file
+
+    def swap_after_the_check(cwd, issue, name):
+        status, path, size = real(cwd, issue, name)
+        if name == "issue-summary.md":
+            return status, swapped, size
+        return status, path, size
+
+    monkeypatch.setattr(discover, "claim_file", swap_after_the_check)
+    out = world.run(claim)
+    assert out["unadopted"] == [] and out["report"] == []
+    assert [r["state"] for r in out["adopted"]] == ["settled"]
+
+
 def test_an_unparseable_created_at_leaves_the_claim_adopted(world):
     claim = _claim(world)
     row = {

@@ -162,8 +162,9 @@ def _resolve(
 def _claimed_again(cwd: str | None, issue: int, created_at: str) -> bool:
     """Rule D1: both claim files are newer than ``created_at`` plus one second (strictly).
 
-    ``False`` when a file is not a regular file there, when its second ``lstat`` fails
-    or when ``created_at`` is no date: the claim then stays ``adopted``.
+    ``False`` when a file is not a regular file there (also when it is swapped for a link
+    or a folder after ``claim_file``'s check), when its second ``lstat`` fails or when
+    ``created_at`` is no date: the claim then stays ``adopted``.
     """
     try:
         cutoff = (
@@ -176,9 +177,12 @@ def _claimed_again(cwd: str | None, issue: int, created_at: str) -> bool:
         if status != "ok" or path is None:
             return False
         try:
-            if os.lstat(path).st_mtime_ns <= cutoff:
-                return False
+            info = os.lstat(path)
         except OSError:
+            return False
+        # the type and the time come from this one call, so a path swapped for a link or a
+        # folder after claim_file's check cannot lend its own time to a claim file
+        if not stat.S_ISREG(info.st_mode) or info.st_mtime_ns <= cutoff:
             return False
     return True
 
