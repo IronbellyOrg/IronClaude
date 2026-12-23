@@ -1,0 +1,19 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1332/.dev/tasks/to-do/TASK-WF-harnessFixBrief-20261223-034129/artifacts/reflect/reflect-report.md
+confidence_calibrated: 0.66
+escalation_rule_matched: null   # --depth quick pins tier 1
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+citations_total: 20
+citations_revalidated: 20
+citations_dropped: 0
+evidence_validator_ran: true
+finding_counts: {blocking: 0, label_high: 0, medium: 0, note: 1}
+needs_human_decision: false

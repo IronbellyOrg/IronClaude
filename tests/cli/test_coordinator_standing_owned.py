@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -344,6 +345,8 @@ def _decide_cases(tmp: Path):
             (state / "standing-IronClaude.marker").write_text("x")
         if name == "ambiguous":
             (projects / "old.jsonl").write_text("{}")
+            # decide prints this file's time, so it is pinned: two builds must give one answer.
+            os.utime(projects / "old.jsonl", (1_700_000_000, 1_700_000_000))
         terminals = root / "terminals.json"
         terminals.write_text(
             "{broken"
@@ -399,6 +402,13 @@ def test_no_answer_of_decide_reads_the_worker_list(tmp_path, monkeypatch):
         res = CliRunner().invoke(commands.coordinator_standing_group, args)
         assert json.loads(res.stdout) == before[name]
     assert calls == []
+
+
+def test_the_saved_conversation_of_the_cases_has_a_fixed_time(tmp_path):
+    for name in ("one", "two"):
+        _decide_cases(tmp_path / name)
+        saved = tmp_path / name / "ambiguous" / "projects" / FOLDER / "old.jsonl"
+        assert saved.stat().st_mtime_ns == 1_700_000_000 * 10**9
 
 
 def test_the_answer_modules_do_not_import_the_report():

@@ -1,0 +1,91 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 2180 items / 2163 deselected / 17 selected
+
+tests/issue_pipeline/test_approval_record.py F....FFFFFFFFFF             [ 88%]
+tests/issue_pipeline/test_handoff.py ..                                  [100%]
+
+=================================== FAILURES ===================================
+___ test_a_settled_row_with_a_dispatch_id_is_accepted_and_without_one_is_not ___
+tests/issue_pipeline/test_approval_record.py:511: in test_a_settled_row_with_a_dispatch_id_is_accepted_and_without_one_is_not
+    assert ar.ADOPTION_STATES == ("reserved", "started", "uncertain", "settled")
+E   AssertionError: assert ('reserved', ..., 'uncertain') == ('reserved', ...n', 'settled')
+E     
+E     Right contains one more item: 'settled'
+E     Use -v to get more diff
+______________ test_a_round_2_file_with_round_equal_to_2_is_valid ______________
+tests/issue_pipeline/test_approval_record.py:537: in test_a_round_2_file_with_round_equal_to_2_is_valid
+    row = ar._read_row(path, "adoption", 5, "plan", round=2)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+________ test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[1] ________
+tests/issue_pipeline/test_approval_record.py:553: in test_a_round_2_file_with_a_wrong_round_value_is_row_invalid
+    ar._read_row(path, "adoption", 5, "plan", round=2)
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+________ test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[3] ________
+tests/issue_pipeline/test_approval_record.py:553: in test_a_round_2_file_with_a_wrong_round_value_is_row_invalid
+    ar._read_row(path, "adoption", 5, "plan", round=2)
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+______ test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[True] _______
+tests/issue_pipeline/test_approval_record.py:553: in test_a_round_2_file_with_a_wrong_round_value_is_row_invalid
+    ar._read_row(path, "adoption", 5, "plan", round=2)
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+________ test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[2] ________
+tests/issue_pipeline/test_approval_record.py:553: in test_a_round_2_file_with_a_wrong_round_value_is_row_invalid
+    ar._read_row(path, "adoption", 5, "plan", round=2)
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+______ test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[None] _______
+tests/issue_pipeline/test_approval_record.py:553: in test_a_round_2_file_with_a_wrong_round_value_is_row_invalid
+    ar._read_row(path, "adoption", 5, "plan", round=2)
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+_______ test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[2.0] _______
+tests/issue_pipeline/test_approval_record.py:553: in test_a_round_2_file_with_a_wrong_round_value_is_row_invalid
+    ar._read_row(path, "adoption", 5, "plan", round=2)
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+________ test_a_round_2_file_with_the_round_key_missing_is_row_invalid _________
+tests/issue_pipeline/test_approval_record.py:563: in test_a_round_2_file_with_the_round_key_missing_is_row_invalid
+    ar._read_row(path, "adoption", 5, "plan", round=2)
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+____ test_the_round_argument_is_keyword_only_and_ignored_for_approval_rows _____
+tests/issue_pipeline/test_approval_record.py:575: in test_the_round_argument_is_keyword_only_and_ignored_for_approval_rows
+    assert ar._read_row(path, "approval", 9, "plan", H1, round=2)["state"] == "recorded"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _read_row() got an unexpected keyword argument 'round'
+____ test_record_create_still_works_when_the_latest_adoption_row_is_settled ____
+tests/issue_pipeline/test_approval_record.py:586: in test_record_create_still_works_when_the_latest_adoption_row_is_settled
+    made = _create(adir, "label", "e1")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:34: in _create
+    return ar.record_create(d, issue, "plan", h, channel, ev, "u_1", T)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/issue_pipeline/approval_record.py:337: in record_create
+    if _read_row(_adoption_path(d, issue, stage), "adoption", issue, stage) is None:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/issue_pipeline/approval_record.py:221: in _read_row
+    raise ApprovalError("row-invalid")
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: row-invalid
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_settled_row_with_a_dispatch_id_is_accepted_and_without_one_is_not
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_round_equal_to_2_is_valid
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[1]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[3]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[True]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[2]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[None]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_a_wrong_round_value_is_row_invalid[2.0]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_2_file_with_the_round_key_missing_is_row_invalid
+FAILED tests/issue_pipeline/test_approval_record.py::test_the_round_argument_is_keyword_only_and_ignored_for_approval_rows
+FAILED tests/issue_pipeline/test_approval_record.py::test_record_create_still_works_when_the_latest_adoption_row_is_settled
+=========== 11 failed, 6 passed, 2163 deselected, 1 warning in 1.09s ===========
+rc=1

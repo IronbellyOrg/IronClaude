@@ -84,7 +84,7 @@ PR_FIELDS = {
     "headRefName", "headRefOid", "commits", "url", "body", "title", "files",
     "changedFiles", "closingIssuesReferences", "statusCheckRollup",
 }
-ISSUE_FIELDS = {"state", "stateReason", "comments", "title", "body"}
+ISSUE_FIELDS = {"state", "stateReason", "comments", "title", "body", "issueType"}
 
 
 def save():
@@ -215,14 +215,19 @@ def handle():
             return fail("could not add comment")
         if not state.get("comment_not_stored"):
             runner = state.get("runner", {"login": "runner", "assoc": "MEMBER"})
+            body = flag("--body")
+            if state.get("comment_altered"):
+                body = body.replace('"pr": 34', '"pr": 35')
             issue["comments"].append(
                 {
-                    "body": flag("--body"),
+                    "body": body,
                     "author": {"login": runner["login"]},
                     "authorAssociation": runner["assoc"],
                     "createdAt": stamp(),
                 }
             )
+        if state.get("comment_answer_lost"):
+            return fail("connection reset by peer")
         return 0, f"https://github.com/{state['repo']}/issues/{argv[2]}#c\n", ""
     if cmd == ["issue", "close"]:
         issue = state["issues"].get(argv[2])
@@ -2603,6 +2608,80 @@ def test_rerun_with_an_unreadable_timeline_stops_and_writes_nothing(
     assert writes(scratch) == []
 
 
+# The line, the exit code and the recorded gh argv of the reopen guard, taken before
+# the timeline read was split into reopen_status (issue 1456, Task 1).
+REOPEN_GOLDEN = {
+    "reopened": (
+        1,
+        "ISSUE escalated n=12 links=closing why=reopened note=already_there",
+        [CLOSED_EVENT, REOPENED_EVENT],
+        None,
+    ),
+    "clear": (
+        0,
+        "ISSUE settled n=12 links=closing how=closed_now note=already_there",
+        [CLOSED_EVENT],
+        None,
+    ),
+    "failed": (
+        1,
+        "ISSUE escalated n=12 links=closing why=issue_lookup_failed note=already_there",
+        [],
+        {"match": "--paginate", "exit": 1, "stderr": "HTTP 502"},
+    ),
+}
+
+
+# The gh calls every case records up to and including the one timeline read.
+REOPEN_GOLDEN_CALLS = [
+    [
+        "pr",
+        "view",
+        "34",
+        "--repo",
+        REPO_SLUG,
+        "--json",
+        "number,title,body,closingIssuesReferences,mergedAt,mergedBy,mergeCommit,changedFiles",
+    ],
+    ["api", f"repos/{REPO_SLUG}/issues/12"],
+    [
+        "issue",
+        "view",
+        "12",
+        "--repo",
+        REPO_SLUG,
+        "--json",
+        "state,stateReason,comments",
+    ],
+    ["api", f"repos/{REPO_SLUG}/collaborators/maint/permission", "--jq", ".role_name"],
+    [
+        "api",
+        "--paginate",
+        f"repos/{REPO_SLUG}/issues/12/timeline?per_page=100",
+        "--jq",
+        '.[] | select(.event=="closed" or .event=="reopened") | [.event, .created_at] | @tsv',
+    ],
+]
+
+
+@pytest.mark.parametrize("case", sorted(REOPEN_GOLDEN))
+def test_existing_steps_output_and_gh_call_sequence_unchanged(
+    scratch: Scratch, case: str
+) -> None:
+    code, line, timeline, rule = REOPEN_GOLDEN[case]
+    make_world(scratch, comments=[comment(DONE)], timeline=timeline)
+    if rule is not None:
+        scratch.load_state()["rules"] = [rule]
+        scratch.save_state()
+    res = run_issue(scratch)
+    assert (res.code, res.line) == (code, line)
+    state = ["issue", "view", "12", "--repo", REPO_SLUG, "--json", "state"]
+    close = ["issue", "close", "12", "--repo", REPO_SLUG, "--reason", "completed"]
+    assert scratch.gh_calls() == REOPEN_GOLDEN_CALLS + (
+        [] if code else [state, close, state]
+    )
+
+
 @pytest.mark.parametrize(
     ("assoc", "perm", "calls"),
     [
@@ -3828,6 +3907,14 @@ def _settle_why_tokens() -> list[str]:
     return re.findall(r"^\| (?:issue|task|both|any) \| `([a-z_]+)` \|", text, re.M)
 
 
+def _precedent_tokens() -> dict[str, str]:
+    """token -> status word, from the precedent rows of refs/settle.md."""
+    text = (REFS_DIR / "settle.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| precedent \| `([a-z_]+)` \| `([a-z_]+)` \|", text, re.M)
+    assert len({token for token, _ in rows}) == len(rows), "a token is listed twice"
+    return dict(rows)
+
+
 def _result_block() -> str:
     text = (TEMPLATES_DIR / "result.md").read_text(encoding="utf-8")
     found = re.search(r"```yaml\n(.*?)```", text, re.S)
@@ -3901,7 +3988,7 @@ def test_every_named_path_exists_and_every_file_is_named() -> None:
         for pattern in ("refs/*.md", "templates/*.md", "scripts/*.sh", "scripts/*.txt")
         for p in SKILL_DIR.glob(pattern)
     } | {"LICENSE", "PROVENANCE.md"}
-    assert len(on_disk) == 12
+    assert len(on_disk) == 13
     assert sorted(n for n in named if not (SKILL_DIR / n).is_file()) == []
     assert sorted(on_disk - named) == []
     # Nothing else lives in the folder, so the globs miss no file.
@@ -3925,7 +4012,7 @@ def test_every_stop_code_and_why_token_is_in_the_error_table_and_the_reverse() -
     assert (
         sorted(set(re.findall(r"E-[A-Z]+(?:-[A-Z]+)*", text)) - set(STOP_CODES)) == []
     )
-    known = set(why_tokens) | {"gh_failed"}
+    known = set(why_tokens) | {"gh_failed"} | set(_precedent_tokens())
     assert sorted(set(re.findall(r"why=([a-z_]+)", text)) - known) == []
     settle = (REFS_DIR / "settle.md").read_text(encoding="utf-8")
     assert (
@@ -4022,7 +4109,15 @@ def test_result_template_holds_every_field_and_parses() -> None:
         data = yaml.safe_load(text)
         assert list(data) == ["closeout"]
         closeout = data["closeout"]
-        wanted = {*top, "pr_links_issue", "audit", *nested, "escalations", "stop"}
+        wanted = {
+            *top,
+            "pr_links_issue",
+            "audit",
+            "precedent",
+            *nested,
+            "escalations",
+            "stop",
+        }
         assert set(closeout) == wanted
         for key, inner in nested.items():
             assert set(closeout[key]) == set(inner), key
@@ -4044,8 +4139,14 @@ def test_result_template_holds_every_field_and_parses() -> None:
         assert _has_token(audit_line, token), token
     # refs/result.md describes every key of the template.
     ref = (REFS_DIR / "result.md").read_text(encoding="utf-8")
-    for key in (*top, "pr_links_issue", "audit", "escalations", "stop"):
+    for key in (*top, "pr_links_issue", "audit", "precedent", "escalations", "stop"):
         assert f"`closeout.{key}`" in ref, key
+    precedent_line = next(
+        ln for ln in block.splitlines() if ln.strip().startswith("precedent:")
+    )
+    for value in ("not_run", "recorded", "already_present", "conflict", "not_written"):
+        assert value in precedent_line
+    assert "failed" in precedent_line
     for key, inner in nested.items():
         assert f"`closeout.{key}`" in ref, key
         for name in inner:
@@ -6043,3 +6144,719 @@ def test_the_scheduled_tasks_lock_is_never_whitelisted_by_name(
     script.accept_generated_claude_state(str(tmp_path), state)  # the real /proc: alive
     assert state.ignored_unknown == [".claude/scheduled_tasks.lock"]
     assert state.ignored_generated == []
+
+
+# ---------------------------------------------------------------------------
+# settle.sh precedent: the marked comment on a solved issue (issue 1456, Task 2)
+# ---------------------------------------------------------------------------
+
+PREC_MARKER = f"<!-- sc:precedent v1 pr={PR_N} issue={ISSUE_N} -->"
+EPOCH_OLD = 1793491200  # 2026-11-01T00:00:00Z, before the merge of the shared world
+
+
+def prec_world(s: Scratch, **kwargs: object) -> None:
+    kwargs.setdefault("state", "CLOSED")
+    make_world(s, **kwargs)  # type: ignore[arg-type]
+
+
+def run_precedent(
+    s: Scratch,
+    *args: str,
+    verdict: Path | None = None,
+    directory: Path | None = None,
+    what: str | None = None,
+    match: str = "same",
+    issue: bool = True,
+) -> Result:
+    argv = [str(PR_N)]
+    if issue:
+        argv += ["--issue", str(ISSUE_N)]
+    argv += ["--match", match, *args]
+    if verdict is not None:
+        argv += ["--verdict", str(verdict)]
+    if directory is not None:
+        argv += ["--dir", str(directory)]
+    if what is not None:
+        argv += ["--what", what]
+    return s.run(SETTLE, "precedent", *argv)
+
+
+def prec_done(
+    s: Scratch,
+    *args: str,
+    what: str | None = None,
+    text: str | None = None,
+    cite: str = "a.py",
+    rules: list[dict] | None = None,
+) -> Result:
+    """The real evidence step, a verdict file, then the precedent step."""
+    directory = get_evidence(s)
+    criteria = [f"- [done_when] The widget works | delivered | PR #34: {cite}"]
+    path = write_verdict(directory, text or verdict_text(criteria=criteria))
+    if rules is not None:
+        s.load_state()["rules"] = rules
+        s.save_state()
+    return run_precedent(s, *args, verdict=path, directory=directory, what=what)
+
+
+def prec_entries(s: Scratch) -> list[dict]:
+    found = []
+    for item in comments_of(s):
+        if PREC_MARKER in item["body"]:
+            block = re.search(r"```json\n(.*?)\n```", item["body"], re.S)
+            assert block, item["body"]
+            found.append(json.loads(block.group(1)))
+    return found
+
+
+def expect_prec(
+    s: Scratch, res: Result, status: str, key: str, token: str, *, posted: int = 0
+) -> None:
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.line.split()[:2] == ["PRECEDENT", status], (res.line, res.stderr)
+    assert fields(res.line)[key] == token, res.line
+    assert fields(res.line)["pr"] == str(PR_N)
+    assert len(prec_entries(s)) == posted
+    assert [tuple(c[:2]) for c in writes(s)] == [("issue", "comment")] * posted
+
+
+def test_entry_has_every_field(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch, files=("src/a.py", "tests/test_a.py"))
+    scratch.state["issues"]["12"]["issueType"] = {"name": "Bug"}
+    scratch.save_state()
+    res = prec_done(
+        scratch,
+        "--kind",
+        "model-swap",
+        "--area",
+        "skill",
+        what="Moved the widget to the new engine.",
+        cite="src/a.py",
+    )
+    expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+    assert fields(res.line)["n"] == str(ISSUE_N)
+    (entry,) = prec_entries(scratch)
+    closed = entry.pop("closed_at")
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", closed)
+    assert entry == {
+        "v": 1,
+        "repo": REPO_SLUG,
+        "issue": ISSUE_N,
+        "pr": PR_N,
+        "merge_commit": MERGE_SHA,
+        "base": "main",
+        "kind": "model-swap",
+        "mode": "bug",
+        "area": "skill",
+        "files": ["src/a.py", "tests/test_a.py"],
+        "tests": ["tests/test_a.py"],
+        "files_truncated": False,
+        "deleted": [],
+        "summary": "Moved the widget to the new engine.",
+        "other_merged_prs": [],
+    }
+    body = comments_of(scratch)[-1]["body"]
+    assert body.startswith("## In plain words")
+    assert body.rstrip().endswith("<!-- /sc:precedent -->")
+
+
+def test_precedent_writes_after_already_closed_merge_close(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch)
+    directory = get_evidence(scratch)
+    path = write_verdict(directory, verdict_text())
+    issue = run_issue(scratch, verdict=path, directory=directory)
+    _expect_line(issue, "ISSUE", 0, how="already_closed")
+    assert issue.line.split()[1] == "already_final"
+    res = run_precedent(scratch, verdict=path, directory=directory)
+    expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+    assert [c for c in writes(scratch) if c[1] == "close"] == []
+
+
+def test_precedent_with_only_a_done_marker_records_the_entry(scratch: Scratch) -> None:
+    prec_world(scratch, comments=[comment(DONE)])
+    res = run_precedent(scratch)
+    expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+
+
+def test_precedent_gives_way_to_a_current_unclear_verdict_over_an_old_marker(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch, comments=[comment(DONE)])
+    res = prec_done(scratch, text=UNCLEAR_TEXT)
+    expect_prec(scratch, res, "not_written", "why", "not_done")
+    scratch.clear_calls()
+    res = prec_done(scratch, text=NOT_DONE_TEXT)
+    expect_prec(scratch, res, "not_written", "why", "not_done")
+
+
+def test_precedent_merge_differs_reads_nothing(scratch: Scratch) -> None:
+    prec_world(scratch)
+    res = run_precedent(scratch, match="differs")
+    expect_prec(scratch, res, "not_written", "why", "merge_differs")
+    assert scratch.gh_calls() == []
+
+
+@pytest.mark.parametrize(
+    ("proof", "mutate", "token"),
+    [
+        (
+            False,
+            lambda s: s.state["prs"]["34"].update(mergedAt=None),
+            "not_merged",
+        ),
+        (
+            True,
+            lambda s: s.state["issues"]["12"].update(state="OPEN"),
+            "not_closed",
+        ),
+        (
+            True,
+            lambda s: s.state["issues"]["12"].update(stateReason="NOT_PLANNED"),
+            "not_completed",
+        ),
+        (False, lambda s: None, "no_proof"),  # neither a verdict nor a done marker
+    ],
+    ids=["not_merged", "not_closed", "not_completed", "no_proof"],
+)
+def test_precedent_skipped_when_not_merged_open_not_planned_or_no_proof(
+    scratch: Scratch, proof: bool, mutate: object, token: str
+) -> None:
+    if proof:
+        prec_world(scratch, comments=[comment(DONE)])
+    else:
+        prec_world(scratch)
+    mutate(scratch)  # type: ignore[operator]
+    scratch.save_state()
+    expect_prec(scratch, run_precedent(scratch), "not_written", "why", token)
+
+
+def test_precedent_needs_the_issue_of_this_run(scratch: Scratch) -> None:
+    prec_world(scratch, comments=[comment(DONE)])
+    res = run_precedent(scratch, issue=False)
+    expect_prec(scratch, res, "not_written", "why", "no_issue")
+    assert res.line.split()[2] == "n=none"
+    res = scratch.run(
+        SETTLE, "precedent", str(PR_N), "--issue", str(PR_N), "--match", "same"
+    )
+    expect_prec(scratch, res, "not_written", "why", "no_issue")
+
+
+def test_stale_evidence_directory_refused(scratch: Scratch) -> None:
+    prec_world(scratch)
+    directory = get_evidence(scratch)
+    path = write_verdict(directory, verdict_text())
+    os.utime(directory / "evidence.md", (EPOCH_OLD, EPOCH_OLD))
+    res = run_precedent(scratch, verdict=path, directory=directory)
+    expect_prec(scratch, res, "not_written", "why", "stale_evidence")
+
+
+@pytest.mark.parametrize("form", ["verdict", "marker"])
+def test_precedent_refuses_an_issue_reopened_after_the_proof(
+    scratch: Scratch, form: str
+) -> None:
+    late = {"event": "reopened", "created_at": "2099-01-01T00:00:00Z"}
+    if form == "verdict":
+        prec_world(scratch, timeline=[CLOSED_EVENT, late])
+        res = prec_done(scratch)
+    else:
+        prec_world(
+            scratch, comments=[comment(DONE)], timeline=[CLOSED_EVENT, REOPENED_EVENT]
+        )
+        res = run_precedent(scratch)
+    expect_prec(scratch, res, "not_written", "why", "reopened")
+
+
+def test_precedent_reports_an_unreadable_timeline_as_failed(scratch: Scratch) -> None:
+    prec_world(scratch)
+    rule = {"match": "--paginate", "exit": 1, "stderr": "HTTP 502"}
+    res = prec_done(scratch, rules=[rule])
+    expect_prec(scratch, res, "failed", "why", "timeline_unavailable")
+
+
+@pytest.mark.parametrize("oid", [None, "abc", "g" * 40, "A" * 40])
+def test_precedent_refuses_a_merge_commit_that_is_not_40_hex(
+    scratch: Scratch, oid: str | None
+) -> None:
+    prec_world(scratch, comments=[comment(DONE)])
+    scratch.state["prs"]["34"]["mergeCommit"] = {"oid": oid} if oid else None
+    scratch.save_state()
+    expect_prec(scratch, run_precedent(scratch), "failed", "why", "bad_merge_commit")
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        {"match": "closingIssuesReferences", "exit": 1, "stderr": "HTTP 502"},
+        {"match": "--json files,baseRefName", "exit": 1, "stderr": "HTTP 502"},
+        {"match": "--json files,baseRefName", "exit": 0, "stdout": "not json\n"},
+        {"match": "state,stateReason,comments", "exit": 1, "stderr": "HTTP 502"},
+        {"match": "collaborators/maint/permission", "exit": 1, "stderr": "HTTP 502"},
+    ],
+    ids=["pull-request", "files", "files-not-json", "issue", "permission"],
+)
+def test_precedent_reports_a_failed_read_as_failed(
+    scratch: Scratch, rule: dict
+) -> None:
+    prec_world(scratch, comments=[comment(DONE)])
+    scratch.state["rules"] = [rule]
+    scratch.save_state()
+    expect_prec(scratch, run_precedent(scratch), "failed", "why", "read_failed")
+
+
+def test_precedent_lists_deleted_added_and_test_paths_without_a_git_command(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch)
+    scratch.state["prs"]["34"]["files"] = [
+        {"path": "src/keep.py", "changeType": "MODIFIED"},
+        {"path": "src/gone.py", "changeType": "DELETED"},
+        {"path": "tests/test_new.py", "changeType": "ADDED"},
+        {"path": "../escape.py", "changeType": "ADDED"},
+        {"path": "src/gone2.py", "changeType": "DELETED"},
+    ]
+    scratch.state["prs"]["34"]["changedFiles"] = 5
+    scratch.save_state()
+    res = prec_done(scratch, cite="src/keep.py")
+    expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+    (entry,) = prec_entries(scratch)
+    assert entry["files"] == ["src/keep.py", "tests/test_new.py"]
+    assert entry["tests"] == ["tests/test_new.py"]
+    assert entry["deleted"] == ["src/gone.py", "src/gone2.py"]
+    assert entry["files_truncated"] is False
+    assert {c[0] for c in scratch.git_calls()} <= {"remote"}
+    assert not [c for c in scratch.gh_calls() if c[0] == "git"]
+
+
+def test_precedent_marks_a_files_list_shorter_than_the_pull_request(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch)
+    scratch.state["prs"]["34"]["changedFiles"] = 150
+    scratch.save_state()
+    expect_prec(scratch, prec_done(scratch), "recorded", "how", "posted", posted=1)
+    assert prec_entries(scratch)[0]["files_truncated"] is True
+
+
+def test_precedent_defaults_missing_metadata_and_never_names_a_model(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch)
+    res = prec_done(scratch, what="Swapped the opus model for the new one.")
+    expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+    (entry,) = prec_entries(scratch)
+    assert entry["summary"] == "2 files changed."
+    assert (entry["kind"], entry["area"], entry["mode"]) == (
+        "uncategorized",
+        "other",
+        "unknown",
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "area", "typed", "want"),
+    [
+        ("Bad Kind", "weird", {"name": "Task"}, ("uncategorized", "other", "feature")),
+        ("model-swap", "docs tests", None, ("model-swap", "other", "unknown")),
+        ("model-swap", "", None, ("model-swap", "other", "unknown")),
+        ("a", "docs", None, ("uncategorized", "docs", "unknown")),
+        ("model-swap", "cicd", {"name": "Bug"}, ("model-swap", "cicd", "bug")),
+    ],
+)
+def test_precedent_normalises_kind_area_and_mode(
+    scratch: Scratch,
+    kind: str,
+    area: str,
+    typed: dict | None,
+    want: tuple[str, str, str],
+) -> None:
+    prec_world(scratch)
+    scratch.state["issues"]["12"]["issueType"] = typed
+    scratch.save_state()
+    res = prec_done(scratch, "--kind", kind, "--area", area)
+    expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+    (entry,) = prec_entries(scratch)
+    assert (entry["kind"], entry["area"], entry["mode"]) == want
+
+
+def test_precedent_cuts_a_long_sentence_and_refuses_the_marker_text(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch)
+    words = " ".join(f"w{i}" for i in range(40))
+    expect_prec(
+        scratch,
+        prec_done(scratch, what=words),
+        "recorded",
+        "how",
+        "posted",
+        posted=1,
+    )
+    assert prec_entries(scratch)[0]["summary"] == " ".join(f"w{i}" for i in range(25))
+
+
+def test_precedent_summary_of_25_long_words_falls_back_to_the_reader_limit(
+    scratch: Scratch,
+) -> None:
+    """25 words of 30 characters pass the word cut but not the reader's 500 characters."""
+    prec_world(scratch)
+    words = " ".join(f"{'x' * 29}{chr(97 + i)}" for i in range(25))
+    assert len(words.split()) == 25 and len(words) > 500
+    expect_prec(
+        scratch,
+        prec_done(scratch, what=words),
+        "recorded",
+        "how",
+        "posted",
+        posted=1,
+    )
+    assert prec_entries(scratch)[0]["summary"] == "2 files changed."
+
+
+def test_precedent_sentence_with_the_marker_text_falls_back(scratch: Scratch) -> None:
+    prec_world(scratch)
+    res = prec_done(scratch, what="see sc:precedent for details")
+    expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+    assert prec_entries(scratch)[0]["summary"] == "2 files changed."
+
+
+def test_precedent_refuses_a_comment_over_48_kib(scratch: Scratch) -> None:
+    names = tuple(f"tests/{'x' * 280}{i:03d}.py" for i in range(100))
+    prec_world(scratch, files=names)
+    res = prec_done(scratch, cite=names[0])
+    expect_prec(scratch, res, "not_written", "why", "too_large")
+
+
+def test_precedent_refuses_a_comment_with_secret_like_text(scratch: Scratch) -> None:
+    token = "gh" + "p_" + "A" * 36
+    prec_world(scratch, files=("a.py", f"docs/{token}.md"))
+    res = prec_done(scratch)
+    expect_prec(scratch, res, "not_written", "why", "refused_text")
+
+
+def test_precedent_writes_no_checkout_file(
+    scratch: Scratch,
+) -> None:
+    scratch.ensure_repos()
+    prec_world(scratch, state="OPEN")
+    before = scratch.git(scratch.work, "status", "--porcelain")
+    directory = get_evidence(scratch)
+    path = write_verdict(directory, verdict_text())
+    issue = run_issue(scratch, verdict=path, directory=directory)
+    _expect_line(issue, "ISSUE", 0, how="closed_now")
+    assert issue.line.split()[1] == "settled"
+    res = run_precedent(scratch, verdict=path, directory=directory)
+    assert res.code == 0 and res.line.split()[:2] == ["PRECEDENT", "recorded"]
+    assert len(prec_entries(scratch)) == 1
+    assert scratch.git(scratch.work, "status", "--porcelain") == before
+    # The closing note, the close and the precedent comment: nothing else is written.
+    assert [tuple(c[:2]) for c in writes(scratch)] == [
+        ("issue", "comment"),
+        ("issue", "close"),
+        ("issue", "comment"),
+    ]
+
+
+def test_precedent_script_holds_no_label_or_git_write_word() -> None:
+    body = _fn_body(SETTLE.read_text(encoding="utf-8"), "cmd_precedent")
+    for word in ("label", "--method", "git push", "git commit", "gh issue reopen"):
+        assert word not in body, word
+
+
+# ---------------------------------------------------------------------------
+# settle.sh precedent: repeat safety and failure isolation (issue 1456, Task 3)
+# ---------------------------------------------------------------------------
+
+
+def prec_prepare(s: Scratch) -> tuple[Path, Path]:
+    """The real evidence step and a done verdict; returns (verdict file, directory)."""
+    directory = get_evidence(s)
+    return write_verdict(directory, verdict_text()), directory
+
+
+def prec_other_comment(login: str, assoc: str, payload: str = '{"bogus": 1}') -> dict:
+    body = f"{PREC_MARKER}\n```json\n{payload}\n```\n<!-- /sc:precedent -->"
+    return comment(body, login=login, assoc=assoc)
+
+
+def comment_posts(s: Scratch) -> list[list[str]]:
+    return [c for c in s.gh_calls() if c[:2] == ["issue", "comment"]]
+
+
+def test_precedent_posts_one_comment_then_already_present(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch)
+    path, directory = prec_prepare(scratch)
+    first = run_precedent(scratch, verdict=path, directory=directory)
+    expect_prec(scratch, first, "recorded", "how", "posted", posted=1)
+    again = run_precedent(
+        scratch, verdict=path, directory=directory, what="Worded another way."
+    )
+    expect_prec(scratch, again, "already_present", "how", "already_there", posted=1)
+    assert len(comment_posts(scratch)) == 1
+
+
+def test_conflict_posts_nothing(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch)
+    path, directory = prec_prepare(scratch)
+    run_precedent(scratch, verdict=path, directory=directory)
+    scratch.load_state()  # the first run changed the stored state
+    scratch.state["prs"]["34"]["files"] = [{"path": "a.py"}, {"path": "c.py"}]
+    scratch.save_state()
+    res = run_precedent(scratch, verdict=path, directory=directory)
+    expect_prec(scratch, res, "conflict", "why", "differing_payload", posted=1)
+    assert len(comment_posts(scratch)) == 1
+
+
+@pytest.mark.parametrize(
+    ("login", "assoc", "perm"),
+    [
+        ("stranger", "NONE", "maintain"),
+        ("stranger", "CONTRIBUTOR", "maintain"),
+        ("stranger", "MEMBER", "read"),
+        ("stranger", "MEMBER", None),
+    ],
+)
+def test_precedent_ignores_a_marker_from_an_author_who_cannot_close_the_issue(
+    scratch: Scratch, login: str, assoc: str, perm: str | None
+) -> None:
+    prec_world(scratch, comments=[prec_other_comment(login, assoc)])
+    if perm:
+        scratch.state["perms"][login] = perm
+        scratch.save_state()
+    res = prec_done(scratch)
+    assert res.line.split()[:2] == ["PRECEDENT", "recorded"], res.line
+    assert len(comment_posts(scratch)) == 1
+
+
+@pytest.mark.parametrize(
+    "scenario", ["post_refused", "answer_lost", "read_back_altered"]
+)
+def test_post_failure_unknown_outcome_and_failed_readback(
+    scratch: Scratch, scenario: str
+) -> None:
+    prec_world(scratch)
+    path, directory = prec_prepare(scratch)
+    scratch.load_state()
+    scratch.state[
+        {
+            "post_refused": "refuse_comment",
+            "answer_lost": "comment_answer_lost",
+            "read_back_altered": "comment_altered",
+        }[scenario]
+    ] = True
+    scratch.save_state()
+    res = run_precedent(scratch, verdict=path, directory=directory)
+    if scenario == "post_refused":
+        # a failed post is failed, nothing is retried and no entry exists
+        assert res.code == 0 and res.line.split()[:2] == ["PRECEDENT", "failed"]
+        assert fields(res.line)["why"] == "note_failed"
+        assert prec_entries(scratch) == []
+        assert len(comment_posts(scratch)) == 1
+    elif scenario == "answer_lost":
+        # an unknown post result that landed is read, not retried
+        expect_prec(scratch, res, "recorded", "how", "posted", posted=1)
+        assert len(comment_posts(scratch)) == 1
+        again = run_precedent(scratch, verdict=path, directory=directory)
+        expect_prec(scratch, again, "already_present", "how", "already_there", posted=1)
+    else:
+        # a read-back that differs from what was posted is a mismatch
+        expect_prec(scratch, res, "failed", "why", "read_back_mismatch", posted=1)
+
+
+@pytest.mark.parametrize(
+    ("nth", "token"),
+    [(2, "read_failed"), (3, "note_failed")],
+    ids=["scan", "read-back"],
+)
+def test_precedent_failed_comment_read_is_failed(
+    scratch: Scratch, nth: int, token: str
+) -> None:
+    prec_world(scratch)
+    path, directory = prec_prepare(scratch)
+    scratch.load_state()
+    scratch.state["rules"] = [
+        {
+            "match": "state,stateReason,comments",
+            "nth": nth,
+            "exit": 1,
+            "stderr": "HTTP 502",
+        }
+    ]
+    scratch.save_state()
+    res = run_precedent(scratch, verdict=path, directory=directory)
+    assert res.code == 0 and res.line.split()[:2] == ["PRECEDENT", "failed"], res.line
+    assert fields(res.line)["why"] == token, res.line
+    # The scan failed before any post; a failed read-back came after the one post.
+    assert len(comment_posts(scratch)) == (0 if token == "read_failed" else 1)
+
+
+def test_precedent_failure_leaves_the_issue_and_task_lines_to_the_check(
+    scratch: Scratch,
+) -> None:
+    prec_world(scratch, state="OPEN")
+    path, directory = prec_prepare(scratch)
+    issue = run_issue(scratch, verdict=path, directory=directory)
+    _expect_line(issue, "ISSUE", 0, how="closed_now")
+    scratch.load_state()  # the issue step closed the issue in the stored state
+    scratch.state["refuse_comment"] = True
+    scratch.save_state()
+    res = run_precedent(scratch, verdict=path, directory=directory)
+    assert res.code == 0 and res.line.split()[:2] == ["PRECEDENT", "failed"]
+    # No raw payload and no marker text reaches the output.
+    assert "sc:precedent" not in res.stdout and "sc:precedent" not in res.stderr
+    assert '"merge_commit"' not in res.stdout + res.stderr
+    check = _run_check(f"{issue.line}\nTASK none_found\n{res.line}\n")
+    assert check.code == 0 and check.lines == ["CHECK ok"]
+
+
+def _flow_lines(s: Scratch, inject: str | None) -> tuple[list[str], str | None]:
+    """The ISSUE, TASK and TERMINAL lines of one closeout run, and the PRECEDENT line.
+
+    With ``inject`` the precedent step runs between the task and terminal steps, as in
+    the skill, after the named failure is set up; without it the step does not run.
+    """
+    make_world(s)
+    s.install_orca(tasks=[dict(TASK_ROW)], workers=[dict(TERM_ROW)])
+    path, directory = prec_prepare(s)
+    issue = run_issue(s, verdict=path, directory=directory)
+    task = s.run(SETTLE, "task", "34", "--dispatch", "ctx_1")
+    audit = s.run(
+        SETTLE,
+        "audit",
+        "34",
+        "--issue",
+        "12",
+        "--verdict",
+        str(path),
+        "--dir",
+        str(directory),
+    )
+    precedent = None
+    if inject is not None:
+        s.load_state()  # the earlier steps changed the stored state
+        if inject == "post":
+            s.state["refuse_comment"] = True
+        elif inject == "answer":
+            s.state["comment_answer_lost"] = True
+        else:
+            s.state["rules"] = [
+                {"match": "state,stateReason,comments", "nth": 3, "exit": 1}
+            ]
+        s.save_state()
+        precedent = run_precedent(s, verdict=path, directory=directory).line
+    terminal = term_run(s, receipts=[issue.line, task.line, audit.line])
+    return [issue.line, task.line, audit.line, terminal.line], precedent
+
+
+@pytest.mark.parametrize(
+    ("inject", "status"),
+    [("post", "failed"), ("answer", "recorded"), ("read", "failed")],
+    ids=["failed-post", "answer-lost-but-landed", "read-back-failed"],
+)
+def test_terminal_output_unchanged_when_precedent_ran(
+    scratch: Scratch, tmp_path: Path, inject: str, status: str
+) -> None:
+    (tmp_path / "control").mkdir()
+    control, none = _flow_lines(Scratch(tmp_path / "control"), None)
+    assert none is None and control[0].startswith("ISSUE settled")
+    assert control[1].startswith("TASK settled")
+    assert control[3].startswith("TERMINAL released")
+    lines, precedent = _flow_lines(scratch, inject)
+    assert precedent is not None and precedent.split()[:2] == ["PRECEDENT", status]
+    assert lines == control
+
+
+# ---------------------------------------------------------------------------
+# The documentation of the precedent step (issue 1456, Task 4)
+# ---------------------------------------------------------------------------
+
+
+def _skill_step(marker: str) -> str:
+    text = SKILL_MD.read_text(encoding="utf-8")
+    return next(line for line in text.splitlines() if marker in line)
+
+
+def test_skill_step_d2_runs_the_precedent_step_and_keeps_its_line_out_of_check() -> (
+    None
+):
+    step = _skill_step("**(d2) Precedent.**")
+    text = SKILL_MD.read_text(encoding="utf-8")
+    assert text.index("**(d) The audit") < text.index("**(d2) Precedent.**")
+    assert text.index("**(d2) Precedent.**") < text.index("**(e) Terminal.**")
+    assert "settle.sh precedent <PR> --issue <N>" in step and "--match <M>" in step
+    assert "Skip it when `<M>` is `differs`" in step
+    assert "pass neither" in step and "Form M" in step
+    assert "never passed to `terminal` or `check`" in step
+    assert "It is not an item" in step
+    assert "never edits or deletes a comment" in step
+    assert "`PRECEDENT` line of step (d2) is never passed to it" in _skill_step(
+        "**(e) Terminal.**"
+    )
+    wave3 = _skill_step("**Wave 3, check and return.**")
+    assert "`PRECEDENT` line is not one of them" in wave3
+    assert "`precedent` field from the `PRECEDENT` line" in wave3
+
+
+def test_every_precedent_token_has_one_status_word_in_the_script_and_the_docs() -> None:
+    documented = _precedent_tokens()
+    text = SETTLE.read_text(encoding="utf-8")
+    printed: dict[str, set[str]] = {}
+    for status, token in re.findall(
+        r"precedent_out (recorded|already_present|conflict|not_written|failed) "
+        r"(?:how|why)=([a-z_]+)",
+        text,
+    ):
+        printed.setdefault(token, set()).add(status)
+    assert all(len(found) == 1 for found in printed.values()), printed
+    assert {t: next(iter(s)) for t, s in printed.items()} == documented
+    # Task 3 rule: the three read and timeline tokens are `failed`, not `not_written`.
+    for token in ("bad_merge_commit", "read_failed", "timeline_unavailable"):
+        assert documented[token] == "failed"
+    skill = SKILL_MD.read_text(encoding="utf-8")
+    table = _section(skill, "## Error handling", "## Will Do")
+    rows = [ln for ln in table.splitlines() if "`PRECEDENT " in ln]
+    for token, status in documented.items():
+        key = "how" if status in ("recorded", "already_present") else "why"
+        assert any(
+            f"`PRECEDENT {status}" in ln and f"{key}={token}" in ln for ln in rows
+        ), (token, status)
+
+
+def test_the_folded_will_do_bullet_names_the_second_comment_and_will_not_do_is_kept() -> (
+    None
+):
+    skill = SKILL_MD.read_text(encoding="utf-8")
+    will = _section(skill, "## Will Do", "## Will Not Do")
+    assert "post one more marked comment on the closed issue" in will
+    assert "only once and never edited" in will
+    will_not = skill.split("## Will Not Do", 1)[1]
+    for words in (
+        "Merge, push, commit, stage or delete a branch or a worktree.",
+        "Edit or delete any comment or text on GitHub, or reopen an issue.",
+    ):
+        assert words in will_not
+    assert len([ln for ln in will_not.splitlines() if ln.startswith("- ")]) == 15
+
+
+def test_the_precedent_docs_name_the_kind_and_area_words_and_the_result_field() -> None:
+    settle = (REFS_DIR / "settle.md").read_text(encoding="utf-8")
+    assert "### Suggested kind and area words" in settle and "`model-swap`" in settle
+    for (
+        area
+    ) in "cicd command skill agent hook cli core docs tests install other".split():
+        assert f"`{area}`" in settle
+    result = (REFS_DIR / "result.md").read_text(encoding="utf-8")
+    assert "`closeout.precedent`" in result
+    assert "`check` and `terminal` never read the `PRECEDENT` line" in result
+    provenance = (SKILL_DIR / "PROVENANCE.md").read_text(encoding="utf-8")
+    assert provenance.index("The precedent step") > provenance.index(
+        "## 4. What this version adds"
+    )
+    assert provenance.index("The precedent step") < provenance.index("## 5. Drift")

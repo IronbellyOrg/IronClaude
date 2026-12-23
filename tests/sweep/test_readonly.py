@@ -38,7 +38,14 @@ TASKS_ALL = ("orchestration", "task-list", "--run", RUN, "--json")
 WORKTREE_PS = ("worktree", "ps", "--json")
 RUN_CURRENT = ("orchestration", "run-current")
 DISPATCH = "ctx_000000000001"
-WORKER_SHOW = ("orchestration", "worker-show", "--dispatch", DISPATCH, "--json")
+WORKER_SHOW = (
+    "orchestration",
+    "worker-show",
+    "--dispatch",
+    DISPATCH,
+    "--json",
+    "--full",
+)
 
 _FIXED_IDENTITY = {
     "GIT_CONFIG_GLOBAL": "/dev/null",

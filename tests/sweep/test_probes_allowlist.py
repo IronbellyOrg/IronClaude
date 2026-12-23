@@ -34,7 +34,7 @@ from types import SimpleNamespace
 import pytest
 
 from superclaude.cli.sweep import probes, report
-from superclaude.cli.sweep.classify import classify_all
+from superclaude.cli.sweep.classify import NOTE_WINDOW_NOT_OBSERVABLE, classify_all
 from superclaude.cli.sweep.models import WC4_KEYS, SourceCoverage, SweepContext
 
 REPO = Path(__file__).resolve().parents[2]
@@ -69,7 +69,7 @@ EXPECTED_TEMPLATES = (
         "--cursor",
         "<cursor>",
     ),
-    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json"),
+    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json", "--full"),
     ("orchestration", "task-list", "--ready", "--run", "<run>", "--json"),
     ("orchestration", "task-list", "--run", "<run>", "--json"),
     ("worktree", "ps", "--json"),
@@ -157,7 +157,7 @@ def tl_all(run: str) -> tuple[str, ...]:
 
 
 def ws(dispatch: str) -> tuple[str, ...]:
-    return ("orchestration", "worker-show", "--dispatch", dispatch, "--json")
+    return ("orchestration", "worker-show", "--dispatch", dispatch, "--json", "--full")
 
 
 PS = ("worktree", "ps", "--json")
@@ -1101,6 +1101,81 @@ def test_a_middle_worker_show_failure_leaves_the_sweep_going(
     )
 
 
+# --- Issue 1599: the live Orca 1.4.295 replies (captures of 2026-12-23) ----------------------
+
+LIVE_DISPATCH = "ctx_ba5b603a7377"
+LIVE_WORKTREE = "/home/coder/workspaces/worktrees/IronClaude/issue-1099"
+
+
+def _live(name: str) -> dict:
+    """A ``live-*.json`` capture with its worktree path moved under this test's worker folder."""
+    text = (FIXTURES / name).read_text("utf-8")
+    return json.loads(text.replace(LIVE_WORKTREE, str(_FIXTURE_W[0] / "issue-1099")))
+
+
+def _stock_live(orca, show_replies: dict[tuple[str, ...], dict | None]) -> None:
+    """The concise worker-list capture (one page), no tasks, and the given ``worker-show`` replies.
+
+    A value of None answers that argv with a failed call.
+    """
+    listing = _live("live-worker-list-concise.json")["result"]
+    listing.pop("nextCursor")  # one page: this test reads the show call, not the paging
+    orca.respond(wl(RUN1), listing)
+    orca.respond(tl_ready(RUN1), {"tasks": []})
+    orca.respond(tl_all(RUN1), {"tasks": []})
+    for argv, reply in show_replies.items():
+        if reply is None:
+            orca.respond(argv, kind="call_failed", reason="orca call failed (exit 1)")
+        else:
+            orca.respond(argv, reply)
+    _stock_ps(orca)
+
+
+def test_the_running_worker_is_read_from_the_full_show_reply_of_orca_1_4_295(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Orca answers a plain worker-show with a concise record the sweep cannot read, and the
+    # nested record only with --full (issue 1599 live check of 2026-12-23).
+    _stock_live(
+        patch_orca,
+        {
+            ws(LIVE_DISPATCH)[:-1]: _live("live-worker-show-concise.json")["result"],
+            ws(LIVE_DISPATCH): _live("live-worker-show-full.json")["result"],
+        },
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    obs = {o.dispatch: o for o in inp.orca_rows}[LIVE_DISPATCH]
+    assert obs.dispatch_started == datetime(2026, 12, 22, 20, 20, 40, tzinfo=UTC)
+    assert obs.dispatch_status == "dispatched"
+    assert obs.liveness_verdict == "live"
+    assert obs.outcome == "in_progress"
+    assert obs.worktree_path == str(_FIXTURE_W[0] / "issue-1099")
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+    row = next(c for c in result.rows if c.row.id == LIVE_DISPATCH)
+    assert row.row.lifecycle == "running"
+    assert NOTE_WINDOW_NOT_OBSERVABLE not in row.classification.notes
+
+
+def test_a_refused_full_flag_leaves_the_rows_unscanned_and_the_sweep_going(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # An Orca that refuses --full: the show reply is a failed call and nothing else answers it.
+    _stock_live(patch_orca, {ws(LIVE_DISPATCH): None})
+
+    inp = _collect(sweep_root, clock)
+
+    rows = {s.name: s for s in inp.sources}
+    show = rows[f"orca worker-show {LIVE_DISPATCH}"]
+    assert show.coverage == "unscanned"
+    assert show.unscanned  # a reason is recorded
+    assert inp.orca_available is True  # a failed show is never an unavailable Orca
+    assert PS in [c["args"] for c in patch_orca.calls]  # the later reads still ran
+    obs = {o.dispatch: o for o in inp.orca_rows}[LIVE_DISPATCH]
+    assert obs.dispatch_started is None  # could not determine
+
+
 # ===========================================================================================
 # FR-020, NFR-007: Budget
 # ===========================================================================================
@@ -1730,6 +1805,79 @@ def test_an_unusable_page_size_falls_back_to_100(
     inp = _collect(sweep_root, clock)
 
     assert len(inp.orca_rows) == 2 and inp.truncated is False
+
+
+# --- Issue 1599: a concise worker-list reply has no ``page`` object -----------------------
+
+
+def _live_list_page() -> dict:
+    """The concise worker-list capture (3 rows, ``nextCursor``, no ``page``), every worktree moved
+    under this test's worker folder so each row stays in the project scope."""
+    result = _live("live-worker-list-concise.json")["result"]
+    for row in result["workers"]:
+        ident, path = row["workspace"].split("::", 1)
+        row["workspace"] = f"{ident}::{_FIXTURE_W[0] / Path(path).name}"
+    return result
+
+
+def _stock_concise_pages(orca, second_cursor: str | None) -> list[str]:
+    """Page 1 is the capture; page 2 holds two more rows and answers ``second_cursor``."""
+    first = _live_list_page()
+    cursor = first["nextCursor"]
+    extra = [
+        dict(first["workers"][-1], dispatchId=did(n), taskId=f"task_{n}")
+        for n in (1, 2)
+    ]
+    second = {"workers": extra, "scope": first["scope"], "warnings": []}
+    if second_cursor is not None:
+        second["nextCursor"] = second_cursor
+    ids = [w["dispatchId"] for w in (*first["workers"], *extra)]
+    orca.respond(wl(RUN1), first)
+    orca.respond(wl_page(RUN1, cursor), second)
+    orca.respond(tl_ready(RUN1), {"tasks": []})
+    orca.respond(tl_all(RUN1), {"tasks": []})
+    for dispatch in ids:
+        orca.respond(ws(dispatch), _show_result(dispatch, RUN1))
+    _stock_ps(orca)
+    return ids
+
+
+def test_a_concise_worker_list_reply_is_followed_to_its_next_page(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Orca 1.4.295 answered 100 of 128 Dispatches with ``result.nextCursor`` and no ``page``; the
+    # sweep read that as one complete page and lost the other 28 without a trace.
+    ids = _stock_concise_pages(patch_orca, None)
+    cursor = _live_list_page()["nextCursor"]
+
+    inp = _collect(sweep_root, clock)
+
+    assert {o.dispatch for o in inp.orca_rows} == set(ids)
+    assert _list_calls(patch_orca) == [wl(RUN1), wl_page(RUN1, cursor)]
+    page_two = next(
+        s for s in inp.sources if s.name == f"orca worker-list {RUN1} page 2"
+    )
+    assert page_two.coverage == "read"
+    assert not [
+        s
+        for s in inp.sources
+        if s.name.startswith(f"orca worker-list {RUN1}") and s.unscanned
+    ]
+    assert inp.truncated is False
+
+
+def test_a_concise_worker_list_page_that_repeats_the_cursor_ends_in_a_gap(
+    sweep_root, patch_orca, patch_git, clock
+):
+    cursor = _live_list_page()["nextCursor"]
+    _stock_concise_pages(patch_orca, cursor)
+
+    inp = _collect(sweep_root, clock)
+
+    assert inp.truncated is True
+    gap = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} page 3")
+    assert (gap.coverage, gap.unscanned) == ("unscanned", "page cursor repeated")
+    assert len(inp.orca_rows) == 5  # both pages read stay
 
 
 @pytest.mark.parametrize(

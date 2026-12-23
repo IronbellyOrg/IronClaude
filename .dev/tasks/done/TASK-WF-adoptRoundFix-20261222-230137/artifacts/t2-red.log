@@ -1,0 +1,92 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 2195 items / 2180 deselected / 15 selected
+
+tests/issue_pipeline/test_approval_record.py FFFFFFFFFF.FF.F             [100%]
+
+=================================== FAILURES ===================================
+_________________ test_adopt_show_returns_the_latest_round_row _________________
+tests/issue_pipeline/test_approval_record.py:614: in test_adopt_show_returns_the_latest_round_row
+    assert (row["round"], row["state"]) == (3, "reserved")
+            ^^^^^^^^^^^^
+E   KeyError: 'round'
+________ test_the_latest_of_rounds_2_to_10_is_10_by_number_not_by_name _________
+tests/issue_pipeline/test_approval_record.py:622: in test_the_latest_of_rounds_2_to_10_is_10_by_number_not_by_name
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 10
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'round'
+____ test_a_round_10_file_with_no_round_9_is_row_invalid_and_writes_nothing ____
+tests/issue_pipeline/test_approval_record.py:632: in test_a_round_10_file_with_no_round_9_is_row_invalid_and_writes_nothing
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+_____ test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_gap] _____
+tests/issue_pipeline/test_approval_record.py:692: in test_a_damaged_round_history_is_row_invalid_and_writes_nothing
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+__ test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_orphan_r3] __
+tests/issue_pipeline/test_approval_record.py:692: in test_a_damaged_round_history_is_row_invalid_and_writes_nothing
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+_ test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_r2_without_round_1] _
+tests/issue_pipeline/test_approval_record.py:694: in test_a_damaged_round_history_is_row_invalid_and_writes_nothing
+    assert err.value.reason == "row-invalid"
+E   AssertionError: assert 'no-row' == 'row-invalid'
+E     
+E     - row-invalid
+E     + no-row
+_ test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_directory_named_like_a_round_file] _
+tests/issue_pipeline/test_approval_record.py:692: in test_a_damaged_round_history_is_row_invalid_and_writes_nothing
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+_ test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_dangling_symlink] _
+tests/issue_pipeline/test_approval_record.py:692: in test_a_damaged_round_history_is_row_invalid_and_writes_nothing
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+_ test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_symlink_to_a_real_file] _
+tests/issue_pipeline/test_approval_record.py:692: in test_a_damaged_round_history_is_row_invalid_and_writes_nothing
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+_ test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_damaged_round_file] _
+tests/issue_pipeline/test_approval_record.py:692: in test_a_damaged_round_history_is_row_invalid_and_writes_nothing
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+_________ test_an_oserror_from_the_scan_is_row_invalid_not_a_traceback _________
+tests/issue_pipeline/test_approval_record.py:725: in test_an_oserror_from_the_scan_is_row_invalid_not_a_traceback
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+________ test_a_round_file_that_vanishes_after_the_scan_is_row_invalid _________
+tests/issue_pipeline/test_approval_record.py:743: in test_a_round_file_that_vanishes_after_the_scan_is_row_invalid
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+______ test_a_stage_with_a_dot_is_refused_and_stage_names_do_not_collide _______
+tests/issue_pipeline/test_approval_record.py:771: in test_a_stage_with_a_dot_is_refused_and_stage_names_do_not_collide
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 2
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'round'
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/issue_pipeline/test_approval_record.py::test_adopt_show_returns_the_latest_round_row
+FAILED tests/issue_pipeline/test_approval_record.py::test_the_latest_of_rounds_2_to_10_is_10_by_number_not_by_name
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_10_file_with_no_round_9_is_row_invalid_and_writes_nothing
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_gap]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_orphan_r3]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_r2_without_round_1]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_directory_named_like_a_round_file]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_dangling_symlink]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_symlink_to_a_real_file]
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_damaged_round_history_is_row_invalid_and_writes_nothing[_damaged_round_file]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_oserror_from_the_scan_is_row_invalid_not_a_traceback
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_file_that_vanishes_after_the_scan_is_row_invalid
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_stage_with_a_dot_is_refused_and_stage_names_do_not_collide
+=========== 13 failed, 2 passed, 2180 deselected, 1 warning in 1.14s ===========
+rc=1

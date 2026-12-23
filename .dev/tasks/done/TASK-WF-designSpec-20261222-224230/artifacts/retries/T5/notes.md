@@ -1,0 +1,2 @@
+9fff1513125ddc1d2423bbf183cd0e5bf79698d4
+A1 r1-1 F1.1 note tests/commands/test_closeout_command.py:159 ac=T5.AC1 amiss=n,false=n,harm=n,constraint=n make build-plugin cannot run here (scripts/build_superclaude_plugin.py:22 opens plugins/superclaude/manifest/metadata.json, which does not exist) and builds into dist/, so the mirror was made by a byte copy (cp -p) of the seven changed closeout files and the command file; diff -r of the two skill folders was empty

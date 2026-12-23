@@ -1,0 +1,1197 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "opus:architect",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements is met in opus:architect",
+     "evidence": "Requirements section: R1-R22 each tagged with a REQ (001 to 007); Files to change table maps every file to REQ numbers; Tests table pins R1 to R21.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in opus:architect",
+     "evidence": "R8 'named precedent unresolved'; R11 lookup 'never STOPs the run'; Risks: refresh failure falls back to the cache; files_truncated for capped file lists; precedent with no surviving file is 'unusable'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in opus:architect",
+     "evidence": "Assumptions A1-A8 (cache dir writable, closingIssuesReferences, updated_at behavior); Files to change ends with 'make sync-dev and then make verify-sync'; Risks name the plugin mirror and the kinds file dependency.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in opus:architect",
+     "evidence": "Requirements: 'Each requirement can be shown false by the test named in Tests'; R22; Regression gate: uv run pytest ... then make test, make lint and make verify-sync.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in opus:architect",
+     "evidence": "Assumption A8: 'not designed here, by choice: editing or removing entries, a separate backfill command, and reclassifying old entries'; Registry form lists 'Rejected forms'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in opus:architect",
+     "evidence": "Spot-checked against source: settle.sh post_note at 710, text_refused at 179 and the sc:closeout pr= refusal at 218, cmd_issue early return at 860-867, issueType read at create.md line 130, the 11 --type words all match.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in opus:architect",
+     "evidence": "Files table: commands/closeout.md gets 'the same Will Do bullet'. test_closeout_command.py pins that file at exactly 100 lines; the variant never mentions this budget, so the planned edit breaks the pin.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in opus:architect",
+     "evidence": "Summary defines the 'Record' (precedent note) and 'Index' (cache) layers; later sections keep 'precedent note', 'entry', 'kind', 'mode', 'area' with the same meaning.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in opus:architect",
+     "evidence": "Summary, Decisions and R12-R14 agree that Waves 1, 1a, 1b stay unchanged and only the Wave 2 flag worker and Wave 4 pass shrink; the REQ-1456004 conflict is stated openly in Owner decisions 1.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in opus:architect",
+     "evidence": "'Why a separate step and not a block inside the closing note' (default branch integration, settle.sh 860-867); claim's merged-PR list not reused, with claim.md line 30 reason; each rejected form has a reason.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in opus:architect",
+     "evidence": "Order: Summary, Decisions, Entry schema, Files to change, Requirements, Tests, Risks, Owner decisions needed, Assumptions; decisions precede the requirements and tests that depend on them.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in opus:architect",
+     "evidence": "## top sections with ### subsections only under Decisions; Requirements use bold groups keyed by REQ; no orphaned subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in opus:architect",
+     "evidence": "Decisions (what and why), Entry schema (data), Files to change, Requirements (falsifiable rules), Tests, Risks and Owner decisions are separate sections with distinct roles.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in opus:architect",
+     "evidence": "Cross-references: 'block format in Entry schema', 'see Tests', 'Owner decision 1 below'; Files table has a REQ column; Tests table names the R-numbers it pins.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in opus:architect",
+     "evidence": "Requirements spec shape: numbered falsifiable requirements R1-R22 traced to REQ ids, test matrix, risk table, assumptions, and DECISION NEEDED blocks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in opus:architect",
+     "evidence": "Exact rules: 'posts nothing when the issue state ... is not CLOSED (why=not_closed)'; thresholds 'min_kind_hits (2), close_score (0.2), keyword_only_score (0.35)'; unknowns labelled UNVERIFIED rather than hedged.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in opus:architect",
+     "evidence": "Full example block '<!-- sc:precedent v1 pr=947 -->'; exact 'solved_registry.py lookup --repo <R> --root ... --out <D>/precedent.md' call; exact cache path and gh api call.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in opus:architect",
+     "evidence": "Subsection titles state purpose ('Who writes an entry, and when', 'How a stale entry is detected'); Owner decisions opens 'Neither rule of the brief changes. Two items still need the owner's word'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in opus:architect",
+     "evidence": "Uses '<D>', '<R>', 'Wave 1p', 'T2', 'scan_marker', 'match=' and 'closed_now' without defining them at first use; the reader must already know the issue skill internals.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in opus:architect",
+     "evidence": "Owner decisions needed: DECISION NEEDED block with amend/exception options and 'Recommend: amend (Inference)'; second decision with a stated fallback; live evidence step for REQ-1456004.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact is met in opus:architect",
+     "evidence": "Risks table has columns Risk, Effect, Mitigation (9 rows) but no probability or likelihood column or rating anywhere.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in opus:architect",
+     "evidence": "Every Risks row has a 'Mitigation in this design' cell, e.g. 'the cursor starts at REGISTRY_EPOCH; ... a failure falls back to the cache, never a STOP'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in opus:architect",
+     "evidence": "Failed refresh uses the cache; '--full rebuilds the cache from the epoch' (A2); not_written why=<closed tokens> in refs/settle.md; a missed entry can still be named and derived from GitHub (R8).",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in opus:architect",
+     "evidence": "Risks: GitHub rate limit and first-run refresh cost; gh pr view files cap; plugin mirror lacks sc-issue-protocol; A3 unwritable cache dir; A2 updated_at behavior.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in opus:architect",
+     "evidence": "Result block 'precedent' field shows not_written why=...; Wave 5 step 8 prints 'precedent: ... kept a, dropped d'; spawn-log.txt live evidence; lookup prints counts including the invalid count.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in opus:architect",
+     "evidence": "files 'at most 100' plus files_truncated; no cache gives a None file; no surviving file means 'unusable'; 'A tie goes to the higher pull request number'; first cursor REGISTRY_EPOCH.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in opus:architect",
+     "evidence": "R5: ISSUE, TASK, AUDIT, CHECK and TERMINAL lines byte-identical with or without the step; issue state re-read at write time; reader rechecks CLOSED and merged_at.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in opus:architect",
+     "evidence": "A7 notes 'load_pr does not read files (line 811)'; closed-by-merge returns before any note; adds text_refused for 'sc:precedent'; safe-path rule; unknown or repeated key refusal; author association gate.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in opus:architect",
+     "evidence": "files_truncated is 'yes when changedFiles is larger than the number of files listed'; 'at least min_kind_hits'; R16 'strictly fewer non-judge spawns' while screen and judge counts stay equal.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in opus:architect",
+     "evidence": "R14 skips validation or adversarial step only when flags equal the precedent's mode and area; R12 keeps Waves 1-1b with a precedent present; R5 closeout lines unchanged; mirror drift risk.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements is met in opus:architect",
+     "evidence": "Requirements R1-R22 are grouped under 'Writing an entry (REQ-1456001, REQ-1456002)', 'Lookup (REQ-1456003)', 'Create (REQ-1456004)', 'Claim (REQ-1456005)', 'Stale entries ... (REQ-1456006)', 'Tests (REQ-1456007)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in opus:architect",
+     "evidence": "R2 lists why-tokens (not_closed, not_merged, merge_differs, no_verdict); R4 auto-close case; R8 'named precedent unresolved'; R11 refresh failure never STOPs.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in opus:architect",
+     "evidence": "Assumptions A1-A8 (cache directory writable, GitHub `updated_at`, closingIssuesReferences); Files to change table; Risks: kinds file not readable from the plugin mirror.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in opus:architect",
+     "evidence": "'Each requirement can be shown false by the test named in Tests'; R22 'each such test fails when the feature is removed'; Regression gate command and live evidence for REQ-1456004.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope is met in opus:architect",
+     "evidence": "A8: 'not designed here, by choice: editing or removing entries, a separate backfill command, and reclassifying old entries'; 'No agent file under `agents/` changes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in opus:architect",
+     "evidence": "Checked default branch integration, settle.sh 383-409/811/860-867/1538, SKILL.md lines 50/117/119, create.md lines 28/88/130, issue.md line 42, issue-summary.md line 60, PROVENANCE 3.1: all correct.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible is met in opus:architect",
+     "evidence": "Writer posts a second marked comment via existing `post_note` and also writes after `already_final how=already_closed`; index is a rebuildable cache ('`--full` rebuilds the cache').",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently is met in opus:architect",
+     "evidence": "'Record (the truth)' = precedent note, 'Index (a cache that can be rebuilt)' = cache file; kind, mode and area are used with one meaning throughout schema, requirements and tests.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in opus:architect",
+     "evidence": "Summary says create and claim 'never read GitHub comments themselves'; the lookup script does the reads (Registry form, R11). Waves 1/1a/1b unchanged in Create use and R12.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in opus:architect",
+     "evidence": "'Why a separate step': 'I verified that the fork's default branch is `integration`'; each Rejected form states its reason; unknowns tagged UNVERIFIED (A2, A4).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in opus:architect",
+     "evidence": "Order: Summary, Decisions, Entry schema, Files to change, Requirements, Tests, Risks, Owner decisions needed, Assumptions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in opus:architect",
+     "evidence": "Decisions uses '###' (Who writes, Registry form, stale entry, Create use, Claim use); Requirements use bold group headings; no orphaned subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns is met in opus:architect",
+     "evidence": "Record layer and Index layer are separated in Summary; schema, files, requirements, tests, risks and owner decisions are distinct sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in opus:architect",
+     "evidence": "Files to change table has a REQ column; Tests table has 'Pins' and 'Fails without the feature because' columns tying each test to R-ids.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in opus:architect",
+     "evidence": "Numbered requirements R1-R22 each tied to a REQ id, test table, risk table, owner decisions with a DECISION NEEDED block, assumptions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in opus:architect",
+     "evidence": "R9 fixes the matching rule: 'at least `min_kind_hits`', 'Jaccard overlap', 'A tie goes to the higher pull request number'; thresholds 2, 0.2, 0.35 given.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in opus:architect",
+     "evidence": "Entry schema shows a literal block (`<!-- sc:precedent v1 pr=947 -->`), regexes, 'at most 100' paths, exact command lines and cache path.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in opus:architect",
+     "evidence": "Summary gives one bullet per layer (Record, Index, Create, Claim, Conflict); sections are titled by purpose, e.g. 'Owner decisions needed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in opus:architect",
+     "evidence": "Create use: '`--query <D>/description.md`' and 'Wave 1p' / 'spawn-log' appear without defining `<D>` (the draft directory) or the wave numbering.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points is met in opus:architect",
+     "evidence": "Owner decision 1 is a formal 'DECISION NEEDED:' block with Category, Context, Options, Recommend ('amend (Inference)') and Evidence; decision 2 gives a fallback.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact is not met in opus:architect",
+     "evidence": "Risks table has Risk / Effect / Mitigation columns for nine risks but no probability or likelihood column or rating.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation for each identified risk is met in opus:architect",
+     "evidence": "Risks table: every row has 'Mitigation in this design' (e.g. 'the same trust filter as closeout's markers; the paths are checked against the tree').",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in opus:architect",
+     "evidence": "'a failure falls back to the cache, never a STOP'; A3 no cache means slower but correct; `--full` rebuild; R3 second run prints `already_final how=already_there`.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and failure scenarios is met in opus:architect",
+     "evidence": "Risks: 'Refresh cost on the first run, and the GitHub rate limit'; 'gh pr view --json files may cap the list'; A2 and A4 mark GitHub behaviours UNVERIFIED.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism is met in opus:architect",
+     "evidence": "R16 `spawn-log.txt` with 'wave=<w> agent=<subagent_type> job=<job>'; `invalid` count; result field 'precedent: not_written why=no_verdict'; Wave 5 prints precedent line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in opus:architect",
+     "evidence": "'at most 100' files, `files_truncated: yes|no`, 'a precedent with no surviving file is `unusable`', 'With no cache, it writes a `None` file'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in opus:architect",
+     "evidence": "Reader re-checks issue CLOSED and PR merged; refresh cursor depends on GitHub `updated_at` (A2); R5 closeout lines byte-identical whether the new step succeeds, fails or is not run.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in opus:architect",
+     "evidence": "Safe-path rule '^[A-Za-z0-9_][A-Za-z0-9._/-]{0,299}$' with no '..', no '//'; reader rejects 'unknown key, repeated key'; R7 refuses 'sc:precedent' in person text.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in opus:architect",
+     "evidence": "R16: 'Screen and judge spawns are equal in both runs'; `files_truncated` is 'yes when `changedFiles` is larger than the number of files listed'; tie-breaking rule in R9.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features combine is met in opus:architect",
+     "evidence": "R14 skips Wave 2 workers only 'when the flags equal the precedent's mode and area'; Waves 1/1a/1b unchanged (R12); a named precedent 'wins over the kind and keyword match'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2 Technical approaches are feasible with stated constraints is not met in opus:architect",
+     "evidence": "Files-to-change row for commands/closeout.md adds 'the same Will Do bullet' while tests/commands/test_closeout_command.py:116 asserts len(lines) == 100 (checked by the orchestrator); pass 2 cited unrelated cache and writer features.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Files table: commands/closeout.md gets 'the same Will Do bullet'. test_closeout_command.py pins that file at exactly 100 lines; the variant never mentions this budget, so the planned edit breaks the pin.",
+     "pass_2_evidence": "Writer posts a second marked comment via existing `post_note` and also writes after `already_final how=already_closed`; index is a rebuildable cache ('`--full` rebuilds the cache')."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.9808333333333333,
+   "variant_score": 0.9404166666666667,
+   "eligible": true
+  },
+  {
+   "id": "sonnet:analyzer",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in sonnet:analyzer",
+     "evidence": "Requirements table R1-R16 with a REQ column covers all seven: R1-R3 (1), R4-R6 (2), R7-R8 (3), R9-R12 (4), R13 (5), R14-R15 (6), R16 (7).",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in sonnet:analyzer",
+     "evidence": "R8 'no precedent for #926'; 'changed check: unavailable' never fails; 'scan: truncated' at the page bound; Known gap for issues closed by the merge; files_truncated.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in sonnet:analyzer",
+     "evidence": "Assumptions: gh and authorAssociation availability, origin/<B> exists after the lookup worker's git fetch, Coder repo has its own entries; 'Verified rule pins' list the constraints to respect.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in sonnet:analyzer",
+     "evidence": "R16 'Each of R1 to R15 has at least one test that fails when the matching code is removed'; Gate: uv run pytest ... then make lint, make sync-dev, make verify-sync.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in sonnet:analyzer",
+     "evidence": "'Not changed:' lists agents, fetch_candidates.py, build_shortlist.py, merge_related_issues.py; audit-verdict closes 'not recommended for v1'; 'I make no savings claim without' a live run.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in sonnet:analyzer",
+     "evidence": "Spot-checked: closeout.md 100-line pin (test lines 112-116), forbidden words 'gh issue edit', 'gh api -X', '--method' at test lines 1528-1530 and 4234-4236, graphql in issue_prepare.py, estimate_table.py all exist as cited.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in sonnet:analyzer",
+     "evidence": "Files: closeout.md 'the same bullet text, no new line (the file must stay exactly 100 lines)'; no gh issue edit or api -X; plugin mirror byte copy via make build-plugin.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in sonnet:analyzer",
+     "evidence": "'entry', 'marked comment', 'precedent', 'kind' used consistently; Entry schema says kind is 'Not the same word as the related-issue Kind (Duplicate, Overlap, ...)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in sonnet:analyzer",
+     "evidence": "'The two rules' section, R9 (screen and judge counts equal) and Owner decision 1 all keep both rules; the 100-line statement in Files agrees with the Risks bullet on the closeout.md budget.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in sonnet:analyzer",
+     "evidence": "Root cause table sums tokens (480,770 + 294,396 = 775,166) and derives the 35.6% upper bound; each rejected option gives a reason; figures marked UNVERIFIED where not re-measured.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in sonnet:analyzer",
+     "evidence": "Summary, Root cause and evidence, Decisions, Entry schema, Files to change, Requirements, Tests, Risks, Owner decisions, Assumptions; evidence precedes the decisions that use it.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in sonnet:analyzer",
+     "evidence": "## sections with ### subsections only under Decisions; Requirements and Tests are flat tables; no orphaned subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in sonnet:analyzer",
+     "evidence": "Evidence (Root cause), Decisions, Entry schema table, Files, falsifiable Requirements table, Tests table, Risks and Owner decisions are each separate sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in sonnet:analyzer",
+     "evidence": "Requirements table REQ column; Tests table pins R-numbers; 'Design in five lines' in Summary maps to the Decisions subsections; 'see Decisions' and 'see Risks' cross-references.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in sonnet:analyzer",
+     "evidence": "Requirements spec shape: schema table, falsifiable numbered requirements R1-R16, test matrix, risks, owner decisions, assumptions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in sonnet:analyzer",
+     "evidence": "R7 'prints None when none passes the threshold' and 'ranks by kind-token and summary-word overlap' give no threshold value or formula; Assumptions: 'The closeout session can pick a good kind slug'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in sonnet:analyzer",
+     "evidence": "Named subcommands 'precedent_lookup.py find|show|check|render|append|flags|spawns', '--max-pages 30', exact regex classes, exact git cat-file and git diff checks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in sonnet:analyzer",
+     "evidence": "Summary opens with 'Background:', 'What each answer does:', 'Risks:' and 'Design in five lines'; each Decisions subsection is titled by the question it answers.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in sonnet:analyzer",
+     "evidence": "'<D>', '<R>', '<B>', 'T3', 'PRJ', 'NEVER_IN_A_SCRIPT' and 'Wave 1c' appear without definition at first use.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in sonnet:analyzer",
+     "evidence": "Owner decisions needed: two decisions each with Option A (recommended) and Option B and consequences; optional live create run to measure REQ-1456004.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact is met in sonnet:analyzer",
+     "evidence": "Risks lists nine bullets with effect and mitigation but no probability or likelihood rating; only 'UNVERIFIED' timing notes.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in sonnet:analyzer",
+     "evidence": "Bullets carry 'Mitigation:' e.g. 'spawns makes the count visible', 'association filter, full re-validation, safe-path regex', 'files_truncated is recorded', 'Check before writing append'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in sonnet:analyzer",
+     "evidence": "R6 'PRECEDENT failed why=<token> ... never changes closeout.status'; 'precedent unchecked: <reason>' is one warning, never a STOP; re-claim append is idempotent.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in sonnet:analyzer",
+     "evidence": "Discovery cost of the GraphQL scan (about 13 calls per 1,300 closed issues) with --max-pages and 'scan: truncated'; gh version availability in Assumptions; Coder repo precedent may not exist.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in sonnet:analyzer",
+     "evidence": "'spawns' subcommand checks screens equal index parts and judges equal groups; cross test feeds the rendered comment into the Python reader so validators cannot drift; 'scan: truncated' line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in sonnet:analyzer",
+     "evidence": "'returns at most 3 entries, and prints None'; arrays 'at most 100'; '--max-pages 30'; files_truncated; test 'returns_none_below_threshold'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in sonnet:analyzer",
+     "evidence": "R5: ISSUE, TASK, AUDIT, TERMINAL lines, exit codes and gh call sequence identical with and without the step; the step re-reads mergedAt, issue state and the done marker itself.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in sonnet:analyzer",
+     "evidence": "Shows claim's merged-PR list covers only PRs since createdAt so reusing it for staleness is wrong; names the closed-by-merge gap; flags that issue_criteria.py append may expect its block last.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in sonnet:analyzer",
+     "evidence": "Notes claim's 'merged:>=<createdAt date>' window excludes #947; R12 'screens equal index parts and judges equal groups'; files_truncated when changedFiles exceeds listed files.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in sonnet:analyzer",
+     "evidence": "'The check never changes Complexity:, Effort estimate: or spec-route:'; Wave 1c 'changes none' of 1a/1b; standard-depth validation worker still runs; criteria hash vs appended block.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements is met in sonnet:analyzer",
+     "evidence": "Requirements table R1-R16 has a REQ column covering REQ 1-7; Owner decisions item 1 states REQ-1456004 as worded 'cannot be met with both rules kept'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in sonnet:analyzer",
+     "evidence": "R2 lists skip tokens (not merged, not planned, no marker); 'hitting the bound prints `scan: truncated`'; 'unreachable merge commit prints `changed check: unavailable`'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in sonnet:analyzer",
+     "evidence": "Assumptions: claim runs 'where `origin/<B>` exists after the lookup worker's `git fetch origin`'; gh/GraphQL availability; Coder repository needs its own entries.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in sonnet:analyzer",
+     "evidence": "Requirements are 'falsifiable'; R16: 'Each of R1 to R15 has at least one test that fails when the matching code is removed'; Gate command given under Tests.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope is met in sonnet:analyzer",
+     "evidence": "Files to change: 'Not changed: `src/superclaude/agents/issue-*.md` ... `fetch_candidates.py`'; Risks: audit-verdict closes 'a follow-up, not v1'; Assumptions: no new command flag.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in sonnet:analyzer",
+     "evidence": "Checked settle.sh 710-733, 383, 815, 860-867, SKILL.md line 50, closeout tests pinning gh issue edit/gh api -X, claim.md line 30 and token sums (480,770; 294,396; 775,166): all correct.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible is not met in sonnet:analyzer",
+     "evidence": "Writer needs a done marker, yet 'an issue closed by the merge itself (Fixes #N) ... has no done marker, so v1 records nothing for it'; default branch is integration, so most merges auto-close and get no entry.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently is met in sonnet:analyzer",
+     "evidence": "'precedent' is used for the entry, step and script throughout; the schema row for `kind` states 'Not the same word as the related-issue Kind (Duplicate, Overlap, ...)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in sonnet:analyzer",
+     "evidence": "Rule 1 and Rule 2 are kept in 'The two rules' and in Summary; Wave 1c is added after 1b with 'Waves 1a and 1b are not touched'; R9 repeats the same pins.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in sonnet:analyzer",
+     "evidence": "Root cause table cites worker token counts and ref lines; each Rejected option states its reason (e.g. label 'would need `gh issue edit` or `gh api -X`, both pinned out of settle.sh by tests').",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in sonnet:analyzer",
+     "evidence": "Order: Summary, Root cause and evidence, Decisions, Entry schema, Files to change, Requirements, Tests, Risks, Owner decisions needed, Assumptions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in sonnet:analyzer",
+     "evidence": "Decisions uses '###' subsections (Who writes, Registry form, Stale check, Create, Claim, The two rules); other sections are flat '##' with lists or tables; none are orphaned.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns is met in sonnet:analyzer",
+     "evidence": "Evidence, decisions, schema, file list, requirements and tests are separate sections; the Tests table maps each test to R-ids.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in sonnet:analyzer",
+     "evidence": "Requirements table has a REQ column and the Tests table has a 'Pins' column (R1..R16) cross-referencing requirements; the Summary gives a five-line design overview.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in sonnet:analyzer",
+     "evidence": "Has Requirements (falsifiable R1-R16), Tests, Risks, Owner decisions and Assumptions as a requirements specification expects.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in sonnet:analyzer",
+     "evidence": "Rules are exact: 'returns at most 3 entries', 'prints `None` when none passes the threshold', 'posts nothing unless the pull request merged, the issue is CLOSED with reason COMPLETED'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in sonnet:analyzer",
+     "evidence": "Schema gives regexes and limits: slug '^[a-z][a-z0-9-]{1,39}$', 'at most 100' paths, 25-word summary, '--max-pages 30'; exact command lines for each subcommand.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in sonnet:analyzer",
+     "evidence": "Summary begins with 'Background:', 'What each answer does:', 'Risks:' lines; section titles such as 'Root cause and evidence' and 'Owner decisions needed' state their purpose.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in sonnet:analyzer",
+     "evidence": "Root cause table uses 'Create lookup, T3', 'Wave 1a', 'cheatsheet' and `<D>` placeholders with no definition of the worker tiers or the draft directory.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points is met in sonnet:analyzer",
+     "evidence": "'Owner decisions needed' lists two decisions each with 'Option A (recommended)' and 'Option B ... Not recommended'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact is not met in sonnet:analyzer",
+     "evidence": "Risks lists nine bullets with consequence and mitigation (e.g. 'Saving smaller than hoped') but no probability or likelihood estimate; 'UNVERIFIED' tags are not ratings.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation for each identified risk is met in sonnet:analyzer",
+     "evidence": "Risks: 'Mitigation: `spawns` makes the count visible', '`--max-pages`, direct named lookup', 'association filter, full re-validation, safe-path regex', 'mitigated by the cross test'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in sonnet:analyzer",
+     "evidence": "R6: 'a failure prints `PRECEDENT failed why=<token>` and never changes `closeout.status`'; R4: second run prints `already_there`; claim failure is 'one warning ... never a STOP'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and failure scenarios is met in sonnet:analyzer",
+     "evidence": "'Discovery cost: GraphQL scan of all closed issues ... UNVERIFIED timing' with bound; Assumptions: GraphQL paging and labels UNVERIFIED; forgery by a collaborator comment.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism is met in sonnet:analyzer",
+     "evidence": "R12 `spawns --file <D>/spawns.txt` checks screens equal index parts and prints the total; 'scan: truncated' line; cross test feeds the real comment into the Python reader.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in sonnet:analyzer",
+     "evidence": "R7 'at most 3 entries ... prints `None`'; files/tests 'at most 100'; `files_truncated` for capped lists; '--max-pages 30' bound.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in sonnet:analyzer",
+     "evidence": "'`--base` is `origin/<B>` in claim ... and `HEAD` in create (no fetch there)'; Bash and Python validators 'mitigated by the cross test'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in sonnet:analyzer",
+     "evidence": "Stale check refuses a path 'absolute, has `..`, a leading `-`, a control character'; reader refuses an entry on any field failure; notes claim Wave 1 merged-PR list misses precedents older than the issue.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in sonnet:analyzer",
+     "evidence": "R9: 'spawn counts of screens (one per index part) and judges (one per group) are equal with and without a precedent'; `files_truncated` when 'changedFiles exceeds the listed files'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features combine is met in sonnet:analyzer",
+     "evidence": "R5: ISSUE/TASK/AUDIT/TERMINAL lines and gh call sequence 'identical with and without the new step'; Wave 1c 'changes none of' Waves 1a and 1b.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2 Technical approaches are feasible with stated constraints is met in sonnet:analyzer",
+     "evidence": "Files: closeout.md 'the same bullet text, no new line (the file must stay exactly 100 lines)'; the writer only posts comments, which the forbidden-word pins allow; the merge-closed coverage gap is a completeness defect scored under COMP-2, not an infeasible method.",
+     "verdict": "MET",
+     "pass_1_evidence": "Files: closeout.md 'the same bullet text, no new line (the file must stay exactly 100 lines)'; no gh issue edit or api -X; plugin mirror byte copy via make build-plugin.",
+     "pass_2_evidence": "Writer needs a done marker, yet 'an issue closed by the merge itself (Fixes #N) ... has no done marker, so v1 records nothing for it'; default branch is integration, so most merges auto-close and get no entry."
+    },
+    {
+     "id": "CLR-1",
+     "claim": "CLR-1 Unambiguous language is not met in sonnet:analyzer",
+     "evidence": "R7 says 'prints None when none passes the threshold' but no threshold value or formula appears in Decisions, Requirements or Tests, so the ranking rule is ambiguous.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "R7 'prints None when none passes the threshold' and 'ranks by kind-token and summary-word overlap' give no threshold value or formula; Assumptions: 'The closeout session can pick a good kind slug'.",
+     "pass_2_evidence": "Rules are exact: 'returns at most 3 entries', 'prints `None` when none passes the threshold', 'posts nothing unless the pull request merged, the issue is CLOSED with reason COMPLETED'."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 3,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.9916666666666667,
+   "variant_score": 0.9458333333333333,
+   "eligible": true
+  },
+  {
+   "id": "haiku:backend",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in haiku:backend",
+     "evidence": "Requirements 1-7 are each tagged REQ-1456001 to REQ-1456007 with target files and pins; Req 4 handles the REQ-1456004 conflict as a proposed amendment.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in haiku:backend",
+     "evidence": "Req 2 recovery for failed close or uncertain POST that landed; 'conflict' posts nothing; lookup returns 'unavailable', not 'none', on a failed page; Req 6 symlink, untracked and escaped paths.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in haiku:backend",
+     "evidence": "'Verification limits'; Risks 'Shared-helper installation may be missing'; Files to change lists templates, done-check, result files and mirrors that must change together.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in haiku:backend",
+     "evidence": "Req 7: 'Completion requires observed focused test results and actual before/after spawn evidence'; Tests 'Required acceptance run' on a frozen standard-depth model-swap request.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in haiku:backend",
+     "evidence": "'Do not add a shipped solved-issue data file, migration, label or historical backfill'; Assumptions: 'Historical backfill, new kind vocabularies, a database, a cache, labels and a separate maintenance worker are deliberately excluded.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in haiku:backend",
+     "evidence": "Cited lines verified: settle.sh 710-752 post_note, 859-876 early return, create.md 51-55 flag table and 74-80 body table, test_closeout_command.py:159 mirror test; unknowns marked UNVERIFIED.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in haiku:backend",
+     "evidence": "Closeout only posts a comment; closeout.md 'retain the command's 100-line budget'; combined drafting job only at standard depth with T2 fallback; both standing rules kept.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in haiku:backend",
+     "evidence": "'entry', 'registry', 'precedent', 'kind' used consistently; a separate 'registry result' has its own tokens: recorded, already_present, not_eligible, failed.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in haiku:backend",
+     "evidence": "Summary, Decisions, Req 4 and Owner decisions agree that neither rule changes and the original REQ-1456004 'remains BLOCKED pending the owner decision'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in haiku:backend",
+     "evidence": "'Verified integration facts' and 'Verified screening facts' cite file paths and line ranges; Risks give reasons such as 'Do not add a fragile local lock pretending to cover other machines'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in haiku:backend",
+     "evidence": "Summary, Decisions, Entry schema, Files to change, Requirements, Tests, Risks, Owner decisions needed, Assumptions; decisions precede dependent requirements.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in haiku:backend",
+     "evidence": "Flat ## sections with bullets and tables only; no ### subsections and no orphaned headings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in haiku:backend",
+     "evidence": "'Entry schema' also holds the helper interface, lookup result shape and matching rules; 'Decisions' also carries 'Verified integration facts' and 'Verified screening facts'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in haiku:backend",
+     "evidence": "Each requirement ends with 'Target files: ... Pin: ...' pointing to Files to change and Tests; the Decisions heading lists its five decisions; tests name the REQ they cover.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in haiku:backend",
+     "evidence": "Spec shape: decisions, entry schema table, numbered requirements traced to REQ ids, tests, risks, owner decisions, assumptions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in haiku:backend",
+     "evidence": "Concrete limits: 'Limit each request to 30 seconds and the lookup to 120 seconds'; keywords '1-20 ... 40 characters'; 'Ties return ambiguous'; unknowns labelled UNVERIFIED.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in haiku:backend",
+     "evidence": "Field table with validation per field; marker '<!-- sc:solved-issue v=1 issue=N pr=P -->'; helper args '--repo, --root, --description, --candidates, --out'; 48 KiB comment cap.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in haiku:backend",
+     "evidence": "Decisions heading '(who writes, registry form, stale check, create use, claim use)'; Owner decisions opens with 'Background:' and the unresolved choice.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in haiku:backend",
+     "evidence": "Entry schema table 'Meaning and validation' defines each field; 'Canonical equality means the same normalized JSON values, ignoring object-key order'; Summary glosses the every-depth rule.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in haiku:backend",
+     "evidence": "Owner decisions needed: 'Keep both rules and amend the create criterion, recommended' versus the exception option; 'Return this unresolved choice to the parent.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact is met in haiku:backend",
+     "evidence": "Risks lists nine items with consequences but no probability or likelihood rating for any of them.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in haiku:backend",
+     "evidence": "e.g. 'a rerun repairs the registry'; 'The guarantee is one logical entry'; 'measure calls and elapsed time before adding a second storage system'; 'report unavailable and continue safely'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in haiku:backend",
+     "evidence": "Req 2: 'Rerun after close or post uncertainty repairs only the missing entry'; Failure handling: 'Registry errors never undo a close'; 'An uncertain POST is not retried blindly'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in haiku:backend",
+     "evidence": "Req 3: 'A failed page, permission check, malformed response or incomplete scan returns unavailable, not none'; 30 and 120 second limits; Risks: missing shared helper installation.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in haiku:backend",
+     "evidence": "Req 2 separate registry result with closed reason and comment id; Req 4 recorded Agent-tool spawn comparison; Risks 'measure calls and elapsed time'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in haiku:backend",
+     "evidence": "keywords 1-20; files maximum 1000; 'tests ... may be empty with an explicit empty-array meaning'; 'No surviving implementation file means ordinary research'; ties return ambiguous.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in haiku:backend",
+     "evidence": "'An entry becomes usable only while the issue remains closed and the referenced pull request remains merged'; 'Registry errors never ... alter the issue or task result'; concurrent reopen invalidates at lookup.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in haiku:backend",
+     "evidence": "'Version 1 refuses unknown keys, repeated JSON keys and an unknown version'; 'a bad registry section cannot turn a valid done verdict into an invalid closing decision'; symlinked and untracked paths refused.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in haiku:backend",
+     "evidence": "'Truncated file data refuses recording rather than silently claiming completeness'; Req 4 'exactly one fewer successful normal-route worker'; 'Paginate reads completely or decline'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in haiku:backend",
+     "evidence": "Req 4: 'Quick and deep retain their flag/depth safeguards'; combined drafting job 'preserves tier fallback and required sections'; judge isolation tests kept.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements is met in haiku:backend",
+     "evidence": "Requirements 1-7 map to REQ-1456001..REQ-1456007; item 4 is a 'proposed amendment of REQ-1456004' with the conflict returned to the owner under 'Owner decisions needed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in haiku:backend",
+     "evidence": "Requirement 2 and 'Repeat-safe writes': uncertain POST, conflicting payload, reopened/not-planned issue, truncated file list, partial page returns 'unavailable'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in haiku:backend",
+     "evidence": "Risks: 'Shared-helper installation may be missing'; Assumptions: judging session must classify tests and kind; Files to change lists settle.sh, templates, plugin mirrors.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in haiku:backend",
+     "evidence": "Requirement 7: 'Completion requires observed focused test results and actual before/after spawn evidence'; Tests ends with 'Required acceptance run'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope is met in haiku:backend",
+     "evidence": "Assumptions: 'Historical backfill, new kind vocabularies, a database, a cache, labels and a separate maintenance worker are deliberately excluded.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in haiku:backend",
+     "evidence": "Checked cited settle.sh 710-752/763-783/859-876, create.md 26-34, closeout test mirror lines 159-175 and absent issue plugin mirror against source: all hold; new items are labelled 'proposed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible is met in haiku:backend",
+     "evidence": "Comment written by existing settle.sh path with read-back; lookup bounded by 'Limit each request to 30 seconds and the lookup to 120 seconds' with fallback to ordinary research.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently is met in haiku:backend",
+     "evidence": "'entry', 'registry', 'lookup', 'selected', 'dropped_paths' are used with one meaning throughout Decisions, Entry schema and Requirements.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in haiku:backend",
+     "evidence": "Summary keeps both standing rules and Requirement 4 consistently marks the original one-worker/no-judge wording 'BLOCKED pending the owner decision'; no section disagrees.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in haiku:backend",
+     "evidence": "'Verified integration facts' and 'Verified screening facts' cite file:line; 'Verification limits' states codegraph found no shell index and the file was read directly.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in haiku:backend",
+     "evidence": "Order: Summary, Decisions, Entry schema, Files to change, Requirements, Tests, Risks, Owner decisions needed, Assumptions; schema precedes requirements that use it.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in haiku:backend",
+     "evidence": "All sections are '##' headings with bullet or table bodies; no orphaned subsections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns is met in haiku:backend",
+     "evidence": "Schema, file list, requirements, tests, risks and owner decisions are in separate sections; Requirements name 'Target files' and 'Pin' per item.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in haiku:backend",
+     "evidence": "No table of contents, but cross-references: each requirement names its REQ id, 'Target files' and 'Pin'; Tests end items with 'Covers ... (REQ-1456001, ...)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in haiku:backend",
+     "evidence": "Requirements specification shape: summary, decisions, schema, numbered requirements with REQ ids, tests, risks, assumptions, open decisions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in haiku:backend",
+     "evidence": "Rules are stated as fixed values: 'Version 1 refuses unknown keys, repeated JSON keys and an unknown version'; 'Ties return `ambiguous`'; unknowns are tagged UNVERIFIED rather than hedged.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in haiku:backend",
+     "evidence": "Entry schema gives limits: kind max 64 chars, keywords 1-20, files max 1000 and 512 chars per path, summary 1-200 chars, 48 KiB comment cap.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in haiku:backend",
+     "evidence": "Headings state purpose: 'Decisions (who writes, registry form, stale check, create use, claim use)', 'Entry schema', 'Files to change', 'Owner decisions needed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in haiku:backend",
+     "evidence": "Requirement 4 says 'one T1 combined drafting spawn (or its existing T2 fallback)'; worker tiers T1/T2/T3, 'every-depth' and 'screening/judging waves' are never defined.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points is met in haiku:backend",
+     "evidence": "'Owner decisions needed' gives two options with a recommended one: 'Keep both rules and amend the create criterion, recommended'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact is not met in haiku:backend",
+     "evidence": "Risks lists nine items with effects (e.g. 'Lookup can be expensive') but no probability or likelihood rating for any of them.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation for each identified risk is met in haiku:backend",
+     "evidence": "Each risk carries a response: 'a rerun repairs the registry', 'Do not add a fragile local lock', 'report unavailable and continue safely', 'refuse unsafe payloads', 'Fresh reading remains mandatory'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in haiku:backend",
+     "evidence": "'Failure handling' and Requirement 2: 'Rerun after close or post uncertainty repairs only the missing entry'; 'An uncertain POST is not retried blindly'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and failure scenarios is met in haiku:backend",
+     "evidence": "Requirement 3: 'A failed page, permission check, malformed response or incomplete scan returns `unavailable`, not `none`'; Assumptions flag GitHub latency as UNVERIFIED.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism is met in haiku:backend",
+     "evidence": "Requirement 4 and Tests: 'Compare recorded Agent-tool spawn lists before and after'; separate registry result with 'a closed reason'; 'measure calls and elapsed time'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in haiku:backend",
+     "evidence": "'keywords 1-20 unique', 'files ... maximum 1000 entries', 'tests ... may be empty with an explicit empty-array meaning', 'No surviving implementation file means ordinary research'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in haiku:backend",
+     "evidence": "'An entry becomes usable only while the issue remains closed and the referenced pull request remains merged'; recheck state at read; 'A concurrent reopen invalidates any entry at lookup time'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in haiku:backend",
+     "evidence": "Stale check refuses 'unsafe paths', symlinks, untracked files; 'refuses unknown keys, repeated JSON keys'; 'Truncated file data refuses recording'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in haiku:backend",
+     "evidence": "Requirement 4: 'the new list must contain exactly one fewer successful normal-route worker, while screened issue coverage and judged flagged coverage remain identical'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features combine is met in haiku:backend",
+     "evidence": "Decisions Create use: registry lookup runs beside the 'complete screening and judging waves'; 'A usable precedent supplies a starting file/test list, never a duplicate ruling'; races covered in Risks.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-3",
+     "claim": "STR-3 Clear separation of concerns between sections is not met in haiku:backend",
+     "evidence": "'Entry schema' also holds the helper interface, lookup result shape and matching rules, and 'Decisions' also holds 'Verified integration facts' and 'Verified screening facts'.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "'Entry schema' also holds the helper interface, lookup result shape and matching rules; 'Decisions' also carries 'Verified integration facts' and 'Verified screening facts'.",
+     "pass_2_evidence": "Schema, file list, requirements, tests, risks and owner decisions are in separate sections; Requirements name 'Target files' and 'Pin' per item."
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4 Acronyms and domain terms defined on first use is not met in haiku:backend",
+     "evidence": "Requirement 4 says 'one T1 combined drafting spawn (or its existing T2 fallback)'; worker tiers T1 and T2, 'done marker' and 'verdict file' are used without a definition.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Entry schema table 'Meaning and validation' defines each field; 'Canonical equality means the same normalized JSON values, ignoring object-key order'; Summary glosses the every-depth rule.",
+     "pass_2_evidence": "Requirement 4 says 'one T1 combined drafting spawn (or its existing T2 fallback)'; worker tiers T1/T2/T3, 'every-depth' and 'screening/judging waves' are never defined."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 4,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.9736666666666667,
+   "variant_score": 0.9368333333333334,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "sonnet:analyzer"
+}

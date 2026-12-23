@@ -1,0 +1,8 @@
+# implement ledger — source: ./TASK-WF-harnessFixBrief-20261223-034129.md — created: 2026-12-23T03:45:04Z
+PLAN: sha256=4e48cc5f3d8f87cd410b6beff3ded042e8bbe183fbd67062bf5bfb18ec2ea140 source_sha256=290c7d4ae218883d300d9343e6e6e54ebe2aeac2e93254db3f751d47ded2923b
+T1: start sha=28d5ec0c9683d99b537d1f4c8cdd4867f58feb5e
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@./artifacts/t1-double-start.log:3,T1.AC1@./artifacts/t1-double-start.log:6,T1.AC2@tests/paid/test_harness.py:464,T1.AC3@./artifacts/t1-double-start.log:6,T1.AC4@./artifacts/t1-double-start.log:8,T1.AC5@tests/paid/harness.py:466 extras=lint:pass,typecheck:skip,test:pass files=tests/paid/harness.py,tests/paid/test_harness.py
+T2: start sha=28d5ec0c9683d99b537d1f4c8cdd4867f58feb5e
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@./artifacts/rerun-command.md:30,T2.AC2@./artifacts/rerun-command.md:30,T2.AC3@./artifacts/t2-limits.log:1,T2.AC4@./artifacts/rerun-command.md:42 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-harnessFixBrief-20261223-034129/artifacts/rerun-command.md
+FINAL: pass evidence=T1.AC1@./artifacts/t1-double-start.log:3,T1.AC2@tests/paid/test_harness.py:464,T1.AC3@./artifacts/t1-double-start.log:6,T1.AC4@./artifacts/t1-double-start.log:8,T1.AC5@tests/paid/harness.py:466,T2.AC1@./artifacts/rerun-command.md:30,T2.AC3@./artifacts/t2-limits.log:1,T2.AC4@./artifacts/rerun-command.md:42 state=1bc0dd671331061d0bca9a3f1a5a82955bd04c3897a3253a5c40ed102379b141
+ARCHIVE: start id=TASK-WF-harnessFixBrief-20261223-034129 token=41e22b2f8d772a25

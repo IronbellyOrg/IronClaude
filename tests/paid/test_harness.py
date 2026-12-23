@@ -428,6 +428,42 @@ def test_the_launch_retry_resends_only_on_the_real_exec_failure(tmp_path, monkey
     )
 
 
+def test_an_old_exec_failure_never_types_the_launch_into_a_started_session(
+    tmp_path, monkeypatch
+):
+    """A real screen keeps earlier lines: after one exec failure the second launch starts
+    Claude, and the first attempt's error line must not cause a third send."""
+    failure = "/usr/local/bin/claude: 9: exec: /opt/node/bin/claude: not found"
+    sent: list[str] = []
+    shown: list[str] = []
+
+    def runner(args):
+        if args[:2] == ["terminal", "send"]:
+            text = args[args.index("--text") + 1]
+            sent.append(text)
+            # a terminal wraps a long command, here also inside the session id
+            shown.extend(text[i : i + 20] for i in range(0, len(text), 20))
+            shown.append(failure if len(sent) == 1 else "Claude Code is running")
+        result = (
+            {"terminal": {"handle": "t1"}} if args[:2] == ["terminal", "create"] else {}
+        )
+        return 0, json.dumps({"ok": True, "result": result})
+
+    suite = harness.Suite(
+        repo=Path("/r"), work=tmp_path, evidence=tmp_path / "ev", orca=Orca(runner)
+    )
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, h: "\n".join(shown))
+    monkeypatch.setattr(
+        harness.Suite, "_first_run_prompts", lambda self, h, wait_s=45: None
+    )
+    monkeypatch.setattr(harness.time, "sleep", lambda s: None)
+
+    suite.start_worker("w", "hi")
+
+    assert len(sent) == 2
+    assert sent[1] == sent[0]  # the real failure is still retried with the same command
+
+
 def test_automation_sessions_join_the_budget_once(tmp_path, monkeypatch):
     home = tmp_path / "home"
     suite = harness.Suite(
@@ -1663,12 +1699,15 @@ def test_the_title_capture_uses_only_read_only_verbs_on_the_sweep_allow_list(tmp
     ]
     allowed = set(probes.ALLOWED_ORCA)
     assert ("orchestration", "worker-list", "--run", "<run>", "--json") in allowed
+    # The sweep now asks for the full reply (issue 1599): its one show template ends in --full.
+    # The harness keeps its plain show for the evidence files, so only the read-only verb is pinned.
     assert (
         "orchestration",
         "worker-show",
         "--dispatch",
         "<dispatch>",
         "--json",
+        "--full",
     ) in allowed
 
 

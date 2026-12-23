@@ -550,7 +550,7 @@ def worker_shows(row: Row, ledger_runs: list[LedgerRun]) -> dict[str, dict]:
         body = text
         for before, after in zip(old, new):
             body = body.replace(before, after)
-        replies[f"orchestration worker-show --dispatch {new[0]} --json"] = {
+        replies[f"orchestration worker-show --dispatch {new[0]} --json --full"] = {
             "stdout": json.dumps(json.loads(body))
         }
     return replies

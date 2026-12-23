@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import ast
 import builtins
+import calendar
 import contextlib
 import json
 import os
 import re
 import socket
 import subprocess
+import time
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -220,6 +222,264 @@ def test_an_adoption_row_for_another_stage_does_not_adopt_this_one(world):
     approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
     out = world.run(entry(9, launch_prompt=prompt(9, "none", "spec")))
     assert [r["stage"] for r in out["unadopted"]] == ["spec"]
+
+
+# --- issue 1626 Task 10: rule D1, a settled round and a later claim ---------------------------
+
+
+def _epoch(text: str) -> int:
+    return calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%SZ"))
+
+
+def _settle(world: World, n: int, stage: str, created: str, settled: str | None = None):
+    """Round 1 of (n, stage): reserved at ``created``, started, then settled at ``settled``."""
+    approval_record.adopt_create(world.approvals, n, stage, created)
+    approval_record.adopt_mark(world.approvals, n, stage, "started", "d-1", created)
+    approval_record.adopt_mark(
+        world.approvals, n, stage, "settled", "d-1", settled or created
+    )
+
+
+def _stamp_claim_files(world: World, n: int, *when_ns: int) -> None:
+    """Set the modification time of ``issue-summary.md`` and ``next-steps.md`` (in that order)."""
+    folder = world.root / f"issue-{n}" / ".dev" / "issues" / str(n)
+    for name, ns in zip(("issue-summary.md", "next-steps.md"), when_ns):
+        os.utime(folder / name, ns=(ns, ns))
+
+
+def _claim(world: World):
+    cwd = world.cwd(9, steps="Stage: plan\nLevel: none\n")
+    return entry(9, launch_prompt=prompt(9, "none", "plan"), launch_cwd=cwd)
+
+
+def test_both_claim_files_newer_than_the_settled_round_make_the_claim_unadopted_again(
+    world,
+):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    out = world.run(claim)
+    assert out["adopted"] == [] and out["report"] == []
+    assert out["unadopted"] == [
+        {
+            "issue": 9,
+            "stage": "plan",
+            "approval_event_id": 1009,
+            "claimed_at": NOW_TEXT,
+            "level_source": "entry",
+            "ready": True,
+        }
+    ]
+
+
+def test_one_new_and_one_old_claim_file_stay_adopted(world):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    old = (_epoch(ROW_TIME) - 60) * 10**9
+    new = (_epoch(ROW_TIME) + 60) * 10**9
+    for pair in ((new, old), (old, new), (old, old)):
+        _stamp_claim_files(world, 9, *pair)
+        out = world.run(claim)
+        assert out["unadopted"] == []
+        assert [(r["state"], r["stage"]) for r in out["adopted"]] == [
+            ("settled", "plan")
+        ]
+
+
+def test_a_file_exactly_one_second_after_created_at_stays_adopted_and_one_ns_more_does_not(
+    world,
+):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    edge = (_epoch(ROW_TIME) + 1) * 10**9
+    _stamp_claim_files(world, 9, edge, edge)  # strictly greater is required
+    assert world.run(claim)["unadopted"] == []
+    _stamp_claim_files(world, 9, edge + 1, edge + 1)
+    assert [r["ready"] for r in world.run(claim)["unadopted"]] == [True]
+
+
+def test_a_re_claim_made_while_round_1_still_ran_is_unadopted_after_the_settle(world):
+    claim = _claim(world)
+    # the round was reserved at ROW_TIME; the settle came an hour later; the re-claim wrote
+    # its files ten minutes after the reservation, so created_at, not the settle time, decides
+    _settle(world, 9, "plan", ROW_TIME, "2026-12-03T01:00:00Z")
+    during = (_epoch(ROW_TIME) + 600) * 10**9
+    _stamp_claim_files(world, 9, during, during)
+    assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+
+
+def test_an_oserror_while_reading_a_claim_file_time_leaves_the_claim_adopted(
+    world, monkeypatch
+):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    real = os.stat
+    seen: list[str] = []
+
+    def time_read_fails(path, *args, **kwargs):
+        if kwargs.get("dir_fd") is not None and str(path) == "issue-summary.md":
+            seen.append(str(path))  # the rule's read of the time, relative to a folder
+            raise PermissionError("denied")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(discover.os, "stat", time_read_fails)
+    out = world.run(claim)
+    assert out["unadopted"] == [] and out["report"] == []
+    assert [r["state"] for r in out["adopted"]] == ["settled"]
+    assert seen == ["issue-summary.md"]
+
+
+@pytest.mark.parametrize("kind", ["directory", "symlink", "linked-folder"])
+def test_a_claim_file_that_is_not_a_plain_file_in_a_plain_folder_leaves_the_claim_adopted(
+    world, kind
+):
+    # rule D1 opens each folder without following links and reads the type and the time of
+    # the file from the last folder's descriptor, so no link or folder, in the file's place
+    # or on the way to it, can lend a "newer" time
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    folder = world.root / "issue-9" / ".dev" / "issues" / "9"
+    summary = folder / "issue-summary.md"
+    if kind == "directory":
+        summary.unlink()
+        summary.mkdir()
+    elif kind == "symlink":
+        other = folder / "other.md"
+        other.write_text("x")
+        summary.unlink()
+        summary.symlink_to(other)
+    else:
+        real = folder.parent / "real-9"
+        folder.rename(real)
+        folder.symlink_to(real)
+    for path in (summary, folder):
+        if path.exists() or path.is_symlink():
+            os.utime(path, ns=(newer, newer), follow_symlinks=False)
+    out = world.run(claim)
+    assert out["unadopted"] == [] and out["report"] == []
+    assert [r["state"] for r in out["adopted"]] == ["settled"]
+
+
+def test_rule_d1_reads_the_claim_file_times_only_through_directory_descriptors(
+    world, monkeypatch
+):
+    # a path-based lstat or stat (which follows links in the folders on the way) could be
+    # raced after any earlier check; only a stat relative to an opened folder is allowed
+    claim = _claim(world)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    real_stat = os.stat
+    calls: list[tuple[str, object]] = []
+
+    def descriptor_stat(path, *args, **kwargs):
+        calls.append((str(path), kwargs.get("dir_fd")))
+        assert kwargs.get("dir_fd") is not None and not kwargs.get(
+            "follow_symlinks", True
+        )
+        return real_stat(path, *args, **kwargs)
+
+    def no_path_lstat(path, *args, **kwargs):
+        raise AssertionError(f"path-based lstat of {path}")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(discover.os, "stat", descriptor_stat)
+        patched.setattr(discover.os, "lstat", no_path_lstat)
+        assert discover._claimed_again(claim.launch_cwd, 9, ROW_TIME) is True
+    assert [name for name, _fd in calls] == ["issue-summary.md", "next-steps.md"]
+    assert calls[0][1] == calls[1][1]  # both files are read from the one opened folder
+
+
+def test_rule_d1_pairs_both_claim_files_from_the_one_folder_it_opened(
+    world, monkeypatch
+):
+    # a folder replaced between the two reads must not pair one file of the old folder
+    # with the other file of the new one: only the opened folder is judged
+    claim = _claim(world)
+    old = (_epoch(ROW_TIME) - 60) * 10**9
+    newer = (_epoch(ROW_TIME) + 60) * 10**9
+    _stamp_claim_files(world, 9, newer, old)  # the opened folder: next-steps.md is old
+    folder = world.root / "issue-9" / ".dev" / "issues" / "9"
+    real_stat = os.stat
+    state = {"swapped": False}
+
+    def swap_after_the_first_read(path, *args, **kwargs):
+        result = real_stat(path, *args, **kwargs)
+        if kwargs.get("dir_fd") is not None and not state["swapped"]:
+            state["swapped"] = True
+            folder.rename(folder.parent / "opened-9")
+            folder.mkdir()
+            for name in ("issue-summary.md", "next-steps.md"):
+                (folder / name).write_text("x")
+                os.utime(folder / name, ns=(newer, newer))
+        return result
+
+    monkeypatch.setattr(discover.os, "stat", swap_after_the_first_read)
+    assert discover._claimed_again(claim.launch_cwd, 9, ROW_TIME) is False
+    assert state["swapped"]
+
+
+def test_touching_the_claim_files_does_not_reset_the_round_count(world):
+    # rule D1 still lists the issue again (it reads file times only to list), but the
+    # count of rounds is read from the adoption records, so adopt-create refuses at the limit
+    claim = _claim(world)
+    for n in range(1, approval_record.MAX_ROUNDS + 1):
+        approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+        approval_record.adopt_mark(
+            world.approvals, 9, "plan", "started", f"d-{n}", ROW_TIME
+        )
+        approval_record.adopt_mark(
+            world.approvals, 9, "plan", "settled", f"d-{n}", ROW_TIME
+        )
+    before = sorted(p.name for p in world.approvals.iterdir())
+    for extra in (2, 3600, 10**6):
+        newer = (_epoch(ROW_TIME) + extra) * 10**9
+        _stamp_claim_files(world, 9, newer, newer)  # touched again and again
+        assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+        with pytest.raises(approval_record.ApprovalError) as refused:
+            approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+        assert refused.value.reason == "round-limit"
+    assert sorted(p.name for p in world.approvals.iterdir()) == before
+
+
+def test_an_unparseable_created_at_leaves_the_claim_adopted(world):
+    claim = _claim(world)
+    row = {
+        "kind": "adoption",
+        "issue": 9,
+        "stage": "plan",
+        "state": "settled",
+        "dispatch_id": "d-1",
+        "created_at": "2026-13-45T00:00:00Z",  # fits the stored pattern, is no date
+        "updated_at": ROW_TIME,
+    }
+    approval_record._write_row(world.approvals / "adoption-9-plan.json", row)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    out = world.run(claim)
+    assert out["unadopted"] == [] and out["report"] == []
+    assert [r["state"] for r in out["adopted"]] == ["settled"]
+
+
+def test_the_one_clock_limit_is_pinned_in_both_directions_and_stated(world):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    created = _epoch(ROW_TIME)
+    # coordinator clock ahead: created_at is later than both claim files, claim stays adopted
+    ahead = (created - 120) * 10**9
+    _stamp_claim_files(world, 9, ahead, ahead)
+    assert world.run(claim)["unadopted"] == []
+    # coordinator clock behind the filesystem: a created_at that predates the (original)
+    # claim files by more than a second reads those files as a later claim
+    behind = (created + 120) * 10**9
+    _stamp_claim_files(world, 9, behind, behind)
+    assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+    doc = discover.__doc__ or ""
+    assert "one clock" in doc and "created_at" in doc and "lstat" in doc
 
 
 @pytest.mark.parametrize("text", ["{not json", "[]", '{"kind": "adoption"}'])
@@ -660,9 +920,10 @@ def test_the_module_imports_no_process_or_network_and_calls_no_writer():
             )
     assert not imported & _FORBIDDEN_IMPORTS
     assert not called & _FORBIDDEN_CALLS
-    # no write flag is ever passed to os.open: its only flags are the read-only pair
+    # no write flag is ever passed to os.open: its only flags are the read-only ones
+    # (O_DIRECTORY only makes the open fail for anything that is not a folder)
     flags = re.findall(r"os\.O_[A-Z_]+", source)
-    assert set(flags) <= {"os.O_RDONLY", "os.O_NOFOLLOW"}
+    assert set(flags) <= {"os.O_RDONLY", "os.O_NOFOLLOW", "os.O_DIRECTORY"}
     assert not re.search(r"""["'](POST|PUT|PATCH|DELETE)["']""", source)
 
 

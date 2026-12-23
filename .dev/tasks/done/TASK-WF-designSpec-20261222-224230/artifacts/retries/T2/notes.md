@@ -1,0 +1,3 @@
+09da4eaa2b6ca1a666702ee419422b8c9ff04b64
+superseded A1 r1-1 F1.1 note src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:1116 ac=scope amiss=n,false=n,harm=n,constraint=n an area with inner spaces such as 'docs tests' passed the substring test and was written outside the closed set; the anchor quoted source.md, not a plan constraint, so the answer failed its read-back; fixed after the review with an exact-word case and two fixtures
+superseded A1 r1-1 F1.2 minor src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:49 ac=scope amiss=n,false=n,harm=n,constraint=n precedent can exit 2 without a PRECEDENT line for the environment failures every step shares; the header Exit text now says so

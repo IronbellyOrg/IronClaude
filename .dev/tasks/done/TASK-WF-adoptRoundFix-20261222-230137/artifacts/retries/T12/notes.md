@@ -1,0 +1,3 @@
+a3dd822d0b04ddccc6b751ceccf5045d100f968e
+A1 r1-1 F1.1 note src/superclaude/core/WORKER-CONTRACT.md:466 ac=scope n,n,n,n the H4 and H6 text refers to the H10 settle command and to where its Dispatch id comes from; live H10 does not yet name them. Task 13 supplies that H10 text, so this is an ordering note and not a Task 12 defect.
+A1 r1-1 F1.2 minor src/superclaude/core/WORKER-CONTRACT.md:471 ac=scope n,n,n,n the restart close clause still says "settles the uncertain start by reading `worker-list` as H9 does" and the Reserve line (:453) says "settle it by reading `worker-list`"; with `settled` now a row state the word has two meanings. Task 13 rewords :453; the clause at :471 is reworded there too.

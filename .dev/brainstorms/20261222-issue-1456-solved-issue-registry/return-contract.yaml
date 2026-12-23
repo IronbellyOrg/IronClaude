@@ -1,0 +1,26 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261222-issue-1456-solved-issue-registry/seed-brief.md
+merged_output_path: .dev/brainstorms/20261222-issue-1456-solved-issue-registry/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261222-issue-1456-solved-issue-registry/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "INV-013: criterion REQ-1456004 as written (one worker instead of six, skips the related-issue judge) cannot be met with both standing rules kept; it needs the owner's amendment (Owner decision 1 in merged-requirements.md). The second owner decision is whether closeout may post one more structured marked comment on every solved issue."
+# telemetry (not stable)
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+adversarial_return_contract: .dev/brainstorms/20261222-issue-1456-solved-issue-registry/adversarial/adversarial/return-contract.yaml
+adversarial_status: partial
+base_variant: "sonnet:analyzer"
+enrichment_artifact_sizes:
+  codebase-context.md: see enrichment/codebase-context.md

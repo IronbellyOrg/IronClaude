@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-liveFixSource-20261223-022710
+plan_path: ./TASK-WF-liveFixSource-20261223-022710.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-liveFixSource-20261223-024231: do not run /sc:implement on this package."
+superseded_by: TASK-WF-liveFixSource-20261223-024231

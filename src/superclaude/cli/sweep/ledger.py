@@ -73,11 +73,19 @@ def _is_legacy(run: dict) -> bool:
 
 
 def _live_ids(workers: list, live_ids: set[str]) -> list[str]:
-    """Worker ``resource.worktreeId`` values that equal a listed worktree id, in first-seen order."""
+    """Worker worktree ids that equal a listed worktree id, in first-seen order.
+
+    The id is ``resource.worktreeId``; a concise row (Orca 1.4.295) has no ``resource`` and
+    carries the same ``<id>::<path>`` string in ``workspace`` (issue 1599).
+    """
     seen: list[str] = []
     for worker in workers:
-        resource = worker.get("resource") if isinstance(worker, dict) else None
+        if not isinstance(worker, dict):
+            continue
+        resource = worker.get("resource")
         wid = resource.get("worktreeId") if isinstance(resource, dict) else None
+        if wid is None:
+            wid = worker.get("workspace")
         if isinstance(wid, str) and wid in live_ids and wid not in seen:
             seen.append(wid)
     return seen
@@ -273,7 +281,8 @@ _CURSOR_PATTERN = r"[!-,.-~][ -~]{0,2047}"
 
 
 def _fetch_workers(runner: Runner, run_id: str) -> list:
-    """All worker rows of a Run, paging ``worker-list`` by ``result.page``."""
+    """All worker rows of a Run, paging ``worker-list`` by ``result.page`` (or, when a reply has
+    no ``page`` object, by ``result.nextCursor``)."""
     workers: list = []
     seen: set[str] = set()
     cursor: str | None = None
@@ -292,9 +301,16 @@ def _fetch_workers(runner: Runner, run_id: str) -> list:
         result = _call(runner, args)
         workers += _list_field(result, "workers", "worker-list")
         page = result.get("page")
-        if not (isinstance(page, dict) and page.get("hasMore") is True):
+        if page is None:
+            # the concise reply of Orca 1.4.295 has no ``page`` object: a non-empty
+            # ``result.nextCursor`` string means more pages (issue 1599)
+            cursor = result.get("nextCursor")
+            more = isinstance(cursor, str) and bool(cursor)
+        else:
+            more = isinstance(page, dict) and page.get("hasMore") is True
+            cursor = page.get("nextCursor") if more else None
+        if not more:
             return workers
-        cursor = page.get("nextCursor")
         if not isinstance(cursor, str) or cursor in seen:
             raise OrcaFailure(
                 f"orca-failure: worker-list for {run_id} repeated or lost its cursor"
