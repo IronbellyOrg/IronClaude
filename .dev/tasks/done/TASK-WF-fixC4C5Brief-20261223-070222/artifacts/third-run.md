@@ -25,12 +25,15 @@ With the variable: **pass** when the line is queued while the check waits and `C
 The test code now names `claude-haiku-5-5` for every session it starts, so `haiku` does not reach the shared gateway pool `claude-gw-tier2` (owner, 2026-12-23: "remove glm 5.4 from all testing"). This turn shows that the gateway serves that name. Run it in a new Orca terminal:
 
 ```bash
-d=$(mktemp -d) &&
-(cd "$d" && HOME="$d" ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5 claude -p --model haiku 'Reply with the single word ready.') &&
-grep -ho '"model":"[^"]*"' "$d"/.claude/projects/*/*.jsonl | sort | uniq -c
+if d=$(mktemp -d) &&
+   (cd "$d" && HOME="$d" ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5 claude -p --model haiku 'Reply with the single word ready.') &&
+   m=$(grep -ho '"model":"[^"]*"' "$d"/.claude/projects/*/*.jsonl) &&
+   printf '%s\n' "$m" | sort | uniq -c &&
+   ! grep -qvxE '"model":"claude-haiku-5-5(-[0-9]{8})?"' <<<"$m"
+then echo PASS; else echo FAIL; fi
 ```
 
-The empty home folder makes `claude` start without `ccsession`, as in the test sessions. **Pass** when it replies and every model line names `claude-haiku-5-5`. **Fail** on an error or any other model; then the full run is not started.
+The empty home folder makes `claude` start without `ccsession`, as in the test sessions. **Pass** only when the last line printed is `PASS`: it replied, and at least one model line and no other model was recorded. **Fail** otherwise; then the full run is not started.
 
 ## Known limit: calls that could still reach the pool
 
