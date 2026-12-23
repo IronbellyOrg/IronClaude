@@ -626,5 +626,9 @@ from superclaude.cli.estimate.cli import estimate_group  # noqa: E402,I001  # in
 
 main.add_command(estimate_group, name="estimate")
 
+from superclaude.cli.evidence.cli import evidence_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(evidence_group, name="evidence")
+
 if __name__ == "__main__":
     main()

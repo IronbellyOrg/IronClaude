@@ -30,8 +30,9 @@ The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generat
   - `pytest tests/cli/test_verify_sync_hooks.py`, serially, as the last test step (runs even if an earlier lint step failed)
   - Lane `lint-serial`: that serial step records, then the job uploads `ci-record-lint-serial` and runs the job check
 - **doctor-check**: Run `superclaude install` and `superclaude doctor` health check
+- **evidence-guard** ("Evidence guard"): on a pull request, `superclaude evidence check` refuses bulky evidence in any of its commits. The check step is skipped, and the job ends green, only when the head branch is in this repository (not a fork) and is one of the protected branches that the target branch's `.github/branch-roles.conf` names, as for a release or a merge-back
 - **test-summary**: Aggregate check ("Test Summary") that fails unless every job above succeeded: a failed, cancelled or skipped job fails it
-  - Needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint` and `doctor-check`; downloads the records of every lane (the shard lanes, `swarm-imm`, `swarm-inv` and `lint-serial`; `actions/download-artifact`, no merging) and runs `scripts/ci_selection.py check --phase summary`, which needs a current record for every lane
+  - Needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint`, `doctor-check` and `evidence-guard`; downloads the records of every lane (the shard lanes, `swarm-imm`, `swarm-inv` and `lint-serial`; `actions/download-artifact`, no merging) and runs `scripts/ci_selection.py check --phase summary`, which needs a current record for every lane
   - Every upload step sets `overwrite: true`, so a re-run of a failed job can upload the same artifact name again; the lane table is `tests/ci_support/lanes.yaml`
 
 **Status Badge**:

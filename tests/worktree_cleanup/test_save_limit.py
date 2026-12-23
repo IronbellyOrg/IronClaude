@@ -444,8 +444,9 @@ def test_outside_dev_files_over_the_limit_refuse(wc, save_case, monkeypatch):
     refused_before_any_write(
         c,
         archive(c, reason="abandoned"),
-        "3 files outside .dev exceed the limit of 2; "
-        "a person passes --skip for the ones to leave out",
+        "3 files that are always saved exceed the limit of 2: files outside .dev, and "
+        "the spool under .dev/evidence/, which is counted by owner folder and travels "
+        "inside the archive; a person passes --skip for the files outside .dev to leave out",
     )
     # a person's --skip is the way out
     res = archive(c, reason="abandoned", skip=["docs/x2.md"])
@@ -570,6 +571,125 @@ def test_a_nested_folder_that_cannot_be_listed_ranks_last_and_is_never_cleared(
     assert res.ok, res.reason
     assert res.saved_paths == {".dev/local/run.log", ".dev/tasks/a b.md"}
     assert not any(p.startswith(".dev/nested") for p in res.dropped)
+
+
+# --- the evidence spool: one unit per owner folder, never dropped, never skipped ---------
+
+
+def fill_spool(worktree, owner="t7", count=3, marker=True):
+    """Spool files as ``superclaude evidence capture`` leaves them, ignored by their marker."""
+    if marker:
+        write(worktree / ".dev" / "evidence" / ".gitignore", "*\n")
+    rels = [f".dev/evidence/{owner}/s{i:03}.log" for i in range(count)]
+    for rel in rels:
+        write(worktree / rel, f"captured {rel}\n")
+    return set(rels)
+
+
+def test_split_never_drops_a_spool_unit(wc):
+    spool = [unit(wc, ".dev/evidence/.gitignore"), unit(wc, ".dev/evidence/t7")]
+    other = unit(wc, ".dev/evidence-notes.md")  # the prefix ends at a path component
+    kept, dropped, overflow = wc.split_for_limit([other, *spool], 2)
+    assert (names(kept), dropped, overflow) == (names(spool), [other], 0)
+    assert wc.split_for_limit(spool, 1).overflow == 2
+
+
+def test_250_spool_files_are_one_unit_saved_in_the_archive_and_listed(
+    wc, save_case, monkeypatch
+):
+    c = save_case
+    spool = fill_spool(c.path, count=250)
+    second = fill_spool(c.path, owner="t8", count=1)
+    marker = ".dev/evidence/.gitignore"
+    seen, split = [], wc.split_for_limit
+
+    def spy(units, limit):
+        seen.extend((u.path, u.files) for u in units)
+        return split(units, limit)
+
+    monkeypatch.setattr(wc, "split_for_limit", spy)
+    # the marker and the two owner folders use the whole limit; everything else is dropped
+    monkeypatch.setattr(wc, "SAVE_MAX_FILES", 3)
+    res = archive(c)
+    assert res.ok, res.reason
+    assert sorted(u for u in seen if u[0].startswith(".dev/evidence/")) == [
+        (marker, 1),
+        (".dev/evidence/t7", 1),
+        (".dev/evidence/t8", 1),
+    ]
+    every = spool | second | {marker}
+    assert res.saved_paths == every
+    assert res.dropped == {".dev/local/run.log", ".dev/tasks/a b.md"}
+    folder = Path(c.clone) / res.folder
+    saved = (folder / "saved-paths.txt").read_text().splitlines()
+    assert set(saved) == every and len(saved) == len(every)
+    parts = wc.archive_parts(str(folder), wc.ARCHIVE_NAME)
+    assert {name for name, _digest in wc.archive_members(parts)} == every
+    size = sum((c.path / rel).stat().st_size for rel in spool)
+    assert f"spool .dev/evidence/t7/: 250 files, {size} bytes" in c.notes
+    size = sum((c.path / rel).stat().st_size for rel in second)
+    assert f"spool .dev/evidence/t8/: 1 file, {size} bytes" in c.notes
+    assert (
+        "spool backup: pending until this save is verified; a pending or failed backup "
+        "blocks retire, and never blocks the commit of a valid summary"
+    ) in c.notes
+
+
+def test_a_spool_folder_with_ignored_and_untracked_files_saves_both(save_case):
+    c = save_case
+    untracked = fill_spool(c.path, count=1, marker=False)
+    write(c.path / ".dev" / "evidence" / "t7" / "dist" / "a.log", "ignored\n")
+    res = archive(c)
+    assert res.ok, res.reason
+    assert untracked | {".dev/evidence/t7/dist/a.log"} <= res.saved_paths
+
+
+@pytest.mark.parametrize(
+    "skip",
+    [".dev", ".dev/evidence", ".dev/evidence/t7", ".dev/evidence/t7/s000.log"],
+)
+def test_a_skip_that_matches_a_spool_file_fails_the_save(save_case, skip):
+    c = save_case
+    fill_spool(c.path)
+    refused_before_any_write(
+        c,
+        archive(c, skip=[skip]),
+        f"--skip {skip} would leave out files under .dev/evidence/, which are always saved",
+    )
+
+
+def test_spool_folders_count_toward_the_overflow(wc, save_case, monkeypatch):
+    c = prep(save_case)
+    fill_spool(c.path)
+    write(c.path / "docs" / "x.md", "notes\n")
+    monkeypatch.setattr(wc, "SAVE_MAX_FILES", 2)
+    res = archive(c, reason="abandoned")  # the marker, one owner folder and docs/x.md
+    assert not res.ok and res.reason.startswith(
+        "saved copy failed: 3 files that are always saved exceed the limit of 2"
+    ), res.reason
+    assert not Path(c.clone).exists()
+
+
+def test_retire_clears_the_spool_only_after_it_was_saved(wc, removal, monkeypatch):
+    path = removal.case.path
+    spool = fill_spool(path)
+    # a capture that died leaves unredacted bytes in staging: the save refuses, nothing goes
+    leak = ".dev/evidence/t7/.staging/a.raw"
+    write(path / leak, f"key = {token_like()}\n")
+    done = removal.remove()
+    assert (done.status, done.reason) == (
+        "failed",
+        f"saved copy failed: possible secret in {leak}",
+    )
+    assert all((path / rel).exists() for rel in spool) and not clears(removal.runner)
+    (path / leak).unlink()
+    monkeypatch.setattr(wc, "SAVE_MAX_FILES", 2)  # the spool is kept, the rest dropped
+    done = removal.remove()
+    assert done.status == "removed", done.reason
+    assert not path.exists()
+    folder = saved_folder(done)
+    listed = saved_bytes(removal, folder, "saved-paths.txt").decode().splitlines()
+    assert spool <= set(listed)
 
 
 # --- the clear at retire (Task 11): dropped paths are registered apart and cleared --------

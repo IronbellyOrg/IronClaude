@@ -1,0 +1,17 @@
+# Wave 3C blind calibration (confidence-calibrator, model class sonnet, disjoint from reviewer classes haiku and opus)
+calibrator_model_class: sonnet
+calibrator_diversity: full          # disjoint from reviewer classes; note: sonnet is also the executor (plan author) class, so the executor/calibrator pair is not disjoint
+executor_class: sonnet
+executor_class_source: log-heuristic
+reviewer-1-card:
+  reviewer: {persona: analyzer, class: haiku, model: claude-gw-tier2, self_report: "OpenAI ChatGPT (disagrees with pin)"}
+  dimensions: {citation_grounding: 0.95, coverage_completeness: 0.72, deviation_classification_clarity: 0.60, risk_surface_coverage: 0.70, recommendation_actionability: 0.90}
+  C: 0.77
+  per_finding: {R1-1: 0.65, R1-2: 0.65, R1-3: 0.85, R1-4: 0.85, R1-5: 0.65, R1-6: 0.85, R1-7: 0.65, R1-8: 0.50, R1-9: 0.50, R1-10: 0.80, R1-11: 0.50}
+  concerns_over_graded: [R1-7, R1-8, R1-9, R1-11, R1-5]
+reviewer-2-card:
+  reviewer: {persona: qa, class: opus, model: claude-gw-tier1a, self_report: "claude-gw-tier1a"}
+  dimensions: {citation_grounding: 0.95, coverage_completeness: 0.85, deviation_classification_clarity: 0.80, risk_surface_coverage: 0.80, recommendation_actionability: 0.85}
+  C: 0.85
+  per_finding: {R2-1: 0.95, R2-2: 0.75, R2-3: 0.95, R2-4: 0.85, R2-5: 0.85, R2-6: 0.80, R2-7: 0.70, R2-8: 0.70, R2-9: 0.65, R2-10: 0.85, R2-11: 0.85, R2-12: 0.75}
+  concerns_over_graded: [R2-7, R2-8]

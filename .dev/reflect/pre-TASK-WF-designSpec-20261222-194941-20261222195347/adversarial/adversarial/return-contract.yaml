@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-designSpec-20261222-194941-20261222195347/adversarial/merged-output.md"
+  convergence_score: 0.909
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-designSpec-20261222-194941-20261222195347/adversarial/adversarial"
+  status: "partial"            # steps 1-5 completed; convergence blocked by 4 HIGH UNADDRESSED invariants (accepted into merged findings)
+  base_variant: "haiku:analyzer"
+  unresolved_conflicts: 2      # C-008, C-011 (judge-ruled Medium)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-002, category: state_variables, assumption: "the run that executes the repaired plan behaves like the finished feature; its own raw logs reach the end commit under the old protocol", severity: HIGH}
+    - {id: INV-004, category: guard_conditions, assumption: "worker and coordinator text added by repair R-D passes the launch-context rule without a Start state bullet", severity: HIGH}
+    - {id: INV-014, category: sufficiency_challenge, assumption: "repairs R-A to R-G alone leave a plan that reaches a green make test (frozen top-level command roster test)", severity: HIGH}
+    - {id: INV-015, category: sufficiency_challenge, assumption: "Task 1 yields a usable limit table on this repository's real data", severity: HIGH}

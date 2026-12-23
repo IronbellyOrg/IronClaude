@@ -1,0 +1,8 @@
+6c6
+< slug: TASK-WF-designSpecR1-20261223-001203
+---
+> slug: TASK-WF-designSpecR1-20261223-002127
+69c69
+< - A 5,241-line `review-input-T3-A2.md` and a `t3-lc1.md` of 2,000 pytest PASSED lines under a heading are refused; a 418-line `old-plan.md`, a 688-line `prior-findings.md` and a 40-line `commit-refused-1.log` are allowed.
+---
+> - A 5,241-line `review-input-T3-A2.md` and a `t3-lc1.md` of 2,000 pytest PASSED lines under a heading are refused; an `old-plan.md` and a `prior-findings.md`, each exactly as long as that kind's limit in the table of Task 1, and a 40-line `commit-refused-1.log` are allowed; the same two files one line longer are refused (a legitimate old file above its limit, such as a 688-line `prior-findings.md`, is written as a summary instead).

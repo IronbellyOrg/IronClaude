@@ -260,7 +260,7 @@ _BODY_SHA256 = {
     "eval-suite-author": "e2d33832f8d257bb6a869c3c687c0ca83177cfe8c8286035c6c9a547250f6ff5",
     "evidence-validator": "474b3471081c4d5170b990b4ca9bb380239e4abeb3528cde8b531b2eb49bc69b",
     "finding-grader": "33baca0c1d0163e4285326ca6a9d84e88af8f6dd7b7a4ad77f322da56dc66166",
-    "implement-retry-adviser": "eabf519feba5e9eb673df8177bd2d39605016c47a392482399b2022afa0411d3",
+    "implement-retry-adviser": "1970b4128e255056ce1dbd23e51273f7c40dbc7736245dcd87927ff7c7b008a5",
     "issue-estimator": "718e479688419a6c12ee85c9070857d6f3e4f5ffd4b6de3e378d848c667e40ab",
     "issue-judge-t2": "7c3eb062c582233d6ba46a412071c441f5faf74af81df6812126e87d1e1e781b",
     "iterplan-worker": "fb74c9e4ce54bd925d7188fcf0134d0cc06177d17f4f263958ada712a028007e",

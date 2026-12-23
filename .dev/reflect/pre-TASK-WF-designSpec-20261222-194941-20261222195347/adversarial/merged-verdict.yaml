@@ -1,0 +1,15 @@
+# written by the reflect orchestrator from the adversarial merged output and return contract (copied, not invented)
+merge_method: adversarial
+verdict: FAIL                       # 14 blocking findings (reviewer-card grade), see finding_counts
+convergence_score: 0.909
+base_variant: "haiku:analyzer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_findings_path: adversarial/merged-output.md
+artifacts_dir: adversarial/adversarial
+finding_counts: {blocking: 14, label_high: 0, medium: 4, note: 3}
+adversarial_status: partial
+invariant_gate: BLOCKED_BY_INVARIANTS
+unresolved_conflicts: [C-008, C-011]
+judge_identity: "orchestrator, sonnet class (claude-gw-tier1b)"

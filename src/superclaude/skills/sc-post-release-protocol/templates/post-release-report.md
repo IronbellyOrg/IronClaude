@@ -53,7 +53,7 @@ The first line is the run status. The run writes this file as a stub when the RU
 - **Surface class:** `<class>` — evidence: `<what was found>`
 - **E2E target:** `<VM coordinates (no secrets) / clean container / fresh venv / n-a>`
 - **Result:** `<GREEN | RED | carried-forward | n-a | n-a: proof owned by release testing (anchor route)>`
-- **Transcript:** `<path to saved transcript (secrets scrubbed)>`
+- **Transcript:** `<path to the transcript summary; its raw: line names the full copy>`
 - **Updated/created scripts:** `<files + re-validation note>`
 
 <!-- If RED: state exactly where it failed, the error, and the suspected cause. Do NOT mark C complete. -->
@@ -62,7 +62,7 @@ The first line is the run status. The run writes this file as a stub when the RU
 ### E2E transcript
 
 ```text
-<paste the real transcript, or link the saved file. Secrets scrubbed.>
+<the transcript summary that `superclaude evidence capture` wrote, its `raw:` line (the pointer to the full copy) included. Never the full transcript. Secrets scrubbed.>
 ```
 
 ---
@@ -77,7 +77,7 @@ The first line is the run status. The run writes this file as a stub when the RU
 
 - Report: `<path>`
 - Manifest: `<path>`
-- E2E transcript(s): `<path(s)>`
+- E2E transcript summary(ies): `<path(s)>`
 
 ## Suggested next step
 

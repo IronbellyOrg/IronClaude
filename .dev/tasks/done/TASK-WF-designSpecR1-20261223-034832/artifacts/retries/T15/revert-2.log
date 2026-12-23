@@ -1,0 +1,8 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261223-034832/retry/T15/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .gitignore
+RESTORED .pre-commit-config.yaml
+DELETED scripts/precommit_dev_evidence_guard.sh
+DELETED tests/evidence/test_gitignore_evidence.py
+DELETED tests/evidence/test_precommit_hook.py
+DONE

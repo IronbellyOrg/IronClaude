@@ -40,6 +40,7 @@ EXPECTED_TOP_LEVEL_COMMANDS: frozenset[str] = frozenset(
         "engine",
         "estimate",
         "eval",
+        "evidence",
         "init-lite",
         "install",
         "install-skill",

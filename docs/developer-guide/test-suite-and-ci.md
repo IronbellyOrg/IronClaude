@@ -56,7 +56,8 @@ A change to these files fails a test even when the behaviour is fine. Change the
 | `swarm-marker-matrix` | `pytest tests/swarm/ -m imm` and `-m inv`, one lane each | `test.yml:49-80` |
 | `lint` ("Lint, Plugin, Sync and Dependency Checks") | `scripts/ruff.sh check src/ tests/`, `scripts/ruff.sh format --check src/ tests/`, the plugin-loaded and fixtures checks, `make verify-deps`, `make sync-dev`, `make verify-sync`, `make lint-architecture`, then `tests/cli/test_verify_sync_hooks.py` serially | `test.yml:82-142` |
 | `doctor-check` | Installs the Claude CLI, runs `superclaude install` and `superclaude doctor --verbose` | `test.yml:144-189` |
-| `test-summary` ("Test Summary") | At the tag it needs the four jobs above (`test`, `swarm-marker-matrix`, `lint`, `doctor-check`) and fails if any failed or was cancelled; since the change for issue 1420 it needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint` and `doctor-check`, fails unless every one succeeded (a skipped job fails it too) and checks the recorded lanes (see the last section) | `test.yml:191-200` (at the tag) |
+| `evidence-guard` ("Evidence guard") | Since the change for issue 1591: on a pull request, `superclaude evidence check --range origin/<base>...HEAD` over the full history, without secrets; on other events it checks nothing. The check step is also skipped, with one line saying why and a green job, when the head branch is in this repository (not a fork) and is a protected branch named in the target branch's `.github/branch-roles.conf` (a release or a merge-back). It protects a merge only when the repository owner makes it a required check | `test.yml` (working tree, job `evidence-guard`) |
+| `test-summary` ("Test Summary") | At the tag it needs the four jobs above (`test`, `swarm-marker-matrix`, `lint`, `doctor-check`) and fails if any failed or was cancelled; since the change for issue 1420 it needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint` and `doctor-check` (and `evidence-guard` since the change for issue 1591), fails unless every one succeeded (a skipped job fails it too) and checks the recorded lanes (see the last section) | `test.yml:191-200` (at the tag) |
 
 Two rules follow from the file:
 
@@ -92,7 +93,7 @@ The planner `plan` ("Plan the shards") checks the plan and runs `partition`; it 
 - `scripts/ci_selection.py trials [--verify]` checks the saved trial manifests: every manifest is there, none overlaps another, and with `--verify` every listed id still collects.
 - `scripts/ci_selection.py report --baseline FILE... --candidate FILE...` reads saved `gh run view <id> --json jobs` files and prints, for each reading, the ratio against one fifth of the baseline median, the time until all required results, the bounding job and a verdict.
 
-Locally: `make ci-check` runs the inventory, `ledger --validate` and the plan phase of `check`; `make ci-lane LANE=<name>` runs one lane (`ARGS="--collect-only -qq"` adds pytest arguments), so `make ci-lane LANE=shard-<i>` runs one shard locally.
+Locally: `make ci-check` runs the inventory, `ledger --validate` and the plan phase of `check`; `make ci-lane LANE=<name>` runs one lane (`ARGS="--collect-only -q"` adds pytest arguments), so `make ci-lane LANE=shard-<i>` runs one shard locally.
 
 ### The ledger
 

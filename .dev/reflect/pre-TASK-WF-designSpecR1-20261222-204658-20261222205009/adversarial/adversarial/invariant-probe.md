@@ -1,0 +1,16 @@
+# Invariant probe (Round 2.5), second review
+
+Method: after Round 2, list the assumptions the merged repairs (M-01..M-11 in `rounds/consensus-after-round2.md`) rest on, in five categories, and check each against the files. Checked with Read and Grep only; nothing was run.
+
+| ID | Category | Assumption | Severity | Status | How it is handled |
+|----|----------|-----------|----------|--------|-------------------|
+| INV-001 | guard_conditions | After Task 8 adds `cleanup.backup`, handoff records already on disk (four cleanup keys, `.dev/issues/*/candidates.json` style files are not records, but the closed set is checked on every `validate_record` call, `handoff.py:219`, and the mark path re-validates at `:635`) still validate | HIGH | ADDRESSED | M-02 fix: `backup` is an optional fifth key (absent means `pending`), the constructor at `handoff.py:382`, the writable-key list at `:467-470` and the validator at `:219` accept both shapes, one test reads an old four-key record |
+| INV-002 | state_variables | The run that executes the repaired plan behaves like the finished feature; its own raw logs reach the end commit under the old protocol | HIGH | ADDRESSED | M-01 fix: Task 18 runs `check --files` over the package's `./artifacts/`, converts uncited files, lists cited refusals, and ends the run `partial` with the list when any remain (a worker run has no owner to ask, so the stop is the `partial` outcome of the worker contract) |
+| INV-003 | interface_contracts | A saved prompt keeps the header block where `qa.md:297` can skip it | MEDIUM | ADDRESSED | M-03 fix: Task 12 names the block (the `argv:` to `raw:` header lines of Task 3, directly after the start-sha line) as not compared, and tests a real `capture --kind prompt` output |
+| INV-004 | count_divergence | Moving the red test to Task 2 leaves the slice map, `Depends on:` lines and Task 13 acceptance consistent | MEDIUM | ADDRESSED | M-11 fix: edit only Task 2 and Task 13 text; no task is added or renumbered; the test carries a strict expected-failure mark until Task 13 removes it |
+| INV-005 | collection_boundaries | "Execution facts" in the reuse rule has a fixed meaning | MEDIUM | ADDRESSED | M-07 fix names them: argv, exit code and result; a same-bytes different-exit-code case is the test |
+| INV-006 | sufficiency_challenge | The NFR timing and memory tests are stable on a CI runner | MEDIUM | ACCEPTED | M-09 fix uses generated fixtures (200 staged files, 50 commits, a 50 MB log) and records measured values in `./artifacts/`; a slow runner could fail a bound, the plan says to stop and report instead of loosening it |
+| INV-007 | sufficiency_challenge | The repairs fit inside the deep-depth rules (6 to 12 phases, contiguous task numbers, `Depends on:` lower only, no checkbox or numbered lines) | MEDIUM | ADDRESSED | Rule for the reviser: add text inside existing tasks only; re-run the Wave 3 gate greps on the copy |
+| INV-008 | guard_conditions | `review-input-T3-A2.md` is tracked and has 5,241 lines, so the new Task 1 stop can fire | HIGH | ADDRESSED | Advocate B found its name in this worktree's git index file; advocate A read line 1 and line 5241 of the file; the plan's own Task 2 acceptance already names the 5,241-line file |
+
+HIGH items: INV-001, INV-002, INV-008. UNADDRESSED HIGH items: none.

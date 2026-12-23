@@ -1,0 +1,8 @@
+$ uv run pytest tests/skills/test_raw_output_spool_wording.py tests/cli/reflect/test_shadow_skill_contract.py
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+16 passed, 1 warning in 2.09s
+exit=0
+$ uv run ruff check tests/skills/test_raw_output_spool_wording.py
+All checks passed!
+exit=0

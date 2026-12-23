@@ -180,6 +180,23 @@ def test_the_rule_changes_under_as_are_one_shared_block_in_both_surfaces():
     assert RULES_UNDER_AS in section
 
 
+SPOOL_SAVE_RULE = (
+    "A save counts at most 200 files per package, and the evidence spool is counted by "
+    "owner folder: each `.dev/evidence/<owner>/` folder counts as one file, all its files "
+    "are saved inside the archive and never dropped, and a `--skip` that matches a file "
+    "under `.dev/evidence/` refuses the save."
+)
+
+
+def test_the_save_rule_counts_the_spool_by_owner_folder_in_both_surfaces():
+    for body in (_text(), GUIDE.read_text(encoding="utf-8")):
+        assert SPOOL_SAVE_RULE in body
+        assert "A save writes at most 200 files per package" not in body
+    code = SCRIPT.read_text(encoding="utf-8")
+    assert "SAVE_MAX_FILES = 200" in code
+    assert 'SPOOL_PREFIX = ".dev/evidence/"' in code
+
+
 ARCHIVE_SAVE_SENTENCE = (
     "`archive` stops only for rules 1 to 5; under `--as` it also stops for a process "
     "inside the worktree or a failed process scan; "

@@ -58,6 +58,12 @@ GATE_FRAGMENTS = {
         "state and changes no file outside `./artifacts/`, is delivery evidence; it is defined "
         "in the task template's authoring comment."
     ),
+    "evidence-is-a-summary": (
+        "Task-owned evidence, launch evidence included, is a Markdown summary, so an "
+        "acceptance criterion names it with a `.md` ending (e.g. `./artifacts/t2-test.md`); "
+        "the summary of a command's output is written by `superclaude evidence capture`, and "
+        "raw output (full logs, transcripts) is never placed under `./artifacts/`."
+    ),
 }
 
 TEMPLATE_FRAGMENTS = {
@@ -74,8 +80,23 @@ TEMPLATE_FRAGMENTS = {
     "bullet-shape": (
         "`- Start state: LC-3 automation, fresh, no Run bound; id: Run id from cmd: <command> "
         "(<file:line>); lookups: 0; expected: <result>; row: ./source.md#LC-3; evidence: "
-        "./artifacts/t4-lc3.log`"
+        "./artifacts/t4-lc3.md`"
     ),
+    "evidence-is-a-summary": (
+        "Task-owned evidence, launch evidence included, is a Markdown summary whose name "
+        "ends `.md`; the summary of a command's output is written by `superclaude evidence "
+        "capture --kind <pytest|lint|command|diff|prompt|review|transcript> --out "
+        "<name>.md --owner <plan slug> -- <command>`."
+    ),
+    "raw-never-in-artifacts": (
+        "Raw output (full logs, transcripts) is never placed under ./artifacts/; capture "
+        "keeps it in the ignored spool `.dev/evidence/`."
+    ),
+    "launch-capture": (
+        "run `superclaude evidence capture --kind command --keep-first 1 --out <that file> "
+        "--owner <plan slug> -- <exact command>`"
+    ),
+    "evidence-failed-run": "If the run did not work, replace the whole file with a `not run` file",
     "optout-reads-no-id": "`- Start state: none, reads no runtime id at start: <file:line>`",
     "optout-launch-unchanged": "`- Start state: none, launch path unchanged: <file:line>`",
     "none-is-a-claim": "A `none` bullet is a claim the reviewer checks against the diff.",
@@ -97,7 +118,7 @@ TEMPLATE_FRAGMENTS = {
         "- Start state: LC-2 worker-start, fresh, no Dispatch bound; id: Dispatch id from "
         "`cmd: orchestration worker-list --json (src/jobs/dispatch.py:44)`; lookups: 1; "
         "expected: no worker found stops and reports; row: ./source.md#LC-2; evidence: "
-        "./artifacts/t4-lc2.log"
+        "./artifacts/t4-lc2.md"
     ),
     "example-evidence-name": (
         "The evidence name carries the task number and the row number (`t4-lc2`)."
@@ -184,6 +205,12 @@ def test_putting_back_the_template_line_sentence_is_reported():
     gate, template = _texts()
     old = gate.rstrip() + " It is defined at template line 18.\n"
     assert "brittle template-line reference" in missing_wording(old, template)
+
+
+def test_every_evidence_example_name_is_a_markdown_summary():
+    for text in _texts():
+        names = re.findall(r"\./artifacts/[\w<>\[\]-]+\.\(?[a-z|]+", text)
+        assert names and all(name.endswith(".md") for name in names), names
 
 
 def test_neither_file_points_at_a_template_line_number():

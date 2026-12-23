@@ -1,0 +1,334 @@
+diff --git a/src/superclaude/agents/evidence-validator.md b/src/superclaude/agents/evidence-validator.md
+index 1ff6c7677..ea8424709 100644
+--- a/src/superclaude/agents/evidence-validator.md
++++ b/src/superclaude/agents/evidence-validator.md
+@@ -51,7 +51,7 @@ The orchestrator passes you:
+ - `producers_path` (optional): absent ⇒ A7 skipped. Record `assertion_skipped: A7 (producers_path)` in Notes. Supplied files are Read, not assumed correct; missing/unreadable files are explicit input gaps, never silently verified.
+ - `tasklist_path` (optional): absent ⇒ A10 skipped (and A2/A6/A9 measurement rows unavailable). Record `assertion_skipped: A10 (tasklist_path)` in Notes. Tasklist rows supply A2/A6/A9 measurements and reference provenance where present.
+ - `locus_path` (optional): absent ⇒ A7+A8 skipped. Record `assertion_skipped: A7/A8 (locus_path)` in Notes.
+-- `output_dir` (optional, default none): absolute run-artifact directory; otherwise use the directory of `report_draft_path`. For an identified failing CI arm from locus, locate its `job-*.log` and result marker for A8; artifact-file alone is not CI identity. A5 Reads `candidate-fixes.md`, referenced cards and available calibrations under this run's artifacts; absent required artifacts are recorded as skipped inputs, not evidence of consensus.
++- `output_dir` (optional, default none): absolute run-artifact directory; otherwise use the directory of `report_draft_path`. For an identified failing CI arm from locus, locate its job log (the file named on the `raw:` line of `job-*.md`, or a `job-*.log` still in that directory) and result marker for A8; artifact-file alone is not CI identity. A5 Reads `candidate-fixes.md`, referenced cards and available calibrations under this run's artifacts; absent required artifacts are recorded as skipped inputs, not evidence of consensus.
+ - `observation_paths` (optional, list): captured failing-run artifact paths/spans with run/arm/command provenance, passed identically to inline fallback. Absent ⇒ skip A1's observation-corpus clause and record why; an explicitly empty verified corpus means the token is unobserved. Read captured spans only, excluding generated prose/definitions even in an observation file; passing-arm output cannot substitute for failing-run evidence.
+ - `first_instrumented_run` (optional, mapping): per-probe boolean or unknown, with supporting provenance. Default unknown; only evidenced true permits exact first-run n/a under A6. A9 still compares a literal expectation with an actual reference-arm observation on the first run; unobserved reference or valid n/a skips comparison without proving a control. Never confuse failing-arm values with reference observations.
+ 
+diff --git a/src/superclaude/skills/sc-auggie-review-protocol/SKILL.md b/src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+index 0540995af..6d709f048 100644
+--- a/src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+@@ -53,7 +53,7 @@ The skill returns:
+ |-------|------|-------------|
+ | `status` | string | `success`, `partial` (some findings dropped for hallucination), `failed` |
+ | `report_path` | string | Absolute path to the markdown report |
+-| `audit_log_path` | string | Absolute path to the audit log (auggie raw JSON, validation results, decisions) |
++| `audit_log_path` | string | Absolute path to the audit log (paths of the auggie raw JSON, validation results, decisions) |
+ | `pr_review_url` | string | URL of the posted `gh pr review` comment (empty if `--no-post-pr` or non-PR target) |
+ | `findings_count` | object | `{critical: N, high: N, medium: N, low: N, nit: N}` |
+ | `dropped_count` | int | Findings dropped because file:line could not be validated |
+@@ -168,7 +168,11 @@ The `--ask` flag restricts Auggie to retrieval/non-editing tools — exactly wha
+    - Snapshot: `snapshot-review-prompt` template (interpolate file list, focus areas)
+ 3. Invoke Auggie (one call per chunk if chunking). **Use this exact invocation pattern** — common mistakes are called out below.
+ 
++Raw JSON and stderr are raw output: they end up in the ignored spool `.dev/evidence/<run>/`, never in a commit and never left in `<output-dir>`. The reply can quote a secret from the diff, so nothing is redirected into the spool: each call writes to two new temporary files, and `superclaude evidence capture --from` moves each into the spool with secrets removed. `<run>` is the basename of `<output-dir>` with every character except letters, digits, `.`, `_` and `-` turned into `-`, any leading `.`, `_` or `-` dropped, cut to 64 characters. Give every call its own `<chunk>` name (add the persona on a deep pass), because `capture` replaces `--out`.
++
+ ```bash
++raw=$(mktemp "<output-dir>/auggie-raw-XXXXXXXX")
++err=$(mktemp "<output-dir>/auggie-stderr-XXXXXXXX")
+ auggie --print \
+        --output-format json \
+        --ask \
+@@ -177,9 +181,14 @@ auggie --print \
+        --max-turns <8 quick | 16 standard | 24 deep> \
+        --model "${AUGGIE_MODEL:-prism-b}" \
+        --instruction-file <output-dir>/auggie-prompt-<chunk>.txt \
+-       > <output-dir>/auggie-raw-<chunk>.json 2>> <output-dir>/auggie-stderr.log
++       > "$raw" 2> "$err"
++code=$?
++superclaude evidence capture --kind command --from "$raw" --out "<output-dir>/auggie-raw-<chunk>.md" --owner "<run>"
++superclaude evidence capture --kind command --from "$err" --out "<output-dir>/auggie-stderr-<chunk>.md" --owner "<run>"
+ ```
+ 
++`$code` is Auggie's exit code. The raw JSON of the call is the file named on the `raw:` line of `auggie-raw-<chunk>.md`, and its stderr the one named in `auggie-stderr-<chunk>.md`; read those, and record both paths in the audit log. Those summaries' `result:` and `exit code:` lines describe the move, never Auggie. If `capture` prints an `E-EVIDENCE-CAPTURE` line, or there is no `superclaude` command, the temporary file is still in `<output-dir>`: parse what you need from it, then run `rm -f -- "$raw" "$err"` in the same shell so that no file with unremoved secrets stays, and record that no raw copy was kept.
++
+ > **Common pitfalls (read before invoking)**:
+ >
+ > - **Flag name**: the correct flag is `--output-format json`, NOT `--json`. The latter is not a real auggie flag and will cause `exit 1`.
+@@ -193,12 +202,12 @@ auggie --print \
+ > - **`--instruction-file` requires a real path**: `mkdir -p <output-dir>` before writing the prompt file. Auggie reads the file from disk, not stdin.
+ > - **`--workspace-root` matters**: must point to the repo root (`git rev-parse --show-toplevel`), not the diff path or PR subtree. Auggie's index is scoped to this directory.
+ > - **`--wait-for-indexing` is mandatory, not optional**: it blocks codebase retrieval until the (server-side) workspace index finishes absorbing the current tree. Without it, a PR that **adds new files** races the async index — retrieval runs before the new files are indexed, and Auggie *fabricates their contents* (plausible signatures/fields that do not exist) and grades them with high confidence. This is the most dangerous Auggie failure mode because the hallucinated findings look real. There is no CLI index-status probe (`auggie context` only reports per-session token stats) and no `index`/`sync` subcommand, so this flag is the only proactive control. It costs latency (the first index of a cold repo can be slow) but that is strictly cheaper than a chunk of fabricated "critical" findings. Observed in TUIBBS PR #32 (2026-06-09): the entire all-new `internal/modules/health/*` chunk was hallucinated; the pre-existing-file chunks grounded correctly. The Wave-3 file:line grounding pass is the backstop, but `--wait-for-indexing` is the prevention.
+-> - **Indexer cold-start**: if `auggie-stderr.log` still mentions "indexing" or "not ready" despite `--wait-for-indexing`, retry once before treating as a failure.
++> - **Indexer cold-start**: if the stderr of the call still mentions "indexing" or "not ready" despite `--wait-for-indexing`, retry once before treating as a failure.
+ 
+ 4. For `--depth deep`, after the initial pass spawn one **per-persona Auggie call** for each focus area not adequately covered (security, architecture, performance), reusing the same diff but a persona-specialized prompt. Aggregate the per-persona JSON outputs alongside the main pass.
+ 5. For `--depth deep` **only**, additionally spawn the `auggie-reviewer` agent via the `Task` tool to run an independent Claude-side review pass that does not see Auggie's findings yet — this provides a cross-check used in Wave 3. The brief passes the Wave 1 codegraph run state: `index_state`, `checked_at`, `worktree_root` and the `projectPath` the agent passes on every codegraph call (the agent uses its codegraph tools only when `index_state: fresh`). Model selection: when `revagent` is set, pass `model: <revagent>` on this `Task` spawn (it overrides the agent's frontmatter `model`); when `revagent = default`, pass no `model` argument, so the frontmatter default applies. Any re-spawn of a reviewer agent in the same run (retry, or re-run after a failed or invalid output) reuses the same `model` argument. `--revagent` is never passed to the `auggie` CLI and never to the step 4 per-persona Auggie calls.
+ 
+-**Exit criteria**: One or more `auggie-raw-*.json` files under `<output-dir>/`, all containing structured findings. Audit log notes any non-zero exit codes, retries, or chunk failures.
++**Exit criteria**: One `auggie-raw-<chunk>.md` summary per call in `<output-dir>`, each naming a raw copy that contains structured findings. Audit log notes any non-zero exit codes, retries, or chunk failures.
+ 
+ **Failure handling**:
+ 
+@@ -218,7 +227,7 @@ auggie --print \
+ **Steps**:
+ 
+ 1. Read `refs/severity-rubric.md`.
+-2. Parse all `auggie-raw-*.json` files. Each finding from Auggie should carry at least: `title`, `file`, `line` (or `line_range`), `severity`, `category`, `evidence`, `recommendation`. Findings missing `file` and `line` go to a `needs-grounding` bucket (not auto-dropped — see step 4).
++2. Parse every raw JSON copy named by the `auggie-raw-*.md` summaries. Each finding from Auggie should carry at least: `title`, `file`, `line` (or `line_range`), `severity`, `category`, `evidence`, `recommendation`. Findings missing `file` and `line` go to a `needs-grounding` bucket (not auto-dropped — see step 4).
+ 3. **File:line validation pass** (non-negotiable):
+    - For each finding, `Read` the cited file at the cited line range. Confirm the line exists and (where possible) confirm the cited snippet actually appears on that line.
+    - For PR/diff mode, additionally confirm the line is within the diff hunks (a finding citing a line nowhere near the changes is downgraded to "context" or dropped, depending on severity).
+@@ -363,7 +372,7 @@ duration_sec: <N>
+ - Post the markdown report to the PR automatically (per the user's stated default — they opted in by running the command on a PR)
+ - Attach inline comments for Critical/High findings, anchored to real lines in the diff
+ - Offer a deterministic remediation chain (`/sc:design` → `sc:workflow` → `/sc:reflect`-pre → user-run `/sc:implement` → `/sc:reflect`-post) and wait for explicit user acceptance before starting
+-- Persist the full audit (raw Auggie JSON, validation results, dedupe decisions, severity remaps) for traceability
++- Persist the full audit (raw Auggie JSON in the spool, validation results, dedupe decisions, severity remaps) for traceability
+ 
+ ## Will Not Do
+ 
+diff --git a/src/superclaude/skills/sc-post-release-protocol/SKILL.md b/src/superclaude/skills/sc-post-release-protocol/SKILL.md
+index 77f149913..e3550b1c9 100644
+--- a/src/superclaude/skills/sc-post-release-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-post-release-protocol/SKILL.md
+@@ -252,6 +252,8 @@ Each follows the same shape — **scan → consolidate (coverage matrix + gap li
+ 
+ Run the install path to green on the classified target (from Wave 2); capture the transcript. Honestly report a red result — a real install failure with the failure point + transcript is a valid outcome, never mark C done on a failed or un-attempted install.
+ 
++The full transcript goes to the ignored spool, never into the report or a commit. Save it, secrets scrubbed, as a new file in `<output-dir>`, then run `superclaude evidence capture --kind transcript --from "<that file>" --out "<output-dir>/e2e-transcript.md" --owner "post-release-<version>"` (in `--owner`, turn every character except letters, digits, `.`, `_` and `-` into `-` and cut to 64; if the `--out` file exists, take `e2e-transcript-2.md` and so on, because `capture` replaces it). It moves the file and writes the summary; the summary's `raw:` line is the pointer to the full copy, and its `result:` and `exit code:` lines describe the move, never the install. The report holds that summary and pointer. On an `E-EVIDENCE-CAPTURE` line, or with no `superclaude` command, move the transcript to `.dev/evidence/post-release-<version>/` (Write `.dev/evidence/.gitignore` with the single line `*` first if it is absent; a message that names a spool copy means it is there already), and put its path and the lines that prove the result in the report.
++
+ ### Workstream C on the anchor route
+ 
+ On the anchor route workstream C runs no install and no VM. It edits install assets and quickstart text that the delta or the scan shows wrong, outside the protected paths (so never the shared install runner or the release-test step files, which sit in a protected folder: a change they need is a gap). The report says: "install proof owned by release testing, rows U1 to U3 and A1 to A4, which run on the commit that holds these edits". The manifest note that `stub` writes says: "install proof owned by release testing, rows U1 to U3 and A1 to A4, on the commit that holds these edits". `c_e2e_result` is `not-applicable` (the four values are unchanged) and the manifest `e2e` block says `ran: false` with that note, so the result is never presented as a pass and never a silent `not-applicable`. For this route that statement replaces the green run above, and a change that was not re-run to green is handed to release testing's install rows instead.
+@@ -301,7 +303,7 @@ There is no wave, no agent, no write, no `audit.log` and no RUN or RESULT block.
+ ## Outputs
+ 
+ - Updated + newly-created **user docs (A)**, **technical docs (B)**, **install/deploy scripts (C)**.
+-- **`post-release-report.md`** — the per-run summary. For each workstream: what was scanned, what was updated, what gaps were found, what was created, and — for C — the full e2e validation transcript (or an honest account of why it couldn't run to green). Use `templates/post-release-report.md`.
++- **`post-release-report.md`** — the per-run summary. For each workstream: what was scanned, what was updated, what gaps were found, what was created, and — for C — the e2e transcript summary and the pointer to the full transcript (or an honest account of why it couldn't run to green). Use `templates/post-release-report.md`.
+ - **`post-release-manifest.json`** — the machine-readable record the *next* run diffs against: version, tag, previous tag, run mode, install-surface class, per-workstream files touched/created, feature inventory, and coverage checklist. Use `templates/post-release-manifest.json`.
+ - **The report and manifest** land in a discoverable location, default `docs/testing/<version>/` (fall back to `.dev/releases/current/<version>/` if the repo keeps release artifacts under `.dev/`) so the pair travels together.
+ 
+diff --git a/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md b/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+index 5789ab1f4..0c75d914a 100644
+--- a/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
++++ b/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+@@ -53,7 +53,7 @@ The first line is the run status. The run writes this file as a stub when the RU
+ - **Surface class:** `<class>` — evidence: `<what was found>`
+ - **E2E target:** `<VM coordinates (no secrets) / clean container / fresh venv / n-a>`
+ - **Result:** `<GREEN | RED | carried-forward | n-a | n-a: proof owned by release testing (anchor route)>`
+-- **Transcript:** `<path to saved transcript (secrets scrubbed)>`
++- **Transcript:** `<path to the transcript summary; its raw: line names the full copy>`
+ - **Updated/created scripts:** `<files + re-validation note>`
+ 
+ <!-- If RED: state exactly where it failed, the error, and the suspected cause. Do NOT mark C complete. -->
+@@ -62,7 +62,7 @@ The first line is the run status. The run writes this file as a stub when the RU
+ ### E2E transcript
+ 
+ ```text
+-<paste the real transcript, or link the saved file. Secrets scrubbed.>
++<the transcript summary that `superclaude evidence capture` wrote, its `raw:` line (the pointer to the full copy) included. Never the full transcript. Secrets scrubbed.>
+ ```
+ 
+ ---
+@@ -77,7 +77,7 @@ The first line is the run status. The run writes this file as a stub when the RU
+ 
+ - Report: `<path>`
+ - Manifest: `<path>`
+-- E2E transcript(s): `<path(s)>`
++- E2E transcript summary(ies): `<path(s)>`
+ 
+ ## Suggested next step
+ 
+diff --git a/src/superclaude/skills/sc-reflect-protocol/SKILL.md b/src/superclaude/skills/sc-reflect-protocol/SKILL.md
+index 6f38aeff9..0ec7235bb 100644
+--- a/src/superclaude/skills/sc-reflect-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-reflect-protocol/SKILL.md
+@@ -582,7 +582,7 @@ The Bash tool runs **non-mutating verification only** (tests/linters/type-checke
+ - **(d) Per-call timeout.** Wrap every command as `timeout <N> <cmd>` with default **120s, max 600s** (the Bash tool's own timeout is not relied on, so the wrap is consumer-side). A timeout kills the command, records `exit_code: 124` + `verify_timeout_hit: true`, classifies it Grounding Gap, and the run continues.
+ - **(e) Output cap.** Record and surface at most 51200 characters (50 KB) of captured stdout/stderr per invocation, tail-truncated by the orchestrator after the call returns (control (c) forbids in-command pipes and redirects, so the cap is applied to what is recorded).
+ - **(f) `cwd` scoping.** Scope `cwd` to the affected subtree (blast-radius reduction).
+-- **(g) Per-invocation audit artifact (M-ARC1).** Each invocation is appended to `<output>/verify-logs/invocations.yaml` as an array entry `{cmd, exit_code, duration_ms, stdout_path, stderr_path, blocked_reason, deviation_class}`. The step-5.5 audit row references this artifact via its `evidence_ref` field — the per-invocation data is **NEVER inlined** into the fixed 5-field per-step audit row.
++- **(g) Per-invocation audit artifact (M-ARC1).** Each invocation is appended to `<output>/verify-logs/invocations.yaml` as an array entry `{cmd, exit_code, duration_ms, stdout_path, stderr_path, blocked_reason, deviation_class}`. The files that `stdout_path` and `stderr_path` name are raw output, so they go to the ignored spool `.dev/evidence/<run>/`, never under `<output>/`: `<run>` is the basename of the output folder, `.dev/` is at the git top-level of the current directory (the current directory outside git), and both paths are recorded relative to it. A spool file never holds a secret: before writing either log, replace every token, password, API key, private key or other credential in it with `[REDACTED]`. Before the first log, if `.dev/evidence/.gitignore` is absent, Write it with the single line `*`. Give each log a name that no file in that folder has, so no run overwrites another's. `invocations.yaml` itself stays in `<output>/verify-logs/`. These ignored files are an explicit exception to Waves 0-6 writing only under `<output>/`. The step-5.5 audit row references this artifact via its `evidence_ref` field — the per-invocation data is **NEVER inlined** into the fixed 5-field per-step audit row.
+ - **(h) `--no-verify`.** Disables the verification run globally (`verification_skip_reason: --no-verify`).
+ - **(i) Wrapper-marker strip (verification subprocess only).** After the base verification command passes controls (a)–(c) and the no-mutation gate, every step-5 and step-5.5 invocation MUST be executed as the fixed protocol-authored wrapper `timeout <N> env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE <validated base command>`, so the verification subprocess does NOT inherit `SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE` from a parent reflect-wrapper run. Without this strip, a verification command that itself invokes `superclaude reflect run` (e.g. the reflect CLI's own tests) trips the `commands.py` recursion-breaker guard and self-suppresses, producing a false degraded/null-convergence outcome on a clean audit. This strip applies **only** to the non-mutating verification/build/test subprocess class governed by this envelope. It does **NOT** authorize clearing, unsetting, or overwriting the marker for reflect audits, emitted reflect gate commands, or auto-run corrective `/sc:implement` execution — those children MUST keep `SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE=1` so nested-gate suppression remains intact. `env -u` here is a fixed wrapper prefix, **not** a user-selectable allowlisted verb (control (b) still validates the base command's first token). The strip preserves controls (d)–(h): the `timeout <N>` wrap from (d) remains the outer wrapper, the executed command is recorded in `<output>/verify-logs/invocations.yaml` per (g), and when `--no-verify` (h) disables the verification run no marker-stripping wrapper runs at all.
+ 
+diff --git a/src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md b/src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+index 09256e2df..812e2400a 100644
+--- a/src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+@@ -208,6 +208,7 @@ context_path: <abs-path|none>
+      - `SAME-ENV ≠ yes` ⇒ read the optional ref `refs/environment-deltas.md` (a generic per-delta prompt table); deltas the model cannot prove identical are candidate discriminator rows for S1.6.4 and Wave 1.7. Loading is locus-triggered, never `--type`-triggered. Absent ref ⇒ audit line `optional_ref_absent: refs/environment-deltas.md`, no Grounding Gap.
+      - **Execution gate (all repros, discriminator rows, and brackets)**: `OBSERVE-VIA` describes read access, not permission or an execution transport. Closed table for `re-run permitted`: `yes` = authorized same-shell/remote-command already granted this run; `no` = issue/flags/prior artifact explicitly refuse a re-run; otherwise `unknown`. Execute only safe read-only diagnostic commands through a reachable `same-shell` or `remote-command` transport with existing authorization; `re-run permitted: no` forbids execution on every branch, even under `--no-escalate`. `unknown` is not consent and never sets `blocked-on-authorization`: leave that row pending with a reason, without adding an approval loop. Never AskUserQuestion. `artifact-file` consumes captured evidence only; new probes remain pending (`could-not-run: artifact-only`). `nobody` ⇒ record "no repro available: run-site unobservable" and continue to reporting. Fix/instrumentation diffs remain proposals, never auto-applied by a probe. S1.6.4 records the blocked-on-authorization status only when `re-run permitted: no`.
+      - **Verdict source**: only when the failing arm is an identified CI job, fetch the failing arm's job log to `<output-dir>/job-<id>.log` *before* reading any verdict; the verdict is the last line in that log matching the harness's result marker, never the workflow- or job-level conclusion; no marker line ⇒ `verdict: unobservable`, `status: blocked` (not a fabricated failing test result). Non-CI artifacts retain their source/run provenance and use their own result format; an absent verdict is unknown, not FAIL, and requires no job-log download. Worked example only (not a mandatory tool): `gh run view <run-id> --json jobs --jq '.jobs[]|[.databaseId,.name,.conclusion]'` then `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs > <output-dir>/job-<id>.log`; marker `^RESULT:` (a `--log-failed` view is empty under continue-on-error). Validator A8 checks the log exists at finalize.
++     - **Job log to the spool**: as soon as the download ends, before reading the verdict or citing the log, run `superclaude evidence capture --kind command --from "<output-dir>/job-<id>.log" --out "<output-dir>/job-<id>.md" --owner "<run>"` (`<run>`: the output folder's name with every character except letters, digits, `.`, `_` and `-` turned into `-`, any leading `.`, `_` or `-` dropped, cut to 64 characters). It moves the log, so from here on "the job log" (verdict line, A8, observation corpus) is the copy named on the `raw:` line of `job-<id>.md`; that summary's `result:` and `exit code:` lines describe the move and are never the CI verdict. On an `E-EVIDENCE-CAPTURE` line, or with no `superclaude` command, the log stays at `<output-dir>/job-<id>.log` and is read there (a message that names a spool copy means it is there instead).
+      - A passing arm may be cited as a control only with `CONTROL-PROOF: yes: <file:line>`; otherwise Symptom coverage ≤ 0.5, Notes `control_unproven` (calibrator C3).
+      - Probe packs: if `refs/probe-packs/<kind>.md` exists for any primitive kind listed for a surviving producer, load it at S1.6.4 — the load set is kind-based, never runtime- or `--type`-based.
+      - Pasted logs use the same evidence-derived rules as all other issues; pasting never proves locality. Only a proven local single-process observation with reachable local execution may use `SAME-ENV: yes`, `OBSERVE-VIA: same-shell`; otherwise derive both fields normally and load the optional deltas ref when `SAME-ENV ≠ yes`.
+@@ -294,7 +295,7 @@ context_path: <abs-path|none>
+ 
+ 4. **S1.6.3 — Wait for branches; synthesize Diagnosability Context Card** at `<output-dir>/diagnosability-context.md`. The orchestrator writes each returned result to `wave1_6-branch-<A|B>.md` on receipt, before reading those outputs for synthesis. Actual log-byte captures are collected by the parent; missing captures stay unobserved. Synthesis includes the **3-W's coverage scoring** (orchestrator logic): `{ when_answerable, where_answerable, why_answerable } ∈ { yes | partial | no }`, computed against Branch A inventory + Branch B reachability + Wave 1 observation. **Byte-count column** populated from runtime-content sniffs of any log file paths discoverable from the failing-run transcript; `n/a (audit-time only)` when no captured-content is available.
+ 
+-5. **S1.6.4 — Apply sufficiency rubric + complexity gate**. Compute `diagnosability_verdict ∈ {sufficient | partial | insufficient | unknown}` using refs/diagnosability-audit.md Section 4: evaluate S14 first for evidenced loss/substitution of the actual disputed missing datum, then S1–S13 in their existing order. Apply the same priority on recomputation; unrelated hidden fields do not trigger S14. Compute `issue_complexity ∈ {trivial | non-trivial}` from Wave 0 + Wave 1 signals only (no Wave 1.7 dependency). **Discriminator trigger (evaluated before the branch)**: set the audit line `discriminator-required: yes` when `producers.md` has ≥2 `surviving=yes` rows, OR the observed datum is absent from every captured output of the failing run including `job-*.log`, OR `producer-count=unknown` (including the zero-surviving re-open of S1.6.0b step 3); otherwise `discriminator-required: no`. A `NameError` with one producer never enters this step. When `yes`: (i) if `verdict ∈ {sufficient, unknown}` then `verdict := partial` so the tasklist is emitted (`insufficient` unchanged); (ii) write `## Discriminator rows` in `diagnosability-tasklist.md` per refs/diagnosability-audit.md Section 7 — one `<id>-exact` / `<id>-ref` pair per `surviving=yes` producer (`<id>` is the producer table `id` from S1.6.0b) (probe-form from refs/primitive-differential.md), running the Wave 3 step 1 behaviour-definition fetch first for any producer or card whose mechanism asserts what a primitive *does*, one shared budget of at most 8 base pairs (16 probe rows) across enumeration and S1.6.4, nearest to the exit statement first; one separate control row and at most two extra distinguishing rows are outside that budget (maximum 19 core rows, excluding informational pack rows). Append and separately account for optional pack rows under refs/primitive-differential.md Section 2 step 3; never replace a mandatory core row with a pack row. Full core plus the three-row read/parse pack for one producer is 19 + 3 = 22 emitted rows, not a core-budget violation. Overflow ⇒ header `probe-rows-truncated: <n>`, where n counts omitted pairs, despite the legacy field name: 10 proposed pairs → 8 retained, n=2; omitted producer identities remain in the menu and are explicitly untested), one control row (`CONTROL-PROOF: yes: <file:line>` arm, else the table's control column). If `CONTROL-PROOF: yes: <file:line>` AND `SAME-ENV ≠ yes`, copy primitive-differential Section 2 into Discriminator rows; else write `comparator=none` and take the `UNDETERMINED — no comparator` path. Every CONTROL-PROOF site uses `yes: <file:line>` / `no: <file:line>` / `unknown`, measurement preregistrations per Section 7 constraint 6 (`value-if-<claim>-true | value-if-false`, allowing equal predictions or justified unknown; consistent/refuted/inconclusive mappings), and seek at least one pair that differs between any two surviving causes (add at most two rows; no grounded split ⇒ header `indistinguishable: <a>,<b>`, never fabricated values). Enabling tasks link measurement IDs plus operational verification/rollback rather than causal predictions; a `## Fix candidate` row is a proposal only, with its paired verification; applying it requires the existing `--fix` and explicit-confirmation gates and is never part of automatic probing. Before (iii), write the Emitter search block and apply the status-precedence rule below independently of verdict, complexity, and `--no-escalate`; load/increment the shared round counter and enforce its cap before execution. (iii) apply Wave 1 step 1b's execution gate to each read-only diagnostic row; do not execute under an authorization block or the round cap. Capture exit status only and no secrets, with run/arm/command provenance in `tier1-observation.md`; artifact-only access consumes existing evidence and leaves new rows pending with a could-not-run reason. Re-evaluate S14 and recompute `diagnosability_verdict` after any new observation. Pending or executed-but-inconclusive rows both follow the recomputed verdict, not execution success. An authorization/capability/cap block routes directly to Wave 5 with the tasklist retained; otherwise branch on `(verdict × complexity)`:
++5. **S1.6.4 — Apply sufficiency rubric + complexity gate**. Compute `diagnosability_verdict ∈ {sufficient | partial | insufficient | unknown}` using refs/diagnosability-audit.md Section 4: evaluate S14 first for evidenced loss/substitution of the actual disputed missing datum, then S1–S13 in their existing order. Apply the same priority on recomputation; unrelated hidden fields do not trigger S14. Compute `issue_complexity ∈ {trivial | non-trivial}` from Wave 0 + Wave 1 signals only (no Wave 1.7 dependency). **Discriminator trigger (evaluated before the branch)**: set the audit line `discriminator-required: yes` when `producers.md` has ≥2 `surviving=yes` rows, OR the observed datum is absent from every captured output of the failing run including the job log, OR `producer-count=unknown` (including the zero-surviving re-open of S1.6.0b step 3); otherwise `discriminator-required: no`. A `NameError` with one producer never enters this step. When `yes`: (i) if `verdict ∈ {sufficient, unknown}` then `verdict := partial` so the tasklist is emitted (`insufficient` unchanged); (ii) write `## Discriminator rows` in `diagnosability-tasklist.md` per refs/diagnosability-audit.md Section 7 — one `<id>-exact` / `<id>-ref` pair per `surviving=yes` producer (`<id>` is the producer table `id` from S1.6.0b) (probe-form from refs/primitive-differential.md), running the Wave 3 step 1 behaviour-definition fetch first for any producer or card whose mechanism asserts what a primitive *does*, one shared budget of at most 8 base pairs (16 probe rows) across enumeration and S1.6.4, nearest to the exit statement first; one separate control row and at most two extra distinguishing rows are outside that budget (maximum 19 core rows, excluding informational pack rows). Append and separately account for optional pack rows under refs/primitive-differential.md Section 2 step 3; never replace a mandatory core row with a pack row. Full core plus the three-row read/parse pack for one producer is 19 + 3 = 22 emitted rows, not a core-budget violation. Overflow ⇒ header `probe-rows-truncated: <n>`, where n counts omitted pairs, despite the legacy field name: 10 proposed pairs → 8 retained, n=2; omitted producer identities remain in the menu and are explicitly untested), one control row (`CONTROL-PROOF: yes: <file:line>` arm, else the table's control column). If `CONTROL-PROOF: yes: <file:line>` AND `SAME-ENV ≠ yes`, copy primitive-differential Section 2 into Discriminator rows; else write `comparator=none` and take the `UNDETERMINED — no comparator` path. Every CONTROL-PROOF site uses `yes: <file:line>` / `no: <file:line>` / `unknown`, measurement preregistrations per Section 7 constraint 6 (`value-if-<claim>-true | value-if-false`, allowing equal predictions or justified unknown; consistent/refuted/inconclusive mappings), and seek at least one pair that differs between any two surviving causes (add at most two rows; no grounded split ⇒ header `indistinguishable: <a>,<b>`, never fabricated values). Enabling tasks link measurement IDs plus operational verification/rollback rather than causal predictions; a `## Fix candidate` row is a proposal only, with its paired verification; applying it requires the existing `--fix` and explicit-confirmation gates and is never part of automatic probing. Before (iii), write the Emitter search block and apply the status-precedence rule below independently of verdict, complexity, and `--no-escalate`; load/increment the shared round counter and enforce its cap before execution. (iii) apply Wave 1 step 1b's execution gate to each read-only diagnostic row; do not execute under an authorization block or the round cap. Capture exit status only and no secrets, with run/arm/command provenance in `tier1-observation.md`; artifact-only access consumes existing evidence and leaves new rows pending with a could-not-run reason. Re-evaluate S14 and recompute `diagnosability_verdict` after any new observation. Pending or executed-but-inconclusive rows both follow the recomputed verdict, not execution success. An authorization/capability/cap block routes directly to Wave 5 with the tasklist retained; otherwise branch on `(verdict × complexity)`:
+    - `insufficient` AND `non-trivial` AND NOT `--no-escalate` → **hard-stop** (including probes that ran but left the recomputed verdict insufficient, as well as pending probes): emit `diagnosability-tasklist.md` in the section order of refs/diagnosability-audit.md `Section order (S1.6.4a)`, set `diagnosability_hard_stop=true`, jump to Wave 5 (Waves 1.7–4.5 skipped; hardening does not run on diagnosability hard-stop). No hypothesis work happens in the same turn as the instrumentation patch. Measurement rows and linked enabling tasks obey Section 7 constraint 6; unknown/non-discriminating outcomes never prevent honest pending publication. The tasklist MUST contain `## Emitter search` (Section 7 constraint 5), with truthful raw `emitters-found` / `already-read-files` counts, candidate exclusions and separate `usable-capture-routes` count. A route requires actual datum access through a technically viable permitted-site capture path, not a source hit, sink or annotation alone. Shared rule for EVERY emitted tasklist, including later first creation, evaluated before execution and these branches: an emitter row plus `re-run permitted: no` ⇒ `pipeline_hardening_verdict: blocked-on-authorization`, `status: blocked`; zero usable routes with documented channel/candidate exclusions ⇒ `capability-verdict: blocked`, `status: blocked`. A viable route with yes/unknown permission leaves required measurements pending until the execution gate permits capture; unknown is not consent. Refusal is not absence of capability. Unresolved relevant core evidence contributes partial, but optional pending pack cells never independently contribute partial. Preserve failed-over-blocked status merge.
+    - `insufficient` AND `non-trivial` AND `--no-escalate` → soft-warn (suppressed by user assertion). Emit tasklist, surface in REPORT.md, continue to Wave 1.7.
+    - `insufficient` AND `trivial` → soft-warn: emit tasklist (informational), continue to Wave 1.7.
+@@ -540,7 +541,7 @@ Verification command: run one initial on-disk completeness check per tier over t
+ 3.5. **Cosmetic-loop counter (a nudge, never a halt)** — run-wide monitor from Wave 1 onward; Wave 5 is the last check. After **5** consecutive `Read`/`Glob` calls on `<output-dir>/` with no Read/Bash on a source file or downloaded artifact, do exactly one of (instead of another cosmetic Read; never a halt):
+    - Stop cosmetic work, contribute `partial` to the status merge and continue the current wave into the common epilogue (compose/materialize draft → validate → merge status → report/footer → return-contract), never publish an unvalidated report or skip the footer.
+    - Issue one Read/Bash on source or artifact.
+-   `ls`, `Write`, and persist-on-receipt calls are exempt. Exempt reads inside `<output-dir>`: `job-*.log`, `*.stream.jsonl`, `<output-dir>/artifacts/**`, and any file whose content is written into a probe row. The counter resets on a source/artifact Read or Bash inspection. At the initial threshold and each re-fire audit-log `cosmetic_overrun=<n>`, where n is the consecutive cosmetic-call streak length: 5, then 10, then 15 if no corrective action is taken. This is neither excess over five nor number of events; footer aggregation takes the maximum logged streak. The run continues. The Wave 3 marker verification is a single command run once — a second marker grep in the same wave is a counter hit. Calibration reports are consumed from disk, never re-typed. Never AskUserQuestion; never count reads of the failing artifact as cosmetic; never add a token cap that stops diagnosis mid-wave. May fire in any wave; Wave 5 is the last check.
++   `ls`, `Write`, and persist-on-receipt calls are exempt. Exempt reads inside `<output-dir>`: `job-*.log`, `job-*.md`, `*.stream.jsonl`, `<output-dir>/artifacts/**`, and any file whose content is written into a probe row. The counter resets on a source/artifact Read or Bash inspection. At the initial threshold and each re-fire audit-log `cosmetic_overrun=<n>`, where n is the consecutive cosmetic-call streak length: 5, then 10, then 15 if no corrective action is taken. This is neither excess over five nor number of events; footer aggregation takes the maximum logged streak. The run continues. The Wave 3 marker verification is a single command run once — a second marker grep in the same wave is a counter hit. Calibration reports are consumed from disk, never re-typed. Never AskUserQuestion; never count reads of the failing artifact as cosmetic; never add a token cap that stops diagnosis mid-wave. May fire in any wave; Wave 5 is the last check.
+ 
+ 4. Append the machine-readable footer to the audit log:
+ 
+@@ -642,7 +643,7 @@ The table describes orchestrator capabilities. Bash execution, metadata capture
+ - Auto-apply the diagnosability tasklist — it is a proposal that requires user review (opt-in plan packaging via `--diagnosability-handoff` invokes `sc:workflow-protocol` against the tasklist, `--handoff none`; execution stays a user-run `/sc:implement`).
+ - Force the Wave 1.6 hard-stop when `--no-escalate` is set — the flag suppresses the hard-stop and downgrades it to a soft-warn while still emitting the tasklist informationally.
+ - Allow the diagnosability tasklist to target the failing component's own source code — every task MUST target an invocation site (test script, CI workflow YAML, dev harness, container entrypoint, dev-mode config override). Diagnostic code in production source leaks into release artifacts.
+-- Spend 5 consecutive `Read`/`Glob` calls on `<output-dir>/` without one Read/Bash on a source file or downloaded artifact — the cosmetic-loop counter (run-wide from Wave 1; Wave 5 step 3.5 is the last check) fires after 5 consecutive, re-fires at 10, 15. Forces exactly one of: stop cosmetic work and enter the common validation/status/footer/return epilogue with a `partial` contribution, or one source/artifact inspection. Exempt: `ls`, `Write`, persist-on-receipt calls, and reads of `job-*.log`, `*.stream.jsonl`, `<output-dir>/artifacts/**`, or any file whose content is written into a probe row.
++- Spend 5 consecutive `Read`/`Glob` calls on `<output-dir>/` without one Read/Bash on a source file or downloaded artifact — the cosmetic-loop counter (run-wide from Wave 1; Wave 5 step 3.5 is the last check) fires after 5 consecutive, re-fires at 10, 15. Forces exactly one of: stop cosmetic work and enter the common validation/status/footer/return epilogue with a `partial` contribution, or one source/artifact inspection. Exempt: `ls`, `Write`, persist-on-receipt calls, and reads of `job-*.log`, `job-*.md`, `*.stream.jsonl`, `<output-dir>/artifacts/**`, or any file whose content is written into a probe row.
+ - Halt a wave on the cosmetic counter or on any token cap — an overrun is audit-logged as `cosmetic_overrun=<n>` at every multiple of 5 and the run continues; the counter is a nudge, not a gate.
+ - Re-type a calibration report into context, or grep the calibration markers a second time in the same wave — reports are consumed from disk; the Wave 3 marker verification is one command, run once.
+ - Infer consent from `re-run permitted: unknown` or from a missing approval — never AskUserQuestion; unknown maps to pending rows, not `blocked-on-authorization`.
+diff --git a/src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md b/src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
+index 12d191366..4a0da6d28 100644
+--- a/src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
++++ b/src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
+@@ -46,6 +46,8 @@ List 1–4 evidence items. **Each item must be either a `file:line` citation wit
+ - `path/to/test_file.py:88` — the failing test that exercises this code path
+ - behaviour-definition: row 1 — required when the mechanism sentence asserts what a primitive does (shared procedure in Wave 3 step 1 accepts a producer assertion or received card; write the row to `<output-dir>/behaviour-definitions.md` before fetching, reuse a matching row, and bind its citation after card receipt but before calibration in either tier); a missing row or empty Status caps calibrated confidence at 0.5 (`behaviour-cite: missing`, C8)
+ 
++A CI job log is never pasted whole: embed the lines of its summary (`<output-dir>/job-<id>.md`) that support the claim, together with that summary's `raw:` line, the pointer to the full log. A supporting line the summary left out is quoted from the file `raw:` names.
++
+ ## Proposed Fix
+ 
+ Describe the change in one paragraph. Then list the files that would change:
+diff --git a/tests/cli/reflect/test_shadow_skill_contract.py b/tests/cli/reflect/test_shadow_skill_contract.py
+index 9082ae560..8b2199e41 100644
+--- a/tests/cli/reflect/test_shadow_skill_contract.py
++++ b/tests/cli/reflect/test_shadow_skill_contract.py
+@@ -65,11 +65,13 @@ def test_skill_changes_are_confined_to_the_allowed_sections():
+ 
+     # 9.1 holds the 1.9.0 heading, finding_counts and the version sentence; 17.6 holds the grader row;
+     # issue 1361: 4.5 holds the draft-and-publish step (5.1) and the 9. intro holds the report_path wording
++    # issue 1591: 6.1.1 holds where the verification stdout and stderr files go
+     allowed = (
+         "### 3.1 ",
+         "### 4.3a ",
+         "### 4.5 ",
+         "### 5.4 ",
++        "### 6.1.1 ",
+         "## 9. ",
+         "### 9.1 ",
+         "### 9.2 ",
+diff --git a/tests/skills/test_raw_output_spool_wording.py b/tests/skills/test_raw_output_spool_wording.py
+new file mode 100644
+index 000000000..0dc3b68c9
+--- /dev/null
++++ b/tests/skills/test_raw_output_spool_wording.py
+@@ -0,0 +1,105 @@
++"""Raw output of reflect, troubleshoot, auggie-review and post-release goes to the spool.
++
++The files a run decides from stay in its output folder.
++"""
++
++import os
++import shlex
++import subprocess
++from pathlib import Path
++
++from tests.evidence.cli_repo import CLI, repo_fixture  # noqa: F401  (``repo``)
++
++ROOT = Path(__file__).resolve().parents[2] / "src/superclaude"
++
++
++def _text(rel: str) -> str:
++    return (ROOT / rel).read_text(encoding="utf-8")
++
++
++def test_reflect_verification_logs_go_to_the_spool():
++    text = _text("skills/sc-reflect-protocol/SKILL.md")
++    (rule,) = [line for line in text.splitlines() if line.startswith("- **(g) ")]
++    assert "`stdout_path` and `stderr_path` name are raw output" in rule
++    assert "spool `.dev/evidence/<run>/`, never under `<output>/`" in rule
++    assert "`invocations.yaml` itself stays in `<output>/verify-logs/`" in rule
++    assert "`.dev/evidence/.gitignore`" in rule
++    assert "A spool file never holds a secret" in rule and "`[REDACTED]`" in rule
++
++
++def test_auggie_review_raw_json_and_stderr_go_to_the_spool():
++    text = _text("skills/sc-auggie-review-protocol/SKILL.md")
++    assert "end up in the ignored spool `.dev/evidence/<run>/`" in text
++    assert "with secrets removed" in text
++    assert 'capture --kind command --from "$raw"' in text
++    assert 'capture --kind command --from "$err"' in text
++    assert "<spool>" not in text
++    assert "`<output-dir>/REVIEW.md`" in text
++
++
++def test_auggie_review_recipe_keeps_no_secret(repo, tmp_path, monkeypatch):
++    """The worded commands, run with a stand-in `auggie` that prints a token."""
++    token = "ghp_" + "a1B2" * 9
++    text = _text("skills/sc-auggie-review-protocol/SKILL.md")
++    block = text.split("```bash\nraw=$(mktemp", 1)[1].split("```", 1)[0]
++    script = "raw=$(mktemp" + block
++    out = ".dev/reviews/run-1"
++    for old, new in (
++        ("<output-dir>", out),
++        ("<repo-root>", "."),
++        ("<8 quick | 16 standard | 24 deep>", "8"),
++        ("<chunk>", "1"),
++        ("<run>", "run-1"),
++    ):
++        script = script.replace(old, new)
++    bin_dir = tmp_path / "bin"
++    bin_dir.mkdir()
++    for name, body in (
++        (
++            "auggie",
++            f'echo \'{{"result":"token={token}"}}\'\necho "token={token}" >&2\n',
++        ),
++        ("superclaude", f'exec {shlex.join(CLI)} "$@"\n'),
++    ):
++        (bin_dir / name).write_text("#!/bin/sh\n" + body)
++        (bin_dir / name).chmod(0o755)
++    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
++    repo.write(f"{out}/auggie-prompt-1.txt", "review\n")
++    done = subprocess.run(
++        ["bash", "-c", script], cwd=repo.path, capture_output=True, text=True
++    )
++    assert done.returncode == 0, done.stderr
++    left = sorted(p.name for p in (repo.path / out).iterdir())
++    assert left == ["auggie-prompt-1.txt", "auggie-raw-1.md", "auggie-stderr-1.md"]
++    assert len(repo.spooled()) == 2
++    for path in [*repo.spooled(), *(repo.path / out).iterdir()]:
++        assert token not in path.read_text(), path
++
++
++def test_troubleshoot_job_log_goes_to_the_spool_and_cards_point_at_it():
++    text = _text("skills/sc-troubleshoot-protocol/SKILL.md")
++    assert (
++        "superclaude evidence capture --kind command --from "
++        '"<output-dir>/job-<id>.log" --out "<output-dir>/job-<id>.md" --owner "<run>"'
++        in text
++    )
++    assert "`<output-dir>/REPORT.md.draft`" in text
++    card = _text("skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md")
++    assert "`<output-dir>/job-<id>.md`" in card
++    assert "`raw:` line, the pointer to the full log" in card
++    validator = _text("agents/evidence-validator.md")
++    assert "the file named on the `raw:` line of `job-*.md`" in validator
++
++
++def test_post_release_transcript_goes_to_the_spool():
++    text = _text("skills/sc-post-release-protocol/SKILL.md")
++    assert (
++        'superclaude evidence capture --kind transcript --from "<that file>" '
++        '--out "<output-dir>/e2e-transcript.md" --owner "post-release-<version>"'
++        in text
++    )
++    assert "`.dev/evidence/post-release-<version>/`" in text
++    assert "`post-release-report.md` + `post-release-manifest.json` written" in text
++    report = _text("skills/sc-post-release-protocol/templates/post-release-report.md")
++    assert "its `raw:` line (the pointer to the full copy)" in report
++    assert "Never the full transcript" in report

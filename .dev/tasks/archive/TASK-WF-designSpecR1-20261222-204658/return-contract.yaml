@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpecR1-20261222-204658
+supersedes: TASK-WF-designSpec-20261222-194941
+remediation_route: regenerate
+finding_counts: {"blocking": 14, "label_high": 0, "medium": 4, "note": 3}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-designSpecR1-20261222-213126: do not run /sc:implement on this package."
+superseded_by: TASK-WF-designSpecR1-20261222-213126

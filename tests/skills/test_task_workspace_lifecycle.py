@@ -562,15 +562,16 @@ def test_retry_ref_rules_text():  # STATIC (wording pins only)
     step0 = r.split("0. **Procedure step 0, record the failure.**", 1)[1].split(
         "1. **Procedure step 1", 1
     )[0]
-    for name in ("`review-<k>.md`", "`approach-<k>.md`", "`extras-<k>.log`"):
+    for name in ("`review-<k>.md`", "`approach-<k>.md`", "`extras-<k>.md`"):
         assert name in step0.split("Then append the existing `blocked`", 1)[0], name
     assert "The order is evidence, then `blocked`." in step0
-    # citation-stability rule and the diff cap
+    # citation-stability rule and the captured diff
     assert (
         'git -C "$top" diff --quiet "$start" <checkpoint tree> -- \':(literal)<path>\''
         in r
     )
-    assert "Cap the file at 256 KiB and end a cut file with the line" in r
+    assert '--kind diff --out "<retries>/T<id>/attempt-<k>.md"' in r
+    assert "256 KiB" not in r
     # brief layout and the five pick-line forms
     for token in (
         "in one layout for every n:",

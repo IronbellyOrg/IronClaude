@@ -146,6 +146,16 @@ repos:
         pass_filenames: false
         files: '^\.claude/(skills|agents|commands|hooks|templates)/'
 
+  # Issue 1591: bulky raw output stays out of commits; commit its summary instead.
+  - repo: local
+    hooks:
+      - id: dev-evidence-guard
+        name: Block bulky evidence under .dev/
+        entry: scripts/precommit_dev_evidence_guard.sh
+        language: script
+        pass_filenames: false
+        files: '^\.dev/'
+
   # MIG-001 / R-138 / T08.04 — bare-review migration mirror-parity gate.
   # Narrowed local check that fires when src/superclaude/skills/sc-bare-review/
   # is staged. Asserts the .claude/skills/sc-bare-review/ mirror matches src

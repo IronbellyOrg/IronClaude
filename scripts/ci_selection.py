@@ -1392,8 +1392,8 @@ def check_trials(
 
 
 def _collect(paths: list[str]) -> tuple[int, list[str], list[str]]:
-    """Run ``uv run pytest --collect-only -qq`` on paths: exit code, the node-id lines, the last output lines."""
-    command = ["uv", "run", "pytest", "--collect-only", "-qq", *paths]
+    """Run ``uv run pytest --collect-only -q`` on paths: exit code, the node-id lines, the last output lines."""
+    command = ["uv", "run", "pytest", "--collect-only", "-q", *paths]
     try:
         done = subprocess.run(
             command,

@@ -1,0 +1,611 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-A",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.9982,
+      "variant_score": 0.9324333333333333,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "All six issue points get an explicit decision, each expanded in its own section.",
+          "evidence": "Section 1 table rows '1. Where full evidence goes' to '6. Always-staged rule'; sections 4-9 titled 'Point 1' to 'Point 6'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Edge and failure cases are addressed: add-then-delete in a range, pure moves, spool write failure, undecidable git errors.",
+          "evidence": "AC-03 'refuses a log added in commit 1 and deleted in commit 2, and allows moving an existing large log'; FR-011 'If the spool write fails, the command exits nonzero and writes no summary.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Prerequisites and dependency ordering are stated, including backup safety before any producer writes to the spool.",
+          "evidence": "Section 13 'Rollout slices (dependency order)'; S2 'This must land before any producer writes to the spool, or the archive limit could drop spool files.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Numbered acceptance criteria define completion.",
+          "evidence": "Section 12 AC-01 to AC-08, e.g. AC-08 'make test, make lint and make verify-sync pass, and the plugin mirrors are byte-identical.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Out-of-scope items are listed explicitly.",
+          "evidence": "Section 16 Non-goals: 'No rewrite of git history and no trimming of old logs'; 'No new storage service, LFS or per-run network push.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Spot-checked repo claims are accurate.",
+          "evidence": "'every pytest call in test.yml passes -v itself (lines 55, 104, 183, V)'; '.gitignore:257' pr-monitor; 'launch-level-pre-push.sh:448' refuses removed lines; all three confirmed in the repo.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The approach is feasible and respects real constraints, such as the archive script being unable to import the package.",
+          "evidence": "FR-005 'That script runs with uv run --no-project (line 38, V), so it cannot import the package. The kernel therefore keeps its own copy, and a parity test asserts the two tables are equal.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terms such as spool, kernel, summary and rule ids E1-E4 are used consistently throughout.",
+          "evidence": "Section 2 defines 'evidence kernel' and spool; section 7 rule table E1 RAW-LOG to E4 SPOOL is reused unchanged in sections 14 and 17 (Q1).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradiction found; summary caps sit below the guard limits and .gitignore changes stay outside lines 85-92.",
+          "evidence": "FR-008 'at most 300 lines and 48 KiB' versus E1 'more than 400 lines or more than 64 KiB'; FR-001 'Lines 85-92 are not edited.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims carry file:line evidence with a stated verification key.",
+          "evidence": "Header: 'V = line read in this session; PS = taken from enrichment/producer-search.md ... UNVERIFIED = not checked'; section 6 table cites each producer file:line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Sections go from decisions and architecture to requirements, acceptance, rollout, tests and risks.",
+          "evidence": "Sections 1 Decision summary, 2 Architecture, 3 Rejected alternatives, 4-9 Points, 10 FR, 11 NFR, 12 AC, 13 Rollout, 14 Test plan, 15 Risks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "A flat, consistent level of numbered top sections with no orphaned subsections.",
+          "evidence": "Headings '## 1. Decision summary' through '## 17. Open questions', with no lower-level headings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Each section handles one concern: kernel, guard, producers, pytest, staging rule.",
+          "evidence": "Section 10 FRs grouped under 'Kernel:', 'Guard:', 'Producers and backup:'; each Point section covers one issue point.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Cross-references link sections, ids and open questions.",
+          "evidence": "FR-006 'carries the header of section 5'; FR-019 '(P14)'; G3 'see Q2'; FR-013 'as in section 7'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows the requirements-spec form with FR, NFR, AC, rollout, risks and non-goals.",
+          "evidence": "'FR-001' to 'FR-020', 'NFR-001' to 'NFR-008', 'AC-01' to 'AC-08', section 16 Non-goals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "No hedging phrases such as 'should consider', 'might' or 'as appropriate'; requirements are stated firmly.",
+          "evidence": "Search of the whole file found none of the listed phrases; e.g. FR-016 'runs check --staged before each commit. A refusal STOPs E-EVIDENCE-GUARD.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Requirements name concrete commands, paths, limits and exit codes.",
+          "evidence": "FR-003 'superclaude evidence run --kind <k> --out <summary> --scope <s> [--keep-first <n>] -- <argv...>'; refusal output 'Exit codes: 0 allow, 1 refuse, 2 cannot decide.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear one-sentence purpose given by its title or opening line.",
+          "evidence": "Section 2 'Three layers, each with one job'; section 9 'The rule ... is unchanged in wording and in effect.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Several domain terms and codes are used without definition.",
+          "evidence": "No evidence found: searched sections 5, 6, 15 for definitions of 'LC evidence shape', 'Q6 output', 'Q0 snapshot' and 'FINAL'; they appear undefined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Decision points are listed with recommended answers and owner actions.",
+          "evidence": "Section 17 'Open questions (with recommended answers)', e.g. Q2 'Recommended: yes to the required check (the owner changes the setting after one advisory week).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Risks are listed but without probability or impact ratings.",
+          "evidence": "No evidence found: searched section 15 'Risks and rollback' (columns Risk and Mitigation only), sections 8 and 17.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Every listed risk has a mitigation.",
+          "evidence": "Section 15 table: each of 9 rows has a Mitigation cell, e.g. 'The save limit drops spool files | S2 lands before any producer writes to the spool.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery are covered, including fail-closed and rollback.",
+          "evidence": "NFR-005 'every cannot decide path refuses, and no path drops the only copy'; 'Rollback. Revert by slice in reverse order. Spool files stay on disk and in the evidence repo.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and their failures are considered: network push, pre-commit installation, CI required-check setting.",
+          "evidence": "A1 'Every gate run would need network access and GH_TOKEN'; Q7 'Is pre-commit installed in worker worktrees? It is UNVERIFIED'; risk 'The CI job stays advisory'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Detection mechanisms exist: a CI range guard and a calibration measurement.",
+          "evidence": "G3 CI job 'evidence-guard' ... 'This is the job whose result counts'; S0 'Measure the line and byte distribution of tracked .dev/ ... files over the last 60 commits.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Maximum sizes are capped, but empty or single-element collection cases are not addressed.",
+          "evidence": "No evidence found: searched sections 5, 7, 10, 12 and 14 for empty or single-item cases (empty log, zero diagnostics, empty range); only maximum caps appear.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State interactions across components are handled: retry revert and Q0 snapshot versus spool, archive drop policy versus spool.",
+          "evidence": "Section 15 'The retry revert or the Q0 snapshot deletes or sweeps spool files ... S4 adds a revert test: a spool file created before the revert survives it unchanged.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Guard gaps and input validation are identified and closed.",
+          "evidence": "FR-002 'refuses a <scope> or <name> that holds .., / (in name), a NUL or a newline'; FR-007 'An unknown kind exits 2'; exit 2 for 'an unreadable blob'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "No explicit treatment of off-by-one or inclusive versus exclusive range handling.",
+          "evidence": "No evidence found: searched sections 5, 7, 10, 12, 14 for boundary tests at limit plus one or inclusive/exclusive definitions of '@@ raw <a>-<b>'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Combined effects are considered: new spool ignore line with the pre-push hook, guard with always-staged rule.",
+          "evidence": "Section 7 'Bonus: .dev/evidence/ is ignored, so the hook's P5/P6 stages ... already refuse a governed push that force-added a spool file.'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-B",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.9358,
+      "variant_score": 0.9012333333333333,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Each of the six issue points has its own requirement subsection with a decision.",
+          "evidence": "Section 3 subsections 'Point 1: where the full evidence goes' through 'Point 6: the always-staged rule' (FR-001 to FR-050).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Edge and failure cases are covered: add-then-delete, package move, unwritable capture folder, plans written before rollout.",
+          "evidence": "AC-4 'fails on a PR whose first commit adds a 5 MB log and whose second deletes it'; FR-006 'If capture cannot write or hash the full copy, it prints E-EVIDENCE-CAPTURE'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Dependencies and ordering are stated.",
+          "evidence": "Section 6 'Rollout slices (dependency order)'; S3 'Lands before S4 so plans written after it pass the guard.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Numbered acceptance criteria define completion.",
+          "evidence": "Section 5 AC-1 to AC-8, e.g. AC-2 'A staged 200 KiB ... t1-test.log makes vcs stage-plan return refused, reason bulky-evidence'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Out-of-scope items are listed.",
+          "evidence": "Section 9 Non-goals: 'No history rewrite and no clean-up of merged logs'; 'No new storage service'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Spot-checked repo claims are accurate.",
+          "evidence": "C8 'vcs_plan.py:1017 REFUSING_WHYS = (DEV_COPY_PATH, OUTSIDE_REPO, PATH_UNREPRESENTABLE)'; C6 'grep finds no pre-commit in Makefile and none under .github/'; both confirmed in the repo.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "One mechanism is infeasible as written: worktree_cleanup.py runs with uv run --no-project and imports no package module.",
+          "evidence": "FR-007 'The pattern tuple moves to one package module that both worktree_cleanup.py and capture import (authored once).' The script's usage line is 'uv run --no-project python scripts/worktree_cleanup.py'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terms such as capture, full copy, summary and cause ids C1-C8 are used consistently.",
+          "evidence": "Section 1 defines C1-C8; Section 2 'cuts C1-C3', 'C5', 'C8'; FR headers reuse '(cuts C3, C4)', '(cuts C6, C7, C8)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradiction found; the prompt-elision marker matches the guard rule.",
+          "evidence": "FR-015 'line 2 slots: elided' and FR-030 EV-PROMPT 'line 2 is not slots: elided'; FR-010 summary cap 64 KiB versus OQ-2 'a compliant summary always passes'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims are backed by evidence read in the session, with a root-cause table.",
+          "evidence": "Section 1 table column 'Evidence read this session', e.g. C1 'pyproject.toml:107-111 addopts = [\"-v\", ...]; Makefile:14-16 test: runs bare uv run pytest'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Root cause comes first, then design, requirements, acceptance, rollout, tests and risks.",
+          "evidence": "Sections '1. Root cause, traced from evidence', '2. Chosen design', '3. Functional requirements', '5. Acceptance criteria', '6. Rollout slices', '8. Risks and rollback'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Hierarchy depth is consistent and no subsection is orphaned in variant-B.",
+          "evidence": "Every H3 heading has an H2 parent: '### Rejected alternatives' under '## 2. Chosen design' and '### Point 1' to '### Point 6' under '## 3. Functional requirements'; the criterion forbids orphaned subsections, and a single child under one section is not an orphan.",
+          "verdict": "MET",
+          "pass_1_evidence": "'## 2. Chosen design' > '### Rejected alternatives'; '## 3. Functional requirements' > '### Point 1' to '### Point 6'.",
+          "pass_2_evidence": "## 2. Chosen design contains only one child heading, ### Rejected alternatives, while sections 1 and 4-10 have none."
+        },
+        {
+          "id": "STR-3",
+          "claim": "Concerns are separated by section and by issue point.",
+          "evidence": "Section 3 split into Point 1 to Point 6; section 4 NFRs separate from section 5 ACs and section 7 test plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Cross-references tie requirements to causes and other requirements.",
+          "evidence": "'FR-005 pointer'; 'FR-014 | retry-extras'; 'Point 2: summary contracts (cuts C1-C4, keeps C3's citations working)'; OQ-5 refers to FR-031.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows requirements-spec conventions with FR, NFR, AC, rollout, risks, non-goals.",
+          "evidence": "'FR-001' to 'FR-050', 'NFR-001' to 'NFR-005', 'AC-1' to 'AC-8', section 9 Non-goals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "No 'should consider', 'might' or 'as appropriate'; 'may' appears only as a stated permission.",
+          "evidence": "Search found none of the listed phrases; FR-019 'it may read the full: path while it exists' grants a defined permission.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete commands, file names, thresholds and refusal details are given.",
+          "evidence": "FR-031 'detail <path>: <code> <bytes>; run: superclaude evidence capture --from <path> --summary <summary path>'; FR-030 'EV-LOG: under .dev/, suffix .log, over 64 KiB.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section's purpose is clear from its title and opening line.",
+          "evidence": "Section 1 'It reached a commit through the links below; every requirement names the link it cuts.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Several terms and codes are used without definition.",
+          "evidence": "No evidence found: searched sections 1-3 for definitions of 'the raw Q6 output', 'the L1 guard', 'FINAL reviewer' and 'AC'; they appear undefined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Open questions carry recommended answers and named owner actions.",
+          "evidence": "Section 10 OQ-1 'Make the CI job a required check ... Recommended: yes'; OQ-6 'the owner can list the shared hooks folder to close it.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Risks are listed without probability or impact ratings.",
+          "evidence": "No evidence found: searched section 8 'Risks and rollback' (columns Risk and Mitigation only) and section 10.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Each listed risk has a mitigation.",
+          "evidence": "Section 8 table: all six rows have a Mitigation, e.g. 'Threshold false positive ... | Base-tree exemption for existing content; tune thresholds (OQ-2)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery are covered.",
+          "evidence": "NFR-002 'Every failure is closed: no summary, no commit, worktree kept'; 'Rollback: each slice reverts alone ... No history is rewritten either way.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and their failures are considered: network push, uninstalled pre-commit, CI required-check setting.",
+          "evidence": "Alternative A 'Every gate would need network, a token and a push from inside a worker'; OQ-6 'Did commit f203627ea skip pre-commit, or was the hook never installed?'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "A CI range check and a review of CI output act as detection mechanisms.",
+          "evidence": "FR-033 CI job 'lists every path added or modified by every commit of base..head'; OQ-2 'review after two weeks of CI output.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Maximum caps exist, but empty or single-element cases are not addressed.",
+          "evidence": "No evidence found: searched sections 3 (Point 2, Point 4), 5 and 7 for empty output, zero failures or single-item cases; only caps such as FR-010 appear.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Interactions across components are handled, such as the stage-plan commit set versus paths staged at commit step 5.",
+          "evidence": "FR-031 'evaluates every path the commit will contain (the commit set plus the package paths commit step 5 stages'; OQ-5 'the guard checks the union (FR-031), correct either way.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Guard gaps are identified explicitly, including a helper with no size rule and a silent skip for ignored paths.",
+          "evidence": "C8 'The commit helper every protocol commit uses has refusal rules, none on size or kind'; Alternative B 'vcs_plan.py:1178-1181 skips an ignored path without refusing'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Boundary values at the limit and limit plus one are tested.",
+          "evidence": "T-G2 'rule-module unit tests at each boundary (64 KiB, 64 KiB + 1, 512 KiB + 1, 1000 KB + 1).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Combined effects are considered: the new ignore line with pre-push P6, and the base-tree exemption with the archive helper's package move.",
+          "evidence": "FR-034 'launch-level-pre-push.sh ... whose P6 already refuses a force-added .dev/evidence/ path for governed sessions once FR-003 lands.'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-C",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 28,
+      "denominator": 30,
+      "qual_score": 0.9333333333333333,
+      "quant_score": 0.9286,
+      "variant_score": 0.9309666666666667,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "All six issue decisions are stated and expanded into requirements.",
+          "evidence": "'The six decisions are: reuse the evidence repository; commit typed summaries ...; change every producer ...; enforce one content policy ...; remove default test verbosity; keep the always-staged task rule unchanged.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Many failure scenarios are covered: network loss, credentials, checksum mismatch, crashes during publication, interrupted streams.",
+          "evidence": "'Network loss, credentials failure, checksum mismatch, secret suspicion, disk-full state and process interruption preserve safe local evidence, return failure and block evidence-dependent completion (FR-002, FR-006).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Prerequisites such as writer permissions and dependency-ordered slices are stated.",
+          "evidence": "Rollout slice 1 'Confirm archive writer permissions and the exact eligible source paths'; slice 2 'Do not switch producers until both copy and lookup work.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Acceptance criteria define completion and map to FRs.",
+          "evidence": "'Required acceptance results, with their functional coverage:' e.g. 'The guard rejects a raw log, full retry prompt, renamed output ... A valid backed-up summary passes (FR-008).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Out-of-scope items are listed explicitly.",
+          "evidence": "'Non-goals: no Git history rewrite, no migration of all old evidence, no new storage service, no large-file extension, no change to the always-staged task rule'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Spot-checked citations are accurate.",
+          "evidence": "'worktree_cleanup.py:69-75' (archive target, 85 MiB parts); 'quality-gates.md:18-22' (package-local evidence); 'cli/swarm/config.py:43-47' (.dev/swarm-state); all confirmed in the repo.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The approach is feasible within constraints and blocks rollout where credentials or settings are missing.",
+          "evidence": "Open question row: 'If no safe credential route exists, block rollout rather than downgrade verification.'; 'Use a temporary local remote fixture, not the live evidence repository.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terms such as receipt, manifest, member, spool and anchor are defined and used consistently.",
+          "evidence": "'The archive reference contains status: verified, repo, commit, manifest_path, manifest_sha256, and members'; anchors row fields reused in the citation rules.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradiction found; the 200-line/64 KiB summary limit is repeated consistently.",
+          "evidence": "'Each file is at most 200 lines and 64 KiB' and open question 'Are the proposed 64 KiB/200-line summaries ... workable'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims cite live source paths and mark unverified items.",
+          "evidence": "'Each row was checked in live source rather than accepted from the enrichment inventory'; 'current server-side required-check configuration is UNVERIFIED.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Background and decisions precede requirements, contracts, producers, enforcement, operations, acceptance and rollout.",
+          "evidence": "Headings: 'Background, decisions and risks', 'Functional requirements', 'Summary and archive contracts', 'Producer coverage', 'Mechanical enforcement and staging', 'Acceptance criteria and test plan', 'Rollout, rollback and non-goals'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "All sections sit at one heading level under the title, with no orphaned subsections.",
+          "evidence": "Every section uses '##' under the single '#' title; no '###' headings appear.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Contracts, producers, enforcement and operations are kept in separate sections.",
+          "evidence": "'Summary and archive contracts' holds the schema; 'Producer coverage' holds the producer table; 'Mechanical enforcement and staging' holds the policy rules.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Cross-references link acceptance results back to FR ids.",
+          "evidence": "'(FR-001 to FR-003, FR-007)', '(FR-004, FR-011)', '(FR-005)', '(FR-009, FR-010)', '(FR-012)' after each acceptance result.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows requirements-spec conventions: FR ids, non-functional section, acceptance criteria, rollout, non-goals, open questions.",
+          "evidence": "'Store full evidence outside source commits (FR-001)' to '(FR-012)'; sections 'Non-functional requirements and operations', 'Acceptance criteria and test plan'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "No 'should consider', 'might' or 'as appropriate'; requirements use 'must' and 'never'.",
+          "evidence": "Search found none of the listed phrases; e.g. 'The guard must cover people, workers and automation without relying on session identity.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Variant-C is concrete in its requirements even though it leaves tool names to the plan.",
+          "evidence": "Contract fields and limits are exact: 'Publication is bounded to three attempts per request and 120 seconds total; on exhaustion return a non-zero status'; summary files at most 200 lines and 64 KiB; the archive layout 'runs/<source-repo-key>/<run_id>/<attempt>/<sequence>/' is specified. Unnamed executables are a named plan decision, not a vague requirement.",
+          "verdict": "MET",
+          "pass_1_evidence": "'Exact new executable names are implementation-plan decisions, not invented existing commands.'; 'Use a dedicated child of the existing cleanup state root'; 'Proposed helper boundary, not a claimed existing API'.",
+          "pass_2_evidence": "Publication is bounded to three attempts per request and 120 seconds total; on exhaustion return a non-zero status."
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section opens with a statement of what it covers.",
+          "evidence": "'Producer coverage': 'The following is the required reach of the implementation'; 'Open questions': 'The remaining questions are operational facts, not alternative designs'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Domain terms and abbreviations are used without definition.",
+          "evidence": "No evidence found: searched 'Summary and archive contracts' and 'Producer coverage' for definitions of 'FINAL', 'LF', 'CR', 'CRLF' and 'CI'; they appear undefined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Open decisions are tabled with recommended answers and closure evidence.",
+          "evidence": "Table 'Question still open | Recommended answer and closure evidence', e.g. 'Require the check before merge; isolate archive read-back from untrusted code.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Main risks are named, but none carries a probability or impact rating.",
+          "evidence": "No evidence found: searched 'Background, decisions and risks', 'Non-functional requirements and operations' and the closing 'Main risks are ...' paragraph; no probability or impact given.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "A mitigation is given for each named main risk.",
+          "evidence": "'Main risks are archive availability ..., poor adapters ..., exposed diagnostic secrets and falsely classifying ... Mitigate them with durable local capture, complete indexed members, honest unknown states, secret refusal and narrow reviewed exceptions.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery procedures are specified, including crash recovery after a remote push.",
+          "evidence": "'A crash after remote push but before local receipt is recovered by lookup and read-back, without a duplicate archive. Partial directories never count as complete.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependency failures (archive repository, credentials, repository settings) are considered.",
+          "evidence": "'An unreachable archive, expired credentials, disk-full state, conflict or mismatch leaves the local safe complete evidence intact.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Validation and monitoring mechanisms are defined: CI read-back of archive hashes and reporting of pending entries.",
+          "evidence": "'CI additionally reads and hashes the referenced archive manifest and members'; 'Each resume reports outstanding pending entries once.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Empty, absent and over-limit collection cases are addressed.",
+          "evidence": "'Null for not-run/skipped with no evidence'; 'at most 20 diagnostic excerpts'; 'When findings exceed the limit, preserve totals and a complete indexed member'; 'Refuse missing, extra or reordered parts.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State identities across components are handled so publication retries do not alter run state.",
+          "evidence": "'run_id, attempt, sequence | Stable run identity ... persisted before execution. Publication retry does not increment them.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Guard gaps and unguarded assumptions are identified and refused.",
+          "evidence": "'Unknown base, shallow missing objects or parse failure refuses rather than skipping.'; 'Resolve ... never follows a branch tip or extracts symlinks, absolute paths or .. members.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Line counting and inclusive ranges are defined exactly.",
+          "evidence": "'Member ranges and copied-summary ranges are inclusive positive integers.'; 'Line numbering counts LF-separated lines, including a final unterminated line, starting at 1.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Combined effects of the new check and the existing pre-push guard are addressed.",
+          "evidence": "'Chain the new actor-independent check before that guard's identity-based early return, preserving stdin for both checks and refusing if either fails.'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-A"
+}

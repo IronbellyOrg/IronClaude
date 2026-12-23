@@ -213,8 +213,11 @@ def test_mark_round_trip_and_refusals(folder, inputs) -> None:
     malformed = _mark(folder, hid, 2, "--set", "coordinator_id")
     assert malformed.exit_code == 1
     assert malformed.output.strip() == "refused:bad-set"
+    backup = _mark(folder, hid, 2, "--set", "cleanup.backup=pending")
+    assert backup.exit_code == 0, backup.output
+    assert _show(folder)[0]["cleanup"]["backup"] == "pending"
     go = _mark(
-        folder, hid, 2, "--to", "start-reserved",
+        folder, hid, 3, "--to", "start-reserved",
         "--set", "cleanup.claim=blocked", "--set", "cleanup.reason=claim-handle-unknown",
         "--set", f"execution.nonce={'a' * 32}", "--set", "execution.start_intent_id=i-1",
     )  # fmt: skip

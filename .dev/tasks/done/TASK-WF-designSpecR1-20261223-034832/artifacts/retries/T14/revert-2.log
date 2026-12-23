@@ -1,0 +1,11 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261223-034832/retry/T14/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED plugins/superclaude/skills/sc-git-protocol/SKILL.md
+RESTORED plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+RESTORED plugins/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+RESTORED src/superclaude/skills/sc-git-protocol/SKILL.md
+RESTORED src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+RESTORED src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+RESTORED tests/skills/test_implement_commit_rules.py
+RESTORED tests/vcs/test_stage_plan_bulky_evidence.py
+DONE

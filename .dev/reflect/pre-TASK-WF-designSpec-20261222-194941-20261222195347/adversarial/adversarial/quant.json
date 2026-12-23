@@ -1,0 +1,30 @@
+{
+ "1": {
+  "RC": 1.0,
+  "IC": 1.0,
+  "SR": 1.0,
+  "DC": 1.0,
+  "sections": 7,
+  "claims": 23,
+  "concrete": 97,
+  "vague": 0,
+  "refs": 23,
+  "resolved": 23,
+  "SC": 0.875,
+  "quant_score": 0.98125
+ },
+ "2": {
+  "RC": 1.0,
+  "IC": 1.0,
+  "SR": 1.0,
+  "DC": 1.0,
+  "sections": 8,
+  "claims": 24,
+  "concrete": 110,
+  "vague": 0,
+  "refs": 29,
+  "resolved": 29,
+  "SC": 1.0,
+  "quant_score": 1.0
+ }
+}

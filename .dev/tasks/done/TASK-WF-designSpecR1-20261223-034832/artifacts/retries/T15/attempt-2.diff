@@ -1,0 +1,220 @@
+diff --git a/.gitignore b/.gitignore
+index ea39fd51e..b0c92f630 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -90,6 +90,8 @@ logs/
+ # .dev/tasks/ is always staged (owner rule): the log rules above must not hide package evidence.
+ !.dev/tasks/**/logs/
+ !.dev/tasks/**/*.log
++# Raw output spooled by `superclaude evidence capture`; only its summaries are committed.
++.dev/evidence/
+ npm-debug.log*
+ yarn-debug.log*
+ yarn-error.log*
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+index fcf551470..228c9ef03 100644
+--- a/.pre-commit-config.yaml
++++ b/.pre-commit-config.yaml
+@@ -146,6 +146,16 @@ repos:
+         pass_filenames: false
+         files: '^\.claude/(skills|agents|commands|hooks|templates)/'
+ 
++  # Issue 1591: bulky raw output stays out of commits; commit its summary instead.
++  - repo: local
++    hooks:
++      - id: dev-evidence-guard
++        name: Block bulky evidence under .dev/
++        entry: scripts/precommit_dev_evidence_guard.sh
++        language: script
++        pass_filenames: false
++        files: '^\.dev/'
++
+   # MIG-001 / R-138 / T08.04 — bare-review migration mirror-parity gate.
+   # Narrowed local check that fires when src/superclaude/skills/sc-bare-review/
+   # is staged. Asserts the .claude/skills/sc-bare-review/ mirror matches src
+diff --git a/scripts/precommit_dev_evidence_guard.sh b/scripts/precommit_dev_evidence_guard.sh
+new file mode 100755
+index 000000000..74599cb87
+--- /dev/null
++++ b/scripts/precommit_dev_evidence_guard.sh
+@@ -0,0 +1,23 @@
++#!/usr/bin/env bash
++# Refuse bulky evidence among the staged files, with this checkout's code: an installed
++# `superclaude` on PATH may be older and have no `evidence` command. The checkout's own
++# environment is called directly, so a commit never installs or downloads anything.
++set -euo pipefail
++
++# This script's checkout, not the current directory's, holds the code to run.
++root="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
++cli="$root/.venv/bin/superclaude"
++
++status=0
++if [ -x "$cli" ]; then
++  PYTHONPATH="$root/src${PYTHONPATH:+:$PYTHONPATH}" "$cli" evidence check --staged || status=$?
++else
++  status=2
++fi
++
++# 0 is allow and 1 is refuse (its lines are already printed). Anything else still blocks.
++if [ "$status" -gt 1 ]; then
++  printf 'dev-evidence-guard: the check could not run (exit %s), so the commit is blocked.\n' "$status" >&2
++  printf '   It needs the environment of this checkout: run uv sync or make install in %s\n' "$root" >&2
++fi
++exit "$status"
+diff --git a/tests/evidence/test_gitignore_evidence.py b/tests/evidence/test_gitignore_evidence.py
+new file mode 100644
+index 000000000..8b4be0a42
+--- /dev/null
++++ b/tests/evidence/test_gitignore_evidence.py
+@@ -0,0 +1,57 @@
++"""The spool is ignored, and ``.dev/tasks/`` evidence is still always staged."""
++
++from __future__ import annotations
++
++import subprocess
++
++import pytest
++
++from .cli_repo import ROOT, repo_fixture  # noqa: F401  (the ``repo`` fixture)
++
++IGNORE = (ROOT / ".gitignore").read_text()
++SPOOL_LINE = ".dev/evidence/\n"
++TASK_LOGS = (".dev/tasks/pkg/artifacts/t1.log", ".dev/tasks/pkg/artifacts/logs/a.txt")
++FIXTURE_LOG = ".dev/releases/r/artifacts/a/fixture-1.log"
++
++
++def _ignored(repo, rel: str) -> bool:
++    done = subprocess.run(
++        ["git", "-C", str(repo.path), "check-ignore", "-q", "--", rel],
++        capture_output=True,
++    )
++    assert done.returncode in (0, 1), done.stderr
++    return done.returncode == 0
++
++
++def test_the_spool_is_ignored_and_task_evidence_is_not(repo):
++    repo.write(".gitignore", IGNORE)
++    assert _ignored(repo, ".dev/evidence/x/y.log")
++    assert _ignored(repo, ".dev/evidence/x/y.txt")
++    for rel in (*TASK_LOGS, FIXTURE_LOG):
++        repo.write(rel, "x\n")
++        assert not _ignored(repo, rel), rel
++    repo.git("add", ".dev/tasks")
++    assert repo.git("ls-files", ".dev/tasks").split() == sorted(TASK_LOGS)
++
++
++@pytest.mark.parametrize(
++    "line",
++    [
++        "!.dev/releases/**/artifacts/**/fixture-*.log",
++        "!.dev/tasks/**/logs/",
++        "!.dev/tasks/**/*.log",
++    ],
++)
++def test_the_re_allow_lines_stay(line):
++    assert line in IGNORE.splitlines()
++
++
++def test_the_spool_ignores_itself_without_the_root_line(repo):
++    assert SPOOL_LINE in IGNORE
++    repo.write(".gitignore", IGNORE.replace(SPOOL_LINE, ""))
++    assert not _ignored(repo, ".dev/evidence/x/y.txt")
++    result = repo.run(
++        "capture", "--kind", "command", "--owner", "x", "--out", "s.md", "--", "true"
++    )
++    assert result.exit_code == 0, result.output
++    assert _ignored(repo, ".dev/evidence/x/y.txt")
+diff --git a/tests/evidence/test_precommit_hook.py b/tests/evidence/test_precommit_hook.py
+new file mode 100644
+index 000000000..89d7e235e
+--- /dev/null
++++ b/tests/evidence/test_precommit_hook.py
+@@ -0,0 +1,88 @@
++"""The ``dev-evidence-guard`` pre-commit hook, run as pre-commit runs it."""
++
++from __future__ import annotations
++
++import os
++import re
++import shutil
++import subprocess
++import sys
++
++import yaml
++
++from .cli_repo import ROOT, repo_fixture  # noqa: F401  (the ``repo`` fixture)
++
++SCRIPT = ROOT / "scripts/precommit_dev_evidence_guard.sh"
++PKG = ".dev/tasks/to-do/pkg/artifacts"
++
++
++def _hook():
++    return subprocess.run([str(SCRIPT)], capture_output=True, text=True)
++
++
++def test_the_hook_is_registered_after_the_mirror_hook_for_dev_paths_only():
++    config = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text())
++    hooks = [hook for repo in config["repos"] for hook in repo["hooks"]]
++    ids = [hook["id"] for hook in hooks]
++    at = ids.index("dev-evidence-guard")
++    assert ids[at - 1] == "block-claude-generated-mirrors"
++    hook = hooks[at]
++    assert (hook["language"], hook["pass_filenames"]) == ("script", False)
++    assert ROOT / hook["entry"] == SCRIPT
++    assert os.access(SCRIPT, os.X_OK)
++    assert re.search(hook["files"], f"{PKG}/t1.log")
++    for other in ("src/a.py", "docs/.dev/a.log", ".devcontainer/a"):
++        assert not re.search(hook["files"], other), other
++
++
++def test_a_bulky_log_is_refused_and_its_summary_allowed(repo, tmp_path, monkeypatch):
++    # An older `superclaude` first on PATH, which would allow everything, is not used.
++    stale = tmp_path / "bin/superclaude"
++    stale.parent.mkdir()
++    stale.write_text("#!/bin/sh\nexit 0\n")
++    stale.chmod(0o755)
++    monkeypatch.setenv("PATH", f"{stale.parent}{os.pathsep}{os.environ['PATH']}")
++
++    log = repo.write(f"{PKG}/t1.log", ("x" * 99 + "\n") * 4096)  # 400 KiB
++    repo.git("add", ".dev/tasks")
++    done = _hook()
++    assert done.returncode == 1, done.stderr
++    assert done.stdout.startswith(f"EVIDENCE-E1: {PKG}/t1.log ")
++    assert "xxx" not in done.stdout + done.stderr
++
++    repo.git("rm", "-q", "--cached", f"{PKG}/t1.log")
++    summary = repo.run(
++        "capture", "--kind", "command", "--owner", "pkg", "--out", f"{PKG}/t1.md",
++        "--", sys.executable, "-c", f"print(open({str(log)!r}).read())",
++    )  # fmt: skip
++    assert summary.exit_code == 0, summary.output
++    log.unlink()
++    repo.git("add", ".dev/tasks")
++    assert repo.git("diff", "--cached", "--name-only") == f"{PKG}/t1.md"
++    done = _hook()
++    assert (done.returncode, done.stdout) == (0, ""), done.stderr
++
++
++def test_a_check_that_cannot_decide_blocks(repo):
++    shutil.rmtree(repo.home / ".claude")  # no copy of the rules anywhere
++    done = _hook()
++    assert done.returncode == 2
++    assert "E-EVIDENCE-POLICY-MISSING" in done.stderr
++    assert "the commit is blocked" in done.stderr
++
++
++def test_a_checkout_without_its_own_environment_blocks(repo, tmp_path, monkeypatch):
++    # No lock file and no `.venv`: the hook installs nothing and never falls back to
++    # a `superclaude` on PATH, which might be old and allow everything.
++    copy = tmp_path / "checkout/scripts" / SCRIPT.name
++    copy.parent.mkdir(parents=True)
++    shutil.copy2(SCRIPT, copy)
++    stale = tmp_path / "bin/superclaude"
++    stale.parent.mkdir()
++    stale.write_text("#!/bin/sh\nexit 0\n")
++    stale.chmod(0o755)
++    monkeypatch.setenv("PATH", f"{stale.parent}{os.pathsep}{os.environ['PATH']}")
++    done = subprocess.run([str(copy)], capture_output=True, text=True)
++    assert done.returncode == 2, done.stderr
++    assert "the commit is blocked" in done.stderr
++    assert sorted(x.name for x in copy.parents[1].iterdir()) == ["scripts"]

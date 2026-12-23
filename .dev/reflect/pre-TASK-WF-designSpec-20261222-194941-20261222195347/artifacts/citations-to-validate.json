@@ -1,0 +1,681 @@
+[
+ {
+  "id": "M-01.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 144,
+  "line_end": 146,
+  "quote": "## Task 9: Add the bulky-evidence check to the stage planner"
+ },
+ {
+  "id": "M-01.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 171,
+  "line_end": 173,
+  "quote": "## Phase 7: Protocol wording for producers"
+ },
+ {
+  "id": "M-01.c3",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 313,
+  "line_end": 313,
+  "quote": "It comes after S4 so that in-flight runs get the helper before they get the refusal."
+ },
+ {
+  "id": "M-01.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 137,
+  "line_end": 137,
+  "quote": "S4 `/sc:implement` and `/sc:workflow` protocol text with pins and mirrors, G0; S5 G2/G2b, G1, G4, then G3"
+ },
+ {
+  "id": "M-02.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 239,
+  "line_end": 239,
+  "quote": "both skill copies are byte-identical."
+ },
+ {
+  "id": "M-02.c2",
+  "path": ".dev/reflect/pre-TASK-WF-designSpec-20261222-194941-20261222195347/artifacts/verify_refs.out",
+  "line_start": 64,
+  "line_end": 64,
+  "quote": "NOT-TRACKED-IN-PLUGINS skills/sc-pr-submit-protocol/SKILL.md"
+ },
+ {
+  "id": "M-02.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 19,
+  "line_end": 19,
+  "quote": "where the repository tracks a byte-identical copy under `plugins/superclaude/`"
+ },
+ {
+  "id": "M-02.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 233,
+  "line_end": 233,
+  "quote": "Edit `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` (the Wave 0 pre-PR checks near line 328) and its `plugins/superclaude/` copy"
+ },
+ {
+  "id": "M-03.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 113,
+  "line_end": 113,
+  "quote": "| `skills/sc-git-protocol/refs/commit.md` and `SKILL.md` | one sentence naming the `bulky-evidence` reason |"
+ },
+ {
+  "id": "M-03.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 148,
+  "line_end": 148,
+  "quote": "copy the changed files byte-identically to `plugins/superclaude/skills/sc-git-protocol/scripts/`."
+ },
+ {
+  "id": "M-03.c3",
+  "path": ".dev/reflect/pre-TASK-WF-designSpec-20261222-194941-20261222195347/artifacts/verify_refs.out",
+  "line_start": 54,
+  "line_end": 55,
+  "quote": "tracked skills/sc-git-protocol/refs/commit.md"
+ },
+ {
+  "id": "M-04.c1",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 308,
+  "line_end": 308,
+  "quote": "Set each summary cap, each kind limit, the generic decision-file limit, E2's margin, E3 and the E5 range budget, and record the numbers in the plan."
+ },
+ {
+  "id": "M-04.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 31,
+  "line_end": 31,
+  "quote": "the kinds `review`, `repair`, `notes`, `brief`, `readme`, `saved-prompt`, `old-plan`, `prior-findings`, `plan-diff`, `retry-diff` and `unknown`"
+ },
+ {
+  "id": "M-04.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 47,
+  "line_end": 47,
+  "quote": "Limits are read from one table at the top of the module, filled from the result of Task 1."
+ },
+ {
+  "id": "M-04.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 24,
+  "line_end": 24,
+  "quote": "Limits for each evidence kind come from the measurement of the first task, never from a guess"
+ },
+ {
+  "id": "M-05.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 129,
+  "line_end": 129,
+  "quote": "a pending or failed backup blocks retire and never a valid summary commit, stated in the archive log text."
+ },
+ {
+  "id": "M-05.c2",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 273,
+  "line_end": 273,
+  "quote": "The worker reports local-only backup status and owner in its final handoff; the coordinator records it, surfaces a failed or pending archive to the person and clears it only after archive verification"
+ },
+ {
+  "id": "M-05.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 122,
+  "line_end": 122,
+  "quote": "4. Worktree end: `/sc:worktrees archive` saves the spool as one unit (A1); the coordinator tracks a pending or failed archive."
+ },
+ {
+  "id": "M-06.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 126,
+  "line_end": 126,
+  "quote": "A test with 250 spool files under one owner folder shows one unit, never dropped, with the archive written and its members verified."
+ },
+ {
+  "id": "M-06.c2",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 314,
+  "line_end": 314,
+  "quote": "plus a test confirming that `saved-paths.txt` lists spool members."
+ },
+ {
+  "id": "M-06.c3",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 86,
+  "line_end": 86,
+  "quote": "A reader finds the file by its path in `saved-paths.txt` of the PR's archive folder and confirms it by SHA-256."
+ },
+ {
+  "id": "M-06.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 141,
+  "line_end": 141,
+  "quote": "whether `saved-paths.txt` lists each member of `ignored.tar.gz`"
+ },
+ {
+  "id": "M-07.c1",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 306,
+  "line_end": 306,
+  "quote": "Each slice is its own commit and passes `make test`, `make lint` and `make verify-sync` on its own."
+ },
+ {
+  "id": "M-07.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 19,
+  "line_end": 19,
+  "quote": "Run `make sync-dev` and `make verify-sync` before a task is complete."
+ },
+ {
+  "id": "M-07.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 266,
+  "line_end": 266,
+  "quote": "Any producer changed here has its wording or code test updated and `make test`, `make lint` and `make verify-sync` pass."
+ },
+ {
+  "id": "M-07.c4",
+  "path": "src/superclaude/skills/sc-implement-protocol/refs/commit-step.md",
+  "line_start": 117,
+  "line_end": 117,
+  "quote": "Nothing in this part runs without `--commit-tasks`, typed by the person"
+ },
+ {
+  "id": "M-08.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 194,
+  "line_end": 194,
+  "quote": "A new managed-run fixture test: Q6 writes a 5,000-line pytest log and the ledger complete line cites only the summary path"
+ },
+ {
+  "id": "M-08.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 207,
+  "line_end": 207,
+  "quote": "A test shows the retry wording names `extras-<k>.md` and `attempt-<k>.md` and keeps legacy `.log` and `.diff` names readable."
+ },
+ {
+  "id": "M-08.c3",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 298,
+  "line_end": 298,
+  "quote": "whose retry step 2 produces a 20,000-line attempt diff: the ledger `complete` line and the brief cite only summary paths"
+ },
+ {
+  "id": "M-09.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 65,
+  "line_end": 65,
+  "quote": "superclaude evidence check   --staged | --range <a>...<b> [--limits <file>]"
+ },
+ {
+  "id": "M-09.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 105,
+  "line_end": 105,
+  "quote": "`check --staged` and `check --range <a>...<b>` call the pure policy"
+ },
+ {
+  "id": "M-10.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 105,
+  "line_end": 105,
+  "quote": "`check --staged` and `check --range <a>...<b>` call the pure policy and exit 0 allow, 1 refuse, 2 cannot decide."
+ },
+ {
+  "id": "M-10.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 188,
+  "line_end": 188,
+  "quote": "the executor runs `superclaude evidence check` over every file the task wrote after Q1 and before the diff step"
+ },
+ {
+  "id": "M-10.c3",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 259,
+  "line_end": 259,
+  "quote": "The executor runs the per-file rules over every file the task or its retry attempt wrote"
+ },
+ {
+  "id": "M-11.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 49,
+  "line_end": 50,
+  "quote": "A path in `commit_paths` that is absent or a directory is skipped by this check (other rules own it)."
+ },
+ {
+  "id": "M-11.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 148,
+  "line_end": 148,
+  "quote": "A hit returns `_empty_plan(\"refused\", \"bulky-evidence\", detail, head, skipped_list)` with one refusal line per hit."
+ },
+ {
+  "id": "M-12.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 62,
+  "line_end": 62,
+  "quote": "the summary holds no tab-free CR."
+ },
+ {
+  "id": "M-12.c2",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 107,
+  "line_end": 107,
+  "quote": "a CR before LF is dropped and any other lone CR is written as the two characters `\\r`"
+ },
+ {
+  "id": "M-13.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 240,
+  "line_end": 240,
+  "quote": "The CI job passes on the current branch history, shown by running the same command locally"
+ },
+ {
+  "id": "M-13.c2",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 254,
+  "line_end": 254,
+  "quote": "`--range <a>...<b>` checks every introduced commit's added or modified blobs"
+ },
+ {
+  "id": "M-13.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 23,
+  "line_end": 23,
+  "quote": "No git history rewrite, no new storage service, no network call from the new code."
+ },
+ {
+  "id": "M-14.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 105,
+  "line_end": 105,
+  "quote": "then in the checkout source folder `src/superclaude/skills/sc-git-protocol/scripts/` as the labelled last fallback, and stops with `E-EVIDENCE-POLICY-MISSING` when none exists"
+ },
+ {
+  "id": "M-14.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 148,
+  "line_end": 148,
+  "quote": "import the policy beside `vcs_rules`"
+ },
+ {
+  "id": "M-14.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 68,
+  "line_end": 68,
+  "quote": "`.claude/skills/sc-git-protocol/scripts/vcs_evidence.py`, then `src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py`"
+ },
+ {
+  "id": "M-14.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 153,
+  "line_end": 153,
+  "quote": "in a temporary repository"
+ },
+ {
+  "id": "M-18.c1",
+  "path": "tests/cli/test_cli_registration.py",
+  "line_start": 32,
+  "line_end": 33,
+  "quote": "adding, removing or renaming a top-level command must force a deliberate test update"
+ },
+ {
+  "id": "M-18.c2",
+  "path": "tests/cli/test_cli_registration.py",
+  "line_start": 34,
+  "line_end": 69,
+  "quote": "extra (not listed in EXPECTED_TOP_LEVEL_COMMANDS)"
+ },
+ {
+  "id": "M-18.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 105,
+  "line_end": 105,
+  "quote": "register it in `src/superclaude/cli/main.py`"
+ },
+ {
+  "id": "M-18.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 105,
+  "line_end": 105,
+  "quote": "`main.add_command(evidence_group, name=\"evidence\")`"
+ },
+ {
+  "id": "M-19.c1",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 31,
+  "line_end": 31,
+  "quote": "excludes raw-role files (names ending `.log`, starting `gate-`, matching `t*-lc*`"
+ },
+ {
+  "id": "M-19.c2",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 31,
+  "line_end": 31,
+  "quote": "stops with a non-zero exit and a message when a derived limit would refuse a verified legitimate file"
+ },
+ {
+  "id": "M-19.c3",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 24,
+  "line_end": 24,
+  "quote": "a derived limit that would refuse a verified legitimate file stops the rollout"
+ },
+ {
+  "id": "M-19.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 36,
+  "line_end": 36,
+  "quote": "prints and saves the per-kind table, and the table includes the unknown kind"
+ },
+ {
+  "id": "M-20.c1",
+  "path": "src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md",
+  "line_start": 33,
+  "line_end": 33,
+  "quote": "Task-owned evidence and delegate output live under `<pkg>/artifacts/`"
+ },
+ {
+  "id": "M-20.c2",
+  "path": "src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md",
+  "line_start": 36,
+  "line_end": 36,
+  "quote": "`.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its `progress.md` ledger and `artifacts/` included"
+ },
+ {
+  "id": "M-20.c3",
+  "path": ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md",
+  "line_start": 223,
+  "line_end": 223,
+  "quote": "a person's `make test > x.log`, a delegate) at about 43,000 lines"
+ },
+ {
+  "id": "M-20.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 226,
+  "line_end": 226,
+  "quote": "A mechanical guard catches the bulky file at the pre-commit stage"
+ },
+ {
+  "id": "M-21.c1",
+  "path": "src/superclaude/commands/worktrees.md",
+  "line_start": 17,
+  "line_end": 17,
+  "quote": "A save writes at most 200 files per package"
+ },
+ {
+  "id": "M-21.c2",
+  "path": "tests/commands/test_worktrees_command.py",
+  "line_start": 11,
+  "line_end": 11,
+  "quote": "COMMAND = ROOT / \"src/superclaude/commands/worktrees.md\""
+ },
+ {
+  "id": "M-21.c3",
+  "path": "tests/commands/test_worktrees_command.py",
+  "line_start": 68,
+  "line_end": 68,
+  "quote": "COMMAND.read_text("
+ },
+ {
+  "id": "M-21.c4",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/TASK-WF-designSpec-20261222-194941.md",
+  "line_start": 121,
+  "line_end": 121,
+  "quote": "Extend `tests/worktree_cleanup/test_save_limit.py`"
+ },
+ {
+  "id": "INF-001",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 15,
+  "line_end": 15,
+  "quote": "Pure policy: rule table, kind registry, summary-header check; stdlib only, no I/O"
+ },
+ {
+  "id": "INF-002",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 16,
+  "line_end": 16,
+  "quote": "`superclaude evidence` CLI group: `capture` and `check`"
+ },
+ {
+  "id": "INF-003",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 17,
+  "line_end": 17,
+  "quote": "Secret-pattern copy plus parity test"
+ },
+ {
+  "id": "INF-004",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 18,
+  "line_end": 18,
+  "quote": "stage-plan check over the assembled commit paths"
+ },
+ {
+  "id": "INF-005",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 19,
+  "line_end": 19,
+  "quote": "candidate-tree re-check"
+ },
+ {
+  "id": "INF-006",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 20,
+  "line_end": 20,
+  "quote": "pre-commit local hook `dev-evidence-guard`"
+ },
+ {
+  "id": "INF-007",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 21,
+  "line_end": 21,
+  "quote": "offline CI job `evidence-guard`"
+ },
+ {
+  "id": "INF-008",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 22,
+  "line_end": 22,
+  "quote": "`/sc:pr-submit` pre-PR range check"
+ },
+ {
+  "id": "INF-009",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 23,
+  "line_end": 23,
+  "quote": "executor check points before a citation is written"
+ },
+ {
+  "id": "INF-010",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 24,
+  "line_end": 24,
+  "quote": "archive: spool is one never-droppable unit per owner folder"
+ },
+ {
+  "id": "INF-011",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 26,
+  "line_end": 26,
+  "quote": "pytest default verbosity"
+ },
+ {
+  "id": "INF-012",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 42,
+  "line_end": 42,
+  "quote": "Rule order: E4 first (spool path), then E2 (prompt globs), then E1"
+ },
+ {
+  "id": "INF-013",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 42,
+  "line_end": 42,
+  "quote": "never carries file content"
+ },
+ {
+  "id": "INF-014",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 46,
+  "line_end": 46,
+  "quote": "The check adds a new refusal reason `bulky-evidence` with this contract:"
+ },
+ {
+  "id": "INF-015",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 49,
+  "line_end": 49,
+  "quote": "pathless mode commits the index (line 1357 (V)), so size comes from the index blob"
+ },
+ {
+  "id": "INF-016",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 51,
+  "line_end": 51,
+  "quote": "The same function runs again in `plan_ledger(..., candidate=True)` over the blobs of `candidate_tree`"
+ },
+ {
+  "id": "INF-017",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 52,
+  "line_end": 52,
+  "quote": "The check reads files only; it never writes"
+ },
+ {
+  "id": "INF-018",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 58,
+  "line_end": 58,
+  "quote": "`bulky-evidence-cited` is excluded and stays an owner stop."
+ },
+ {
+  "id": "INF-019",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 65,
+  "line_end": 65,
+  "quote": "superclaude evidence check   --staged | --range <a>...<b> [--limits <file>]"
+ },
+ {
+  "id": "INF-020",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 68,
+  "line_end": 68,
+  "quote": "`check` returns 0 allow, 1 refuse, 2 cannot decide"
+ },
+ {
+  "id": "INF-021",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 68,
+  "line_end": 68,
+  "quote": "a missing file STOPs with `E-EVIDENCE-POLICY-MISSING` and never falls back to writing raw output"
+ },
+ {
+  "id": "INF-022",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 74,
+  "line_end": 74,
+  "quote": "`capture` runs `git check-ignore -q` on the target before the first byte and refuses `spool-not-ignored` otherwise."
+ },
+ {
+  "id": "INF-023",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 74,
+  "line_end": 74,
+  "quote": "Root `.gitignore` gains `.dev/evidence/` after line 92 with a comment line; lines 85-92 stay as they are."
+ },
+ {
+  "id": "INF-024",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 88,
+  "line_end": 88,
+  "quote": "Consistency rules in `parse_summary_header`: `complete: no` never with `result: pass`"
+ },
+ {
+  "id": "INF-025",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 92,
+  "line_end": 92,
+  "quote": "A lock file `.dev/evidence/<owner-id>/.<identity>.lock` (create-exclusive) serialises one writer."
+ },
+ {
+  "id": "INF-026",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 92,
+  "line_end": 92,
+  "quote": "A spool file with no summary is recovered by the next `capture` for the same identity as an `interrupted` summary with `complete: no`"
+ },
+ {
+  "id": "INF-027",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 96,
+  "line_end": 96,
+  "quote": "`split_for_limit` moves that unit to the fixed list"
+ },
+ {
+  "id": "INF-028",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 96,
+  "line_end": 96,
+  "quote": "The archive log line reports spool files and bytes per owner."
+ },
+ {
+  "id": "INF-029",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 113,
+  "line_end": 113,
+  "quote": "one sentence naming the `bulky-evidence` reason"
+ },
+ {
+  "id": "INF-030",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 115,
+  "line_end": 115,
+  "quote": "No primitive names a `src/superclaude/` path (CLAUDE.md rule); skills name `superclaude evidence ...` only."
+ },
+ {
+  "id": "INF-031",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 126,
+  "line_end": 126,
+  "quote": "Regression gate: `make test`, `make lint`, `make verify-sync`."
+ },
+ {
+  "id": "INF-032",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 131,
+  "line_end": 131,
+  "quote": "no file under `src/superclaude/hooks/` changes"
+ },
+ {
+  "id": "INF-033",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 133,
+  "line_end": 133,
+  "quote": "the check must run before that cap so a refusal is not masked as `too-many-paths`"
+ },
+ {
+  "id": "INF-034",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 137,
+  "line_end": 137,
+  "quote": "S4 `/sc:implement` and `/sc:workflow` protocol text with pins and mirrors, G0; S5 G2/G2b, G1, G4, then G3; S6 other producers"
+ },
+ {
+  "id": "INF-035",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 137,
+  "line_end": 137,
+  "quote": "Each slice passes `make test`, `make lint`, `make verify-sync` on its own."
+ },
+ {
+  "id": "INF-036",
+  "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261222-194941/source.md",
+  "line_start": 126,
+  "line_end": 126,
+  "quote": "`tests/vcs/test_stage_plan_bulky_evidence.py` (red first"
+ }
+]

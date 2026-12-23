@@ -1,0 +1,8 @@
+$ uv run pytest tests/evidence
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+377 passed, 1 warning in 82.24s (0:01:22)
+exit=0
+$ uv run ruff check tests/evidence
+All checks passed!
+exit=0

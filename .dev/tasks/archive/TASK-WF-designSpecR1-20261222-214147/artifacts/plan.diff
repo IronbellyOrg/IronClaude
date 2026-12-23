@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpecR1-20261222-213126
++slug: TASK-WF-designSpecR1-20261222-214147
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -42,7 +42,7 @@
+ 
+ Add `scripts/measure_evidence_limits.py` and `tests/evidence/test_measure_limits.py`. The script reads the tracked files (git ls-files) in the `artifacts/` folder of every package in the finished and waiting package folders of `.dev/tasks/`, classifies each by exact basename into the kinds `review`, `repair`, `notes`, `brief`, `readme`, `saved-prompt`, `old-plan`, `prior-findings`, `plan-diff`, `retry-diff` and `unknown`, and prints per kind the sample count, median, 95th percentile and maximum of line and byte size. A file is raw-role and excluded when its name ends `.log`, `.jsonl`, `.json`, `.tgz`, `.tar` or `.gz`, starts with `gate-`, matches `t*-lc*`, or holds pytest result lines (`::` followed by PASSED, FAILED, ERROR or SKIPPED). The tracked `.dev/` tree holds about 51,600 files with `.jsonl` files up to 46 MB and an archive file of 28 MB, so a raw-role rule that names only logs would derive useless limits.
+ 
+-The script derives every number the later tasks read, each as a number or an explicit insufficient-samples stop: a limit for each kind above that kind's maximum non-raw example; the generic decision-file limit for the unknown kind; the summary cap of each summary kind (`pytest`, `lint`, `command`, `diff`, `prompt`, `review`, `transcript`) from the largest legitimate summary-shaped example of the matching kind; the margin of the saved-prompt rule; the limit for any `.dev/` file (sample source: tracked `.dev/` files outside the package `artifacts/` folders, raw-role files excluded); and the commit-range budget (sample source: the bytes of distinct evidence blobs introduced per commit in the repository history). It stops with a non-zero exit and a message "report to the owner: <what and why>" when a derived limit would refuse a verified legitimate file, when a derived limit would not refuse the raw fixtures (the 5,241-line saved prompt copy `review-input-T3-A2.md`, the 2,000-line `t3-lc1.md` and the 70,000-line file of pytest PASSED lines; `review-input-*.md` files are not reclassified to make it pass), when it is not below the median size of the excluded raw files for that kind, or when an output has too few samples (it prints "insufficient samples" and invents no threshold). The executor of this plan ends the run at that stop and reports the table to the owner; no later task runs on a table with a hole. It writes nothing under the repository except the file named by an `--out` argument.
++The script derives every number the later tasks read, each as a number or an explicit insufficient-samples stop: a limit for each kind above that kind's maximum non-raw example; the generic decision-file limit for the unknown kind; the summary cap of each summary kind (`pytest`, `lint`, `command`, `diff`, `prompt`, `review`, `transcript`) from the largest legitimate summary-shaped example of the matching kind; the margin of the saved-prompt rule; the limit for any `.dev/` file (sample source: tracked `.dev/` files outside the package `artifacts/` folders, raw-role files excluded); and the commit-range budget (sample source: the bytes of distinct evidence blobs introduced per commit in the repository history). It stops with a non-zero exit and a message "report to the owner: <what and why>" when a derived limit would refuse a verified legitimate file, when a derived limit would not refuse the raw fixtures (the 5,241-line saved prompt copy `review-input-T3-A2.md`, the 2,000-line `t3-lc1.md` and the 70,000-line file of pytest PASSED lines; `review-input-*.md` files are not reclassified to make it pass), when it is not below the median size of the excluded raw files for that kind, or when an output has too few samples (it prints "insufficient samples" and invents no threshold). On today's tree this stop is the expected outcome when the unknown-kind maximum is set by a file of the size of the 5,241-line saved prompt copy, and the report to the owner then names the files that set that maximum. The executor of this plan ends the run at that stop and reports the table to the owner; no later task runs on a table with a hole. It writes nothing under the repository except the file named by an `--out` argument.
+ 
+ Covers: REQ-1591001
+ 
+@@ -218,7 +218,7 @@
+ - A test shows the retry wording names `extras-<k>.md` and `attempt-<k>.md` and keeps legacy `.log` and `.diff` names readable.
+ - The managed-run fixture of Task 11 gains a retry step 2 that produces a 20,000-line attempt diff: the brief cites only `attempt-<k>.md`, `capture --from` refuses to move that cited summary, and `vcs stage-plan` over the package returns `ok`.
+ - A test shows a spool file created before the retry revert and before the Q0 snapshot survives both unchanged.
+-- The saved-prompt wording tests pass, including the plugin copy byte-identity, and an elided diff slot passes the final template comparison wording; a test runs that comparison over a real `capture --kind prompt` output and passes with the header block present.
++- The saved-prompt wording tests pass, including the plugin copy byte-identity, and an elided diff slot passes the final template comparison wording; a test defines its own comparator, which drops the start-sha line, the header block through `raw:` and the slots and compares the remaining lines with the reviewer template, runs it over a real `capture --kind prompt` output and passes with the header block present.
+ - `make verify-sync` passes.
+ 
+ ## Phase 7: Commit planner guard

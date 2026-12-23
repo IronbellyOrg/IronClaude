@@ -25,6 +25,7 @@ JOBS = {
     "swarm-marker-matrix",
     "lint",
     "doctor-check",
+    "evidence-guard",
     "test-summary",
 }
 SHARD_NAME = re.compile(

@@ -1,0 +1,5 @@
+b71fb65636aec67e63216c9a41beb1cbf18a9dd3
+A1 r1-1 F1.2 minor scripts/measure_evidence_limits.py:298-305 ac=scope n,n,n,n The margin is the largest saved-prompt line count minus the smallest, so one outlier sets it (51,021 lines).
+A1 r1-1 F1.3 minor scripts/measure_evidence_limits.py:254-259 ac=scope n,n,n,n The check that a limit would refuse a verified legitimate file can never fire because each limit is the kind's maximum plus headroom.
+A1 r1-1 F1.4 note scripts/measure_evidence_limits.py:397-399 ac=T1.AC4 n,n,n,n Exit 2 (repository unreadable) prints no "report to the owner" phrase.
+A2 r2-1 F2.1 note scripts/measure_evidence_limits.py:296 ac=T1.AC1 n,n,n,n The keyword pools of the summary kinds pytest, lint, command and transcript still take any non-raw file by name keyword, with no summary-shape test, so summary-cap:lint (623 lines) comes from a raw lint output file; the reviewer's ac-outcome-missing and false-claim answers failed the parent Read-back (the anchor is task body text, not an AC bullet and not a live-source path:line), so the finding is a note.

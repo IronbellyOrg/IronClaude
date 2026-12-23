@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecR1-20261223-034832
+plan_path: ./TASK-WF-designSpecR1-20261223-034832.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-181959-issue-1591-evidence-guard/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1591/.dev/reflect/pre-TASK-WF-designSpecR1-20261222-204658-20261222205009/REPORT.md
+unresolved:
+  - "reflect_status records the last review of this package: re-review 3 of 4 after the owner amendment of 2026-12-23 (one flat limit of 1000 lines for generated artifacts only; verdict PASS, saved at ./artifacts/re-review-3.md); the full review at reflect_report_path is of an earlier plan"
+  - "Owner amendment text: .dev/issues/1591/owner-amendment-flat-limit.md. It replaces the 99 percent amendment and the median-condition amendment completely. The design spec and the requirements still describe measured limits; the owner's answer overrides them"
+  - "Open follow-up candidates, not repaired: a generated Markdown file with plan or design in its name, or a long yaml file with a transcript or test-output name, passes at any length (F9); a long planning document under an unlisted name that quotes one test result line is refused (F10); which file types count as documents in the three folders is not said (F11); Task 18 wording about converting uncited files could move planning files, it means the files the check refuses (F5); error-stream files and quiet test output under ordinary names match no pattern (F6); archives outside artifacts or retries folders are not refused (F7); the brief and spec name patterns also match words such as specific (F8)"
+  - "Earlier Medium findings of the second full review that are not about measured limits remain open (range-check.md used by Tasks 16 and 18; the whole-package move in the stage-plan check; the stage-plan assertion in Tasks 11 and 12 before Task 13; one carriage-return case in Task 3)"
+supersedes: TASK-WF-designSpecR1-20261223-033855
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 3, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: a07cbf3aac0be38e6121c34e0174eeb9c186e873b1da2d017543c6065ee2d127
