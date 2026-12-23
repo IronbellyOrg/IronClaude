@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 413 items / 410 deselected / 3 selected
+
+tests/skills/test_issue_protocol.py FFF                                  [100%]
+
+=================================== FAILURES ===================================
+_ test_the_handoff_paragraph_ends_with_the_next_round_sentence_once[issue.md] __
+tests/skills/test_issue_protocol.py:1498: in test_the_handoff_paragraph_ends_with_the_next_round_sentence_once
+    assert paragraph.count(HANDOFF_ROUND_SENTENCE) == 1
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of str object at 0x57ffd707d400>("A later claim of the same issue and stage, after the earlier round is `settled`, writes new claim files (level `none`...the other levels), and the coordinator's `adopt-create` opens the next round; the claim itself runs no `adopt-create`.")
+E    +    where <built-in method count of str object at 0x57ffd707d400> = 'Coordinator handoff for `--pipeline none`: the claim leaves its files in the checkout that ran it. When a coordinator...worktree ps` with an empty `agents` list and can start the coordinator or remove the worktree with `orca worktree rm`.'.count
+_ test_the_handoff_paragraph_ends_with_the_next_round_sentence_once[SKILL.md] __
+tests/skills/test_issue_protocol.py:1498: in test_the_handoff_paragraph_ends_with_the_next_round_sentence_once
+    assert paragraph.count(HANDOFF_ROUND_SENTENCE) == 1
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of str object at 0x57ffd6f79b40>("A later claim of the same issue and stage, after the earlier round is `settled`, writes new claim files (level `none`...the other levels), and the coordinator's `adopt-create` opens the next round; the claim itself runs no `adopt-create`.")
+E    +    where <built-in method count of str object at 0x57ffd6f79b40> = 'Coordinator handoff for `--pipeline none`: the claim leaves its files in the checkout that ran it. When a coordinator...worktree ps` with an empty `agents` list and can start the coordinator or remove the worktree with `orca worktree rm`.'.count
+_ test_the_handoff_paragraph_ends_with_the_next_round_sentence_once[claim.md] __
+tests/skills/test_issue_protocol.py:1498: in test_the_handoff_paragraph_ends_with_the_next_round_sentence_once
+    assert paragraph.count(HANDOFF_ROUND_SENTENCE) == 1
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of str object at 0x57ffd7041d20>("A later claim of the same issue and stage, after the earlier round is `settled`, writes new claim files (level `none`...the other levels), and the coordinator's `adopt-create` opens the next round; the claim itself runs no `adopt-create`.")
+E    +    where <built-in method count of str object at 0x57ffd7041d20> = 'Coordinator handoff for `--pipeline none`: the claim leaves its files in the checkout that ran it. When a coordinator...worktree ps` with an empty `agents` list and can start the coordinator or remove the worktree with `orca worktree rm`.'.count
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_protocol.py::test_the_handoff_paragraph_ends_with_the_next_round_sentence_once[issue.md]
+FAILED tests/skills/test_issue_protocol.py::test_the_handoff_paragraph_ends_with_the_next_round_sentence_once[SKILL.md]
+FAILED tests/skills/test_issue_protocol.py::test_the_handoff_paragraph_ends_with_the_next_round_sentence_once[claim.md]
+================= 3 failed, 410 deselected, 1 warning in 1.04s =================

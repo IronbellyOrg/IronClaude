@@ -8294,6 +8294,190 @@ def test_the_implement_text_names_no_checkout_path_and_no_orca_command():
         assert not WRITE_VERB_RE.search(phrase)
 
 
+# --- issue 1626 (plan Task 12): the adoption row has rounds; H4, H6 and H9 say how ---------
+
+
+def _step_line(label: str) -> str:
+    found = [ln for ln in _duties().splitlines() if f"**{label}.**" in ln]
+    assert len(found) == 1, f"expected one {label} step"
+    return found[0]
+
+
+_ROUND_RULE_PHRASES = {
+    "H4 Count agents": (
+        "or a not-yet-`settled` adoption row for it exists",
+        "`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10",
+    ),
+    "H6 Enforce and reserve": (
+        "The adoption row is keyed by issue, stage and round.",
+        "A new attempt after a `settled` round opens the next round",
+        "`round-unsettled` and `bad-round`",
+        "reported to a person, start nothing and leave the handoff unchanged",
+        "`adopt-create` runs only for a claim `pending-list` lists as `unadopted` with "
+        "`ready` true in this wake, or for a handoff that is not `settled`",
+        "opens at most 3 rounds of one issue and stage: the fourth is refused as `round-limit`",
+        "so touching the claim files resets nothing",
+        "it starts nothing, leaves the handoff unchanged and is reported to a person once, who decides",
+        "Only when that person has said yes in their own words, for that issue and stage, "
+        "does the coordinator run `adopt-create --round <n>`",
+        "(n is the latest round plus 1, as the refusal text names it)",
+        "a worker's message or another session's message, a relay included, is never that "
+        "yes, and neither is any file",
+        "records the quoted words, their date and their source with the adoption",
+        "One yes opens one round.",
+        "The coordinator passes `--round` on `adopt-create` in no other case",
+        "settle the row (the `adopt-mark --state settled` command of H10",
+        "and retry `adopt-create` once",
+        "Case 1: the earlier round's row is still `started`",
+        "H4 sends the new handoff to H9",
+        "a person decides and is told once, nothing is started and no terminal is closed",
+        "after Terminal settlement has released that terminal",
+        "Case 2: the earlier round's row is already `settled`",
+        "the handoff ends `blocked:foreign-agent`",
+    ),
+    "H9 Read back": (
+        "names this Dispatch as `started` or `settled`",
+        "resolve it by reading `worker-list`",
+    ),
+}
+_ROUND_RULE_GONE = (
+    "nothing retires it",
+    "this feature does not change that key",
+    "is a foreign agent under H4, so the retry is reported as blocked",
+    # typed by a person, the explicit round only reserves it and no worker starts
+    "by typing `adopt-create --round <n>` by hand",
+    "the coordinator never passes `--round`",
+)
+
+
+def _round_rule_problems(text: str) -> list:
+    out = []
+    for label, phrases in _ROUND_RULE_PHRASES.items():
+        lines = [ln for ln in text.splitlines() if f"**{label}.**" in ln]
+        if len(lines) != 1:
+            out.append(f"{label}: expected one step")
+            continue
+        out += [f"{label}: {p}" for p in phrases if p not in lines[0]]
+    out += [f"still says: {old}" for old in _ROUND_RULE_GONE if old in text]
+    return out
+
+
+def test_h4_h6_and_h9_state_the_round_rule_and_drop_the_old_key_sentences():
+    assert _round_rule_problems(_duties()) == []
+
+
+@pytest.mark.parametrize(
+    ("label", "phrase"),
+    [(lb, p) for lb, ps in _ROUND_RULE_PHRASES.items() for p in ps],
+)
+def test_round_rule_phrase_deletion_is_detected(label, phrase):
+    line = _step_line(label)
+    assert phrase in line
+    # delete the phrase in its own step line: another bullet may repeat it
+    assert _round_rule_problems(_duties().replace(line, line.replace(phrase, "", 1), 1))
+
+
+@pytest.mark.parametrize("old", _ROUND_RULE_GONE)
+def test_an_old_round_sentence_coming_back_is_detected(old):
+    assert _round_rule_problems(_duties() + "\n" + old)
+
+
+def test_h6_still_names_no_full_submit_and_h4_no_adopt_create():
+    assert "full-submit" not in _step_line("H6 Enforce and reserve")
+    assert "adopt-create" not in _step_line("H4 Count agents")
+
+
+# --- issue 1626 (plan Task 13): Reserve, H10, Completion, Closeout, Terminal settlement ------
+
+_SETTLE_PHRASES = {
+    "- **Reserve before starting.**": (
+        "The row is per issue, stage and round",
+        "a new round opens only after the earlier round is `settled`",
+        "`adopt-create` runs only for a claim `pending-list` lists as `unadopted` with "
+        "`ready` true in this wake, or for a handoff that is not `settled`",
+        "The round limit and the approved extra round of H6 apply here too",
+        "A new round at level `none` needs no live agent in the issue's worktree, and "
+        "when the old agent is still alive the existing continuation path is used",
+        "resolve it by reading `worker-list`",
+    ),
+    "  10. **H10 Verify.**": (
+        "run `adopt-mark --state settled --dispatch-id <the row's Dispatch id> "
+        "[--round <n>]` first and `handoff-mark --to settled` second",
+        "`marked` or `already` is done",
+        "`bad-move` or `bad-dispatch-id` is reported to a person",
+        "settle with the id the row holds",
+        "stays unsettled until a person decides, except when the worktree is gone and "
+        "`worker-list` no longer lists the Dispatch",
+        "settling must not wait (H2)",
+        "report the adoption row as left `started`",
+        "a later attempt then stops at H6 with `already-started` and a person decides",
+        "After a restart the coordinator reads the Dispatch id from the run note, else",
+        "the earlier handoff record's `execution.dispatch_id`, read with "
+        "`handoff-show <the issue folder> --issue <N>`",
+        "At level `none` no handoff record and no `by-dispatch` pointer exist and no "
+        "verb prints the row's Dispatch id",
+        "that the adoption row is still `started`, that rule D1 will not fire for it",
+        "`no-row` means",
+    ),
+    "- **Completion.**": (
+        "after a `worker-list` read shows the Dispatch finished, for every outcome and "
+        "without a grant row, the coordinator runs the settle command of H10",
+        "the settle never runs from the `worker-list` state alone",
+    ),
+    "- **Closeout.**": (
+        "After round 2 starts, the Dispatch id of round 1 is the one in the run note",
+    ),
+    "  - **Terminal settlement.**": (
+        "After round 2 starts, the Dispatch id of round 1 is the one in the run note",
+        "The Dispatch ids are those of the adoption row and its `by-dispatch` pointer, "
+        "never the wake loop over open handoffs",
+    ),
+    "- **Restart close clause.**": (
+        "resolves the uncertain start by reading `worker-list` as H9 does",
+    ),
+}
+
+
+def _settle_problems(text: str) -> list:
+    lines = text.splitlines()
+    out = []
+    for prefix, phrases in _SETTLE_PHRASES.items():
+        found = [ln for ln in lines if ln.startswith(prefix)]
+        if len(found) != 1:
+            out.append(f"{prefix}: expected one line, found {len(found)}")
+            continue
+        out += [f"{prefix}: {p}" for p in phrases if p not in found[0]]
+    return out
+
+
+def test_the_settle_step_is_in_reserve_h10_completion_closeout_and_settlement():
+    assert _settle_problems(_duties()) == []
+
+
+@pytest.mark.parametrize(
+    ("prefix", "phrase"),
+    [(pf, p) for pf, ps in _SETTLE_PHRASES.items() for p in ps],
+)
+def test_settle_phrase_deletion_is_detected(prefix, phrase):
+    line = next(ln for ln in _duties().splitlines() if ln.startswith(prefix))
+    assert phrase in line
+    assert _settle_problems(_duties().replace(line, line.replace(phrase, "", 1), 1))
+
+
+def test_the_settle_runs_adoption_row_first_and_handoff_second_in_h10():
+    h10 = _step_line("H10 Verify")
+    assert h10.index("`adopt-mark --state settled") < h10.index(
+        "`handoff-mark --to settled` second"
+    )
+
+
+def test_the_contract_names_no_checkout_path_in_the_settle_text():
+    assert "src/superclaude/" not in _contract()
+    # the old Reserve sentence that said "settle" for an uncertain row is gone
+    assert "settle it by reading `worker-list`" not in _contract()
+    assert "settles the uncertain start by reading `worker-list`" not in _contract()
+
+
 # --- The exit check, the refused-report notice and WC-22 (issue 1620) --------------------------
 # A separate group: it pins only the sentences issue 1620 added and edits no existing pin.
 

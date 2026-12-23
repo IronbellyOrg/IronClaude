@@ -7,15 +7,27 @@ data: it authorizes nothing, and ``claim-status``, ``steps-check``, the grant ro
 ``adopt-create`` still decide. Every printed word comes from a closed set; no issue
 text and no file body is ever returned.
 
-Only reads happen here: ``lstat``, one bounded read of a ``next-steps.md`` and
+Only reads happen here: ``lstat`` (the type, the size and, for rule D1 below, the
+modification time of the two claim files), one bounded read of a ``next-steps.md`` and
 ``adopt_show`` (which takes no lock). Nothing is written, renamed, locked or run.
+
+Rule D1 (issue 1626): a claim whose latest adoption round is ``settled`` is listed
+``unadopted`` again, with ``ready: true``, when both claim files were written after that
+round was reserved (their ``lstat`` modification time is later than the row's
+``created_at`` plus one second); otherwise it stays ``adopted``. The rule compares a
+file-system time with the coordinator's own ``created_at`` stamp, so the one clock limit
+applies: a coordinator clock behind the file-system clock makes the original claim files
+read as a later claim, and one ahead of it hides a later claim until the files are newer
+than the stamp. It only lists; ``adopt-create`` and its own refusals still decide.
 """
 
 from __future__ import annotations
 
+import calendar
 import os
 import re
 import stat
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -147,6 +159,56 @@ def _resolve(
     return (level, stage), SOURCE_NEXT_STEPS
 
 
+def _claim_files_mtime_ns(cwd: str | None, issue: int) -> tuple[int, ...] | None:
+    """``st_mtime_ns`` of each claim file of ``<cwd>/.dev/issues/<issue>``; ``None`` if any is not one.
+
+    Each folder on the way is opened without following links, from the descriptor of the
+    one before, and every claim file is read with ``stat`` relative to that one opened
+    issue folder, without following a link. No path is looked up twice, so a link or a
+    folder swapped in after any check cannot change which entry is read, and both files
+    always come from the same folder: the type and the time of a file come from one call.
+    """
+    if not cwd or not os.path.isabs(cwd):
+        return None
+    fd = -1
+    try:
+        fd = os.open(cwd, os.O_RDONLY | os.O_DIRECTORY)
+        for part in (".dev", "issues", str(issue)):
+            below = os.open(
+                part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd
+            )
+            os.close(fd)
+            fd = below
+        times = []
+        for name in _CLAIM_FILES:
+            info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode):
+                return None
+            times.append(info.st_mtime_ns)
+    except OSError:
+        return None
+    finally:
+        if fd >= 0:
+            os.close(fd)
+    return tuple(times)
+
+
+def _claimed_again(cwd: str | None, issue: int, created_at: str) -> bool:
+    """Rule D1: both claim files are newer than ``created_at`` plus one second (strictly).
+
+    ``False`` when a file is not a regular file there, when a folder on the way is a link,
+    when a read fails or when ``created_at`` is no date: the claim then stays ``adopted``.
+    """
+    try:
+        cutoff = (
+            calendar.timegm(time.strptime(created_at, "%Y-%m-%dT%H:%M:%SZ")) + 1
+        ) * 10**9
+    except (ValueError, OverflowError):
+        return False
+    times = _claim_files_mtime_ns(cwd, issue)
+    return times is not None and all(t > cutoff for t in times)
+
+
 def _classify(
     entry: record.Entry, kept: dict[str, str], approvals_dir: Path
 ) -> tuple[str, dict[str, Any]]:
@@ -188,6 +250,17 @@ def _classify(
         ) from None
     except OSError:
         raise _Report(ROW_INVALID) from None
+    if row["state"] == "settled" and _claimed_again(
+        entry.launch_cwd, n, row["created_at"]
+    ):
+        return "unadopted", {
+            "issue": n,
+            "stage": stage,
+            "approval_event_id": entry.approval_event_id,
+            "claimed_at": claimed_at,
+            "level_source": source,
+            "ready": True,
+        }
     return "adopted", {
         "issue": n,
         "stage": stage,

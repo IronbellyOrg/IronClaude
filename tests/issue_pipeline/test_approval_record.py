@@ -464,3 +464,874 @@ def test_the_record_create_verb_requires_plan_hash(adir: Path) -> None:
         ],
     )
     assert result.exit_code != 0 and "--plan-hash" in result.output
+
+
+# --- issue 1626 Task 1: the settled state and the round-aware row check ------------
+
+
+def _put_adoption_row(
+    d: Path,
+    issue: int,
+    stage: str,
+    state: str,
+    rnd: int = 1,
+    dispatch_id: str | None = None,
+    **changes: object,
+) -> Path:
+    """Write an adoption row of any state and round straight to its file with ``_write_row``.
+
+    For the tests that need a ``settled`` row or a round file before the public
+    ``adopt_mark`` / ``adopt_create`` can make one. Round ``rnd`` 1 uses the legacy file
+    name and the seven legacy keys; round N (2 or more) uses ``.r<N>.json`` and also a
+    ``round`` key. ``changes`` overwrites or adds keys afterwards, for damaged rows
+    (so ``round=...`` there is a key of the row, not the round to write).
+    """
+    row: dict = {
+        "kind": "adoption",
+        "issue": issue,
+        "stage": stage,
+        "state": state,
+        "dispatch_id": dispatch_id,
+        "created_at": T,
+        "updated_at": T,
+    }
+    suffix = ""
+    if rnd > 1:
+        row["round"] = rnd
+        suffix = f".r{rnd}"
+    row.update(changes)
+    path = d / f"adoption-{issue}-{stage}{suffix}.json"
+    ar._write_row(path, row)
+    return path
+
+
+def test_a_settled_row_with_a_dispatch_id_is_accepted_and_without_one_is_not(
+    adir: Path,
+) -> None:
+    assert ar.ADOPTION_STATES == ("reserved", "started", "uncertain", "settled")
+    _put_adoption_row(adir, 5, "plan", "settled", dispatch_id="ctx_1")
+    assert ar.adopt_show(adir, 5, "plan")["state"] == "settled"
+    _put_adoption_row(adir, 6, "plan", "settled", dispatch_id=None)
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(adir, 6, "plan")
+    assert err.value.reason == "row-invalid"
+
+
+@pytest.mark.parametrize(
+    "extra", [{"round": 1}, {"round": 2}, {"round": True}, {"round": None}]
+)
+def test_a_round_1_file_with_a_round_key_is_row_invalid(
+    adir: Path, extra: dict
+) -> None:
+    path = _put_adoption_row(adir, 5, "plan", "reserved", **extra)
+    with pytest.raises(ar.ApprovalError) as err:
+        ar._read_row(path, "adoption", 5, "plan")
+    assert err.value.reason == "row-invalid"
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(adir, 5, "plan")
+    assert err.value.reason == "row-invalid"
+
+
+def test_a_round_2_file_with_round_equal_to_2_is_valid(adir: Path) -> None:
+    path = _put_adoption_row(adir, 5, "plan", "reserved", rnd=2)
+    row = ar._read_row(path, "adoption", 5, "plan", round=2)
+    assert row is not None and row["round"] == 2 and row["state"] == "reserved"
+    assert ar._row_is_valid(row, "adoption", 5, "plan", None, round=2)
+    # the same row read as a round-1 file has an extra key and is not valid
+    assert not ar._row_is_valid(row, "adoption", 5, "plan", None)
+
+
+@pytest.mark.parametrize("bad", [1, 3, True, "2", None, 2.0])
+def test_a_round_2_file_with_a_wrong_round_value_is_row_invalid(
+    adir: Path, bad: object
+) -> None:
+    path = _put_adoption_row(adir, 5, "plan", "reserved", rnd=2)
+    row = json.loads(path.read_text())
+    row["round"] = bad
+    path.write_text(json.dumps(row))
+    with pytest.raises(ar.ApprovalError) as err:
+        ar._read_row(path, "adoption", 5, "plan", round=2)
+    assert err.value.reason == "row-invalid"
+
+
+def test_a_round_2_file_with_the_round_key_missing_is_row_invalid(adir: Path) -> None:
+    path = _put_adoption_row(adir, 5, "plan", "reserved", rnd=2)
+    row = json.loads(path.read_text())
+    del row["round"]
+    path.write_text(json.dumps(row))
+    with pytest.raises(ar.ApprovalError) as err:
+        ar._read_row(path, "adoption", 5, "plan", round=2)
+    assert err.value.reason == "row-invalid"
+
+
+def test_the_round_argument_is_keyword_only_and_ignored_for_approval_rows(
+    adir: Path,
+) -> None:
+    _adopt_started(adir)
+    _create(adir, "label", "e1")
+    path = _row_path(adir, "approval")
+    # approval callers pass plan_hash positionally; a round has no meaning for them
+    assert ar._read_row(path, "approval", 9, "plan", H1)["state"] == "recorded"
+    assert ar._read_row(path, "approval", 9, "plan", H1, round=2)["state"] == "recorded"
+    row = json.loads(path.read_text())
+    assert ar._row_is_valid(row, "approval", 9, "plan", H1)
+    with pytest.raises(TypeError):
+        ar._read_row(path, "approval", 9, "plan", H1, 2)  # type: ignore[misc]
+
+
+def test_record_create_still_works_when_the_latest_adoption_row_is_settled(
+    adir: Path,
+) -> None:
+    _put_adoption_row(adir, 9, "plan", "settled", dispatch_id="ctx_abc123")
+    made = _create(adir, "label", "e1")
+    assert made["result"] == "created"
+    assert ar.record_show(adir, 9, "plan", H1)["state"] == "recorded"
+
+
+# --- issue 1626 Task 2: the round lookup helper _rounds, read through adopt_show ------------
+
+
+def _listing(d: Path) -> list[str]:
+    return sorted(os.listdir(d))
+
+
+def _history(d: Path, issue: int, stage: str, last: int) -> None:
+    """Round 1 up to round ``last``: every earlier round ``settled``, the last ``reserved``."""
+    for n in range(1, last + 1):
+        _put_adoption_row(
+            d,
+            issue,
+            stage,
+            "settled" if n < last else "reserved",
+            rnd=n,
+            dispatch_id=f"ctx_{n}" if n < last else None,
+        )
+
+
+def test_adopt_show_returns_the_latest_round_row(adir: Path) -> None:
+    _history(adir, 5, "plan", 3)
+    row = ar.adopt_show(adir, 5, "plan")
+    assert (row["round"], row["state"]) == (3, "reserved")
+    # a round-1-only folder reads exactly as before: no round key, round 1's row
+    _put_adoption_row(adir, 6, "plan", "reserved")
+    assert "round" not in ar.adopt_show(adir, 6, "plan")
+
+
+def test_the_latest_of_rounds_2_to_10_is_10_by_number_not_by_name(adir: Path) -> None:
+    _history(adir, 5, "plan", 10)
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 10
+    assert "adoption-5-plan.r10.json" in _listing(adir)
+
+
+def test_a_round_10_file_with_no_round_9_is_row_invalid_and_writes_nothing(
+    adir: Path,
+) -> None:
+    _history(adir, 5, "plan", 8)
+    _put_adoption_row(adir, 5, "plan", "reserved", rnd=10)
+    before = _listing(adir)
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(adir, 5, "plan")
+    assert err.value.reason == "row-invalid"
+    assert _listing(adir) == before
+
+
+def _gap(d: Path, tmp: Path) -> None:
+    _history(d, 5, "plan", 3)
+    (d / "adoption-5-plan.r2.json").unlink()
+
+
+def _orphan_r3(d: Path, tmp: Path) -> None:
+    _put_adoption_row(d, 5, "plan", "settled", dispatch_id="ctx_1")
+    _put_adoption_row(d, 5, "plan", "reserved", rnd=3)
+
+
+def _r2_without_round_1(d: Path, tmp: Path) -> None:
+    _put_adoption_row(d, 5, "plan", "reserved", rnd=2)
+
+
+def _directory_named_like_a_round_file(d: Path, tmp: Path) -> None:
+    _put_adoption_row(d, 5, "plan", "settled", dispatch_id="ctx_1")
+    (d / "adoption-5-plan.r2.json").mkdir()
+
+
+def _dangling_symlink(d: Path, tmp: Path) -> None:
+    _put_adoption_row(d, 5, "plan", "settled", dispatch_id="ctx_1")
+    os.symlink(tmp / "nowhere.json", d / "adoption-5-plan.r2.json")
+
+
+def _symlink_to_a_real_file(d: Path, tmp: Path) -> None:
+    _put_adoption_row(d, 5, "plan", "settled", dispatch_id="ctx_1")
+    real = _put_adoption_row(tmp, 5, "plan", "reserved", rnd=2)
+    os.symlink(real, d / "adoption-5-plan.r2.json")
+
+
+def _damaged_round_file(d: Path, tmp: Path) -> None:
+    _put_adoption_row(d, 5, "plan", "settled", dispatch_id="ctx_1")
+    (d / "adoption-5-plan.r2.json").write_text("{not json")
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        _gap,
+        _orphan_r3,
+        _r2_without_round_1,
+        _directory_named_like_a_round_file,
+        _dangling_symlink,
+        _symlink_to_a_real_file,
+        _damaged_round_file,
+    ],
+)
+def test_a_damaged_round_history_is_row_invalid_and_writes_nothing(
+    adir: Path, tmp_path: Path, build
+) -> None:
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    build(adir, other)
+    before = _listing(adir)
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(adir, 5, "plan")
+    assert err.value.reason == "row-invalid"
+    assert _listing(adir) == before  # no next-round file and no stray file
+
+
+def test_leftover_tmp_and_look_alike_names_are_ignored(adir: Path) -> None:
+    _put_adoption_row(adir, 5, "plan", "settled", dispatch_id="ctx_1")
+    for name in (
+        "adoption-5-plan.r2.json.tmp",
+        "adoption-5-plan.json.abc123.tmp",
+        "adoption-5-plan.r1.json",
+        "adoption-5-plan.r02.json",
+        "adoption-5-plan.r2.json.bak",
+        "adoption-5-plan.r0.json",
+    ):
+        (adir / name).write_text("junk")
+    before = _listing(adir)
+    row = ar.adopt_show(adir, 5, "plan")
+    assert row["state"] == "settled" and "round" not in row
+    assert _listing(adir) == before
+
+
+def test_an_oserror_from_the_scan_is_row_invalid_not_a_traceback(
+    adir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _put_adoption_row(adir, 5, "plan", "reserved")
+
+    def boom(path: object) -> object:
+        raise PermissionError("denied")
+
+    with monkeypatch.context() as m:
+        m.setattr(ar.os, "scandir", boom)
+        with pytest.raises(ar.ApprovalError) as err:
+            ar.adopt_show(adir, 5, "plan")
+    assert err.value.reason == "row-invalid"
+
+
+@pytest.mark.parametrize("suffix", ["plan.json", "plan.r2.json"])
+@pytest.mark.parametrize("error", [PermissionError, NotADirectoryError])
+def test_an_oserror_from_an_lstat_of_a_row_file_is_row_invalid(
+    adir: Path, monkeypatch: pytest.MonkeyPatch, suffix: str, error: type
+) -> None:
+    _history(adir, 5, "plan", 2)
+    real = os.lstat
+
+    def refuse(path: object, *args: object, **kwargs: object):
+        if str(path).endswith(suffix):
+            raise error("refused")
+        return real(path, *args, **kwargs)
+
+    before = _listing(adir)
+    with monkeypatch.context() as m:
+        m.setattr(ar.os, "lstat", refuse)
+        with pytest.raises(ar.ApprovalError) as err:
+            ar.adopt_show(adir, 5, "plan")
+    assert err.value.reason == "row-invalid"
+    assert _listing(adir) == before
+
+
+def test_a_round_file_that_vanishes_after_the_scan_is_row_invalid(
+    adir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _history(adir, 5, "plan", 2)
+    real = ar._read_row
+
+    def vanished(path: Path, *args: object, **kwargs: object):
+        if path.name.endswith(".r2.json"):
+            return None  # what _read_row returns for a file that is gone
+        return real(path, *args, **kwargs)
+
+    with monkeypatch.context() as m:
+        m.setattr(ar, "_read_row", vanished)
+        with pytest.raises(ar.ApprovalError) as err:
+            ar.adopt_show(adir, 5, "plan")
+    assert err.value.reason == "row-invalid"
+
+
+def test_a_missing_approvals_folder_is_still_no_row(tmp_path: Path) -> None:
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(tmp_path / "nope", 5, "plan")
+    assert err.value.reason == "no-row"
+    empty = tmp_path / "empty"
+    ar.init_dir(empty)
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(empty, 5, "plan")
+    assert err.value.reason == "no-row"
+
+
+def test_a_stage_with_a_dot_is_refused_and_stage_names_do_not_collide(
+    adir: Path,
+) -> None:
+    # a pin, not a red case: _STAGE already rejects a dot, so `plan.r2` is no stage
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(adir, 5, "plan.r2")
+    assert err.value.reason == "bad-stage"
+    # round 1 of stage `plan-r2` is independent of round 2 of stage `plan`
+    _put_adoption_row(adir, 5, "plan-r2", "reserved")
+    _history(adir, 5, "plan", 2)
+    assert ar.adopt_show(adir, 5, "plan-r2")["state"] == "reserved"
+    assert "round" not in ar.adopt_show(adir, 5, "plan-r2")
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 2
+    # and a round file of issue 5 is not a round file of issue 50
+    with pytest.raises(ar.ApprovalError) as err:
+        ar.adopt_show(adir, 50, "plan")
+    assert err.value.reason == "no-row"
+
+
+# --- issue 1626 Task 3: the settle transition and the round argument of adopt_mark -----------
+
+
+def _reason(call) -> str:
+    with pytest.raises(ar.ApprovalError) as err:
+        call()
+    return err.value.reason
+
+
+def test_a_level_none_settle_path_works_with_no_handoff(adir: Path) -> None:
+    ar.adopt_create(adir, 5, "plan", T)
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_1", T)
+    done = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", "2026-11-16T11:00:00Z")
+    assert done["result"] == "marked"
+    assert done["row"]["state"] == "settled" and done["row"]["dispatch_id"] == "ctx_1"
+    assert ar.adopt_show(adir, 5, "plan")["state"] == "settled"
+
+
+def test_a_settle_with_a_wrong_id_is_bad_dispatch_id(adir: Path) -> None:
+    _adopt_started(adir, 5)
+    assert _reason(
+        lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_other", T)
+    ) == ("bad-dispatch-id")
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T)
+    assert _reason(
+        lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_other", T)
+    ) == ("bad-dispatch-id")
+
+
+def test_a_settle_checks_the_id_shape_before_it_reads_any_row(adir: Path) -> None:
+    ar.adopt_create(adir, 5, "plan", T)  # reserved
+    for bad in (None, "", "has space", "x" * 81):
+        assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", bad, T)) == (
+            "bad-dispatch-id"
+        )
+    # with a valid id the reserved row cannot move to settled
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", T)) == (
+        "bad-move"
+    )
+    ar.adopt_mark(adir, 5, "plan", "uncertain", None, T)
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", T)) == (
+        "bad-move"
+    )
+
+
+def test_a_settle_with_no_row_is_no_row(adir: Path) -> None:
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", T)) == (
+        "no-row"
+    )
+
+
+def test_a_started_or_uncertain_mark_on_a_settled_latest_row_is_bad_move(
+    adir: Path,
+) -> None:
+    _put_adoption_row(adir, 5, "plan", "settled", dispatch_id="ctx_1")
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)) == (
+        "bad-move"
+    )
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "uncertain", None, T)) == (
+        "bad-move"
+    )
+
+
+@pytest.mark.parametrize("bad", [0, -1, True, "2", 2.0])
+def test_an_explicit_round_that_is_not_a_positive_int_is_bad_round(
+    adir: Path, bad: object
+) -> None:
+    _adopt_started(adir, 5)
+    assert (
+        _reason(
+            lambda: ar.adopt_mark(
+                adir, 5, "plan", "settled", "ctx_abc123", T, round=bad
+            )
+        )
+        == "bad-round"
+    )
+    # on an empty folder the type check still comes first
+    assert (
+        _reason(
+            lambda: ar.adopt_mark(adir, 6, "plan", "settled", "ctx_1", T, round=bad)
+        )
+        == "bad-round"
+    )
+
+
+def test_an_explicit_round_beyond_the_latest_is_bad_round_and_a_valid_one_on_an_empty_folder_is_no_row(
+    adir: Path,
+) -> None:
+    _adopt_started(adir, 5)
+    assert (
+        _reason(
+            lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=3)
+        )
+        == "bad-round"
+    )
+    assert (
+        _reason(
+            lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=2)
+        )
+        == "bad-round"
+    )
+    assert (
+        _reason(lambda: ar.adopt_mark(adir, 6, "plan", "settled", "ctx_1", T, round=1))
+        == "no-row"
+    )
+
+
+def test_a_settle_repeat_gives_already_and_writes_nothing(adir: Path) -> None:
+    _adopt_started(adir, 5)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T)
+    path = adir / "adoption-5-plan.json"
+    before = (os.stat(path), path.read_bytes(), sorted(os.listdir(adir)))
+    again = ar.adopt_mark(
+        adir, 5, "plan", "settled", "ctx_abc123", "2026-11-16T12:00:00Z"
+    )
+    after = (os.stat(path), path.read_bytes(), sorted(os.listdir(adir)))
+    assert again["result"] == "already"
+    assert (
+        again["row"]["updated_at"] == T
+    )  # the repeat's later clock value was not written
+    assert before[0].st_ino == after[0].st_ino  # a rewrite always makes a new inode
+    assert before[0].st_mtime_ns == after[0].st_mtime_ns
+    assert before[1:] == after[1:]
+
+
+def test_an_explicit_round_1_targets_the_settled_round_and_the_default_the_latest(
+    adir: Path,
+) -> None:
+    _put_adoption_row(adir, 5, "plan", "settled", dispatch_id="ctx_1")
+    _put_adoption_row(adir, 5, "plan", "started", rnd=2, dispatch_id="ctx_2")
+    again = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", T, round=1)
+    assert (again["result"], again["row"]["dispatch_id"]) == ("already", "ctx_1")
+    # the default targets round 2, whose id is ctx_2
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", T)) == (
+        "bad-dispatch-id"
+    )
+    done = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_2", T)
+    assert (done["result"], done["row"]["round"], done["row"]["state"]) == (
+        "marked",
+        2,
+        "settled",
+    )
+    assert (
+        json.loads((adir / "adoption-5-plan.r2.json").read_text())["state"] == "settled"
+    )
+    assert json.loads((adir / "adoption-5-plan.json").read_text())["state"] == "settled"
+
+
+def test_the_result_of_adopt_mark_carries_the_round_it_changed(adir: Path) -> None:
+    # round 1 settled with no other file: 1
+    _adopt_started(adir, 5)
+    assert ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T)["round"] == 1
+    # round 2 started and then settled by default: 2 (and 2 again on the repeat)
+    _put_adoption_row(adir, 5, "plan", "reserved", rnd=2)
+    assert ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)["round"] == 2
+    marked = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_2", T)
+    assert (marked["result"], marked["round"]) == ("marked", 2)
+    repeat = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_2", T)
+    assert (repeat["result"], repeat["round"]) == ("already", 2)
+    # an explicit round=1 while round 2 exists: 1 (a marked case needs round 1 still started)
+    _put_adoption_row(adir, 7, "plan", "started", dispatch_id="ctx_7")
+    _put_adoption_row(adir, 7, "plan", "reserved", rnd=2)
+    first = ar.adopt_mark(adir, 7, "plan", "settled", "ctx_7", T, round=1)
+    assert (first["result"], first["round"]) == ("marked", 1)
+    again = ar.adopt_mark(adir, 7, "plan", "settled", "ctx_7", T, round=1)
+    assert (again["result"], again["round"]) == ("already", 1)
+
+
+def test_record_create_works_against_a_settled_latest_row_made_by_adopt_mark(
+    adir: Path,
+) -> None:
+    _adopt_started(adir)
+    ar.adopt_mark(adir, 9, "plan", "settled", "ctx_abc123", T)
+    assert _create(adir, "label", "e1")["result"] == "created"
+
+
+# --- issue 1626 Task 4: adopt_create opens the next round; adopt_show reads the latest -------
+
+
+def _settle_round_1(d: Path, issue: int = 5) -> None:
+    ar.adopt_create(d, issue, "plan", T)
+    ar.adopt_mark(d, issue, "plan", "started", "ctx_1", T)
+    ar.adopt_mark(d, issue, "plan", "settled", "ctx_1", T)
+
+
+def test_round_2_is_created_after_round_1_is_started_then_settled(adir: Path) -> None:
+    _settle_round_1(adir)
+    made = ar.adopt_create(adir, 5, "plan", T)
+    assert made["result"] == "created" and made["round"] == 2
+    assert made["row"]["round"] == 2 and made["row"]["state"] == "reserved"
+    assert made["row"]["dispatch_id"] is None
+    assert (adir / "adoption-5-plan.r2.json").exists()
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 2
+    # round 1 keeps its legacy file name and its seven keys
+    round_1 = json.loads((adir / "adoption-5-plan.json").read_text())
+    assert "round" not in round_1 and round_1["state"] == "settled"
+
+
+def test_the_first_create_is_round_1_with_the_legacy_row(adir: Path) -> None:
+    made = ar.adopt_create(adir, 5, "plan", T)
+    assert made["round"] == 1 and "round" not in made["row"]
+    assert sorted(os.listdir(adir)) == ["adoption-5-plan.json", "lock"]
+
+
+def test_the_same_round_twice_is_refused_by_its_state(adir: Path) -> None:
+    _settle_round_1(adir)
+    ar.adopt_create(adir, 5, "plan", T)  # round 2, reserved
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)  # by default round 2
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "already-started"
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+        "already-started"
+    )
+    assert sorted(os.listdir(adir)) == [
+        "adoption-5-plan.json",
+        "adoption-5-plan.r2.json",
+        "lock",
+    ]
+
+
+@pytest.mark.parametrize("state", ["reserved", "uncertain", "started"])
+def test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled(
+    adir: Path, state: str
+) -> None:
+    _put_adoption_row(
+        adir, 5, "plan", state, dispatch_id="ctx_1" if state == "started" else None
+    )
+    before = sorted(os.listdir(adir))
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+        "round-unsettled"
+    )
+    assert sorted(os.listdir(adir)) == before
+
+
+def test_a_default_create_while_the_latest_round_is_not_settled_keeps_todays_words(
+    adir: Path,
+) -> None:
+    ar.adopt_create(adir, 5, "plan", T)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    ar.adopt_mark(adir, 5, "plan", "uncertain", None, T)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_1", T)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "already-started"
+
+
+@pytest.mark.parametrize("bad", [0, -1, True, "2", 2.0])
+def test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round(
+    adir: Path, bad: object
+) -> None:
+    _settle_round_1(adir)
+    before = sorted(os.listdir(adir))
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+        "bad-round"
+    )
+    assert sorted(os.listdir(adir)) == before
+
+
+def test_an_explicit_round_with_a_gap_or_with_no_row_is_bad_round(adir: Path) -> None:
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == "bad-round"
+    assert sorted(os.listdir(adir)) == ["lock"]
+    _settle_round_1(adir)
+    before = sorted(os.listdir(adir))
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=3)) == "bad-round"
+    assert sorted(os.listdir(adir)) == before
+    # round 1 on an empty folder is the first create
+    made = ar.adopt_create(adir, 6, "plan", T, round=1)
+    assert made["round"] == 1 and made["result"] == "created"
+
+
+def test_an_explicit_round_naming_a_settled_round_is_already_started_and_writes_nothing(
+    adir: Path,
+) -> None:
+    _settle_round_1(adir)
+    before = sorted(os.listdir(adir))
+    # explicit round=1 on a settled round 1, round 2 absent: refused, no round-2 file
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=1)) == (
+        "already-started"
+    )
+    assert sorted(os.listdir(adir)) == before
+    # while the default call on the same pair creates round 2
+    assert ar.adopt_create(adir, 5, "plan", T)["round"] == 2
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_2", T)
+    before = sorted(os.listdir(adir))
+    # with round 2 present and settled, an explicit round=2 is refused, no round-3 file
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+        "already-started"
+    )
+    assert sorted(os.listdir(adir)) == before
+    assert "adoption-5-plan.r3.json" not in before
+
+
+def test_an_explicit_round_2_on_a_settled_round_1_creates_round_2(adir: Path) -> None:
+    _settle_round_1(adir)
+    made = ar.adopt_create(adir, 5, "plan", T, round=2)
+    assert (made["result"], made["round"], made["row"]["round"]) == ("created", 2, 2)
+
+
+def test_repeated_default_creates_on_a_settled_pair_open_the_next_round(
+    adir: Path,
+) -> None:
+    _settle_round_1(adir)
+    assert ar.adopt_create(adir, 5, "plan", T)["round"] == 2
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_2", T)
+    third = ar.adopt_create(adir, 5, "plan", T)
+    assert third["round"] == 3 and third["row"]["round"] == 3
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 3
+
+
+@pytest.mark.parametrize(
+    "build",
+    [_gap, _orphan_r3, _r2_without_round_1, _damaged_round_file],
+)
+def test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing(
+    adir: Path, tmp_path: Path, build
+) -> None:
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    build(adir, other)
+    before = sorted(os.listdir(adir))
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "row-invalid"
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=4)) == (
+        "row-invalid"
+    )
+    assert sorted(os.listdir(adir)) == before  # no round-3 file and no stray file
+
+
+def test_a_round_1_only_folder_creates_and_shows_as_today(adir: Path) -> None:
+    ar.adopt_create(adir, 5, "plan", T)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    assert ar.adopt_show(adir, 5, "plan")["state"] == "reserved"
+
+
+# --- issue 1626: the round limit of a default adopt-create ------------------------------------
+
+
+def _settled_rounds(d: Path, issue: int, stage: str, count: int) -> None:
+    """Rounds 1 to ``count`` of (issue, stage), all of them ``settled``."""
+    for n in range(1, count + 1):
+        _put_adoption_row(d, issue, stage, "settled", rnd=n, dispatch_id=f"ctx_{n}")
+
+
+def test_the_round_limit_is_one_named_constant_of_three() -> None:
+    assert ar.MAX_ROUNDS == 3
+
+
+def test_round_3_is_created_after_two_settled_rounds_and_round_4_is_refused(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", 2)
+    made = ar.adopt_create(adir, 5, "plan", T)
+    assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS)
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_3", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_3", T)
+    before = sorted(os.listdir(adir))
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    assert sorted(os.listdir(adir)) == before  # nothing is written by the refusal
+    assert not (adir / "adoption-5-plan.r4.json").exists()
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 3
+
+
+def test_a_round_that_is_not_settled_is_refused_by_its_state_not_by_the_limit(
+    adir: Path,
+) -> None:
+    _history(adir, 5, "plan", 3)  # round 3 reserved
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_3", T)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "already-started"
+
+
+def test_the_count_comes_from_the_adoption_records_only(adir: Path) -> None:
+    # nothing but the records decides: with 3 settled rounds the next default call is
+    # refused however often it is asked, and with 2 it is allowed, whatever else changes
+    _settled_rounds(adir, 5, "plan", 3)
+    for _ in range(3):
+        assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    other = adir.parent / "other-approvals"
+    ar.init_dir(other)
+    _settled_rounds(other, 5, "plan", 2)
+    assert ar.adopt_create(other, 5, "plan", T)["round"] == 3
+
+
+def test_another_stage_and_another_issue_are_not_affected_by_the_limit(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    assert ar.adopt_create(adir, 5, "spec", T)["round"] == 1
+    assert ar.adopt_create(adir, 6, "plan", T)["round"] == 1
+
+
+def test_round_5_is_refused_again_after_an_approved_round_4(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    made = ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1)
+    assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS + 1)
+    # one approved round opens one round: the next default call is refused again
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
+    before = sorted(os.listdir(adir))
+    with pytest.raises(ar.ApprovalError) as refused:
+        ar.adopt_create(adir, 5, "plan", T)
+    assert (refused.value.reason, refused.value.next_round) == ("round-limit", 5)
+    assert sorted(os.listdir(adir)) == before
+    # and an explicit round still obeys the other rules
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=9)) == "bad-round"
+
+
+def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    refused = _cli("adopt-create", str(adir), "--issue", "5")
+    assert refused.exit_code != 0
+    lines = refused.output.splitlines()
+    assert lines[0] == "refused:round-limit"
+    assert "a person must decide: 3 rounds of this issue" in refused.output
+    assert "says yes to the coordinator" in refused.output
+    assert "--round 4" in refused.output
+    # the route it names works, once, and prints the round
+    opened = _cli_json("adopt-create", str(adir), "--issue", "5", "--round", "4")
+    assert (opened["result"], opened["round"]) == ("created", 4)
+    # after round 4 is settled too, the text names the next round (5), not always 4
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
+    again = _cli("adopt-create", str(adir), "--issue", "5")
+    assert again.output.splitlines()[0] == "refused:round-limit"
+    assert "--round 5" in again.output and "--round 4" not in again.output
+    assert "4 rounds of this issue" in again.output  # the real number, not the limit
+
+
+# --- issue 1626 Task 5: --round and the settled choice on the adopt verbs ----------------------
+
+
+def _cli(*args: str):
+    return CliRunner().invoke(issue_pipeline_group, list(args))
+
+
+def _cli_json(*args: str) -> dict:
+    result = _cli(*args)
+    assert result.exit_code == 0, result.output
+    return json.loads(result.output)
+
+
+def test_the_cli_walks_round_1_then_round_2_and_prints_the_round(adir: Path) -> None:
+    base = [str(adir), "--issue", "5"]
+    first = _cli_json("adopt-create", *base)
+    assert (first["result"], first["round"]) == ("created", 1)
+    started = _cli_json(
+        "adopt-mark", *base, "--state", "started", "--dispatch-id", "ctx_1"
+    )
+    assert (started["result"], started["round"]) == ("marked", 1)
+    settled = _cli_json(
+        "adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_1"
+    )
+    assert (settled["result"], settled["round"], settled["row"]["state"]) == (
+        "marked",
+        1,
+        "settled",
+    )
+    repeat = _cli_json(
+        "adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_1"
+    )
+    assert (repeat["result"], repeat["round"]) == ("already", 1)
+    second = _cli_json("adopt-create", *base)
+    assert (second["result"], second["round"]) == ("created", 2)
+    started_2 = _cli_json(
+        "adopt-mark", *base, "--state", "started", "--dispatch-id", "ctx_2"
+    )
+    assert (started_2["result"], started_2["round"]) == ("marked", 2)
+    settled_2 = _cli_json(
+        "adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_2"
+    )
+    assert (settled_2["result"], settled_2["round"]) == ("marked", 2)
+    repeat_2 = _cli_json(
+        "adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_2"
+    )
+    assert (repeat_2["result"], repeat_2["round"]) == ("already", 2)
+    # an explicit --round reaches the helper on both verbs
+    one = _cli_json(
+        "adopt-mark",
+        *base,
+        "--state",
+        "settled",
+        "--dispatch-id",
+        "ctx_1",
+        "--round",
+        "1",
+    )
+    assert (one["result"], one["round"]) == ("already", 1)
+    third = _cli_json("adopt-create", *base, "--round", "3")
+    assert (third["result"], third["round"]) == ("created", 3)
+
+
+def test_round_0_is_a_usage_error_on_both_verbs(adir: Path) -> None:
+    base = [str(adir), "--issue", "5"]
+    for verb, extra in (
+        ("adopt-create", []),
+        ("adopt-mark", ["--state", "uncertain"]),
+    ):
+        result = _cli(verb, *base, *extra, "--round", "0")
+        assert result.exit_code == 2 and "round" in result.output
+
+
+def test_a_round_beyond_the_latest_exits_with_the_closed_word_bad_round(
+    adir: Path,
+) -> None:
+    base = [str(adir), "--issue", "5"]
+    _cli_json("adopt-create", *base)
+    _cli_json("adopt-mark", *base, "--state", "started", "--dispatch-id", "ctx_1")
+    _cli_json("adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_1")
+    created = _cli("adopt-create", *base, "--round", "3")
+    assert (created.exit_code, created.output.strip()) == (1, "refused:bad-round")
+    marked = _cli(
+        "adopt-mark",
+        *base,
+        "--state",
+        "settled",
+        "--dispatch-id",
+        "ctx_1",
+        "--round",
+        "3",
+    )
+    assert (marked.exit_code, marked.output.strip()) == (1, "refused:bad-round")
+    # an explicit --round 1 on the settled round 1 is the closed already-started
+    again = _cli("adopt-create", *base, "--round", "1")
+    assert (again.exit_code, again.output.strip()) == (1, "refused:already-started")
+    assert sorted(os.listdir(adir)) == ["adoption-5-plan.json", "lock"]
+
+
+def test_the_state_choice_offers_settled_and_the_help_names_it(adir: Path) -> None:
+    helped = _cli("adopt-mark", "--help")
+    assert helped.exit_code == 0
+    assert "settled" in helped.output
+    assert "--round" in helped.output
+    assert "--round" in _cli("adopt-create", "--help").output
+    bad = _cli("adopt-mark", str(adir), "--issue", "5", "--state", "bogus")
+    assert bad.exit_code == 2

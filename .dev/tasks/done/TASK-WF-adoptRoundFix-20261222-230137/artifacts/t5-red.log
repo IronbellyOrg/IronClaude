@@ -1,0 +1,54 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 2239 items / 2235 deselected / 4 selected
+
+tests/issue_pipeline/test_approval_record.py F.FF                        [100%]
+
+=================================== FAILURES ===================================
+_________ test_the_cli_walks_round_1_then_round_2_and_prints_the_round _________
+tests/issue_pipeline/test_approval_record.py:1153: in test_the_cli_walks_round_1_then_round_2_and_prints_the_round
+    settled = _cli_json("adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_1")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:1143: in _cli_json
+    assert result.exit_code == 0, result.output
+E   AssertionError: Usage: issue-pipeline adopt-mark [OPTIONS] APPROVALS_DIR
+E     Try 'issue-pipeline adopt-mark --help' for help.
+E     
+E     Error: Invalid value for '--state': 'settled' is not one of 'started', 'uncertain'.
+E     
+E   assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+_____ test_a_round_beyond_the_latest_exits_with_the_closed_word_bad_round ______
+tests/issue_pipeline/test_approval_record.py:1190: in test_a_round_beyond_the_latest_exits_with_the_closed_word_bad_round
+    _cli_json("adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_1")
+tests/issue_pipeline/test_approval_record.py:1143: in _cli_json
+    assert result.exit_code == 0, result.output
+E   AssertionError: Usage: issue-pipeline adopt-mark [OPTIONS] APPROVALS_DIR
+E     Try 'issue-pipeline adopt-mark --help' for help.
+E     
+E     Error: Invalid value for '--state': 'settled' is not one of 'started', 'uncertain'.
+E     
+E   assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+__________ test_the_state_choice_offers_settled_and_the_help_names_it __________
+tests/issue_pipeline/test_approval_record.py:1206: in test_the_state_choice_offers_settled_and_the_help_names_it
+    assert "settled" in helped.output
+E   AssertionError: assert 'settled' in 'Usage: issue-pipeline adopt-mark [OPTIONS] APPROVALS_DIR\n\n  Mark the adoption row `started` (with the Dispatch id) ...\n  --dispatch-id TEXT           Required for `started`.\n  --help                       Show this message and exit.\n'
+E    +  where 'Usage: issue-pipeline adopt-mark [OPTIONS] APPROVALS_DIR\n\n  Mark the adoption row `started` (with the Dispatch id) ...\n  --dispatch-id TEXT           Required for `started`.\n  --help                       Show this message and exit.\n' = <Result okay>.output
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/issue_pipeline/test_approval_record.py::test_the_cli_walks_round_1_then_round_2_and_prints_the_round
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_round_beyond_the_latest_exits_with_the_closed_word_bad_round
+FAILED tests/issue_pipeline/test_approval_record.py::test_the_state_choice_offers_settled_and_the_help_names_it
+=========== 3 failed, 1 passed, 2235 deselected, 1 warning in 0.97s ============
+rc=1

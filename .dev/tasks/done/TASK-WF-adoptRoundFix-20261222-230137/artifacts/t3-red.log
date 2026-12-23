@@ -1,0 +1,141 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 2214 items / 2199 deselected / 15 selected
+
+tests/issue_pipeline/test_approval_record.py FFFF.FFFFFFFFFF             [100%]
+
+=================================== FAILURES ===================================
+_____________ test_a_level_none_settle_path_works_with_no_handoff ______________
+tests/issue_pipeline/test_approval_record.py:812: in test_a_level_none_settle_path_works_with_no_handoff
+    done = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", "2026-11-16T11:00:00Z")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/issue_pipeline/approval_record.py:309: in adopt_mark
+    raise ApprovalError("bad-move")
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: bad-move
+_______________ test_a_settle_with_a_wrong_id_is_bad_dispatch_id _______________
+tests/issue_pipeline/test_approval_record.py:820: in test_a_settle_with_a_wrong_id_is_bad_dispatch_id
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_other", T)) == (
+E   AssertionError: assert 'bad-move' == 'bad-dispatch-id'
+E     
+E     - bad-dispatch-id
+E     + bad-move
+__________ test_a_settle_checks_the_id_shape_before_it_reads_any_row ___________
+tests/issue_pipeline/test_approval_record.py:832: in test_a_settle_checks_the_id_shape_before_it_reads_any_row
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", bad, T)) == (
+E   AssertionError: assert 'bad-move' == 'bad-dispatch-id'
+E     
+E     - bad-dispatch-id
+E     + bad-move
+_____________________ test_a_settle_with_no_row_is_no_row ______________________
+tests/issue_pipeline/test_approval_record.py:846: in test_a_settle_with_no_row_is_no_row
+    assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", T)) == (
+E   AssertionError: assert 'bad-move' == 'no-row'
+E     
+E     - no-row
+E     + bad-move
+______ test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[0] _______
+tests/issue_pipeline/test_approval_record.py:868: in test_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:869: in <lambda>
+    lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=bad)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_mark() got an unexpected keyword argument 'round'
+______ test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[-1] ______
+tests/issue_pipeline/test_approval_record.py:868: in test_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:869: in <lambda>
+    lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=bad)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_mark() got an unexpected keyword argument 'round'
+_____ test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[True] _____
+tests/issue_pipeline/test_approval_record.py:868: in test_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:869: in <lambda>
+    lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=bad)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_mark() got an unexpected keyword argument 'round'
+______ test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2] _______
+tests/issue_pipeline/test_approval_record.py:868: in test_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:869: in <lambda>
+    lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=bad)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_mark() got an unexpected keyword argument 'round'
+_____ test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2.0] ______
+tests/issue_pipeline/test_approval_record.py:868: in test_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:869: in <lambda>
+    lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=bad)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_mark() got an unexpected keyword argument 'round'
+_ test_an_explicit_round_beyond_the_latest_is_bad_round_and_a_valid_one_on_an_empty_folder_is_no_row _
+tests/issue_pipeline/test_approval_record.py:881: in test_an_explicit_round_beyond_the_latest_is_bad_round_and_a_valid_one_on_an_empty_folder_is_no_row
+    assert _reason(
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:882: in <lambda>
+    lambda: ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T, round=3)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_mark() got an unexpected keyword argument 'round'
+____________ test_a_settle_repeat_gives_already_and_writes_nothing _____________
+tests/issue_pipeline/test_approval_record.py:894: in test_a_settle_repeat_gives_already_and_writes_nothing
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T)
+src/superclaude/cli/issue_pipeline/approval_record.py:309: in adopt_mark
+    raise ApprovalError("bad-move")
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: bad-move
+_ test_an_explicit_round_1_targets_the_settled_round_and_the_default_the_latest _
+tests/issue_pipeline/test_approval_record.py:911: in test_an_explicit_round_1_targets_the_settled_round_and_the_default_the_latest
+    again = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", T, round=1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_mark() got an unexpected keyword argument 'round'
+__________ test_the_result_of_adopt_mark_carries_the_round_it_changed __________
+tests/issue_pipeline/test_approval_record.py:930: in test_the_result_of_adopt_mark_carries_the_round_it_changed
+    assert ar.adopt_mark(adir, 5, "plan", "settled", "ctx_abc123", T)["round"] == 1
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/issue_pipeline/approval_record.py:309: in adopt_mark
+    raise ApprovalError("bad-move")
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: bad-move
+___ test_record_create_works_against_a_settled_latest_row_made_by_adopt_mark ___
+tests/issue_pipeline/test_approval_record.py:951: in test_record_create_works_against_a_settled_latest_row_made_by_adopt_mark
+    ar.adopt_mark(adir, 9, "plan", "settled", "ctx_abc123", T)
+src/superclaude/cli/issue_pipeline/approval_record.py:309: in adopt_mark
+    raise ApprovalError("bad-move")
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: bad-move
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_level_none_settle_path_works_with_no_handoff
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_settle_with_a_wrong_id_is_bad_dispatch_id
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_settle_checks_the_id_shape_before_it_reads_any_row
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_settle_with_no_row_is_no_row
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[0]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[-1]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[True]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2.0]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_beyond_the_latest_is_bad_round_and_a_valid_one_on_an_empty_folder_is_no_row
+FAILED tests/issue_pipeline/test_approval_record.py::test_a_settle_repeat_gives_already_and_writes_nothing
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_1_targets_the_settled_round_and_the_default_the_latest
+FAILED tests/issue_pipeline/test_approval_record.py::test_the_result_of_adopt_mark_carries_the_round_it_changed
+FAILED tests/issue_pipeline/test_approval_record.py::test_record_create_works_against_a_settled_latest_row_made_by_adopt_mark
+=========== 14 failed, 1 passed, 2199 deselected, 1 warning in 1.67s ===========
+rc=1

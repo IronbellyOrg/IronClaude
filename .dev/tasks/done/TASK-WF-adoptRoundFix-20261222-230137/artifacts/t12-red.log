@@ -1,0 +1,179 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 9253 items / 9214 deselected / 39 selected
+
+tests/skills/test_implement_severity_static.py .                         [  2%]
+tests/skills/test_issue_handoff_agreement.py FFF.FFFFFFFFF...            [ 43%]
+tests/skills/test_worker_contract.py FFFFFFFFFFFFFFFFFF....              [100%]
+
+=================================== FAILURES ===================================
+_______ test_the_contract_says_how_the_round_rule_works_in_h4_h6_and_h9 ________
+tests/skills/test_issue_handoff_agreement.py:268: in test_the_contract_says_how_the_round_rule_works_in_h4_h6_and_h9
+    check_round_text(_read()[2])
+tests/skills/test_issue_handoff_agreement.py:258: in check_round_text
+    assert phrase in steps[n][1], f"H{n} lost {phrase!r}"
+E   AssertionError: H4 lost 'a not-yet-`settled` adoption row for it exists'
+E   assert 'a not-yet-`settled` adoption row for it exists' in ' Run `orca terminal list --worktree path:<the worktree> --json` and `worker-list` (both read-only). The only agent al...aim is placed in the Coordinator worktree, while this count reads the issue worktree); this step does not decide it.\n'
+_ test_losing_a_round_phrase_fails_the_round_check[4-a not-yet-`settled` adoption row for it exists] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   AssertionError: assert 'a not-yet-`settled` adoption row for it exists' in ' Run `orca terminal list --worktree path:<the worktree> --json` and `worker-list` (both read-only). The only agent al...aim is placed in the Coordinator worktree, while this count reads the issue worktree); this step does not decide it.\n'
+_ test_losing_a_round_phrase_fails_the_round_check[4-`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   AssertionError: assert '`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10' in ' Run `orca terminal list --worktree path:<the worktree> --json` and `worker-list` (both read-only). The only agent al...aim is placed in the Coordinator worktree, while this count reads the issue worktree); this step does not decide it.\n'
+_ test_losing_a_round_phrase_fails_the_round_check[6-The adoption row is keyed by issue, stage and round.] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   assert 'The adoption row is keyed by issue, stage and round.' in " Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number <N> --source <the claim's issue ...ed also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).\n"
+_ test_losing_a_round_phrase_fails_the_round_check[6-a new attempt after a `settled` round opens the next round] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   assert 'a new attempt after a `settled` round opens the next round' in " Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number <N> --source <the claim's issue ...ed also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).\n"
+_ test_losing_a_round_phrase_fails_the_round_check[6-`round-unsettled` and `bad-round`] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   assert '`round-unsettled` and `bad-round`' in " Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number <N> --source <the claim's issue ...ed also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).\n"
+_________ test_losing_a_round_phrase_fails_the_round_check[6-phrase6] __________
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   assert '`adopt-create` runs only for a claim `pending-list` lists as `unadopted` with `ready` true in this wake, or for a handoff that is not `settled`' in " Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number <N> --source <the claim's issue ...ed also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).\n"
+_ test_losing_a_round_phrase_fails_the_round_check[6-and retry `adopt-create` once] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   assert 'and retry `adopt-create` once' in " Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number <N> --source <the claim's issue ...ed also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).\n"
+_ test_losing_a_round_phrase_fails_the_round_check[6-H4 sends the new handoff to H9] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   assert 'H4 sends the new handoff to H9' in " Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number <N> --source <the claim's issue ...ed also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).\n"
+_ test_losing_a_round_phrase_fails_the_round_check[6-the handoff ends `blocked:foreign-agent`] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   assert 'the handoff ends `blocked:foreign-agent`' in " Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number <N> --source <the claim's issue ...ed also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).\n"
+_ test_losing_a_round_phrase_fails_the_round_check[9-names this Dispatch as `started` or `settled`] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   AssertionError: assert 'names this Dispatch as `started` or `settled`' in ' Run `worker-list`: exactly one Dispatch in this worktree newer than the start intent gives the `dispatch_id` and the... starts a second time. A start is never retried for an `uncertain` adoption row; settle it by reading `worker-list`.\n'
+_ test_losing_a_round_phrase_fails_the_round_check[9-resolve it by reading `worker-list`] _
+tests/skills/test_issue_handoff_agreement.py:276: in test_losing_a_round_phrase_fails_the_round_check
+    assert phrase in _steps(contract)[n][1]
+E   AssertionError: assert 'resolve it by reading `worker-list`' in ' Run `worker-list`: exactly one Dispatch in this worktree newer than the start intent gives the `dispatch_id` and the... starts a second time. A start is never retried for an `uncertain` adoption row; settle it by reading `worker-list`.\n'
+____ test_h4_h6_and_h9_state_the_round_rule_and_drop_the_old_key_sentences _____
+tests/skills/test_worker_contract.py:8334: in test_h4_h6_and_h9_state_the_round_rule_and_drop_the_old_key_sentences
+    assert _round_rule_problems(_duties()) == []
+E   AssertionError: assert ['H4 Count ag...changed', ...] == []
+E     
+E     Left contains 19 more items, first extra item: 'H4 Count agents: or a not-yet-`settled` adoption row for it exists'
+E     Use -v to get more diff
+_ test_round_rule_phrase_deletion_is_detected[H4 Count agents-or a not-yet-`settled` adoption row for it exists] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'or a not-yet-`settled` adoption row for it exists' in '  4. **H4 Count agents.** Run `orca terminal list --worktree path:<the worktree> --json` and `worker-list` (both read...claim is placed in the Coordinator worktree, while this count reads the issue worktree); this step does not decide it.'
+_ test_round_rule_phrase_deletion_is_detected[H4 Count agents-`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert '`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10' in '  4. **H4 Count agents.** Run `orca terminal list --worktree path:<the worktree> --json` and `worker-list` (both read...claim is placed in the Coordinator worktree, while this count reads the issue worktree); this step does not decide it.'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-The adoption row is keyed by issue, stage and round.] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'The adoption row is keyed by issue, stage and round.' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-A new attempt after a `settled` round opens the next round] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'A new attempt after a `settled` round opens the next round' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-`round-unsettled` and `bad-round`] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert '`round-unsettled` and `bad-round`' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-reported to a person, start nothing and leave the handoff unchanged] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'reported to a person, start nothing and leave the handoff unchanged' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-phrase6] __
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert '`adopt-create` runs only for a claim `pending-list` lists as `unadopted` with `ready` true in this wake, or for a handoff that is not `settled`' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-settle the row (the `adopt-mark --state settled` command of H10] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'settle the row (the `adopt-mark --state settled` command of H10' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-and retry `adopt-create` once] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'and retry `adopt-create` once' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-Case 1: the earlier round's row is still `started`] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   assert "Case 1: the earlier round's row is still `started`" in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-H4 sends the new handoff to H9] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'H4 sends the new handoff to H9' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-a person decides and is told once, nothing is started and no terminal is closed] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'a person decides and is told once, nothing is started and no terminal is closed' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-after Terminal settlement has released that terminal] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'after Terminal settlement has released that terminal' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-Case 2: the earlier round's row is already `settled`] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   assert "Case 2: the earlier round's row is already `settled`" in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-the handoff ends `blocked:foreign-agent`] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'the handoff ends `blocked:foreign-agent`' in '  6. **H6 Enforce and reserve.** Run the `enforce` subcommand of the installed `sc-issue-protocol` script (`--number ...tled also gets `already-started` here: it starts nothing and a person decides (this feature does not change that key).'
+_ test_round_rule_phrase_deletion_is_detected[H9 Read back-names this Dispatch as `started` or `settled`] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'names this Dispatch as `started` or `settled`' in '  9. **H9 Read back.** Run `worker-list`: exactly one Dispatch in this worktree newer than the start intent gives the...ng starts a second time. A start is never retried for an `uncertain` adoption row; settle it by reading `worker-list`.'
+_ test_round_rule_phrase_deletion_is_detected[H9 Read back-resolve it by reading `worker-list`] _
+tests/skills/test_worker_contract.py:8343: in test_round_rule_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'resolve it by reading `worker-list`' in '  9. **H9 Read back.** Run `worker-list`: exactly one Dispatch in this worktree newer than the start intent gives the...ng starts a second time. A start is never retried for an `uncertain` adoption row; settle it by reading `worker-list`.'
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_handoff_agreement.py::test_the_contract_says_how_the_round_rule_works_in_h4_h6_and_h9
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[4-a not-yet-`settled` adoption row for it exists]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[4-`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[6-The adoption row is keyed by issue, stage and round.]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[6-a new attempt after a `settled` round opens the next round]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[6-`round-unsettled` and `bad-round`]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[6-phrase6]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[6-and retry `adopt-create` once]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[6-H4 sends the new handoff to H9]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[6-the handoff ends `blocked:foreign-agent`]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[9-names this Dispatch as `started` or `settled`]
+FAILED tests/skills/test_issue_handoff_agreement.py::test_losing_a_round_phrase_fails_the_round_check[9-resolve it by reading `worker-list`]
+FAILED tests/skills/test_worker_contract.py::test_h4_h6_and_h9_state_the_round_rule_and_drop_the_old_key_sentences
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H4 Count agents-or a not-yet-`settled` adoption row for it exists]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H4 Count agents-`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-The adoption row is keyed by issue, stage and round.]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-A new attempt after a `settled` round opens the next round]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-`round-unsettled` and `bad-round`]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-reported to a person, start nothing and leave the handoff unchanged]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-phrase6]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-settle the row (the `adopt-mark --state settled` command of H10]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-and retry `adopt-create` once]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-Case 1: the earlier round's row is still `started`]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-H4 sends the new handoff to H9]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-a person decides and is told once, nothing is started and no terminal is closed]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-after Terminal settlement has released that terminal]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-Case 2: the earlier round's row is already `settled`]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H6 Enforce and reserve-the handoff ends `blocked:foreign-agent`]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H9 Read back-names this Dispatch as `started` or `settled`]
+FAILED tests/skills/test_worker_contract.py::test_round_rule_phrase_deletion_is_detected[H9 Read back-resolve it by reading `worker-list`]
+========== 30 failed, 9 passed, 9214 deselected, 1 warning in 17.02s ===========
+rc=1

@@ -6,6 +6,7 @@ and is killed before its caller can proceed; the parent then reads the disk.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -57,6 +58,35 @@ def test_a_kill_between_worker_start_and_adopt_mark_blocks_a_second_start(
         assert exc.reason == "uncertain-launch"
     else:
         raise AssertionError("a second start was allowed")
+
+
+def test_a_kill_after_the_round_2_reserve_blocks_a_second_start_and_makes_no_round_3(
+    tmp_path: Path,
+) -> None:
+    """Issue 1626 Task 8 (green-only: the settle step and the round helpers exist)."""
+    d = tmp_path / "e"
+    ar.init_dir(d)
+    ar.adopt_create(d, 9, "plan", T)
+    ar.adopt_mark(d, 9, "plan", "started", "ctx_1", T)
+    ar.adopt_mark(d, 9, "plan", "settled", "ctx_1", T)
+    _killed_after(
+        f"ar.adopt_create(d, 9, 'plan', {T!r})", d
+    )  # round 2 reserved, worker-start ran, adopt-mark never did
+    row = ar.adopt_show(d, 9, "plan")
+    assert (row["round"], row["state"]) == (2, "reserved")
+    try:
+        ar.adopt_create(d, 9, "plan", T)
+    except ar.ApprovalError as exc:
+        assert exc.reason == "uncertain-launch"
+    else:
+        raise AssertionError("a second start of round 2 was allowed")
+    # no round 3: the adoption files are the round-1 file and the .r2 file only (plus lock)
+    assert sorted(os.listdir(d)) == [
+        "adoption-9-plan.json",
+        "adoption-9-plan.r2.json",
+        "lock",
+    ]
+    assert len(list(d.glob("adoption-*.json"))) == 2
 
 
 def test_duplicate_approval_and_a_crash_before_the_reply_give_at_most_one_instruction(
