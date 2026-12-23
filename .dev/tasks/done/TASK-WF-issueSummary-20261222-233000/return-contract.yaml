@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261222-233000
+plan_path: ./TASK-WF-issueSummary-20261222-233000.md
+source_path: ./source.md
+source_origin: .dev/issues/1361/issue-summary.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1361/.dev/reflect/pre-issueSummary-20261222195948/final-review/REPORT.md
+unresolved:
+  - "reflect review 1 ran its Tier 2 debate by lead merge after the debate orchestrator stopped (adversarial_unavailable); a panel run was not used by orchestrator error"
+  - "open Medium findings V-1 and V-2 and Note V-3 of the final scoped review (see reflect_report_path); the one Medium pass was used"
+  - "unverified: whether the effective reflect engine in a live run writes a manifest in state validated"
+supersedes: TASK-WF-issueSummary-20261222-232614
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 3588b43019738d132b3c4900e4339ee5c17cce54b931115f75562b894c1c8c2b

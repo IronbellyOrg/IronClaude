@@ -1,0 +1,215 @@
+{
+  "agreement_clusters": [
+    "C1"
+  ],
+  "blocking_clusters": 1,
+  "calibration_coverage": {
+    "calibrated_findings": 5,
+    "clustered_findings": 5
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 8,
+    "unresolved": 0
+  },
+  "cluster_agreement": 1.0,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Spec constraint 'uses no third-party package' has no task text or acceptance criterion; a plan following both tasks could import a third-party package and still pass both example checks.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.85,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "eca303275784ecb739c3157b5d5857ab96e651864a7fcc408f67352050b84ffb",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 10,
+            "line_start": 7,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fixture/tasklist.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "eca303275784ecb739c3157b5d5857ab96e651864a7fcc408f67352050b84ffb",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 17,
+            "line_start": 5,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fixture/tasklist.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-001"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "No task names a test file, verifier command or the directory where greeting.py is written, so the example-call criteria have no stated way to be run.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.8,
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "5c775692323a574bce79a2860ef2be5d2cde03280a880fa31adc033fc69b4e1d",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 17,
+            "line_start": 9,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fixture/tasklist.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1",
+            "REQ-2"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "52abcd2340023f55c2c75c8a0b57848b73afd1ad14d33dd89d009eef1cc9be7c",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 14,
+            "line_start": 12,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fixture/tasklist.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-2"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4705882352941177,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "A whitespace-only name falls under neither REQ-1 (non-empty) nor REQ-2 (empty string), so its behaviour is undefined by the spec and the plan adds no rule.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.25
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.25,
+          "fp": "4fd18d5075fe06bb6b18dfd94951d79fbeefef31543c035060df566f4ecaccce",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 8,
+            "line_start": 7,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fixture/spec.md",
+            "role": "spec",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1",
+            "REQ-2"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.14705882352941177,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

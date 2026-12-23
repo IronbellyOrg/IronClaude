@@ -1,0 +1,11 @@
+input_tree_sha256: 4609a869212e833472e0ae99cc85ac27032e2fa5fedb1738ecd6aa03642f74dd
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fixture/spec.md
+    sha256: 434841617afab14f73742b250e684fe7140bf145741b885b5e721a77650215e8
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fixture/tasklist.md
+    sha256: 077f530e1f8580c0a4bf8ec79776d1676a5f1a21b29f4800d03b3bf767050f79
+file_count: 2
+note: |
+  UC-1 input tree = spec + tasklist (the tasklist links ./spec.md at depth 1, already in the set). Paths are repo-relative.
+  Pinned REFLECT_OUTPUT_ROOT = /home/coder/workspaces/worktrees/IronClaude/issue-1361/.dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-reflect
+  It is a sibling of the fixture folder and equals, contains and is contained by no input path (no output_input_overlap).

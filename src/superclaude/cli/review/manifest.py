@@ -569,3 +569,50 @@ def hash_published_files(out_dir: Path) -> dict[str, str]:
             f"cannot record published: {', '.join(missing)} not found in {out_dir}"
         )
     return {n: sha256_file(out_dir / n) for n in PUBLISH_FILES}
+
+
+def read_report_draft(draft: Path, allowed_dir: Path) -> bytes:
+    """Bytes of a report draft (an allowed name such as REPORT.md.draft), after the draft checks.
+
+    The draft must be a regular, non-empty, non-symlink file inside `allowed_dir`. Nothing is
+    touched; a helper writes the draft with Write and a script step publishes it as REPORT.md.
+    """
+    if draft.is_symlink() or not draft.is_file():
+        raise Invalid(f"report draft {draft} is missing or not a regular file")
+    if allowed_dir.resolve() not in draft.resolve().parents:
+        raise Invalid(f"report draft {draft} is outside {allowed_dir}")
+    data = draft.read_bytes()
+    if not data.strip():
+        raise Invalid(f"report draft {draft} is empty")
+    return data
+
+
+def publish_report_draft(out_dir: Path, draft: Path, manifest_path: Path) -> str:
+    """Publish from a draft without a staging directory: rename the draft to REPORT.md, then record hashes.
+
+    First publication: the manifest must be in the state before `published`, the draft must pass
+    `read_report_draft` and `return-contract.yaml` and `audit.log` must already be in `out_dir`;
+    all of that is checked before any file moves. The draft is consumed by the rename. A manifest
+    already published accepts a draft only when its bytes hash to the recorded REPORT.md and then
+    changes nothing (a different draft is a Conflict). If the manifest save fails after the rename,
+    a plain `advance --stage published` finishes it, because all three files are then in place.
+    Returns "advanced" or "noop".
+    """
+    manifest = load(manifest_path)
+    if manifest.get("state") == "published":
+        recorded = manifest["stages"]["published"]["outputs"].get("REPORT.md")
+        if hashlib.sha256(read_report_draft(draft, out_dir)).hexdigest() != recorded:
+            raise Conflict("stage 'published' already holds a different REPORT.md")
+        return "noop"
+    if _next_state(manifest.get("state", "")) != "published":
+        raise OutOfOrder(
+            f"cannot publish: the state is {manifest.get('state')!r}, not 'validated'"
+        )
+    read_report_draft(draft, out_dir)
+    missing = [n for n in PUBLISH_FILES[1:] if not (out_dir / n).is_file()]
+    if missing:
+        raise Invalid(f"cannot publish: {', '.join(missing)} not found in {out_dir}")
+    os.replace(draft, out_dir / PUBLISH_FILES[0])
+    advance_stage(manifest, "published", {"outputs": hash_published_files(out_dir)})
+    save(manifest_path, manifest)
+    return "advanced"

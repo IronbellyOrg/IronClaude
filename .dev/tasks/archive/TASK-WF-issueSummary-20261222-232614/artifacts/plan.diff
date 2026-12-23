@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-issueSummary-20261222-231651
++slug: TASK-WF-issueSummary-20261222-232614
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -19,7 +19,7 @@
+ - Route chosen: option B (keep the final name `REPORT.md`, write the draft `REPORT.md.draft`, publish by script or shell rename). The live probe in ./artifacts/helper-probe.md shows a script rename creates the final name with content intact in two Claude-backed helpers; it did not reproduce the Write refusal and did not cover a GPT-backed tier 2 helper. Option A (rename every report and reader) is out of scope: if Task 1 finds a script rename refused or content changed, stop the plan and report it as blocked; do not start a rename.
+ - The draft name for both skills is `REPORT.md.draft`. It ends in `.draft`, so the refused-name pattern (a basename starting with REPORT, SUMMARY, FINDINGS or ANALYSIS in any letter case and ending in `.md`) does not match it. The final `REPORT.md` is created only by a script step, never by the Write tool.
+ - No reader, return-contract field, fixture or doc that names `REPORT.md` is renamed. `report_path` keeps its meaning. IronFlow task-builder and installed copies under the home directory are never edited here.
+-- Allowed files: the instruction text and consumers named in the tasks below, their `plugins/superclaude/` and repo-root `agents/`, `commands/` copies, `src/superclaude/cli/review/manifest.py`, `manifest_cmd.py`, `src/superclaude/cli/pragmatic_helper.py` output, the one docs line `docs/mcp/mcp-integration-policy.md:318` if Task 7 finds it names the old pm-agent file, and the tests named below. Stop and report before touching any other file. `.claude/` mirrors are produced by `make sync-dev`, are gitignored and are never staged.
++- Allowed files: the instruction text and consumers named in the tasks below, their `plugins/superclaude/` and repo-root `agents/`, `commands/` copies, `src/superclaude/cli/review/manifest.py`, `manifest_cmd.py`, `src/superclaude/cli/pragmatic_helper.py` output, `src/superclaude/templates/workflow/02_mdtm_template_complex_task.md` (placeholders only, Task 8), the one docs line `docs/mcp/mcp-integration-policy.md:318` if Task 7 finds it names the old pm-agent file, and the tests named below. Stop and report before touching any other file. `.claude/` mirrors are produced by `make sync-dev`, are gitignored and are never staged.
+ - Edit sources under `src/superclaude/`. A tracked copy in `plugins/superclaude/` or at the repository root is changed by hand in the same task, with the same wording.
+ - Claude Code's own note and block are not changed or stripped. The diff outside tests should stay near 200 to 400 changed lines.
+ - A live acceptance file recorded as `not run` for the GPT-backed helper means the issue is not fully delivered; the pull request then names the issue with Refs and not Fixes.
+@@ -142,17 +142,18 @@
+ - The new repository-wide guard test of Task 2 reports no violation in the four files.
+ - Start state: none, launch path unchanged: src/superclaude/agents/pm-agent.md:94
+ 
+-## Task 8: Replace the misleading rule example and template placeholder
++## Task 8: Replace the misleading rule example and the refused-name template placeholders
+ 
+ Depends on: Task 7
+ 
+-In `src/superclaude/core/RULES.md` line 218 the "Right" example list holds `claudedocs/analysis.md`; replace it with `claudedocs/design-notes.md` (a name outside the refused set) and make the same edit in `plugins/superclaude/core/RULES.md` (line 218). In `src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md` line 994 the produced-report placeholder is `[exact/path/to/report.md]`; replace it with `[exact/path/to/deliverable.md]`. Change nothing else in those lines or around them.
++In `src/superclaude/core/RULES.md` line 218 the "Right" example list holds `claudedocs/analysis.md`; replace it with `claudedocs/design-notes.md` (a name outside the refused set) and make the same edit in `plugins/superclaude/core/RULES.md` (line 218). In `src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md` line 994 the produced-report placeholder is `[exact/path/to/report.md]`; replace it with `[exact/path/to/deliverable.md]`. In `src/superclaude/templates/workflow/02_mdtm_template_complex_task.md` replace the placeholder `[summary-name]` with `[result-notes-name]` everywhere it appears (line 1363, twice, and line 1367, twice) and `[report-name]` with `[quality-notes-name]` (line 1425). Change nothing else in those lines or around them.
+ 
+ Covers: REQ-1361002
+ 
+ Acceptance criteria:
+-- The two RULES.md files and the template hold the new names at those lines and no other line of the three files changed (the diff is three changed lines).
+-- A search for `claudedocs/analysis.md` and `exact/path/to/report.md` in `src/superclaude/core/RULES.md`, `plugins/superclaude/core/RULES.md` and the template finds nothing (the scanner does not flag the RULES.md example list, so this direct search is the check).
++- The two RULES.md files and `99_mdtm_template_generic_task_old.md` hold the new names at those lines and no other line of those three files changed (their diff is three changed lines).
++- A direct search finds neither `summary-name` nor `report-name` in `src/superclaude/templates/workflow/02_mdtm_template_complex_task.md`, and the diff of that file is exactly the changed placeholders: three changed lines (1363, 1367, 1425), with `[result-notes-name]` four times and `[quality-notes-name]` once.
++- A search for `claudedocs/analysis.md` and `exact/path/to/report.md` in `src/superclaude/core/RULES.md`, `plugins/superclaude/core/RULES.md` and `99_mdtm_template_generic_task_old.md` finds nothing (the scanner does not flag the RULES.md example list, so this direct search is the check).
+ - Start state: none, launch path unchanged: src/superclaude/core/RULES.md:218
+ 
+ ## Phase 6: Add the single briefing line

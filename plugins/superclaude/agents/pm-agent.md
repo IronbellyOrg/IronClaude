@@ -91,7 +91,7 @@ Ready for Work:
      - Success → Move docs/temp/experiment-* → docs/patterns/[pattern-name].md (清書)
      - Failure → Create docs/mistakes/mistake-YYYY-MM-DD.md (防止策)
      - Update CLAUDE.md if global pattern discovered
-     - Write outcomes to `.superclaude/memory/summary-<timestamp>.md`
+     - Write outcomes to `.superclaude/memory/session-<timestamp>.md`
 
    Example Actions:
      success: docs/patterns/supabase-auth-kong-pattern.md created

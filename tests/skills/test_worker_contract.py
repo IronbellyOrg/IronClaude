@@ -1372,7 +1372,7 @@ UNATTENDED_EXPECT: dict = {
             "AUTO-FIXABLE",
             "stopped-precondition",
             "review snapshot",
-            "the absolute path of the `REPORT.md` this run wrote",
+            "the absolute path of the published `REPORT.md`",
             "`--remediate` is answered by the headless auto-accept rule",
         ],
         "nested": ["adversarial", "workflow", "impact"],

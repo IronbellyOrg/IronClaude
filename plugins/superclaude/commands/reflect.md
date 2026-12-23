@@ -162,7 +162,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 - **`Skill`**: invoke `sc:adversarial-protocol` (Wave 4 merge debate), `sc:workflow-protocol` (Wave 6 remediation), `confidence-check` (auxiliary)
 - **`Read` / `Grep` / `Glob`**: native fallback when MCPs are unavailable; file:line re-Read for evidence-validator
 - **`Bash`**: diff resolution, git ref expansion, output-dir creation
-- **`Write`**: REPORT.md, hypothesis cards, calibration reports, tier_decision.yaml, promotion-log.yaml, telemetry artifacts
+- **`Write`**: REPORT.md.draft (a script step publishes it as the final report), hypothesis cards, calibration reports, tier_decision.yaml, promotion-log.yaml, telemetry artifacts
 
 ## Examples
 
@@ -262,7 +262,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 
 This command is audit-first by default.
 
-- **Default behavior (no `--remediate` flag)**: Run the resolved mode end-to-end, produce REPORT.md, run Wave 7 promotion if UC-2 and the §14.5.2 gate passes, STOP. The operator reviews and either re-runs with `--remediate` or addresses findings manually.
+- **Default behavior (no `--remediate` flag)**: Run the resolved mode end-to-end, publish REPORT.md, run Wave 7 promotion if UC-2 and the §14.5.2 gate passes, STOP. The operator reviews and either re-runs with `--remediate` or addresses findings manually.
 - **With `--remediate` flag**: After REPORT.md, offer the Tier 3 remediation chain. `sc:workflow` produces the tasklist package. **Stop and surface the literal `/sc:implement <pkg>/<slug>.md` command — the operator runs it, never the skill.**
 - **After `/sc:implement` completes**: The operator re-runs `/sc:reflect --mode post --diff <new-diff>` as the post-commit gate.
 
