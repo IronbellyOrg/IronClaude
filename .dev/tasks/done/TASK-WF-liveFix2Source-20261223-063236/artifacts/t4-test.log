@@ -1,0 +1,79 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1599
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 1674 items
+
+tests/sweep/test_asks.py ............................................... [  2%]
+........................................................................ [  7%]
+....................                                                     [  8%]
+tests/sweep/test_classify.py ........................................... [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 23%]
+........................................................................ [ 28%]
+........                                                                 [ 28%]
+tests/sweep/test_cli_contract.py ....................................... [ 30%]
+........................................................................ [ 35%]
+...............                                                          [ 36%]
+tests/sweep/test_cli_registration.py ...                                 [ 36%]
+tests/sweep/test_coordinator_prefix.py ......                            [ 36%]
+tests/sweep/test_git_config_hole.py ............                         [ 37%]
+tests/sweep/test_inbox_source.py ....................................... [ 39%]
+.............                                                            [ 40%]
+tests/sweep/test_ledger_input.py ....................                    [ 41%]
+tests/sweep/test_live_fixture.py .F                                      [ 41%]
+tests/sweep/test_module_stages.py ..................................     [ 43%]
+tests/sweep/test_pr_source.py .......................................... [ 46%]
+....                                                                     [ 46%]
+tests/sweep/test_probes_allowlist.py ................................... [ 48%]
+........................................................................ [ 52%]
+........................................................................ [ 57%]
+........................................................................ [ 61%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 74%]
+...............................................................          [ 78%]
+tests/sweep/test_project_folder.py ...                                   [ 78%]
+tests/sweep/test_project_scope.py ..........................             [ 79%]
+tests/sweep/test_quiet_publication.py ............................       [ 81%]
+tests/sweep/test_readonly.py ...........................                 [ 83%]
+tests/sweep/test_relay_contract.py ..................................... [ 85%]
+...........                                                              [ 86%]
+tests/sweep/test_report.py ............................................. [ 88%]
+........................................................................ [ 93%]
+....................                                                     [ 94%]
+tests/sweep/test_scope.py ................                               [ 95%]
+tests/sweep/test_terminal_ask.py .......                                 [ 95%]
+tests/sweep/test_transcript_backward.py ........                         [ 96%]
+tests/sweep/test_trim_tracked.py ........                                [ 96%]
+tests/sweep/test_trim_tracked_real_git.py .                              [ 96%]
+tests/sweep/test_watch_contract.py ..................................... [ 98%]
+...................                                                      [100%]
+
+=================================== FAILURES ===================================
+____________ test_the_same_sessions_silent_for_an_hour_are_reported ____________
+tests/sweep/test_live_fixture.py:126: in test_the_same_sessions_silent_for_an_hour_are_reported
+    assert got == expected
+E   AssertionError: assert {'ctx_1a34e02...nknown'), ...} == {'ctx_1a34e02...'quiet'), ...}
+E     
+E     Omitting 2 identical items, use -vv to show
+E     Differing items:
+E     {'ctx_fbc54b16e216': ('working', 'quiet')} != {'ctx_fbc54b16e216': ('live but silent', 'quiet')}
+E     {'ctx_5030c27893af': ('could not determine', 'unknown')} != {'ctx_5030c27893af': ('live but silent', 'quiet')}
+E     {'ctx_932c0a5c01b3': ('could not determine', 'unknown')} != {'ctx_932c0a5c01b3': ('live but silent', 'quiet')}
+E     {'ctx_eb2b6f03ca61': ('could not determine', 'unknown')} != {'ctx_eb2b6f03ca61': ('live but silent', 'quiet')}...
+E     
+E     ...Full output truncated, use '-vv' to show
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1599/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1599/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1599
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_live_fixture.py::test_the_same_sessions_silent_for_an_hour_are_reported
+================== 1 failed, 1673 passed, 1 warning in 20.09s ==================

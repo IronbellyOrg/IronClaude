@@ -421,3 +421,14 @@ def test_the_fingerprint_does_not_change_its_input():
 )
 def test_a_malformed_scan_is_fingerprinted_without_an_exception(data):
     assert len(contract.fingerprint(data)) == 64
+
+
+def test_scans_that_differ_only_in_one_rows_progress_are_not_a_quiet_tick():
+    def scan(progress):
+        row = {"row_id": "a", "detail": {"dimensions": {"progress": progress}}}
+        return {"window": "6h", "rows": [row]}
+
+    assert contract.fingerprint(scan("advancing")) != contract.fingerprint(
+        scan("quiet")
+    )
+    assert contract.fingerprint(scan("quiet")) == contract.fingerprint(scan("quiet"))

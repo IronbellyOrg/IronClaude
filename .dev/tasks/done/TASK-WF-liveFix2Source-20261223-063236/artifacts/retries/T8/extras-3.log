@@ -1,0 +1,11 @@
+lint:
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+scripts/ruff.sh check .
+All checks passed!
+tests:
+============ 5976 passed, 3 skipped, 1 warning in 65.52s (0:01:05) =============
+verify-sync:
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
