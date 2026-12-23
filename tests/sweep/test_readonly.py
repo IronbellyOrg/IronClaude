@@ -755,3 +755,185 @@ def test_the_kept_copy_fallback_leaves_the_kept_folder_untouched_and_writes_only
             sweep_env.sweeps,
         },
     )
+
+
+# --- The progress reads (issue 1099, Task 8) --------------------------------------------
+
+# What the progress probe may touch, relative to the worktree root: the package folders, the
+# four files of a bound package, the stage file, and the locator's own bounded reads (the first
+# lines of ``source.md`` and the status lines of ``return-contract.yaml`` of every to-do
+# package, regular files only, at most 4096 bytes). Nothing else, and nothing outside the root.
+_PACKAGE_FILES = r"(?:[^/]+\.md|source\.md|return-contract\.yaml|progress\.md)"
+INPUT_ALLOWLIST = (
+    re.compile(r"\.dev/tasks/(?:to-do|done)"),
+    re.compile(rf"\.dev/tasks/to-do/[^/]+/{_PACKAGE_FILES}"),
+    re.compile(r"\.dev/issues/[0-9]+/stage\.(?:md|done)"),
+    # directory listings only: the names in one brainstorm folder and in its enrichment/
+    # (``test_the_brainstorm_folder_is_listed_never_opened`` shows no file there is opened)
+    re.compile(r"\.dev/brainstorms(?:/[^/]+(?:/enrichment)?)?"),
+)
+
+
+def _off_allowlist(root: Path, touched: list[str]) -> list[str]:
+    """The touched paths that are outside ``root`` or not on ``INPUT_ALLOWLIST``."""
+    bad = []
+    for text in touched:
+        path = Path(text)
+        try:
+            relative = path.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            bad.append(text)
+            continue
+        if relative != "." and not any(p.fullmatch(relative) for p in INPUT_ALLOWLIST):
+            bad.append(text)
+    return bad
+
+
+def _managed_package_files(root: Path, package_id: str, summary: str | None) -> None:
+    folder = root / ".dev" / "tasks" / "to-do" / package_id
+    folder.mkdir(parents=True)
+    source = (summary + "\n" if summary else "") + "# Source\n"
+    plan = (
+        f"---\nschema: workflow-plan/1.2\nslug: {package_id}\n---\n\n"
+        "## Task 1: one\n\nbody\n\n## Task 2: two\n\nbody\n"
+    )
+    (folder / f"{package_id}.md").write_text(plan, encoding="utf-8")
+    (folder / "source.md").write_text(source, encoding="utf-8")
+    (folder / "return-contract.yaml").write_text(
+        f'contract_version: "1.1"\nslug: {package_id}\nstatus: success\n',
+        encoding="utf-8",
+    )
+    pin = (
+        f"PLAN: sha256={hashlib.sha256(plan.encode()).hexdigest()} "
+        f"source_sha256={hashlib.sha256(source.encode()).hexdigest()}\n"
+    )
+    header = "# implement ledger — source: ./plan.md — created: 2026-12-23T00:00:00Z\n"
+    (folder / "progress.md").write_text(header + pin, encoding="utf-8")
+
+
+def _read_with_spies(
+    sweep_root, patch_git, monkeypatch, *, packages=105, probe=None, opened=None
+):
+    """Run ``read_worktree`` over a worktree with ``packages`` to-do packages (one ties to
+    issue 7 through its summary line); return ``(snapshot diff, touched paths, state)``."""
+    import builtins
+
+    root = sweep_root.root
+    for i in range(packages):
+        summary = (
+            "# Summary: #7 the issue" if i == 5 else f"# Summary: #{100 + i} other"
+        )
+        _managed_package_files(root, f"TASK-WF-p{i:03d}-20261223-000000", summary)
+    (root / ".dev" / "issues" / "7").mkdir(parents=True)
+    (root / ".dev" / "issues" / "7" / "stage.md").write_text(
+        "stage: implement\n", encoding="utf-8"
+    )
+    patch_git.respond(root, "## issue-7\0")
+    if probe is not None:
+        monkeypatch.setattr(probes, "read_progress_inputs", probe)
+    touched: list[str] = []
+    real_open, real_scandir = builtins.open, os.scandir
+
+    def spy_open(file, *args, **kwargs):
+        touched.append(str(file))
+        if opened is not None:
+            opened.append(str(file))
+        return real_open(file, *args, **kwargs)
+
+    def spy_scandir(path="."):
+        touched.append(str(path))
+        return real_scandir(path)
+
+    before = snapshot(
+        [root]
+    )  # taken before the spies: ``snapshot`` itself walks the tree
+    monkeypatch.setattr(probes, "open", spy_open, raising=False)
+    monkeypatch.setattr(probes.os, "scandir", spy_scandir)
+    try:
+        state, _row = probes.read_worktree(root, probes.Budget())
+    finally:
+        monkeypatch.setattr(probes.os, "scandir", real_scandir)
+    return diff(before, snapshot([root])), touched, state
+
+
+def test_the_progress_probe_reads_only_allowlisted_paths_and_writes_nothing(
+    sweep_root, patch_git, monkeypatch
+):
+    changes, touched, state = _read_with_spies(sweep_root, patch_git, monkeypatch)
+
+    assert changes == (set(), set(), set())  # the unmodified probe writes nothing
+    assert _off_allowlist(sweep_root.root, touched) == []
+    assert state.progress is not None and len(state.progress.packages) == 1
+    # the locator read the head of every to-do package's source.md and contract
+    locator_reads = [t for t in touched if t.endswith("source.md")]
+    assert len(locator_reads) >= 105
+
+
+def test_a_deliberate_write_in_a_copy_of_the_probe_is_caught(
+    sweep_root, patch_git, monkeypatch
+):
+    real = probes.read_progress_inputs
+
+    def writing_copy(path, packages, changed, branch, budget):
+        (path / ".dev" / "leak.txt").write_text(
+            "written by the probe\n", encoding="utf-8"
+        )
+        return real(path, packages, changed, branch, budget)
+
+    changes, _touched, _state = _read_with_spies(
+        sweep_root, patch_git, monkeypatch, packages=3, probe=writing_copy
+    )
+
+    with pytest.raises(AssertionError):
+        assert changes == (set(), set(), set())  # the guard of the test above fails
+    assert changes[0] == {str(sweep_root.root / ".dev" / "leak.txt")}
+
+
+def test_a_read_outside_the_root_or_off_the_allowlist_fails_the_path_check(
+    sweep_root, patch_git, monkeypatch, tmp_path
+):
+    real = probes.read_progress_inputs
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret\n", encoding="utf-8")
+    inside_off_list = sweep_root.root / ".dev" / "notes.md"
+    inside_off_list.parent.mkdir(parents=True, exist_ok=True)
+    inside_off_list.write_text("not an input\n", encoding="utf-8")
+
+    def reading_copy(path, packages, changed, branch, budget):
+        probes.open(outside, "rb").close()
+        probes.open(inside_off_list, "rb").close()
+        return real(path, packages, changed, branch, budget)
+
+    _changes, touched, _state = _read_with_spies(
+        sweep_root, patch_git, monkeypatch, packages=3, probe=reading_copy
+    )
+
+    off = _off_allowlist(sweep_root.root, touched)
+    assert str(outside) in off and str(inside_off_list) in off
+    with pytest.raises(AssertionError):
+        assert off == []
+
+
+def test_the_brainstorm_folder_is_listed_never_opened(
+    sweep_root, patch_git, monkeypatch
+):
+    folder = sweep_root.root / ".dev" / "brainstorms" / "20261223-issue-7-demo"
+    (folder / "enrichment").mkdir(parents=True)
+    for name in ("seed-brief.md", "merged-requirements.md", "return-contract.yaml"):
+        (folder / name).write_text("never read\n", encoding="utf-8")
+    (folder / "enrichment" / "codebase-context.md").write_text(
+        "never read\n", encoding="utf-8"
+    )
+    opened: list[str] = []
+
+    changes, touched, state = _read_with_spies(
+        sweep_root, patch_git, monkeypatch, packages=3, opened=opened
+    )
+
+    assert changes == (set(), set(), set())
+    assert _off_allowlist(sweep_root.root, touched) == []
+    assert [t for t in opened if "brainstorms" in t] == []  # names and file checks only
+    # the folder was listed (the by-issue binding, then its enrichment/) and counted
+    listed = {Path(t).name for t in touched if "brainstorms" in t}
+    assert {"brainstorms", "20261223-issue-7-demo", "enrichment"} <= listed
+    assert {s for _, s in state.progress.steps} == {"present"}

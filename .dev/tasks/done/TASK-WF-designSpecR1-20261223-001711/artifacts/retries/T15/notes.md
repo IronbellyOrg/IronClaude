@@ -1,0 +1,6 @@
+295152f72f716dc01e77e998c39be2e86d51ee59
+A1 r1-1 F1.3 note tests/observe/golden_progress/80x10-unicode.txt:1 ac=T15.AC2 n,n,n,n The 80 by 10 goldens hold no band because the plain screen already fills those rows (budget 0); the implementer states it openly.
+A2 r2-1 F2.1 minor tests/observe/golden_progress/80x10-ascii.txt:1 ac=T15.AC2 n,n,n,n A literal reading of "golden screens at 80 by 10 hold the band" would want a band there; the budget 0 rule gives none, and the plain-path band is held by the 80x14 and 80x24 goldens.
+A2 r2-1 F2.2 minor src/superclaude/cli/observe/render.py:1644 ac=scope n,n,n,n No test builds a questions panel or a selected row together with a band; the code measures the band after the panel took its rows and keeps one ledger row, so the priority holds by construction.
+A2 r2-1 F2.3 note src/superclaude/cli/observe/render.py:1327 ac=scope n,n,n,n The _ledger_floor docstring says the framed caller adds the frame's three rows; it does not (capacity already excludes them); wording only.
+A2 r2-1 F2.4 note tests/observe/test_height_budget.py:68 ac=T15.AC1 n,n,n,n The cases named for test_render.py live in the new tests/observe/test_progress_screen.py and are run from test_height_budget.py at 116 columns.

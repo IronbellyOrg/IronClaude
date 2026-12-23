@@ -1,0 +1,4 @@
+9ac030e22a75789a50827ede38972d875c402324
+A1 r1-1 F1.1 minor src/superclaude/cli/observe/view.py:546 ac=scope n,n,n,n The clock and skew rules are the pure function progress_for_view; build_view does not call it until Task 13 adds View.progress, and Task 13 must call it so the rule is enforced beyond the tests.
+A1 r1-1 F1.2 note src/superclaude/cli/observe/sweepfile.py:342 ac=scope n,n,n,n A generatedAt or observedAt that cannot be read as a time is also treated as not believed (invalid); tested, slightly past the quoted 30 second rule.
+A1 r1-1 F1.3 note src/superclaude/cli/observe/collector.py:261 ac=scope n,n,n,n The kept progress object is not keyed by sweep folder or projectKey, so a session whose folder search switches folders would compare a new folder's older document against the old folder's object.

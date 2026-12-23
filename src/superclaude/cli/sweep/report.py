@@ -41,8 +41,13 @@ report's own "Next inspection" sentence for the row's rule, tagged ``derived``) 
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import re
 import unicodedata
+
+from superclaude import __version__
+from superclaude.contracts import progress as progress_contract
 
 from .models import (
     CLASSES,
@@ -1066,6 +1071,104 @@ def _ask_coverage(result: SweepResult) -> dict[str, object]:
     }
 
 
+def _json_len(value: object) -> int:
+    """Bytes of ``value`` as the sweep file writes it (``json.dumps`` with its defaults)."""
+    return len(json.dumps(value).encode("utf-8"))
+
+
+_PROGRESS_KEY_BYTES = len(
+    ', "progress": '
+)  # what the key adds to the object that precedes it
+
+
+def _progress_facts(
+    result: SweepResult,
+) -> list[progress_contract.WorktreeFacts] | None:
+    """One facts row per worktree, or None when no worktree carries progress facts.
+
+    A worktree whose ``progress`` is None (its state was built outside ``read_worktree``) gets an
+    unknown row with reason ``unread``, so it stays in the discovered and unknown counts.
+    """
+    if not any(w.progress is not None for w in result.worktrees):
+        return None
+    rows = []
+    for w in result.worktrees:
+        facts = w.progress
+        if facts is None:
+            key = _norm_path(w.path).rsplit("/", 1)[-1] or w.path
+            facts = progress_contract.unknown_worktree(key, key, "unread")
+        rows.append(
+            dataclasses.replace(
+                facts,
+                worktree_key=sanitize(facts.worktree_key),
+                label=sanitize(facts.label),
+            )
+        )
+    return rows
+
+
+def _cut_package_lists(worktrees: list[dict], over_by: int) -> list[dict]:
+    """Step 2 of the size fit (section 4.6): from the last entry backwards, empty each
+    ``packages`` list and record its length as ``packages_omitted`` until ``over_by`` bytes are
+    saved. Session rows are not touched; with every list empty the rest stays over budget."""
+    cut = list(worktrees)
+    saved = 0
+    for i in range(len(cut) - 1, -1, -1):
+        if saved >= over_by:
+            break
+        entry = cut[i]
+        if not entry["packages"]:
+            continue
+        smaller = {**entry, "packages": [], "packages_omitted": len(entry["packages"])}
+        saved += _json_len(entry) - _json_len(smaller)
+        cut[i] = smaller
+    return cut
+
+
+def _discovery_incomplete(result: SweepResult) -> bool:
+    """True when the worktree list itself may be short: Orca unavailable, its listing unread or
+    cut (the header banner's own test), or the project identity unknown (root only)."""
+    return _worktrees_line(result) is not None or any(
+        s.name == "project scope" and s.unscanned for s in result.sources
+    )
+
+
+def _with_progress(
+    scan: dict[str, object], result: SweepResult, ctx: SweepContext
+) -> dict[str, object]:
+    """``scan`` plus the ``progress`` key beside ``worktrees``, fitted to the file budget.
+
+    ``generatedAt`` is the scan's own clock (``ctx.now``, taken before collection starts) and
+    ``observedAt`` is the end of collection: ``to_json`` is pure, so no later publication
+    clock exists here.
+    """
+    facts = _progress_facts(result)
+    if facts is None:
+        return scan
+    document = progress_contract.build_document(
+        facts,
+        producer={"name": "superclaude-sweep", "version": __version__},
+        project_key=sanitize(ctx.root),
+        observed_at=_iso(result.collected_end) or "",
+        generated_at=_iso(ctx.now) or "",
+        discovered=len(result.worktrees),
+        unreadable=0,
+        incomplete=_discovery_incomplete(result),
+    )
+    rest = _json_len(scan) + _PROGRESS_KEY_BYTES
+    document, over_by = progress_contract.fit_budget(
+        document, rest, progress_contract.SWEEP_FILE_BUDGET_BYTES
+    )
+    if over_by > 0:
+        scan = {**scan, "worktrees": _cut_package_lists(scan["worktrees"], over_by)}  # type: ignore[arg-type]
+    published: dict[str, object] = {}
+    for name, value in scan.items():
+        published[name] = value
+        if name == "worktrees":
+            published["progress"] = document
+    return published
+
+
 def to_json(
     result: SweepResult, ctx: SweepContext, report_path: str
 ) -> dict[str, object]:
@@ -1073,7 +1176,7 @@ def to_json(
     summary = result.summary
     counts = summary["counts"]
     by_path = {_norm_path(w.path): w for w in result.worktrees}
-    return {
+    scan: dict[str, object] = {
         "schema_version": JSON_SCHEMA_VERSION,
         "observed_at": _iso(ctx.now),
         "collected": {
@@ -1212,3 +1315,4 @@ def to_json(
         },
         "report_path": report_path,  # the real path: json.dumps escapes it, and Read needs it as is
     }
+    return _with_progress(scan, result, ctx)

@@ -1,0 +1,12 @@
+ORCA OBSERVER  SYNTHETIC FIXTURE base, not Orca data  scope=all                                            READ ONLY
+worker-list OK 0s  messages UNVERIFIED (not read)
+collected 80 / reported 80  no source: settled, frozen, cost
+source counts: active 54 / reclaimable 0 / retained 13 / released 13
+PROJECT 3 active  [#######-------]  5/10 tasks  open 5  blocked 1  known 3/3  awaiting final 0  age 40s  +2 more
+  issue-0000              stage 2/3      [--------------]   0/5 tasks
+Human questions: source UNVERIFIED, 0 rows interpreted, not "no questions"  26 historical hidden (h)
+worker-reported, not questions  o alive; any other state is spelled out
+   kind               dispatchId                                       alive          status              age
+   none               w-001                                            o              ACTIVE              10s
+--------------------------------------------------------------------------------------------------------------------
+j/k move  Enter detail  / filter  h history  e export  q quit  shown 1/54

@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: .dev/reflect/pre-designSpec-20261222215123/adversarial/merged-output.md
+  convergence_score: 0.92
+  artifacts_dir: .dev/reflect/pre-designSpec-20261222215123/adversarial/adversarial
+  status: partial
+  base_variant: "reviewer-1-card (analyzer)"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - {id: INV-010, category: interaction_effects, assumption: "the repair of C-001 (size-fit step 2) can be added next to Task 9 and Task 5 as written", severity: HIGH}
+    - {id: INV-011, category: interaction_effects, assumption: "the repair of C-004 is only naming test_cli_contract.py in Task 9", severity: HIGH}
+    - {id: INV-016, category: sufficiency_challenge, assumption: "repairing the seven blocking findings makes the plan pass its next review", severity: HIGH}
+  notes: "status partial because the invariant gate was blocked by 3 HIGH items that are resolved by the refactor plan and the merge, not by a further debate round (depth standard has no Round 3)"

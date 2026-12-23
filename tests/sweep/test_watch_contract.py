@@ -234,3 +234,14 @@ def test_a_key_renamed_in_to_json_fails_the_presence_check(
     out = run_module(world)
 
     assert missing_fields(out.payload["sweep"]) == ["window"]
+
+
+def test_no_progress_path_is_watched_or_part_of_the_quiet_fingerprint():
+    """Issue 1099: ``progress`` rides in every published scan but is read only by the observer,
+    so the watcher neither consumes it nor lets a ledger change end a quiet tick."""
+    for paths in (
+        contract.WATCH_CONSUMED_FIELDS,
+        contract.QUIET_FINGERPRINT_FIELDS,
+        contract.CONSUMED_FIELDS,
+    ):
+        assert not [p for p in paths if p == "progress" or p.startswith("progress.")]

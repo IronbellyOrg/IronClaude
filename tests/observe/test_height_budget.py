@@ -63,3 +63,18 @@ def test_the_inspector_with_the_sweep_group_fits_the_height(
     assert len(lines) <= policy.height or policy.too_small, (
         f"{len(lines)} rows at height {height}, width {width}"
     )
+
+
+def test_the_progress_band_keeps_the_layout_path_and_the_ledger_floor_at_every_height(
+    fake_clock,
+):
+    """The cases (heights 8 to 40, 0 to 20 worktrees, three widths) are in test_progress_screen.py."""
+    from tests.observe.test_progress_screen import (
+        HEIGHTS,
+        WORKTREES,
+        check_band_layout,
+    )
+
+    for height in HEIGHTS:
+        for worktrees in WORKTREES:
+            check_band_layout(fake_clock, 116, height, worktrees)

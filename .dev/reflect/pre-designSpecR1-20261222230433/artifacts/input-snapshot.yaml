@@ -1,0 +1,85 @@
+input_tree_sha256: 250b3e2d8306493616abef739c1e275591f2915debe54aeef58fdcaecd65eab5
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md
+    sha256: 7ec433c46276a830d876e280b6958ee2ac5fc8e2fba744c5fb9f4091e45a6ee4
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/artifacts/codegraph-grounding.md
+    sha256: 06b49f64be10918963a3b9fc9921a48ecb2aeb1761c7d1ddd33ead24b5362f40
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/return-contract.yaml
+    sha256: 52dd227f69eb8d0e3b14276bd18469c085f147b4feeb58adf45aa382b9c97e0c
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md
+    sha256: 64a4f50ed7870c482b5e7a6a95f67ec4ec6f62a90ed8b2ad199753146bcf2251
+  - path: docs/user-guide/observer.md
+    sha256: 7724b21debebaaca1b7fcc425e8c2b7b408a33c9cd97734ea235539bf20538ae
+  - path: src/superclaude/cli/observe/commands.py
+    sha256: aa6426d641226d408f55b2d1a9f7b905c1caeff5b5c7817264cd1b529496b4a3
+  - path: src/superclaude/cli/observe/export.py
+    sha256: 27dae2fe79391b5282c47586fa5c08f6807ad8d3bfb1cf6e42b5ebdceac2c1f9
+  - path: src/superclaude/cli/observe/render.py
+    sha256: 3343463fcda97c7adcb8a56513805cc953b582d1099ce7685fa7f67506c20d35
+  - path: src/superclaude/cli/observe/snapshot.schema.json
+    sha256: 87d038e5086ad0264e1842542763b240b5bb8b5d27b7075a3b0b3c43eed35d35
+  - path: src/superclaude/cli/observe/sweepfile.py
+    sha256: 78b29380f2d4fd808e70502f47b1e08703c3268cd60340430e5c3c3cf9c481e6
+  - path: src/superclaude/cli/observe/terminal.py
+    sha256: a31c7c958b00436ea49affbc5c23492e4b5c2ae3b57218a5febdd7614c90a531
+  - path: src/superclaude/cli/observe/view.py
+    sha256: 9913ae74d2b56dc86aa4a789315d4eab168bb5da3798aa1d4cb1a2cb61f718b6
+  - path: src/superclaude/cli/sweep/contract.py
+    sha256: 198d218d83d5b266b390f453018ac00db2e5d73f5f473750946a7404feba6550
+  - path: src/superclaude/cli/sweep/models.py
+    sha256: 6d79a6506c8c72569e2efeb188d1a76564f30ade37ee9d59bfe514375fe4dcc6
+  - path: src/superclaude/cli/sweep/module.py
+    sha256: d4fcb1a088e957ec6d2ab909abb53b53f6415d080070fdb49b039588a636d64c
+  - path: src/superclaude/cli/sweep/probes.py
+    sha256: 072439455ab9b517847ea5f5ea35a90af5ea1eaa7085b6ce645efd782a982b5f
+  - path: src/superclaude/cli/sweep/report.py
+    sha256: f949ad32a54a26e6604ebb7c289b4edcf707194a6361edda44e5b769c6469459
+  - path: src/superclaude/cli/sweep/scope.py
+    sha256: e2c5f319c472e6123ac955590425821b0e6501e25f0f7f5796afb5354f4aa161
+  - path: src/superclaude/contracts/__init__.py
+    sha256: 5ed01d2560be5e38cfe2ac1cff9744fb8cd94f3ccf1a3f24b4732b3d8d35d493
+  - path: src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+    sha256: 2488d1581fdbead661de2d083cbe45f443fccb8ea058a55cc4ccef69097cb667
+  - path: src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+    sha256: d14c0eedcc729c8cf87cba8bfb58aabe0e4e6cf82d42301527d078776d8f99ed
+  - path: src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+    sha256: 8ca4b91f5a07b7e05e241ae7535808d684f95f37a61acfaf487520211c58f4cd
+  - path: src/superclaude/skills/sc-issue-protocol/refs/claim.md
+    sha256: 51372ff45b0a4fd488fa2669928fad99babf0474fbb182357a328e394e5236c3
+  - path: tests/asks/test_asks.py
+    sha256: c8108dfcad21a0eeb6e19bf3cb5cb63caabd7e7a43103523c3aee6a1655850e5
+  - path: tests/observe/golden_release1_surface.json
+    sha256: eb776fbd86a34e6dc4013c6bb7640ad8cf71b25742ef99c6a7c17b6861908183
+  - path: tests/observe/test_collector.py
+    sha256: 09ed86fb8d46dbdafc417e705ab91ef09ca2bbf099fba74aa9a07f453739bec1
+  - path: tests/observe/test_golden_contract.py
+    sha256: 549144e97b39ed1ad32d23f2a046dca096c021e5825c3aaae481f80f3ded63e5
+  - path: tests/observe/test_height_budget.py
+    sha256: d3a54d09238d4549b05eedc270a25d8aded7bf00a54ab31e67b6de0dddd5ccec
+  - path: tests/observe/test_render.py
+    sha256: 65cbaf2eb61570fe96ecd81c7cb6c02b8b87f00930a79010b09484099a02ee16
+  - path: tests/observe/test_snapshot_schema.py
+    sha256: ff3a88e95ff7116852d873769e526b1aeb4011389a5938cfe493449040ffa4f6
+  - path: tests/observe/test_sweep_join.py
+    sha256: 88a0bac04997d6af46eac87978b05f9c49aecb245c64b511e2a9d859124f613a
+  - path: tests/observe/test_sweepfile.py
+    sha256: 0b33d91e629edab4292e96dc4a7dc503c8cd50c7a1985a503714c80e96f2f53e
+  - path: tests/observe/test_view.py
+    sha256: f7a3e64adf9e28574a6abaf5f6b5a6eaedbb5443315013838a09c18a278e5dca
+  - path: tests/sweep/test_classify.py
+    sha256: 31f034d65e6e9f064471be0b961e810d36787f8a8c8cf6aa701c9c927590bbd3
+  - path: tests/sweep/test_cli_contract.py
+    sha256: 472556c965676f7dcef6b17892fb1be8a7149c18f286daa3fcc343140baf88ba
+  - path: tests/sweep/test_probes_allowlist.py
+    sha256: 3a3e20dcacad749ca15443306321203958a4b2e3ad6cc759547c8a8c5de4f2f8
+  - path: tests/sweep/test_quiet_publication.py
+    sha256: 8ad020f93308c7dd4ee47c049b7b52f8252f0fbc3e28c172f33c7335e7a5b364
+  - path: tests/sweep/test_readonly.py
+    sha256: e768b176942f86871df1629703350c6822cefca7e532f58eb67778ef2e03149e
+  - path: tests/sweep/test_report.py
+    sha256: c08c2a6b021c19acec9be602d1d15d485cbb1f4577bab679320d7e311b16c86d
+  - path: tests/sweep/test_terminal_ask.py
+    sha256: 29f8be89a51c34094c6c0fed492129aa36fad25779b642a3eb7da5511b6add02
+  - path: tests/sweep/test_watch_contract.py
+    sha256: 5e732c577ba86cc06a331616514c5adf59dc8b3a2a3a6e055a2fb13a5d4e31c5
+file_count: 41

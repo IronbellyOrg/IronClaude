@@ -30,6 +30,8 @@ from superclaude.cli.observe.sweepfile import (
     LATEST_NAME,
     SweepRead,
     find_sweep_dir,
+    iso_to_epoch,
+    progress_timed,
     read_sweep,
 )
 from superclaude.cli.observe.sweepfile import (
@@ -170,6 +172,9 @@ class Collector:
         # (folder, name, st_mtime_ns, size) and the read it produced; only a successful read.
         self._sweep_cache: tuple[tuple[Any, ...], SweepRead] | None = None
         self._sweep_last_good: SweepRead | None = None
+        # Issue 1099: the last progress object of this session that was believed (its times are
+        # not ahead of the clock). Kept in memory only: nothing protects across a restart.
+        self._progress_kept: Any = None
         self._source = source
         self._clock = clock
         self._interval = interval
@@ -241,6 +246,28 @@ class Collector:
         """The previous good read; kept only when a max age is set, else always None."""
         return self._sweep_last_good
 
+    def _keep_newest_progress(self, read: SweepRead) -> SweepRead:
+        """Never show an older progress object as newer within one session (issue 1099).
+
+        A newly read object that is believed (its times are not ahead of the clock) becomes the
+        kept one, unless its ``observedAt`` is older than the kept one's: then the kept object
+        replaces it and ``progress_stale`` is set. The kept object is not changed, so its age
+        still counts from its own ``observedAt``. The cache holds the result, so a cached read
+        of an unchanged file returns the same object.
+        """
+        new = read.progress
+        if new is None or not progress_timed(new, self._clock.wall()):
+            return read
+        kept = self._progress_kept
+        kept_at = None if kept is None else iso_to_epoch(kept.observed_at)
+        new_at = iso_to_epoch(new.observed_at)
+        if kept_at is not None and new_at is not None and new_at < kept_at:
+            return replace(
+                read, progress=kept, progress_state="ok", progress_stale=True
+            )
+        self._progress_kept = new
+        return read
+
     def _read_sweep(self) -> SweepRead:
         """Read latest.json, unless its folder, inode, mtime and size are those of the last good read.
 
@@ -277,6 +304,7 @@ class Collector:
             return cache[1]
         read = read_sweep(folder_arg, auto)
         if read.state == SWEEP_OK:
+            read = self._keep_newest_progress(read)
             self._sweep_cache = (key, read) if key is not None else None
             if self._sweep_max_age is not None:
                 self._sweep_last_good = read

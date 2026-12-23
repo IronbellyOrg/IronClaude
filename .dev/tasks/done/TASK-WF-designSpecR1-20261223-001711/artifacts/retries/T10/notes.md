@@ -1,0 +1,6 @@
+ef9c96424d6c6d9818c0b7fcd35eb4fdaf9f9430
+A1 r1-1 N1.1 note src/superclaude/contracts/progress.schema.json:89 ac=scope n,n,n,n The step state enum gained "missing" because the task text requires the enrichment step to read missing; no other copy of the enum exists under src/superclaude.
+A1 r1-1 N1.2 minor src/superclaude/cli/sweep/probes.py:1575 ac=scope n,n,n,n The by-issue listing of .dev/brainstorms is not capped by BRAINSTORM_LIST_LIMIT, unlike the folder listing; it runs once per worktree.
+A1 r1-1 N1.3 minor src/superclaude/cli/sweep/probes.py:1554 ac=scope n,n,n,n A changed path directly under .dev/brainstorms/ (a loose file or a removed folder) is taken as a folder name, so the later listing fails and the worktree reads unknown; unknown is the safe result.
+A1 r1-1 N1.4 minor src/superclaude/contracts/progress.py:566 ac=scope n,n,n,n A bound brainstorm run outranks stage word implement, plan or debug when no valid package is bound, so the row reads stage 1 instead of package-unbound; section 4.4 does not state the order.
+A1 r1-1 N1.5 minor src/superclaude/cli/sweep/probes.py:1606 ac=scope n,n,n,n A folder listing stops after 1000 entries and an artifact past that point reads as absent without a flag.

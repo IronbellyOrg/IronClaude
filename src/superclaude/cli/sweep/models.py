@@ -14,8 +14,12 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .scope import ProjectScope
+
+if TYPE_CHECKING:  # annotation only: the data model imports no type at run time
+    from superclaude.contracts.progress import WorktreeFacts
 
 JSON_SCHEMA_VERSION = 1
 
@@ -374,6 +378,9 @@ class WorktreeState:
     # the status was not read or the value is not available.
     branch: str | None = None
     origin_repo: str | None = None
+    # Issue 1099: the progress facts of this worktree (``superclaude.contracts.progress``); None
+    # for a state built outside ``probes._read_worktree``. A default keeps every constructor call valid.
+    progress: WorktreeFacts | None = None
 
 
 @dataclass(frozen=True)

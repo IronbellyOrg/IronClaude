@@ -1,0 +1,75 @@
+{
+  "metrics_schema_version": "1.0",
+  "run_id": "2026-12-22T21:51:23Z-215123",
+  "skill": "sc-reflect",
+  "skill_version": "1.9.0",
+  "mode": "pre",
+  "tier_reached": 2,
+  "status": "partial",
+  "wave_durations_ms": {
+    "wave_0": null,
+    "wave_1": null,
+    "wave_2": null,
+    "wave_3": null,
+    "wave_4": null,
+    "wave_5": null,
+    "wave_6": null,
+    "wave_7": null
+  },
+  "wall_clock_ms": 4038112,
+  "token_usage": {
+    "claude_orchestration": null,
+    "claude_agents": null,
+    "auggie_offloaded": null,
+    "total": null
+  },
+  "calibration": {
+    "calibrator_diversity": "full",
+    "calibrated_confidence_initial": 0.79,
+    "calibrated_confidence_final": 0.73,
+    "calibration_delta": -0.06
+  },
+  "ensemble": {
+    "t2_model_class_diversity": "full",
+    "t2_vendor_diversity": "single",
+    "t2_effective_diversity": "model-only",
+    "reviewer_count": 2,
+    "executor_class_resolved": false,
+    "executor_exclusion_degraded": false
+  },
+  "evidence_validator": {
+    "ran": true,
+    "citations_total": 79,
+    "citations_revalidated": 79,
+    "citations_dropped": 1,
+    "citations_dropped_extrapolated": 1,
+    "drop_rate": 0.0127,
+    "budget_policy": "full_reread"
+  },
+  "deviation_counts": {
+    "authorized": 0,
+    "necessary": 0,
+    "drift": 14,
+    "regression": 0,
+    "total": 14
+  },
+  "adversarial": {
+    "convergence_score": 0.92,
+    "merge_method": "adversarial",
+    "adversarial_unavailable": false,
+    "fallback_path": null
+  },
+  "promotion": {
+    "action": "not-applicable",
+    "gate_conditions_passed": 0,
+    "gate_conditions_total": 9,
+    "cross_fs": false
+  },
+  "degraded_components": [
+    "env-aliases",
+    "executor-class-unknown"
+  ],
+  "input_drift_detected": false,
+  "needs_human_decision": false,
+  "note": "wave durations and token usage were not measured in this run (null)"
+}

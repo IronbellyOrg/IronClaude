@@ -1,0 +1,51 @@
+[
+ {
+  "variant": "opus:architect",
+  "id": "RISK-1",
+  "claim": "Section 8 gives at least three risks with an implied likelihood and a stated impact, so the criterion is met.",
+  "evidence": "Section 8 risk 3: 'The sweep reads only the last 512 KiB of a ledger over 1 MiB (`probes.py:813-818`); counts then go `partial`. No checked ledger is near that size'; risk 1: 'up to one sweep interval plus one observer cycle (10 min + 15 s ...). A user watching a task finish sees it late'; risk 2: 'Those give `total unknown`, never a wrong total' after 'all 3 checked packages'. Pass 2 is right that no explicit rating labels exist, but likelihood and impact are both stated in words and numbers.",
+  "verdict": "MET"
+ },
+ {
+  "variant": "opus:architect",
+  "id": "RISK-2",
+  "claim": "Not every listed risk has a mitigation or handling, so the criterion is not met.",
+  "evidence": "Section 8 risk 7: '7. Sweep JSON size: the observer rejects a sweep file over 2 MiB (`sweepfile.py:26`); 100 worktrees at about 600 bytes each add about 60 KB (estimate, not measured).' gives no mitigation, and risk 4 ('a brainstorm started with another topic text shows `unknown`.') only states the symptom. Risk 1 has a mitigation ('option (f)'), but 'each identified risk' is not covered.",
+  "verdict": "NOT MET"
+ },
+ {
+  "variant": "sonnet:analyzer",
+  "id": "CLR-1",
+  "claim": "The Open item in section 8 uses a hedge of the 'might' kind, so the language is not fully unambiguous.",
+  "evidence": "Section 8 Open (line 210): 'the bar should not hide that, so `items.ruled` may be worth adding in a later minor version'. Section 3 also leaves '(a2) kept as a later, separate step if 15 s freshness is wanted' conditional. Pass 2's quotes are precise but do not remove this hedge.",
+  "verdict": "NOT MET"
+ },
+ {
+  "variant": "sonnet:analyzer",
+  "id": "RISK-1",
+  "claim": "Section 8 gives at least three risks with a stated likelihood and impact, so the criterion is met.",
+  "evidence": "Section 8 R6: 'among 35 `to-do` packages with a ledger, 14 had a different number of plan task headings and distinct `complete` ids ... A raw count of `complete` lines would say 28' (measured likelihood and impact); R5: 'A new package id starts at 0/N; the bar for the same issue drops back'; R3: 'Without a run, the band shows the sweep age and a stale mark; it never shows old counts as current.'",
+  "verdict": "MET"
+ },
+ {
+  "variant": "haiku:backend",
+  "id": "CORR-4",
+  "claim": "The acceptance text for REQ-1099001 conflicts with the height rule in the UI section, so there is an internal contradiction.",
+  "evidence": "Requirements, line 19: 'all three are reachable through scrolling when only two fit.' versus Dashboard placement, line 125: 'Show only the project row when fewer than three progress rows fit. Remaining rows page through a focused worktree list; reserve row 2 for shown/total count.' With two rows fitting, only the project row shows, so the worktree rows cannot all be reachable.",
+  "verdict": "NOT MET"
+ },
+ {
+  "variant": "haiku:backend",
+  "id": "STR-2",
+  "claim": "Heading depth is consistent: all '###' headings sit under a '##' parent with no skipped levels, so no subsection is orphaned.",
+  "evidence": "Headings: '## Requirements' (line 16) with '### Per-worktree terminal display (REQ-1099001)' through REQ-1099006; '## Progress contract' (line 63) with '### Integrity and publication rules' (line 103). A single child under a parent is not an orphan.",
+  "verdict": "MET"
+ },
+ {
+  "variant": "haiku:backend",
+  "id": "CLR-1",
+  "claim": "Requirements and rules use concrete numbers and rules; the only hedge words are in a risk note that describes an open owner decision, so the language is unambiguous.",
+  "evidence": "Line 105: 'Retry the pair once; any second change yields conflict. Limit each input to 2 MiB'; line 23: 'zero tasks displays `0 tasks`, never 100%'; line 123: 'The filled width is floor(bar width times complete divided by total).' The 'possibly an owner-approved new running service' (line 161) names an open decision, not vague instruction.",
+  "verdict": "MET"
+ }
+]

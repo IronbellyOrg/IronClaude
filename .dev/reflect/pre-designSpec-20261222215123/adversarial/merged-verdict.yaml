@@ -1,0 +1,201 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.92
+debate_points: 25
+debate_points_agreed: 23
+base_variant: "reviewer-1-card (analyzer)"
+source_cards:
+  - .dev/reflect/pre-designSpec-20261222215123/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-designSpec-20261222215123/reviewer-cards/reviewer-2-card.yaml
+merged_output_path: .dev/reflect/pre-designSpec-20261222215123/adversarial/merged-output.md
+artifacts_dir: .dev/reflect/pre-designSpec-20261222215123/adversarial/adversarial
+debate_skipped_similar: false
+judge_identity: "opus-class scoring passes and reconciliation (alias; the resolved model id is not reported by the harness); advocates and fault-finder ran on the sonnet class"
+judge_class_collision: false
+finding_counts: {blocking: 7, medium: 5, note: 2, dropped: 2}
+unresolved_points: [S-001, C-008]
+unaddressed_invariants_high: [INV-010, INV-011, INV-016]
+generated: "2026-12-22T22:52:11Z"
+merged_findings:
+  - id: F1
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    from_debate_points: "C-004,X-001"
+    from_cards: "1"
+    claim: "Task 9 says existing `to_json` callers pass unchanged, but `tests/sweep/test_cli_contract.py` pins exactly 15 top-level keys and an exact-key GOLDEN_V1, and `tests/sweep/test_report.py:2044` pins the key set too. A new `progress` key fails them; no task names or edits these tests."
+    refs: ["REQ-1099003", "REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 153, line_end: 158}
+      - {role: plan, path: "tests/sweep/test_cli_contract.py", line_start: 1110, line_end: 1132, quote: "assert len(payload) == 15"}
+      - {role: plan, path: "tests/sweep/test_report.py", line_start: 2036, line_end: 2044, quote: "assert set(payload) == set(PRE_706_TOP) | {\"ask_coverage\"}"}
+      - {role: plan, path: "src/superclaude/cli/sweep/report.py", line_start: 1070, line_end: 1142}
+  - id: F2
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    from_debate_points: "C-001"
+    from_cards: "1,2"
+    claim: "Spec 4.6 step 2 (shrink `worktrees[].packages` when still over budget) is built by no task, and Task 9's \"only the new `progress` key differs\" forbids it. Task 5's `fit_budget` sees only the progress document; at 100 worktrees the package lists alone are about 2.0 MB of the 2 MiB cap."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md", line_start: 203, line_end: 205}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 90, line_end: 95}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 158, line_end: 159}
+  - id: F3
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    from_debate_points: "C-002"
+    from_cards: "1,2"
+    claim: "Spec WP2 requires one measured sweep on this checkout inside the 90 s budget, recorded. Task 9 times only `read_progress_inputs` on a synthetic fixture \"as a design check, not a guarantee\", with no pass line; no task measures a whole real sweep."
+    refs: ["REQ-1099003"]
+    citations:
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md", line_start: 306, line_end: 306}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 153, line_end: 161}
+  - id: F4
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    from_debate_points: "C-005,X-002"
+    from_cards: "1"
+    claim: "Task 6 hooks `read_progress_inputs` right after `_worktree_state` has the status (probes.py:1429), but four early exits through `_failed_worktree` (1411, 1416, 1421, 1427) skip it, so `progress` stays None. No task says such a worktree becomes an unknown row, so it can vanish from the counts."
+    refs: ["REQ-1099001", "REQ-1099003"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 106, line_end: 114}
+      - {role: plan, path: "src/superclaude/cli/sweep/probes.py", line_start: 1402, line_end: 1443}
+  - id: F5
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    from_debate_points: "C-006"
+    from_cards: "1"
+    claim: "Spec 4.1 step 5 makes a worktree active when it has a bound spec run whose four milestones are not all present. Task 7's rule covers bound packages only and Task 10 never adds the clause, so a brainstorm-only worktree (REQ-1099002, stage 1 of 3) is not active."
+    refs: ["REQ-1099001", "REQ-1099002"]
+    citations:
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md", line_start: 166, line_end: 169, quote: "or a bound spec run whose four milestones are not all present"}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 121, line_end: 121}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 170, line_end: 176}
+  - id: F6
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    from_debate_points: "C-012"
+    from_cards: "2"
+    claim: "Task 7's locator must read `source.md` and `return-contract.yaml` of candidate to-do packages (spec 3.3 item 4) to bind a worktree, but Task 8's allow-list and wrapped-`open` test permit those reads only for a bound package, so correct locator code fails the planned test."
+    refs: ["REQ-1099001"]
+    citations:
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md", line_start: 138, line_end: 140}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 121, line_end: 121}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 137, line_end: 143}
+  - id: F7
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    from_debate_points: "C-013"
+    from_cards: "2"
+    claim: "Task 2's parser takes only ledger text, but its check expects four tasks (two complete, one blocked, one untouched) to give \"open 2\". An untouched task has no ledger record; totals and task ids come from plan headings, added only in Task 3. The check cannot pass as declared."
+    refs: ["REQ-1099002"]
+    citations:
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md", line_start: 185, line_end: 187}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 45, line_end: 50}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 60, line_end: 60}
+  - id: F8
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: contradiction
+    from_debate_points: "C-003,X-003"
+    from_cards: "1,2"
+    claim: "Task 2 says `progress.py` imports only the standard library and spec 3.1 calls the producer pure with no I/O, but Task 5 puts `validate_document` there and applies a schema file with the third-party `jsonschema` package, which reads a file. No named check fails; the plan contradicts itself."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 45, line_end: 45}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 90, line_end: 90}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md", line_start: 76, line_end: 76}
+  - id: F9
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: contradiction
+    from_debate_points: "C-007"
+    from_cards: "1"
+    claim: "Task 15 says `tests/observe/test_render.py:2421` registers `_framed_ledger`; it is a guard that checks the `view.<name>` fields read inside it against a 15-name allow-list. Reading `view.progress` there fails it, and Task 13 promises no edit to an existing assertion."
+    refs: ["REQ-1099001"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 243, line_end: 243}
+      - {role: plan, path: "tests/observe/test_render.py", line_start: 2421, line_end: 2447, quote: "assert used <= {"}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 222, line_end: 222}
+  - id: F10
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: unpassable-check
+    from_debate_points: "C-008"
+    from_cards: "1"
+    claim: "Task 2's pin test reads blocks after `ledger-grammar-block` markers; ledger.md has two markers, so only the retry and halt regexes are pinned and \"fails when one pattern drifts\" holds for 2 of 9 forms. Task 2 says six patterns, lists seven, and omits the header and ARCHIVE forms."
+    refs: ["REQ-1099002"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 45, line_end: 53}
+      - {role: plan, path: "src/superclaude/skills/sc-implement-protocol/refs/ledger.md", line_start: 92, line_end: 104}
+      - {role: plan, path: "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py", line_start: 44, line_end: 67}
+  - id: F11
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: other
+    from_debate_points: "C-009"
+    from_cards: "1"
+    claim: "Task 5 says `make lint-architecture` passes because the schema version and byte bounds are defined once, but Check 11 only scans `src/superclaude/cli/` for names owned by `contracts/__init__.py` and cannot see a second definition of those constants in another module."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 97, line_end: 97}
+      - {role: plan, path: "Makefile", line_start: 519, line_end: 523}
+  - id: F12
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    from_debate_points: "C-014"
+    from_cards: "2"
+    claim: "Two reader rules of `merged-requirements.md:211` (an older observedAt than the last accepted one is not shown as newer; a clock more than 30 s ahead is an error) appear in no task and not in `source.md`. Inherited spec gap: define them upstream or add checks to Tasks 11 and 13."
+    refs: ["REQ-1099003"]
+    citations:
+      - {role: spec, path: ".dev/brainstorms/20261222-issue-1099-progress-bars-kpis/merged-requirements.md", line_start: 211, line_end: 211}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 186, line_end: 193}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 214, line_end: 222}
+  - id: F13
+    grade: note
+    severity: MINOR
+    blocking: false
+    category: other
+    from_debate_points: "C-010"
+    from_cards: "1"
+    claim: "Task 7 wants a per-collect memo shared across worktrees with no module-level state, but `_read_worktree(path, budget)` has no memo parameter and no task adds one (an optional parameter or a `Budget` field would do)."
+    refs: ["REQ-1099001"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 121, line_end: 121}
+      - {role: plan, path: "src/superclaude/cli/sweep/probes.py", line_start: 1402, line_end: 1436}
+  - id: F14
+    grade: note
+    severity: MINOR
+    blocking: false
+    category: other
+    from_debate_points: "invariant-probe"
+    from_cards: "probe"
+    claim: "Probe notes, no advocate confirmed them: Task 9 names no source for `projectKey`, `worktreeKey`, `discovered`, `unreadable`; the 1.75 MiB budget has no home in the spec constants; `revision` is not recomputed after `fit_budget`; Task 13 says \"same document unchanged\" for a sanitized band."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 153, line_end: 153}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md", line_start: 214, line_end: 214}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md", line_start: 200, line_end: 205}
+dropped_findings:
+  - {card: 2, id: F3, debate_point: C-011, reason: "a verification-only task is barred by quality-gates.md:22"}
+  - {card: 2, id: F8, debate_point: C-015, reason: "a verbatim acceptance block fails quality-gates.md:30"}

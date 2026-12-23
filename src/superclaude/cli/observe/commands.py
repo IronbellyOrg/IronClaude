@@ -100,7 +100,8 @@ subject and n and p select a question; it is not written to the record or snapsh
 
 
 # Only the click option takes this default (the ``Options`` field stays None, and so does
-# ``build_view``'s, so the no-limit path stays testable): two intervals of the 10 minute sweep job.
+# ``build_view``'s, so the no-limit path stays testable): four intervals of the 300 second
+# cadence of the sweep module (``sweep/module.py``), which republishes ``latest.json`` every tick.
 SWEEP_MAX_AGE_DEFAULT = 1200.0
 
 # -- the real clock ------------------------------------------------------------------------------
@@ -518,7 +519,8 @@ def _check_run(
     type=click.Path(file_okay=False),
     default=None,
     help="Read latest.json (the sweep's current file) from this folder (default: "
-    ".dev/sweeps of the nearest parent folder, live only).",
+    ".dev/sweeps of the nearest parent folder, live only; when the observer runs inside "
+    "a linked worktree that has none, the main checkout's .dev/sweeps).",
 )
 @click.option(
     "--sweep-max-age",
@@ -527,8 +529,8 @@ def _check_run(
     default=SWEEP_MAX_AGE_DEFAULT,
     show_default=True,
     help="Seconds after which the sweep file counts as stale. The default, 1200 (20 minutes), "
-    "is two intervals of the 10 minute sweep job; raise it with a larger number (0 is "
-    "refused, so the limit cannot be switched off).",
+    "is four intervals of the 300 second sweep module cadence; raise it with a larger "
+    "number (0 is refused, so the limit cannot be switched off).",
 )
 @click.pass_context
 def observe_group(

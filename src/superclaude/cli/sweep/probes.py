@@ -12,9 +12,11 @@ the one allowlisted ``gh pr list`` read of the open pull request source (``pr_so
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 import re
+import stat as stat_codes
 import subprocess
 import threading
 import time
@@ -30,6 +32,7 @@ import yaml
 # Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
 from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, check_gh, check_inbox_peek
 from superclaude.cli.engine.clock import parse_time
+from superclaude.contracts import progress as progress_contract
 
 from .asks import detect_asks, has_human_reply
 from .models import (
@@ -217,6 +220,9 @@ class Budget:
         self._shares: dict[str, int] = {}
         self._taken: dict[str, int] = {}
         self._cut = False
+        # The tasklist-locator memo (issue 1099): (package id, size, mtime_ns of source.md) ->
+        # (issue number, excluded), shared by every worktree read of this one sweep.
+        self.locator_memo: dict[tuple[str, int, int], tuple[int | None, bool]] = {}
         # Orca calls started so far; the first call's failure means unavailable.
         self.orca_calls = 0
         # Parallel shows start their calls from several threads (``begin_call``).
@@ -1483,6 +1489,430 @@ def _attr_batches(paths: list[bytes]) -> Iterator[list[bytes]]:
         yield batch
 
 
+# --- Progress inputs (issue 1099) -------------------------------------------------------
+
+_ISSUE_IN_BRANCH = re.compile(r"issue-([0-9]+)")
+_STAGE_LINE = re.compile(r"stage: [a-z][a-z-]{0,31}")
+
+
+def _nofollow_opener(path: str, flags: int) -> int:
+    """``open`` opener: never follow a symlink and never block on a FIFO."""
+    return os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+
+def _read_regular(path: Path, root: Path, limit: int) -> bytes:
+    """At most ``limit`` bytes of a regular file inside ``root``.
+
+    Raises ``ReadFailed`` (outside the root, not a regular file, over the limit),
+    ``FileNotFoundError`` or ``OSError`` (a symlink, a directory, no permission).
+    """
+    _check_inside(path, root)
+    with open(path, "rb", opener=_nofollow_opener) as handle:
+        if not stat_codes.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ReadFailed("not a regular file")
+        data = handle.read(limit + 1)
+    if len(data) > limit:
+        raise ReadFailed("over the byte limit")
+    return data
+
+
+def _stat_key_or_none(path: Path) -> tuple[int, int] | None:
+    try:
+        return _stat_key(path)
+    except OSError:
+        return None
+
+
+def _stable_set(
+    paths: list[Path], read: Callable[[], object], budget: Budget | None = None
+) -> object:
+    """``_stable`` for a set of paths: ``read`` runs again once when any file changed meanwhile.
+
+    A second change, or a change with no budget left, is a conflict.
+    """
+    for _ in range(2):
+        before = tuple(_stat_key_or_none(p) for p in paths)
+        result = read()
+        if tuple(_stat_key_or_none(p) for p in paths) == before:
+            return result
+        if budget is not None and budget.spent():
+            break
+    raise ReadFailed("conflict: inconsistent observation")
+
+
+def _iso_utc(mtime_ns: int) -> str:
+    moment = datetime.fromtimestamp(mtime_ns / 1e9, timezone.utc)
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _conflict_facts(package_key: str) -> "progress_contract.PackageFacts":
+    return progress_contract.PackageFacts(
+        package_key=package_key,
+        plan_revision="",
+        source_revision="",
+        input_revision="",
+        stage_index=None,
+        phase="not-started",
+        state="conflict",
+        reason=None,
+        tasks=None,
+    )
+
+
+def _measure_bound(
+    root: Path, package_id: str, budget: Budget
+) -> tuple["progress_contract.PackageFacts", int, str | None]:
+    """The facts of one bound to-do package, its retry count and its ledger's change time.
+
+    The plan, ``source.md``, the contract and the ledger are read as a set with one retry; a
+    set that keeps changing is a conflict with no counts.
+    """
+    folder = root / ".dev" / "tasks" / "to-do" / package_id
+    names = (f"{package_id}.md", "source.md", CONTRACT_FILE, "progress.md")
+    paths = [folder / name for name in names]
+
+    def read() -> list[tuple[str, bytes | None]]:
+        out: list[tuple[str, bytes | None]] = []
+        for path in paths:
+            try:
+                out.append(
+                    (
+                        "ok",
+                        _read_regular(path, root, progress_contract.LEDGER_BOUND_BYTES),
+                    )
+                )
+            except FileNotFoundError:
+                out.append(("missing", None))
+            except ReadFailed as exc:
+                out.append(("over" if "limit" in str(exc) else "bad", None))
+            except OSError:
+                out.append(("bad", None))
+        return out
+
+    try:
+        got = _stable_set(paths, read, budget)
+    except ReadFailed:
+        return _conflict_facts(package_id), 0, None
+    (plan_s, plan_b), (src_s, src_b), (con_s, _con_b), (led_s, led_b) = got  # type: ignore[misc]
+    plan_text = plan_b.decode("utf-8", "replace") if plan_b is not None else ""
+    ledger_text: str | None = None
+    ledger_failed: str | None = None
+    if led_s == "ok" and led_b is not None:
+        try:
+            ledger_text = led_b.decode("utf-8")
+        except UnicodeDecodeError:
+            ledger_failed = "ledger-nonconforming"
+    elif led_s == "over":
+        ledger_failed = "ledger-over-bound"
+    elif led_s == "bad":
+        ledger_failed = "ledger-nonconforming"
+    facts = progress_contract.measure_package(
+        package_key=package_id,
+        plan_text=plan_text,
+        plan_sha=hashlib.sha256(plan_b or b"").hexdigest(),
+        source_sha=hashlib.sha256(src_b or b"").hexdigest(),
+        ledger_text=ledger_text,
+        ledger_failed=ledger_failed,
+        contract_present=con_s == "ok",
+    )
+    retries = 0
+    if facts.state == "ok" and ledger_text is not None:
+        retries = progress_contract.parse_ledger(ledger_text).retries
+    changed_at = None
+    key = _stat_key_or_none(paths[3])
+    if key is not None:
+        changed_at = _iso_utc(key[1])
+    return facts, retries, changed_at
+
+
+BRAINSTORM_LIST_LIMIT = (
+    1000  # entries of one folder looked at, so a huge folder stays cheap
+)
+_BRAINSTORM_FILES = {
+    "seed-brief": "seed-brief.md",
+    "merged-requirements": "merged-requirements.md",
+    "return-contract": CONTRACT_FILE,
+}
+
+
+def _brainstorm_changed(changed: tuple[str, ...]) -> set[str]:
+    """Names of the brainstorm folders that a changed path lies inside."""
+    names = set()
+    for text in changed:
+        parts = text.split("/")
+        if (
+            len(parts) >= 3
+            and parts[0] == ".dev"
+            and parts[1] == "brainstorms"
+            and parts[2] not in ("", ".", "..")
+        ):
+            names.add(parts[2])
+    return names
+
+
+def _brainstorm_by_issue(root: Path, issue: int | None) -> set[str]:
+    """Names of the brainstorm folders whose name holds ``issue-<N>-`` (``(^|-)issue-<N>-``)."""
+    if issue is None:
+        return set()
+    pattern = re.compile(rf"(?:^|-)issue-{issue}-")
+    try:
+        with os.scandir(root / ".dev" / "brainstorms") as scan:
+            return {
+                e.name
+                for e in scan
+                if pattern.search(e.name) and e.is_dir(follow_symlinks=False)
+            }
+    except OSError:
+        return set()  # no folder, or one that cannot be listed: no evidence from it
+
+
+def _read_brainstorm(
+    root: Path, issue: int | None, changed: tuple[str, ...]
+) -> tuple[dict[str, bool] | None, bool]:
+    """``(milestones present, ambiguous)`` of the one brainstorm folder bound to a worktree.
+
+    The folder binds through the worktree's changed paths first, then through an explicit
+    ``issue-<N>-`` part of a folder name; never through the greatest name. Several matches give
+    ``ambiguous``; none give ``(None, False)``. Only names are read: a directory listing, plus
+    a regular-file check on each artifact and on one file inside ``enrichment/``. No file is
+    opened, so no content is read.
+    """
+    names = _brainstorm_changed(changed) or _brainstorm_by_issue(root, issue)
+    if not names:
+        return None, False
+    if len(names) > 1:
+        return None, True
+    folder = root / ".dev" / "brainstorms" / next(iter(names))
+    present = {name: False for name in progress_contract.SPEC_MILESTONES}
+    try:
+        _check_inside(folder, root)
+        with os.scandir(folder) as scan:
+            for count, entry in enumerate(scan):
+                if count >= BRAINSTORM_LIST_LIMIT:
+                    break
+                for milestone, file_name in _BRAINSTORM_FILES.items():
+                    if entry.name == file_name and entry.is_file(follow_symlinks=False):
+                        present[milestone] = True
+                if entry.name == "enrichment" and entry.is_dir(follow_symlinks=False):
+                    with os.scandir(entry.path) as inner:
+                        present["enrichment"] = any(
+                            e.is_file(follow_symlinks=False)
+                            for e in itertools.islice(inner, BRAINSTORM_LIST_LIMIT)
+                        )
+    except (ReadFailed, OSError):
+        return None, True  # a folder that cannot be listed is unknown, not empty
+    return present, False
+
+
+def _read_stage(root: Path, issue: int | None) -> tuple[str | None, str | None]:
+    """``(word, reason)`` of ``.dev/issues/<N>/stage.md``, else ``stage.done``.
+
+    A file that is not a regular file inside the root, a link, over 256 bytes, or whose first
+    line is not ``stage: <word>`` gives no word and the reason ``stage-unreadable``. No file at
+    all gives neither.
+    """
+    if issue is None:
+        return None, None
+    folder = root / ".dev" / "issues" / str(issue)
+    for name in ("stage.md", "stage.done"):
+        try:
+            data = _read_regular(
+                folder / name, root, progress_contract.STAGE_FILE_BOUND_BYTES
+            )
+        except FileNotFoundError:
+            continue
+        except (ReadFailed, OSError):
+            return None, "stage-unreadable"
+        first = data.split(b"\n", 1)[0].decode("utf-8", "replace")
+        if _STAGE_LINE.fullmatch(first):
+            return first[len("stage: ") :], None
+        return None, "stage-unreadable"
+    return None, None
+
+
+LOCATOR_READ_BYTES = (
+    4096  # the locator's own reads: the head of source.md and of the contract
+)
+_SUMMARY_LINE = re.compile(r"# Summary: #([0-9]+) ")
+_CONTRACT_EXCLUDED = re.compile(r"(?:status: failed|review_verdict: FAIL)\s*$")
+
+
+def _read_head(path: Path, root: Path, limit: int) -> bytes:
+    """The first ``limit`` bytes of a regular file inside ``root`` (a longer file is not an error)."""
+    _check_inside(path, root)
+    with open(path, "rb", opener=_nofollow_opener) as handle:
+        if not stat_codes.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ReadFailed("not a regular file")
+        return handle.read(limit)
+
+
+def _locator_entry(root: Path, package_id: str) -> tuple[int | None, bool]:
+    """``(issue number, excluded)`` of one to-do package for the tasklist locator.
+
+    The issue number is the one on a line starting ``# Summary: #<N> `` within the first five
+    lines of ``source.md``; ``excluded`` is true when the contract says ``status: failed`` or
+    ``review_verdict: FAIL``. Both reads are regular files only, at most 4096 bytes.
+    """
+    folder = root / ".dev" / "tasks" / "to-do" / package_id
+    issue: int | None = None
+    try:
+        head = _read_head(folder / "source.md", root, LOCATOR_READ_BYTES)
+        for line in head.decode("utf-8", "replace").splitlines()[:5]:
+            found = _SUMMARY_LINE.match(line)
+            if found:
+                issue = int(found.group(1))
+                break
+    except (ReadFailed, OSError):
+        return None, False
+    excluded = False
+    try:
+        text = _read_head(folder / CONTRACT_FILE, root, LOCATOR_READ_BYTES)
+        excluded = any(
+            _CONTRACT_EXCLUDED.match(line)
+            for line in text.decode("utf-8", "replace").splitlines()
+        )
+    except (ReadFailed, OSError):
+        pass
+    return issue, excluded
+
+
+def _locate(
+    root: Path,
+    packages: tuple[PackageRecord, ...],
+    memo: dict | None,
+) -> dict[int, list[str]]:
+    """Issue number -> the to-do packages whose ``source.md`` names it (the tasklist locator).
+
+    ``memo`` is keyed by (package id, size, ``mtime_ns`` of ``source.md``) and shared by every
+    worktree of one sweep, because ``.dev/tasks`` is tracked and each worktree lists the same
+    folders; a changed size or modification time makes a new key. ``None`` reads every package.
+    """
+    found: dict[int, list[str]] = {}
+    for record in packages:
+        if record.location not in ("to-do", "both"):
+            continue
+        source = root / ".dev" / "tasks" / "to-do" / record.id / "source.md"
+        stat_key = _stat_key_or_none(source)
+        entry = None
+        if memo is not None and stat_key is not None:
+            entry = memo.get((record.id, *stat_key))
+        if entry is None:
+            entry = _locator_entry(root, record.id)
+            if memo is not None and stat_key is not None:
+                memo[(record.id, *stat_key)] = entry
+        issue, excluded = entry
+        if issue is not None and not excluded:
+            found.setdefault(issue, []).append(record.id)
+    return found
+
+
+def _names(path: Path) -> tuple[str, str, bool]:
+    """``(worktree key, label, main checkout)``: a checkout whose ``.git`` is a folder is the main one."""
+    key = path.name or str(path)
+    main = (path / ".git").is_dir()
+    return key, "main checkout" if main else key, main
+
+
+def read_progress_inputs(
+    path: Path,
+    packages: tuple[PackageRecord, ...],
+    changed: tuple[str, ...],
+    branch: str | None,
+    budget: Budget,
+) -> "progress_contract.WorktreeFacts":
+    """The progress facts of one worktree whose ``git status`` was read (section 3.3).
+
+    A package is bound when a changed path lies inside its folder or when the tasklist locator
+    ties it to the issue number of the branch. Every read is bounded, inside the worktree root
+    and read-only; no process and no git call is added. A worktree read after the budget is
+    spent is unknown. Never raises.
+    """
+    key, label, main = _names(path)
+    try:
+        if budget.spent():
+            return progress_contract.unknown_worktree(key, label, "unscanned-budget")
+        match = _ISSUE_IN_BRANCH.search(branch or "")
+        issue = int(match.group(1)) if match else None
+        located: list[str] = []
+        locator_ambiguous = False
+        if issue is not None:
+            memo = getattr(budget, "locator_memo", None)
+            located = _locate(path, packages, memo).get(issue, [])
+            locator_ambiguous = len(located) > 1
+        facts: list[progress_contract.PackageFacts] = []
+        retries = 0
+        changed_at: str | None = None
+        finished_evidence = False
+        for record in packages:
+            tied = len(located) == 1 and record.id in located
+            if not (_package_active(record, changed) or tied):
+                continue
+            if record.location == "done":
+                finished_evidence = True
+                continue
+            package, package_retries, package_changed = _measure_bound(
+                path, record.id, budget
+            )
+            facts.append(package)
+            retries += package_retries
+            if package_changed is not None and (
+                changed_at is None or package_changed > changed_at
+            ):
+                changed_at = package_changed
+        word, stage_reason = _read_stage(path, issue)
+        spec_present, spec_ambiguous = _read_brainstorm(path, issue, changed)
+        spec = progress_contract.spec_milestones(spec_present)
+        index, reason = progress_contract.stage_for(word, facts, spec)
+        reason = stage_reason or reason
+        unfinished = [
+            f
+            for f in facts
+            if f.state == "ok" and f.phase not in ("complete", "archived")
+        ]
+        ambiguous = (
+            locator_ambiguous or spec_ambiguous or any(f.state != "ok" for f in facts)
+        )
+        if unfinished or (spec is not None and spec[0] < spec[1]):
+            active: bool | None = True
+        elif ambiguous or stage_reason:
+            active = None
+        elif facts or finished_evidence or word is not None or spec is not None:
+            active = False
+        else:
+            active, reason = None, "no-evidence"
+        if facts:
+            basis = "ledger+plan"
+        elif spec is not None:
+            basis = "artifact-presence"
+        else:
+            basis = "stage-file" if word else "none"
+        return progress_contract.WorktreeFacts(
+            worktree_key=key,
+            label=label,
+            active=active,
+            stage_word=word,
+            stage_index=index,
+            basis=basis,
+            retries=retries,
+            last_change_at=changed_at,
+            steps=progress_contract.spec_steps(spec_present),
+            packages=tuple(facts),
+            main_checkout=main,
+            reason=reason,
+        )
+    except Exception:  # noqa: BLE001 - one worktree must never stop the sweep
+        return progress_contract.unknown_worktree(key, label, "unread")
+
+
+def _progress_reason(reason: str | None) -> str:
+    """The closed worktree ``reason`` word for the ``unscanned`` text of a failed read."""
+    if reason == "worktree not readable":
+        return "worktree-not-readable"
+    if reason == FILTER_REASON:
+        return "git-filter-blocked"
+    return "unscanned-budget"
+
+
 def _read_worktree(
     path: Path, budget: Budget
 ) -> tuple[WorktreeState, tuple[SourceCoverage, ...]]:
@@ -1511,6 +1941,10 @@ def _read_worktree(
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
     state = _worktree_state(path, parse_status(raw), packages, origin_repo)
+    facts = read_progress_inputs(
+        path, state.packages, state.changed_paths, state.branch, budget
+    )
+    state = replace(state, progress=facts)
     return state, (SourceCoverage(name, "read", None, None), *package_rows)
 
 
@@ -1524,6 +1958,9 @@ def _failed_worktree(
     path: Path, packages: tuple[PackageRecord, ...], name: str, reason: str | None
 ) -> tuple[WorktreeState, SourceCoverage]:
     state = _worktree_state(path, None, packages)
+    key, label, _main = _names(path)
+    unknown = progress_contract.unknown_worktree(key, label, _progress_reason(reason))
+    state = replace(state, progress=unknown)
     return state, SourceCoverage(name, "unscanned", None, reason)
 
 

@@ -33,6 +33,10 @@ GLYPHS: dict[str, tuple[str, str]] = {
     "hrule": ("─", "-"),
     "alive": ("●", "o"),
     "block": ("█", "#"),  # the big-digit font of the count strip
+    "bar_empty": (
+        "░",
+        "-",
+    ),  # the unfilled cells of a progress bar (the filled ones are ``block``)
     # Frame borders: rounded for the quiet panes, heavy for the one that asks for attention. The
     # ASCII forms are the same for both weights. A box character is never written as a literal:
     # ``ascii_safe`` would turn it into ``?``; always go through ``glyph()``.
