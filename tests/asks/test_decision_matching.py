@@ -1996,6 +1996,24 @@ def test_a_relay_in_a_line_that_was_never_read_refuses_the_window(world, monkeyp
     assert (later.outcome, ids_of(later)) == (None, [ask_id(1)])
 
 
+def test_a_text_with_more_relay_lines_than_the_cap_is_cut_and_refuses_the_window(world):
+    """Mutants: no cap (a region is copied for every relay line); cap off by one."""
+    world, tx = reader_world(world, 1)
+    cap = dc.MAX_RELAY_LINES_PER_TEXT
+    reply = tx.person("the reply", "owner-1")
+    # no ``---`` between the blocks: each region would run to the end of the text
+    at_cap = "\n".join(relay_msg(1) for _ in range(cap))
+    window = window_of(world, [tx.result(at_cap), reply])
+    assert (window.outcome, ids_of(window)) == (None, [ask_id(1)])
+    over = "\n".join(relay_msg(1) for _ in range(cap + 1))
+    window = window_of(world, [tx.result(over), reply])
+    assert (window.outcome, window.candidates) == ("window_overflow", [])
+    # the scan stops at the cap: the helper reports the cut and holds no more than the cap
+    found, cut = dc._relay_lines(over)
+    assert (len(found), cut) == (cap, True)
+    assert dc._relay_lines(at_cap)[1] is False
+
+
 def test_a_relay_with_a_wrong_code_or_a_stale_question_is_dropped_and_listed(world):
     """Mutants: drop the ``Code:`` comparison; drop the contiguous-question comparison."""
     world, tx = reader_world(world)

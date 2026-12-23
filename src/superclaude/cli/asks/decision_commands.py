@@ -73,6 +73,8 @@ MAX_RELAY_LINE_BYTES: int = (
     4 * 1024 * 1024
 )  # a longer line is not parsed: it is no evidence
 MAX_RELAY_IDS: int = 32  # distinct ask ids one window may name
+# relay lines one text is read for: more than a window may name, so the rest is refused unread
+MAX_RELAY_LINES_PER_TEXT: int = 4 * MAX_RELAY_IDS
 
 
 def _say(**fields: object) -> None:
@@ -527,8 +529,12 @@ def _squash(text: str) -> str:
     return " ".join(text.split())
 
 
-def _relay_lines(text: str) -> list[tuple[str, str | None, str]]:
-    """``(ask id, code of the Kind line or None, question region)`` of each relay line of ``text``.
+def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
+    """``(found, cut)``: ``(ask id, code of the Kind line or None, question region)`` of each relay
+    line of ``text``, and whether the scan stopped at ``MAX_RELAY_LINES_PER_TEXT`` relay lines.
+
+    A text with more relay lines than that is cut (its rest is unread, and the caller refuses the
+    window), so one region is never copied for each of thousands of relay lines.
 
     A relay line starts a line (no indent) and is not inside a code fence or a ``>`` quote. A
     fence closes only on a line of the same character that is at least as long as the opening run
@@ -558,6 +564,8 @@ def _relay_lines(text: str) -> list[tuple[str, str | None, str]]:
         match = _RELAY_ID_LINE.match(line)
         if match is None:
             continue
+        if len(found) >= MAX_RELAY_LINES_PER_TEXT:
+            return found, True
         kind = lines[i + 1] if i + 1 < len(lines) else ""
         code = _RELAY_CODE.search(kind) if kind.startswith("Kind:") else None
         region: list[str] = []
@@ -576,7 +584,7 @@ def _relay_lines(text: str) -> list[tuple[str, str | None, str]]:
         found.append(
             (match.group(1), code.group(1) if code else None, "\n".join(region))
         )
-    return found
+    return found, False
 
 
 def _relay_texts(record: dict) -> tuple[str, list[str]]:
@@ -660,7 +668,8 @@ class _Window:
         self.ids: set[str] = set()
         self.last_text: str | None = None
         self.unseen = False
-        self.unread_relay = False  # a line with a relay marker that was never parsed
+        # a relay marker that was never read: an unparsed line, or relay lines past the cap of a text
+        self.unread_relay = False
 
     def count(self, size: int) -> None:
         self.lines += 1
@@ -675,7 +684,9 @@ class _Window:
         """Add the relays of one window record: resolve, check the code, check the question."""
         form, texts = _relay_texts(record)
         for text in texts:
-            for ask_id, code, region in _relay_lines(text):
+            found, cut = _relay_lines(text)
+            self.unread_relay = self.unread_relay or cut
+            for ask_id, code, region in found:
                 self.ids.add(ask_id)
                 row = rows.get(ask_id)
                 if row is None:
