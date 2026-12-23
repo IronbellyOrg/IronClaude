@@ -1,0 +1,143 @@
+{
+  "about": "Invented stand-in for the converted exemplar replay: one question asked twice is one card with a later revision, and four items are agent defaults.",
+  "request_ids": [
+    "d1",
+    "d1-again",
+    "d2"
+  ],
+  "cards": [
+    {
+      "id": "d1",
+      "aliases": [
+        "d1",
+        "d1-again"
+      ],
+      "revision": 2,
+      "source_location": "/invented/shed-plan.md",
+      "premise_ids": [
+        "q9",
+        "q11"
+      ],
+      "authority_labels": [
+        "Agent-accepted default",
+        "Agent-accepted default"
+      ],
+      "premises": [
+        {
+          "id": "q9",
+          "text": "Q9: one coat is enough.",
+          "label": "Agent-accepted default"
+        },
+        {
+          "id": "q11",
+          "text": "Q11: the fence is painted after the shed.",
+          "label": "Agent-accepted default"
+        }
+      ],
+      "glossary": [
+        {
+          "term": "Q9",
+          "meaning": "the note about the number of coats"
+        },
+        {
+          "term": "Q11",
+          "meaning": "the note about the order of work"
+        }
+      ],
+      "flips": [
+        {
+          "premises": [
+            "q9",
+            "q11"
+          ],
+          "change": "If two coats and a dry week are both needed.",
+          "alternate_winner": "o1",
+          "reason": "cost",
+          "trigger": "A dry week is forecast.",
+          "resolver": "The owner."
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "aliases": [
+        "d2"
+      ],
+      "revision": 1,
+      "source_location": "/invented/shed-plan.md",
+      "premise_ids": [
+        "q17",
+        "q18"
+      ],
+      "authority_labels": [
+        "Agent-accepted default",
+        "Agent-accepted default"
+      ],
+      "premises": [
+        {
+          "id": "q17",
+          "text": "Q17: green is the usual colour.",
+          "label": "Agent-accepted default"
+        },
+        {
+          "id": "q18",
+          "text": "Q18: the door keeps its old paint.",
+          "label": "Agent-accepted default"
+        }
+      ],
+      "glossary": [
+        {
+          "term": "Q17",
+          "meaning": "the note about the colour"
+        },
+        {
+          "term": "Q18",
+          "meaning": "the note about the door"
+        }
+      ],
+      "flips": [
+        {
+          "premises": [
+            "q17",
+            "q18"
+          ],
+          "change": "If the door and the shed must match.",
+          "alternate_winner": "o1",
+          "reason": "cost",
+          "trigger": "A dry week is forecast.",
+          "resolver": "The owner."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "q9",
+      "label": "Agent-accepted default",
+      "source": "/invented/shed-plan.md",
+      "snapshot": "snapshots/e1.txt",
+      "quotation": "Q9: one coat is enough."
+    },
+    {
+      "id": "q11",
+      "label": "Agent-accepted default",
+      "source": "/invented/shed-plan.md",
+      "snapshot": "snapshots/e1.txt",
+      "quotation": "Q11: the fence is painted after the shed."
+    },
+    {
+      "id": "q17",
+      "label": "Agent-accepted default",
+      "source": "/invented/shed-plan.md",
+      "snapshot": "snapshots/e1.txt",
+      "quotation": "Q17: green is the usual colour."
+    },
+    {
+      "id": "q18",
+      "label": "Agent-accepted default",
+      "source": "/invented/shed-plan.md",
+      "snapshot": "snapshots/e1.txt",
+      "quotation": "Q18: the door keeps its old paint."
+    }
+  ]
+}

@@ -12,6 +12,8 @@ from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.review.decide import contract
 from superclaude.cli.sweep import ask_format
 
+pytestmark = pytest.mark.usefixtures("every_depth")
+
 ASK = "ask1:A:rec:a#0"
 
 
@@ -73,7 +75,7 @@ def test_a_request_built_from_a_stored_ask_passes_the_decide_contract():
     assert contract.validate_request(request) == []
     assert request["schema"] == "decide-request/1" == contract.SCHEMAS["request"]
     assert request["repo"] == "IronbellyOrg/IronClaude"
-    assert request["config"] == "v0"
+    assert request["config"] == "standard"
     assert request["origin"] == {
         "kind": "ask-ledger",
         "ask_id": ASK,
@@ -134,14 +136,20 @@ def test_a_long_question_is_cut_to_80_characters_in_the_title_only():
 
 def test_the_run_id_is_the_utc_stamp_and_the_ledger_code():
     now = datetime(2026, 12, 22, 9, 5, 7, tzinfo=timezone.utc)
-    assert dd.make_run_id(now, "k4m2") == "20261222T090507Z-k4m2"
+    assert dd.make_run_id(now, "k4m2", "deep") == "20261222T090507Z-k4m2-deep"
 
 
 # ------------------------------------------------------------------ the refusals
 
 
 def decided(**over) -> dict:
-    base = {"event": "decided", "ask_id": ASK, "config": "v0", "attempt": "x"}
+    base = {
+        "event": "decided",
+        "ask_id": ASK,
+        "pipeline": "standard",
+        "config": "v0",
+        "attempt": "x",
+    }
     base.update(over)
     return base
 

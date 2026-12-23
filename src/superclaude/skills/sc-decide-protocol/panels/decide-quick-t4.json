@@ -1,0 +1,1 @@
+{"schema":"review-panel/1","template_id":"decide-quick-t4","version":"1.0.0","description":"Decide quick depth: one seat, Tier 4 anchor (GPT-6 Luna first).","distinct_across_slots":true,"apply_to":["first"],"slots":[{"slot_id":"quick","tier":"tier4","count":1,"strategy":"fixed"}]}

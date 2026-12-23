@@ -74,10 +74,9 @@ def test_skill_is_short_and_names_both_prompt_paths() -> None:
 
 def test_skill_states_the_exit_two_rules() -> None:
     lines = _text(SKILL).splitlines()
-    no_config = [ln for ln in lines if "no depth configuration exists yet" in ln]
+    # plan 2: a request with no `config` runs `standard` (amendment A9), so it is no error
+    assert "no depth configuration exists yet" not in _text(SKILL)
     unbuilt = [ln for ln in lines if "configuration <name> is not built yet" in ln]
-    assert len(no_config) == 1 and "exit 2" in no_config[0]
-    assert "no `config`" in no_config[0]
     assert len(unbuilt) == 1 and "exit 2" in unbuilt[0]
     assert "other `config`" in unbuilt[0]
 
@@ -90,10 +89,11 @@ def test_skill_calls_intake_with_expect_version_and_finalize() -> None:
     assert "--models <output_dir>/models.jsonl" in text
 
 
-def test_skill_writes_free_text_as_a_one_row_v0_request() -> None:
+def test_skill_writes_free_text_as_a_one_row_request_with_no_default_config() -> None:
     text = _text(SKILL)
     assert "<repo>/.dev/decide/<run_id>/request.json" in text
-    assert 'config: "v0"' in text
+    assert "free text with neither writes no `config`" in text
+    assert 'with `config: "v0"`' not in text
 
 
 def test_skill_never_overwrites_an_earlier_run_folder() -> None:

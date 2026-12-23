@@ -1,0 +1,4 @@
+b4ee47a1b659844602736e6a9277070fa945a141
+reviewed=e93c1205bfec61c63e9697c3a4e91fd70d26684d ref=r2-1
+F2.1 sev=blocking trigger=B4 ac=scope at=tests/review/decide/test_quick_pipeline.py:281 anchor="fail on any new path outside the run's `output_dir`" chk=n,n,n,y family=write-set-prefix fix=Besides the two parent folders, allow only `p == ".dev/decide/run"` or `p.startswith(".dev/decide/run/")` covers="list the repository tree before and after a stubbed quick run and fail on any new path outside the run's `output_dir`" first=A1 origin=late: The test that should catch writes outside the run folder lets some through. It accepts any new path that merely starts with `.dev/decide/run`, so a stray `.dev/decide/run-extra.json` or a sibling folder `.dev/decide/run2/` would pass.
+applied tree=5ef98809b45e33d5adb2f18f1f96891f9eb10771
