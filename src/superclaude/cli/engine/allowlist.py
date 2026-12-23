@@ -83,14 +83,20 @@ def check_gh(argv: Iterable[str]) -> None:
     check(GH_PR_LIST, argv)
 
 
-# The coordinator inbox read (issue 1347, stage 2, Task 12): one Orca read, peek only. A consuming
-# ``check`` marks the batch it returns as handled and would take mail the coordinator never sees, so the
-# template has ``--peek`` and no other flag, and ``--ack`` is refused in any position. The Run id is the
-# one placeholder; it equals ``sweep.probes.RUN_ID_RE`` (a test pins the two).
+# The coordinator inbox read (issue 1347, stage 2, Task 12): one Orca read, the listing of one Run's
+# coordinator mailbox (``--terminal run:<run>``). A listing marks nothing read ("peek") and needs no
+# calling terminal, which ``check`` does, so ``check`` has no template in any form; ``--ack`` is refused
+# in any position. The Run id equals ``sweep.probes.RUN_ID_RE`` (a test pins the two).
 RUN_ID = r"run_[0-9a-f]{12}"
+INBOX_ROW_LIMIT = 200  # the one place the inbox listing's row limit is written
 ORCA_INBOX_PEEK = Policy(
-    (("orchestration", "check", "--peek", "--run", "<run>", "--json"),),
-    {"<run>": RUN_ID},
+    (
+        (
+            *("orchestration", "inbox", "--terminal", "<mailbox>"),
+            *("--limit", str(INBOX_ROW_LIMIT), "--json"),
+        ),
+    ),
+    {"<mailbox>": "run:" + RUN_ID},
     FORBIDDEN_TOKENS | {"--ack"},
 )
 

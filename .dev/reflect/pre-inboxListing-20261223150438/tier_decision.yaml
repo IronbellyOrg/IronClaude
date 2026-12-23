@@ -1,0 +1,5 @@
+tier: 1
+reason: "--depth quick (explicit); parsed-sparse would force Tier 2, overridden with a warning"
+coverage_degraded: parsed-sparse
+reviewers: []
+escalated: false

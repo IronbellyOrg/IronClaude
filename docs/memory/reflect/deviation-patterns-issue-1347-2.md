@@ -18,3 +18,6 @@
 ## pre-cutoverEvidence-20261223034839 (UC-1, cron cutover text plan, 2026-12-23)
 - Recurring pattern: a plan that corrects text made stale by a host change lists the files its author already knew. Search the installed rule files (`src/superclaude/{core,commands}`) for the old claim's wording ("not yet scheduled", "nothing starts") before fixing the file list.
 - Recurring pattern: a task states a live reading the author took that its own reading step does not tell the executor to repeat.
+
+## pre-inboxListing-20261223150438 (UC-1, inbox listing command plan, 2026-12-23)
+- Recurring pattern: an acceptance line says "the new and changed tests fail against the old source". Refusal and guard tests pass on both sources by construction. Ask only the tests of new behaviour to fail first.

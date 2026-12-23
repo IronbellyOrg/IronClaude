@@ -1,0 +1,8 @@
+# implement ledger — source: ./TASK-WF-inboxListing-20261223-151155.md — created: 2026-12-23T15:17:43Z
+PLAN: sha256=ab39108807754e9b2044782eb07c80b4b6c4b0b8ec3df72e586b32696e987e1b source_sha256=45f1e87b15b5af42b1b34a0f9f33d301dcfd255795de371b91dd59002dfdaf99
+T1: start sha=fa8ac40189d7a564513c1c6bcd72e6dbb684d675
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5,T1.AC6 evidence=T1.AC1@./artifacts/t1-red-green.md:97,T1.AC1@./artifacts/t1-red-green.md:113,T1.AC2@src/superclaude/cli/engine/allowlist.py:92,T1.AC3@src/superclaude/cli/sweep/inbox_source.py:121,T1.AC4@tests/sweep/test_inbox_source.py:611,T1.AC5@./artifacts/t1-red-green.md:116,T1.AC6@src/superclaude/cli/sweep/module.py:289,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/engine/allowlist.py,src/superclaude/cli/sweep/inbox_source.py,tests/sweep/test_inbox_source.py,tests/engine/test_allowlist_inbox.py,tests/engine/test_callsite_static.py
+T2: start sha=9f4c18b34e4e3bcf683b226c8398e337bf277182
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2 evidence=T2.AC1@docs/developer-guide/sweep-engine-runbook.md:39,T2.AC2@./artifacts/t2-runbook-test.log:8 extras=lint:skip,typecheck:skip,test:pass files=docs/developer-guide/sweep-engine-runbook.md
+FINAL: pass evidence=src/superclaude/cli/engine/allowlist.py:90-101,src/superclaude/cli/sweep/inbox_source.py:117-122,tests/sweep/test_inbox_source.py:611-633,docs/developer-guide/sweep-engine-runbook.md:39 state=4c576f5904dbbd608bace4bc9bb18465f1fa594795449eb9aad6e2122821349f
+ARCHIVE: start id=TASK-WF-inboxListing-20261223-151155 token=9226d25c1a651af4
