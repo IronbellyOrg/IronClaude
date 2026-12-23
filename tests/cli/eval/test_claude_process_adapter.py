@@ -413,38 +413,30 @@ def test_no_anthropic_imports_anywhere_under_cli_eval() -> None:
     )
 
 
-def test_ruff_flags_synthetic_anthropic_import_under_cli_eval(
-    tmp_path: Path,
-) -> None:
+def test_ruff_flags_synthetic_anthropic_import_under_cli_eval() -> None:
     """AC: ``scripts/ruff.sh check src/superclaude/cli/eval/`` flags ``import anthropic``.
 
-    The test writes a throwaway probe module under ``cli/eval/``,
-    invokes ruff via subprocess, and asserts the TID251 ban-api rule
-    fires. The probe is removed in a ``finally`` so a failed ruff run
-    does not leave the repo dirty.
+    The probe text goes to ruff on standard input under a ``cli/eval/`` file name, and the
+    TID251 ban-api rule must fire. No file is written: other tests scan the source folder at
+    the same time.
     """
 
-    probe = EVAL_DIR / "_t02_19_ban_probe.py"
-    probe.write_text(
-        "import anthropic\nfrom anthropic import Anthropic\n"
+    result = subprocess.run(
+        [
+            str(REPO_ROOT / "scripts" / "ruff.sh"),
+            "check",
+            "--no-cache",
+            "--stdin-filename",
+            str(EVAL_DIR / "_t02_19_ban_probe.py"),
+            "-",
+        ],
+        cwd=str(REPO_ROOT),
+        input="import anthropic\nfrom anthropic import Anthropic\n"
         "_ = (anthropic, Anthropic)\n",
-        encoding="utf-8",
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    try:
-        result = subprocess.run(
-            [
-                str(REPO_ROOT / "scripts" / "ruff.sh"),
-                "check",
-                "--no-cache",
-                str(probe),
-            ],
-            cwd=str(REPO_ROOT),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    finally:
-        probe.unlink(missing_ok=True)
 
     # The probe must trip the rule — non-zero exit AND TID251 in output.
     assert result.returncode != 0, (
