@@ -1075,8 +1075,11 @@ def test_report_draft_publishes_through_a_staging_directory(cli_run):
 
 @pytest.mark.parametrize(
     "case",
-    ["empty", "missing", "symlink", "outside", "sibling-missing", "wrong-state"],
-)
+    [
+        "empty", "missing", "symlink", "outside", "sibling-missing", "wrong-state",
+        "audit-log-as-draft", "contract-as-draft", "manifest-as-draft",
+    ],
+)  # fmt: skip
 def test_first_publication_rejections_create_no_report(cli_run, case):
     if case == "wrong-state":
         tmp, snap = cli_run
@@ -1101,11 +1104,21 @@ def test_first_publication_rejections_create_no_report(cli_run, case):
     elif case == "sibling-missing":
         draft.write_bytes(body)
         (tmp / "audit.log").unlink()
+    elif case in ("audit-log-as-draft", "contract-as-draft", "manifest-as-draft"):
+        # A required file passed as the draft would be moved onto REPORT.md and lost.
+        draft = {
+            "audit-log-as-draft": tmp / "audit.log",
+            "contract-as-draft": tmp / "return-contract.yaml",
+            "manifest-as-draft": tmp / "panel/manifest.json",
+        }[case]
+        kept = draft.read_bytes()
     else:
         draft.write_bytes(body)
     res = run("advance", *out, "--stage", "published", "--report-draft", str(draft))
     assert res.exit_code == 1, res.output
     assert not (tmp / "REPORT.md").exists()
+    if case.endswith("-as-draft"):
+        assert draft.read_bytes() == kept  # the required file is still in place
     if case in ("sibling-missing", "wrong-state", "outside"):
         assert draft.exists()  # nothing was moved
     state = mf.load(tmp / "panel/manifest.json")["state"]

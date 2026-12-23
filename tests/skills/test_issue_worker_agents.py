@@ -825,7 +825,12 @@ def _base_name(token: str) -> str:
 def clause_violations(clause: str) -> list[str]:
     """Return the refused names this clause tells a helper to write."""
     found = []
-    spans = _CODE_SPAN_RE.findall(clause)
+    # (start, end) of every code span that holds a publication marker (mv, cp, ...).
+    publish_spans = [
+        span.span(1)
+        for span in _CODE_SPAN_RE.finditer(clause)
+        if _PUBLISH_SPAN.search(span.group(1))
+    ]
     for match in _NAME_TOKEN.finditer(clause):
         base = _base_name(match.group(0))
         if not _HARNESS_REPORT_NAME.match(base):
@@ -839,8 +844,8 @@ def clause_violations(clause: str) -> list[str]:
             pass
         if reader is not None and not _WRITE_WORD.search(before[reader.end() :]):
             continue  # a reader word with this name as its object
-        if any(match.group(0) in s and _PUBLISH_SPAN.search(s) for s in spans):
-            continue  # a script step publishes or copies this name
+        if any(a <= match.start() and match.end() <= b for a, b in publish_spans):
+            continue  # this very occurrence sits inside a script step that publishes or copies it
         found.append(base)
     return found
 
@@ -928,6 +933,9 @@ def surface_violations(
         "Reads REPORT.md and writes `Summary-<timestamp>.MD` for the next step.",
         "The agent Reads every cited line; run one `ls` before writing `REPORT.md`.",
         "- **`Write`**: REPORT.md, hypothesis cards, calibration reports",
+        # The rename in the same clause must not hide a separate Write of the final name.
+        "Write `REPORT.md`, then run `mv REPORT.md.draft REPORT.md`.",
+        "Write REPORT.md, then run `mv <out>/REPORT.md.draft <out>/REPORT.md`.",
     ],
 )
 def test_scanner_flags_a_refused_write_name(text):
@@ -998,6 +1006,7 @@ _MUTATIONS = (
     "drop missing cites.",
     "- Write outcomes to `.superclaude/memory/summary-<timestamp>.md`",
     "Create `Findings.MD` next to the plan.",
+    "Write `REPORT.md`, then publish with `mv <output>/REPORT.md.draft <output>/REPORT.md`.",
 )
 
 

@@ -571,16 +571,24 @@ def hash_published_files(out_dir: Path) -> dict[str, str]:
     return {n: sha256_file(out_dir / n) for n in PUBLISH_FILES}
 
 
-def read_report_draft(draft: Path, allowed_dir: Path) -> bytes:
+def read_report_draft(
+    draft: Path, allowed_dir: Path, reserved: tuple[Path, ...] = ()
+) -> bytes:
     """Bytes of a report draft (an allowed name such as REPORT.md.draft), after the draft checks.
 
-    The draft must be a regular, non-empty, non-symlink file inside `allowed_dir`. Nothing is
+    The draft must be a regular, non-empty, non-symlink file inside `allowed_dir`, and not one of
+    the other publish files (`return-contract.yaml`, `audit.log`) or a `reserved` path such as the
+    manifest: the publish step would move that file onto REPORT.md and lose it. Nothing is
     touched; a helper writes the draft with Write and a script step publishes it as REPORT.md.
     """
     if draft.is_symlink() or not draft.is_file():
         raise Invalid(f"report draft {draft} is missing or not a regular file")
     if allowed_dir.resolve() not in draft.resolve().parents:
         raise Invalid(f"report draft {draft} is outside {allowed_dir}")
+    if draft.name in PUBLISH_FILES[1:] or draft.resolve() in {
+        p.resolve() for p in reserved
+    }:
+        raise Invalid(f"report draft {draft} is a required file, not a draft")
     data = draft.read_bytes()
     if not data.strip():
         raise Invalid(f"report draft {draft} is empty")
@@ -601,14 +609,19 @@ def publish_report_draft(out_dir: Path, draft: Path, manifest_path: Path) -> str
     manifest = load(manifest_path)
     if manifest.get("state") == "published":
         recorded = manifest["stages"]["published"]["outputs"].get("REPORT.md")
-        if hashlib.sha256(read_report_draft(draft, out_dir)).hexdigest() != recorded:
+        if (
+            hashlib.sha256(
+                read_report_draft(draft, out_dir, (manifest_path,))
+            ).hexdigest()
+            != recorded
+        ):
             raise Conflict("stage 'published' already holds a different REPORT.md")
         return "noop"
     if _next_state(manifest.get("state", "")) != "published":
         raise OutOfOrder(
             f"cannot publish: the state is {manifest.get('state')!r}, not 'validated'"
         )
-    read_report_draft(draft, out_dir)
+    read_report_draft(draft, out_dir, (manifest_path,))
     missing = [n for n in PUBLISH_FILES[1:] if not (out_dir / n).is_file()]
     if missing:
         raise Invalid(f"cannot publish: {', '.join(missing)} not found in {out_dir}")
