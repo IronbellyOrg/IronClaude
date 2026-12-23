@@ -1,0 +1,29 @@
+ids before 4486, after step 1 4486 (renamed 2572), after the prune 3324 (removed 1162)
+manifest entries 3307
+command: uv run pytest tests/hooks/test_launch_level_guard.py -k "not test_speed" -q -n 4 -p no:cacheprovider
+  before the change: ====================== 4469 passed, 5 warnings in 47.38s =======================
+  with the patch: ====================== 3307 passed, 5 warnings in 33.19s =======================
+command: uv run python scripts/ci_selection.py trials --verify (change applied)
+  trials: 10 manifest(s) in /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/trials
+    S-01: 9 entries
+    S-02: 9 entries
+    S-03: 4 entries
+    S-04: 3307 entries
+    S-05: 1 entries
+    S-06: 1 entries
+    S-07: 1 entries
+    S-08: 3 entries
+    S-09: 1 entries
+    S-10: 1 entries
+  verified: every id of S-01 collects
+  verified: every id of S-02 collects
+  verified: every id of S-03 collects
+  verified: every id of S-04 collects
+  verified: every id of S-05 collects
+  verified: every id of S-06 collects
+  verified: every id of S-07 collects
+  verified: every id of S-08 collects
+  verified: every id of S-09 collects
+  verified: every id of S-10 collects
+  trials: ok
+  exit 0

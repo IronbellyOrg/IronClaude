@@ -1,0 +1,3 @@
+5d9ec2f8bd4eaa1634a08393b21dd82c4cd272d0
+no lint or test extra applies: no tracked product file differs after the patch was removed.
+with the change applied: 8 passed in 64.97s (artifacts/trials/S-03-check.txt).

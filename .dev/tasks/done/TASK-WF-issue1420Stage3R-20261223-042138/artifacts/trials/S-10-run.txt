@@ -1,0 +1,6 @@
+$ uv run pytest tests/unit/test_ccsession_tiers.py -q -o addopts= -p no:cacheprovider -n 4 -rs
+  before the change (one run): 240 passed, 5 warnings in 52.92s
+  change applied, run 1 of 3 in a row: 240 passed, 5 warnings in 55.63s
+  change applied, run 2 of 3 in a row: 240 passed, 5 warnings in 56.22s
+  change applied, run 3 of 3 in a row: 240 passed, 5 warnings in 53.14s
+  collected ids before and with the change: 240, the same list

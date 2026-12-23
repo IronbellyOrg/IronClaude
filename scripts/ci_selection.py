@@ -155,6 +155,8 @@ LEDGER_PATH = REPO_ROOT / "tests" / "ci_support" / "ledger.yaml"
 ACTIONS = ("drop", "merge", "move", "reduce", "keep")
 NOT_APPLICABLE = "not applicable (keep)"
 PENDING_APPROVER = "pending: reviewer of this pull request"
+# "owner: <name>, <date>": a guard against mistakes, the tool cannot tell who typed it.
+OWNER_APPROVER = re.compile(r"owner: \S.*, \d{4}-\d{2}-\d{2}")
 LATER_TRIGGERS = ("merge-only", "scheduled")
 
 
@@ -222,9 +224,13 @@ def validate_rows(rows: list) -> list[str]:
             "approver",
         ):
             need(field, f"is required on a {action} row")
-        if row.get("approver") == PENDING_APPROVER:
+        approver = row.get("approver")
+        if not _blank(approver) and not (
+            isinstance(approver, str) and OWNER_APPROVER.fullmatch(approver)
+        ):
             problems.append(
-                f"{label}: approver {PENDING_APPROVER!r} counts only on a keep row"
+                f"{label}: only the owner approves a {action} row; approver must be "
+                f"'owner: <name>, <YYYY-MM-DD>', not {approver!r}"
             )
         saved = row.get("time_saved")
         links = saved.get("run_links") if isinstance(saved, dict) else None
@@ -1501,6 +1507,7 @@ SUMMARY_JOB = "Test Summary"
 SHARD_JOB = re.compile(r"^Test shard \d+ of \d+$")
 TARGET_FACTOR = 5
 NOT_DEMONSTRATED = "NOT DEMONSTRATED"
+MIN_RUNS = 3
 RANK_LISTED = 20
 READING_TEXT = {"B": "Reading B, one job (J)", "A": "Reading A, the longest shard (L)"}
 
@@ -1551,7 +1558,6 @@ def load_run(path: str | Path) -> dict:
         )
     shards = [job for job in jobs if SHARD_JOB.match(job["name"])]
     others = [job for job in jobs if job["name"] != SUMMARY_JOB]
-    summary = [job for job in jobs if job["name"] == SUMMARY_JOB]
 
     def seconds(job: dict) -> float:
         return (job["end"] - job["start"]).total_seconds()
@@ -1561,9 +1567,9 @@ def load_run(path: str | Path) -> dict:
         "J": seconds(tests[0]),
         "L": max(seconds(job) for job in shards) if shards else None,
         "shards": len(shards),
-        "W": (summary[-1]["end"] - min(job["start"] for job in others)).total_seconds()
-        if summary
-        else None,
+        "W": (
+            max(job["end"] for job in jobs) - min(job["start"] for job in jobs)
+        ).total_seconds(),
         "bounding": max(others, key=lambda job: job["end"])["name"],
     }
 
@@ -1572,28 +1578,52 @@ def _spread(values: list[float]) -> float:
     return max(values) - min(values)
 
 
+def _judged(base: list[float], samples: list[float]) -> dict:
+    """One number against one fifth of the baseline median.
+
+    The pass rule uses the spread of the candidate runs only; the baseline spread is printed beside it.
+    """
+    base_median = statistics.median(base)
+    judged: dict = {
+        "baseline_median": base_median,
+        "baseline_spread": _spread(base),
+        "target": base_median / TARGET_FACTOR,
+    }
+    if samples:
+        median = statistics.median(samples)
+        margin = judged["target"] - median
+        spread = _spread(samples)
+        word = (
+            "PASS"
+            if margin >= spread
+            else "FAIL"
+            if margin <= -spread
+            else "BORDERLINE"
+        )
+        judged.update(median=median, margin=margin, spread=spread, verdict=word)
+    return judged
+
+
 def reading_result(
     reading: str, baseline: list[dict], candidate: list[dict], extension: bool = False
 ) -> dict:
-    """The numbers and the verdict of one reading. A run that does not have this reading's shape is not an input to it."""
-    if reading == "B":
-        chosen = [run for run in candidate if run["shards"] == 0]
-        samples = [run["J"] for run in chosen]
-    else:
-        chosen = [run for run in candidate if run["shards"] > 0]
-        samples = [run["L"] for run in chosen]
+    """The numbers and the verdict of one reading. A run that does not have this reading's shape is not an input to it.
+
+    A reading judges its job time and the total wait W, and passes only when both pass.
+    """
+    key = "J" if reading == "B" else "L"
+    chosen = [run for run in candidate if bool(run["shards"]) == (reading == "A")]
+    samples = [run[key] for run in chosen]
     base = [run["J"] for run in baseline]
-    base_median = statistics.median(base)
-    target = base_median / TARGET_FACTOR
     result: dict = {
         "reading": reading,
         "baseline_samples": base,
-        "baseline_median": base_median,
-        "target": target,
         "candidate_samples": samples,
-        "baseline_w": [run["W"] for run in baseline if run["W"] is not None],
-        "candidate_w": [run["W"] for run in chosen if run["W"] is not None],
+        "baseline_w": [run["W"] for run in baseline],
+        "candidate_w": [run["W"] for run in chosen],
+        **_judged(base, samples),
     }
+    result["w"] = _judged(result["baseline_w"], result["candidate_w"])
     bounding = sorted({run["bounding"] for run in chosen})
     counts = {
         name: sum(1 for run in chosen if run["bounding"] == name) for name in bounding
@@ -1602,27 +1632,25 @@ def reading_result(
         max(sorted(counts), key=lambda name: counts[name]) if counts else None
     )
     result["bounding_runs"] = counts.get(result["bounding"], 0) if counts else 0
+    rule = f"the three-run rule needs at least {MIN_RUNS} baseline and {MIN_RUNS} candidate runs"
     if not samples:
         result.update(
             verdict=NOT_DEMONSTRATED,
-            reason="no candidate run has the shape of this reading",
+            reason=f"no candidate run has the shape of this reading; {rule}",
         )
         return result
-    median = statistics.median(samples)
-    margin = target - median
-    spread = max(_spread(base), _spread(samples))
-    result.update(
-        median=median,
-        ratio=base_median / median if median else None,
-        margin=margin,
-        spread=spread,
+    result["ratio"] = (
+        result["baseline_median"] / result["median"] if result["median"] else None
     )
-    if margin >= spread:
-        word = "PASS"
-    elif margin <= -spread:
-        word = "FAIL"
-    else:
-        word = "BORDERLINE"
+    result["time_verdict"] = result["verdict"]
+    if len(base) < MIN_RUNS or len(samples) < MIN_RUNS:
+        result.update(
+            verdict=NOT_DEMONSTRATED,
+            reason=f"{rule}, got {len(base)} and {len(samples)}",
+        )
+        return result
+    words = {result["time_verdict"], result["w"]["verdict"]}
+    word = "FAIL" if "FAIL" in words else "PASS" if words == {"PASS"} else "BORDERLINE"
     if word == "BORDERLINE" and extension:
         word, result["reason"] = (
             NOT_DEMONSTRATED,
@@ -1708,29 +1736,41 @@ def _list_secs(values: list[float]) -> str:
     return ", ".join(_secs(v) for v in values) if values else "none"
 
 
+def _number_lines(
+    title: str, judged: dict, samples: list[float], word: str
+) -> list[str]:
+    lines = [
+        f"  {title}: baseline median {_secs(judged['baseline_median'])}, one fifth of it {_secs(judged['target'], 1)}; baseline spread {_secs(judged['baseline_spread'])} (printed, not part of the rule)",
+        f"    candidate samples: {_list_secs(samples)}",
+    ]
+    if "median" in judged:
+        lines.append(
+            f"    candidate median {_secs(judged['median'], 1)}; margin (one fifth minus candidate) {_secs(judged['margin'], 1)}; candidate spread {_secs(judged['spread'], 1)}{word}"
+        )
+    return lines
+
+
 def _reading_lines(result: dict) -> list[str]:
+    judged = result["verdict"] != NOT_DEMONSTRATED
     lines = [f"{READING_TEXT[result['reading']]}:"]
-    lines.append(
-        f"  baseline median {_secs(result['baseline_median'])}, one fifth of it {_secs(result['target'], 1)}"
+    lines += _number_lines(
+        "job time" if result["reading"] == "B" else "longest shard",
+        result,
+        result["candidate_samples"],
+        f" ({result['time_verdict']})" if judged else "",
     )
-    lines.append(f"  candidate samples: {_list_secs(result['candidate_samples'])}")
-    if "median" in result:
+    lines += _number_lines(
+        "time until all required results (W)",
+        result["w"],
+        result["candidate_w"],
+        f" ({result['w']['verdict']})" if judged else "",
+    )
+    if "ratio" in result:
         lines.append(
-            f"  candidate median {_secs(result['median'], 1)}; ratio baseline/candidate {result['ratio']:.2f} (the target needs 5.00)"
-        )
-        lines.append(
-            f"  margin (one fifth minus candidate) {_secs(result['margin'], 1)}; larger spread of the two sample sets {_secs(result['spread'], 1)}"
-        )
-    if result["candidate_w"]:
-        lines.append(
-            f"  time until all required results (W): candidate median {_secs(statistics.median(result['candidate_w']), 1)}; baseline median {_secs(statistics.median(result['baseline_w']), 1) if result['baseline_w'] else 'not available'}"
+            f"  ratio baseline/candidate {result['ratio']:.2f} (the target needs 5.00)"
         )
         lines.append(
             f"  bounding job: {result['bounding']} ({result['bounding_runs']} of {len(result['candidate_w'])} run(s))"
-        )
-    elif result["candidate_samples"]:
-        lines.append(
-            f"  time until all required results (W): not available (no {SUMMARY_JOB!r} job in the candidate files); bounding job: {result['bounding']}"
         )
     reason = f" ({result['reason']})" if result.get("reason") else ""
     lines.append(f"  verdict: {result['verdict']}{reason}")
@@ -1812,12 +1852,15 @@ Reads files saved from `gh run view <id> --json jobs` (jobs[].name, startedAt, c
 The baseline job is the one named "Test on Python 3.10" of an unchanged run. A candidate run with jobs named
 "Test shard N of K" is an input to Reading A only (the longest shard, never the gate job); a candidate run
 without shard jobs is an input to Reading B only. A reading with no input prints NOT DEMONSTRATED, never
-PASS by substitution. PASS needs the margin (one fifth of the baseline median minus the candidate median)
-to be at least the larger spread of the two sample sets; FAIL needs it to be at most minus that spread;
-anything between is BORDERLINE (with --extension, which says the inputs already include the extra runs
-fixed beforehand, BORDERLINE is reported as NOT DEMONSTRATED). W is the end of "Test Summary" minus the
-start of the earliest other job; no verdict is given for it. Exit code 0 whenever the numbers could be
-computed (the verdict is in the text), 2 when a file is unreadable or a run has a failed job.
+PASS by substitution. W, the time until all required results, is the latest end of any job that ran minus
+the earliest start. A reading judges two numbers, its job time and W, each against one fifth of the baseline
+median of that number. A number passes when the margin (one fifth minus the candidate median) is at least the
+spread of the candidate runs, fails when the margin is at most minus that spread, and is borderline otherwise;
+the baseline spread is printed and is not part of the rule. A reading is PASS only when both numbers pass, FAIL
+when either fails, BORDERLINE otherwise (with --extension, which says the inputs already include the extra runs
+fixed beforehand, BORDERLINE is reported as NOT DEMONSTRATED). Fewer than 3 baseline or 3 candidate runs is
+NOT DEMONSTRATED. Exit code 0 whenever the numbers could be computed (the verdict is in the text), 2 when a
+file is unreadable or a run has a failed job.
 
 --profile reads a JSON file: {"workers": N, "total_worker_seconds": x, "setup_seconds": x,
 "collection_seconds": x, "strategies": {"S-03": {"ceiling": x, "demonstrated": x, "files": [..]}},

@@ -88,40 +88,35 @@ def verdict(output: str, reading: str) -> str:
 
 
 def test_the_target_is_one_fifth_of_the_baseline_median(cli, capsys, tmp_path):
-    base = baseline_files(tmp_path, [1219])
+    base = baseline_files(tmp_path, [1219] * 3)
+    cand = [one_job(tmp_path, f"c{i}", 200) for i in range(3)]
     code, out = run(
-        cli,
-        capsys,
-        "--baseline",
-        *base,
-        "--candidate",
-        one_job(tmp_path, "c", 240),
-        "--reading",
-        "B",
+        cli, capsys, "--baseline", *base, "--candidate", *cand, "--reading", "B"
     )
     assert code == 0
     assert "one fifth of it 243.8 s" in out
-    assert "ratio baseline/candidate 5.08" in out
+    assert "one fifth of it 249.8 s" in out  # W: the summary ends 30 s later
+    assert "ratio baseline/candidate 6.09" in out
     assert verdict(out, "B") == "PASS"
 
 
-def test_the_borderline_rule_uses_the_larger_of_the_baseline_and_final_spread(
-    cli, tmp_path
+def test_only_the_candidate_spread_decides_and_the_baseline_spread_is_printed(
+    cli, capsys, tmp_path
 ):
     steady = loaded_runs(cli, tmp_path, [1219] * 3, "base")
-    wide_candidate = loaded_runs(cli, tmp_path, [200, 240, 270])
+    wide_candidate = loaded_runs(cli, tmp_path, [160, 200, 230])
     result = cli.reading_result("B", steady, wide_candidate)
-    assert (
-        result["spread"] == 70
-    )  # the candidate spread, because the baseline spread is 0
+    assert (result["spread"], result["baseline_spread"]) == (70, 0)
     assert result["verdict"] == "BORDERLINE"
-    wide_base = loaded_runs(cli, tmp_path, [1200, 1219, 1240], "wide")
-    steady_candidate = loaded_runs(cli, tmp_path, [240] * 3, "d")
-    result = cli.reading_result("B", wide_base, steady_candidate)
-    assert (
-        result["spread"] == 40
-    )  # the baseline spread, because the candidate spread is 0
-    assert result["verdict"] == "BORDERLINE"
+    # a baseline spread wider than the target itself does not stop a tight pass
+    base = baseline_files(tmp_path, [1000, 1219, 1440])
+    cand = [one_job(tmp_path, f"t{i}", 200) for i in range(3)]
+    code, out = run(
+        cli, capsys, "--baseline", *base, "--candidate", *cand, "--reading", "B"
+    )
+    assert code == 0
+    assert "baseline spread 440 s" in out
+    assert verdict(out, "B") == "PASS"
 
 
 @pytest.mark.parametrize(
@@ -129,7 +124,7 @@ def test_the_borderline_rule_uses_the_larger_of_the_baseline_and_final_spread(
     [
         ([200, 205, 210], "PASS"),
         ([400, 410, 420], "FAIL"),
-        ([243.8, 243.8, 243.8], "PASS"),
+        ([213.8, 213.8, 213.8], "PASS"),
     ],
 )
 def test_a_margin_at_least_the_spread_passes_and_one_at_most_minus_it_fails(
@@ -140,11 +135,37 @@ def test_a_margin_at_least_the_spread_passes_and_one_at_most_minus_it_fails(
     assert cli.reading_result("B", base, cand)["verdict"] == word
 
 
+def test_a_job_time_that_passes_with_a_total_wait_that_misses_is_not_a_pass(
+    cli, capsys, tmp_path
+):
+    base = baseline_files(tmp_path, [1219] * 3)
+    cand = [one_job(tmp_path, f"c{i}", 200, tail=100) for i in range(3)]
+    result = cli.reading_result(
+        "B", [cli.load_run(p) for p in base], [cli.load_run(p) for p in cand]
+    )
+    assert (result["time_verdict"], result["w"]["verdict"]) == ("PASS", "FAIL")
+    assert result["verdict"] == "FAIL"
+
+
+@pytest.mark.parametrize(("before", "after"), [(3, 2), (2, 3), (3, 1)])
+def test_fewer_than_three_runs_on_either_side_is_not_demonstrated(
+    cli, capsys, tmp_path, before, after
+):
+    base = baseline_files(tmp_path, [1219] * before)
+    cand = [one_job(tmp_path, f"c{i}", 200) for i in range(after)]
+    code, out = run(
+        cli, capsys, "--baseline", *base, "--candidate", *cand, "--reading", "B"
+    )
+    assert code == 0
+    assert verdict(out, "B") == "NOT DEMONSTRATED"
+    assert "three-run rule" in out and "PASS" not in out
+
+
 def test_a_borderline_result_after_the_extension_runs_is_not_demonstrated(
     cli, tmp_path
 ):
     base = loaded_runs(cli, tmp_path, [1219] * 3, "base")
-    cand = loaded_runs(cli, tmp_path, [200, 240, 270])
+    cand = loaded_runs(cli, tmp_path, [160, 200, 230])
     result = cli.reading_result("B", base, cand, extension=True)
     assert result["verdict"] == "NOT DEMONSTRATED"
     assert "extension" in result["reason"]
@@ -174,7 +195,7 @@ def test_reading_a_uses_the_longest_shard_and_never_the_gate_job(cli, tmp_path):
     ]
     result = cli.reading_result("A", base, cand)
     assert result["candidate_samples"] == [210, 210, 210]
-    assert result["verdict"] == "PASS"
+    assert result["time_verdict"] == "PASS"
     assert cli.reading_result("B", base, cand)["verdict"] == "NOT DEMONSTRATED"
 
 
@@ -185,6 +206,13 @@ def test_the_time_until_all_results_runs_from_the_earliest_start_and_names_the_b
     assert run_data["W"] == 330
     assert run_data["bounding"] == "Swarm marker matrix (imm)"
     assert run_data["J"] == 240
+    # a job that ends after the summary still ends the wait
+    late = _save(
+        tmp_path,
+        "late",
+        [_job(TEST, 0, 100), _job(SUMMARY, 0, 50), _job("Lint", 10, 140)],
+    )
+    assert cli.load_run(late)["W"] == 140
     base = loaded_runs(cli, tmp_path, [1219], "base")
     result = cli.reading_result("B", base, [run_data])
     assert result["candidate_w"] == [330]

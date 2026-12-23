@@ -70,6 +70,19 @@ def graph_problems(workflow: dict) -> list[str]:
     for word in ("failure", "cancelled", "skipped"):
         if f"'{word}'" not in condition:
             found.append(f"the gate job does not fail on {word}")
+    if any(
+        str(step.get("uses", "")).startswith("actions/checkout")
+        for step in gate.get("steps") or []
+    ):
+        found.append("the gate job checks out the code")
+    for name in ("plan", "test-summary"):
+        sparse = [
+            str((step.get("with") or {}).get("sparse-checkout", "")).split()
+            for step in jobs[name].get("steps") or []
+            if str(step.get("uses", "")).startswith("actions/checkout")
+        ]
+        if sparse != [["tests", "scripts"]]:
+            found.append(f"the job {name} must check out only tests and scripts")
     if not any(
         "record per expected shard" in str(step.get("name", ""))
         for step in gate.get("steps") or []
@@ -77,8 +90,8 @@ def graph_problems(workflow: dict) -> list[str]:
         found.append("the gate job has no step that requires a record per shard")
     if jobs["test-summary"].get("name") != "Test Summary":
         found.append("the summary job is not named Test Summary")
-    if set(jobs["test-summary"].get("needs") or []) != JOBS - {"test-summary"}:
-        found.append("the summary job does not need every other job")
+    if set(jobs["test-summary"].get("needs") or []) != JOBS - {"test-summary", "test"}:
+        found.append("the summary job does not need every job but the gate")
     if set(jobs["plan"].get("outputs") or {}) != {"shards", "hash", "indexes"}:
         found.append("the planner must output exactly shards, hash and indexes")
     shard = jobs["shard"]
@@ -97,6 +110,8 @@ def graph_problems(workflow: dict) -> list[str]:
         found.append("the shard run step must set exactly CI_LANE and CI_SHARD")
     elif "--ci-record" not in run_steps[0].get("run", ""):
         found.append("the shard run step does not record with --ci-record")
+    elif "--dist worksteal" not in run_steps[0].get("run", ""):
+        found.append("the shard run step does not run with --dist worksteal")
     if "check --phase job" not in text:
         found.append("a shard does not run check --phase job")
     return found
@@ -122,7 +137,10 @@ def test_the_gate_is_the_only_job_with_the_display_name_and_runs_no_pytest(live)
 def test_the_planner_outputs_and_the_summary_names(live):
     assert set(live["jobs"]["plan"]["outputs"]) == {"shards", "hash", "indexes"}
     assert live["jobs"]["test-summary"]["name"] == "Test Summary"
-    assert set(live["jobs"]["test-summary"]["needs"]) == JOBS - {"test-summary"}
+    assert set(live["jobs"]["test-summary"]["needs"]) == JOBS - {
+        "test-summary",
+        "test",
+    }
 
 
 def test_a_shard_recomputes_its_files_compares_the_hash_and_records(live):
@@ -191,3 +209,28 @@ def test_negative_control_a_second_job_with_the_gate_name_or_a_lost_job_is_found
     lost = copy.deepcopy(live)
     del lost["jobs"]["plan"]
     assert any("the job set is" in p for p in graph_problems(lost))
+
+
+def test_negative_control_a_shard_run_without_worksteal_is_found(live):
+    plain = copy.deepcopy(live)
+    step = next(
+        step
+        for step in plain["jobs"]["shard"]["steps"]
+        if "CI_LANE" in (step.get("env") or {})
+    )
+    step["run"] = step["run"].replace("--dist worksteal ", "")
+    assert graph_problems(plain) == [
+        "the shard run step does not run with --dist worksteal"
+    ]
+
+
+def test_negative_control_a_gate_checkout_or_a_full_summary_checkout_is_found(live):
+    changed = copy.deepcopy(live)
+    changed["jobs"]["test"]["steps"].insert(0, {"uses": "actions/checkout@v4"})
+    for step in changed["jobs"]["test-summary"]["steps"]:
+        if "checkout" in str(step.get("uses", "")):
+            del step["with"]
+    assert graph_problems(changed) == [
+        "the gate job checks out the code",
+        "the job test-summary must check out only tests and scripts",
+    ]

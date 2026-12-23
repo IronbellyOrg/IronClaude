@@ -1,0 +1,41 @@
+diff --git a/tests/cli/reflect/test_shadow_exit_script.py b/tests/cli/reflect/test_shadow_exit_script.py
+index b36b4f84b..8d45ab4bc 100644
+--- a/tests/cli/reflect/test_shadow_exit_script.py
++++ b/tests/cli/reflect/test_shadow_exit_script.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import functools
+ import importlib.util
+ import json
+ import shutil
+@@ -26,10 +27,15 @@ RESOLVE = [
+     "review", "panel", "resolve", "--template", "@reflect-pre", "--run-id", "r1",
+     "--kind", "first", "--env", "anthropic-only", "--strict-distinct",
+ ]  # fmt: skip
+-RESOLUTION = CliRunner().invoke(main, RESOLVE).output
+ H = "a" * 64
+ 
+ 
++@functools.lru_cache(maxsize=None)
++def resolution() -> str:
++    """The resolution of the panel, made at first use and not at import."""
++    return CliRunner().invoke(main, RESOLVE).output
++
++
+ def legacy_run(root: Path, name: str, **changes) -> Path:
+     """A recorded-style legacy run: the 1.8.0 fixture (no panel/ directory)."""
+     d = root / name
+@@ -90,9 +96,9 @@ def shadow_run(
+         mf.fail(m, "deadline")
+     m["reviewers_complete"] = complete
+     mf.save(d / "panel" / "manifest.json", m)
+-    (d / "panel" / "resolution.json").write_text(RESOLUTION)
++    (d / "panel" / "resolution.json").write_text(resolution())
+     (d / "panel" / "cards").mkdir()
+-    for n, r in enumerate(json.loads(RESOLUTION)["reviewers"], 1):
++    for n, r in enumerate(json.loads(resolution())["reviewers"], 1):
+         cls = (card_class or {}).get(n) or {
+             "claude-sonnet-5-5": "sonnet",
+             "claude-sonnet-5-6": "sonnet",

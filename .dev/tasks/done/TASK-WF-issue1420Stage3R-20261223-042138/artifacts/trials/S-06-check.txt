@@ -1,0 +1,6 @@
+$ (patch applied) uv run python scripts/ci_selection.py trials --verify: exit 0 (full output in S-06-verify.txt)
+$ (patch removed, from the checkout root) git apply --check --verbose .dev/tasks/to-do/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-06.patch
+Checking patch tests/ci_support/trials/S-06.txt...
+exit 0
+$ git status --short -- tests/ci_support/trials/S-06.txt
+clean

@@ -1,0 +1,11 @@
+$ uv run pytest tests/hooks/test_launch_level_guard.py -k "test_speed_large_commands or test_speed_large_limit_catches" -q --durations=0 -p no:cacheprovider   (before the change; its timing and summary lines are in S-03-before.txt)
+========== 8 passed, 4478 deselected, 1 warning in 308.68s (0:05:08) ===========
+$ uv run pytest tests/hooks/test_launch_level_guard.py -k "test_speed_large_commands or test_speed_large_limit_catches" -q --durations=0 -p no:cacheprovider   (change applied; its timing and summary lines are in S-03-after.txt)
+================ 8 passed, 4478 deselected, 1 warning in 59.24s ================
+From the checkout root, change removed:
+$ git apply --check --verbose .dev/tasks/to-do/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-03.patch
+Checking patch tests/hooks/test_launch_level_guard.py...
+exit 0
+$ git status --short -- tests/hooks/test_launch_level_guard.py
+(no output)
+exit 0

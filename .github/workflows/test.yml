@@ -26,7 +26,12 @@ jobs:
 
     steps:
       - name: Checkout code
+        # Only what this job reads; cone mode also keeps the top-level files.
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tests
+            scripts
 
       - name: Set up uv and Python 3.10
         uses: astral-sh/setup-uv@v10.3.2
@@ -108,11 +113,13 @@ jobs:
         # other workers (see its docstring); the lint job runs it serially.
         # --ci-record writes what was collected and deselected (see tests/ci_support/record.py).
         # The files of this shard are read from an argument file (pytest 8.2 or later).
+        # --dist worksteal: by default one worker runs a slow file's consecutive tests
+        # alone while the others wait; with it an idle worker takes pending tests.
         env:
           CI_LANE: shard-${{ matrix.index }}
           CI_SHARD: ${{ matrix.index }}
         run: |
-          pytest -v --tb=short --color=yes -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record" "@$RUNNER_TEMP/shard-files.txt"
+          pytest -v --tb=short --color=yes -n auto --dist worksteal --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record" "@$RUNNER_TEMP/shard-files.txt"
 
       - name: Upload the record of lane shard-${{ matrix.index }}
         if: ${{ !cancelled() }}
@@ -136,19 +143,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up uv and Python 3.10
-        uses: astral-sh/setup-uv@v10.3.2
-        with:
-          python-version: "3.10"
-          activate-environment: true
-
-      - name: Install pyyaml
-        run: |
-          uv pip install pyyaml
-
       - name: Download the record of every shard
         # No merging: each shard's artifact stays in its own folder named after the artifact.
         uses: actions/download-artifact@v4
@@ -349,12 +343,18 @@ jobs:
   test-summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [plan, shard, test, swarm-marker-matrix, lint, doctor-check]
+    # The gate `test` is not needed here: it runs beside this job, which has every need the gate has.
+    needs: [plan, shard, swarm-marker-matrix, lint, doctor-check]
     if: always()
 
     steps:
       - name: Checkout code
+        # Only what this job reads; cone mode also keeps the top-level files.
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tests
+            scripts
 
       - name: Set up uv and Python 3.10
         uses: astral-sh/setup-uv@v10.3.2
