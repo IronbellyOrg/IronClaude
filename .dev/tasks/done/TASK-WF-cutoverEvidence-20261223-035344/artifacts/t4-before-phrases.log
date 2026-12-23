@@ -1,0 +1,4 @@
+$ git grep -c "not yet scheduled" eebfe4013ebd6b0798c4a5af6212b45fd2bc1c5f -- (the three files)
+eebfe4013ebd6b0798c4a5af6212b45fd2bc1c5f:plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md:1
+eebfe4013ebd6b0798c4a5af6212b45fd2bc1c5f:src/superclaude/commands/sweep.md:1
+eebfe4013ebd6b0798c4a5af6212b45fd2bc1c5f:src/superclaude/core/HOW-WE-WORK.md:1

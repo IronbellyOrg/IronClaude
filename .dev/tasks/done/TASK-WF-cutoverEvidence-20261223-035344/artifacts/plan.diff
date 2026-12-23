@@ -1,0 +1,35 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-cutoverEvidence-20261223-034345
++slug: TASK-WF-cutoverEvidence-20261223-035344
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-23"
+@@ -58,7 +58,7 @@
+ - `uv run pytest tests/engine/test_runbook.py -q` passes, and the new test fails against the guide before the edit; `./artifacts/t2-red-green.md` records both runs.
+ - `rg -n "has to be re-run|has to be run again|(since|from) 2026-12-15" docs/developer-guide/sweep-engine.md` prints no line.
+ 
+-## Phase 2: Make the gone-row sentences match the code
++## Phase 2: Make the sentences match the code
+ 
+ ## Task 3: Correct what the contract and the runbook say about rows that are gone
+ 
+@@ -76,3 +76,14 @@
+ - The seed-input record paragraph of the runbook says that `pr:` and `inbox:` rows are dropped without a wake.
+ - `uv run pytest tests/engine/test_runbook.py tests/skills/test_worker_contract.py -q`, `make lint` and `make verify-sync` pass.
+ - Start state: none, launch path unchanged: src/superclaude/core/WORKER-CONTRACT.md:175
++
++## Task 4: Stop saying the engine tick is not scheduled
++
++Review finding F1. The sweep interval sentence in `src/superclaude/core/HOW-WE-WORK.md` (line 429) and in `src/superclaude/commands/sweep.md` (line 22) calls the engine tick "not yet scheduled", and the first also says "nothing starts that tick yet". Reword only that interval-and-tick wording so it is true on any install: the engine still sets the interval and `superclaude engine status` shows it; the tick starts on a timer only where a host cron line was installed; no `superclaude` command installs one; and the coordinator's rule stays as WC-16 writes it. Copy `HOW-WE-WORK.md` byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`.
++
++Add to `tests/skills/test_worker_contract.py` one test that fails on "not yet scheduled" or "nothing starts that tick" in any of those three files. Then run `make sync-dev` and `make verify-sync`.
++
++Acceptance criteria:
++- `uv run pytest tests/skills/test_worker_contract.py -q` passes, and the new test fails against the three files before the edit; `./artifacts/t4-red-green.md` records both runs.
++- `make lint` and `make verify-sync` pass.
++- Start state: none, launch path unchanged: src/superclaude/commands/sweep.md:22

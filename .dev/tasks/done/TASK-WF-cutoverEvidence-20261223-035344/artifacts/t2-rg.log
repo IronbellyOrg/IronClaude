@@ -1,0 +1,2 @@
+$ rg -n "has to be re-run|has to be run again|(since|from) 2026-12-15" docs/developer-guide/sweep-engine.md
+rg exit=1
