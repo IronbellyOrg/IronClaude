@@ -1,0 +1,5 @@
+5d15e93115e07f9442fa7dc8d3da9862653f36a3
+superseded A1 r1-1 F1.1 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:861 ac=scope amiss=n,false=n,harm=n,constraint=n derived path reads only the first 20 merged pull requests that mention the issue; documented with a shortcut comment
+superseded A1 r1-1 F1.2 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:725 ac=scope amiss=n,false=n,harm=n,constraint=n timeline filter lacked the repository_url fallback of cmd_evidence; added after the review
+superseded A1 r1-1 F1.3 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:813 ac=T8.AC4 amiss=n,false=n,harm=n,constraint=n the mode and area disagreement test compared only the best entry of each issue; now compares every returned entry, with a fixture; fixed after the review
+superseded A1 r1-1 F1.4 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:723 ac=scope amiss=n,false=n,harm=n,constraint=n a full stop counts only before whitespace or the end of the text, stricter than the design text; now stated in the code comment

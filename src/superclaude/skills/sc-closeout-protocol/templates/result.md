@@ -30,6 +30,7 @@ closeout:
     dispatch_id: <dispatch id or null>
     handle: <terminal handle or null>
     state: <terminalState read or null>
+  precedent: not_run | <recorded, already_present, conflict, not_written or failed> <how=token or why=token>
   escalations: ["<item>: <one sentence: why not, and the one next step>"]
   stop: <STOP code or null>
 ```
