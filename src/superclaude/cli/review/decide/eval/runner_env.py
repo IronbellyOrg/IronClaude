@@ -261,8 +261,8 @@ def resolve_upstream(
         if value and value.startswith(("http://", "https://")):
             if not _upstream_is_safe(value):
                 raise RunnerError(
-                    "the gateway upstream is a cleartext http address that is not on this "
-                    "machine; its credentials and every prompt would cross the network "
+                    "the gateway upstream is a cleartext http address outside our own "
+                    "networks; its credentials and every prompt would cross the network "
                     "unencrypted. Use an https address",
                     "E-UPSTREAM-CLEARTEXT",
                 )
@@ -270,8 +270,25 @@ def resolve_upstream(
     return None
 
 
+# Loopback, private and Tailscale ranges: our own servers are on-prem and behind Tailscale,
+# so plain `http` to them is allowed (owner decision, 2026-12-23).
+OWN_NETWORKS = tuple(
+    ipaddress.ip_network(net)
+    for net in (
+        "127.0.0.0/8",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "100.64.0.0/10",
+        "::1/128",
+        "fc00::/7",
+    )
+)
+
+
 def _upstream_is_safe(url: str) -> bool:
-    """True for any `https` address and for `http` only on a loopback host (never echoes the URL)."""
+    """True for any `https` address and for `http` only to `localhost` or an IP address of our
+    own networks; a host name over `http` is refused (never echoes the URL)."""
     try:
         parts = urlsplit(url)
         host = parts.hostname
@@ -284,9 +301,10 @@ def _upstream_is_safe(url: str) -> bool:
     if host == "localhost":
         return True
     try:
-        return ipaddress.ip_address(host).is_loopback
+        address = ipaddress.ip_address(host)
     except ValueError:
         return False
+    return any(address in net for net in OWN_NETWORKS)
 
 
 def gateway_credentials(environ: Mapping[str, str], settings: Path) -> dict[str, str]:
