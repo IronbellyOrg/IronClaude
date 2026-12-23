@@ -11,11 +11,14 @@ The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generat
 **Triggers**: Push/PR to the development, staging and release branches, manual dispatch (the dispatch has a boolean input `baseline`, default `false`: a baseline run records what every lane collected and passes `--baseline` to each `check` step, which then prints that the run was recorded and not evaluated)
 **Jobs**:
 
-- **test**: Run the test suite on Python 3.10, except `tests/cli/test_verify_sync_hooks.py`
-  - Set up uv and Python 3.10, install dependencies
-  - Sync `src/superclaude/` → `.claude/` mirrors
-  - Run the suite once, in parallel (`-n auto`), stopping after 3 failures; `tests/cli/test_verify_sync_hooks.py` is excluded because it rewrites hook files in place, and runs serially in the lint job
-  - Lane `big`: the run writes its record with `--ci-record`, uploads it as the artifact `ci-record-big` and ends with `scripts/ci_selection.py check --phase job`
+- **plan** ("Plan the shards"): split the test files into shards
+  - `scripts/ci_selection.py check --phase plan` (every test file is in exactly one lane, the shard count fits the files), then `partition`, which reads the shard count `shards` from `tests/ci_support/lanes.yaml` (the one place it is written) and hands the count, the assignment hash and the list of shard indexes to the next jobs
+- **shard** ("Test shard N of K", one job per index, `fail-fast: false`): run the test files of one shard on Python 3.10, except `tests/cli/test_verify_sync_hooks.py`
+  - Set up uv and Python 3.10, install dependencies, sync `src/superclaude/` → `.claude/` mirrors
+  - Recompute the shard's files with `partition --index` and fail when the assignment hash differs from the planner's or the list is empty
+  - Run the files in parallel (`-n auto`), stopping after 3 failures, reading them through a pytest argument file (`@file`, pytest 8.2 or later); `tests/cli/test_verify_sync_hooks.py` is excluded because it rewrites hook files in place, and runs serially in the lint job
+  - Lane `shard-<i>` (one lane per shard, `shard-0` to `shard-<K-1>`, lane group `big`): the run writes its record with `--ci-record`, uploads it as the artifact `ci-record-shard-<i>` and ends with `scripts/ci_selection.py check --phase job`
+- **test** (the gate, still named "Test on Python 3.10"): needs `plan` and `shard`; downloads the shard records, requires one `record.json` per expected shard and fails unless every needed job succeeded (a failed, cancelled or skipped job fails it)
 - **swarm-marker-matrix**: Run the swarm `imm` and `inv` acceptance lanes
   - Lanes `swarm-imm` and `swarm-inv`: each leg records, uploads `ci-record-swarm-<marker>` and runs the job check
 - **lint**: Lint, plugin, sync and dependency checks in one job
@@ -28,7 +31,7 @@ The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generat
   - Lane `lint-serial`: that serial step records, then the job uploads `ci-record-lint-serial` and runs the job check
 - **doctor-check**: Run `superclaude install` and `superclaude doctor` health check
 - **test-summary**: Aggregate check ("Test Summary") that fails unless every job above succeeded: a failed, cancelled or skipped job fails it
-  - Downloads the records of the four lanes (`actions/download-artifact`, no merging) and runs `scripts/ci_selection.py check --phase summary`, which needs a current record for every lane
+  - Needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint` and `doctor-check`; downloads the records of every lane (the shard lanes, `swarm-imm`, `swarm-inv` and `lint-serial`; `actions/download-artifact`, no merging) and runs `scripts/ci_selection.py check --phase summary`, which needs a current record for every lane
   - Every upload step sets `overwrite: true`, so a re-run of a failed job can upload the same artifact name again; the lane table is `tests/ci_support/lanes.yaml`
 
 **Status Badge**:
@@ -82,8 +85,13 @@ uv run superclaude doctor --verbose
     ┌──────▼─────────────────────┐
     │  test.yml (Python 3.10)    │
     │                            │
-    │ • test (suite minus hook   │
-    │   tests, parallel)         │
+    │ • plan (check the plan,    │
+    │   partition the files)     │
+    │ • shard-0 ... shard-<K-1>  │
+    │   (suite minus hook tests, │
+    │   side by side)            │
+    │ • test (gate, needs plan   │
+    │   and the shards)          │
     │ • swarm imm / inv lanes    │
     │ • lint (ruff, plugin,      │
     │   deps, sync, arch,        │

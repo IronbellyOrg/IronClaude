@@ -33,7 +33,8 @@ transcript sources). The ask relay reads it instead of the report text.
 
 JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
 ``links`` (``issue`` read from the branch name, ``pull_request`` always null), ``dimensions``
-(``lifecycle``, ``health``, ``result``, ``freshness``), ``summary``, ``recommendation`` (the
+(``lifecycle``, ``health``, ``result``, ``freshness``, ``progress``: issue 1599, ``advancing``,
+``quiet`` or ``unknown`` for a worker row, null for a pull request or inbox row), ``summary``, ``recommendation`` (the
 report's own "Next inspection" sentence for the row's rule, tagged ``derived``) and
 ``source``; each ``worktrees[]`` entry also gains ``branch`` and ``origin_repo``.
 """
@@ -927,6 +928,7 @@ def _row_detail(
             "health": r.row.health,
             "result": r.row.result,
             "freshness": r.row.freshness,
+            "progress": r.row.progress,
         },
         "summary": sanitize(
             f"{r.classification.class_name}: {r.classification.evidence}"
@@ -966,6 +968,7 @@ def pull_request_row(pr: PullRequest) -> dict[str, object]:
                 "health": None,
                 "result": None,
                 "freshness": None,
+                "progress": None,
             },
             "summary": sanitize(f"{PR_ROW_CLASS}: #{pr.number} {pr.title}"),
         },
@@ -999,6 +1002,7 @@ def inbox_row(msg: InboxMessage) -> dict[str, object]:
                 "health": None,
                 "result": None,
                 "freshness": None,
+                "progress": None,
             },
             "summary": sanitize(f"{INBOX_ROW_CLASS}: {msg.line}"),
         },

@@ -1,0 +1,58 @@
+{
+  "V1": {
+    "rc_parts": {
+      "a_verdict": 1.0,
+      "b_defect_evidence": 0.6666666666666666,
+      "c_findings_v2": 1.0,
+      "d_checked": 1.0,
+      "e_self_report": 1.0
+    },
+    "defect_items": 3,
+    "items_with_plan_and_spec": 2,
+    "substantive_sentences": 44,
+    "concrete": 37,
+    "vague": 0,
+    "SR_table_variant_concrete_over_substantive": 0.8409090909090909,
+    "scorable_claims": 44,
+    "contradictions": [],
+    "dc_refs": 0,
+    "dc_resolved": 0,
+    "dc_detail": [],
+    "vague_sentences": [],
+    "h2_count": 2,
+    "alt_quant_if_SR_table_variant": 0.956136364
+  },
+  "V2": {
+    "rc_parts": {
+      "a_verdict": 1.0,
+      "b_defect_evidence": 1.0,
+      "c_findings_v2": 1.0,
+      "d_checked": 1.0,
+      "e_self_report": 1.0
+    },
+    "defect_items": 1,
+    "items_with_plan_and_spec": 1,
+    "substantive_sentences": 19,
+    "concrete": 6,
+    "vague": 0,
+    "SR_table_variant_concrete_over_substantive": 0.3157894736842105,
+    "scorable_claims": 19,
+    "contradictions": [
+      "X-001",
+      "X-002",
+      "X-004"
+    ],
+    "dc_refs": 1,
+    "dc_resolved": 1,
+    "dc_detail": [
+      [
+        "above-ref",
+        "named above",
+        true
+      ]
+    ],
+    "vague_sentences": [],
+    "h2_count": 2,
+    "alt_quant_if_SR_table_variant": 0.857894737
+  }
+}

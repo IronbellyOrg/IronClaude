@@ -1,0 +1,7 @@
+tests/coord_watch/test_changes.py::test_accepted_resend_keeps_held_and_late_join_records PASSED [ 16%]
+tests/coord_watch/test_changes.py::test_accepted_resend_does_not_resurrect_a_delivered_row_gone PASSED [ 33%]
+tests/coord_watch/test_changes.py::test_an_accepted_resend_does_not_bring_back_a_hold_the_tick_cleared PASSED [ 50%]
+tests/coord_watch/test_changes.py::test_no_unneeded_new_row_wake_after_the_hold_was_cleared PASSED [ 66%]
+tests/coord_watch/test_changes.py::test_the_carry_over_keeps_the_snapshot_record_when_it_carries_no_marker PASSED [ 83%]
+tests/coord_watch/test_changes.py::test_the_carry_over_takes_only_hold_and_join_records PASSED [100%]
+================= 6 passed, 80 deselected, 1 warning in 0.78s ==================

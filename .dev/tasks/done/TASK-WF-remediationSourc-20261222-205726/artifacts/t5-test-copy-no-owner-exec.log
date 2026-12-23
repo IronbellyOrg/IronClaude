@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1639
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 153 items / 152 deselected / 1 selected
+
+tests/skills/test_release_testing_build_template.py F                    [100%]
+
+=================================== FAILURES ===================================
+_______ test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n _______
+tests/skills/test_release_testing_build_template.py:315: in test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+    assert SCRIPT.stat().st_mode & stat.S_IXUSR
+E   AssertionError: assert (33152 & 64)
+E    +  where 33152 = os.stat_result(st_mode=33152, st_ino=84032258, st_dev=88, st_nlink=1, st_uid=1000, st_gid=1000, st_size=18443, st_atime=1797973944, st_mtime=1797973944, st_ctime=1797973944).st_mode
+E    +    where os.stat_result(st_mode=33152, st_ino=84032258, st_dev=88, st_nlink=1, st_uid=1000, st_gid=1000, st_size=18443, st_atime=1797973944, st_mtime=1797973944, st_ctime=1797973944) = stat()
+E    +      where stat = PosixPath('/tmp/tmp.vAsfHA8N5k/copy.sh').stat
+E    +  and   64 = stat.S_IXUSR
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1639/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1639/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1639
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+================= 1 failed, 152 deselected, 1 warning in 0.35s =================
+rc=1

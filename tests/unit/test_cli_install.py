@@ -44,9 +44,11 @@ def _names(block: str) -> tuple:
 
 # Baseline expectations: members of the controlled-pair baseline wheel
 # superclaude-4.3.5-py3-none-any.whl (sha256 390f4c1a8cfbaa7fdb51ec0de9074fc85c
-# 4ca2048671ae5d42930aeacb4bc8eb, 1710 members), relative to superclaude/<class>/.
-# Every member of each data directory is listed; for cli/ only its non-.py data
-# files (Python modules are code, verified by import/entry-point load).
+# 4ca2048671ae5d42930aeacb4bc8eb, 1710 members), relative to superclaude/<class>/,
+# pruned by intentional retirements (the skill starter, issue 1583). Every
+# member of each data directory still shipped is listed; for cli/ only its
+# non-.py data files (Python modules are code, verified by import/entry-point
+# load).
 # The baseline's superclaude/_src/superclaude/<class>/ members are identical, so
 # the same table is the expectation for that force-included duplicate.
 _PACKAGE_RESOURCES = {
@@ -299,7 +301,7 @@ documents/agent_template_analysis.md documents/agent_template_qa.md
 documents/agent_template_worker.md documents/operational_guide_template.md
 documents/prd_template.md documents/readme_template.md
 documents/release-spec-template.md documents/roadmap_template.md
-documents/skill_template.md documents/supplemental-doc-creation-checklist.md
+documents/supplemental-doc-creation-checklist.md
 documents/supplemental_doc_template.md documents/tdd_template.md
 documents/technical_reference_template.md modularization-template-review/INDEX.md
 modularization-template-review/analyst-completeness_report_template.md
@@ -869,6 +871,27 @@ class TestInstalledPackageResources:
             _assert_present(tmp_path, ["present.md", "absent.md"])
 
 
+# The skill starter retired by issue 1583. It must stay out of every shipped
+# location and out of the baseline table above.
+RETIRED = "documents/skill_template.md"
+
+
+def test_retired_skill_template_not_packaged():
+    """The retired skill starter is not listed, not on disk and not in the baseline."""
+    src_root, _plugins_root = _force_include_roots()
+    violations = []
+    if RETIRED in templates_mod.list_available_templates():
+        violations.append(f"listed as an installable template: {RETIRED}")
+    if (PKG / "templates" / RETIRED).exists():
+        violations.append(f"present in the package: {PKG / 'templates' / RETIRED}")
+    duplicate = src_root / "superclaude" / "templates" / RETIRED
+    if duplicate.exists():
+        violations.append(f"present in the force-included copy: {duplicate}")
+    if RETIRED in _PACKAGE_RESOURCES["templates"]:
+        violations.append(f"still named in the install baseline: {RETIRED}")
+    assert not violations, violations
+
+
 # Installer source lookups and the package-relative path each must resolve to.
 _RESOLVERS = {
     "core": (core_mod._get_core_source, "core"),
@@ -1011,6 +1034,20 @@ def test_installer_copies_baseline_resources_to_isolated_target(
     assert expected, f"no baseline expectation for {name}"
     _assert_present(root, expected)
     assert list(_isolated_home.iterdir()) == [], "installer wrote into HOME"
+
+
+def test_template_install_omits_retired_skill_template(tmp_path):
+    """A forced template install neither expects nor writes the retired skill starter."""
+    (success, message), root, expected = _install_templates(tmp_path / "t")
+    violations = []
+    if success is not True:
+        violations.append(f"the template install did not succeed: {message}")
+    if RETIRED in expected:
+        violations.append(f"the baseline list still expects {RETIRED}")
+    if (root / RETIRED).exists():
+        violations.append(f"the installer wrote {root / RETIRED}")
+    assert not violations, violations
+    _assert_present(root, expected)
 
 
 # Module seam each installer uses to find its source, and a call that must fail

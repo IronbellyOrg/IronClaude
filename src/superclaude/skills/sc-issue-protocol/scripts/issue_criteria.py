@@ -17,7 +17,10 @@ Usage:
     issue_criteria.py append --criteria <file> --to <file>
         Verify the criteria file, remove every block from the target (outside
         fenced code) and write the one block where the first stood, else at the
-        end. Prints ``{"status": "appended", "items": n, "replaced": k}``.
+        end. It also removes the handed-off header and record lines that sit
+        directly after each removed block; every other line of the target,
+        fenced code included, is left as it was.
+        Prints ``{"status": "appended", "items": n, "replaced": k}``.
     issue_criteria.py verify --document <file>
         Check one block and print ``{"status": "verified", "issue": N, "items": n}``.
 
@@ -559,9 +562,21 @@ def cmd_append(args: argparse.Namespace) -> int:
     new_block = [line.rstrip("\r\n") + "\n" for line in block]
     if blocks:
         first = blocks[0][0]
+        # Drop each old block and the hand-off run the claim wrote right after it;
+        # a header or record anywhere else in the file is the author's text.
+        drop: set[int] = set()
+        for start, end in blocks:
+            drop.update(range(start, end + 1))
+            index = end + 1
+            while index < len(lines):
+                text = lines[index].rstrip("\r\n")
+                if text != _HANDED_HEADER and not _HANDED_LINE.match(text):
+                    break
+                drop.add(index)
+                index += 1
         kept: list[str] = []
         for index, line in enumerate(lines):
-            if any(start <= index <= end for start, end in blocks):
+            if index in drop:
                 if index == first:
                     kept.extend(new_block)
                 continue
@@ -575,12 +590,6 @@ def cmd_append(args: argparse.Namespace) -> int:
             result.append("\n")
         result.extend(new_block)
     record = _handed_off_lines(Path(args.criteria))
-    result = [
-        line
-        for line in result
-        if line.rstrip("\r\n") != _HANDED_HEADER
-        and not _HANDED_LINE.match(line.rstrip("\r\n"))
-    ]
     if record:
         end = find_blocks(result)[0][1]
         result[end + 1 : end + 1] = [line + "\n" for line in [_HANDED_HEADER, *record]]

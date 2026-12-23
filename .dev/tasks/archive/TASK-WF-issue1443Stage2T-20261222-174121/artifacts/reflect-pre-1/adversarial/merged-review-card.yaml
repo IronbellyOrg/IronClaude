@@ -1,0 +1,198 @@
+persona: merged (reviewer-1 analyzer, reviewer-2 qa)
+model_class: merged (sonnet, haiku)
+model: n/a (adversarial merge of two review cards)
+model_observed: n/a
+<!-- Provenance: This document was produced by /sc:adversarial -->
+<!-- Base: variant-2-original (reviewer-2 card, haiku:qa) -->
+<!-- Merge date: 2026-12-22 -->
+
+# Merged reflect-pre review card (plan audit)
+
+**Verdict: FAIL.** Two blocking findings (F1, F2), two non-blocking MAJOR findings (F3, F4) and three minor notes (F5, F6, F7).
+
+<!-- Source: Variant 1 (reviewer-1 card, sonnet:analyzer), DONE/NEXT table and In plain words; merged via Change 2 -->
+
+| Status | Result |
+|---|---|
+| DONE | Merged two independent review cards of the plan after a two-round debate and an invariant probe; every contested claim was checked against the cited lines. |
+| NEXT | The planner fixes F1 and F2, then the plan is reviewed again. |
+
+## In plain words
+
+Background: This review checks the plan for issue 1443 stage 2 (reading Git state of a worktree whose Git output is over 8 MiB) before anyone runs it. The plan is `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md`. The spec is `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/source.md`.
+
+What each answer does: No answer needed. The planner fixes F1 and F2, then the plan is reviewed again.
+
+Risks: The production design of Tasks 1 and 2 is sound for its stated choice. One test-helper instruction breaks test collection (F1). One real-Git safety test cannot pass as written (F2). One test claims to prove batching but would pass on the old code (F3). The 64 MiB bound caps accepted output, not peak memory (F4).
+
+## Inputs
+
+<!-- Source: Base (variant-2-original), Inputs -->
+
+- Grounding root: `/home/coder/workspaces/worktrees/IronClaude/issue-1443`.
+- Specification: `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/source.md`.
+- Plan: `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md`.
+- Coverage matrix: `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/artifacts/reflect-pre-1/t1-card.md`.
+- Review scope: the plan before execution, not an implementation diff.
+
+## Blocking findings
+
+<!-- Source: Base (variant-2-original) F1, Change 3 -->
+
+### F1. The planned test-helper signature prevents test collection (from reviewer-2:F1)
+
+**Blocking (MAJOR).** Task 1 requires a default argument of `limit=probes.OUTPUT_LIMIT` while keeping the import inside the method. Python evaluates default arguments when defining the method, before its body runs. Following that instruction raises `NameError` while loading the test configuration, so Task 1's acceptance command cannot collect its tests.
+
+The current file has no module-level import of `probes`; its import is inside the method at `/home/coder/workspaces/worktrees/IronClaude/issue-1443/tests/sweep/conftest.py:78-79`.
+
+**Plan location:** `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md:34-42`.
+
+Fix (refined in the debate, invariant probe INV-004): prefer a module-level import of `probes` in the test configuration. A `None` default must be mapped to `OUTPUT_LIMIT` before the call record is built, because Task 3 asserts that the config call record holds the default limit. The debate scored this finding at 98% (C-003, X-003) and the reviewer-1 advocate conceded that the earlier sentence "Adding limit to it is enough" was wrong.
+
+<!-- Source: Variant 1 (reviewer-1 card, sonnet:analyzer) F1, narrowed; Change 4 -->
+
+### F2. Task 4's second real-Git test cannot pass as written (from reviewer-1:F1)
+
+**Blocking (MAJOR).** The second real-Git test in Task 4 (a `.gitattributes` file selecting the driver for `zz-last.dat`) cannot pass as written.
+
+- The helper builds only index entries and the plan says "so no file exists on disk and status reports them as deleted" (plan lines 89-91).
+- `assert_plant_works` (`/home/coder/workspaces/worktrees/IronClaude/issue-1443/tests/sweep/test_git_config_hole.py:92-96`) needs a plain `git status` to run the clean filter. Git does that only for a tracked file that exists on disk and is stat-dirty. The existing tests build a real file and call `make_stat_dirty` (lines 73-76 and 176-183 of the same file).
+- A missing file is reported as deleted and no filter runs, so the marker never appears and the control fails with "control failed".
+
+Fix: create `zz-last.dat` on disk and add it to the index. Refinements from the debate (invariant probe INV-001 and INV-002): track `zz-last.dat` before the filter config is set (or delete the marker right before the control), and make it stat-dirty both before the control and again before `sweep_read`, as the existing filter tests do.
+
+Narrowing: the clause "the plan also gives no way to add the extra tracked `zz-last.dat`, because `make_wide_repo` takes only a count" is withdrawn. The debate (C-001) found that the helper signature does not stop extra setup. The finding stands on the missing file alone. The debate scored it at 95% and the reviewer-2 advocate conceded that its own card missed this.
+
+## Non-blocking findings
+
+<!-- Source: Variant 1 (reviewer-1 card) F2 mechanism and Variant 2 (reviewer-2 card) F4 grade; Change 5 -->
+
+### F3. Task 5 does not prove batching (from reviewer-1:F2, reviewer-2:F4; re-graded)
+
+**MAJOR, non-blocking.** Task 5 says its first case "can only pass when the production code sends the paths in batches and each reply stays small". That is false.
+
+- The test replaces `probes._git`, so no 8 MiB bound applies. The stand-in answers one attribute triple per path of whatever stdin it receives and asserts no batch sizes.
+- The old code sends all 90,000 paths at once, gets 90,000 triples, finds no driver and returns a read row. The test passes on the old code.
+
+**Why not blocking:** reviewer 1 graded this blocking and reviewer 2 graded it non-blocking. The debate settled on non-blocking (C-002, X-002, 90 to 95%). Task 3 asserts batch sizes and joined stdin, and Task 4 uses real Git, so batching is pinned elsewhere (INV-015). No acceptance check fails and no requirement rests only on the false sentence.
+
+**Plan location:** `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md:106-109`, with the batching checks at plan lines 71-72.
+
+**Existing mechanism:** `/home/coder/workspaces/worktrees/IronClaude/issue-1443/src/superclaude/cli/sweep/probes.py:1389-1399`.
+
+Fix, either option: narrow the claim and name Tasks 3 and 4 as what pins batching; or make the replacement reader reject oversized attribute calls (enforce the default `OUTPUT_LIMIT` when no `limit` is passed, and assert batch sizes).
+
+<!-- Source: Variant 2 (reviewer-2 card) F2, moved from blocking; Change 6 -->
+
+### F4. The bound caps accepted output, not bytes held while reading (from reviewer-2:F2; re-graded from blocking)
+
+**MAJOR, non-blocking.** Task 1 keeps buffering all child output and checks the 64 MiB limit only after the child exits. A child can therefore produce more than 64 MiB before the check rejects it. The timeout bounds elapsed time, not the bytes retained. The mechanism is real: it is visible at `/home/coder/workspaces/worktrees/IronClaude/issue-1443/src/superclaude/cli/sweep/probes.py:438-448`. Invariant probe INV-016 adds that the parsed status state is also retained.
+
+**Why not blocking:** reviewer 2 graded this blocking and withdrew that grade in Round 2 of the debate (C-004, X-001). The plan states the choice (plan line 23), following the buffer-then-check rule the code itself records for `_orca` and `_git`. The spec asks for "a bounded reading method" (spec line 18) but also allows a "bounded reader or equivalent" (spec line 1) and "bounded reading or a reliable alternative" (spec line 24). So it is a design risk, not a blocker.
+
+**Plan location:** `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md:23-32`.
+
+Fix: plan line 32 should say that the limit caps accepted output, not peak memory.
+
+## Minor notes
+
+<!-- Source: Variant 1 (reviewer-1 card) F3; Change 7 -->
+
+### F5. Task 4 names the wrong failing reply (from reviewer-1:F3)
+
+**MINOR.** Task 4 acceptance (plan line 95) says that on the old code "the reply of `check-attr` is over 8 MiB". In fact the `ls-files` reply fails first (about 10 MB, at 90,000 entries of about 111 bytes), at `/home/coder/workspaces/worktrees/IronClaude/issue-1443/src/superclaude/cli/sweep/probes.py:1389`. The outcome `worktree not readable` is unchanged. Both advocates agreed on this note (debate C-006).
+
+<!-- Source: Variant 2 (reviewer-2 card) F3, re-graded from blocking to minor; Change 7 -->
+
+### F6. Sync verification is not scheduled (from reviewer-2:F3; re-graded from blocking)
+
+**MINOR.** No task runs sync verification, which a spec effort-estimate line names (spec line 27). Reviewer 2 graded this blocking and withdrew that grade in the debate (C-005). The line sits in the "Effort breakdown (worker estimate, not measured)" block, so it is an estimate, not an acceptance criterion. `make verify-sync` covers skills, agents, commands, hooks, templates and output styles, and the plan edits none of those. Adding the step is optional. Plan location: lines 108-111 of the plan.
+
+<!-- Source: Variant 2 (reviewer-2 card) F5, re-graded from Medium to minor; Change 7 -->
+
+### F7. The coverage matrix has no explicit rows for the compatibility items (from reviewer-2:F5; re-graded)
+
+**MINOR.** The matrix has no separate rows for the requirement-bearing spans about binary paths, safe arguments, origin and branch data, package-state reporting, time limits, worktree-state field meanings, history-cleanup failure protection and consumer compatibility. They appear at spec lines 43-51, and the matrix rows are at `t1-card.md` lines 11-32.
+
+Reviewer 2 graded this as a Medium finding. The debate (C-008) found that this overstates it: the gap is in the Tier 1 matrix, and no plan item was shown to be missing. Several of these items are covered by the plan's constraints and existing regression tests. This is a coverage-accounting gap, not evidence that the behaviors are missing.
+
+## Dropped findings
+
+<!-- Source: Variant 1 (reviewer-1 card) F4, dropped; Change 8 -->
+
+- reviewer-1:F4 (the file's `git()` helper has no stdin parameter) was dropped: the plan's new helper is not bound to the file's `git()` wrapper, and the file already calls `subprocess.run` directly in `plain_status`, so nothing rests on it. Both advocates agreed to drop it (debate C-007).
+
+## What I checked, and what held up
+
+<!-- Source: Variant 1 (reviewer-1 card, sonnet:analyzer), What I checked; Change 9. Citations in this section are reviewer 1's own and are copied unchanged. -->
+
+- **Task 1.**
+  - The plan's line numbers match: `OUTPUT_LIMIT` at `probes.py:118`, `_git` at `probes.py:411`, the size check at `probes.py:447-448`.
+  - A `limit` keyword with default `OUTPUT_LIMIT` keeps the message `output over 8388608 bytes`. `test_subprocess_output_boundary_for_git` (`tests/sweep/test_probes_allowlist.py:2161-2173`) therefore still passes.
+  - `64 * MIB` is 67108864, the number the new test expects.
+  - The only other `_git` caller is `src/superclaude/cli/sweep/commands.py:534`. It passes no `limit`, and `grep "limit="` on that file finds nothing today, so the acceptance bullet can be met.
+  - `GitFake.__call__` (`tests/sweep/conftest.py:78`) is the only `probes._git` stand-in in `tests/`. Adding `limit` to it is the only stand-in change needed, but see F1 for how the default must be written.
+- **Task 2, strictness change.**
+  - The fakes for the existing filter tests (`tests/sweep/test_probes_allowlist.py:3180-3274`) each return exactly one triple per path, so exact count equality keeps them passing.
+  - The odd-count case (`b"a.txt\0filter\0"`) is still refused.
+  - Batched stdin joins to the same bytes, so `test_tracked_paths_reach_check_attr_byte_for_byte` still passes.
+- **Task 2, safety and error handling.**
+  - Failing closed on an empty tracked entry and returning early on the first driver both keep the refusal intact.
+  - `ALLOWED_GIT` stays unchanged, and every call still goes through `check_git_args` and the `_git` argv prefix.
+  - Raising `GitCallFailed("timeout …")` keeps `_read_worktree` able to tell a cut budget from a failed read (`probes.py:1424-1428`).
+- **Task 3, time test.** `Budget` binds `time.monotonic` as a default argument (`probes.py:198`), so patching `probes.time.monotonic` moves only the new deadline. `Budget(total_s=5.0)` sets `_cut` True (`probes.py:269`), so the budget-reason case works.
+- **Task 3, large cases.** 90,000 paths of 100 bytes is about 9.09 MB. 90,000 porcelain entries is about 9.4 MB. Both are over 8 MiB.
+- **Task 5, consumer rules.** Read in `src/superclaude/cli/coord_watch/observation.py`:
+  - `_unscanned` and `gap` ignore `git status` sources, so that source never blocks `complete` (`observation.py:432-436`).
+  - A settled row whose `contract d3` reason is `worktree not readable` stays unread. `gone_only` needs the exact removed text, and `_ended` needs a worker-list source the payload does not hold (`observation.py:342-346`, `254-275`).
+- Reviewer 1 did not call codegraph (stale index).
+
+## Independent assessment of the inferred requirements
+
+<!-- Source: Base (variant-2-original) assessment table, corrected per Change 9 -->
+
+| Requirement meaning | Matrix identifier | Judgment | Plan evidence |
+|---|---|---|---|
+| Bound reading without ignoring missing evidence | INF-001 | Covered, with the F4 caveat | Failure handling is retained. The read is buffered and then checked, so the limit caps accepted output, not bytes held while reading. See F4. |
+| Repair only the large-worktree reading problem | INF-002 | Covered | File constraints and Tasks 1-4 keep the repair in the reader and its tests. |
+| Preserve filter refusal, read failures, missing evidence and ask behavior | INF-003 | Covered | Task 2 acceptance checks, refusal tests and consumer regression commands. |
+| Do not redo the two shipped watcher repairs | INF-004 | Covered | Watcher source edits are forbidden; existing watcher tests run unchanged. |
+| Prove successful worktree reading, not merely seeding | INF-005 | Covered | Tasks 3 and 4 assert a read row and successfully read status. |
+| Preserve security checks without changing security policy | INF-006 | Covered | Existing Git arguments remain fixed; filter and read-only tests remain required. |
+| Handle large output with bounded reading and retained refusal behavior | INF-007 | Covered, with the F4 caveat | Large-output and refusal coverage exists. The bound caps accepted output, not peak memory. See F4. |
+| Reproduce output over 8 MiB and test success and refusal | INF-008 | Partly covered: the second Task 4 test cannot pass as written (F2) | Tasks 3 and 4 provide simulated and real-Git cases, but the second real-Git case needs its marker file on disk. See F2. |
+| Preserve watcher completeness rules and ask handling | INF-009 | Covered | Task 5 and the watcher, sweep and ask regression commands. |
+| Run regression checks, lint, sync verification and scope review | INF-010 | Covered for tests, lint and scope; sync verification not scheduled (F6, minor) | Tests, lint and a watcher-source scope check exist; sync verification is absent but is only a spec estimate line. See F6. |
+
+The matrix's five parsed requirement identifiers all have matching `Covers:` entries. Those entries establish declared coverage, not successful execution.
+
+## Acceptance-check audit
+
+<!-- Source: Base (variant-2-original) acceptance-check audit, corrected per Change 9 -->
+
+- **Task 1:** Existing boundary tests and fixtures exist. Its test-helper instruction makes the acceptance command unrunnable as written, as described in F1.
+- **Task 2:** Its outcome, refusal, unchanged-test and lint checks are observable. Existing filter tests use complete attribute triples, including the two-path binary-input case, so the stricter triple-count rule does not inherently break those cited tests.
+- **Task 3:** Batch limits, input preservation, refusals, elapsed-time handling and changed-path counts can fail observably. The "well under a second" performance requirement lacks a precise cutoff and an explicit timing record (audit note, not a finding).
+- **Task 4:** The named helpers and integration marker exist. The proposed real-Git test checks the old output-size boundary directly. The second real-Git test cannot pass as written (F2), and the acceptance text names the wrong failing reply (F5).
+- **Task 5:** Its observation outcomes and no-watcher-edit check are observable. Its claimed proof of batching is unsupported, as described in F3.
+- All existing test files and specifically named existing tests were located. Newly proposed tests do not yet exist, which is expected for a plan.
+
+## Review limits
+
+<!-- Source: Base (variant-2-original) Review limits, extended per Change 10 -->
+
+No files were changed. Neither review card nor the debate ran any tests or Git commands. Runtime claims, real-Git fixture behavior and final compatibility remain unverified. Real-Git timing under the 10 s per-call timeout is unmeasured (debate A-002, note only; neither card raised it). The debate's fault-finder raised new observations that are not added as findings here; they are listed in `/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/artifacts/reflect-pre-1/adversarial/adversarial/invariant-probe.md`.
+
+## Findings block
+
+```findings-v2
+{"id":"F1","severity":"MAJOR","blocking":true,"category":"unpassable-check","lens":"reflect-pre","claim":"Task 1 gives GitFake.__call__ the default limit=probes.OUTPUT_LIMIT but keeps the probes import inside the method; the default is evaluated at class definition, so loading conftest raises NameError and Task 1's pytest acceptance commands cannot collect.","refs":["REQ-1443003"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md","line_start":34,"line_end":42},{"role":"plan","path":"tests/sweep/conftest.py","line_start":78,"line_end":79}]}
+{"id":"F2","severity":"MAJOR","blocking":true,"category":"unpassable-check","lens":"reflect-pre","claim":"Task 4's second real-Git test needs assert_plant_works to run the clean filter on zz-last.dat, but no step puts that file on disk (the helper makes index-only entries that status reports as deleted), so a plain status runs no filter and the control fails.","refs":["REQ-1443003","REQ-1443004"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md","line_start":89,"line_end":91,"quote":"so no file exists on disk and status reports them as deleted"},{"role":"plan","path":"tests/sweep/test_git_config_hole.py","line_start":73,"line_end":96,"quote":"assert marker.exists(), \"control failed: the plant did not run on a plain status\""},{"role":"plan","path":"tests/sweep/test_git_config_hole.py","line_start":176,"line_end":183}]}
+{"id":"F3","severity":"MAJOR","blocking":false,"category":"contradiction","lens":"reflect-pre","claim":"Task 5 says its first case can only pass when production batches, but its stand-in has no size bound and answers any stdin, so the old one-call code also passes. Tasks 3 and 4 pin batching, so the false sentence blocks no check.","refs":["REQ-1443003","REQ-1443004","INF-005","INF-009"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md","line_start":106,"line_end":109,"quote":"so it can only pass when the production code sends the paths in batches"},{"role":"plan","path":"src/superclaude/cli/sweep/probes.py","line_start":1389,"line_end":1399},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md","line_start":71,"line_end":72}]}
+{"id":"F4","severity":"MAJOR","blocking":false,"category":"missing-requirement","lens":"reflect-pre","claim":"Task 1 keeps buffering all child output and checks 64 MiB only after exit, so the bound caps accepted replies, not bytes held while reading. The plan states this choice (line 23) and the spec allows an equivalent, so it is a design risk, not a blocker.","refs":["INF-001","INF-007"],"citations":[{"role":"spec","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/source.md","line_start":18,"line_end":19},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md","line_start":23,"line_end":32},{"role":"plan","path":"src/superclaude/cli/sweep/probes.py","line_start":438,"line_end":448}]}
+{"id":"F5","severity":"MINOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"Task 4 acceptance says the old code fails because the check-attr reply is over 8 MiB, but the ls-files reply (about 10 MB) fails first; the outcome worktree not readable is unchanged.","refs":["REQ-1443003"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md","line_start":95,"line_end":95,"quote":"(the reply of `check-attr` is over 8 MiB)"},{"role":"plan","path":"src/superclaude/cli/sweep/probes.py","line_start":1389,"line_end":1389}]}
+{"id":"F6","severity":"MINOR","blocking":false,"category":"missing-requirement","lens":"reflect-pre","claim":"No task runs sync verification, which a spec effort-estimate line names. The line is an estimate, not an acceptance criterion, and make verify-sync covers none of the five files the plan edits, so adding it is optional.","refs":["INF-010"],"citations":[{"role":"spec","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/source.md","line_start":27,"line_end":27},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md","line_start":108,"line_end":111}]}
+{"id":"F7","severity":"MINOR","blocking":false,"category":"missing-requirement","lens":"reflect-pre","claim":"The Tier 1 coverage matrix has no explicit rows for the spec's compatibility items (binary paths, safe arguments, time limits, history-cleanup protection, consumer compatibility). This is an accounting gap; no item was shown to be missing from the plan.","refs":[],"citations":[{"role":"spec","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/source.md","line_start":43,"line_end":51},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/artifacts/reflect-pre-1/t1-card.md","line_start":11,"line_end":32}]}
+```
+
+reviewer_model_self_report: merged card; judge and merge by the sc:adversarial debate-orchestrator (opus class); parents reviewer-1 (self-report claude-gw-tier1b) and reviewer-2 (self-report OpenAI ChatGPT, unverified)

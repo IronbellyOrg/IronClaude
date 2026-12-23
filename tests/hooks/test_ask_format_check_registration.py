@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 from pathlib import Path
 
 from superclaude.cli.install_hooks import _FRESHNESS_SCRIPTS
+from tests.hooks.git_mode import assert_git_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOKS_JSON = ROOT / "src/superclaude/hooks/hooks.json"
@@ -77,5 +77,5 @@ def test_the_script_is_in_freshness_scripts_once():
 
 def test_the_script_is_a_file_with_mode_755():
     assert SCRIPT.is_file()
-    assert stat.S_IMODE(SCRIPT.stat().st_mode) == 0o755
+    assert_git_executable(SCRIPT)
     assert os.access(SCRIPT, os.X_OK)

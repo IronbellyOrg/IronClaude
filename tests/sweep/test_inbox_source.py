@@ -89,6 +89,9 @@ class FakeProcs:
             0.0  # how long the fake peek "takes"; longer than the timeout raises
         )
         self.check_error: Exception | None = None
+        # called when the run-list runs: a test advances its Budget clock here, as the real
+        # 30 s Orca call would
+        self.run_list_hook = None
 
     @property
     def checks(self) -> list[list[str]]:
@@ -107,6 +110,8 @@ class FakeProcs:
             "run-list",
             "--json",
         ]:
+            if self.run_list_hook is not None:
+                self.run_list_hook()
             out = self.runs
         elif argv[0] == self.orca and argv[1:3] == ["orchestration", "check"]:
             if self.check_error is not None:
@@ -280,6 +285,25 @@ def test_each_message_is_one_line(procs, root, subject, body, expected):
     assert one.line == expected and "\n" not in one.line
 
 
+def test_a_refused_report_status_from_a_worker_is_kept_as_one_line_with_its_subject(
+    procs, root
+):
+    # issue 1620 (WC-22): a worker whose Dispatch was closed sends one unthreaded `status`; only the
+    # coord-watch and ask-relay senders are left out, so it reaches the watcher as an inbox row.
+    subject = "[REPORT-REFUSED] report written, worker_done refused"
+    body = (
+        "[REPORT-REFUSED] report path .dev/reports/run/return-contract.yaml\n"
+        "task task_1 dispatch ctx_1 outcome succeeded"
+    )
+    procs.unread = [message("msg_1", sender="term_7", subject=subject, body=body)]
+
+    messages, source = read(root)
+
+    assert messages == (InboxMessage("msg_1", "term_7", "status", subject),)
+    assert "\n" not in messages[0].line
+    assert source.unscanned is None
+
+
 # --- the coordinator Run, and every way a read can fail ----------------------------------------
 
 
@@ -390,12 +414,48 @@ def test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives(
 def test_a_timeout_that_the_budget_cut_is_reported_as_the_budget(procs, root):
     procs.check_sleep = 3600.0
     clock = Clock()
-    budget = probes.Budget(total_s=10.0, per_call_s=10.0, clock=clock)
-    clock.now = 5.0  # 5 s left: less than the 10 s per call, so the deadline is cut
+    budget = probes.Budget(total_s=45.0, per_call_s=10.0, clock=clock)
+    # the lookup runs (45 s left holds its 30 s) and takes about 38 s: 7 s are left for the
+    # peek, less than the 10 s per call, so the peek's deadline is cut
+    procs.run_list_hook = lambda: setattr(clock, "now", clock.now + 38.0)
 
     _, source = read(root, budget)
 
+    assert len(procs.checks) == 1  # the peek ran, and the cut-peek branch reported it
     assert "time budget reached" in source.unscanned
+
+
+def test_a_lookup_that_cannot_finish_inside_the_budget_starts_no_process(procs, root):
+    """G2 (issue 1618): the lookup (git 10 s, Orca 30 s) is bounded by the sweep Budget too."""
+    clock = Clock()
+    budget = probes.Budget(total_s=25.0, per_call_s=10.0, clock=clock)
+    procs.run_list_hook = lambda: setattr(clock, "now", clock.now + 30.0)  # a slow Orca
+
+    messages, source = read(root, budget)
+
+    assert messages == () and "time budget reached" in source.unscanned
+    assert procs.calls == []  # no process that could outlive the Budget was started
+    assert not budget.spent()
+
+
+@pytest.mark.parametrize(
+    ("left", "runs_lookup"), [(35.0, False), (45.0, True)], ids=["35s-left", "45s-left"]
+)
+def test_the_lookup_starts_only_when_the_budget_holds_its_time_and_the_peek(
+    procs, root, left, runs_lookup
+):
+    """The Budget must hold the lookup's 30 s plus the peek's ``per_call_s`` (10 s here)."""
+    clock = Clock()
+    budget = probes.Budget(total_s=left, per_call_s=10.0, clock=clock)
+    procs.run_list_hook = lambda: setattr(clock, "now", clock.now + 30.0)
+
+    messages, source = read(root, budget)
+
+    if runs_lookup:  # a guard: the lookup and the peek run and the Budget is not spent
+        assert len(procs.checks) == 1 and source.unscanned is None
+        assert not budget.spent()
+    else:
+        assert procs.calls == [] and "time budget reached" in source.unscanned
 
 
 def test_a_spent_budget_starts_no_process(procs, root):
@@ -414,6 +474,17 @@ def test_a_tick_with_too_little_time_left_looks_up_nothing(procs, root):
 
     assert messages == () and "not enough time" in source.unscanned
     assert procs.calls == []
+
+
+def test_budget_left_reports_the_remaining_seconds_and_changes_nothing():
+    """G2 (issue 1618): ``left()`` is the public read of the seconds the sweep still has."""
+    clock = Clock()
+    budget = probes.Budget(total_s=50.0, per_call_s=1.0, clock=clock)
+    clock.now = 20.0
+
+    assert budget.left() == 30.0
+    assert budget.left() == 30.0  # a second call changes nothing
+    assert clock.now == 20.0 and not budget.spent()
 
 
 # --- the read never marks a message read ---------------------------------------------------------
@@ -675,7 +746,7 @@ def test_a_hung_peek_is_stopped_inside_the_budget(tmp_path, monkeypatch):
     )
     monkeypatch.setenv("ORCA_CLI_COMMAND", str(script))
     checkout = git_checkout(tmp_path / "checkout", FORK)
-    budget = probes.Budget(total_s=20.0, per_call_s=1.0)
+    budget = probes.Budget(total_s=50.0, per_call_s=1.0)  # the lookup needs 30 s of it
 
     started = time.monotonic()
     messages, source = read(checkout, budget)

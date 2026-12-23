@@ -1,0 +1,309 @@
+diff --git a/src/superclaude/cli/asks/decision_store.py b/src/superclaude/cli/asks/decision_store.py
+index 7a20ecc03..915ea0760 100644
+--- a/src/superclaude/cli/asks/decision_store.py
++++ b/src/superclaude/cli/asks/decision_store.py
+@@ -14,6 +14,7 @@ writer of the ``source_retired`` lines (requirements 6.7 steps 3 and 4).
+ 
+ from __future__ import annotations
+ 
++import contextlib
+ import errno
+ import hashlib
+ import json
+@@ -33,6 +34,9 @@ from superclaude.cli.engine.state import (
+     LockTimeout,
+     locked,
+     private_umask,
++    root_key,
++    state_base,
++    write_atomic,
+ )
+ 
+ from .decision_record import (
+@@ -275,6 +279,43 @@ def _commit(
+     return scan.size + len(prefix)
+ 
+ 
++COORDINATOR_FILE = f"{COORDINATOR_SOURCE}.jsonl"
++
++
++def created_marker(ledger: Path, state_home: str | os.PathLike | None = None) -> Path:
++    """The creation marker of one ledger path, outside the checkout (issue 1558).
++
++    A marker lives at ``state_base()/superclaude/decisions-created/<root_key(ledger)>.json``, so
++    deleting ``.dev/decisions/`` does not delete it. It is what tells a deleted Coordinator ledger
++    from one that was never created.
++    """
++    return (
++        state_base(state_home)
++        / "superclaude"
++        / "decisions-created"
++        / f"{root_key(ledger)}.json"
++    )
++
++
++def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> None:
++    """Record that ``ledger`` was created; nothing when its marker exists. May raise ``OSError``."""
++    marker = created_marker(ledger, state_home)
++    if os.path.lexists(marker):
++        return
++    record = {
++        "v": 1,
++        "ledger": str(Path(ledger).resolve()),
++        "created_at": iso_utc(utc_now()),
++    }
++    with private_umask():
++        write_atomic(marker, record)
++
++
++def was_created(ledger: Path, state_home: str | os.PathLike | None = None) -> bool:
++    """True when ``ledger`` has a marker; a marker that is present but unreadable still counts."""
++    return os.path.lexists(created_marker(ledger, state_home))
++
++
+ def _append_locked(source: Path, line: bytes, by: str) -> AppendResult:
+     existed = os.path.lexists(source)
+     try:
+@@ -288,6 +329,11 @@ def _append_locked(source: Path, line: bytes, by: str) -> AppendResult:
+             return _refused("symlink")
+         raise
+     try:
++        if source.name == COORDINATOR_FILE:
++            # The line below is durable whatever happens here: a marker that cannot be written is
++            # written by the next append or by ``asks create-ledger``, never turned into a failure.
++            with contextlib.suppress(OSError):
++                mark_created(source)
+         stored = json.loads(line)
+         flag = _conflict_flag(stored, by)
+         scan = _scan(fd, stored["event_id"], flag["event_id"] if flag else None)
+diff --git a/tests/asks/conftest.py b/tests/asks/conftest.py
+index 11d69d7cd..9f720d1b1 100644
+--- a/tests/asks/conftest.py
++++ b/tests/asks/conftest.py
+@@ -13,6 +13,16 @@ def pytest_configure(config):
+     )
+ 
+ 
++@pytest.fixture(autouse=True)
++def _state_home(tmp_path, monkeypatch):
++    """Keep the creation markers of Coordinator ledgers (issue 1558) out of the real state home.
++
++    The folder is not created until something writes there, and a test that needs its own state
++    home sets ``XDG_STATE_HOME`` again after this fixture.
++    """
++    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state-home"))
++
++
+ @pytest.fixture(autouse=True)
+ def _stand_in_flag(request, monkeypatch):
+     """Tell the result builders whether the running test carries ``@pytest.mark.stand_in``."""
+diff --git a/tests/asks/test_decision_store.py b/tests/asks/test_decision_store.py
+index dc0e3a1cf..14d266173 100644
+--- a/tests/asks/test_decision_store.py
++++ b/tests/asks/test_decision_store.py
+@@ -11,6 +11,7 @@ import copy
+ import dataclasses
+ import itertools
+ import json
++import shutil
+ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+@@ -18,15 +19,21 @@ import pytest
+ 
+ from superclaude.cli.asks import decision_fold as df
+ from superclaude.cli.asks import decision_record as rec
++from superclaude.cli.asks import decision_store as ds
++from superclaude.cli.asks.decision_ingest import _append_batch
+ from superclaude.cli.asks.decision_record import Problem, build_event_id, validate_line
+ from superclaude.cli.asks.decision_store import (
+     Checkout,
+     ReadResult,
+     Source,
++    _put,
+     _repaired_ids,
+     append,
+     copy_mirror,
++    created_marker,
++    mark_created,
+     read_source,
++    was_created,
+ )
+ from superclaude.cli.asks.store import payload_hash
+ 
+@@ -1255,3 +1262,133 @@ def test_a_readable_repair_event_after_a_deeply_nested_damaged_line_still_rename
+     assert (result.status, result.renamed) == ("copied", renamed)
+     assert renamed.read_bytes() == OLD_MIRROR
+     assert (coordinator.folder / "issue-989.jsonl").read_bytes() == committed
++
++
++# --- the creation marker of the Coordinator ledger (issue 1558) --------------------------------
++#
++# The conftest of this folder points XDG_STATE_HOME at a folder under ``tmp_path``, so the markers
++# these tests write never reach the real home.
++
++
++def marker_event(n: int = 0) -> dict:
++    ask_id = f"ask1:6f1c2d40:rec:00000000-0000-4000-8000-{n:012d}#0"
++    fields = {"kind": "marker", "question": "Which branch?", "options": []}
++    return {
++        "event": "asked",
++        "event_id": build_event_id("asked", ask_id=ask_id),
++        "ask_id": ask_id,
++        "code": f"q-{n:06x}",
++        "worktree": "issue-989",
++        "session": "6f1c2d40",
++        "run": None,
++        "dispatch": None,
++        **fields,
++        "payload_hash": payload_hash(fields),
++        "asked_at": AT,
++        "at": AT,
++    }
++
++
++def coordinator_ledger(tmp_path: Path, name: str = "Coordinator.jsonl") -> Path:
++    path = tmp_path / "coordinator" / ".dev" / "decisions" / name
++    assert tmp_path.resolve() in path.resolve().parents
++    return path
++
++
++def write_through_append(source: Path) -> None:
++    assert append(source, marker_event(0), by="engine:asks").status == "appended"
++
++
++def write_through_put(source: Path) -> None:
++    source.parent.mkdir(parents=True, exist_ok=True)
++    assert _put(source, marker_event(0), "engine:asks").status == "appended"
++
++
++def write_through_batch(source: Path) -> None:
++    [result] = _append_batch(source, [marker_event(0)], 5.0)
++    assert result.status == "appended"
++
++
++WRITERS = [write_through_append, write_through_put, write_through_batch]
++
++
++def test_the_marker_lives_outside_the_checkout_and_is_a_file_per_ledger_path(tmp_path):
++    ledger = coordinator_ledger(tmp_path)
++    home = tmp_path / "own-home"
++    marker = created_marker(ledger, home)
++    assert marker.parent == home / "superclaude" / "decisions-created"
++    assert marker.suffix == ".json"
++    assert tmp_path / "coordinator" not in marker.parents
++    assert created_marker(ledger, home) == marker
++    assert created_marker(coordinator_ledger(tmp_path, "other.jsonl"), home) != marker
++    assert not was_created(ledger, home)
++    mark_created(ledger, home)
++    assert was_created(ledger, home)
++    assert json.loads(marker.read_text())["ledger"] == str(ledger.resolve())
++
++
++def test_a_marker_is_private_and_a_second_mark_leaves_it_unchanged(tmp_path):
++    ledger = coordinator_ledger(tmp_path)
++    home = tmp_path / "own-home"
++    mark_created(ledger, home)
++    marker = created_marker(ledger, home)
++    first = marker.read_bytes()
++    assert marker.stat().st_mode & 0o777 == 0o600
++    assert marker.parent.stat().st_mode & 0o777 == 0o700
++    mark_created(ledger, home)
++    assert marker.read_bytes() == first
++
++
++def test_an_unreadable_marker_still_counts_as_created(tmp_path):
++    ledger = coordinator_ledger(tmp_path)
++    home = tmp_path / "own-home"
++    mark_created(ledger, home)
++    created_marker(ledger, home).chmod(0)
++    assert was_created(ledger, home)
++
++
++@pytest.mark.parametrize("write", WRITERS, ids=lambda w: w.__name__)
++def test_every_writer_marks_a_coordinator_ledger_and_not_a_worker_ledger(
++    tmp_path, write
++):
++    ledger = coordinator_ledger(tmp_path)
++    worker = coordinator_ledger(tmp_path, "issue-989.jsonl")
++    assert not was_created(ledger)
++    write(worker)
++    assert not was_created(worker) and not was_created(ledger)
++    assert not (created_marker(worker).parent).exists()
++    write(ledger)
++    assert was_created(ledger) and ledger.exists()
++    shutil.rmtree(ledger.parent)  # deleting the checkout's folder keeps the marker
++    assert was_created(ledger) and not ledger.exists()
++
++
++def test_a_second_append_leaves_the_marker_unchanged_and_an_unmarked_ledger_gains_one(
++    tmp_path,
++):
++    ledger = coordinator_ledger(tmp_path)
++    write_through_append(ledger)
++    marker = created_marker(ledger)
++    first = marker.read_bytes()
++    assert append(ledger, marker_event(1), by="engine:asks").status == "appended"
++    assert marker.read_bytes() == first
++    marker.unlink()  # an existing ledger written before the marker existed
++    assert not was_created(ledger)
++    assert append(ledger, marker_event(2), by="engine:asks").status == "appended"
++    assert was_created(ledger)
++
++
++def test_a_marker_that_cannot_be_written_never_fails_the_append(tmp_path, monkeypatch):
++    ledger = coordinator_ledger(tmp_path)
++
++    def refuse(path, data):
++        raise OSError(28, "no space left")
++
++    with monkeypatch.context() as patched:
++        patched.setattr(ds, "write_atomic", refuse)
++        result = append(ledger, marker_event(0), by="engine:asks")
++        assert result.status == "appended" and result.ok
++        assert len(read_source(ledger).events) == 1
++        assert not was_created(ledger)
++    assert append(ledger, marker_event(1), by="engine:asks").status == "appended"
++    assert was_created(ledger)  # the next append writes the marker
+diff --git a/tests/observe/conftest.py b/tests/observe/conftest.py
+index 82e319164..a09b2e3db 100644
+--- a/tests/observe/conftest.py
++++ b/tests/observe/conftest.py
+@@ -49,6 +49,16 @@ def _subprocess_guard(request, monkeypatch):
+     monkeypatch.setattr(subprocess, "run", refuse)
+ 
+ 
++@pytest.fixture(autouse=True)
++def _state_home(tmp_path, monkeypatch):
++    """Keep the creation markers of Coordinator ledgers (issue 1558) out of the real state home.
++
++    ``test_decision_adapter.py`` writes ``Coordinator.jsonl`` through the real writer. The folder
++    is not created until something writes.
++    """
++    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state-home"))
++
++
+ # -- fake clock ---------------------------------------------------------------------------
+ 
+ 
+diff --git a/tests/worktree_cleanup/conftest.py b/tests/worktree_cleanup/conftest.py
+index a187a470e..488b11e44 100644
+--- a/tests/worktree_cleanup/conftest.py
++++ b/tests/worktree_cleanup/conftest.py
+@@ -37,6 +37,16 @@ def wc():
+     return load_script()
+ 
+ 
++@pytest.fixture(autouse=True)
++def _state_home(tmp_path, monkeypatch):
++    """Keep the creation markers of Coordinator ledgers (issue 1558) out of the real state home.
++
++    The retire-copy tests write ``Coordinator.jsonl`` through the real writer, also in a child
++    process that inherits this environment. The folder is not created until something writes.
++    """
++    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state-home"))
++
++
+ @pytest.fixture(autouse=True)
+ def git_identity(monkeypatch):
+     """The evidence commit needs an identity; the throwaway one never leaves the tests.

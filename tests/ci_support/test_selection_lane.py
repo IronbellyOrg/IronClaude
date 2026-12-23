@@ -11,9 +11,8 @@ import yaml
 SERIAL = "tests/cli/test_verify_sync_hooks.py"
 
 
-def test_the_four_lanes_give_the_words_of_their_workflow_commands(cli, capsys):
+def test_the_real_lanes_give_the_words_of_their_workflow_commands(cli, capsys):
     expected = {
-        "big": ["tests", f"--ignore={SERIAL}"],
         "swarm-imm": ["tests/swarm", "-m", "imm"],
         "swarm-inv": ["tests/swarm", "-m", "inv"],
         "lint-serial": [SERIAL],
@@ -23,6 +22,34 @@ def test_the_four_lanes_give_the_words_of_their_workflow_commands(cli, capsys):
         assert shlex.split(capsys.readouterr().out) == words
 
 
+def test_a_shard_lane_gives_the_files_of_its_shard_and_the_serial_ignore(cli, capsys):
+    count = cli.lanes.load_lanes()["shards"]
+    for index in (0, count - 1):
+        assert (
+            cli.main(["partition", "--shards", str(count), "--index", str(index)]) == 0
+        )
+        files = capsys.readouterr().out.split()
+        assert files == sorted(files) and len(files) > 1
+        assert cli.main(["lane", "--name", f"shard-{index}"]) == 0
+        assert shlex.split(capsys.readouterr().out) == [*files, f"--ignore={SERIAL}"]
+
+
+def test_the_lane_names_of_the_real_table_are_the_shards_and_three_more(cli):
+    count = cli.lanes.load_lanes()["shards"]
+    assert cli.lanes.lane_names() == [
+        *[f"shard-{i}" for i in range(count)],
+        "swarm-imm",
+        "swarm-inv",
+        "lint-serial",
+    ]
+
+
+def test_a_shard_lane_without_an_assignment_is_an_error(cli):
+    table = cli.lanes.load_lanes()
+    with pytest.raises(ValueError, match="shard lane"):
+        cli.lane_words(table, "shard-0")
+
+
 def test_json_prints_the_words_as_a_list(cli, capsys):
     assert cli.main(["lane", "--name", "swarm-imm", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == ["tests/swarm", "-m", "imm"]
@@ -30,7 +57,7 @@ def test_json_prints_the_words_as_a_list(cli, capsys):
 
 def test_an_unknown_lane_exits_2_and_names_the_lanes(cli, capsys):
     assert cli.main(["lane", "--name", "nope"]) == 2
-    assert "big, swarm-imm, swarm-inv, lint-serial" in capsys.readouterr().err
+    assert ", ".join(cli.lanes.lane_names()) in capsys.readouterr().err
 
 
 def table(tmp_path, selection):

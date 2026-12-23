@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-091641
+plan_path: ./TASK-WF-designSpec-20261222-091641.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-062151-retire-skill-template/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1583/.dev/reflect/pre-TASK-WF-designSpec-20261222-083312-20261222083622/final-review.md
+unresolved: ["reflect_status records the final review (changed lines only, outside the 4-review cap): 0 blocking, 0 medium, 1 note; the full second review is .dev/reflect/pre-TASK-WF-designSpec-20261222-083312-20261222083622/REPORT.md (0 blocking, 2 medium repaired in the Medium pass, 9 notes not repaired)", "Owner decisions 1 and 2 of the source (edit the two live tables; add a changelog note) and the issue 1572 entry gate (decision 3) are still open and are asked when Tasks 1, 6 and 8 run"]
+supersedes: TASK-WF-designSpec-20261222-083312
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 9}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: c41810eaeea0ba8453d3f105fce947461ed9b6d961d0c47c9b3095f7ba4286c7

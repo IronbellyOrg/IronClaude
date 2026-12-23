@@ -1,0 +1,3 @@
+5c47ec7f393c57c9884381697987e410ae6d6291
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:1633 ac=T5.AC2 chk=n,n,n,n when the review before holds a findings block that _structured cannot read (a malformed line, duplicate ids), regraded_check reads the report row alone and does not see a safety category on the corrupt line; matches the rule that a defect of an older report is never refused; recorded only
+A1 r1-1 F1.2 note src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:978 ac=scope chk=n,n,n,n ruff format reflowed a few lines of Tasks 1 to 4 and their tests (wrapping only, no value changed); recorded only

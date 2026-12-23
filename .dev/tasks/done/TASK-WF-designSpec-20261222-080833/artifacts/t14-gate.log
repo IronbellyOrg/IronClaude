@@ -1,0 +1,9 @@
+t14 gate, 2026-12-22 (summary and failure lines only)
+make sync-dev: ok
+make verify-sync: All components in sync.
+make lint: All checks passed!
+make test (one full run, alone):
+FAILED tests/skills/test_turn_end_marker.py::test_every_pause_in_a_skill_or_command_ends_with_the_marker_or_is_exempt
+= 1 failed, 44989 passed, 91 skipped, 9 xfailed, 9 warnings in 3045.88s (0:50:45) =
+make-test-exit=2
+after the run: the one failure (tests/skills/test_turn_end_marker.py, caused by the T-R6 paragraph of Task 7) was fixed by a named exemption in that test file; rerun of that file: 11 passed

@@ -1,0 +1,61 @@
+[reader reverted to the old unconditional check] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_reads_as_empty_and_lists_the_worker_question[args0] -q -p no:cacheprovider -x
+exit code: 1
+============================== 1 failed in 1.07s ===============================
+
+[reader reverted to the old unconditional check] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_reads_as_empty_and_lists_the_worker_question[args1] -q -p no:cacheprovider -x
+exit code: 1
+============================== 1 failed in 1.13s ===============================
+
+[reader reverted to the old unconditional check] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_reads_as_empty_and_lists_the_worker_question[args2] -q -p no:cacheprovider -x
+exit code: 1
+============================== 1 failed in 0.95s ===============================
+
+[reader reverted to the old unconditional check] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_with_no_question_prints_the_empty_forms -q -p no:cacheprovider -x
+exit code: 1
+============================== 1 failed in 0.82s ===============================
+
+[reader with the override removed (absent ledger treated as empty)] uv run pytest tests/asks/test_decision_view.py::test_a_deleted_coordinator_source_exits_3_with_missing_source -q -p no:cacheprovider -x
+exit code: 1
+============================== 1 failed in 0.89s ===============================
+
+[reader with the override removed (absent ledger treated as empty)] uv run pytest tests/asks/test_decision_view.py::test_a_marked_coordinator_ledger_whose_folder_was_deleted_exits_3_with_missing_source -q -p no:cacheprovider -x
+exit code: 1
+============================== 1 failed in 0.82s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_reads_as_empty_and_lists_the_worker_question[args0] -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.98s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_reads_as_empty_and_lists_the_worker_question[args1] -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.80s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_reads_as_empty_and_lists_the_worker_question[args2] -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.77s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_a_never_created_coordinator_ledger_with_no_question_prints_the_empty_forms -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.76s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_a_deleted_coordinator_source_exits_3_with_missing_source -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.79s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_a_marked_coordinator_ledger_whose_folder_was_deleted_exits_3_with_missing_source -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.77s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_an_existing_coordinator_ledger_without_a_marker_reads_normally -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.77s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_authority.py::test_the_first_answer_creates_a_missing_coordinator_source -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.84s ===============================
+
+[fix restored] uv run pytest tests/asks/test_decision_view.py::test_the_request_path_prints_the_list_or_the_empty_line_and_touches_no_state -q -p no:cacheprovider -x
+exit code: 0
+============================== 1 passed in 0.77s ===============================
+
+delivered reader restored: byte-identical to the copy taken before the proof

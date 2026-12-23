@@ -1,2 +1,10 @@
-# S-01: flag only: --dist worksteal; the batch file plus a remainder set, and the remainder set is pending (chosen from the first hosted profile)
+# S-01: flag only: --dist worksteal; the batch file plus a remainder set of the eight files at the odd positions of the timing ranking of tests/ci_support/timings.json (run 51151346015), after the files of the other manifests were taken out
 tests/skills/test_closeout_protocol.py
+tests/engine/test_quiet_tick.py
+tests/issue_watch/test_cycle.py
+tests/engine/test_worker.py
+tests/skills/test_release_testing_promote.py
+tests/skills/test_release_testing_e2e_install.py
+tests/hooks/test_launch_job_identity.py
+tests/vcs/test_crash_points.py
+tests/vcs/test_submodules.py

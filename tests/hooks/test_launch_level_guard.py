@@ -3316,6 +3316,16 @@ ESCAPE_BASH = [
     "ccsession",
     "ccsession-orca 'x'",
     "/usr/local/bin/ccsession -h",
+    # Issue 1636: the other Orca skills verbs, a bare skills word, an option before the verb and globs stay refused.
+    "orca skills install x",
+    "orca skills update x",
+    "orca skills share x",
+    "orca skills installed foo",
+    "orca skills",
+    "orca --json skills get x",
+    "orca skills get *",
+    "orca skills list *",
+    "orca skills get orchestratio[n]",
 ]
 # T-TAM-4, MR row 26 and the orca allowlist pairs of T-ESC-2.
 NONE_BASH = [
@@ -3347,6 +3357,14 @@ NONE_BASH = [
     "orca agent launch -h",
     "ls ~/.claude/.cache",
     "ls ~/.claude/skills",
+    # Issue 1636: the read-only Orca skills pairs (skills get, skills list).
+    "orca skills get orchestration",
+    "orca skills list",
+    "orca skills list --json",
+    "orca skills get orchestration --reference recovery-and-cleanup",
+    "orca skills get orchestration --full",
+    "/usr/local/bin/orca skills get orchestration",
+    "/usr/local/bin/orca skills list",
 ]
 
 

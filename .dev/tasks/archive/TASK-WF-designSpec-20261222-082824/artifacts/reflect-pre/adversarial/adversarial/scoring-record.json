@@ -1,0 +1,790 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "V1",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in V1",
+          "evidence": "'Source-to-plan coverage: all ten scope files and every edit in source sections 5, 7 and 8 have a task. Section 6 (the tiers prose and its guards) and the section 8 gates are also covered.' It also checks rule L4 against source.md:48 (verified: source.md:48 says 'the non-wrapper level-2 headings after Priority').",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in V1",
+          "evidence": "Finding 1: 'An implementer who counts every level makes the FULL T-real case fail after Task 8. The Task 9 \"all 28 items passed\" check then also fails.' Note 3 flags the edge row full_style_nested_criteria.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in V1",
+          "evidence": "Finding 1 traces the dependency chain: 'Affected action: writing layout_problems (Task 1), the \"extra heading after Priority\" mutation (Task 3, plan line 61), and the Task 7 and Task 8 acceptance checks', and the downstream Task 9 check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in V1",
+          "evidence": "Each graded finding states the repair that clears it: 'Correcting it: add \"level-2\" to Task 1, to Constraints and to the two acceptance lines' and 'change to \"written and run red before any template edit\". No acceptance check changes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in V1",
+          "evidence": "States the review's limit: 'Not verified: the 28-item and 5-failure red-run counts, which are predictions the plan turns into a stop rule.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in V1",
+          "evidence": "Most cites check out against live files (ISSUE-FULL.md ## Pick-up note at 265 with ### at 267, 271, 278, 293, 297, 301; plan 21, 26, 34, 123, 136; ISSUE-STANDARD.md 7-13 and 56; G01 268/270; ask_format.py:32). But finding 2 says 'the next bullet says the coordinator stages'; plan line 27 (next bullet) is the evidence rule and the staging sentence is at plan line 20. The headline 'cannot pass' is also stronger than the conditional mechanism the body gives.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in V1",
+          "evidence": "The proposed repair is a wording change in named places: 'add \"level-2\" to Task 1, to Constraints and to the two acceptance lines', consistent with source.md:48 and the reader's _classify returning the level (issue_criteria.py:173-181).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in V1",
+          "evidence": "Severity terms clash: finding 2 is headed 'Medium' in the prose but graded \"severity\":\"MAJOR\" in the findings block; finding 1 is 'Blocking (Decision)' in prose and MAJOR plus blocking:true in the block; finding 3 'Note' has no block row.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is not met in V1",
+          "evidence": "Prose 'Medium: the plan asks for a commit' versus block F2 'severity':'MAJOR'. Headline 'cannot pass ... as written' versus body 'An implementer who counts every level makes the FULL T-real case fail', which is conditional.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in V1",
+          "evidence": "Every finding cites file:line with quotes, e.g. source.md:48, plan lines 21, 34, 123, 136, ISSUE-FULL.md 265-301, and the findings block carries a quote per citation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in V1",
+          "evidence": "Order is verdict line, '## Deviations and gaps' (Blocking, then Medium, then Note), 'What I checked, with no defect found', then '## Findings block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in V1",
+          "evidence": "Two level-2 sections ('## Deviations and gaps', '## Findings block'); numbered findings 1-3 each with dash sub-bullets; the checked list is a bulleted block under the first section. No orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in V1",
+          "evidence": "Defects ('## Deviations and gaps' items 1-3) are separated from verified-clean checks ('What I checked, with no defect found') and from the machine-readable '## Findings block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in V1",
+          "evidence": "Cross-references to requirement IDs ('refs':['REQ-1301003','REQ-1301002']), to another card ('This agrees with the T1 card's F1'), and file:line pointers throughout.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in V1",
+          "evidence": "Reviewer-card fields (reviewer, reviewer_id, persona, verdict, card_text), a 'verdict: FAIL.' lead, a '## Deviations and gaps' section and a fenced findings-v2 block with id, severity, blocking, category, lens, claim, refs and citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in V1",
+          "evidence": "Direct statements without hedges, e.g. 'The plan restates it without the level.' and 'Correcting it: add \"level-2\" to Task 1'. Searched for 'should consider', 'might', 'as appropriate': none.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in V1",
+          "evidence": "Names exact lines and wording: 'In src/superclaude/core/ISSUE-FULL.md, ## Pick-up note (line 265) is followed by level-3 headings: ### Read this first (267) ...'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement is met in V1",
+          "evidence": "Headline 'verdict: FAIL. The plan's layout check never says it counts only level-2 headings ...'; 'What I checked, with no defect found:'; '## Findings block'. Each section reduces to one sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in V1",
+          "evidence": "Uses 'rule L4', 'T-real', 'SHAPES', '_classify', '_BOLD_LINE', 'the T1 card's F1' and 'Blocking (Decision)' without defining them; searched the whole card_text for definitions: none.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in V1",
+          "evidence": "'Correcting it: add \"level-2\" to Task 1, to Constraints and to the two acceptance lines.' and 'Correcting it: change to \"written and run red before any template edit\".'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in V1",
+          "evidence": "Three items carry impact grades (Blocking, Medium, Note) and only note 3 has a likelihood word ('so this is low risk'); findings 1 and 2 give no probability. Searched findings 1-3 and the findings block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in V1",
+          "evidence": "Finding 1 and 2 each end with 'Correcting it: ...'; note 3 gives why no action is needed: 'The reader's rules (issue_criteria.py:184-213) make ## Acceptance Criteria the natural choice'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in V1",
+          "evidence": "Failure mode: 'makes the FULL T-real case fail after Task 8. The Task 9 \"all 28 items passed\" check then also fails.' Recovery: add 'level-2' to the four named places.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in V1",
+          "evidence": "Considers the reader module the test depends on: 'The plan tells the implementer to classify lines with the reader's _classify, which returns the heading level' and 'The reader's _BOLD_LINE does not match **Priority.** High: blocked'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in V1",
+          "evidence": "'Not verified: the 28-item and 5-failure red-run counts, which are predictions the plan turns into a stop rule.' names the plan's stop rule as the detection mechanism.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in V1",
+          "evidence": "'The folder glob issue-*-*.md matches exactly the four create templates.' 'ISSUE-BACKLOG.md has only the four ## headings' (verified: lines 15, 18, 21, 24). 'all four have a single ## Priority'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in V1",
+          "evidence": "Traces the reader's _classify output (kind and level) into the test's layout_problems closing-set check, and the reader's _BOLD_LINE against the old-layout SHAPES row.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in V1",
+          "evidence": "Finding 1 is a missing guard: the plan's closing-set check lacks the level-2 filter of source.md:48, so ### headings after ## Pick-up note are counted.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in V1",
+          "evidence": "'The 19 and 28 item counts add up.' 'Done when appears on lines 6, 10 (twice), 96 and 222' (verified in ISSUE-FULL.md). 'Not verified: the 28-item and 5-failure red-run counts'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in V1",
+          "evidence": "'The byte-identity pin and the non-empty-line-under-heading pin (tests/cli/test_issue_body_templates.py:44-47, :93-96) are satisfied by the plan's spacing rules' and 'The ISSUE-TIERS.md guards (:253-293) fit the Task 9 prose' (both verified).",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in V1",
+          "evidence": "'Source-to-plan coverage: all ten scope files and every edit in source sections 5, 7 and 8 have a task. Section 6 (the tiers prose and its guards) and the section 8 gates are also covered.' plus finding 1 checks rule L4 (source.md:48) and finding 2 checks source.md:97.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in V1",
+          "evidence": "'An implementer who counts every level makes the FULL T-real case fail after Task 8. The Task 9 \"all 28 items passed\" check then also fails.' and Note 3 on the edge row 'full_style_nested_criteria' with no opening criteria heading.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in V1",
+          "evidence": "Names the downstream chain 'Affected action: writing layout_problems (Task 1), the \"extra heading after Priority\" mutation (Task 3, plan line 61), and the Task 7 and Task 8 acceptance checks', and the dependency on the reader: 'The plan tells the implementer to classify lines with the reader's _classify, which returns the heading level.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in V1",
+          "evidence": "Finding 1: 'Correcting it: add \"level-2\" to Task 1, to Constraints and to the two acceptance lines.' Finding 2: 'Correcting it: change to \"written and run red before any template edit\". No acceptance check changes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in V1",
+          "evidence": "'Not verified: the 28-item and 5-failure red-run counts, which are predictions the plan turns into a stop rule.' and the blast-radius bound 'The create templates and ISSUE-STANDARD.md have no level-3 headings after Priority, so only FULL is affected.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in V1",
+          "evidence": "Core claims verified (source.md:48 'level-2'; plan 21, 26, 34, 123, 136; ISSUE-FULL.md 265 and ### at 267, 271, 278, 293, 297, 301), but finding 2 says 'the next bullet says the coordinator stages': the staging sentence 'The coordinator stages .dev/tasks' is plan line 20, the bullet before line 26, not after. 'so only FULL is affected' omits the whole-line bold label at ISSUE-STANDARD.md:66 after '## Pick-up note' (58).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in V1",
+          "evidence": "The repair 'add \"level-2\" to Task 1, to Constraints and to the two acceptance lines' is feasible because the reader's _classify returns ('heading', level, norm) (source.md:52), so a level filter needs no new helper; finding 2's 'written and run red' wording fits plan line 26's 'push nothing'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is not met in V1",
+          "evidence": "Severity terms diverge: finding 2 is labelled 'Medium' in the prose ('2. Medium: the plan asks for a commit') but \"severity\":\"MAJOR\" in the findings block; 'Blocking (Decision)' in prose becomes MAJOR/blocking:true in the block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is not met in V1",
+          "evidence": "Finding 2 is 'Medium' in the prose and {\"id\":\"F2\",\"severity\":\"MAJOR\"} in the findings block, so the card states two severities for one finding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale is met in V1",
+          "evidence": "Each claim carries a quoted line: source.md:48, plan lines 21, 34, 123, 136, ISSUE-FULL.md 265-301, issue_criteria.py:184-213 and :184-306, tests/cli/test_issue_body_templates.py:44-47 and :93-96, G01-routing-help.md:268/:270, ask_format.py:32; the findings block repeats quotes per citation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in V1",
+          "evidence": "Verdict headline, then '## Deviations and gaps' ordered Blocking (1), Medium (2), Note (3), then 'What I checked, with no defect found', then 'Not verified', then '## Findings block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in V1",
+          "evidence": "Two level-2 headings ('## Deviations and gaps', '## Findings block'); numbered findings 1-3 each with one level of sub-bullets; the checked list is one bullet list; no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns is met in V1",
+          "evidence": "Defects (items 1-3), positive checks ('What I checked, with no defect found'), unverified items ('Not verified: ...') and the machine record (findings-v2 fence) are kept apart.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in V1",
+          "evidence": "Cross-references: prose items 1 and 2 map to F1 and F2 in the block; 'This agrees with the T1 card's F1'; 'Affected action: ... (Task 1) ... (Task 3, plan line 61) ... Task 7 and Task 8'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in V1",
+          "evidence": "Reviewer-card shape: front matter (reviewer, persona, verdict: FAIL), verdict headline with reason, deviations section, findings-v2 JSON lines with id, severity, blocking, category ('unpassable-check', 'contradiction'), lens, claim, refs, quoted citations, and reviewer_model_self_report.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in V1",
+          "evidence": "Definite statements: 'The plan restates it without the level', 'only FULL is affected', 'No acceptance check changes'; the one hedge ('so this is low risk') is a stated grade, not a vague qualifier; no 'should consider' or 'as appropriate'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in V1",
+          "evidence": "'In src/superclaude/core/ISSUE-FULL.md, ## Pick-up note (line 265) is followed by level-3 headings: ### Read this first (267) ...' and 'add \"level-2\" to Task 1, to Constraints and to the two acceptance lines'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in V1",
+          "evidence": "'Deviations and gaps' holds defects then explicit 'What I checked, with no defect found' and 'Not verified'; 'Findings block' holds the structured record; each summarisable in one sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in V1",
+          "evidence": "Undefined internal codes: 'T-real case' (item 1), 'the T1 card's F1' (item 2), 'SHAPES rows', 'Blocking (Decision)'; rule L4 is explained by quote, but these terms are used without explanation. Searched the card for a definition of each.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points is met in V1",
+          "evidence": "Every defect has a 'Correcting it:' line ('add \"level-2\" to Task 1, to Constraints and to the two acceptance lines'; 'change to \"written and run red before any template edit\"'), and the FAIL verdict is the decision point.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact is not met in V1",
+          "evidence": "Three issues are graded by impact (Blocking, Medium, Note), but probability is stated only for Note 3 ('this is low risk'); items 1 and 2 give no likelihood. Searched items 1-3.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Mitigation strategy for each identified risk is not met in V1",
+          "evidence": "Items 1 and 2 have 'Correcting it:' lines, but Note 3 (full_style_nested_criteria names no opening heading) gives no mitigation, only 'the natural choice ... so this is low risk'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in V1",
+          "evidence": "Failure mode: 'An implementer who counts every level makes the FULL T-real case fail after Task 8. The Task 9 \"all 28 items passed\" check then also fails.' Recovery: 'add \"level-2\" to Task 1, to Constraints and to the two acceptance lines.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in V1",
+          "evidence": "Analyses the reader dependency: 'classify lines with the reader's _classify, which returns the heading level', 'The reader's _BOLD_LINE does not match **Priority.** High: blocked', and 'The reader's rules (issue_criteria.py:184-213) make ## Acceptance Criteria the natural choice'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Monitoring or validation mechanism is met in V1",
+          "evidence": "'Not verified: the 28-item and 5-failure red-run counts, which are predictions the plan turns into a stop rule.' names the stop rule as the detection mechanism.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Boundary conditions for collections is met in V1",
+          "evidence": "'The folder glob issue-*-*.md matches exactly the four create templates', 'ISSUE-BACKLOG.md has only the four ## headings', 'all four have a single ## Priority', 'No bold criteria labels exist in any of the eight files'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State variable interactions across component boundaries is met in V1",
+          "evidence": "Tracks the reader's output into the test: '_classify, which returns the heading level' feeding layout_problems; 'the case-folded duplicate check in extract_items (issue_criteria.py:184-306)' determining expected SHAPES items.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in V1",
+          "evidence": "Finding 1: the closing-set check lacks the level-2 guard: 'The plan restates it without the level' against source.md:48 'non-wrapper **level-2** headings after Priority'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Count divergence scenarios is met in V1",
+          "evidence": "'The 19 and 28 item counts add up', 'Done when appears on lines 6, 10 (twice), 96 and 222', and 'Not verified: the 28-item and 5-failure red-run counts'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Interaction effects when features combine is met in V1",
+          "evidence": "The level gap propagates across Task 1 checker, Task 3 mutation, Task 7/8 acceptance and Task 9 'all 28 items passed'; and 'The byte-identity pin and the non-empty-line-under-heading pin (tests/cli/test_issue_body_templates.py:44-47, :93-96) are satisfied by the plan's spacing rules.'",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in V1",
+          "evidence": "Re-evaluated with both passes and the live plan. Items 1 and 2 each end with a 'Correcting it:' line (add 'level-2' at plan 21, 34, 123, 136; 'written and run red'). Item 3, the Task 4 edge row full_style_nested_criteria, is an identified risk with no mitigation: it says only 'The reader's rules (issue_criteria.py:184-213) make ## Acceptance Criteria the natural choice, so this is low risk' and gives no correction. Live plan line 75 indeed names no opening criteria heading, and invariant-probe INV-018 shows the reader then returns zero items, so a correction was needed. The criterion requires a mitigation for each risk; one of three lacks it.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Finding 1 and 2 each end with 'Correcting it: ...'; note 3 gives why no action is needed: 'The reader's rules (issue_criteria.py:184-213) make ## Acceptance Criteria the natural choice'.",
+          "pass_2_evidence": "Items 1 and 2 have 'Correcting it:' lines, but Note 3 (full_style_nested_criteria names no opening heading) gives no mitigation, only 'the natural choice ... so this is low risk'."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.98,
+      "variant_score": 0.89,
+      "eligible": true
+    },
+    {
+      "id": "V2",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in V2",
+          "evidence": "Says 'I checked the planned test groups, deliberately broken examples, old-layout reader cases, template edits ...' but never tests rule L4 ('non-wrapper level-2 headings after Priority', source.md:48) against plan lines 21, 34, 123, 136, which drop the level; ISSUE-FULL.md has ### headings at 267-301 after ## Pick-up note. Searched card_text and findings block for 'level' or L4: none.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is not met in V2",
+          "evidence": "No failure scenario of the plan is described; the only finding is about the coverage record. Searched '## Deviations and gaps', the checked paragraph and the findings block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is not met in V2",
+          "evidence": "No task dependency, precondition or downstream effect is discussed. Searched all of card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in V2",
+          "evidence": "F1 says only 'Correcting this changes the completeness of the coverage evidence' without stating what a complete record must hold or what makes the plan done. Searched card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in V2",
+          "evidence": "'No tests were run in this read-only review. The predicted test counts and final change size still require execution evidence.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in V2",
+          "evidence": "Its cites are accurate (coverage-matrix.json exists at the nested path; source.md:28, :52, :66, :93 and plan 22, 34, 61, 159 hold what it says), but its central claim 'I found no blocking plan defect' is contradicted by the live files: plan 136 requires 'Pick-up note' to be the only non-wrapper heading after ## Priority while ISSUE-FULL.md keeps ### headings at 267, 271, 278, 293, 297, 301 after line 265.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in V2",
+          "evidence": "Its approach is to execute the plan unchanged ('It does not block execution'); as written, the Task 8 acceptance sentence (plan 136) conflicts with source.md:48 and the FULL template, so the recommended path does not hold without a wording repair.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in V2",
+          "evidence": "One finding, labelled 'Note, non-blocking' in prose and 'MINOR', 'blocking':false in the block; 'coverage matrix', 'coverage file' and 'coverage evidence' all refer to the one named file.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in V2",
+          "evidence": "Headline 'the coverage evidence has omissions, but the plan already includes the missing obligations' matches F1 ('Correcting this changes the completeness of the coverage evidence, not the planned implementation') and the block claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in V2",
+          "evidence": "Each of the four omissions carries 'Spec evidence: source.md:28/52/66/93' and 'Plan evidence: plan line 22/34/61/159', repeated as citations in the findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in V2",
+          "evidence": "Verdict line, then '## Deviations and gaps' (F1, then what was checked, then what was not run), then '## Findings block'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in V2",
+          "evidence": "Two level-2 sections; F1 with four dash bullets; no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in V2",
+          "evidence": "The finding (F1 and its bullets), the review-scope paragraphs ('I checked ...', 'No tests were run ...') and the machine-readable '## Findings block' are separate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in V2",
+          "evidence": "Prose 'F1.' matches block id 'F1'; refs ['REQ-1301002','REQ-1301003']; full path to the coverage file and file:line pointers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in V2",
+          "evidence": "Reviewer-card fields (reviewer, reviewer_id, persona, verdict, card_text), 'verdict: PASS.' lead, '## Deviations and gaps' and a fenced findings-v2 block with id, severity, blocking, category, lens, claim, refs, citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in V2",
+          "evidence": "Plain assertions such as 'The coverage file ... does not separately represent these obligations' and 'It does not block execution.' Searched for 'should consider', 'might', 'as appropriate': none.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in V2",
+          "evidence": "Names the exact file '.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/artifacts/coverage-matrix.json' and four spec/plan line pairs.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement is met in V2",
+          "evidence": "'verdict: PASS. I found no blocking plan defect; the coverage evidence has omissions ...'; F1 opens 'Note, non-blocking: the coverage matrix leaves out explicit parts of the spec.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in V2",
+          "evidence": "Describes obligations in plain words instead of internal codes, e.g. 'Using the reader to identify headings and criteria sections' and 'Starting each deliberately broken test example from an example already checked as valid'; REQ codes appear only in the block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is not met in V2",
+          "evidence": "No action is named: F1 says correcting the record 'does not block execution' but not who adds which rows; 'still require execution evidence' names no step. Searched card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in V2",
+          "evidence": "One finding (F1, MINOR) with no probability; no other risk named. Searched card_text and block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in V2",
+          "evidence": "F1 gives no mitigation, only 'Correcting this changes the completeness of the coverage evidence, not the planned implementation'. Searched card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in V2",
+          "evidence": "No failure mode of the plan or of execution is described. Searched card_text and block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in V2",
+          "evidence": "Mentions the reader only as a coverage item ('Using the reader to identify headings'), with no failure scenario for it. Searched card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in V2",
+          "evidence": "'The predicted test counts and final change size still require execution evidence.' names execution evidence as the check still to be done.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in V2",
+          "evidence": "Mentions the 20,000-character check only as a matrix omission ('Checking the actual whole-line heading against the 20,000-character limit'), with no analysis of its boundary; no empty/single/maximum case examined. Searched card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is not met in V2",
+          "evidence": "No reader-to-test interaction analysed (e.g. what _classify returns and how the checker uses it). Searched card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is not met in V2",
+          "evidence": "Misses the missing level-2 guard on the closing-set check (source.md:48 vs plan 21, 34, 123, 136); names no other guard gap. Searched card_text and block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in V2",
+          "evidence": "Only notes 'The predicted test counts ... still require execution evidence'; does not check the 19/28/5/23 arithmetic or any off-by-one. Searched card_text.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is not met in V2",
+          "evidence": "No interaction between template edits and existing pins or between the new test and the reader is examined. Searched card_text.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in V2",
+          "evidence": "V2 lists four spec obligations missing from the coverage matrix (source.md 28, 52, 66, 93) but never checks source.md:48 rule L4 ('non-wrapper level-2 headings after Priority') against plan lines 21, 34, 123, 136, which drop 'level-2' while ISSUE-FULL.md has ### headings at 267-301 after '## Pick-up note' (265). Searched the card text and findings block for 'level', 'L4', 'Pick-up note': none.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is not met in V2",
+          "evidence": "Searched 'Deviations and gaps' and the findings block: the only failure scenario named is the reviewer's own ('The initially tried coverage-file location was absent'); no edge case or failure scenario of the plan or its checker is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is not met in V2",
+          "evidence": "Searched the whole card: no task dependency, reader dependency (issue_criteria.py) or precondition (owner decisions, plan line 19) is mentioned; 'still require execution evidence' names missing evidence, not a dependency.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in V2",
+          "evidence": "F1 says 'Correcting this changes the completeness of the coverage evidence' but never states what a corrected matrix must contain or when the finding is resolved; searched 'Deviations and gaps' and the findings block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in V2",
+          "evidence": "'No tests were run in this read-only review. The predicted test counts and final change size still require execution evidence.' It also names the plan's out-of-scope boundary: 'Files and changes that must stay out of scope. Spec evidence: source.md:28 ... plan ...:22'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in V2",
+          "evidence": "The four omission claims check out (source.md 28/52/66/93; plan 22, 34, 61, 159 verified), but the headline 'I found no blocking plan defect' after 'I checked ... template edits ... against the spec' is contradicted by the live files: plan line 136 says 'Pick-up note is the only non-wrapper heading after ## Priority' while ISSUE-FULL.md:267-301 holds six ### headings after '## Pick-up note'. Its claim 'the plan already includes the missing obligations' is true only for the four listed items.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in V2",
+          "evidence": "V2 proposes no repair and asserts the plan can execute as written ('It does not block execution'); with plan 136 conflicting with ISSUE-FULL.md 267-301 the Task 8 acceptance check cannot be met by a level-counting checker, so the endorsed approach is not shown feasible. Searched for any fix wording: only 'Correcting this changes the completeness of the coverage evidence'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in V2",
+          "evidence": "'coverage matrix' / 'coverage file' / 'coverage evidence' consistently refer to coverage-matrix.json; prose 'Note, non-blocking' maps to the block's \"severity\":\"MINOR\",\"blocking\":false without conflict.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in V2",
+          "evidence": "Verdict 'PASS' matches F1 'non-blocking' and the block's \"blocking\":false; the closing 'No tests were run' agrees with 'read-only review'. No statement in the card contradicts another.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale is not met in V2",
+          "evidence": "Each F1 sub-claim carries spec and plan line citations, but the claim that underpins the PASS verdict, 'I checked the planned test groups, deliberately broken examples, old-layout reader cases, template edits, preserved content, and existing test updates against the spec and relevant source', has no citation or rationale for any listed area.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in V2",
+          "evidence": "Order is verdict line, '## Deviations and gaps' (F1, then what was checked, then what was not run), then '## Findings block' restating F1 in machine form.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in V2",
+          "evidence": "Two level-2 headings ('## Deviations and gaps', '## Findings block'); F1's four omissions are a single bullet list under it; no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns is met in V2",
+          "evidence": "Human-readable finding and scope statement sit under 'Deviations and gaps'; the machine record sits alone under 'Findings block' in a findings-v2 fence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in V2",
+          "evidence": "Cross-reference by ID: prose 'F1. Note, non-blocking' maps to {\"id\":\"F1\"} in the block; every omission cross-references 'Spec evidence: source.md:NN' and 'Plan evidence: plan line NN'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in V2",
+          "evidence": "Reviewer-card shape: front matter (reviewer, persona, verdict), 'verdict: PASS.' headline, deviations section, findings-v2 JSON line with id, severity, blocking, category, lens, claim, refs, citations, and reviewer_model_self_report.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in V2",
+          "evidence": "Definite statements: 'does not separately represent these obligations', 'It does not block execution', 'No tests were run in this read-only review'; no 'might' or 'should consider' found.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in V2",
+          "evidence": "Each omission names a concrete obligation and line, e.g. 'Checking the actual whole-line heading against the 20,000-character limit ... source.md:93 ... plan line 159' (verified: plan 159 replaces the check with text.index(\"\\n## Acceptance Criteria\\n\") < 20_000).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in V2",
+          "evidence": "'Deviations and gaps' states the gaps found and their effect; 'Findings block' carries the single structured finding; each summarisable in one sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in V2",
+          "evidence": "Prose avoids internal codes and explains terms in plain words: 'deliberately broken test example' for mutations, 'Using the reader to identify headings and criteria sections', the coverage file given by full path; REQ ids appear only inside the machine block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points is not met in V2",
+          "evidence": "F1 never says what to add or change (no instruction to add matrix rows); 'still require execution evidence' names no step or owner. Searched 'Deviations and gaps' for an action verb directed at the plan or matrix: none.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact is not met in V2",
+          "evidence": "Only one finding (F1, MINOR) is identified, with impact stated ('changes the completeness of the coverage evidence') but no probability; searched the whole card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Mitigation strategy for each identified risk is not met in V2",
+          "evidence": "F1 has no stated mitigation; 'Correcting this' does not say how. Searched 'Deviations and gaps' and the findings claim.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in V2",
+          "evidence": "No failure mode of the plan or its tests is described and no recovery is given; searched the whole card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in V2",
+          "evidence": "No dependency of the plan (reader issue_criteria.py, templates, owner decisions) is analysed for failure; only the reviewer's own input file location is noted ('initially tried coverage-file location was absent').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Monitoring or validation mechanism is met in V2",
+          "evidence": "'No tests were run in this read-only review. The predicted test counts and final change size still require execution evidence.' names execution evidence as the validation still needed for the plan's predictions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Boundary conditions for collections is not met in V2",
+          "evidence": "Searched for template-set, heading-set, glob or count boundaries (empty, single, maximum): none; the only number mentioned is the 20,000-character limit as a matrix omission, not a boundary analysis.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State variable interactions across component boundaries is not met in V2",
+          "evidence": "Mentions 'Using the reader to identify headings' only as a matrix omission; does not analyse how the reader's classified level/kind feeds the test checker. Searched the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is not met in V2",
+          "evidence": "Identifies no missing validation in the plan; it misses the missing level-2 guard in the closing-set check (plan 21, 34 vs source.md:48). The 'whole-line' item is reported as present in the plan, not as a gap.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Count divergence scenarios is not met in V2",
+          "evidence": "Only 'The predicted test counts ... still require execution evidence'; no check of the 28/5/23 or 19 arithmetic or of an off-by-one risk. Searched the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Interaction effects when features combine is not met in V2",
+          "evidence": "No analysis of how template edits interact with existing test pins, the reader, or the new checker; the checked-areas sentence lists areas without interactions.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in V2",
+          "evidence": "Re-evaluated with both passes and the live files. The four F1 sub-claims are each supported by a spec line and a plan line (source.md:28/52/66/93 against plan 22, 34, 61, 159; verified in diff-analysis C-004). But the card's central verdict claims, 'I found no blocking plan defect' and 'I checked the planned test groups, deliberately broken examples, old-layout reader cases, template edits, preserved content, and existing test updates against the spec and relevant source', carry no citation or rationale for any listed area. The PASS verdict, the claim the card exists to support, is therefore unsupported within the document.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Each of the four omissions carries 'Spec evidence: source.md:28/52/66/93' and 'Plan evidence: plan line 22/34/61/159', repeated as citations in the findings block.",
+          "pass_2_evidence": "Each F1 sub-claim carries spec and plan line citations, but the claim that underpins the PASS verdict, 'I checked the planned test groups, deliberately broken examples, old-layout reader cases, template edits, preserved content, and existing test updates against the spec and relevant source', has no citation or rationale for any listed area."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 1,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 0
+      },
+      "total_met": 13,
+      "denominator": 30,
+      "qual_score": 0.433333333333,
+      "quant_score": 0.960526316,
+      "variant_score": 0.696929824667,
+      "eligible": false
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "V1"
+}

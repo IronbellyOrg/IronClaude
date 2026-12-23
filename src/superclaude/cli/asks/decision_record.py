@@ -59,6 +59,7 @@ FLAG_REASONS = (
 )
 PIPELINES = ("quick", "standard", "deep")
 DECIDED_STATUSES = ("succeeded", "failed", "cancelled", "timed_out")
+DECIDED_ROUTES = ("answer", "escalate")
 CORRECTED_STATUSES = ("open", "answered", "withdrawn")
 
 _HASH = re.compile(r"[0-9a-f]{64}")
@@ -278,7 +279,7 @@ _FIELDS: dict[str, tuple[dict, dict]] = {
     ),
     "classified": (
         {"category": _is_str, "complexity": _is_str, "taxonomy_version": _is_str},
-        {},
+        {"fields": _is_nobject},
     ),
     "decided": (
         {
@@ -290,7 +291,15 @@ _FIELDS: dict[str, tuple[dict, dict]] = {
             "seconds": lambda v: v is None or _is_number(v),
             "result_ref": _is_nstr,
         },
-        {"status": lambda v: v is None or _in(DECIDED_STATUSES)(v)},
+        {
+            "status": lambda v: v is None or _in(DECIDED_STATUSES)(v),
+            # issue 1623: how the coordinator routed the result (``asks decide route``)
+            "route": lambda v: v is None or _in(DECIDED_ROUTES)(v),
+            "reason": _is_nstr,
+            "would_route": lambda v: v is None or _in(DECIDED_ROUTES)(v),
+            "confidence": _is_nstr,
+            "pick": _is_nstr,
+        },
     ),
     "repaired": (
         {"source": _is_str, "evidence_copy": _is_str, "valid_bytes": _is_count},
