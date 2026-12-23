@@ -426,6 +426,13 @@ _NESTED_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
 )
 SHADOW_DIR = ".dev/decide/shadow"  # the side-by-side results of Decide (issue 917)
 _ORIGIN_REF_RE = re.compile(r"refs/remotes/origin/[A-Za-z0-9_][A-Za-z0-9._/-]*")
+# Every content each results path has had, path by path (rev-list --objects names a blob once,
+# so it cannot say under which name the content is there). ``--diff-merges=separate`` and
+# ``--root`` keep what a merge or a first commit added, whatever the log settings say.
+_SHADOW_LOG_HEAD = (
+    "--raw", "-z", "--no-abbrev", "--no-renames", "--no-show-signature", "--root",
+    "--diff-merges=separate", "--full-history", "--format=",
+)  # fmt: skip
 _OBJECT_ID_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
 _GH_VALUE_FLAGS = frozenset({"--repo", "--head", "--state", "--json", "--limit"})
@@ -582,14 +589,15 @@ class Runner:
             )
         if self._check_git_save(verb, tail, cwd, stdin):
             return
-        # the two reads of rule 9: the objects under the results folder on a remote branch,
+        # the two reads of rule 9: the history of the results folder on a remote branch,
         # and the id of one results file (``hash-object`` without ``-w`` writes nothing)
+        head = len(_SHADOW_LOG_HEAD)
         if (
-            verb == "rev-list"
-            and len(tail) == 4
-            and tail[0] == "--objects"
-            and list(tail[2:]) == ["--", SHADOW_DIR]
-            and (tail[1] == "--remotes" or _ORIGIN_REF_RE.fullmatch(tail[1]))
+            verb == "log"
+            and tuple(tail[:head]) == _SHADOW_LOG_HEAD
+            and len(tail) == head + 3
+            and list(tail[head + 1 :]) == ["--", SHADOW_DIR]
+            and (tail[head] == "--remotes" or _ORIGIN_REF_RE.fullmatch(tail[head]))
         ):
             return
         if (
@@ -2558,8 +2566,8 @@ def _development_branch(worktree: str) -> str | None:
 
 
 def read_shadow_state(runner: Runner, worktree: str) -> str:
-    """ "" when every file under ``.dev/decide/shadow/`` has the same content in a commit that the
-    development branch on GitHub reaches (any remote-tracking branch where the repository names no
+    """ "" when every file under ``.dev/decide/shadow/`` has had, under its own name, the same
+    content in a commit that the development branch on GitHub reaches (any remote-tracking branch where the repository names no
     development role), or there is no file; else the reason to keep the worktree. Anything that
     could not be read keeps it."""
     if not os.path.lexists(os.path.join(worktree, SHADOW_DIR)):
@@ -2583,15 +2591,22 @@ def read_shadow_state(runner: Runner, worktree: str) -> str:
     if development is None:
         return SHADOW_UNREAD
     on = f"refs/remotes/origin/{development}" if development else "--remotes"
-    objects = read("rev-list", "--objects", on, "--", SHADOW_DIR)
-    if objects is None:
+    history = read("log", *_SHADOW_LOG_HEAD, on, "--", SHADOW_DIR)
+    if history is None:
         return SHADOW_UNREAD
-    held = {line.split(" ", 1)[0] for line in objects.splitlines()}
+    fields = iter(history.split("\0"))
+    held = (
+        set()
+    )  # (path, object id): ":<modes> <old id> <new id> <status>", then the path
+    for part in fields:
+        record = part.lstrip("\n").split(" ")
+        if record[0].startswith(":") and len(record) == 5:
+            held.add((next(fields, ""), record[3]))
     for name in names:
         found = read("hash-object", "--", name)
         if found is None:
             return SHADOW_UNREAD
-        if found.strip() not in held:
+        if (name, found.strip()) not in held:
             return SHADOW_UNPUSHED
     return ""
 

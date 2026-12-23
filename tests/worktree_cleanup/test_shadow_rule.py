@@ -58,6 +58,37 @@ def test_with_a_development_branch_only_that_branch_counts(wc, runner_cls, topic
     assert state(wc, runner_cls, topic) == ""
 
 
+def test_the_same_content_under_another_name_does_not_count(wc, runner_cls, topic):
+    commit_and_push(topic)
+    other = topic / ".dev/decide/shadow/dev/917-second.jsonl"
+    other.write_text((topic / FILE).read_text(encoding="utf-8"), encoding="utf-8")
+    assert state(wc, runner_cls, topic) == wc.SHADOW_UNPUSHED
+    git_in(topic, "add", "-f", str(other))
+    git_in(topic, "commit", "-q", "-m", "second")
+    git_in(topic, "push", "-q", "origin", "HEAD:refs/heads/results")
+    git_in(topic, "fetch", "-q", "origin")
+    assert state(wc, runner_cls, topic) == ""  # two names, one content, both there
+
+
+def test_an_earlier_content_and_one_made_by_a_merge_both_count(wc, runner_cls, topic):
+    commit_and_push(topic)
+    first = (topic / FILE).read_text(encoding="utf-8")
+    git_in(topic, "checkout", "-q", "-b", "side")
+    (topic / FILE).write_text(first + "side\n", encoding="utf-8")
+    git_in(topic, "commit", "-q", "-a", "-m", "side")
+    git_in(topic, "checkout", "-q", "-")
+    (topic / FILE).write_text(first + "main\n", encoding="utf-8")
+    git_in(topic, "commit", "-q", "-a", "-m", "main")
+    git_in(topic, "merge", "-q", "-s", "ours", "--no-commit", "side")
+    (topic / FILE).write_text(first + "main\nside\n", encoding="utf-8")
+    git_in(topic, "commit", "-q", "-a", "-m", "resolved")
+    git_in(topic, "push", "-q", "origin", "HEAD:refs/heads/results")
+    git_in(topic, "fetch", "-q", "origin")
+    for text in (first, first + "main\nside\n"):
+        (topic / FILE).write_text(text, encoding="utf-8")
+        assert state(wc, runner_cls, topic) == "", text
+
+
 def test_a_roles_file_that_cannot_be_read_keeps_the_worktree(wc, runner_cls, topic):
     set_development(topic, "not a section\n")
     commit_and_push(topic)
@@ -73,7 +104,7 @@ def test_a_worktree_with_no_results_folder_is_not_kept(
 
 def test_a_state_git_cannot_read_keeps_the_worktree(wc, runner_cls, topic):
     def broken(argv, cwd):
-        return wc.Result(128, "", "fatal: bad object") if "rev-list" in argv else None
+        return wc.Result(128, "", "fatal: bad object") if "log" in argv else None
 
     runner = runner_cls(replies={"git": broken})
     assert wc.read_shadow_state(runner, str(topic)) == wc.SHADOW_UNREAD
@@ -97,8 +128,8 @@ def test_the_rule_is_the_ninth_and_an_unread_state_is_marked_unread(wc):
         ["git", "hash-object", "-w", "--", FILE],
         ["git", "hash-object", "--", "README.md"],
         ["git", "hash-object", "--", ".dev/decide/shadow/../../../x"],
-        ["git", "rev-list", "--objects", "--remotes"],
-        ["git", "rev-list", "--objects", "HEAD", "--", ".dev/decide/shadow"],
+        ["git", "rev-list", "--objects", "--remotes", "--", ".dev/decide/shadow"],
+        ["git", "log", "--raw", "--remotes", "--", ".dev/decide/shadow"],
     ],
 )
 def test_only_the_two_exact_reads_are_allowed(wc, never_run_runner, argv):
