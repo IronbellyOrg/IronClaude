@@ -82,7 +82,9 @@ ALLOWED_ORCA: tuple[tuple[str, ...], ...] = (
         "--cursor",
         "<cursor>",
     ),
-    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json"),
+    # ``--full``: since Orca 1.4.295 a plain show answers a concise record the sweep cannot read
+    # (issue 1599, live check of 2026-12-23); only the full reply has the nested fields.
+    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json", "--full"),
     ("orchestration", "task-list", "--ready", "--run", "<run>", "--json"),
     ("orchestration", "task-list", "--run", "<run>", "--json"),
     ("worktree", "ps", "--json"),
@@ -1583,6 +1585,20 @@ def _distinct_workers(workers: list[dict]) -> int:
     )
 
 
+def _more_pages(data: object) -> tuple[bool, object | None]:
+    """(more pages follow, the cursor to follow) for one ``worker-list`` reply.
+
+    A reply with a ``page`` object says so in ``page.hasMore`` and ``page.nextCursor``. The
+    concise reply of Orca 1.4.295 has no ``page`` object: a non-empty ``result.nextCursor``
+    string then means more pages (issue 1599; it answered 100 of 128 Dispatches this way).
+    """
+    page = _get(data, "page")
+    if page is not None:
+        return _get(page, "hasMore") is True, _get(page, "nextCursor")
+    cursor = _get(data, "nextCursor")
+    return isinstance(cursor, str) and bool(cursor), cursor
+
+
 def _all_worker_pages(
     run: str,
     first: object,
@@ -1592,7 +1608,8 @@ def _all_worker_pages(
 ) -> list[dict]:
     """Every worker row of a Run: the first page plus each page its cursor leads to.
 
-    Pages are followed only while ``page.hasMore`` is true, at most ``WORKER_LIST_MAX_PAGES``
+    Pages are followed only while the reply says more follow (``page.hasMore``, or a
+    ``result.nextCursor`` when there is no ``page`` object), at most ``WORKER_LIST_MAX_PAGES``
     in all, each through the budgeted, allowlisted call. Anything that leaves a worker
     unread (a missing, repeated or refused cursor, a failed or budget-cut call, a page cap,
     an entry that is not an object, or a ``page.total`` above the rows read) adds one
@@ -1607,10 +1624,10 @@ def _all_worker_pages(
     seen: set[str] = set()
     number = 1
     gap: tuple[str, str] | None = None
-    while gap is None and _get(page, "hasMore") is True:
+    more, cursor = _more_pages(first)
+    while gap is None and more:
         number += 1
         name = f"orca worker-list {run} page {number}"
-        cursor = _get(page, "nextCursor")
         if number > WORKER_LIST_MAX_PAGES:
             gap = (name, f"more than {WORKER_LIST_MAX_PAGES} pages")
         elif not isinstance(cursor, str) or not cursor:
@@ -1645,6 +1662,7 @@ def _all_worker_pages(
             entries_read += entries
             sources.append(SourceCoverage(name, "read", None, None))
             page = _get(result.data, "page")
+            more, cursor = _more_pages(result.data)
     if gap is None:
         total = _get(page, "total")
         dropped = entries_read - len(workers)
@@ -1943,7 +1961,13 @@ def _show_call(dispatch: str, budget: Budget, state: _OrcaState) -> ShowRead:
     if not state.available:  # an outage seen by an earlier show stops the later ones
         return None, SourceCoverage(name, "unscanned", None, "orca unavailable")
     result = _call(
-        budget, "orchestration", "worker-show", "--dispatch", dispatch, "--json"
+        budget,
+        "orchestration",
+        "worker-show",
+        "--dispatch",
+        dispatch,
+        "--json",
+        "--full",
     )
     if result.kind == "ok":
         return result.data, SourceCoverage(name, "read", None, None)

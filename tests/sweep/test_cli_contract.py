@@ -68,7 +68,7 @@ def _task_list(run: str) -> tuple[str, ...]:
 
 
 def _worker_show(dispatch: str) -> tuple[str, ...]:
-    return ("orchestration", "worker-show", "--dispatch", dispatch, "--json")
+    return ("orchestration", "worker-show", "--dispatch", dispatch, "--json", "--full")
 
 
 def _captured(name: str) -> dict:

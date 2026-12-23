@@ -40,7 +40,7 @@ TEMPLATES = (
         "--cursor",
         "<cursor>",
     ),
-    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json"),
+    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json", "--full"),
     ("orchestration", "task-list", "--ready", "--run", "<run>", "--json"),
     ("orchestration", "task-list", "--run", "<run>", "--json"),
     ("worktree", "ps", "--json"),

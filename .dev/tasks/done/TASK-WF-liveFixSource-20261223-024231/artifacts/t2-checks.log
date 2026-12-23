@@ -1,0 +1,10 @@
+$ uv run python /tmp/sc-impl-1599/t2-allow-check.py
+show templates: [('orchestration', 'worker-show', '--dispatch', '<dispatch>', '--json', '--full')]
+with --full: 1 without: 0
+len(ALLOWED_ORCA): 12
+check_orca_argv(full): None
+check_orca_argv(plain): refused: orca arguments are not allowed: ('orchestration', 'worker-show', '--dispatch', 'ctx_ba5b603a7377', '--json')
+$ uv run pytest tests/sweep tests/engine tests/lifecycle tests/coord_watch tests/run_ledger tests/observe tests/asks -q
+6115 passed, 1 warning in 248.49s (0:04:08)
+$ uv run pytest tests/paid -q (a dependent of ALLOWED_ORCA found by the Q2b search; its pinned assertion on the show template was updated)
+================== 164 passed, 8 skipped, 1 warning in 2.46s ===================

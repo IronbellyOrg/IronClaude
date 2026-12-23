@@ -1663,12 +1663,15 @@ def test_the_title_capture_uses_only_read_only_verbs_on_the_sweep_allow_list(tmp
     ]
     allowed = set(probes.ALLOWED_ORCA)
     assert ("orchestration", "worker-list", "--run", "<run>", "--json") in allowed
+    # The sweep now asks for the full reply (issue 1599): its one show template ends in --full.
+    # The harness keeps its plain show for the evidence files, so only the read-only verb is pinned.
     assert (
         "orchestration",
         "worker-show",
         "--dispatch",
         "<dispatch>",
         "--json",
+        "--full",
     ) in allowed
 
 
