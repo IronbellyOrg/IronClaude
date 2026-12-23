@@ -1,0 +1,63 @@
+All checks passed!
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 1647 items
+
+tests/asks/test_asks.py ................................................ [  2%]
+........................................................................ [  7%]
+................................................                         [ 10%]
+tests/asks/test_decision_append.py ...................                   [ 11%]
+tests/asks/test_decision_authority.py .................................. [ 13%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+................................                                         [ 24%]
+tests/asks/test_decision_classified.py ..........                        [ 24%]
+tests/asks/test_decision_consumers.py ............................       [ 26%]
+tests/asks/test_decision_cursor.py ..................................... [ 28%]
+...............                                                          [ 29%]
+tests/asks/test_decision_decide_build.py .......................         [ 30%]
+tests/asks/test_decision_decide_commands.py ............................ [ 32%]
+.................................                                        [ 34%]
+tests/asks/test_decision_decide_docs.py ................................ [ 36%]
+..........................................                               [ 39%]
+tests/asks/test_decision_decide_record.py ...........                    [ 39%]
+tests/asks/test_decision_decide_reply.py .....................           [ 41%]
+tests/asks/test_decision_decide_route.py ............................... [ 42%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+....................................................................     [ 55%]
+tests/asks/test_decision_limits.py .................                     [ 56%]
+tests/asks/test_decision_matching.py ................................... [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+..................                                                       [ 68%]
+tests/asks/test_decision_rollup.py ..................................... [ 71%]
+..........................................................               [ 74%]
+tests/asks/test_decision_shadow.py ..........................            [ 76%]
+tests/asks/test_decision_store.py ...................................... [ 78%]
+........................................................................ [ 82%]
+.....................                                                    [ 84%]
+tests/asks/test_decision_view.py ....................................... [ 86%]
+.................................................                        [ 89%]
+tests/asks/test_failclosed_sentinels.py .............                    [ 90%]
+tests/asks/test_module_check.py ..........                               [ 90%]
+tests/asks/test_module_relay.py ............................             [ 92%]
+tests/asks/test_reopen_relay.py ............                             [ 93%]
+tests/asks/test_run_discovery.py ....................................... [ 95%]
+....................                                                     [ 96%]
+tests/asks/test_sentinel_pins.py ..........                              [ 97%]
+tests/asks/test_spec_examples.py ....................................... [ 99%]
+..                                                                       [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-917/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-917/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-917
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 1647 passed, 1 warning in 35.48s =======================

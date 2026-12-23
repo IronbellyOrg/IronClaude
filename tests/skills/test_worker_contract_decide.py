@@ -35,6 +35,17 @@ PINNED = {
         "Until the owner's own chat words allow live answering, every result is a draft"
     ),
     "S14 rule unchanged": "the S14 rule above is unchanged",
+    "trial exception next to the rule": (
+        "the S14 rule above is unchanged. One exception, while the side-by-side trial is on "
+        "(`superclaude asks decide shadow-status` prints `on`; issue 917)"
+    ),
+    "held back, then shown": (
+        "tells the person that a Decide draft exists and is held back, and shows the draft "
+        "itself right after the person's answer"
+    ),
+    "trial off keeps the rule": (
+        "With the trial off, the draft is shown with the question, as above."
+    ),
     "records through route": "through `superclaude asks decide route`",
     "three kinds and the live condition": (
         "a Decide recommendation (only after those words are recorded and only when "

@@ -1,0 +1,11 @@
+SWEEP refs/superclaude/implement/TASK-WF-plan2Source-20261223-014047/retry/T18/sweep-3-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/issues/917/spec/decide-spec.md
+RESTORED src/superclaude/cli/review/decide/pipeline/blindread.py
+RESTORED src/superclaude/cli/review/decide/pipeline/cards.py
+RESTORED src/superclaude/cli/review/decide/pipeline/claims.py
+RESTORED src/superclaude/cli/review/decide/pipeline/render.py
+DELETED src/superclaude/skills/sc-decide-protocol/refs/rubric.md
+DELETED src/superclaude/skills/sc-decide-protocol/templates/card.json
+DELETED tests/review/decide/test_cards.py
+DONE

@@ -6,10 +6,11 @@
 # rewritten for git worktrees of IronbellyOrg repos. See scripts/worktree_cleanup_PROVENANCE.md.
 """Remove git worktrees of our own repos once their work is finished, and nothing else.
 
-A worktree is removed only when all eight rules hold: it is a linked worktree of one of
+A worktree is removed only when all nine rules hold: it is a linked worktree of one of
 our repos, its own pull request is merged, nothing was added after that pull request,
 every issue it relates to is closed, nothing unsaved is in it, nothing but its own Orca
-terminals is using it, it has been idle for the idle floor, and it is not pinned.
+terminals is using it, it has been idle for the idle floor, it is not pinned, and every
+results file under its ``.dev/decide/shadow/`` is on the development branch on GitHub.
 Untracked and ignored files under ``.dev/`` are first saved to the evidence repo and
 checked against GitHub. Every step fails closed: if anything cannot be read or
 completed, the worktree is kept and the reason is shown.
@@ -41,6 +42,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import configparser
 import dataclasses
 import fnmatch
 import functools
@@ -420,6 +422,8 @@ _NESTED_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
         ("ls-files", ("-z", "--cached")),  # every index path, names a shared blob hides
     }
 )
+SHADOW_DIR = ".dev/decide/shadow"  # the side-by-side results of Decide (issue 917)
+_ORIGIN_REF_RE = re.compile(r"refs/remotes/origin/[A-Za-z0-9_][A-Za-z0-9._/-]*")
 _OBJECT_ID_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
 _GH_VALUE_FLAGS = frozenset({"--repo", "--head", "--state", "--json", "--limit"})
@@ -575,6 +579,24 @@ class Runner:
                 "the credential helper option is allowed only on the evidence push"
             )
         if self._check_git_save(verb, tail, cwd, stdin):
+            return
+        # the two reads of rule 9: the objects under the results folder on a remote branch,
+        # and the id of one results file (``hash-object`` without ``-w`` writes nothing)
+        if (
+            verb == "rev-list"
+            and len(tail) == 4
+            and tail[0] == "--objects"
+            and list(tail[2:]) == ["--", SHADOW_DIR]
+            and (tail[1] == "--remotes" or _ORIGIN_REF_RE.fullmatch(tail[1]))
+        ):
+            return
+        if (
+            verb == "hash-object"
+            and len(tail) == 2
+            and tail[0] == "--"
+            and tail[1].startswith(SHADOW_DIR + "/")
+            and ".." not in tail[1].split("/")
+        ):
             return
         if verb in _GIT_READ_SHAPES:
             flags, prefixes, low, high, dashdash = _GIT_READ_SHAPES[verb]
@@ -2224,7 +2246,7 @@ def collect_issues(
     return IssueFacts(tuple(issues), tuple(failures), tuple(notes))
 
 
-# --- the eight rules and the table ----------------------------------------------
+# --- the nine rules and the table -----------------------------------------------
 
 SAVE_NOT_NEEDED = "not needed"
 SAVE_NEEDED = "needed"
@@ -2249,7 +2271,7 @@ TABLE_COLUMNS = (
 
 @dataclass
 class RuleInputs:
-    """Every fact the eight rules read. Built by hand in tests; no process is started to decide."""
+    """Every fact the nine rules read. Built by hand in tests; no process is started to decide."""
 
     facts: WorktreeFacts
     now: float
@@ -2274,6 +2296,12 @@ class RuleInputs:
     local_commits: int | None = None  # commits on no remote ref; None when not read
     local_failure: str = ""  # why the count could not be read
     fetched: bool = False  # the refs were fetched just before the count
+    shadow: str = ""  # why rule 9 keeps the worktree ("" when it does not)
+
+
+# Fixed starts of the two reasons of rule 9.
+SHADOW_UNPUSHED = "shadow results not on GitHub"
+SHADOW_UNREAD = "shadow results unread, so they may not be on GitHub"
 
 
 # Fixed start of the keep reason when the local-only commit count could not be read.
@@ -2282,6 +2310,7 @@ LOCAL_UNREAD = "local commit count unread"
 # Reasons that come from a fact that could not be read (a lookup failure, exit 69).
 UNREAD_PREFIXES = (
     LOCAL_UNREAD,
+    SHADOW_UNREAD,
     "origin lookup failed",
     "pull request lookup failed",
     "landed check said UNKNOWN",
@@ -2298,7 +2327,7 @@ UNREAD_PREFIXES = (
 @dataclass(frozen=True)
 class Decision:
     decision: str  # removable or kept
-    rule: int | None  # the first rule that failed, 1 to 8
+    rule: int | None  # the first rule that failed, 1 to 9
     reason: str
     note: str = ""
     saved_copy: str = "none needed"
@@ -2502,12 +2531,75 @@ def _rule8(i: RuleInputs) -> str | None:
     return None
 
 
+def _rule9(i: RuleInputs) -> str | None:
+    return i.shadow or None
+
+
+def _development_branch(worktree: str) -> str | None:
+    """The development role in ``.github/branch-roles.conf``; "" when the repository names none;
+    None when the file is there and cannot be read."""
+    path = os.path.join(worktree, ".github", "branch-roles.conf")
+    if not os.path.lexists(path):
+        return ""
+    parser = configparser.ConfigParser(interpolation=None, default_section="")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            parser.read_file(handle)
+    except (OSError, ValueError, configparser.Error):
+        return None
+    value = parser.get("roles", "development", fallback="")
+    # a spaced comment and quotes come off
+    value = re.split(r"\s[#;]", value)[0].strip().strip('"')
+    if value and not _ORIGIN_REF_RE.fullmatch(f"refs/remotes/origin/{value}"):
+        return None
+    return value
+
+
+def read_shadow_state(runner: Runner, worktree: str) -> str:
+    """ "" when every file under ``.dev/decide/shadow/`` has the same content in a commit that the
+    development branch on GitHub reaches (any remote-tracking branch where the repository names no
+    development role), or there is no file; else the reason to keep the worktree. Anything that
+    could not be read keeps it."""
+    if not os.path.lexists(os.path.join(worktree, SHADOW_DIR)):
+        return ""
+
+    def read(*argv: str) -> str | None:
+        res = runner.run(["git", *argv], cwd=worktree)
+        # a folder git cannot open is only a warning on standard error
+        return res.stdout if res.returncode == 0 and not res.stderr.strip() else None
+
+    # every file of the folder: tracked, untracked and ignored alike
+    listed = read("ls-files", "-z", "--others", "--cached", "--", SHADOW_DIR)
+    if listed is None:
+        return SHADOW_UNREAD
+    names = sorted({n for n in listed.split("\0") if n})
+    if not names:
+        return ""
+    if not all(n.startswith(SHADOW_DIR + "/") for n in names):
+        return SHADOW_UNREAD  # the folder itself is a link or a file
+    development = _development_branch(worktree)
+    if development is None:
+        return SHADOW_UNREAD
+    on = f"refs/remotes/origin/{development}" if development else "--remotes"
+    objects = read("rev-list", "--objects", on, "--", SHADOW_DIR)
+    if objects is None:
+        return SHADOW_UNREAD
+    held = {line.split(" ", 1)[0] for line in objects.splitlines()}
+    for name in names:
+        found = read("hash-object", "--", name)
+        if found is None:
+            return SHADOW_UNREAD
+        if found.strip() not in held:
+            return SHADOW_UNPUSHED
+    return ""
+
+
 def decide(i: RuleInputs) -> Decision:
-    """The eight rules in order; the first that fails is the reason. Pure: starts no process."""
+    """The nine rules in order; the first that fails is the reason. Pure: starts no process."""
     cell = saved_copy_cell(i.facts.state, i.save_state, forced=bool(i.reason))
     note = ""
     for number, rule in enumerate(
-        (_rule1, _rule2, _rule3, _rule4, _rule5, _rule6, _rule7, _rule8), 1
+        (_rule1, _rule2, _rule3, _rule4, _rule5, _rule6, _rule7, _rule8, _rule9), 1
     ):
         if number == 6:
             reason, note = _rule6(i)
@@ -4728,7 +4820,7 @@ def remove_worktree(
 ) -> RemovalResult:
     """Remove one removable worktree, step by step; every step fails closed (apply only).
 
-    Callers run this only under ``--apply``. A worktree that is not removable by the eight
+    Callers run this only under ``--apply``. A worktree that is not removable by the nine
     rules is refused here too, so a tracked edit or a commit after the pull request is never
     archived, never has terminals closed and is never cleared.
 
@@ -5367,7 +5459,7 @@ def assess(
     fetch: bool = False,
     proc_root: str = "/proc",
 ) -> Entry:
-    """Read every fact of one worktree and apply the eight rules.
+    """Read every fact of one worktree and apply the nine rules.
 
     ``reason`` is the --as label; with it, pull request N of a closed-pr<N> or landed-pr<N>
     label is read, and the local-only commits are counted (after a ``git fetch --prune
@@ -5422,6 +5514,8 @@ def assess(
                 local_failure=count_failure,
                 fetched=fetch,
             )
+        # read last: the fetch above drops remote-tracking branches deleted on GitHub
+        inp = dataclasses.replace(inp, shadow=read_shadow_state(runner, wt.path))
     # a stated reason saves tracked edits and local-only commits too, so the save is needed
     if reason or _has_dev_files(facts.state):
         inp = dataclasses.replace(inp, save_state=SAVE_NEEDED)

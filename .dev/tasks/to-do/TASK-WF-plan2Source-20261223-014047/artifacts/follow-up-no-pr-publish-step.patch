@@ -1,0 +1,1495 @@
+diff --git a/plugins/superclaude/commands/closeout.md b/plugins/superclaude/commands/closeout.md
+index 6a8a62746..8dea4d732 100644
+--- a/plugins/superclaude/commands/closeout.md
++++ b/plugins/superclaude/commands/closeout.md
+@@ -6,7 +6,7 @@ category: workflow
+ complexity: standard
+ mcp-servers: []
+ personas: [analyzer]
+-argument-hint: "<PR> [--issue <N>] [--dispatch <id>] [--handback-clear]"
++argument-hint: "<PR> [--issue <N>] [--dispatch <id>] [--handback-clear] | --no-pr --issue <N>"
+ ---
+ 
+ # /sc:closeout: Settle a Merged Pull Request
+@@ -25,49 +25,49 @@ Explicit only: the user types `/sc:closeout <PR>`, or the orchestrator calls it
+ ## Usage
+ 
+ ```text
+-/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--handback-clear]
++/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--handback-clear]   # or: --no-pr --issue <N>
+ ```
+ 
+ ## Options
+ 
+ | Argument | Required | Meaning |
+ |---|---|---|
+-| `<PR>` | yes | A pull request number (`661` or `#661`) or its URL on the origin repo; a URL for another repo is refused |
++| `<PR>` | yes, unless `--no-pr` | A pull request number (`661` or `#661`) or its URL on the origin repo; a URL for another repo is refused. `--no-pr --issue <N>` takes its place for a closed issue that has no pull request: it publishes only the issue's side-by-side results files, as one new commit on a new branch (never forced), and opens the pull request with `/sc:pr-submit --monitor 0 --frozen-head` |
+ | `--issue <N>` | no | The issue to settle, when the pull request names none or more than one |
+ | `--dispatch <id>` | no | The worker's Dispatch id; used to find the worker's task and, after a done closeout, to release its terminal |
+ | `--handback-clear` | no | Attests that you read the coordinator's run note and found no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no order to keep or not release this terminal or issue, and no open terminal ask. Without it closeout keeps the terminal. |
+ 
+ ## STOP rules (checked before Activation)
+ 
+-Print the usage block and stop, with no write, for: no `<PR>`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value, except `--handback-clear`, which takes none; a repeated flag.
++Print the usage block and stop, with no write, for: no `<PR>` and no `--no-pr`; `--no-pr` with a `<PR>`, `--dispatch` or `--handback-clear`, or without `--issue`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value, except `--handback-clear` and `--no-pr`, which take none; a repeated flag.
+ 
+ ## Examples
+ 
+ ```text
+ /sc:closeout 661
+-/sc:closeout https://github.com/<owner>/<repo>/pull/661
++/sc:closeout --no-pr --issue 661
+ /sc:closeout 661 --dispatch <id>
+ ```
+ 
+ ## Outputs
+ 
+-One YAML result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It holds the verdict of the truth check, who merged, the status of the issue and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), a `precedent` field (the line of the one marked comment that records the solved issue's files), and one fixed sentence for each escalation. The skill writes its working files (an evidence file and a verdict file) in a private temporary directory outside the checkout and nothing else on disk.
++One YAML result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It holds the verdict of the truth check, who merged, the status of the issue and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), a `precedent` field (the line of the one marked comment that records the solved issue's files), and one fixed sentence for each escalation. The skill writes its working files (an evidence file and a verdict file) in a private temporary directory outside the checkout and nothing else on disk. With `--no-pr` there is no result block: the script's line, the pull request URL and `checks not watched` are printed.
+ 
+ ## Boundaries
+ 
+ **Will:**
+ - Resolve the repo from `origin` only and pass it on every `gh` call.
+-- Read the pull request state first and act only on `MERGED`.
++- Read the pull request state first and act only on `MERGED`; with `--no-pr`, act only on a closed issue that has no pull request.
+ - Decide whether the issue is done by reading its own criteria against what the pull request and its linked pull requests delivered, writing the verdict into the fixed-shape file.
+ - Close an open issue once, only after a `done` verdict, with a note that says why and names who merged, crediting people by name; after a done closeout, post one more marked comment on the closed issue (the precedent entry with the pull request's files and tests), only once and never edited.
+ - Leave an issue that is not done open with one short marked note of what remains, and return the unmet criteria in the result for the orchestrator to continue the work.
+ - Escalate only a case it still cannot tell after investigating.
+ - Settle the task by read-then-write, or escalate with the reason.
+ - Release the finished worker's terminal after a done closeout, or keep it and say why, in the `terminal` field of the result.
+-- Print the result block last, also after a stop.
++- Print the result block last, also after a stop (not on the `--no-pr` path, which prints its own line and the URL).
+ 
+ **Will Not:**
+-- Merge, push, commit, stage or delete a branch or a worktree.
++- Merge or delete a branch or a worktree; or commit, stage or push anything but the one results commit of the `--no-pr` path, whose one push is never forced.
+ - Use commit ancestry or a two-dot diff.
+ - Decide whether an issue is done by matching the words `Fixes`, `Closes` or `Refs`.
+ - Write a status or an escalation sentence, or run a `gh` command of its own while judging (it reads the evidence file only).
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md b/plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
+index 4cc83e1a3..5b626ce72 100644
+--- a/plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
++++ b/plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
+@@ -85,6 +85,8 @@ Only what the issue asks for: `scripts/settle.sh` (the two settle steps (the iss
+ 
+ The precedent step (issue 1456, `settle.sh precedent` with `templates/precedent-note.md`, step (d2) of `SKILL.md`) is new code of this version and adopts nothing from the two upstream files, so it adds no row to the table of section 3.1: after a done closeout it posts one marked comment on the solved issue, with the merged pull request's files and tests, for a later `/sc:issue` to read.
+ 
++The `--no-pr` path (issue 917, `scripts/shadow-results.sh` with `refs/shadow-results.md`) is also new code of this version and adds no row to that table: it publishes the results files of Decide's side-by-side trial, as one new commit, for a closed issue that has no pull request.
++
+ ## 5. Drift review
+ 
+ Nothing is fetched automatically. To review drift, read the two upstream files at the commits above and compare them with the "Where it went" files by the rows in section 3. A later pin updates the table in section 1 in the same change that updates the adopted file.
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md b/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
+index afd5407ac..fdcdc2620 100644
+--- a/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
++++ b/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
+@@ -32,6 +32,8 @@ Every status comes from a table in a script, from the verdict word and the read-
+ | `PROVENANCE.md` | the source files, their commits and hashes, and what changed (kept as is, changed or dropped) |
+ | `refs/settle.md` | wave 2 and wave 3: the status tables, the closed `how` and `why` tokens, the escalation sentences, the hand-back sentence, the note's one sentence, "completed" and "deployed", the names rule |
+ | `refs/done-check.md` | wave 2 (b) only: how the model reads the evidence and writes the verdict |
++| `refs/shadow-results.md` | the `--no-pr` path only: a closed issue with no pull request |
++| `scripts/shadow-results.sh` | the `--no-pr` path: checks the session and the issue, builds one commit of the results files on the fetched development branch, scans them and pushes it to a new branch |
+ | `refs/result.md` | wave 3: the result block, the check, the hand-back copy rules, how the orchestrator calls the scripts |
+ | `templates/closing-note.md` | rendered by `scripts/settle.sh issue` for a `done` verdict (the note on the issue) |
+ | `templates/done-verdict.md` | wave 2 (b): the stub the model copies and fills in |
+@@ -47,13 +49,17 @@ Every output file starts as a copy of its template (stub first) and is filled in
+ ## Repository and GitHub call rules
+ 
+ - `<R>` is the `origin` repo, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default, not a `--repo` flag of the command (there is none). Every `gh` call in the scripts names `--repo <R>`; this skill makes no `gh` call of its own except `gh auth status`.
+-- Nothing is ever pushed to, fetched from or opened against any repo other than `origin`. The only fetch is the one inside `scripts/branch-landed.sh`.
+-- This skill's session writes one file and nothing more: `done-verdict.md` in the private temporary directory that `settle.sh evidence` makes (outside the checkout, so `git status` stays unchanged). Every write to GitHub or Orca is made by `scripts/settle.sh` (a note, a close, a task update) after a read.
++- Nothing is ever pushed to, fetched from or opened against any repo other than `origin`. The only fetches are the one inside `scripts/branch-landed.sh` and the one inside `scripts/shadow-results.sh`, and the only push is the one of the `--no-pr` path, in that second script.
++- Outside the `--no-pr` path (`refs/shadow-results.md`), this skill's session writes one file and nothing more: `done-verdict.md` in the private temporary directory that `settle.sh evidence` makes (outside the checkout, so `git status` stays unchanged). Every write to GitHub or Orca is made by `scripts/settle.sh` (a note, a close, a task update) after a read.
+ - Completed means merged. Deployed means verified in the place it runs. This version never writes the word "deployed": no output of this skill or its scripts contains it, and a later change needs a recorded check (`refs/settle.md`).
+ - People are credited by name (their profile name, else their login). The agent and the model are never named, and the pull request title is never quoted.
+-- The tools of this skill are `Read, Write, Edit, Bash`. The model's reading is bounded by a script: `settle.sh evidence` writes one file of fixed size (at most 30 comments, 10 pull requests, 100 file names each, 40 check results of the target pull request, 100 timeline events), and "read that file and `refs/done-check.md` and nothing else" is an instruction to this session, not a lock.
++- The tools of this skill are `Read, Write, Edit, Bash`; only the `--no-pr` path also calls `/sc:pr-submit` by the Skill tool, which is not in that list. The model's reading is bounded by a script: `settle.sh evidence` writes one file of fixed size (at most 30 comments, 10 pull requests, 100 file names each, 40 check results of the target pull request, 100 timeline events), and "read that file and `refs/done-check.md` and nothing else" is an instruction to this session, not a lock.
+ - Plain English, no em or en dashes, no secret printed or written.
+ 
++## Results without a pull request (`--no-pr`)
++
++With `--no-pr --issue <N>` the waves below do not run: load `refs/shadow-results.md` and follow it, and nothing else. It publishes only the results files of the issue's worktree, as one new commit on a new branch (never forced, the only push closeout makes), opens the pull request with `/sc:pr-submit --monitor 0 --frozen-head --head <branch> --base <development-branch>` and prints its address with `checks not watched`.
++
+ ## Waves
+ 
+ Run the waves in order. `<PR>` is the pull request number (the command gave it as a number, `#number` or a URL of the origin repo; use the number). `<N>` is the issue number.
+@@ -105,18 +111,18 @@ Print the result block last, also after a stop. It is printed from wave 0 on: a
+ ## Will Do
+ 
+ - Resolve the repo from `origin` only and pass it on every `gh` call.
+-- Read the pull request state first and act only on `MERGED`.
++- Read the pull request state first and act only on `MERGED`; with `--no-pr`, act only on a closed issue that has no pull request.
+ - Decide whether the issue is done by reading its own criteria against what the pull request and its linked pull requests delivered, writing the verdict into the fixed-shape file.
+ - Close an open issue once, only after a `done` verdict, with a note that says why and names who merged, crediting people by name; after a done closeout, post one more marked comment on the closed issue (the precedent entry with the pull request's files and tests), only once and never edited.
+ - Leave an issue that is not done open with one short marked note of what remains, and return the unmet criteria in the result for the orchestrator to continue the work.
+ - Escalate only a case it still cannot tell after investigating.
+ - Settle the task by read-then-write, or escalate with the reason.
+ - Release the finished worker's terminal after a done closeout, or keep it and say why, in the `terminal` field of the result.
+-- Print the result block last, also after a stop.
++- Print the result block last, also after a stop (not on the `--no-pr` path, which prints its own line and the URL).
+ 
+ ## Will Not Do
+ 
+-- Merge, push, commit, stage or delete a branch or a worktree.
++- Merge or delete a branch or a worktree; or commit, stage or push anything but the one results commit of the `--no-pr` path, whose one push is never forced.
+ - Use commit ancestry or a two-dot diff.
+ - Decide whether an issue is done by matching the words `Fixes`, `Closes` or `Refs`.
+ - Write a status or an escalation sentence, or run a `gh` command of its own while judging (it reads the evidence file only).
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/refs/shadow-results.md b/plugins/superclaude/skills/sc-closeout-protocol/refs/shadow-results.md
+new file mode 100644
+index 000000000..f1be8207a
+--- /dev/null
++++ b/plugins/superclaude/skills/sc-closeout-protocol/refs/shadow-results.md
+@@ -0,0 +1,41 @@
++# Results of a closed issue with no pull request (`--no-pr`)
++
++Decide's side-by-side trial writes `.dev/decide/shadow/<login>/<issue>-<worktree>.jsonl` in the
++worker's worktree. It normally reaches GitHub with that worktree's own pull request. An issue closed
++without one needs this path: `/sc:closeout --no-pr --issue <N>`, for a closed issue that has no pull
++request. It settles nothing else: no issue note, no Orca task, no terminal. A person or the
++coordinator runs it, never a worker.
++
++1. Run `<skill base>/scripts/shadow-results.sh <N>` from a checkout of the repository. The repository
++   is named explicitly: `IronbellyOrg/IronClaude`; an `origin` with any other fetch or push address is
++   refused. The script fetches the development branch and builds one commit on it in which only the
++   results files are changed, scans their contents for secrets and pushes that commit to a new
++   branch, `<issue branch>-results-<id>`. That is the only push closeout makes, and it is never
++   forced. The issue's branch, its folder and its history are left as they are and are not published.
++2. `SHADOW open n=<N> pr=<url> checks not watched` means the results pull request is already open:
++   print that line and do nothing more.
++3. A `SHADOW refused n=<N> why=<token>` line ends the run: print it, with anything the script wrote
++   to standard error, and do nothing more. Never push, rename or rewrite to get past it. The tokens:
++   `restricted_session` (a session the launch guard restricts), `issue_open`, `has_pull_request`,
++   `no_results`, `several_worktrees`, `protected_branch`, `not_a_plain_file`,
++   `not_a_results_line` (the file holds something other than lines the results writer writes),
++   `secret_found`, `scan_unavailable`, `push_failed`, `fetch_failed`, `no_origin`, `foreign_repo`,
++   `no_role` (no development branch in `.github/branch-roles.conf`), `issue_lookup_failed`,
++   `pr_lookup_failed`, `worktrees_unread`, `base_unread`, `build_failed`, `bad_commit`,
++   `nothing_to_send` (the development branch already holds these files).
++4. A `SHADOW ready ... branch=<branch> pushed=<commit>` line means that commit is on GitHub. Open the
++   pull request with `/sc:pr-submit --monitor 0 --frozen-head --head <branch> --base <development-branch>`
++   by the Skill tool (the line's `next=` gives the values), with a title
++   `chore(decide): side-by-side results of issue <N>` and a body that says the issue was closed
++   without a pull request and uses no closing word such as `Closes`. Level 3 is the normal way, but it
++   cannot run here: it needs a folder on the published commit, and this commit has none; this
++   exception is for this data-only pull request alone.
++5. Never rebase anything, neither the new branch nor the checkout you run this from: skip the level 0
++   step that rebases a branch that is behind. If `/sc:pr-submit` says it is behind, or would rebase it, delete nothing,
++   stop, and run `/sc:closeout --no-pr --issue <N>` again. When `/sc:pr-submit` refuses or stops
++   before a pull request exists, say that the branch named by `branch=` stays on GitHub without one.
++6. End by printing the pull request address and the words `checks not watched`. The address must start
++   with `https://github.com/IronbellyOrg/IronClaude/pull/`; any other is reported to the person and
++   left alone. Whoever merges it confirms green checks first.
++
++The script never merges or deletes anything, and changes no file or branch of the issue's folder.
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh b/plugins/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh
+new file mode 100755
+index 000000000..388d79dbe
+--- /dev/null
++++ b/plugins/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh
+@@ -0,0 +1,214 @@
++#!/usr/bin/env bash
++# /sc:closeout --no-pr --issue <N>: publish the results files of Decide's side-by-side trial for a
++# closed issue that has no pull request. It builds one commit on the freshly fetched development
++# branch that holds only those files, scans them and pushes that commit to a new branch. Nothing of
++# the issue branch's history is published, and the issue's branch and folder stay as they are. It is
++# the only push closeout makes: never forced. The pull request is /sc:pr-submit's. For a person or
++# the coordinator, never a worker.
++# usage: shadow-results.sh <N>     (run from any checkout of the repository)
++# Prints one line. Exit 0: pushed, or a results pull request is already open. Exit 1: refused.
++# Exit 2: bad arguments.
++set -u -o pipefail
++REPO="IronbellyOrg/IronClaude"
++URL_RE="^(git@github\.com:|ssh://git@github\.com/|https://([^/@]*@)?github\.com/)${REPO}(\.git)?/?$"
++FOLDER=".dev/decide/shadow"
++# the secret scan of .pre-commit-config.yaml, at its version
++SCAN=(uvx --from detect-secrets==1.4.0 detect-secrets-hook)
++# what is read is what is published: no stand-in objects, and never a password prompt
++export GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
++
++refuse() { echo "SHADOW refused n=${N} why=$1"; exit 1; }
++
++[ "$#" -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "usage: shadow-results.sh <issue number>" >&2; exit 2; }
++N="$1"
++
++# The launch guard reads typed commands only and would not see the push below, so ask the same
++# "who is running this" check that git's pre-push hook asks. A home with no launch guard passes.
++for home in "$HOME" "$(getent passwd "$(id -u)" | cut -d: -f6)"; do
++  identity="${home}/.claude/hooks/launch-job-identity.sh"
++  [ -e "$identity" ] || continue
++  actor=$(HOME="$home" timeout 10 "$identity" identify "$$" </dev/null 2>/dev/null) || refuse restricted_session
++  case "$actor" in
++    '{"status": "ordinary"}' | '{"status": "ordinary", "reason": "released"}') ;;
++    *) refuse restricted_session ;;
++  esac
++done
++
++# the development branch is a role of the repository, not a typed name
++top=$(git rev-parse --show-toplevel 2>/dev/null) || refuse no_role
++DEV=$(git config -f "$top/.github/branch-roles.conf" --get roles.development </dev/null 2>/dev/null) || refuse no_role
++[[ "$DEV" =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ ]] || refuse no_role
++
++# the one worktree of this issue that holds a results file for it
++list=$(git worktree list --porcelain) || refuse worktrees_unread
++found=() branches=()
++path="" branch=""
++while IFS= read -r line; do
++  case "$line" in
++    "worktree "*) path=${line#worktree } branch="" ;;
++    "branch refs/heads/"*) branch=${line#branch refs/heads/} ;;
++    "")
++      name=${path##*/}
++      if [[ "$name" =~ ^issue-${N}(-.*)?$ ]] && compgen -G "${path}/${FOLDER}/*/${N}-${name}.jsonl" >/dev/null; then
++        found+=("$path") branches+=("$branch")
++      fi
++      path="" ;;
++  esac
++done <<<"$list"$'\n'
++[ "${#found[@]}" -gt 0 ] || refuse no_results
++[ "${#found[@]}" -eq 1 ] || refuse several_worktrees
++wt=${found[0]} branch=${branches[0]} name=${found[0]##*/}
++case "$branch" in
++  "" | master | main | integration | staging | "$DEV") refuse protected_branch ;;
++esac
++
++# git can give one folder its own settings, so the addresses are read in the folder that fetches
++# and pushes, the way the push will read them
++url=$(git -C "$wt" remote get-url origin 2>/dev/null) || refuse no_origin
++push_urls=$(git -C "$wt" remote get-url --push --all origin 2>/dev/null) || refuse no_origin
++while IFS= read -r one; do
++  [[ "$one" =~ $URL_RE ]] || refuse foreign_repo
++done <<<"$url"$'\n'"$push_urls"
++
++# the issue must be closed, with no pull request of its own
++issue=$(gh issue view "$N" --repo "$REPO" --json state,closedByPullRequestsReferences \
++  --jq '.state + " " + (.closedByPullRequestsReferences | length | tostring)' </dev/null) || refuse issue_lookup_failed
++[ "${issue%% *}" = "CLOSED" ] || refuse issue_open
++[ "${issue##* }" = "0" ] || refuse has_pull_request
++open_or_merged=$(gh pr list --repo "$REPO" --state all --head "$branch" --json number --jq length </dev/null) || refuse pr_lookup_failed
++[ "$open_or_merged" = "0" ] || refuse has_pull_request
++# a second run reports the results pull request that is already open
++results_pr=$(gh pr list --repo "$REPO" --state open --limit 500 --json url,headRefName \
++  --jq "map(select(.headRefName | startswith(\"${branch}-results-\"))) | .[0].url // \"\"" </dev/null) || refuse pr_lookup_failed
++if [ -n "$results_pr" ]; then
++  echo "SHADOW open n=${N} pr=${results_pr} checks not watched"
++  exit 0
++fi
++
++files=()
++folder=$(realpath -e "$wt") || refuse worktrees_unread
++for file in "$wt/$FOLDER"/*/"${N}-${name}.jsonl"; do
++  file=${file#"$wt/"}
++  # a symbolic link anywhere on the path would read a file from somewhere else
++  [ -f "$wt/$file" ] && [ "$(realpath -e "$wt/$file")" = "$folder/$file" ] || refuse not_a_plain_file
++  files+=("$file")
++done
++
++tmp=$(mktemp -d) || refuse build_failed
++trap 'rm -rf "$tmp"' EXIT
++[ -n "${GIT_SSH_COMMAND:-}" ] || git -C "$wt" config core.sshCommand >/dev/null || export GIT_SSH_COMMAND="ssh -o BatchMode=yes"
++git -C "$wt" fetch -q --no-tags --no-recurse-submodules origin "refs/heads/${DEV}" </dev/null >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; refuse fetch_failed; }
++base=$(git -C "$wt" rev-parse --verify -q "FETCH_HEAD^{commit}") || refuse base_unread
++
++# plumbing on a private index: the worktree, its index and its branch are not touched
++plumb() { GIT_INDEX_FILE="$tmp/index" git -C "$wt" "$@"; }
++plumb read-tree "$base" || refuse build_failed
++for file in "${files[@]}"; do
++  blob=$(git -C "$wt" hash-object -w --no-filters -- "$wt/$file") || refuse build_failed
++  plumb update-index --add --cacheinfo "100644,${blob},${file}" || refuse build_failed
++done
++tree=$(plumb write-tree) || refuse build_failed
++# the same files on the same base give the same commit id, so a second run finds its own push
++when=$(git -C "$wt" cat-file commit "$base" | sed -n '/^$/q;s/^committer .*> //p') || refuse base_unread
++head=$(GIT_AUTHOR_DATE="$when" GIT_COMMITTER_DATE="$when" git -C "$wt" commit-tree "$tree" -p "$base" \
++  -m "chore(decide): side-by-side results of issue ${N}") || refuse build_failed
++
++# check the finished commit: exactly one parent, the fetched one, and only results files touched
++parents=$(git -C "$wt" cat-file commit "$head" | sed -n '/^$/q;s/^parent //p') || refuse base_unread
++[ "$parents" = "$base" ] || refuse bad_commit
++git -C "$wt" diff-tree -r -z --no-renames --name-only "$base" "$head" >"$tmp/names" || refuse base_unread
++[ -s "$tmp/names" ] || refuse nothing_to_send
++while IFS= read -r -d '' file; do
++  [[ "$file" == "${FOLDER}/"*"/${N}-${name}.jsonl" ]] || refuse bad_commit
++done <"$tmp/names"
++
++# scan exactly the file contents that commit holds
++for file in "${files[@]}"; do
++  git -C "$wt" cat-file blob "${head}:${file}" >>"$tmp/held" || refuse base_unread
++done
++# accept only what `asks decide shadow-record` writes (decision_shadow.result_line), line by line
++# and byte for byte: exactly its keys and value types, in its own compact JSON form
++(cd "$tmp" && uv run --no-project python -I - held) <<'PY' || refuse not_a_results_line
++import json, math, re, sys
++
++
++def text(pattern):
++    return lambda v: isinstance(v, str) and re.fullmatch(pattern, v, re.ASCII) is not None
++
++
++def maybe(check):
++    return lambda v: v is None or check(v)
++
++
++def count(v):
++    return type(v) is int and v >= 0
++
++
++def number(v):
++    return type(v) in (int, float) and math.isfinite(v) and v >= 0
++
++
++def fits(value, keys, optional):
++    checks = {**keys, **optional}
++    return (
++        isinstance(value, dict)
++        and set(keys) <= set(value) <= set(checks)
++        and all(checks[k](v) for k, v in value.items())
++    )
++
++
++HASH, WHY = text(r"[0-9a-f]{16}"), text(r"[a-z][a-z_]{0,39}")
++DEPTH = text(r"standard|quick|deep")
++TIME = maybe(text(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"))
++OPTION = maybe(text(r"o[1-9]\d{0,2}"))
++RUN = {
++    "pipeline": DEPTH,
++    "config": maybe(text(r"[a-z0-9][a-z0-9-]{0,39}")),
++    "pick_option_id": OPTION,
++    "state": text(r"READY|PARTIAL|EMPTY|BLOCKED|timeout|failed"),
++    "tokens": maybe(count),
++    "seconds": maybe(number),
++}
++LINE = {
++    "v": lambda v: type(v) is int and v == 1,
++    "ask_hash": HASH,
++    "question_hash": HASH,
++    "options_hash": HASH,
++    "class": text(r"[FPDHN]"),
++    "complexity": text(r"fact|routine|open|high-stakes|owner-only"),
++    "pair": lambda v: isinstance(v, list) and len(v) <= 2 and all(map(DEPTH, v)),
++    "asked_at": TIME,
++    "answered_at": TIME,
++    "human_s": maybe(number),
++    "human": maybe(text(r"o[1-9]\d{0,2}|other")),
++    "runs": lambda v: isinstance(v, list)
++    and len(v) <= 2
++    and all(fits(run, RUN, {"reason": WHY}) for run in v),
++}
++
++
++def results_line(raw):
++    try:
++        line = raw.decode("ascii")
++        value = json.loads(line)
++    except (ValueError, RecursionError):
++        return False
++    # the writer's own form, so nothing rides along in a repeated key, spacing or an escape
++    return fits(value, LINE, {"reason": WHY}) and json.dumps(value, separators=(",", ":")) == line
++
++
++with open(sys.argv[1], "rb") as handle:
++    data = handle.read()
++ok = data.endswith(b"\n") and all(map(results_line, data[:-1].split(b"\n")))
++sys.exit(0 if ok else 1)
++PY
++# the three short hashes of a results line look like keys to the scanner
++sed -E 's/"(ask_hash|question_hash|options_hash)":"[0-9a-f]{16}"/"\1":""/g' "$tmp/held" >"$tmp/results.jsonl" || refuse scan_unavailable
++(cd "$tmp" && "${SCAN[@]}" --version >/dev/null 2>&1) || refuse scan_unavailable
++(cd "$tmp" && "${SCAN[@]}" --disable-filter detect_secrets.filters.allowlist.is_line_allowlisted results.jsonl >&2) || refuse secret_found
++
++# a new branch named after this commit: nothing on GitHub is overwritten, moved or deleted
++new="${branch}-results-${head:0:7}"
++git -C "$wt" push --no-follow-tags --recurse-submodules=no origin "${head}:refs/heads/${new}" </dev/null >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; refuse push_failed; }
++
++echo "SHADOW ready n=${N} branch=${new} base=${base} pushed=${head} files=$(IFS=,; echo "${files[*]}") next=/sc:pr-submit --monitor 0 --frozen-head --head ${new} --base ${DEV}"
+diff --git a/src/superclaude/commands/closeout.md b/src/superclaude/commands/closeout.md
+index 6a8a62746..8dea4d732 100644
+--- a/src/superclaude/commands/closeout.md
++++ b/src/superclaude/commands/closeout.md
+@@ -6,7 +6,7 @@ category: workflow
+ complexity: standard
+ mcp-servers: []
+ personas: [analyzer]
+-argument-hint: "<PR> [--issue <N>] [--dispatch <id>] [--handback-clear]"
++argument-hint: "<PR> [--issue <N>] [--dispatch <id>] [--handback-clear] | --no-pr --issue <N>"
+ ---
+ 
+ # /sc:closeout: Settle a Merged Pull Request
+@@ -25,49 +25,49 @@ Explicit only: the user types `/sc:closeout <PR>`, or the orchestrator calls it
+ ## Usage
+ 
+ ```text
+-/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--handback-clear]
++/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--handback-clear]   # or: --no-pr --issue <N>
+ ```
+ 
+ ## Options
+ 
+ | Argument | Required | Meaning |
+ |---|---|---|
+-| `<PR>` | yes | A pull request number (`661` or `#661`) or its URL on the origin repo; a URL for another repo is refused |
++| `<PR>` | yes, unless `--no-pr` | A pull request number (`661` or `#661`) or its URL on the origin repo; a URL for another repo is refused. `--no-pr --issue <N>` takes its place for a closed issue that has no pull request: it publishes only the issue's side-by-side results files, as one new commit on a new branch (never forced), and opens the pull request with `/sc:pr-submit --monitor 0 --frozen-head` |
+ | `--issue <N>` | no | The issue to settle, when the pull request names none or more than one |
+ | `--dispatch <id>` | no | The worker's Dispatch id; used to find the worker's task and, after a done closeout, to release its terminal |
+ | `--handback-clear` | no | Attests that you read the coordinator's run note and found no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no order to keep or not release this terminal or issue, and no open terminal ask. Without it closeout keeps the terminal. |
+ 
+ ## STOP rules (checked before Activation)
+ 
+-Print the usage block and stop, with no write, for: no `<PR>`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value, except `--handback-clear`, which takes none; a repeated flag.
++Print the usage block and stop, with no write, for: no `<PR>` and no `--no-pr`; `--no-pr` with a `<PR>`, `--dispatch` or `--handback-clear`, or without `--issue`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value, except `--handback-clear` and `--no-pr`, which take none; a repeated flag.
+ 
+ ## Examples
+ 
+ ```text
+ /sc:closeout 661
+-/sc:closeout https://github.com/<owner>/<repo>/pull/661
++/sc:closeout --no-pr --issue 661
+ /sc:closeout 661 --dispatch <id>
+ ```
+ 
+ ## Outputs
+ 
+-One YAML result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It holds the verdict of the truth check, who merged, the status of the issue and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), a `precedent` field (the line of the one marked comment that records the solved issue's files), and one fixed sentence for each escalation. The skill writes its working files (an evidence file and a verdict file) in a private temporary directory outside the checkout and nothing else on disk.
++One YAML result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It holds the verdict of the truth check, who merged, the status of the issue and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), a `precedent` field (the line of the one marked comment that records the solved issue's files), and one fixed sentence for each escalation. The skill writes its working files (an evidence file and a verdict file) in a private temporary directory outside the checkout and nothing else on disk. With `--no-pr` there is no result block: the script's line, the pull request URL and `checks not watched` are printed.
+ 
+ ## Boundaries
+ 
+ **Will:**
+ - Resolve the repo from `origin` only and pass it on every `gh` call.
+-- Read the pull request state first and act only on `MERGED`.
++- Read the pull request state first and act only on `MERGED`; with `--no-pr`, act only on a closed issue that has no pull request.
+ - Decide whether the issue is done by reading its own criteria against what the pull request and its linked pull requests delivered, writing the verdict into the fixed-shape file.
+ - Close an open issue once, only after a `done` verdict, with a note that says why and names who merged, crediting people by name; after a done closeout, post one more marked comment on the closed issue (the precedent entry with the pull request's files and tests), only once and never edited.
+ - Leave an issue that is not done open with one short marked note of what remains, and return the unmet criteria in the result for the orchestrator to continue the work.
+ - Escalate only a case it still cannot tell after investigating.
+ - Settle the task by read-then-write, or escalate with the reason.
+ - Release the finished worker's terminal after a done closeout, or keep it and say why, in the `terminal` field of the result.
+-- Print the result block last, also after a stop.
++- Print the result block last, also after a stop (not on the `--no-pr` path, which prints its own line and the URL).
+ 
+ **Will Not:**
+-- Merge, push, commit, stage or delete a branch or a worktree.
++- Merge or delete a branch or a worktree; or commit, stage or push anything but the one results commit of the `--no-pr` path, whose one push is never forced.
+ - Use commit ancestry or a two-dot diff.
+ - Decide whether an issue is done by matching the words `Fixes`, `Closes` or `Refs`.
+ - Write a status or an escalation sentence, or run a `gh` command of its own while judging (it reads the evidence file only).
+diff --git a/src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md b/src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
+index 4cc83e1a3..5b626ce72 100644
+--- a/src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
++++ b/src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
+@@ -85,6 +85,8 @@ Only what the issue asks for: `scripts/settle.sh` (the two settle steps (the iss
+ 
+ The precedent step (issue 1456, `settle.sh precedent` with `templates/precedent-note.md`, step (d2) of `SKILL.md`) is new code of this version and adopts nothing from the two upstream files, so it adds no row to the table of section 3.1: after a done closeout it posts one marked comment on the solved issue, with the merged pull request's files and tests, for a later `/sc:issue` to read.
+ 
++The `--no-pr` path (issue 917, `scripts/shadow-results.sh` with `refs/shadow-results.md`) is also new code of this version and adds no row to that table: it publishes the results files of Decide's side-by-side trial, as one new commit, for a closed issue that has no pull request.
++
+ ## 5. Drift review
+ 
+ Nothing is fetched automatically. To review drift, read the two upstream files at the commits above and compare them with the "Where it went" files by the rows in section 3. A later pin updates the table in section 1 in the same change that updates the adopted file.
+diff --git a/src/superclaude/skills/sc-closeout-protocol/SKILL.md b/src/superclaude/skills/sc-closeout-protocol/SKILL.md
+index afd5407ac..fdcdc2620 100644
+--- a/src/superclaude/skills/sc-closeout-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-closeout-protocol/SKILL.md
+@@ -32,6 +32,8 @@ Every status comes from a table in a script, from the verdict word and the read-
+ | `PROVENANCE.md` | the source files, their commits and hashes, and what changed (kept as is, changed or dropped) |
+ | `refs/settle.md` | wave 2 and wave 3: the status tables, the closed `how` and `why` tokens, the escalation sentences, the hand-back sentence, the note's one sentence, "completed" and "deployed", the names rule |
+ | `refs/done-check.md` | wave 2 (b) only: how the model reads the evidence and writes the verdict |
++| `refs/shadow-results.md` | the `--no-pr` path only: a closed issue with no pull request |
++| `scripts/shadow-results.sh` | the `--no-pr` path: checks the session and the issue, builds one commit of the results files on the fetched development branch, scans them and pushes it to a new branch |
+ | `refs/result.md` | wave 3: the result block, the check, the hand-back copy rules, how the orchestrator calls the scripts |
+ | `templates/closing-note.md` | rendered by `scripts/settle.sh issue` for a `done` verdict (the note on the issue) |
+ | `templates/done-verdict.md` | wave 2 (b): the stub the model copies and fills in |
+@@ -47,13 +49,17 @@ Every output file starts as a copy of its template (stub first) and is filled in
+ ## Repository and GitHub call rules
+ 
+ - `<R>` is the `origin` repo, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default, not a `--repo` flag of the command (there is none). Every `gh` call in the scripts names `--repo <R>`; this skill makes no `gh` call of its own except `gh auth status`.
+-- Nothing is ever pushed to, fetched from or opened against any repo other than `origin`. The only fetch is the one inside `scripts/branch-landed.sh`.
+-- This skill's session writes one file and nothing more: `done-verdict.md` in the private temporary directory that `settle.sh evidence` makes (outside the checkout, so `git status` stays unchanged). Every write to GitHub or Orca is made by `scripts/settle.sh` (a note, a close, a task update) after a read.
++- Nothing is ever pushed to, fetched from or opened against any repo other than `origin`. The only fetches are the one inside `scripts/branch-landed.sh` and the one inside `scripts/shadow-results.sh`, and the only push is the one of the `--no-pr` path, in that second script.
++- Outside the `--no-pr` path (`refs/shadow-results.md`), this skill's session writes one file and nothing more: `done-verdict.md` in the private temporary directory that `settle.sh evidence` makes (outside the checkout, so `git status` stays unchanged). Every write to GitHub or Orca is made by `scripts/settle.sh` (a note, a close, a task update) after a read.
+ - Completed means merged. Deployed means verified in the place it runs. This version never writes the word "deployed": no output of this skill or its scripts contains it, and a later change needs a recorded check (`refs/settle.md`).
+ - People are credited by name (their profile name, else their login). The agent and the model are never named, and the pull request title is never quoted.
+-- The tools of this skill are `Read, Write, Edit, Bash`. The model's reading is bounded by a script: `settle.sh evidence` writes one file of fixed size (at most 30 comments, 10 pull requests, 100 file names each, 40 check results of the target pull request, 100 timeline events), and "read that file and `refs/done-check.md` and nothing else" is an instruction to this session, not a lock.
++- The tools of this skill are `Read, Write, Edit, Bash`; only the `--no-pr` path also calls `/sc:pr-submit` by the Skill tool, which is not in that list. The model's reading is bounded by a script: `settle.sh evidence` writes one file of fixed size (at most 30 comments, 10 pull requests, 100 file names each, 40 check results of the target pull request, 100 timeline events), and "read that file and `refs/done-check.md` and nothing else" is an instruction to this session, not a lock.
+ - Plain English, no em or en dashes, no secret printed or written.
+ 
++## Results without a pull request (`--no-pr`)
++
++With `--no-pr --issue <N>` the waves below do not run: load `refs/shadow-results.md` and follow it, and nothing else. It publishes only the results files of the issue's worktree, as one new commit on a new branch (never forced, the only push closeout makes), opens the pull request with `/sc:pr-submit --monitor 0 --frozen-head --head <branch> --base <development-branch>` and prints its address with `checks not watched`.
++
+ ## Waves
+ 
+ Run the waves in order. `<PR>` is the pull request number (the command gave it as a number, `#number` or a URL of the origin repo; use the number). `<N>` is the issue number.
+@@ -105,18 +111,18 @@ Print the result block last, also after a stop. It is printed from wave 0 on: a
+ ## Will Do
+ 
+ - Resolve the repo from `origin` only and pass it on every `gh` call.
+-- Read the pull request state first and act only on `MERGED`.
++- Read the pull request state first and act only on `MERGED`; with `--no-pr`, act only on a closed issue that has no pull request.
+ - Decide whether the issue is done by reading its own criteria against what the pull request and its linked pull requests delivered, writing the verdict into the fixed-shape file.
+ - Close an open issue once, only after a `done` verdict, with a note that says why and names who merged, crediting people by name; after a done closeout, post one more marked comment on the closed issue (the precedent entry with the pull request's files and tests), only once and never edited.
+ - Leave an issue that is not done open with one short marked note of what remains, and return the unmet criteria in the result for the orchestrator to continue the work.
+ - Escalate only a case it still cannot tell after investigating.
+ - Settle the task by read-then-write, or escalate with the reason.
+ - Release the finished worker's terminal after a done closeout, or keep it and say why, in the `terminal` field of the result.
+-- Print the result block last, also after a stop.
++- Print the result block last, also after a stop (not on the `--no-pr` path, which prints its own line and the URL).
+ 
+ ## Will Not Do
+ 
+-- Merge, push, commit, stage or delete a branch or a worktree.
++- Merge or delete a branch or a worktree; or commit, stage or push anything but the one results commit of the `--no-pr` path, whose one push is never forced.
+ - Use commit ancestry or a two-dot diff.
+ - Decide whether an issue is done by matching the words `Fixes`, `Closes` or `Refs`.
+ - Write a status or an escalation sentence, or run a `gh` command of its own while judging (it reads the evidence file only).
+diff --git a/src/superclaude/skills/sc-closeout-protocol/refs/shadow-results.md b/src/superclaude/skills/sc-closeout-protocol/refs/shadow-results.md
+new file mode 100644
+index 000000000..f1be8207a
+--- /dev/null
++++ b/src/superclaude/skills/sc-closeout-protocol/refs/shadow-results.md
+@@ -0,0 +1,41 @@
++# Results of a closed issue with no pull request (`--no-pr`)
++
++Decide's side-by-side trial writes `.dev/decide/shadow/<login>/<issue>-<worktree>.jsonl` in the
++worker's worktree. It normally reaches GitHub with that worktree's own pull request. An issue closed
++without one needs this path: `/sc:closeout --no-pr --issue <N>`, for a closed issue that has no pull
++request. It settles nothing else: no issue note, no Orca task, no terminal. A person or the
++coordinator runs it, never a worker.
++
++1. Run `<skill base>/scripts/shadow-results.sh <N>` from a checkout of the repository. The repository
++   is named explicitly: `IronbellyOrg/IronClaude`; an `origin` with any other fetch or push address is
++   refused. The script fetches the development branch and builds one commit on it in which only the
++   results files are changed, scans their contents for secrets and pushes that commit to a new
++   branch, `<issue branch>-results-<id>`. That is the only push closeout makes, and it is never
++   forced. The issue's branch, its folder and its history are left as they are and are not published.
++2. `SHADOW open n=<N> pr=<url> checks not watched` means the results pull request is already open:
++   print that line and do nothing more.
++3. A `SHADOW refused n=<N> why=<token>` line ends the run: print it, with anything the script wrote
++   to standard error, and do nothing more. Never push, rename or rewrite to get past it. The tokens:
++   `restricted_session` (a session the launch guard restricts), `issue_open`, `has_pull_request`,
++   `no_results`, `several_worktrees`, `protected_branch`, `not_a_plain_file`,
++   `not_a_results_line` (the file holds something other than lines the results writer writes),
++   `secret_found`, `scan_unavailable`, `push_failed`, `fetch_failed`, `no_origin`, `foreign_repo`,
++   `no_role` (no development branch in `.github/branch-roles.conf`), `issue_lookup_failed`,
++   `pr_lookup_failed`, `worktrees_unread`, `base_unread`, `build_failed`, `bad_commit`,
++   `nothing_to_send` (the development branch already holds these files).
++4. A `SHADOW ready ... branch=<branch> pushed=<commit>` line means that commit is on GitHub. Open the
++   pull request with `/sc:pr-submit --monitor 0 --frozen-head --head <branch> --base <development-branch>`
++   by the Skill tool (the line's `next=` gives the values), with a title
++   `chore(decide): side-by-side results of issue <N>` and a body that says the issue was closed
++   without a pull request and uses no closing word such as `Closes`. Level 3 is the normal way, but it
++   cannot run here: it needs a folder on the published commit, and this commit has none; this
++   exception is for this data-only pull request alone.
++5. Never rebase anything, neither the new branch nor the checkout you run this from: skip the level 0
++   step that rebases a branch that is behind. If `/sc:pr-submit` says it is behind, or would rebase it, delete nothing,
++   stop, and run `/sc:closeout --no-pr --issue <N>` again. When `/sc:pr-submit` refuses or stops
++   before a pull request exists, say that the branch named by `branch=` stays on GitHub without one.
++6. End by printing the pull request address and the words `checks not watched`. The address must start
++   with `https://github.com/IronbellyOrg/IronClaude/pull/`; any other is reported to the person and
++   left alone. Whoever merges it confirms green checks first.
++
++The script never merges or deletes anything, and changes no file or branch of the issue's folder.
+diff --git a/src/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh b/src/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh
+new file mode 100755
+index 000000000..388d79dbe
+--- /dev/null
++++ b/src/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh
+@@ -0,0 +1,214 @@
++#!/usr/bin/env bash
++# /sc:closeout --no-pr --issue <N>: publish the results files of Decide's side-by-side trial for a
++# closed issue that has no pull request. It builds one commit on the freshly fetched development
++# branch that holds only those files, scans them and pushes that commit to a new branch. Nothing of
++# the issue branch's history is published, and the issue's branch and folder stay as they are. It is
++# the only push closeout makes: never forced. The pull request is /sc:pr-submit's. For a person or
++# the coordinator, never a worker.
++# usage: shadow-results.sh <N>     (run from any checkout of the repository)
++# Prints one line. Exit 0: pushed, or a results pull request is already open. Exit 1: refused.
++# Exit 2: bad arguments.
++set -u -o pipefail
++REPO="IronbellyOrg/IronClaude"
++URL_RE="^(git@github\.com:|ssh://git@github\.com/|https://([^/@]*@)?github\.com/)${REPO}(\.git)?/?$"
++FOLDER=".dev/decide/shadow"
++# the secret scan of .pre-commit-config.yaml, at its version
++SCAN=(uvx --from detect-secrets==1.4.0 detect-secrets-hook)
++# what is read is what is published: no stand-in objects, and never a password prompt
++export GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
++
++refuse() { echo "SHADOW refused n=${N} why=$1"; exit 1; }
++
++[ "$#" -eq 1 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "usage: shadow-results.sh <issue number>" >&2; exit 2; }
++N="$1"
++
++# The launch guard reads typed commands only and would not see the push below, so ask the same
++# "who is running this" check that git's pre-push hook asks. A home with no launch guard passes.
++for home in "$HOME" "$(getent passwd "$(id -u)" | cut -d: -f6)"; do
++  identity="${home}/.claude/hooks/launch-job-identity.sh"
++  [ -e "$identity" ] || continue
++  actor=$(HOME="$home" timeout 10 "$identity" identify "$$" </dev/null 2>/dev/null) || refuse restricted_session
++  case "$actor" in
++    '{"status": "ordinary"}' | '{"status": "ordinary", "reason": "released"}') ;;
++    *) refuse restricted_session ;;
++  esac
++done
++
++# the development branch is a role of the repository, not a typed name
++top=$(git rev-parse --show-toplevel 2>/dev/null) || refuse no_role
++DEV=$(git config -f "$top/.github/branch-roles.conf" --get roles.development </dev/null 2>/dev/null) || refuse no_role
++[[ "$DEV" =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ ]] || refuse no_role
++
++# the one worktree of this issue that holds a results file for it
++list=$(git worktree list --porcelain) || refuse worktrees_unread
++found=() branches=()
++path="" branch=""
++while IFS= read -r line; do
++  case "$line" in
++    "worktree "*) path=${line#worktree } branch="" ;;
++    "branch refs/heads/"*) branch=${line#branch refs/heads/} ;;
++    "")
++      name=${path##*/}
++      if [[ "$name" =~ ^issue-${N}(-.*)?$ ]] && compgen -G "${path}/${FOLDER}/*/${N}-${name}.jsonl" >/dev/null; then
++        found+=("$path") branches+=("$branch")
++      fi
++      path="" ;;
++  esac
++done <<<"$list"$'\n'
++[ "${#found[@]}" -gt 0 ] || refuse no_results
++[ "${#found[@]}" -eq 1 ] || refuse several_worktrees
++wt=${found[0]} branch=${branches[0]} name=${found[0]##*/}
++case "$branch" in
++  "" | master | main | integration | staging | "$DEV") refuse protected_branch ;;
++esac
++
++# git can give one folder its own settings, so the addresses are read in the folder that fetches
++# and pushes, the way the push will read them
++url=$(git -C "$wt" remote get-url origin 2>/dev/null) || refuse no_origin
++push_urls=$(git -C "$wt" remote get-url --push --all origin 2>/dev/null) || refuse no_origin
++while IFS= read -r one; do
++  [[ "$one" =~ $URL_RE ]] || refuse foreign_repo
++done <<<"$url"$'\n'"$push_urls"
++
++# the issue must be closed, with no pull request of its own
++issue=$(gh issue view "$N" --repo "$REPO" --json state,closedByPullRequestsReferences \
++  --jq '.state + " " + (.closedByPullRequestsReferences | length | tostring)' </dev/null) || refuse issue_lookup_failed
++[ "${issue%% *}" = "CLOSED" ] || refuse issue_open
++[ "${issue##* }" = "0" ] || refuse has_pull_request
++open_or_merged=$(gh pr list --repo "$REPO" --state all --head "$branch" --json number --jq length </dev/null) || refuse pr_lookup_failed
++[ "$open_or_merged" = "0" ] || refuse has_pull_request
++# a second run reports the results pull request that is already open
++results_pr=$(gh pr list --repo "$REPO" --state open --limit 500 --json url,headRefName \
++  --jq "map(select(.headRefName | startswith(\"${branch}-results-\"))) | .[0].url // \"\"" </dev/null) || refuse pr_lookup_failed
++if [ -n "$results_pr" ]; then
++  echo "SHADOW open n=${N} pr=${results_pr} checks not watched"
++  exit 0
++fi
++
++files=()
++folder=$(realpath -e "$wt") || refuse worktrees_unread
++for file in "$wt/$FOLDER"/*/"${N}-${name}.jsonl"; do
++  file=${file#"$wt/"}
++  # a symbolic link anywhere on the path would read a file from somewhere else
++  [ -f "$wt/$file" ] && [ "$(realpath -e "$wt/$file")" = "$folder/$file" ] || refuse not_a_plain_file
++  files+=("$file")
++done
++
++tmp=$(mktemp -d) || refuse build_failed
++trap 'rm -rf "$tmp"' EXIT
++[ -n "${GIT_SSH_COMMAND:-}" ] || git -C "$wt" config core.sshCommand >/dev/null || export GIT_SSH_COMMAND="ssh -o BatchMode=yes"
++git -C "$wt" fetch -q --no-tags --no-recurse-submodules origin "refs/heads/${DEV}" </dev/null >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; refuse fetch_failed; }
++base=$(git -C "$wt" rev-parse --verify -q "FETCH_HEAD^{commit}") || refuse base_unread
++
++# plumbing on a private index: the worktree, its index and its branch are not touched
++plumb() { GIT_INDEX_FILE="$tmp/index" git -C "$wt" "$@"; }
++plumb read-tree "$base" || refuse build_failed
++for file in "${files[@]}"; do
++  blob=$(git -C "$wt" hash-object -w --no-filters -- "$wt/$file") || refuse build_failed
++  plumb update-index --add --cacheinfo "100644,${blob},${file}" || refuse build_failed
++done
++tree=$(plumb write-tree) || refuse build_failed
++# the same files on the same base give the same commit id, so a second run finds its own push
++when=$(git -C "$wt" cat-file commit "$base" | sed -n '/^$/q;s/^committer .*> //p') || refuse base_unread
++head=$(GIT_AUTHOR_DATE="$when" GIT_COMMITTER_DATE="$when" git -C "$wt" commit-tree "$tree" -p "$base" \
++  -m "chore(decide): side-by-side results of issue ${N}") || refuse build_failed
++
++# check the finished commit: exactly one parent, the fetched one, and only results files touched
++parents=$(git -C "$wt" cat-file commit "$head" | sed -n '/^$/q;s/^parent //p') || refuse base_unread
++[ "$parents" = "$base" ] || refuse bad_commit
++git -C "$wt" diff-tree -r -z --no-renames --name-only "$base" "$head" >"$tmp/names" || refuse base_unread
++[ -s "$tmp/names" ] || refuse nothing_to_send
++while IFS= read -r -d '' file; do
++  [[ "$file" == "${FOLDER}/"*"/${N}-${name}.jsonl" ]] || refuse bad_commit
++done <"$tmp/names"
++
++# scan exactly the file contents that commit holds
++for file in "${files[@]}"; do
++  git -C "$wt" cat-file blob "${head}:${file}" >>"$tmp/held" || refuse base_unread
++done
++# accept only what `asks decide shadow-record` writes (decision_shadow.result_line), line by line
++# and byte for byte: exactly its keys and value types, in its own compact JSON form
++(cd "$tmp" && uv run --no-project python -I - held) <<'PY' || refuse not_a_results_line
++import json, math, re, sys
++
++
++def text(pattern):
++    return lambda v: isinstance(v, str) and re.fullmatch(pattern, v, re.ASCII) is not None
++
++
++def maybe(check):
++    return lambda v: v is None or check(v)
++
++
++def count(v):
++    return type(v) is int and v >= 0
++
++
++def number(v):
++    return type(v) in (int, float) and math.isfinite(v) and v >= 0
++
++
++def fits(value, keys, optional):
++    checks = {**keys, **optional}
++    return (
++        isinstance(value, dict)
++        and set(keys) <= set(value) <= set(checks)
++        and all(checks[k](v) for k, v in value.items())
++    )
++
++
++HASH, WHY = text(r"[0-9a-f]{16}"), text(r"[a-z][a-z_]{0,39}")
++DEPTH = text(r"standard|quick|deep")
++TIME = maybe(text(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"))
++OPTION = maybe(text(r"o[1-9]\d{0,2}"))
++RUN = {
++    "pipeline": DEPTH,
++    "config": maybe(text(r"[a-z0-9][a-z0-9-]{0,39}")),
++    "pick_option_id": OPTION,
++    "state": text(r"READY|PARTIAL|EMPTY|BLOCKED|timeout|failed"),
++    "tokens": maybe(count),
++    "seconds": maybe(number),
++}
++LINE = {
++    "v": lambda v: type(v) is int and v == 1,
++    "ask_hash": HASH,
++    "question_hash": HASH,
++    "options_hash": HASH,
++    "class": text(r"[FPDHN]"),
++    "complexity": text(r"fact|routine|open|high-stakes|owner-only"),
++    "pair": lambda v: isinstance(v, list) and len(v) <= 2 and all(map(DEPTH, v)),
++    "asked_at": TIME,
++    "answered_at": TIME,
++    "human_s": maybe(number),
++    "human": maybe(text(r"o[1-9]\d{0,2}|other")),
++    "runs": lambda v: isinstance(v, list)
++    and len(v) <= 2
++    and all(fits(run, RUN, {"reason": WHY}) for run in v),
++}
++
++
++def results_line(raw):
++    try:
++        line = raw.decode("ascii")
++        value = json.loads(line)
++    except (ValueError, RecursionError):
++        return False
++    # the writer's own form, so nothing rides along in a repeated key, spacing or an escape
++    return fits(value, LINE, {"reason": WHY}) and json.dumps(value, separators=(",", ":")) == line
++
++
++with open(sys.argv[1], "rb") as handle:
++    data = handle.read()
++ok = data.endswith(b"\n") and all(map(results_line, data[:-1].split(b"\n")))
++sys.exit(0 if ok else 1)
++PY
++# the three short hashes of a results line look like keys to the scanner
++sed -E 's/"(ask_hash|question_hash|options_hash)":"[0-9a-f]{16}"/"\1":""/g' "$tmp/held" >"$tmp/results.jsonl" || refuse scan_unavailable
++(cd "$tmp" && "${SCAN[@]}" --version >/dev/null 2>&1) || refuse scan_unavailable
++(cd "$tmp" && "${SCAN[@]}" --disable-filter detect_secrets.filters.allowlist.is_line_allowlisted results.jsonl >&2) || refuse secret_found
++
++# a new branch named after this commit: nothing on GitHub is overwritten, moved or deleted
++new="${branch}-results-${head:0:7}"
++git -C "$wt" push --no-follow-tags --recurse-submodules=no origin "${head}:refs/heads/${new}" </dev/null >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; refuse push_failed; }
++
++echo "SHADOW ready n=${N} branch=${new} base=${base} pushed=${head} files=$(IFS=,; echo "${files[*]}") next=/sc:pr-submit --monitor 0 --frozen-head --head ${new} --base ${DEV}"
+diff --git a/tests/commands/test_closeout_command.py b/tests/commands/test_closeout_command.py
+index 2d98c68e5..1b0136aa1 100644
+--- a/tests/commands/test_closeout_command.py
++++ b/tests/commands/test_closeout_command.py
+@@ -56,7 +56,7 @@ def test_frontmatter_fields():
+     assert "personas" in fields
+     assert (
+         fields["argument-hint"]
+-        == '"<PR> [--issue <N>] [--dispatch <id>] [--handback-clear]"'
++        == '"<PR> [--issue <N>] [--dispatch <id>] [--handback-clear] | --no-pr --issue <N>"'
+     )
+ 
+ 
+@@ -174,3 +174,40 @@ def test_closeout_plugin_mirror_is_a_byte_copy_of_src():
+     assert (ROOT / "plugins/superclaude/commands/closeout.md").read_bytes() == (
+         COMMAND.read_bytes()
+     )
++
++
++def test_no_pr_intake_takes_only_a_closed_issue_without_a_pull_request(tmp_path):
++    """The command's intake for ``--no-pr --issue <N>`` and the script it starts (issue 917)."""
++    from tests.skills.test_closeout_shadow_results import make_repo
++
++    text = _text()
++    assert "`--no-pr --issue <N>` takes its place" in text
++    # ``--no-pr`` takes no value, so the stop rule must not refuse it for having none
++    assert (
++        "a flag with no value, except `--handback-clear` and `--no-pr`, which take none;"
++        in text
++    )
++    assert (
++        "`--no-pr` with a `<PR>`, `--dispatch` or `--handback-clear`, or without `--issue`"
++        in text
++    )
++    assert "`/sc:pr-submit --monitor 0 --frozen-head`" in text
++
++    repo = make_repo(tmp_path)
++    code, line = repo.run(ISSUE_ANSWER="OPEN 0")
++    assert (code, line) == (1, "SHADOW refused n=7 why=issue_open")
++    code, line = repo.run(ISSUE_ANSWER="CLOSED 1")
++    assert (code, line) == (1, "SHADOW refused n=7 why=has_pull_request")
++    code, line = repo.run()
++    assert (
++        code == 0
++        and "next=/sc:pr-submit --monitor 0 --frozen-head --head " in line
++    )
++
++
++def test_will_not_forbids_merge_push_and_every_other_commit():
++    will_not = _text().split("**Will Not:**", 1)[1]
++    assert (
++        "- Merge or delete a branch or a worktree; or commit, stage or push anything but "
++        "the one results commit of the `--no-pr` path, whose one push is never forced."
++    ) in will_not
+diff --git a/tests/skills/test_closeout_protocol.py b/tests/skills/test_closeout_protocol.py
+index d412f18c4..4b08aca69 100644
+--- a/tests/skills/test_closeout_protocol.py
++++ b/tests/skills/test_closeout_protocol.py
+@@ -3988,7 +3988,7 @@ def test_every_named_path_exists_and_every_file_is_named() -> None:
+         for pattern in ("refs/*.md", "templates/*.md", "scripts/*.sh", "scripts/*.txt")
+         for p in SKILL_DIR.glob(pattern)
+     } | {"LICENSE", "PROVENANCE.md"}
+-    assert len(on_disk) == 13
++    assert len(on_disk) == 15
+     assert sorted(n for n in named if not (SKILL_DIR / n).is_file()) == []
+     assert sorted(on_disk - named) == []
+     # Nothing else lives in the folder, so the globs miss no file.
+@@ -6838,7 +6838,7 @@ def test_the_folded_will_do_bullet_names_the_second_comment_and_will_not_do_is_k
+     assert "only once and never edited" in will
+     will_not = skill.split("## Will Not Do", 1)[1]
+     for words in (
+-        "Merge, push, commit, stage or delete a branch or a worktree.",
++        "Merge or delete a branch or a worktree; or commit, stage or push anything but the one results commit of the `--no-pr` path, whose one push is never forced.",
+         "Edit or delete any comment or text on GitHub, or reopen an issue.",
+     ):
+         assert words in will_not
+diff --git a/tests/skills/test_closeout_shadow_results.py b/tests/skills/test_closeout_shadow_results.py
+new file mode 100644
+index 000000000..199dd7ffe
+--- /dev/null
++++ b/tests/skills/test_closeout_shadow_results.py
+@@ -0,0 +1,571 @@
++"""/sc:closeout --no-pr: the results files of a closed issue with no pull request (issue 917).
++
++The script runs against real repositories in a temporary directory: a stand-in ``ssh`` serves
++``origin`` from a local bare repository, and ``gh``, ``uvx`` and ``getent`` are stand-ins too.
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import shutil
++import subprocess
++from dataclasses import dataclass
++from pathlib import Path
++
++import pytest
++
++from superclaude.cli.asks import decision_shadow
++
++ROOT = Path(__file__).resolve().parents[2]
++SKILL_DIR = ROOT / "src/superclaude/skills/sc-closeout-protocol"
++SCRIPT = SKILL_DIR / "scripts/shadow-results.sh"
++REFERENCE = SKILL_DIR / "refs/shadow-results.md"
++
++ORIGIN = "git@github.com:IronbellyOrg/IronClaude.git"
++RESULT = ".dev/decide/shadow/someone/7-issue-7-work.jsonl"
++BRANCH = "someone/issue-7-work"
++
++
++def results_line(category: str = "open-decision", **first_run) -> str:
++    """One line exactly as ``asks decide shadow-record`` writes it."""
++    runs, reason = [], "owner_only"
++    if category != "owner-only":
++        ran = {"pipeline": "standard", "config": "standard", "pick_option_id": "o1"}
++        ran |= {"status": "succeeded", "tokens": 12, "seconds": 3.5}
++        runs = [decision_shadow.run_of(ran), decision_shadow.not_built("quick")]
++        runs[0].update(first_run)
++        reason = None
++    value = decision_shadow.result_line(
++        ask_id="ask",
++        question="question",
++        options=[],
++        category=category,
++        asked_at="2026-12-23T10:00:00Z",
++        answered_at="2026-12-23T10:05:00Z",
++        human_s=300,
++        human="o1",
++        runs=runs,
++        reason=reason,
++    )
++    return json.dumps(value, separators=(",", ":")) + "\n"
++
++
++LINE = results_line()
++# a results line with the stand-in scanner's trigger word in a field the format allows
++SECRET_LINE = results_line(config="secretword")
++
++
++def _uv_dir(kind: str) -> str:
++    done = subprocess.run(["uv", kind, "dir"], capture_output=True, text=True)
++    return done.stdout.strip()
++
++
++# the script runs a real ``uv`` with a stand-in home: give it the real cache and Pythons
++UV_ENV = {"UV_CACHE_DIR": _uv_dir("cache"), "UV_PYTHON_INSTALL_DIR": _uv_dir("python")}
++RESULTS_PR = "https://github.com/IronbellyOrg/IronClaude/pull/9"
++
++# The open results pull requests are filtered by the script's own jq expression.
++GH = """#!/bin/sh
++printf '%s\\n' "$*" >>"$GH_LOG"
++case "$*" in
++  "issue view "*) echo "$ISSUE_ANSWER" ;;
++  *"--state open"*)
++    command -v jq >/dev/null || exit 0
++    while [ "$1" != "--jq" ]; do shift; done
++    printf '%s' "$OPEN_PRS" | jq -r "$2" ;;
++  "pr list "*) echo "$PR_COUNT" ;;
++  *) exit 1 ;;
++esac
++"""
++SSH = """#!/bin/sh
++for last; do :; done
++case "$last" in
++  "git-upload-pack "*) exec git upload-pack "$SHADOW_BARE" ;;
++  "git-receive-pack "*) exec git receive-pack "$SHADOW_BARE" ;;
++esac
++exit 1
++"""
++# The stand-in scanner reports the word SECRET.
++UVX = """#!/bin/sh
++case "$*" in *--version*) exit 0 ;; esac
++for last; do :; done
++! grep -q secretword "$last"
++"""
++GETENT = """#!/bin/sh
++echo "someone:x:1000:1000::$HOME:/bin/sh"
++"""
++
++
++def _git(cwd: Path, *args: str, env: dict[str, str] | None = None) -> str:
++    done = subprocess.run(
++        ["git", "-C", str(cwd), *args],
++        check=True,
++        capture_output=True,
++        text=True,
++        env=env,
++    )
++    return done.stdout
++
++
++@dataclass
++class Repo:
++    main: Path
++    worktree: Path
++    bare: Path
++    bin: Path
++    home: Path
++    env: dict[str, str]
++    errors: str = ""
++
++    def run(self, *args: str, **env: str) -> tuple[int, str]:
++        done = subprocess.run(
++            ["bash", str(SCRIPT), *(args or ("7",))],
++            cwd=self.main,
++            env={**self.env, **env},
++            capture_output=True,
++            text=True,
++        )
++        self.errors = done.stderr
++        return done.returncode, done.stdout.strip()
++
++    def pushed(self) -> dict[str, str]:
++        """Every branch on the stand-in GitHub but the development branch."""
++        rows = _git(
++            self.bare, "for-each-ref", "--format=%(refname:short) %(objectname)"
++        )
++        found = dict(row.split() for row in rows.splitlines())
++        found.pop("integration", None)
++        return found
++
++    def only_push(self) -> tuple[str, str]:
++        ((branch, commit),) = self.pushed().items()
++        return branch, commit
++
++    def advance_development(self, name: str, text: str) -> str:
++        """A commit that reaches GitHub without this checkout having fetched it."""
++        other = self.bin.parent / "other"
++        _git(
++            self.bin.parent,
++            "clone",
++            "-q",
++            "-b",
++            "integration",
++            str(self.bare),
++            str(other),
++        )
++        (other / name).parent.mkdir(parents=True, exist_ok=True)
++        (other / name).write_text(text, encoding="utf-8")
++        _git(other, "add", name)
++        author = ("-c", "user.name=o", "-c", "user.email=o@example.invalid")
++        _git(other, *author, "commit", "-q", "-m", "later")
++        _git(other, "push", "-q", "origin", "integration")
++        tip = _git(other, "rev-parse", "HEAD").strip()
++        shutil.rmtree(other)
++        return tip
++
++
++def _program(folder: Path, name: str, text: str) -> None:
++    folder.mkdir(parents=True, exist_ok=True)
++    (folder / name).write_text(text, encoding="utf-8")
++    (folder / name).chmod(0o755)
++
++
++def make_repo(tmp_path: Path) -> Repo:
++    """A main checkout, one issue worktree with an uncommitted results file, stand-ins."""
++    main = tmp_path / "main"
++    main.mkdir()
++    _git(main, "init", "-q", "-b", "integration")
++    for key, value in (("user.name", "t"), ("user.email", "t@example.invalid")):
++        _git(main, "config", key, value)
++    (main / "keep.txt").write_text("keep\n", encoding="utf-8")
++    _git(main, "add", "keep.txt")
++    _git(main, "commit", "-q", "-m", "base")
++    bare = tmp_path / "origin.git"
++    _git(tmp_path, "init", "-q", "--bare", str(bare))
++    _git(main, "push", "-q", str(bare), "integration")
++    _git(main, "remote", "add", "origin", ORIGIN)
++    worktree = tmp_path / "issue-7-work"
++    _git(main, "worktree", "add", "-q", "-b", BRANCH, str(worktree))
++    (worktree / RESULT).parent.mkdir(parents=True)
++    (worktree / RESULT).write_text(LINE, encoding="utf-8")
++    (main / ".github").mkdir()
++    (main / ".github/branch-roles.conf").write_text(
++        "[roles]\n\tdevelopment = integration\n", encoding="utf-8"
++    )
++    bin_dir, home = tmp_path / "bin", tmp_path / "home"
++    home.mkdir()
++    for name, text in (("gh", GH), ("ssh", SSH), ("uvx", UVX), ("getent", GETENT)):
++        _program(bin_dir, name, text)
++    env = {
++        **os.environ,
++        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
++        "HOME": str(home),
++        "GH_LOG": str(tmp_path / "gh.log"),
++        "ISSUE_ANSWER": "CLOSED 0",
++        "PR_COUNT": "0",
++        "OPEN_PRS": "[]",
++        "SHADOW_BARE": str(bare),
++        "GIT_SSH_COMMAND": str(bin_dir / "ssh"),
++        "GIT_SSH_VARIANT": "simple",
++        "GIT_CONFIG_GLOBAL": os.devnull,
++        **UV_ENV,
++    }
++    return Repo(main, worktree, bare, bin_dir, home, env)
++
++
++def test_one_commit_on_the_fetched_development_branch_holds_only_the_results(
++    tmp_path: Path,
++) -> None:
++    repo = make_repo(tmp_path)
++    wt = repo.worktree
++    # work of the issue's branch, a staged change and an untracked file: none of it is published
++    (wt / "work.txt").write_text("unpublished SECRET\n", encoding="utf-8")
++    _git(wt, "add", "work.txt")
++    _git(wt, "commit", "-q", "-m", "work")
++    work = _git(wt, "rev-parse", "HEAD").strip()
++    (wt / "keep.txt").write_text("staged change\n", encoding="utf-8")
++    _git(wt, "add", "keep.txt")
++    (wt / "scratch.txt").write_text("untracked\n", encoding="utf-8")
++    before = _git(wt, "status", "--porcelain")
++    tip = repo.advance_development("later.txt", "merged elsewhere\n")
++
++    code, line = repo.run()
++
++    assert code == 0, (line, repo.errors)
++    branch, head = repo.only_push()
++    assert branch == f"{BRANCH}-results-{head[:7]}"
++    assert line == (
++        f"SHADOW ready n=7 branch={branch} base={tip} pushed={head} files={RESULT} "
++        "next=/sc:pr-submit --monitor 0 --frozen-head "
++        f"--head {branch} --base integration"
++    )
++    assert _git(repo.bare, "rev-list", "--parents", "-n1", head).split() == [head, tip]
++    changed = _git(repo.bare, "diff-tree", "-r", "--name-only", tip, head)
++    assert changed.split() == [RESULT]
++    assert _git(repo.bare, "cat-file", "blob", f"{head}:{RESULT}") == LINE
++    assert work not in _git(repo.bare, "rev-list", "--all")
++    # the issue's branch and folder are as they were
++    assert _git(wt, "rev-parse", "HEAD").strip() == work
++    assert _git(wt, "symbolic-ref", "--short", "HEAD").strip() == BRANCH
++    assert _git(wt, "status", "--porcelain") == before
++    calls = Path(repo.env["GH_LOG"]).read_text(encoding="utf-8").splitlines()
++    assert len(calls) == 3
++    assert all("--repo IronbellyOrg/IronClaude" in call for call in calls)
++    # a second run builds the same commit and finds its own push
++    assert repo.run() == (0, line)
++    assert repo.pushed() == {branch: head}
++
++
++@pytest.mark.skipif(shutil.which("jq") is None, reason="the stand-in gh needs jq")
++def test_a_second_run_reports_the_open_results_pull_request(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    other = f'[{{"url":"{RESULTS_PR}","headRefName":"someone/issue-8-results-abc"}}]'
++    assert repo.run(OPEN_PRS=other)[1].startswith("SHADOW ready ")
++    branch, _ = repo.only_push()
++    repo.advance_development("later.txt", "moved\n")
++    mine = f'[{{"url":"{RESULTS_PR}","headRefName":"{branch}"}}]'
++    assert repo.run(OPEN_PRS=mine) == (
++        0,
++        f"SHADOW open n=7 pr={RESULTS_PR} checks not watched",
++    )
++    assert list(repo.pushed()) == [branch]
++
++
++def test_after_the_development_branch_moved_a_new_branch_is_pushed(
++    tmp_path: Path,
++) -> None:
++    repo = make_repo(tmp_path)
++    assert repo.run()[0] == 0
++    first = repo.pushed()
++    tip = repo.advance_development("later.txt", "moved\n")
++    assert repo.run()[0] == 0
++    (added,) = set(repo.pushed()) - set(first)
++    assert first.items() <= repo.pushed().items()  # nothing moved or deleted
++    assert _git(repo.bare, "rev-parse", f"{added}^").strip() == tip
++
++
++def test_files_the_development_branch_already_holds_are_not_sent(
++    tmp_path: Path,
++) -> None:
++    repo = make_repo(tmp_path)
++    repo.advance_development(RESULT, LINE)
++    assert repo.run() == (1, "SHADOW refused n=7 why=nothing_to_send")
++    assert repo.pushed() == {}
++
++
++@pytest.mark.parametrize(
++    ("env", "why"),
++    [
++        ({"ISSUE_ANSWER": "OPEN 0"}, "issue_open"),
++        ({"ISSUE_ANSWER": "CLOSED 1"}, "has_pull_request"),
++        ({"PR_COUNT": "1"}, "has_pull_request"),
++    ],
++)
++def test_an_open_issue_or_one_with_a_pull_request_is_refused(
++    tmp_path: Path, env: dict[str, str], why: str
++) -> None:
++    repo = make_repo(tmp_path)
++    assert repo.run(**env) == (1, f"SHADOW refused n=7 why={why}")
++    assert repo.pushed() == {}
++
++
++@pytest.mark.parametrize("name", ["staging", "master", "main"])
++def test_a_folder_on_a_protected_branch_is_refused(tmp_path: Path, name: str) -> None:
++    repo = make_repo(tmp_path)
++    _git(repo.worktree, "branch", "-m", name)
++    assert repo.run() == (1, "SHADOW refused n=7 why=protected_branch")
++    assert repo.pushed() == {}
++
++
++def test_another_repository_or_issue_is_refused(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    assert repo.run("8") == (1, "SHADOW refused n=8 why=no_results")
++    assert repo.run("7", "8")[0] == 2
++    _git(repo.main, "remote", "set-url", "origin", "git@github.com:other/repo.git")
++    assert repo.run() == (1, "SHADOW refused n=7 why=foreign_repo")
++    look_alike = "https://notgithub.com/IronbellyOrg/IronClaude"
++    _git(repo.main, "remote", "set-url", "origin", look_alike)
++    assert repo.run() == (1, "SHADOW refused n=7 why=foreign_repo")
++
++
++def test_a_repository_with_no_development_branch_role_is_refused(
++    tmp_path: Path,
++) -> None:
++    repo = make_repo(tmp_path)
++    (repo.main / ".github/branch-roles.conf").unlink()
++    assert repo.run() == (1, "SHADOW refused n=7 why=no_role")
++    assert repo.pushed() == {}
++
++
++def test_every_push_address_is_checked(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    for url in (ORIGIN, "git@github.com:other/repo.git"):
++        _git(repo.main, "remote", "set-url", "--add", "--push", "origin", url)
++    assert repo.run() == (1, "SHADOW refused n=7 why=foreign_repo")
++    assert repo.pushed() == {}
++
++
++@pytest.mark.parametrize(
++    ("answer", "code"),
++    [
++        ('echo \'{"status": "governed", "session_id": "s1"}\'', 1),
++        ('echo \'{"status": "unknown"}\'', 1),
++        ("exit 3", 1),
++        ('echo \'{"status": "ordinary"}\'', 0),
++    ],
++)
++def test_a_session_the_launch_guard_restricts_is_refused(
++    tmp_path: Path, answer: str, code: int
++) -> None:
++    repo = make_repo(tmp_path)
++    _program(
++        repo.home / ".claude/hooks",
++        "launch-job-identity.sh",
++        f"#!/bin/sh\n{answer}\n",
++    )
++    got, line = repo.run()
++    assert got == code, (line, repo.errors)
++    if code:
++        assert line == "SHADOW refused n=7 why=restricted_session"
++        assert repo.pushed() == {}
++
++
++def test_a_secret_in_a_results_file_stops_the_push(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    (repo.worktree / RESULT).write_text(SECRET_LINE, encoding="utf-8")
++    assert repo.run() == (1, "SHADOW refused n=7 why=secret_found")
++    assert repo.pushed() == {}
++
++
++def test_a_stand_in_for_the_file_content_does_not_change_what_is_scanned(
++    tmp_path: Path,
++) -> None:
++    repo = make_repo(tmp_path)
++    (repo.worktree / RESULT).write_text(SECRET_LINE, encoding="utf-8")
++    real = _git(repo.worktree, "hash-object", "-w", "--", RESULT).strip()
++    (repo.main / "clean.txt").write_text(LINE, encoding="utf-8")
++    clean = _git(repo.main, "hash-object", "-w", "--", "clean.txt").strip()
++    _git(repo.main, "replace", real, clean)
++    assert repo.run() == (1, "SHADOW refused n=7 why=secret_found")
++    assert repo.pushed() == {}
++
++
++def test_a_stand_in_for_the_base_commit_does_not_change_what_is_built(
++    tmp_path: Path,
++) -> None:
++    repo = make_repo(tmp_path)
++    tip = _git(repo.main, "rev-parse", "integration").strip()
++    (repo.main / "extra.txt").write_text("not on GitHub\n", encoding="utf-8")
++    _git(repo.main, "add", "extra.txt")
++    _git(repo.main, "commit", "-q", "-m", "local only")
++    local = _git(repo.main, "rev-parse", "HEAD").strip()
++    _git(repo.main, "replace", tip, local)
++    assert repo.run()[0] == 0, repo.errors
++    _, head = repo.only_push()
++    names = _git(repo.bare, "ls-tree", "-r", "--name-only", head).split()
++    assert sorted(names) == sorted([RESULT, "keep.txt"])
++
++
++def test_a_clean_filter_does_not_change_the_published_bytes(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    _git(repo.main, "config", "filter.x.clean", "sed s/human/changed/")
++    (repo.main / ".git/info/attributes").write_text(
++        "*.jsonl filter=x\n", encoding="utf-8"
++    )
++    assert repo.run()[0] == 0, repo.errors
++    _, head = repo.only_push()
++    assert _git(repo.bare, "cat-file", "blob", f"{head}:{RESULT}") == LINE
++
++
++@pytest.mark.parametrize(
++    "content",
++    [
++        LINE.encode() + "ghp_a1B2c3D4".encode("utf-16-le"),
++        LINE.encode() + b"\xff\n",
++        LINE.encode() + b"\n",
++        LINE.rstrip("\n").encode(),
++        LINE.replace('"human":"o1"', '"human":"my password","human":"o1"').encode(),
++        LINE.replace('"human":"o1"', '"human":"o1","note":"hello"').encode(),
++        LINE.replace('"human":"o1"', '"human":"Hunter2!"').encode(),
++        LINE.replace('"tokens":12', '"tokens":"twelve"').encode(),
++        LINE.replace('"v":1,', '"v": 1,').encode(),
++        LINE.replace('"seconds":3.5', '"seconds":NaN').encode(),
++        b'{"v":1}\n',
++    ],
++    ids=(
++        "two-byte-text high-byte blank-line no-newline repeated-key extra-key free-text "
++        "wrong-type spacing not-a-number missing-keys"
++    ).split(),
++)
++def test_anything_but_results_lines_is_refused_before_the_scan(
++    tmp_path: Path, content: bytes
++) -> None:
++    repo = make_repo(tmp_path)
++    _program(repo.bin, "uvx", '#!/bin/sh\necho scanned >>"$GH_LOG"\n')
++    (repo.worktree / RESULT).write_bytes(content)
++    assert repo.run() == (1, "SHADOW refused n=7 why=not_a_results_line")
++    assert repo.pushed() == {}
++    assert "scanned" not in Path(repo.env["GH_LOG"]).read_text(encoding="utf-8")
++
++
++def test_every_form_the_writer_produces_is_accepted(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    content = (
++        LINE
++        + results_line("owner-only")
++        + results_line(
++            "high-stakes", pipeline="deep", config="deep", state="timeout", tokens=None
++        )
++    )
++    (repo.worktree / RESULT).write_text(content, encoding="utf-8")
++    assert repo.run()[0] == 0, repo.errors
++
++
++def test_a_push_address_of_the_issue_folder_alone_is_checked(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    _git(repo.main, "config", "extensions.worktreeConfig", "true")
++    other = "git@github.com:other/repo.git"
++    _git(repo.worktree, "config", "--worktree", "remote.origin.pushurl", other)
++    assert repo.run() == (1, "SHADOW refused n=7 why=foreign_repo")
++    assert repo.pushed() == {}
++
++
++def test_a_linked_folder_is_not_read(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    folder = (repo.worktree / RESULT).parent
++    folder.rename(tmp_path / "elsewhere")
++    folder.symlink_to(tmp_path / "elsewhere")
++    assert repo.run() == (1, "SHADOW refused n=7 why=not_a_plain_file")
++    assert repo.pushed() == {}
++
++
++def test_a_scanner_that_cannot_run_stops_the_push(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    _program(repo.bin, "uvx", "#!/bin/sh\nexit 2\n")
++    assert repo.run() == (1, "SHADOW refused n=7 why=scan_unavailable")
++    assert repo.pushed() == {}
++
++
++def _uv_dirs() -> dict[str, str] | None:
++    """The real uv folders, when the pinned scanner can run here."""
++    probe = ["uvx", "--from", "detect-secrets==1.4.0", "detect-secrets-hook"]
++    if shutil.which("uvx") is None:
++        return None
++    if subprocess.run([*probe, "--version"], capture_output=True).returncode != 0:
++        return None
++    found = {}
++    for key, args in (("UV_CACHE_DIR", "cache"), ("UV_PYTHON_INSTALL_DIR", "python")):
++        done = subprocess.run(["uv", args, "dir"], capture_output=True, text=True)
++        found[key] = done.stdout.strip()
++    return found
++
++
++@pytest.mark.parametrize(
++    ("added", "code"),
++    [("", 0), (results_line(config="9f86d081884c7d659a2feaa0c55ad015"), 1)],
++    ids=["results-line", "key-like-value-in-an-allowed-field"],
++)
++def test_the_real_scanner_passes_a_results_line_and_stops_a_key(
++    tmp_path: Path, added: str, code: int
++) -> None:
++    dirs = _uv_dirs()
++    if dirs is None:
++        pytest.skip("the pinned secret scanner cannot run here")
++    repo = make_repo(tmp_path)
++    (repo.bin / "uvx").unlink()
++    (repo.worktree / RESULT).write_text(LINE + added, encoding="utf-8")
++    got, line = repo.run(**dirs)
++    assert got == code, (line, repo.errors)
++    assert bool(repo.pushed()) == (code == 0)
++
++
++def test_a_failed_fetch_and_a_refused_push_are_reported(tmp_path: Path) -> None:
++    repo = make_repo(tmp_path)
++    _program(repo.bare / "hooks", "pre-receive", "#!/bin/sh\necho no-thanks\nexit 1\n")
++    assert repo.run() == (1, "SHADOW refused n=7 why=push_failed")
++    assert "no-thanks" in repo.errors
++    _git(repo.bare, "update-ref", "-d", "refs/heads/integration")
++    assert repo.run() == (1, "SHADOW refused n=7 why=fetch_failed")
++    assert repo.pushed() == {}
++
++
++def test_the_script_pushes_once_never_forced_and_touches_no_checkout() -> None:
++    lines = SCRIPT.read_text(encoding="utf-8").splitlines()
++    code = [ln for ln in lines if not ln.lstrip().startswith("#")]
++    pushes = [ln for ln in code if " push " in ln and "git " in ln]
++    assert len(pushes) == 1
++    assert 'origin "${head}:refs/heads/${new}"' in pushes[0]
++    words = ("--force", " -f origin", '"+', " add -- ", "git commit ", " checkout ")
++    words += (
++        " switch ",
++        "merge ",
++        "rebase",
++        "pr create",
++        "reset ",
++        "clean ",
++        " branch -",
++    )
++    for word in words:
++        hits = [ln for ln in code if word in ln]
++        assert hits == [], (word, hits)
++    assert os.access(SCRIPT, os.X_OK)
++
++
++@pytest.mark.parametrize(
++    "phrase",
++    [
++        "only the results files are changed",
++        "the only push closeout makes, and it is never forced",
++        "`/sc:pr-submit --monitor 0 --frozen-head --head <branch> --base <development-branch>`",
++        "it needs a folder on the published commit, and this commit has none",
++        "this exception is for this data-only pull request alone",
++        "Never rebase anything, neither the new branch nor the checkout you run this from:",
++        "`checks not watched`",
++        "Whoever merges it confirms green checks first.",
++        "`IronbellyOrg/IronClaude`",
++    ],
++)
++def test_the_reference_says_what_is_published_and_how_it_is_opened(phrase: str) -> None:
++    text = " ".join(REFERENCE.read_text(encoding="utf-8").split())
++    assert phrase in text
+diff --git a/tests/skills/test_worker_contract.py b/tests/skills/test_worker_contract.py
+index 31cedf8f7..8c6889249 100644
+--- a/tests/skills/test_worker_contract.py
++++ b/tests/skills/test_worker_contract.py
+@@ -4764,6 +4764,23 @@ WRITE_VERB_CLASSIFICATION = {
+         "never-worker",
+         "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
+     ),
++    # /sc:closeout --no-pr (issue 917), scripts/shadow-results.sh: two reads and the one push of
++    # the results commit.
++    (
++        "src/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh",
++        "gh pr",
++        'open_or_merged=$(gh pr list --repo "$REPO" --state all --head "$branch" --json number --jq length </dev/null) || refuse pr_lookup_failed',
++    ): ("never-worker", _CLOSEOUT_REASON),
++    (
++        "src/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh",
++        "gh pr",
++        'results_pr=$(gh pr list --repo "$REPO" --state open --limit 500 --json url,headRefName \\',
++    ): ("never-worker", _CLOSEOUT_REASON),
++    (
++        "src/superclaude/skills/sc-closeout-protocol/scripts/shadow-results.sh",
++        "git push",
++        'git -C "$wt" push --no-follow-tags --recurse-submodules=no origin "${head}:refs/heads/${new}" </dev/null >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; refuse push_failed; }',
++    ): ("never-worker", _CLOSEOUT_REASON),
+     # /sc:closeout (issue 668): every `gh pr` and `gh api` line of its two scripts. All are
+     # plain reads (GET); the writes of the skill are `gh issue comment`, `gh issue close`
+     # and an Orca task update, none of which the audit pattern matches.

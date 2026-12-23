@@ -9,6 +9,8 @@ import pytest
 from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.sweep import ask_format
 
+pytestmark = pytest.mark.usefixtures("every_depth")
+
 ASK = "ask1:A:rec:a#0"
 QUESTION = "Which store should hold the cache?"
 LABELS = ["memory", "disk", "both"]
@@ -48,7 +50,7 @@ def success(**over) -> dict:
         "result": {
             "schema": "decide-result/1",
             "state": "READY",
-            "config": "v0",
+            "config": "standard",
             "depth": "standard",
             "decisions": [
                 {
@@ -93,8 +95,9 @@ def test_the_success_facts_give_answer_and_the_live_gate_alone_turns_it_into_a_d
     assert draft["pick_label"] == "disk"
 
 
-def test_the_route_tokens_are_the_fifteen_of_the_rule_in_order():
+def test_the_route_tokens_are_the_seventeen_of_the_rule_in_order():
     assert dd.ROUTE_TOKENS == (
+        "ask_closed",
         "not_dispatch",
         "no_category",
         "bad_quality",
@@ -105,6 +108,7 @@ def test_the_route_tokens_are_the_fifteen_of_the_rule_in_order():
         "no_result",
         "not_ready",
         "unknown_config",
+        "not_verified",
         "row_failed",
         "no_pick",
         "confidence_low",
@@ -266,9 +270,11 @@ def test_a_state_other_than_ready_gives_not_ready():
     escalated(facts, "not_ready")
 
 
-def test_a_config_other_than_v0_gives_unknown_config():
+def test_a_config_other_than_the_requests_gives_unknown_config():
     facts = success()
     facts["result"]["config"] = "deep"
+    escalated(facts, "unknown_config")
+    facts["result"]["config"] = "v0"  # nor is a v0 result read as a standard one
     escalated(facts, "unknown_config")
 
 

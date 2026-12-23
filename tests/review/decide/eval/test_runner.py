@@ -1141,15 +1141,13 @@ def test_every_output_file_records_the_freeze_root(env):
 # ---------------------------------------------------------------- dispatch, pilot and calibration gates
 
 
-def test_an_arm_of_kind_decide_is_refused(env, capsys):
+def test_a_decide_arm_with_an_unknown_configuration_is_refused(env, capsys):
     decide = fk.arm("quick-decide", "decide", config="quick")
     decide.pop("panel_template")
     env.build(arms=[T1B, decide], n_cases=1)
     assert env.run() == 1
     err = capsys.readouterr().err
-    assert (
-        "Track B has not registered this configuration" in err and "quick-decide" in err
-    )
+    assert "not defined in the skill's panels" in err and "quick-decide" in err
     assert env.fakes.calls == [] and not (env.root / "runs").exists()
     assert env.run("--arm", "v0-t1b", "--repeat", "1") == 0  # the other arms still run
 
@@ -1350,3 +1348,20 @@ def test_process_py_is_unchanged():
         cwd=repo, capture_output=True, text=True, check=False,
     )  # fmt: skip
     assert done.returncode == 0 and done.stdout.strip() == ""
+
+
+@pytest.mark.parametrize("how", ["resolved-panel", "direct-seat", "launch-override"])
+def test_an_arm_that_seats_glm_is_refused_before_any_call(env, capsys, how):
+    """The owner, 2026-12-23: "remove glm 5.4 from all testing"."""
+    if how == "resolved-panel":
+        env.build(arms=[T1B], n_cases=1, models={"v0-t1b": ["glm-5.4"]})
+    elif how == "launch-override":
+        other = {"launch_models": {"model-a": "claude-gw-glm-5-4"}}
+        env.build(arms=[{**T1B, **other}], n_cases=1)
+    else:
+        direct = fk.arm("one-seat", "decide", config="direct-t3")
+        direct.pop("panel_template")
+        env.build(arms=[direct], n_cases=1)
+    assert env.run() == 1
+    assert "which is out of all testing" in capsys.readouterr().err
+    assert env.fakes.calls == [] and not (env.root / "runs").exists()

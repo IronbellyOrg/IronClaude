@@ -1,0 +1,5 @@
+29f92c55f286eff01a3104eb27397bd7043530e3
+A4 r4-1 F4.2 minor src/superclaude/cli/review/decide/pipeline/cards.py:362 ac=scope n,n,n,n the spec card table says any number is labelled uncalibrated and a bare percentage fails (decide-spec.md:157); no check does that. Its anchor is not in the plan constraints or a task instruction, so it does not block.
+A4 r4-1 F4.3 note src/superclaude/cli/review/decide/pipeline/cards.py:42 ac=scope n,n,n,n paraphrases such as 'The pick has your blessing.' pass the word list, as do words inside a path; the code states the limit and the grader rule is the check.
+A4 r4-2 F4.5 note src/superclaude/cli/review/decide/pipeline/cards.py:271 ac=scope n,n,n,n a DECIDED card with every claim unverified fails the card gate because its owner labels become Unverified; that follows the spec rule, and the all-unverified test covers only an open card.
+A4 r4-2 F4.6 minor src/superclaude/cli/review/decide/pipeline/render.py:123 ac=scope n,n,n,n after a card is rewritten and before it is checked again, its page still lists the old version's unverified values under Unknowns; the page is marked not passed.

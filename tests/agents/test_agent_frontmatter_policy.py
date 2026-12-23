@@ -252,6 +252,23 @@ _BODY_SHA256 = {
     "backend-architect": "b3ea59305ca332d9d8d2d0326e09ce997de885167051e2bf52fae8e52496d961",
     "confidence-calibrator": "6ae391699c53c6ab9fa3d4db6d663b62f7f10056628256df974a7e975514abfc",
     "debate-orchestrator": "30d0e4e7f646db05646c48af643cf7258707b787f7487cf5ca356518795ee99d",
+    # The thirteen Decide agent files (issue 917, plan 2 Task 4). The owner answered G-769
+    # "Go with glm5.4 over Grok, add the agent files"
+    # (`.dev/issues/917/owner-direction-20261217-addendum-3.md`, decision 3). The ten seat
+    # files share one body, so they share one pin.
+    "decide-collector": "4caf340b4d643ba0829dd75288c76428f9b88bcf4a113dd3d8607f202a0bac4c",
+    "decide-grader": "47de37a16aaf2eb8320e78a47b327e4e05328e21b1f53b10553577db6ce7eacd",
+    "decide-reader": "0c8f5709d37b437c82d4e4bda21766c3a048b703a93185650687026fd70cef61",
+    "decide-seat-claude-sonnet-5-6": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-glm-5-4": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-gpt-6-1-sol": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-gpt-6-1-terra": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-gpt-6-luna": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-grok-4-7": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-muse-ember-1-1": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-muse-wonder-1-0": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-muse-wonder-full-1-0": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
+    "decide-seat-qwen4-max": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
     "deep-research-agent": "398da94ac36a1018c1ac61f34aff417e737bf2f318c61177f8b5607e74df1d58",
     "deep-research": "7f0fb49af990a9aee5132e5ee737a756dccb7191c607e6eb43881bbfd4105e82",
     "devops-architect": "9aa0ae1329611824a71473b34191f5a8f6394082a5c403d9dfa5c733a1c216f2",

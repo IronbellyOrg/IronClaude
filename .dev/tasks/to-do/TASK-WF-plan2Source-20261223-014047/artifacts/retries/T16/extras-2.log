@@ -1,0 +1,4 @@
+$ uv run pytest tests/skills/test_decide_debate.py tests/skills/test_decide_protocol.py tests/review/decide -q
+================== 1481 passed, 1 warning in 97.28s (0:01:37) ==================
+$ uv run ruff check src/superclaude/cli/review/decide tests/skills
+All checks passed!

@@ -59,6 +59,7 @@ ROLES = ("v0", "seat", "chair", "judge", "reader")
 PROOFS = ("gateway", "transcript", "label-only", "none")
 STATUSES = ("served", "substituted", "unserved", "unknown")
 TELEMETRY_SCHEMA = "review-telemetry/1"
+DECIDE_SCHEMA = "decide-models/1"  # the pipeline's own rows
 
 RUN_STATE_FILE = "run-state.json"
 RUN_STATE_SCHEMA = "decide-eval-run-state/1"
@@ -167,8 +168,26 @@ def _telemetry_form(where: str, rec: dict[str, Any]) -> dict[str, Any] | None:
     return row
 
 
+def _decide_form(where: str, obj: dict[str, Any]) -> dict[str, Any]:
+    """A `decide-models/1` row of the pipeline: `wall_s` is `seconds`, `call_evidence` is
+    flattened, the attempt id is the call id. The row has no `role`: it counts as a seat."""
+    mapped = {
+        **dict.fromkeys(ROW_FIELDS),
+        **{k: obj.get(k) for k in ROW_FIELDS if k in obj},
+        **_group(obj, "call_evidence"),
+        "role": "seat",
+        "call_id": obj.get("attempt_id"),
+        "launched_model": _group(obj, "launched").get("picker_id"),
+        "seconds": obj.get("wall_s"),
+    }
+    row = _row_form(where, mapped)
+    row["form"] = DECIDE_SCHEMA
+    return row
+
+
 def read_calls(models_path: str | os.PathLike[str]) -> list[dict[str, Any]]:
-    """Every call row of a `models.jsonl` file (both forms above), in file order."""
+    """Every call row of a `models.jsonl` file (the forms above and the pipeline's
+    `decide-models/1`), in file order."""
     path = Path(models_path)
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -189,6 +208,8 @@ def read_calls(models_path: str | os.PathLike[str]) -> list[dict[str, Any]]:
             row = _telemetry_form(where, obj)
             if row is not None:
                 rows.append(row)
+        elif obj.get("schema") == DECIDE_SCHEMA:
+            rows.append(_decide_form(where, obj))
         else:
             rows.append(_row_form(where, obj))
     return rows
