@@ -1,9 +1,0 @@
-2026-12-23T00:13:08 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
-2026-12-23T00:13:10 RESPONSE backend served model=gpt-6-luna
-2026-12-23T00:13:10 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
-2026-12-23T00:13:11 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
-2026-12-23T00:13:19 RESPONSE backend served model=gpt-6-luna
-2026-12-23T00:13:19 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
-2026-12-23T00:13:20 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
-2026-12-23T00:13:25 RESPONSE backend served model=gpt-6-luna
-2026-12-23T00:13:25 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0

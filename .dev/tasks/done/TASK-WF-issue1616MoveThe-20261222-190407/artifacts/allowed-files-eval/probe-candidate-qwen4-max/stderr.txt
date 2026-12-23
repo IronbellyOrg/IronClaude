@@ -1,1 +1,0 @@
-[claude-code:unrecognized_model] {"model":"claude-gw-qwen4-max","query_source":"sdk"}

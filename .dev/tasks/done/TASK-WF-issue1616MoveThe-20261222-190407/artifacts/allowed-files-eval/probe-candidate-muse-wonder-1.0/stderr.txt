@@ -1,1 +1,0 @@
-[claude-code:unrecognized_model] {"model":"claude-gw-muse-wonder-1.0","query_source":"sdk"}

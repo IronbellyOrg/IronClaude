@@ -1,9 +1,0 @@
-2026-12-22T20:07:16 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
-2026-12-22T20:07:20 RESPONSE backend served model=gpt-6.1-terra
-2026-12-22T20:07:20 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
-2026-12-22T20:07:23 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
-2026-12-22T20:07:29 RESPONSE backend served model=gpt-6.1-terra
-2026-12-22T20:07:29 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
-2026-12-22T20:07:30 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
-2026-12-22T20:07:33 RESPONSE backend served model=gpt-6.1-terra
-2026-12-22T20:07:33 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0

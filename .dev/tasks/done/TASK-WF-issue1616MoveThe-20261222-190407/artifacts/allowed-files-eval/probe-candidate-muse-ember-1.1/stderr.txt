@@ -1,1 +1,0 @@
-[claude-code:unrecognized_model] {"model":"claude-gw-muse-ember-1.1","query_source":"sdk"}
