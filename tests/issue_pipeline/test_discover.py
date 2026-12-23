@@ -391,6 +391,36 @@ def test_rule_d1_reads_the_claim_file_times_only_through_directory_descriptors(
         patched.setattr(discover.os, "lstat", no_path_lstat)
         assert discover._claimed_again(claim.launch_cwd, 9, ROW_TIME) is True
     assert [name for name, _fd in calls] == ["issue-summary.md", "next-steps.md"]
+    assert calls[0][1] == calls[1][1]  # both files are read from the one opened folder
+
+
+def test_rule_d1_pairs_both_claim_files_from_the_one_folder_it_opened(
+    world, monkeypatch
+):
+    # a folder replaced between the two reads must not pair one file of the old folder
+    # with the other file of the new one: only the opened folder is judged
+    claim = _claim(world)
+    old = (_epoch(ROW_TIME) - 60) * 10**9
+    newer = (_epoch(ROW_TIME) + 60) * 10**9
+    _stamp_claim_files(world, 9, newer, old)  # the opened folder: next-steps.md is old
+    folder = world.root / "issue-9" / ".dev" / "issues" / "9"
+    real_stat = os.stat
+    state = {"swapped": False}
+
+    def swap_after_the_first_read(path, *args, **kwargs):
+        result = real_stat(path, *args, **kwargs)
+        if kwargs.get("dir_fd") is not None and not state["swapped"]:
+            state["swapped"] = True
+            folder.rename(folder.parent / "opened-9")
+            folder.mkdir()
+            for name in ("issue-summary.md", "next-steps.md"):
+                (folder / name).write_text("x")
+                os.utime(folder / name, ns=(newer, newer))
+        return result
+
+    monkeypatch.setattr(discover.os, "stat", swap_after_the_first_read)
+    assert discover._claimed_again(claim.launch_cwd, 9, ROW_TIME) is False
+    assert state["swapped"]
 
 
 def test_an_unparseable_created_at_leaves_the_claim_adopted(world):

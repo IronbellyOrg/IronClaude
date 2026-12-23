@@ -159,13 +159,14 @@ def _resolve(
     return (level, stage), SOURCE_NEXT_STEPS
 
 
-def _claim_file_mtime_ns(cwd: str | None, issue: int, name: str) -> int | None:
-    """``st_mtime_ns`` of a regular ``<cwd>/.dev/issues/<issue>/<name>``; ``None`` otherwise.
+def _claim_files_mtime_ns(cwd: str | None, issue: int) -> tuple[int, ...] | None:
+    """``st_mtime_ns`` of each claim file of ``<cwd>/.dev/issues/<issue>``; ``None`` if any is not one.
 
     Each folder on the way is opened without following links, from the descriptor of the
-    one before, and the file is read with ``stat`` relative to the last folder, without
-    following a link. No path is looked up twice, so a link or a folder swapped in after
-    any check cannot change which entry is read: its type and its time come from one call.
+    one before, and every claim file is read with ``stat`` relative to that one opened
+    issue folder, without following a link. No path is looked up twice, so a link or a
+    folder swapped in after any check cannot change which entry is read, and both files
+    always come from the same folder: the type and the time of a file come from one call.
     """
     if not cwd or not os.path.isabs(cwd):
         return None
@@ -178,13 +179,18 @@ def _claim_file_mtime_ns(cwd: str | None, issue: int, name: str) -> int | None:
             )
             os.close(fd)
             fd = below
-        info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+        times = []
+        for name in _CLAIM_FILES:
+            info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode):
+                return None
+            times.append(info.st_mtime_ns)
     except OSError:
         return None
     finally:
         if fd >= 0:
             os.close(fd)
-    return info.st_mtime_ns if stat.S_ISREG(info.st_mode) else None
+    return tuple(times)
 
 
 def _claimed_again(cwd: str | None, issue: int, created_at: str) -> bool:
@@ -199,11 +205,8 @@ def _claimed_again(cwd: str | None, issue: int, created_at: str) -> bool:
         ) * 10**9
     except (ValueError, OverflowError):
         return False
-    for name in _CLAIM_FILES:
-        mtime = _claim_file_mtime_ns(cwd, issue, name)
-        if mtime is None or mtime <= cutoff:
-            return False
-    return True
+    times = _claim_files_mtime_ns(cwd, issue)
+    return times is not None and all(t > cutoff for t in times)
 
 
 def _classify(
