@@ -1,0 +1,7 @@
+{wave: 0, step: 1, outcome: ok, note: "mode pre (explicit --mode pre)"}
+{wave: 0, step: 4, outcome: ok, note: "input hashes recorded in return-contract.yaml; no drift"}
+{wave: 0, step: 5, outcome: skip, note: "executor class unknown; heterogeneous reviewers not started (worker brief forbids helper agents)"}
+{wave: 1, step: "1B.0", outcome: ok, note: "parsed 3, inferred 10"}
+{wave: 1, step: "1B.2b", outcome: warn, note: "coverage_degraded: parsed-sparse; Tier 1 stop forbidden by rubric"}
+{wave: 2, step: 1, outcome: warn, note: "rubric result ESCALATE; Tier 2 not run, see REPORT.md Grounding Gaps"}
+{wave: 5, step: 1, outcome: warn, note: "inline calibration and inline evidence validation; status partial"}
