@@ -21,6 +21,8 @@ It prints `RECORD <status> issue=<N> [cause=…] [windows=…] [coverage=…]`, 
 | `none` | nothing saved: `cause=issue_open` or `cause=no_evidence` | 0 |
 | `failed` | `cause=no_origin`, `read_failed`, `unreadable_session_file`, `state_root_relative`, `state_root_in_checkout`, `store_unwritable`, `store_locked`, `store_damaged` or `store_newer_schema` | 1 |
 
+Every `state_root_…` and `store_…` failure also prints its reason on the error stream, so you can find the file or folder concerned.
+
 Closeout can also print `cause=no_issue` or `cause=read_failed` with `issue=unknown`, and `cause=no_line` when the command returned no line.
 
 ## Where it is stored

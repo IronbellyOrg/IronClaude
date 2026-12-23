@@ -17,6 +17,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
@@ -801,5 +802,7 @@ def record(number, *, repo=None, gh=None, projects=None, store_root=None, now=No
             return "none", "no_evidence", None
         status, kept = save(path, new)
     except RecordError as exc:
+        # the reason names the file or the fix; standard output keeps the one RECORD line
+        print(f"record-time: {exc}", file=sys.stderr)
         return "failed", exc.cause, None
     return status, None, new if status == "conflict" else kept[0]

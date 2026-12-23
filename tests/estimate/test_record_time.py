@@ -164,7 +164,7 @@ def test_an_issue_with_no_merged_pull_request_is_still_recorded(tmp_path):
     assert view["usable"] and view["limits"][1]["active_s"] == 700
 
 
-def test_a_reopened_or_corrected_issue_counts_its_work_once(tmp_path):
+def test_a_reopened_or_corrected_issue_counts_its_work_once(tmp_path, monkeypatch):
     # reopening, a follow-up in the gap, a release merge after everything
     a = pull(10_800, 500)
     b = pull(93_600, 87_000)
@@ -211,6 +211,115 @@ def test_a_reopened_or_corrected_issue_counts_its_work_once(tmp_path):
     assert window["tail_s"] == 1_000
     assert window["head_s"] + sum(lengths(window)) + window["tail_s"] == 2_000
     check_corrections(tmp_path)
+    check_later_events(tmp_path)
+    check_recorded_reruns(tmp_path, monkeypatch)
+
+
+def fresh(tmp_path):
+    """No session file and no stored record."""
+    shutil.rmtree(tmp_path / "projects", ignore_errors=True)
+    shutil.rmtree(tmp_path / "state" / "superclaude", ignore_errors=True)
+
+
+def check_later_events(tmp_path):
+    """What is written after the window's end, or lost, never loosens a stored record."""
+    end = one_window(1_000)
+
+    def unchanged(saved, verdict="already_saved"):
+        rerun = built(tmp_path, end)
+        assert record_time.decide([saved], rerun) == (verdict, [saved])
+
+    # a session that moves on inside the window and goes on after closeout
+    fresh(tmp_path)
+    away = [(0, 5, "user"), (60, 5, "assistant"), (120, 6, "user"), (600, 6, "user")]
+    write_session(tmp_path, "x", away)
+    work(tmp_path, "y", 5, 900, 960)
+    saved = built(tmp_path, end)
+    write_session(tmp_path, "x", [*away, (1_500, 6, "user"), (1_700, 5, "assistant")])
+    unchanged(saved)
+    # source 7.2, example 1: the 840 s gap stays cut
+    fresh(tmp_path)
+    write_session(
+        tmp_path,
+        "x",
+        [(0, 5, "user"), (60, 5, "assistant"), (120, 6, "user"), (140, 6, "user")],
+    )
+    work(tmp_path, "s", 5, 20, 50)
+    work(tmp_path, "y", 5, 900, 960)
+    saved = built(tmp_path, end)
+    assert saved["windows"][0]["cut"] == [840]
+    for later in ((1_500,), (1_500, 1_600)):
+        work(tmp_path, "s", 5, 20, 50, *later)
+        unchanged(saved)
+    # example 2: the helper's events on issue 6 are outside, so the 6,860 s gap stays credited
+    fresh(tmp_path)
+    end = one_window(7_000)
+    work(tmp_path, "s", 5, 0, 60, 6_920, 6_980)
+    work(tmp_path, "s", 6, -100, helper="agent-1")
+    saved = built(tmp_path, end)
+    assert 6_860 in lengths(saved["windows"][0])
+    work(tmp_path, "s", 6, -100, 7_100, helper="agent-1")
+    unchanged(saved)
+    # a helper file that repeated lines of its session is deleted
+    fresh(tmp_path)
+    end = one_window(1_000)
+    work(tmp_path, "s", 5, 0, 100, 500)
+    helper = write_session(
+        tmp_path, "s", [(0, 5, "user"), (500, 5, "user")], helper="agent-1"
+    )
+    saved = built(tmp_path, end)
+    helper.unlink()
+    unchanged(saved, "kept")
+
+
+def check_recorded_reruns(tmp_path, monkeypatch):
+    """Linked work and reopenings through ``record()``, the real scan and the store."""
+    reopened = (1_000, 2_000, 3_000)
+    # a link known only from the timeline stays with the close it came before
+    fresh(tmp_path)
+    work(tmp_path, "s1", 5, 100, 300, 2_100, 2_200)
+    timeline = github(closes=reopened, pulls=[(7, 100, 970, 80, "")], referenced=(7,))
+    windows = recorded(timeline)[2]["windows"]
+    assert [(w["end"], w["end_kind"]) for w in windows] == [
+        (at(970), "merge"),
+        (at(3_000), "close"),
+    ]
+    # a follow-up merged after the last close adds one window and leaves the first
+    fresh(tmp_path)
+    work(tmp_path, "s1", 5, 100, 300, 800, 4_000, 4_900, 5_100, 5_500)
+    a = (7, 100, 900, 80, "Fixes #5")
+    b = (8, 3_000, 5_000, 3_500, "Fixes #5")
+    first = recorded(github(pulls=[a]))[2]
+    status, _, grown = recorded(github(pulls=[a, b]))
+    assert status == "replaced" and len(grown["windows"]) == 2
+    assert grown["windows"][0] == first["windows"][0]
+    assert recorded(github(pulls=[a, b]))[0] == "already_saved"
+    # a second follow-up begun while the first was open; no gap lands in two windows
+    c = (10, 3_100, 6_000, 4_000, "Fixes #5")
+    status, _, three = recorded(github(pulls=[a, b, c]))
+    assert status == "replaced"
+    assert [w["end"] for w in three["windows"]] == [at(900), at(5_000), at(6_000)]
+    assert [lengths(w) for w in three["windows"]] == [[200, 500], [900], [400]]
+    # a release merge, holding an earlier commit or only the merge commit, adds nothing
+    for sha in ("c7", "m7"):
+        release = github(pulls=[a, b, c, (9, 6_500, 7_000, 80, "Fixes #5")])
+        held = [{"sha": sha, "commit": {"author": {"date": at(80)}}}]
+        release.routes.insert(0, ("/pulls/9/commits", 0, held))
+        assert recorded(release)[0] == "already_saved", sha
+    # a reopening whose save fails leaves a record the reader knows is out of date
+    fresh(tmp_path)
+    work(tmp_path, "s1", 5, 100, 300, 800)
+    first = recorded(github())[2]
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", raise_os_error)
+        assert recorded(github(closes=reopened))[1] == "store_unwritable"
+    view = record_time.read_record(ISSUE, limits=LIMITS, closed_at=at(3_000))
+    assert view["reasons"] == ["issue_changed"] and not view["usable"]
+    # and a reopening after the first window's files are gone keeps that window
+    shutil.rmtree(tmp_path / "projects")
+    work(tmp_path, "s2", 5, 2_100, 2_800)
+    status, _, grown = recorded(github(closes=reopened))
+    assert status == "replaced" and grown["windows"][0] == first["windows"][0]
 
 
 def total(record, limit=900):
@@ -250,6 +359,7 @@ def check_corrections(tmp_path):
         files[name].unlink()
     status, both = record_time.decide([runs["p"]], runs["q"])
     assert status == "conflict" and len(both) == 2
+    assert record_time.decide([runs["q"]], runs["p"]) == ("conflict", both)
     assert record_time.decide(both, runs["q"]) == ("conflict", both)
     assert record_time.decide(both, runs["p"]) == ("conflict", both)
     status, three = record_time.decide(both, runs["r"])
@@ -268,6 +378,8 @@ def check_corrections(tmp_path):
     ):
         view = viewed(tmp_path, complete, closed_at=closed_at)
         assert [r for r in view["reasons"] if r != "edge_not_seen"] == reasons
+        assert view["usable"] is (view["reasons"] == []), closed_at
+    assert viewed(tmp_path, complete, closed_at=at(1_002))["usable"]
     viewed(tmp_path, runs["p"], "both")
     view = viewed(tmp_path, runs["q"], "both")
     assert view["reasons"] == ["conflict"] and len(view["records"]) == 2
@@ -398,6 +510,7 @@ def test_the_aggregate_holds_only_the_allowed_fields(tmp_path, monkeypatch):
     assert window["gaps"] == sorted(window["gaps"]) and len(window["gaps"]) == 9
     assert [100, "cross"] in window["gaps"] and [100, "reply"] in window["gaps"]
     assert window["cut"] == [170, 890]
+    assert {kind for _, kind in window["gaps"]} == {"cross", "reply", "same"}
     assert all(len(digest) == 16 for digest in window["evidence"])
     for private in (b"secret", b"/w/widgets"):
         assert private not in data
@@ -417,6 +530,16 @@ def test_the_aggregate_holds_only_the_allowed_fields(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", "relative")
     refused("state_root_relative", record_time.store_path, ISSUE)
     assert not Path("relative").exists()
+    # the same gaps in another order are stored as the same list
+    stored_gaps = []
+    for events in (
+        [(0, 5, "user"), (100, 5, "assistant"), (300, 5, "user")],
+        [(0, 5, "assistant"), (200, 5, "user"), (300, 5, "assistant")],
+    ):
+        shutil.rmtree(tmp_path / "projects")
+        write_session(tmp_path, "s1", events)
+        stored_gaps.append(built(tmp_path, one_window(300))["windows"][0]["gaps"])
+    assert stored_gaps == [[[100, "same"], [200, "reply"]]] * 2
 
 
 def test_closeout_then_catch_up_saves_one_private_aggregate(tmp_path, monkeypatch):
@@ -517,6 +640,17 @@ def test_closeout_then_catch_up_saves_one_private_aggregate(tmp_path, monkeypatc
         assert part in step.split("\n")[0], part
     direct = (skill / "refs/result.md").read_text().split("## How the orchestrator")[1]
     assert "superclaude estimate record-time <N>" in direct
+    # a refusal tells the person why, on the error stream; standard output keeps one line
+    stored = record_time.store_path(ISSUE)
+    stored.parent.mkdir(parents=True, exist_ok=True)
+    stored.write_text("{")
+    damaged = command(tmp_path, monkeypatch, github(), "5")
+    assert damaged.stdout == "RECORD failed issue=5 cause=store_damaged\n"
+    assert damaged.exit_code == 1 and str(stored) in damaged.stderr
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "checkout" / "state"))
+    inside = command(tmp_path, monkeypatch, github(), "5")
+    assert inside.stdout == "RECORD failed issue=5 cause=state_root_in_checkout\n"
+    assert "XDG_STATE_HOME" in inside.stderr
 
 
 def raise_os_error(*args):
@@ -532,6 +666,9 @@ def test_missing_evidence_stays_a_reported_gap_and_is_never_filled(tmp_path):
     (window,) = record["windows"]
     assert lengths(window) == [60, 60, 19_940]
     assert set(window["evidence"]) < set(full["evidence"])
+    # the long gap is reported as over every limit, never filled
+    over = viewed(tmp_path, record, "gap")["limits"]
+    assert [n["gaps_over"] for n in over] == [1, 1, 1]
     # no event at all, and linked work that was left out
     empty = built(tmp_path, one_window(90_000, start=80_000))
     assert empty["coverage"] == "unavailable" and empty["windows"][0]["gaps"] == []
@@ -552,6 +689,9 @@ def test_missing_evidence_stays_a_reported_gap_and_is_never_filled(tmp_path):
     assert status == "replaced" and grown["coverage"] == "partial"
     assert grown["windows"][0]["gaps"] == stored["windows"][0]["gaps"]
     assert grown["windows"][1]["coverage"] == "unavailable"
+    # the empty window adds nothing to any total
+    alone, both = viewed(tmp_path, stored, "one"), viewed(tmp_path, grown, "two")
+    assert both["limits"] == alone["limits"]
 
 
 def viewed(tmp_path, record, name="store", **changes):
@@ -625,6 +765,8 @@ def test_coverage_marks_complete_partial_and_unavailable_records(tmp_path, monke
         view = viewed(tmp_path, record, name)
         assert (view["coverage"], view["reasons"]) == (coverage, reasons), name
         assert view["usable"] is False
+        saved_file = record_time.store_path(ISSUE, tmp_path / name).read_bytes()
+        assert json.loads(saved_file)["records"][0]["coverage"] == coverage, name
     # the command prints the word the file holds, and unavailable without evidence
     shutil.rmtree(tmp_path / "projects")
     none = command(tmp_path, monkeypatch, github(), "5")
@@ -637,6 +779,12 @@ def test_coverage_marks_complete_partial_and_unavailable_records(tmp_path, monke
     assert saved.output == "RECORD saved issue=5 windows=1 coverage=observed\n"
     stored = json.loads(record_time.store_path(ISSUE).read_bytes())
     assert stored["records"][0]["coverage"] == "observed"
+    # a reopening with no new work: line and file say partial, the empty window unavailable
+    reopened = command(tmp_path, monkeypatch, github(closes=(1_000, 2_000, 3_000)), "5")
+    assert reopened.output == "RECORD replaced issue=5 windows=2 coverage=partial\n"
+    (stored,) = json.loads(record_time.store_path(ISSUE).read_bytes())["records"]
+    assert stored["coverage"] == "partial"
+    assert [w["coverage"] for w in stored["windows"]] == ["observed", "unavailable"]
 
 
 def test_the_total_is_reported_at_each_idle_threshold(tmp_path, monkeypatch):
@@ -769,6 +917,9 @@ def test_sessions_from_two_hosts_are_merged_without_double_counting(tmp_path):
     more = compared(built(tmp_path, one_window(1_000)), "more")
     assert more["usable"] and alone["limits"][1]["active_s"] == 700
     assert more["limits"][1]["active_s"] == 700
+    # at the smallest limit the totals differ, so the richer window is the one used
+    assert alone["limits"][0]["active_s"] == 500
+    assert more["limits"][0]["active_s"] == 700
     assert len(more["records"][1]["windows"][0]["evidence"]) > len(
         more["records"][0]["windows"][0]["evidence"]
     )
