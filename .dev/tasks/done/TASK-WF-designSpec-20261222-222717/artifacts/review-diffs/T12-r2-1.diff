@@ -1,0 +1,436 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index e3ad1bfb9..fb3c15cc8 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -563,6 +563,144 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R11.81 The `## Unattended mode` section of a converted command | "a session you start yourself is an ordinary session (Terms, "Worker run")" | F | src/superclaude/core/WORKER-CONTRACT.md:11 (Terms, "Worker run": "a session the user started, inside or outside Orca, is an ordinary session"); the guide no longer says that no worker rule applies to it | reader-T11: OK | FIXED |
+ | R11.82 How the pieces fit | "in its own Orca terminal" | F | src/superclaude/core/WORKER-CONTRACT.md:5 ("one worker (a top-level Claude session in its own Orca terminal) runs one command") | reader-T11: OK | OK |
+ | R11.83 Supervising a Run: `/sc:sweep` (Phase 1) | "reads Orca Runs, worktrees and sessions once" | F | src/superclaude/commands/sweep.md:3 (description: "Read Orca Runs, worktrees and sessions once and publish one report") and :14 | reader-T11: OK | OK |
++| R12.01 8.1 Source of Truth | "Every command, skill and agent is edited under `src/superclaude/`" | D | CLAUDE.md:120 ("`src/superclaude/` is the source of truth for skills, agents, commands and core files"); src/superclaude/commands/README.md:7 | reader-T12: OK | OK |
++| R12.02 8.1 Source of Truth | "commands/ command .md files ... output-styles/ output styles" (layout block) | D | `ls src/superclaude` lists agents, commands, core, hooks, output-styles, skills, templates (run 2026-12-22); `ls src/superclaude/hooks` prints README.md, hooks.json, scripts; `ls src/superclaude/core` lists CLAUDE.md, HOW-WE-WORK.md, WORKER-CONTRACT.md (row R05.28 of guide-evidence.md) | reader-T12: OK | OK |
++| R12.03 8.1 Source of Truth | "`superclaude install` copies the source to `~/.claude/`" | E | src/superclaude/cli/install_commands.py:42 (globs src commands), src/superclaude/cli/install_skills.py:166-170 (scans skill folders), src/superclaude/cli/install_agents.py:39, src/superclaude/cli/install_core.py:42-53 | reader-T12: OK | OK |
++| R12.04 8.1 Source of Truth | "`make sync-dev` copies the skills, agents, commands, hooks, templates" | E | Makefile:123 (comment naming skills, agents, commands, hooks, templates, output-styles) and Makefile:127-181 (the copy loops) | reader-T12: OK | OK |
++| R12.05 8.1 Source of Truth | "It does not copy the core files." | E | counting the lines that contain the word core in Makefile lines 125 to 181 gave 0 (run 2026-12-22); the loops at Makefile:127-181 name skills, agents, commands, hooks, templates and output-styles only | reader-T12: OK | OK |
++| R12.06 8.1 Source of Truth | "Git ignores them apart from `.claude/settings.json` and a few cache files" | D | .gitignore:134-141 (`.claude/*`, `!.claude/settings.json`, and the `!.claude/cache/` exceptions) | reader-T12: OK | OK |
++| R12.07 8.1 Source of Truth | "a pre-commit hook named `block-claude-generated-mirrors` rejects staged files" | E | .pre-commit-config.yaml:140-147 (hook id and `files` pattern for skills, agents, commands, hooks, templates); scripts/precommit_block_claude_mirrors.sh:3-24 | reader-T12: OK | OK |
++| R12.08 8.1 Source of Truth | "`plugins/superclaude/` is a separate, hand-kept, partial copy" | D | docs/developer-guide/plugin-mirror.md:3 and :10 ("a person keeps it up to date"); `ls plugins/superclaude` lists agents commands core examples hooks mcp modes rules scripts skills (run 2026-12-22) | reader-T12: OK | OK |
++| R12.09 8.1 Source of Truth | "Neither `make sync-dev` nor `make verify-sync` touches it." | E | `grep -n 'plugins/' Makefile` prints only line 80 (`PLUGIN_DIST := dist/plugins/superclaude`), none inside sync-dev (125-188) or verify-sync (191-405); docs/developer-guide/plugin-mirror.md:10 | reader-T12: OK | OK |
++| R12.10 8.1 Source of Truth | "says what it holds, which files a test ties to the source" | D | docs/developer-guide/plugin-mirror.md headings "What it holds" (:15), "What is held equal by a test" (:34), "When you change a source primitive" (:44) | reader-T12: OK | OK |
++| R12.11 8.1 Source of Truth | "This guide keeps no plugin file counts." | B | tests/docs/test_post_release_docs.py:561-567 (DRIFT_PATTERNS) and :643-658; the spliced run of test_guide_has_no_drifting_counts_or_tag_fact_base names no hit in section 8; replaces old guide line 1154 counts (22, 7, 20, 15), which were correct once `__init__.py` is excluded, so no correction row | reader-T12: OK | REMOVED |
++| R12.12 8.2 Sync Workflow | "make sync-dev" (make target) | E | Makefile:125 (`sync-dev:`), listed in `.PHONY` at Makefile:1 | reader-T12: OK | OK |
++| R12.13 8.2 Sync Workflow | "make verify-sync" (make target) | E | Makefile:191 (`verify-sync:`), listed in `.PHONY` at Makefile:1 | reader-T12: OK | OK |
++| R12.14 8.2 Sync Workflow | "puts each command at `.claude/commands/sc/<name>.md`" | E | Makefile:147-152 (commands to .claude/commands/sc), :127-146 (skills to .claude/skills/<name>/, agents to .claude/agents/<name>.md) | reader-T12: OK | OK |
++| R12.15 8.2 Sync Workflow | "stops with an error when `pragmatic-helper.md` is out of date" | E | Makefile:174-177 (`pragmatic_helper.py --check` then `exit 1`); `ls src/superclaude/output-styles` prints pragmatic-helper.md and pragmatic.md | reader-T12: OK | OK |
++| R12.16 8.2 Sync Workflow | "uv run python src/superclaude/cli/pragmatic_helper.py --write" | E | Makefile:175 (the message names this exact command); src/superclaude/cli/pragmatic_helper.py:9 and :77 (`--write` flag) | reader-T12: OK | OK |
++| R12.17 8.2 Sync Workflow | "`make sync-dev` only adds and overwrites; it never deletes." | E | Makefile:125-181 holds only mkdir, cp, find with cp and chmod; no rm or delete | reader-T12: OK | OK |
++| R12.18 8.2 Sync Workflow | "`make verify-sync` reports a `.claude/` file that has no source twin" | E | Makefile:213-225 (skills), :243-251 (agents), :269-277 (commands), :295-303 (hooks), :400-404 (exit 1 on drift) | reader-T12: OK | OK |
++| R12.19 8.2 Sync Workflow | "compares the skills, agents, commands, hooks, templates and output styles" | E | Makefile:195-357 (the six sections Skills, Agents, Commands, Hooks, Templates, Output styles) | reader-T12: OK | OK |
++| R12.20 8.2 Sync Workflow | "listed in the installer's `_FRESHNESS_SCRIPTS`" | E | Makefile:359-378; src/superclaude/cli/install_hooks.py:42 (`_FRESHNESS_SCRIPTS = [`) | reader-T12: OK | OK |
++| R12.21 8.2 Sync Workflow | "exits with an error when anything differs" | E | Makefile:400-405 (`exit 1` after "Drift detected!") | reader-T12: OK | OK |
++| R12.22 8.2 Sync Workflow | "no source folder and no `SKILL.md`" | E | Makefile:213-219 (message: "has no SKILL.md - not a skill, must not live in .claude/skills/. Move to .dev/eval-workspaces/") | reader-T12: OK | OK |
++| R12.23 8.2 Sync Workflow | "a skill evaluation workspace belongs under `.dev/eval-workspaces/<name>/`" | D | Makefile:219 and :547-555 (`eval-skill` target); CLAUDE.md "Plugin Override - Skill-Creator Workspace Destination" | reader-T12: OK | OK |
++| R12.24 8.2 Sync Workflow | "`make sync-dev` copies from `src/superclaude/` and overwrites your `.claude/` edit" | E | Makefile:148-151 (`cp "$$cmd" ".claude/commands/sc/$$name"` with no no-clobber flag), :142-146 for agents; CLAUDE.md:120 ("If you edited `.claude/` directly, copy the change to `src/superclaude/` first") | reader-T12: OK | OK |
++| R12.25 8.2 Sync Workflow | "CI runs `make sync-dev` and then `make verify-sync`" | E | .github/workflows/test.yml:163-169 | reader-T12: OK | OK |
++| R12.26 8.2 Sync Workflow | "Run `make verify-sync` before you commit." | E | CLAUDE.md:113 ("make verify-sync   # check src/ and .claude/ agree (run before committing)") | reader-T12: OK | OK |
++| R12.27 8.3 Creating a New Component | "[Section 2] builds a small example of each kind" | D | guide headings `### 2.1 Create a Minimal Command`, `### 2.2 Create a Minimal Skill`, `### 2.3 Create a Minimal Agent` at guide lines 159, 210, 250 (run 2026-12-22) | reader-T12: OK | OK |
++| R12.28 8.3 Creating a New Component | "src/superclaude/skills/sc-<name>-protocol/refs/<topic>.md" (layout) | D | `ls src/superclaude/skills/sc-brainstorm-protocol` prints SKILL.md and refs (row R05.10); src/superclaude/commands/README.md:7 | reader-T12: OK | OK |
++| R12.29 8.3 Creating a New Component | "has an `## Activation` section and a skill folder named `sc-<name>-protocol`" | D | src/superclaude/commands/brainstorm.md:141-146; Makefile:424-427 | reader-T12: OK | OK |
++| R12.30 8.3 Creating a New Component | "The anatomy of each file is in section 3.1, 4.1 and 5.1" | D | guide headings `### 3.1 Anatomy of a Command File` (line 328), `### 4.1 Anatomy of an Agent File` (458), `### 5.1 Anatomy and Naming of a Skill` (614), `### 1.3 The Activation Pattern` (81) | reader-T12: OK | OK |
++| R12.31 8.3 Creating a New Component | "`make lint` runs `lint-architecture` before `ruff check`" | E | Makefile:62-65 (`lint: lint-architecture` then `$(RUFF) check .`) | reader-T12: OK | OK |
++| R12.32 8.3 Creating a New Component | "`lint-architecture`" (make target) | E | Makefile:414 (`lint-architecture:`), listed in `.PHONY` at Makefile:1 | reader-T12: OK | OK |
++| R12.33 8.3 Creating a New Component | "`make lint`" (make target) | E | Makefile:62-65, listed in `.PHONY` at Makefile:1 | reader-T12: OK | OK |
++| R12.34 8.3 Creating a New Component | "CI runs `make lint-architecture` as its own step" | E | .github/workflows/test.yml:171-173 (step "Lint architecture policy") | reader-T12: OK | OK |
++| R12.35 8.3 Creating a New Component | "A command file that holds `## Activation` needs a skill folder" | E | Makefile:421-436 (Check 1: `sc-$name-protocol` or `sc-$name`) | reader-T12: OK | OK |
++| R12.36 8.3 Creating a New Component | "Every folder named `sc-*-protocol` needs a command file" | E | Makefile:437-447 (Check 2) and :466-478 (Check 6, the command holds `## Activation`) | reader-T12: OK | OK |
++| R12.37 8.3 Creating a New Component | "has `name:`, `description:` and `allowed-tools:` lines" | E | Makefile:481-490 (Check 8) and :494-502 (Check 9, name ends in `-protocol`) | reader-T12: OK | OK |
++| R12.38 8.3 Creating a New Component | "A command file over 200 lines is a warning" | A | Makefile:451-462 (over 500 lines is an error, over 200 lines a warning); a rule quoted with its source | reader-T12: OK | OK |
++| R12.39 8.3 Creating a New Component | "add an entry for it to the `UNATTENDED_EXPECT` dict" | B | tests/skills/test_worker_contract.py:1162 (dict), :1414 (`UNATTENDED_COMMANDS = frozenset(UNATTENDED_EXPECT)`), :1503-1511 (`_check_no_unattended_sections`), :1804-1805 | reader-T12: OK | OK |
++| R12.40 8.3 Creating a New Component | "write its `## Unattended mode` section" | F | src/superclaude/core/WORKER-CONTRACT.md:3 (each changed command adds a short `## Unattended mode` section); tests/skills/test_worker_contract.py:1503-1511 | reader-T12: OK | OK |
++| R12.41 8.3 Creating a New Component | "Section 3.6 lists the other places in that file" | D | guide line 452 (`P1_COMMANDS`, `P2_COMMANDS`, `P4_COMMANDS`, `POST_P2_COMMANDS`, `test_p2_command_set_is_complete`); tests/skills/test_worker_contract.py:1122, 1140, 1154, 2884-2887 | reader-T12: OK | OK |
++| R12.42 8.3 Creating a New Component | "without the flag a command behaves exactly as it does" | F | src/superclaude/core/WORKER-CONTRACT.md:28-30 (heading `## 2. Command-side rules`, "Without the flag a command behaves exactly as it does for a person today"); old guide line 1150 | reader-T12: OK | OK |
++| R12.43 8.3 Creating a New Component | "a maintainer edit of the worker contract, also described in section 7.7" | F | guide line 930 (7.7: adding a command to the list is a maintainer edit of WORKER-CONTRACT.md and of `NEVER_AS_WORKER`); tests/skills/test_worker_contract.py:1100-1118 | reader-T12: OK | OK |
++| R12.44 8.3 Creating a New Component | "needs an entry in `WRITE_VERB_CLASSIFICATION` in the same test file" | B | tests/skills/test_worker_contract.py:3261-3272 (AUDIT_ROOTS, WRITE_VERB_RE), :3410 (dict), :5268-5277 (`test_every_write_verb_hit_is_classified`, `test_classification_table_has_no_stale_entries`) | reader-T12: OK | OK |
++| R12.45 8.3 Creating a New Component | "Give the agent a `model:` line" | B | tests/skills/test_model_alias_policy.py:190-202 (`test_every_agent_has_an_explicit_model_outcome`) | reader-T12: OK | OK |
++| R12.46 8.3 Creating a New Component | "awk 'f>=2{print} /^---$/{f++}' piped to sha256sum" | E | run 2026-12-22 on src/superclaude/agents/audit-scanner.md printed a5cc7a0ae15128d78b4b56082b6a04c4dbdef4eea68f6c3445e1891ee319d0b9, equal to the pin at tests/agents/test_agent_frontmatter_policy.py:249; same command as guide 2.4 | reader-T12: OK | OK |
++| R12.47 8.3 Creating a New Component | "the table `_BODY_SHA256` in `tests/agents/test_agent_frontmatter_policy.py`" | B | tests/agents/test_agent_frontmatter_policy.py:245 (dict), :295-296 (hash of the text after the closing `---`), :299-314 | reader-T12: OK | OK |
++| R12.48 8.3 Creating a New Component | "a change needs the issue 769 owner's yes before the pin is refreshed" | B | tests/agents/test_agent_frontmatter_policy.py:50 (`_OWNER_YES`), :299-305, :312-314 | reader-T12: OK | OK |
++| R12.49 8.3 Creating a New Component | "Add it to `src/superclaude/core/HOW-WE-WORK.md`: to the row of the job" | D | src/superclaude/commands/README.md:10; tests/core/test_how_we_work_routing_table.py:288-296 (Other commands block); guide 3.6 steps 2-3 (line 438-439) | reader-T12: OK | OK |
++| R12.50 8.3 Creating a New Component | "the `_OTHER_COMMANDS` set in the test" | B | tests/core/test_how_we_work_routing_table.py:27-43 (`_OTHER_COMMANDS = {` through the closing brace) and :288-294 (`test_other_commands_membership_and_live_references`, `members == _OTHER_COMMANDS` at line 294) | reader-T12: OK | FIXED |
++| R12.51 8.3 Creating a New Component | "the plugin copy of the guide, the level-table copy and the tests" | B | src/superclaude/commands/README.md:11; tests/commands/test_routing_plugin_parity.py:38; tests/core/test_claude_md_routing_block.py:28-32 | reader-T12: OK | OK |
++| R12.52 8.3 Creating a New Component | "`/sc:help` needs no entry." | D | src/superclaude/commands/help.md:23 ("List what is installed, read live"); tests/commands/test_help_command.py:16-17 (no static command table); guide line 450 | reader-T12: OK | OK |
++| R12.53 8.3 Creating a New Component | "A skill or an agent needs no entry in that guide" | D | tests/core/test_how_we_work_routing_table.py:139-151 and :210-214 check only the commands and skills a row names (no inventory check; the only `rglob` there is the at-import test at :345); src/superclaude/commands/README.md:10 names commands only | reader-T12: OK | OK |
++| R12.54 8.3 Creating a New Component | "the installer finds commands, skills and agents by scanning the source folders" | E | src/superclaude/cli/install_commands.py:42; src/superclaude/cli/install_skills.py:166-170; src/superclaude/cli/install_agents.py:39 | reader-T12: OK | OK |
++| R12.55 8.3 Creating a New Component | "Section 2.4 shows the sequence on a small example" | D | guide heading `### 2.4 Sync and Test` (line 298) | reader-T12: OK | OK |
++| R12.56 8.3 Creating a New Component | "`make test` runs the whole suite (`uv run pytest`)" | E | Makefile:13-16 (`test:` runs `uv run pytest`) | reader-T12: OK | OK |
++| R12.57 8.3 Creating a New Component | "make test" (make target) | E | Makefile:14, listed in `.PHONY` at Makefile:1 | reader-T12: OK | OK |
++| R12.58 8.3 Creating a New Component | "tests/core tests/commands tests/agents tests/skills/test_worker_contract.py" | D | `ls -d tests/core tests/commands tests/agents tests/skills/test_worker_contract.py tests/skills/test_model_alias_policy.py` printed all five (run 2026-12-22) | reader-T12: OK | OK |
++| R12.59 8.3 Creating a New Component | "A new file has no twin under `plugins/superclaude/`." | D | docs/developer-guide/plugin-mirror.md:30 (a twin is a plugin file whose same relative path exists under src); a new source file has no plugin file yet | reader-T12: OK | OK |
++| R12.60 8.3 Creating a New Component | "Copy a new command there only when `src/superclaude/commands/README.md` lists it" | D | src/superclaude/commands/README.md:9; guide 3.6 step 5 (line 441) | reader-T12: OK | OK |
++| R12.61 8.3 Creating a New Component | "\"When you change a source primitive\" on the plugin mirror page" | D | docs/developer-guide/plugin-mirror.md:44 (heading `## When you change a source primitive`) | reader-T12: OK | OK |
++| R12.62 8.3 Creating a New Component | "Stage the files under `src/superclaude/` ..., never a `.claude/` copy." | D | CLAUDE.md:14-27 (ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents) | reader-T12: OK | OK |
++| R12.63 8.3 Creating a New Component | "Write the message in Conventional Commits form" | E | CLAUDE.md "Git Workflow" step 3 (`git commit -m "feat: description"` (conventional commits)); .pre-commit-config.yaml:78-84 (`conventional-pre-commit`, stage commit-msg) | reader-T12: OK | OK |
++| R12.64 8.4 Keeping this guide correct | "`tests/skills/test_worker_contract.py`" row: contract text, `UNATTENDED_EXPECT`, `NEVER_AS_WORKER` | B | tests/skills/test_worker_contract.py:25 (RULE_PHRASES), :1100-1118 (NEVER_AS_WORKER), :1162 and :1414 (UNATTENDED_EXPECT), :1437-1443 | reader-T12: OK | OK |
++| R12.65 8.4 Keeping this guide correct | "audit of every skill, command and agent file for `git add`, `commit`..." | B | tests/skills/test_worker_contract.py:3261-3265 (AUDIT_ROOTS skills, commands, agents), :3269-3272 (WRITE_VERB_RE: add, commit, push, merge, stash, update-ref, worktree add or remove, `gh pr`, `gh api`; `git -C <path>` form), :3315-3322 | reader-T12: OK | OK |
++| R12.66 8.4 Keeping this guide correct | "an entry is keyed by file, verb and the exact line" | B | tests/skills/test_worker_contract.py:3409-3410 (key is repo-relative path, verb, stripped line) and :5272-5277 (`test_classification_table_has_no_stale_entries`) | reader-T12: OK | OK |
++| R12.67 8.4 Keeping this guide correct | "`tests/agents/test_agent_frontmatter_policy.py`" row: Artifact tools, `omitClaudeMd`, `memory: project`, `Skill`, body pin | B | tests/agents/test_agent_frontmatter_policy.py:21-52 (`_ARTIFACT_BLOCKED`, `_OMIT_CLAUDE_MD`, `_MEMORY_PROJECT`, `_RF_WITHOUT_SKILL`), :138-154 (exactly the named set carries all three), :168-211, :245-314 | reader-T12: OK | OK |
++| R12.68 8.4 Keeping this guide correct | "a new agent must not carry all three there" | B | tests/agents/test_agent_frontmatter_policy.py:138-154 (`extra = holders - set(_ARTIFACT_BLOCKED)` must be empty; src holders must equal the named set) | reader-T12: OK | OK |
++| R12.69 8.4 Keeping this guide correct | "`tests/skills/test_model_alias_policy.py`" row: model values, plugin copy, effort, tier ids | B | tests/skills/test_model_alias_policy.py:24 (ALIASES), :156-165 (`_model_allowed`), :172-186, :190-202, :206-225, :228-236, :255-287 | reader-T12: OK | OK |
++| R12.70 8.4 Keeping this guide correct | "`tests/commands/test_frontmatter_delimiters.py`" row | B | tests/commands/test_frontmatter_delimiters.py:10-24 (`startswith("---\n")` for every command not in `_EXCLUDE_FILES`) | reader-T12: OK | OK |
++| R12.71 8.4 Keeping this guide correct | "`tests/core/test_how_we_work_routing_table.py`" row | B | tests/core/test_how_we_work_routing_table.py:155-159 (markers), :210-214 (commands and skills exist), :256-268 (flags), :288-304 (Other commands) | reader-T12: OK | OK |
++| R12.72 8.4 Keeping this guide correct | "`tests/core/test_claude_md_routing_block.py`" row | B | tests/core/test_claude_md_routing_block.py:28-32 (level table byte-equal), :54-58 (only import is BASH_INSPECTION_POLICY.md) | reader-T12: OK | OK |
++| R12.73 8.4 Keeping this guide correct | "`tests/commands/test_routing_plugin_parity.py`" row | B | tests/commands/test_routing_plugin_parity.py:29-38 (sc-recommend plugin tree plus the guide), :41-47 (parametrized help, recommend, workflow, implement, git) | reader-T12: OK | OK |
++| R12.74 8.4 Keeping this guide correct | "`tests/skills/test_primitive_dual_surface_lookup.py`" row | B | tests/skills/test_primitive_dual_surface_lookup.py:26-33, :36-45, :68-74 (the sites it lists name both copies) | reader-T12: OK | OK |
++| R12.75 8.4 Keeping this guide correct | "`tests/skills/test_mcp_proxy_names.py`" row | B | tests/skills/test_mcp_proxy_names.py:41-52 (Auggie line names the proxy tool), :55-65 (Tavily tool lists its proxy twin on `tools` or `allowed-tools` lines) | reader-T12: OK | OK |
++| R12.76 8.4 Keeping this guide correct | "`tests/agents/test_tavily_tool_parity.py`" row | B | tests/agents/test_tavily_tool_parity.py:1-18 (docstring: referenced is a subset of declared; declared equals referenced for files that document a Tavily tool) | reader-T12: OK | OK |
++| R12.77 8.4 Keeping this guide correct | "`tests/skills/test_release_testing_baselines.py`" row and `docs/testing/release/plugin-drift.md` | B | tests/skills/test_release_testing_baselines.py:1-7, :34 (PLUGIN_BASELINE), :45-61 (plugin_state); docs/developer-guide/plugin-mirror.md:30 | reader-T12: OK | OK |
++| R12.78 8.4 Keeping this guide correct | "`tests/docs/test_post_release_docs.py`" row: `test_guide_` block and `/sc:post-release`, `/sc:release-prep` tests | B | tests/docs/test_post_release_docs.py:1-5 (docstring), :75-91, :144-152 (user guide post-release and release-prep tests), :189-217 (changelog entry), :274-896 (guide block) | reader-T12: OK | OK |
++| R12.79 8.4 Keeping this guide correct | "`-k test_guide_` selects it" | B | `grep -n '^def .*test_guide_' tests/docs/test_post_release_docs.py` finds the 19 guide functions; the same grep minus lines that start `def test_guide_` printed 0 (run 2026-12-22); tests/docs/test_post_release_docs.py:274-276 | reader-T12: OK | OK |
++| R12.80 8.4 Keeping this guide correct | "the five headings other documents link to keep their exact text" | B | tests/docs/test_post_release_docs.py:433-453 (ANCHORED_HEADINGS, `test_guide_inbound_anchors_still_resolve`) | reader-T12: OK | OK |
++| R12.81 8.4 Keeping this guide correct | "every table-of-contents link points at a heading that exists" | B | tests/docs/test_post_release_docs.py:456-489 (`test_guide_toc_targets_exist`) | reader-T12: OK | OK |
++| R12.82 8.4 Keeping this guide correct | "single line for the never-as-worker list is one physical line" | B | tests/docs/test_post_release_docs.py:440 (PINNED_LINE_START), :513-529 and :532-558; tests/skills/test_closeout_protocol.py:4296; both pinned tests read through the same guide line | reader-T12: OK | OK |
++| R12.83 8.4 Keeping this guide correct | "matches `src/superclaude/core/WORKER-CONTRACT.md`" | F | tests/docs/test_post_release_docs.py:492-529 (the contract line starting `- **Never-as-worker list**` and the guide line name the same commands) | reader-T12: OK | OK |
++| R12.84 8.4 Keeping this guide correct | "no count of source files, no release tag or version fact base, no old size range" | B | tests/docs/test_post_release_docs.py:561-567 (DRIFT_PATTERNS), :576 (OLD_SIZE_CLAIMS), :643-667; the spliced run passes both functions for section 8 | reader-T12: OK | OK |
++| R12.85 8.4 Keeping this guide correct | "none of the old wrong sentences" | B | tests/docs/test_post_release_docs.py:577-583 (OLD_WRONG_SENTENCES), :670-676 | reader-T12: OK | OK |
++| R12.86 8.4 Keeping this guide correct | "every fenced example has a label, ... never contains `src/superclaude/`" | B | tests/docs/test_post_release_docs.py:689-690, :715-725, :728-736 | reader-T12: OK | OK |
++| R12.87 8.4 Keeping this guide correct | "an agent example states a `model:` line, a command example carries the `## Activation` block" | B | tests/docs/test_post_release_docs.py:739-749, :752-766, :769-798 | reader-T12: OK | OK |
++| R12.88 8.4 Keeping this guide correct | "the frontmatter in examples parses, a skill example uses the `sc:<name>-protocol` name" | B | tests/docs/test_post_release_docs.py:801-810, :813-836 (SKILL_NAME_EXCEPTIONS at :691-698 are the named exceptions) | reader-T12: OK | OK |
++| R12.89 8.4 Keeping this guide correct | "section 10 copies no frontmatter, and the `complexity`, `mcp-servers` and `category` values" | B | tests/docs/test_post_release_docs.py:839-850, :873-896 | reader-T12: OK | OK |
++| R12.90 8.4 Keeping this guide correct | "the section on skills names `disallowed-tools` and links the Claude Code skills page" | B | tests/docs/test_post_release_docs.py:679-686 | reader-T12: OK | OK |
++| R12.91 8.4 Keeping this guide correct | "every inline code path ... that starts with `src/superclaude/`, `tests/`, `docs/` or `plugins/` exists" | B | tests/docs/test_post_release_docs.py:700 (REPO_PATH_PREFIXES), :853-870 (skips a path with `<`, `>`, `*`, `{`, `}` or `...`) | reader-T12: OK | OK |
++| R12.92 8.4 Keeping this guide correct | "A failure prints the heading, the line number and the matched text" | B | tests/docs/test_post_release_docs.py:372-377 (`_hits_message`: `line N under HEADING: text`) | reader-T12: OK | OK |
++| R12.93 8.4 Keeping this guide correct | "uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -v" | E | run 2026-12-22 with `POST_RELEASE_DOCS_ROOT` pointing at a spliced copy: 14 passed and 5 failed, all five failures under sections 9, 10 and the appendices (command form `uv run pytest -p no:cacheprovider ... -k test_guide_ -q`) | reader-T12: OK | OK |
++| R12.94 8.4 Keeping this guide correct | "`POST_RELEASE_DOCS_ROOT` ... `ROOT` ... same relative path" | B | tests/docs/test_post_release_docs.py:3-5 (docstring), :13-15 (ROOT from the variable), :282-284 (`_guide_text` reads `ROOT / GUIDE`) | reader-T12: OK | OK |
++| R12.95 8.4 Keeping this guide correct | "The source files the block checks are always read from the repository." | B | tests/docs/test_post_release_docs.py:274-278 (REPO), :493, :594, :875 (source files read through REPO) | reader-T12: OK | OK |
++| R12.96 8.4 Keeping this guide correct | "`git show <earlier-commit>:docs/developer-guide/...` into a temporary folder" | E | tests/docs/test_post_release_docs.py:3-5 (docstring: "the files of an earlier release read with `git show` into a temporary folder, to see a case fail") | reader-T12: OK | OK |
++| R12.97 8.4 Keeping this guide correct | "reads the guide through `_guide_text()` ... one test replaces `ROOT`" | B | tests/docs/test_post_release_docs.py:282-284 (`_guide_text`), :192-204 (a test sets ROOT with monkeypatch.setitem) | reader-T12: OK | OK |
++| R12.98 8.4 Keeping this guide correct | "`guide-evidence.md` in the artifacts folder of the work package" | D | .dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:1-9 (claim ledger, columns), and the headings `## Part 2: Corrections table` and `## Part 3: Run log` of that file (found by heading, not by line number, because rows are added above them) | reader-T12: OK | FIXED |
++| R12.99 8.4 Keeping this guide correct | "a result of `OK`, `FIXED` or `REMOVED`" | B | .dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:5; plan Constraints bullet "Evidence ledger" | reader-T12: OK | OK |
++| R12.100 8.4 Keeping this guide correct | "The guide never links to the ledger." | B | plan Constraints bullet "Evidence ledger" ("The ledger is never linked from the guide"); `grep -c guide-evidence` on the guide printed 0 outside this block (run 2026-12-22) | reader-T12: OK | OK |
++| R12.101 8.4 Keeping this guide correct | "rename, move or delete a file the guide names by path" fails the inline-path test | B | tests/docs/test_post_release_docs.py:853-870 | reader-T12: OK | OK |
++| R12.102 8.4 Keeping this guide correct | "change a `complexity`, `mcp-servers` or `category` value that an example uses" | B | tests/docs/test_post_release_docs.py:873-896 | reader-T12: OK | OK |
++| R12.103 8.4 Keeping this guide correct | "change the commands that the worker contract lists as never dispatched" | F | tests/docs/test_post_release_docs.py:513-529 (guide line must hold every command of the contract line) | reader-T12: OK | OK |
++| R12.104 8.4 Keeping this guide correct | "A pre-commit hook runs markdownlint with `--fix` on Markdown files" | E | .pre-commit-config.yaml:86-101 (markdownlint-cli v0.38.0, args `--fix`; excludes CHANGELOG.md, `.dev/`, ISSUE-*.md and two fixture folders, not this guide); .markdownlint.json:1-8 | reader-T12: OK | OK |
++| R12.105 8.5 Plugin Build Workflow (Future) | "`make build-plugin` runs `scripts/build_superclaude_plugin.py`" | E | Makefile:83-86 | reader-T12: OK | OK |
++| R12.106 8.5 Plugin Build Workflow (Future) | "`make build-plugin`" (make target) | E | Makefile:83-84 (`build-plugin:`), listed in `.PHONY` at Makefile:1 | reader-T12: OK | FIXED |
++| R12.107 8.5 Plugin Build Workflow (Future) | "copies the folders `agents`, `commands`, `hooks`, `rules`, `scripts` and `skills`" | E | scripts/build_superclaude_plugin.py:16-17 (PLUGIN_SRC, DIST_ROOT), :76-77 (folder loop) | reader-T12: OK | OK |
++| R12.108 8.5 Plugin Build Workflow (Future) | "and then fills in manifest templates" | E | scripts/build_superclaude_plugin.py:79-91 (renders plugin.json and marketplace.json from two templates); the old guide's "Validate + assemble" has no validation step (corrections row 74) | reader-T12: OK | FIXED |
++| R12.109 8.5 Plugin Build Workflow (Future) | "Its input is the hand-kept plugin copy, not `src/superclaude/`" | D | scripts/build_superclaude_plugin.py:16 and :77; docs/testing/release/plugin-drift.md:3 ("`make build-plugin` is not a refresh") | reader-T12: OK | FIXED |
++| R12.110 8.5 Plugin Build Workflow (Future) | "the first before it copies anything, the other two when it renders the manifests" | D | scripts/build_superclaude_plugin.py:54 (`load_metadata()` reads metadata.json), :76-77 (copy loop), :83-90 (template reads) | reader-T12: OK | OK |
++| R12.111 8.5 Plugin Build Workflow (Future) | "That folder does not exist in this checkout, so the build stops at its first read." | D | `ls plugins/superclaude` lists no manifest folder and a glob of `plugins/**/manifest/**` found no file (run 2026-12-22); scripts/build_superclaude_plugin.py:18,21-22,54 (`open()` of a missing file raises). Read from source, not run | reader-T12: OK | FIXED |
++| R12.112 8.5 Plugin Build Workflow (Future) | "plugins/superclaude/manifest/metadata.json ... marketplace.template.json" (three paths) | D | scripts/build_superclaude_plugin.py:22 (metadata.json), :84 (plugin.template.json), :89 (marketplace.template.json), MANIFEST_DIR at :18 | reader-T12: OK | OK |
++| R12.113 8.5 Plugin Build Workflow (Future) | "`make sync-plugin-repo` runs `make build-plugin` first" | E | Makefile:88-89 (`sync-plugin-repo: build-plugin`) | reader-T12: OK | OK |
++| R12.114 8.5 Plugin Build Workflow (Future) | "`make sync-plugin-repo`" (make target) | E | Makefile:88-102, listed in `.PHONY` at Makefile:1 | reader-T12: OK | OK |
++| R12.115 8.5 Plugin Build Workflow (Future) | "`rsync -a --delete` into the folder named by `PLUGIN_REPO`" | E | Makefile:81 (`PLUGIN_REPO ?= ../SuperClaude_Plugin`), :90-94 (must exist), :96-101 (six rsync lines: agents, commands, hooks, scripts, skills, .claude-plugin) | reader-T12: OK | OK |
++| R12.116 8.5 Plugin Build Workflow (Future) | "`--delete` removes files in the target that the build does not hold" | E | Makefile:96-101 (`rsync -a --delete`); rsync's documented meaning of `--delete` | reader-T12: OK | OK |
++| R12.117 8.5 Plugin Build Workflow (Future) | "edit `src/superclaude/` first, then copy to `plugins/superclaude/`" | D | docs/developer-guide/plugin-mirror.md:44-51 (steps 1 to 5 of "When you change a source primitive") | reader-T12: OK | OK |
++| R12.118 8.5 Plugin Build Workflow (Future) | "The plugin system is planned for a later release; it is not part of 6.4.0" (old sentence) | D | old guide line 1154; docs/developer-guide/plugin-mirror.md:3 (second install path that exists); tag text removed, corrections row 73 | reader-T12: OK | REMOVED |
++| R12.119 8.4 Keeping this guide correct | "Automated testing expectations (for complex skills): Golden file tests" (old list) | B | old guide lines 1137-1142; a Grep for the phrases "Golden file tests" and "Adversarial integration tests" over src, docs and tests found only the guide itself (run 2026-12-22); corrections row 72 | reader-T12: OK | REMOVED |
++| R12.120 8.3 Creating a New Component | "commands run only when invoked; there is no keyword activation" (old sentence) | C | old guide line 1131; not verified against the Claude Code skills page in this task, so the sentence is dropped rather than kept | reader-T12: OK | REMOVED |
++| R12.121 8.3 Creating a New Component | "see templates in Section 10" (old sentence) | D | old guide line 1097; the templates are the guide headings `## Appendix A: SKILL.md Skeleton Template`, `## Appendix B: Command Template` and `## Appendix C: Agent Template` (found by heading, not by line number); corrections row 71 | reader-T12: OK | REMOVED |
++| R12.122 8.1 Source of Truth | "see [section 1.4]" and the links to sections 1.5, 3.6, 7.7 and 8.4 | D | guide headings `### 1.4 Where the Files Live` (line 100), `### 1.5 Path Rules for Primitives` (125), `### 3.6 Registering a New Command` (433), `### 7.7 Orca Orchestration: Commands as Workers` (910), `### 8.4 Keeping this guide correct` (this block); the slug of each is the link target, per _github_slug at tests/docs/test_post_release_docs.py:443-445 | reader-T12: OK | OK |
++| R12.123 8.1 Source of Truth | "so Claude Code reads your change in this checkout" | D | CLAUDE.md (repository root) section "Project Structure": "`.claude/` holds dev copies of `src/` made by `make sync-dev`", and section "ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents": "the local copy exists for Claude Code to read during development"; Makefile:125-152 (`sync-dev:` copies src/superclaude skills, agents and commands into `.claude/`) | reader-T12: OK | OK |
++| R12.124 8.1 Source of Truth | "core/ core files (CLAUDE.md, HOW-WE-WORK.md, WORKER-CONTRACT.md, ...)" (layout block) | D | `ls src/superclaude/core` (run 2026-12-23) lists CLAUDE.md, HOW-WE-WORK.md, WORKER-CONTRACT.md and BASH_INSPECTION_POLICY.md; src/superclaude/cli/install_core.py:15 (`KNOWN_CORE_FILES`) and :31 (`"WORKER-CONTRACT.md"`), :42 and :53 (copies the core .md files to `~/.claude/`) | reader-T12: OK | OK |
++| R12.125 8.1 Source of Truth | "`superclaude install` copies ... `make sync-dev` copies ... to the project `.claude/` folder" and "rejects staged files under `.claude/skills`, `.claude/agents`, `.claude/commands`, `.claude/hooks` and `.claude/templates`" | D | the five `.claude/` folders are what `make sync-dev` creates: Makefile:127 (`.claude/skills .claude/agents`), :147 (`.claude/commands/sc`), :153 (`.claude/hooks`), :165 (`.claude/templates`); the pre-commit hook pattern is `^\.claude/(skills&#124;agents&#124;commands&#124;hooks&#124;templates)/` at .pre-commit-config.yaml:147; they are folders of the dev copy that git ignores (R12.06), so they may be absent in a clean clone | reader-T12: OK | OK |
++| R12.126 8.2 Sync Workflow | "puts each command at `.claude/commands/sc/<name>.md`, each skill folder at `.claude/skills/<name>/` and each agent at `.claude/agents/<name>.md`" | D | Makefile:145 (`cp "$$agent" ".claude/agents/$$name"`), :151 (`cp "$$cmd" ".claude/commands/sc/$$name"`), :132 and :139 (`.claude/skills/$$skill_name`); paths with `<name>` are patterns, not files, and the inline-path test skips them | reader-T12: OK | OK |
++| R12.127 8.2 Sync Workflow | "`src/superclaude/output-styles/pragmatic-helper.md` is out of date. Regenerate that file with `uv run python src/superclaude/cli/pragmatic_helper.py --write`" | D | `ls src/superclaude/output-styles` lists pragmatic-helper.md and pragmatic.md; src/superclaude/cli/pragmatic_helper.py exists, with `TARGET = _STYLES_DIR / "pragmatic-helper.md"` at line 26; Makefile:174-175 prints the same two paths and the `--write` command | reader-T12: OK | OK |
++| R12.128 8.3 Creating a New Component | "`src/superclaude/commands/<name>.md`, `src/superclaude/skills/sc-<name>-protocol/SKILL.md`, `src/superclaude/agents/<agent-name>.md`" (fenced block) | D | the folders `src/superclaude/commands`, `src/superclaude/skills` and `src/superclaude/agents` exist (`ls -d` run 2026-12-23); real files of the same shape: src/superclaude/commands/brainstorm.md, src/superclaude/skills/sc-brainstorm-protocol/SKILL.md and src/superclaude/agents/backend-architect.md; the `<name>` forms are patterns that the inline-path test skips | reader-T12: OK | OK |
++| R12.129 8.3 Creating a New Component | "(`~/.claude/WORKER-CONTRACT.md`, \"Command-side rules\")" | D | the installed file is the copy of src/superclaude/core/WORKER-CONTRACT.md that src/superclaude/cli/install_core.py:31 installs; `ls ~/.claude/WORKER-CONTRACT.md` finds it on this machine (run 2026-12-23); the heading `## 2. Command-side rules` is at src/superclaude/core/WORKER-CONTRACT.md:28 (R12.42) | reader-T12: OK | OK |
++| R12.130 8.4 Keeping this guide correct | "Test file" column of the table: `tests/skills/test_worker_contract.py`, `tests/agents/test_agent_frontmatter_policy.py`, `tests/skills/test_model_alias_policy.py`, `tests/commands/test_frontmatter_delimiters.py`, `tests/core/test_how_we_work_routing_table.py`, `tests/core/test_claude_md_routing_block.py`, `tests/commands/test_routing_plugin_parity.py`, `tests/skills/test_primitive_dual_surface_lookup.py`, `tests/skills/test_mcp_proxy_names.py`, `tests/agents/test_tavily_tool_parity.py`, `tests/skills/test_release_testing_baselines.py`, `tests/docs/test_post_release_docs.py` | D | `ls -d` on each of the twelve paths, run from the checkout root on 2026-12-23, printed all twelve with no missing file (the first loop of the fix pass printed EXISTS for each by name) | reader-T12: OK | OK |
++| R12.131 8.4 Keeping this guide correct | "`docs/testing/release/plugin-drift.md`" (row of tests/skills/test_release_testing_baselines.py) | D | docs/testing/release/plugin-drift.md exists; its heading `## Files that differ from their source twin` is the list the row talks about; it is the file named at tests/skills/test_release_testing_baselines.py:1-7 | reader-T12: OK | OK |
++| R12.132 8.4 Keeping this guide correct | "`BASH_INSPECTION_POLICY.md` is the only `@` import" and "matches `src/superclaude/core/WORKER-CONTRACT.md`" | D | `ls src/superclaude/core` lists BASH_INSPECTION_POLICY.md (tracked) and WORKER-CONTRACT.md; src/superclaude/core/CLAUDE.md:3 is `@BASH_INSPECTION_POLICY.md`; tests/core/test_claude_md_routing_block.py:57 asserts `imports == ["BASH_INSPECTION_POLICY.md"]`; src/superclaude/core/WORKER-CONTRACT.md:24 starts `- **Never-as-worker list**` | reader-T12: OK | OK |
++| R12.133 8.4 Keeping this guide correct | "`help`, `recommend`, `workflow`, `implement` and `git` are byte copies in `plugins/superclaude/commands/`" | D | `ls plugins/superclaude/commands` (run 2026-12-23) lists help.md, recommend.md, workflow.md, implement.md and git.md; tests/commands/test_routing_plugin_parity.py:41 parametrizes exactly those five names | reader-T12: OK | OK |
++| R12.134 8.4 Keeping this guide correct | "git show <earlier-commit>:docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md > /tmp/old-guide/docs/developer-guide/..." (fenced block) | D | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md exists in the checkout and is the path at the same relative place in the test (`POST_RELEASE_DOCS_ROOT`, R12.94); `/tmp/old-guide`, `/tmp/old-guide/docs/developer-guide` and the copied guide file are not in the checkout on purpose: the first command of the block, `mkdir -p /tmp/old-guide/docs/developer-guide`, creates the folders, and the `git show` line writes the file | reader-T12: OK | OK |
++| R12.135 8.4 Keeping this guide correct | "its rules are in `.markdownlint.json`" | D | `.markdownlint.json` exists at the repository root (`ls -a` run 2026-12-23 shows it as the only markdownlint config file there) and holds the rules `default`, `MD024`, `MD013`, `MD029`, `MD036`, `MD033`; the hook at .pre-commit-config.yaml:87-91 passes only `--fix`, no `--config`; the markdownlint-cli README (https://github.com/igorshubovych/markdownlint-cli, fetched 2026-12-23) lists `.markdownlint.jsonc`, `.markdownlint.json`, `.markdownlint.yaml` and `.markdownlint.yml` in the current folder as the default config files | reader-T12: OK | OK |
++| R12.136 8.5 Plugin Build Workflow (Future) | "`make build-plugin` runs `scripts/build_superclaude_plugin.py`. It copies the folders `agents`, `commands`, `hooks`, `rules`, `scripts` and `skills` from `plugins/superclaude/` into `dist/plugins/superclaude/`" | D | scripts/build_superclaude_plugin.py exists; line 16 `PLUGIN_SRC = ROOT / "plugins" / "superclaude"`, line 17 `DIST_ROOT = ROOT / "dist" / "plugins" / "superclaude"`, lines 70-72 (removes and creates DIST_ROOT), lines 76-77 (the folder loop); `ls plugins/superclaude` lists agents, commands, hooks, rules, scripts and skills; `dist/plugins/superclaude/` is absent from the checkout on purpose, because the build writes it and `.gitignore:9` ignores `dist/` | reader-T12: OK | OK |
++| R12.137 8.5 Plugin Build Workflow (Future) | "copies the built `agents`, `commands`, `hooks`, `scripts`, `skills` and `.claude-plugin` folders with `rsync -a --delete` into the folder named by `PLUGIN_REPO`, which defaults to `../SuperClaude_Plugin`" | D | Makefile:80 (`PLUGIN_DIST := dist/plugins/superclaude`), :81 (`PLUGIN_REPO ?= ../SuperClaude_Plugin`), :90-94 (stops when the folder is missing), :96-101 (the six rsync lines); `../SuperClaude_Plugin` is a sibling folder outside this checkout that the reader provides, and it is absent here on purpose (`ls -d ../SuperClaude_Plugin` fails) | reader-T12: OK | OK |
++| R12.138 8.5 Plugin Build Workflow (Future) | fenced block: `plugins/superclaude/manifest/metadata.json`, `plugins/superclaude/manifest/plugin.template.json`, `plugins/superclaude/manifest/marketplace.template.json` | D | the three files are named by the script, not present: scripts/build_superclaude_plugin.py:18 (`MANIFEST_DIR = PLUGIN_SRC / "manifest"`), :22 (`metadata.json`), :84 (`plugin.template.json`), :89 (`marketplace.template.json`); `ls plugins/superclaude/manifest` fails (no such folder, run 2026-12-23), which is what the guide says (R12.111), so the sentence "That folder does not exist in this checkout" stays true | reader-T12: OK | OK |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -640,6 +778,11 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | 68 | 979 | "A worker is a top-level Claude session that runs one `/sc:` command and reports it with `worker_done`: one command per worker." | A worker runs the `Command:` lines of its Task brief, which can chain several commands in run order; a worker run is a session that received a dispatch preamble with a Task ID and a Dispatch ID | src/superclaude/core/WORKER-CONTRACT.md:11 and :275-287 | 7.7 Orca Orchestration: Commands as Workers, "How the pieces fit" | VERIFIED |
+ | 69 | 978 | "A coordinator is a session someone opened by hand, never one that Orca started as a worker." | A person opens a coordinator, or a script starts it on the person's recorded authorization; it is never a worker | src/superclaude/core/WORKER-CONTRACT.md:84; src/superclaude/commands/coordinator.md:14 | 7.7 Orca Orchestration: Commands as Workers, "How the pieces fit" | VERIFIED |
+ | 70 | 1011, 1014 | "WC-4, the report directory" and "WC-4, the status mapping" bullets (the exact chat error text and the five-case mapping) | Removed: copies of contract text longer than one sentence. The new text names WC-4 and the contract heading, and the contract holds the full rules | src/superclaude/core/WORKER-CONTRACT.md:33-41 | 7.7 Orca Orchestration: Commands as Workers, "What a command does under `--unattended`" | VERIFIED |
++| 71 | 1097 | "# 2. Write the component (see templates in Section 10)" | The templates are Appendix A (SKILL.md skeleton), Appendix B (command template) and Appendix C (agent template). Section 10 holds worked examples. The new 8.3 sends the reader to the anatomy sections 1.3, 3.1, 4.1 and 5.1 instead. | guide headings `## Appendix A: SKILL.md Skeleton Template`, `## Appendix B: Command Template`, `## Appendix C: Agent Template` (found by heading, not by line number) of docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md | 8.3 Creating a New Component: Full Workflow | VERIFIED |
++| 72 | 1137-1142 | "Automated testing expectations (for complex skills): Golden file tests ... Frontmatter validation ... Adversarial integration tests ... Edge case tests" | No file under src, docs or tests states those expectations. The checks that exist for primitives are the test files in the table of 8.4 and `make lint` (`lint-architecture`). | Grep for "Golden file tests" and "Adversarial integration tests" over src, docs and tests found only the guide itself (run 2026-12-22); Makefile:414-502; tests/agents/test_agent_frontmatter_policy.py:1-6 | 8.4 Keeping this guide correct | VERIFIED |
++| 73 | 1154 | "The plugin system is planned for a later release; it is not part of 6.4.0 (the version in `pyproject.toml` at tag `v6.4.0`)." | `plugins/superclaude/` is a second install path that exists today: a hand-kept, partial copy of the source. What does not work is the build: its script reads a `manifest` folder that is not in the checkout. The guide names no release version. | docs/developer-guide/plugin-mirror.md:3 and :10-13; scripts/build_superclaude_plugin.py:18,22,54; `ls plugins/superclaude` lists no manifest folder (run 2026-12-22); tests/docs/test_post_release_docs.py:566 (tag pattern) | 8.5 Plugin Build Workflow (Future) | VERIFIED |
++| 74 | 1158 | "make build-plugin        # Validate + assemble into dist/" | The script validates nothing. It copies six folders from `plugins/superclaude/` into `dist/plugins/superclaude/` and renders two manifest files from templates; as written it stops at its first read because the manifest folder is missing. | scripts/build_superclaude_plugin.py:54 (`load_metadata()`), :76-77 (copy loop), :83-91 (render); Makefile:83-86 | 8.5 Plugin Build Workflow (Future) | VERIFIED |
++| 75 | 1164 | "The plugin repo is a **build output**, not a primary editing location. Always edit in `src/superclaude/`." | Edit `src/superclaude/` first, but the build does not read it: it reads `plugins/superclaude/`, which a person keeps up to date, so a source change reaches the plugin only after someone copies it. `make build-plugin` is not a refresh. | scripts/build_superclaude_plugin.py:16 and :77; Makefile:83-86; docs/testing/release/plugin-drift.md:3; docs/developer-guide/plugin-mirror.md:44-51 | 8.5 Plugin Build Workflow (Future) | VERIFIED |
+ 
+ ## Part 3: Run log
+ 
+@@ -659,3 +802,5 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 9: the fixer re-fetched the skills page on 2026-12-23 for rows R09.81 and R09.82 (the other rows rest on the 2026-12-22 fetch); task 16 re-fetches the page again and records the final dates. Fix pass of review 1: rows R09.80, R09.83 and R09.84 were re-read by independent readers (readers/T9-reader-3.md and T9-reader-4.md).
+ - Task 10: after the splice of section 6 and 7.1 to 7.6 and three reader rounds, the guide tests that apply name no hit under these headings (checked 2026-12-23): the drift, inline-path, label, wrong-sentence and size tests name hits under later headings only; the anchor, installed-path and phrase-rule tests pass; the two pinned tests pass. Follow-up list: the LIGHT-tier conflict in src/superclaude/skills/sc-task-protocol/SKILL.md (lines 112-117 against 130-135) is in followups.md.
+ - Task 11: after the splice of 7.7 and two reader rounds, test_guide_never_as_worker_line_matches_the_contract, test_guide_never_as_worker_phrase_rules_hold and the two pinned tests pass (checked 2026-12-23); the drift test names a hit under 8.5 only. The pinned line is saved by task 16 for the mutation check.
++- Task 12: after the splice of section 8 and one fix round, test_guide_has_no_drifting_counts_or_tag_fact_base passes in full, test_guide_never_as_worker_phrase_rules_hold and the two pinned tests pass, and test_guide_inline_repo_paths_exist names no hit under section 8 (checked 2026-12-23). The 3.6 link to 8.4 was moved to the new 8.4 heading.
++- Task 12 fix pass of review 1: 15 class D rows added for the paths of section 8 (readers/T12-reader-3.md) and the horizontal rule before section 9 restored.
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index af9b8112c..8a3cbc9aa 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -449,7 +449,7 @@ uv run pytest tests/core tests/commands
+ 
+ `/sc:help` needs no entry, because it lists the installed files each time it runs (`src/superclaude/commands/help.md`, Boundaries).
+ 
+-A command that accepts `--unattended` needs no entry in the never-as-worker list, because the coordinator decides from the two-copy test of `~/.claude/WORKER-CONTRACT.md` (the heading "Before the first task-create for a command"), which looks for the exact line `## Unattended mode` in the command file. The one registration step it does need is in a test file: the maintainer adds an entry for it to the `UNATTENDED_EXPECT` dict in `tests/skills/test_worker_contract.py` (`UNATTENDED_COMMANDS` is derived from that dict's keys), as [section 8.4](#84-testing-components) describes. That file also lists the converted commands in `P1_COMMANDS`, `P2_COMMANDS`, `P4_COMMANDS` and `POST_P2_COMMANDS`, and `test_p2_command_set_is_complete` requires the dict keys to equal the union of those lists and pins the size of the dict, of `P2_COMMANDS` and of `POST_P2_COMMANDS`, so a new entry alone fails that test: add the name to one list and change the pinned sizes with it. The never-as-worker list is part of `src/superclaude/core/WORKER-CONTRACT.md` and changes only through the maintainer edit that [section 7.7](#77-orca-orchestration-commands-as-workers) describes.
++A command that accepts `--unattended` needs no entry in the never-as-worker list, because the coordinator decides from the two-copy test of `~/.claude/WORKER-CONTRACT.md` (the heading "Before the first task-create for a command"), which looks for the exact line `## Unattended mode` in the command file. The one registration step it does need is in a test file: the maintainer adds an entry for it to the `UNATTENDED_EXPECT` dict in `tests/skills/test_worker_contract.py` (`UNATTENDED_COMMANDS` is derived from that dict's keys), as [section 8.4](#84-keeping-this-guide-correct) lists. That file also lists the converted commands in `P1_COMMANDS`, `P2_COMMANDS`, `P4_COMMANDS` and `POST_P2_COMMANDS`, and `test_p2_command_set_is_complete` requires the dict keys to equal the union of those lists and pins the size of the dict, of `P2_COMMANDS` and of `POST_P2_COMMANDS`, so a new entry alone fails that test: add the name to one list and change the pinned sizes with it. The never-as-worker list is part of `src/superclaude/core/WORKER-CONTRACT.md` and changes only through the maintainer edit that [section 7.7](#77-orca-orchestration-commands-as-workers) describes.
+ 
+ ---
+ 
+@@ -963,129 +963,176 @@ A worker run is a session that received an Orca preamble with a Task ID and a Di
+ 
+ ## 8. Development Workflow
+ 
++This section is for someone who changes a command, skill or agent in this repository. It says where to edit, how to copy the change to the dev copy, how to add a new component, which tests guard the primitives and how this guide is kept true.
++
+ ### 8.1 Source of Truth
+ 
+-All component source files live in `src/superclaude/`:
++Every command, skill and agent is edited under `src/superclaude/`. These are the folders that matter for the workflow:
+ 
+-```text
++```text plain
+ src/superclaude/
+-  commands/           # Command .md files (source of truth)
+-  skills/             # Skill directories with SKILL.md (source of truth)
+-  agents/             # Agent .md files (source of truth)
++  commands/        command .md files
++  skills/          skill folders (SKILL.md, refs/, scripts)
++  agents/          agent .md files
++  core/            core files (CLAUDE.md, HOW-WE-WORK.md, WORKER-CONTRACT.md, ...)
++  hooks/           hook scripts and hooks.json
++  templates/       templates
++  output-styles/   output styles
+ ```
+ 
+-The `.claude/` directory in the repo root contains **convenience copies** that Claude Code reads during development. These are synced from `src/superclaude/` and must never diverge.
++`superclaude install` copies the source to `~/.claude/` for every project (see [section 1.4](#14-where-the-files-live)). `make sync-dev` copies the skills, agents, commands, hooks, templates and output styles to the project `.claude/` folder, so Claude Code reads your change in this checkout. It does not copy the core files.
++
++The `.claude/` copies are output. Git ignores them apart from `.claude/settings.json` and a few cache files, and a pre-commit hook named `block-claude-generated-mirrors` rejects staged files under `.claude/skills`, `.claude/agents`, `.claude/commands`, `.claude/hooks` and `.claude/templates`. Make the lasting change in `src/superclaude/`.
++
++`plugins/superclaude/` is a separate, hand-kept, partial copy for plugin installs. Neither `make sync-dev` nor `make verify-sync` touches it. [The plugin mirror page](plugin-mirror.md) says what it holds, which files a test ties to the source and what to do after you change a source primitive. This guide keeps no plugin file counts.
+ 
+ ### 8.2 Sync Workflow
+ 
+-**When editing in `src/superclaude/`** (preferred):
++After you edit under `src/superclaude/`, copy the change to `.claude/` and check that the two sides agree:
+ 
+-```bash
+-# 1. Make your changes in src/superclaude/
+-# 2. Sync to .claude/
++```bash plain
+ make sync-dev
+-
+-# 3. Verify sync succeeded
+ make verify-sync
+ ```
+ 
+-**When editing in `.claude/` directly** (iterating with Claude Code):
++`make sync-dev` puts each command at `.claude/commands/sc/<name>.md`, each skill folder at `.claude/skills/<name>/` and each agent at `.claude/agents/<name>.md`. It stops with an error when `src/superclaude/output-styles/pragmatic-helper.md` is out of date. Regenerate that file with `uv run python src/superclaude/cli/pragmatic_helper.py --write`.
+ 
+-```bash
+-# 1. Copy changes back to src/superclaude/ manually
+-# 2. Verify both sides match
+-make verify-sync
+-```
++`make sync-dev` only adds and overwrites; it never deletes. When you rename or delete a source file, delete its old copy under `.claude/` yourself, because `make verify-sync` reports a `.claude/` file that has no source twin and fails.
++
++`make verify-sync` compares the skills, agents, commands, hooks, templates and output styles in both directions, checks that each hook script is listed in the installer's `_FRESHNESS_SCRIPTS`, and exits with an error when anything differs. It also reports a folder under `.claude/skills/` that has no source folder and no `SKILL.md`: a skill evaluation workspace belongs under `.dev/eval-workspaces/<name>/`.
++
++If you iterate by editing the `.claude/` copy directly, copy the change back to the same file under `src/superclaude/` before you run `make sync-dev`, because `make sync-dev` copies from `src/superclaude/` and overwrites your `.claude/` edit. Then run `make verify-sync`.
+ 
+-**Always run `make verify-sync` before committing.** CI will catch desync.
++Run `make verify-sync` before you commit. CI runs `make sync-dev` and then `make verify-sync`, so a difference fails that CI step.
+ 
+ ### 8.3 Creating a New Component: Full Workflow
+ 
+-```bash
+-# 1. Scaffold the component
+-#    Command:
+-touch src/superclaude/commands/my-command.md
++[Section 2](#2-quick-start) builds a small example of each kind. This is the full path for a real component, in order.
+ 
+-#    Agent:
+-touch src/superclaude/agents/my-agent.md
++1. **Create the files under `src/superclaude/`.** Create only the ones your component needs:
+ 
+-#    Skill (simple):
+-mkdir -p src/superclaude/skills/my-skill
+-touch src/superclaude/skills/my-skill/SKILL.md
++   ```text plain
++   src/superclaude/commands/<name>.md
++   src/superclaude/skills/sc-<name>-protocol/SKILL.md
++   src/superclaude/skills/sc-<name>-protocol/refs/<topic>.md
++   src/superclaude/agents/<agent-name>.md
++   ```
+ 
+-#    Skill (complex with refs):
+-mkdir -p src/superclaude/skills/sc-my-skill/refs
+-touch src/superclaude/skills/sc-my-skill/SKILL.md
+-touch src/superclaude/skills/sc-my-skill/refs/scoring.md
++   A command that hands its work to a skill has an `## Activation` section and a skill folder named `sc-<name>-protocol` ([section 1.3](#13-the-activation-pattern)). The anatomy of each file is in [section 3.1](#31-anatomy-of-a-command-file), [section 4.1](#41-anatomy-of-an-agent-file) and [section 5.1](#51-anatomy-and-naming-of-a-skill).
+ 
+-# 2. Write the component (see templates in Section 10)
++2. **Satisfy the architecture check.** `make lint` runs `lint-architecture` before `ruff check`, and CI runs `make lint-architecture` as its own step. For commands and skills it enforces these rules:
+ 
+-# 2a. Decide worker eligibility (WC-2, section 7.7)
+-#    If the command will accept --unattended, write its ## Unattended mode section
+-#    and add an entry for it to the UNATTENDED_EXPECT dict in tests/skills/test_worker_contract.py
+-#    (UNATTENDED_COMMANDS is derived from that dict's keys)
++   - A command file that holds `## Activation` needs a skill folder named `sc-<name>-protocol` or `sc-<name>`.
++   - Every folder named `sc-*-protocol` needs a command file `<name>.md` that holds `## Activation`.
++   - The `SKILL.md` of each `sc-*-protocol` folder has `name:`, `description:` and `allowed-tools:` lines, and its `name:` ends in `-protocol`.
++   - A command file over 200 lines is a warning, and one over 500 lines is an error.
+ 
+-# 3. Sync to .claude/ for testing
+-make sync-dev
++3. **Decide worker eligibility.** If a command will accept `--unattended`, write its `## Unattended mode` section and add an entry for it to the `UNATTENDED_EXPECT` dict in `tests/skills/test_worker_contract.py`. [Section 3.6](#36-registering-a-new-command) lists the other places in that file, and [section 7.7](#77-orca-orchestration-commands-as-workers) gives the rules. Run the command once without `--unattended` to confirm that its prompts, outputs and outward defaults are unchanged, because without the flag a command behaves exactly as it does for a person today (`~/.claude/WORKER-CONTRACT.md`, "Command-side rules"). Keeping a command off workers entirely is a maintainer edit of the worker contract, also described in section 7.7. Text in a new skill, command or agent file that holds a git write verb or a `gh pr` or `gh api` line needs an entry in `WRITE_VERB_CLASSIFICATION` in the same test file (see the table in [section 8.4](#84-keeping-this-guide-correct)).
+ 
+-# 4. Verify sync
+-make verify-sync
++4. **For an agent, add the model line and the body pin.** Give the agent a `model:` line ([section 4.1](#41-anatomy-of-an-agent-file)). Then print the hash of its body, which is the text after the closing `---` of the frontmatter:
++
++   ```bash plain
++   awk 'f>=2{print} /^---$/{f++}' src/superclaude/agents/<agent-name>.md | sha256sum
++   ```
+ 
+-# 5. Test in Claude Code
+-#    - Invoke the command/agent/skill
+-#    - Verify triggers activate correctly
+-#    - Validate output matches expected behavior
+-#    - Test edge cases and error conditions
++   Put the printed hash into the table `_BODY_SHA256` in `tests/agents/test_agent_frontmatter_policy.py` as the row for the new agent. The failure messages of that file say that a change needs the issue 769 owner's yes before the pin is refreshed, so ask for it before you add a row for a real agent.
+ 
+-# 6. Register the component (commands only)
+-#    Register it in src/superclaude/core/HOW-WE-WORK.md (a job row, or the Other commands table; see 3.6)
++5. **For a command, register it in the routing guide.** Add it to `src/superclaude/core/HOW-WE-WORK.md`: to the row of the job that uses it, to a new job row, or to the "Other commands" table. [Section 3.6](#36-registering-a-new-command) gives the steps, including the `_OTHER_COMMANDS` set in the test, the plugin copy of the guide, the level-table copy and the tests that check them. `/sc:help` needs no entry. A skill or an agent needs no entry in that guide, and the installer finds commands, skills and agents by scanning the source folders, so there is no list of them to edit.
+ 
+-# 7. Commit
+-git add src/superclaude/commands/my-command.md
+-git add src/superclaude/agents/my-agent.md  # if applicable
+-git add src/superclaude/skills/sc-my-skill/  # if applicable
+-git commit -m "feat: add /sc:my-command with agent and skill"
++6. **Sync and verify.**
++
++   ```bash plain
++   make sync-dev
++   make verify-sync
++   ```
++
++7. **Try it in Claude Code.** Invoke the command, skill or agent with the arguments its file documents. Check that it does what it says, that a missing or wrong argument is handled, and that it does not do what its boundaries say it will not do. [Section 2.4](#24-sync-and-test) shows the sequence on a small example.
++
++8. **Run the checks.** The second line below runs the test folders and files that guard commands, agents and the worker contract. `make test` runs the whole suite (`uv run pytest`).
++
++   ```bash plain
++   make lint
++   uv run pytest tests/core tests/commands tests/agents tests/skills/test_worker_contract.py tests/skills/test_model_alias_policy.py
++   make test
++   ```
++
++9. **Check the plugin copy.** A new file has no twin under `plugins/superclaude/`. Copy a new command there only when `src/superclaude/commands/README.md` lists it. When you change a file that does have a twin, follow "When you change a source primitive" on [the plugin mirror page](plugin-mirror.md#when-you-change-a-source-primitive).
++
++10. **Commit.** Stage the files under `src/superclaude/` and the test files you changed, never a `.claude/` copy. Write the message in Conventional Commits form, for example `feat: add /sc:my-command with its skill`. The `conventional-pre-commit` hook checks the message when you commit.
++
++### 8.4 Keeping this guide correct
++
++Two kinds of test keep the repository and this guide true. Tests on the primitives fail when a new or edited command, skill or agent breaks a repository rule. The `test_guide_` block fails when this guide drifts from the source.
++
++**Tests that guard the primitives.** Run the ones that apply before you commit; the last column says when.
++
++| Test file | What it pins | Touch it when |
++|---|---|---|
++| `tests/skills/test_worker_contract.py` | The worker contract text; which commands have an `## Unattended mode` section (the keys of `UNATTENDED_EXPECT`); the commands that are never dispatched as workers (`NEVER_AS_WORKER`); and an audit of every skill, command and agent file for `git add`, `commit`, `push`, `merge`, `stash`, `update-ref`, `worktree add` and `worktree remove`, and for every `gh pr` and `gh api` line, reads included (`WRITE_VERB_CLASSIFICATION`). | You add or remove an `## Unattended mode` section. You add, edit or remove a line of that kind in a skill, command or agent file: an entry is keyed by file, verb and the exact line, so editing the line makes its entry stale and fails `test_classification_table_has_no_stale_entries`. You change a contract rule. |
++| `tests/agents/test_agent_frontmatter_policy.py` | Which agents carry the three Artifact tools in `disallowedTools` (the test names the set, so a new agent must not carry all three there); `omitClaudeMd: true` only on three validators; no `memory: project`; no `Skill` tool on `rf-qa` and `rf-qa-qualitative`; and one sha256 body pin per agent file (`_BODY_SHA256`). | You add an agent (add its pin) or edit an agent body (refresh its pin). The failure messages say the change needs the issue 769 owner's yes. |
++| `tests/skills/test_model_alias_policy.py` | Which `model:` values a file may carry (a skill or command: `opus`, `sonnet`, `haiku` or `inherit`; an agent also a ccsession tier id or a gateway model id, with exact values pinned for a few agents); a `model:` line in every agent file; the same `model:` line in each plugin agent copy as in its source; an `effort:` the named model accepts; tier and gateway ids only in allowed folders. | You add an agent, or change a `model:` or `effort:` line or a model name in a primitive. |
++| `tests/commands/test_frontmatter_delimiters.py` | Every distributable command file opens with a `---` line. | You add a command. |
++| `tests/core/test_how_we_work_routing_table.py` | The marker blocks and tables of `src/superclaude/core/HOW-WE-WORK.md`: each command, skill and flag a row names exists, and the "Other commands" table equals the `_OTHER_COMMANDS` set. | You register a command or change a row ([section 3.6](#36-registering-a-new-command)). |
++| `tests/core/test_claude_md_routing_block.py` | The level table in `src/superclaude/core/CLAUDE.md` is byte-equal to the one in `src/superclaude/core/HOW-WE-WORK.md`, and `BASH_INSPECTION_POLICY.md` is the only `@` import. | You edit the level table. |
++| `tests/commands/test_routing_plugin_parity.py` | The plugin copy of the `sc-recommend` skill equals the source plus a byte copy of the routing guide, and `help`, `recommend`, `workflow`, `implement` and `git` are byte copies in `plugins/superclaude/commands/`. | You edit the routing guide, the `sc-recommend` skill or one of those five commands. |
++| `tests/skills/test_primitive_dual_surface_lookup.py` | At the sites it lists, a lookup of an installed skill or agent names both the `~/.claude/` copy and the project `.claude/` copy. | You edit one of those lookups or write a new lookup of the same kind ([section 1.5](#15-path-rules-for-primitives)). |
++| `tests/skills/test_mcp_proxy_names.py` | A line that names the direct Auggie search tool also names its `mcp__litellm__` proxy twin, and a `tools:` or `allowed-tools:` line that lists a direct Tavily tool also lists its proxy twin. | You add an MCP tool to a primitive's tool list. |
++| `tests/agents/test_tavily_tool_parity.py` | A Tavily tool that an agent or skill names in its text is declared in its frontmatter tool list, and a file that documents Tavily tools declares exactly the ones it names. | You add or remove a Tavily tool in an agent or skill. |
++| `tests/skills/test_release_testing_baselines.py` | The plugin files that differ from their `src/superclaude/` twin are the ones listed in `docs/testing/release/plugin-drift.md`. | You change a plugin file, or a source file that has a plugin twin. |
++| `tests/docs/test_post_release_docs.py` | The `test_guide_` block, which checks this guide, and tests of the changelog entries and user guide text for `/sc:post-release` and `/sc:release-prep`. | You change this guide or a convention it teaches (see below). |
++
++**The `test_guide_` block.** It is every function named `test_guide_...` in `tests/docs/test_post_release_docs.py`, so `-k test_guide_` selects it. It reads this guide and the source files, and checks that:
++
++- the five headings other documents link to keep their exact text, and every table-of-contents link points at a heading that exists;
++- the guide's single line for the never-as-worker list is one physical line and matches `src/superclaude/core/WORKER-CONTRACT.md`;
++- running text holds no count of source files, no release tag or version fact base, no old size range and none of the old wrong sentences;
++- every fenced example has a label, an example of an installed primitive never contains `src/superclaude/`, an agent example states a `model:` line, a command example carries the `## Activation` block and invokes a skill example of the same name, the frontmatter in examples parses, a skill example uses the `sc:<name>-protocol` name (a short list of named exceptions aside), section 10 copies no frontmatter, and the `complexity`, `mcp-servers` and `category` values in a command example occur in a real command;
++- the section on skills names `disallowed-tools` and links the Claude Code skills page;
++- every inline code path in running text that starts with `src/superclaude/`, `tests/`, `docs/` or `plugins/` exists in the repository (a path with `<`, `>`, `*`, `{`, `}` or `...` is skipped).
++
++A failure prints the heading, the line number and the matched text of each hit, in the form `line 812 under ### 9.1 Command Design: the text`. Run the block with:
++
++```bash plain
++uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -v
+ ```
+ 
+-### 8.4 Testing Components
++**Fail, then pass.** A new check in the block has to be seen failing before you trust it. The test file reads this guide through `ROOT`, which is the repository unless the environment variable `POST_RELEASE_DOCS_ROOT` names another folder, and the guide must sit in that folder at the same relative path. The source files the block checks are always read from the repository. So save an earlier copy of the guide in a temporary folder, run the block against it and expect the new check to fail, then run it against the current guide and expect it to pass:
+ 
+-**Manual validation process**:
++```bash plain
++mkdir -p /tmp/old-guide/docs/developer-guide
++git show <earlier-commit>:docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md > /tmp/old-guide/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++POST_RELEASE_DOCS_ROOT=/tmp/old-guide uv run pytest tests/docs/test_post_release_docs.py -k test_guide_
++uv run pytest tests/docs/test_post_release_docs.py -k test_guide_
++```
+ 
+-1. **Install**: Run `make sync-dev` to copy to `.claude/`
+-2. **Test invocation**: Run the command with its documented arguments (commands run only when invoked; there is no keyword activation)
+-3. **Verify behavior**: Execute the command and check output matches protocol
+-4. **Validate structure**: Confirm all expected artifacts are produced
+-5. **Test edge cases**: Missing inputs, invalid arguments, boundary conditions
+-6. **Test boundaries**: Verify "Will Not" constraints are respected
++A new test in the block is named `test_guide_...` and reads the guide through `_guide_text()`, not through a saved constant, because one test in the file replaces `ROOT` while it runs.
+ 
+-**Automated testing expectations** (for complex skills):
++**The ledger.** The evidence ledger of the guide rewrite is the file `guide-evidence.md` in the artifacts folder of the work package that rewrote the guide. It has a claim ledger, a corrections table and a run log. Every checkable statement of the guide (a count, a value set, a rule a test pins, a Claude Code behaviour, a repository path, a command or make target, a worker-contract rule) has a row with the guide heading, a short quote, a class, the evidence, a verifier and a result of `OK`, `FIXED` or `REMOVED`. The evidence is a file and line, the exact read-only command with its output, or a documentation URL with the quoted sentence and the fetch date. The guide never links to the ledger.
+ 
+-- Golden file tests: Compare output against known-good artifacts
+-- Frontmatter validation: Parse YAML and verify required fields exist
+-- Adversarial integration tests: End-to-end with real variant files
+-- Edge case tests: Empty inputs, single file, maximum file count
++**When to update the guide.** Change the guide in the same commit as the change that makes a statement in it false. That is the case when you:
+ 
+-**Orca readiness checks** (for a command that will run as an Orca worker). These checks relate to WC-2, WC-4 and WC-9 ([section 7.7](#77-orca-orchestration-commands-as-workers)):
++- rename, move or delete a file the guide names by path (`test_guide_inline_repo_paths_exist` fails);
++- change the commands that the worker contract lists as never dispatched as workers (the guide's line must match);
++- change a `complexity`, `mcp-servers` or `category` value that an example uses (`test_guide_example_values_exist_in_real_commands` fails);
++- change a convention the guide teaches: the Activation block, a registration step, a make target, a test named above or a worker rule it cites by id.
+ 
+-- Run `uv run pytest tests/skills/test_worker_contract.py`.
+-- Its write-verb audit scans the skills, commands and agents under `src/superclaude/` (`AUDIT_ROOTS`) for `git add`, `git commit`, `git push`, `git merge`, `git stash`, `git update-ref`, `git worktree add` and `git worktree remove` (also written as `git -C <path> <verb>`), and for every `gh pr` and `gh api` line, reads included.
+-- Each matching line needs an entry in `WRITE_VERB_CLASSIFICATION` with a category and a reason. An entry whose line was edited or removed fails `test_classification_table_has_no_stale_entries`.
+-- A command given an `## Unattended mode` section must get an entry in the `UNATTENDED_EXPECT` dict (`UNATTENDED_COMMANDS` is derived from its keys), or `test_unattended_sections_match_the_listed_commands` fails.
+-- Someone runs the command once without `--unattended` to confirm that its prompts, outputs and outward defaults are unchanged.
++Update the ledger row of each changed statement in the same commit. A pre-commit hook runs markdownlint with `--fix` on Markdown files, this guide included; its rules are in `.markdownlint.json`.
+ 
+ ### 8.5 Plugin Build Workflow (Future)
+ 
+-The plugin system is planned for a later release; it is not part of 6.4.0 (the version in `pyproject.toml` at tag `v6.4.0`). The repository does hold `plugins/superclaude/`, a hand-maintained partial mirror of the source (22 commands, 7 skills, 20 agents and 15 hook scripts at that tag; six commands are byte-checked against their source by tests, see `src/superclaude/commands/README.md`); it is not written by `make sync-dev`. When the plugin system is available:
++The plugin build targets exist, but as the script is written today the build cannot run. Read this before you rely on them.
+ 
+-```bash
+-# Build plugin artifacts
+-make build-plugin        # Validate + assemble into dist/
++- `make build-plugin` runs `scripts/build_superclaude_plugin.py`. It copies the folders `agents`, `commands`, `hooks`, `rules`, `scripts` and `skills` from `plugins/superclaude/` into `dist/plugins/superclaude/` and then fills in manifest templates. Its input is the hand-kept plugin copy, not `src/superclaude/`, so a change in `src/superclaude/` reaches a build only after someone copies it to `plugins/superclaude/` ([plugin mirror page](plugin-mirror.md)).
++- The script reads three files from the `manifest` folder of `plugins/superclaude/`, listed below: the first before it copies anything, the other two when it renders the manifests. That folder does not exist in this checkout, so the build stops at its first read.
++- `make sync-plugin-repo` runs `make build-plugin` first. It then copies the built `agents`, `commands`, `hooks`, `scripts`, `skills` and `.claude-plugin` folders with `rsync -a --delete` into the folder named by `PLUGIN_REPO`, which defaults to `../SuperClaude_Plugin` and must already exist. `--delete` removes files in the target that the build does not hold, so do not edit that repository by hand.
+ 
+-# Sync to plugin repository
+-make sync-plugin-repo    # rsync artifacts to ../SuperClaude_Plugin
++```text plain
++plugins/superclaude/manifest/metadata.json
++plugins/superclaude/manifest/plugin.template.json
++plugins/superclaude/manifest/marketplace.template.json
+ ```
+ 
+-The plugin repo is a **build output**, not a primary editing location. Always edit in `src/superclaude/`.
++Until the build runs, treat the plugin as a hand-maintained copy: edit `src/superclaude/` first, then copy to `plugins/superclaude/` as the plugin mirror page says.
+ 
+ ---
+ 

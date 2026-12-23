@@ -1,0 +1,4 @@
+b6bffbe0f97cf82cfd7f33a8395037c286aa52b7
+A3 r3-1 F1.1 minor tests/docs/test_post_release_docs.py:670 ac=T3.AC2 n,n,n,n The old-sentence test matches the five phrases case-sensitively, so the capitalised table cell "Primary safety boundary for the skill" at old guide line 568 is not caught; the section 5 rewrite task must remove it, and a rewrite could keep it and still pass the test.
+A3 r3-1 F1.2 note tests/docs/test_post_release_docs.py:36 ac=T3.AC2 n,n,n,n The size-range test matches the old claims anywhere, fenced lines included; a correction that quotes the old claim word for word would turn it red (the plan does not define "whole claim" more narrowly).
+A3 r3-1 F1.3 note tests/docs/test_post_release_docs.py:32 ac=scope n,n,n,n The 500-line allowance needs only "500 lines" and the skills link (no fetch date) and clears the whole line, as the task text asks; another count on the same line would pass unchecked.

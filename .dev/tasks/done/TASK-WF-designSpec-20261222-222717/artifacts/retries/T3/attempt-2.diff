@@ -1,0 +1,94 @@
+diff --git a/tests/docs/test_post_release_docs.py b/tests/docs/test_post_release_docs.py
+index 2b6554f86..12be7ef5b 100644
+--- a/tests/docs/test_post_release_docs.py
++++ b/tests/docs/test_post_release_docs.py
+@@ -556,3 +556,89 @@ def test_guide_never_as_worker_phrase_rules_hold():
+         "another line names the never-as-worker list with /sc:agent but without /sc:closeout:\n"
+         + _hits_message(others)
+     )
++
++
++DRIFT_PATTERNS = (
++    re.compile(
++        r"\b\d+\s+(?:commands|skills|agents|converted|templates|functions|hook scripts)\b"
++    ),
++    re.compile(r"\bphase \d+ commands\b", re.IGNORECASE),
++    re.compile(r"\bat tag `?v\d"),
++)
++# the quoted forms the Constraints allow, and only these: a worker-contract rule id cited together with its
++# section heading (F1.1: both on the line), or the 500-line advice together with its documentation link
++DRIFT_ALLOWED = (
++    re.compile(r"(?=.*\bWC-\d+\b)(?=.*\bsection\b)", re.IGNORECASE),
++    re.compile(r"(?=.*\b500 lines\b)(?=.*code\.claude\.com/docs/en/skills)"),
++)
++OLD_SIZE_CLAIMS = re.compile(r"~\s?(?:80-150|200-500|40-120)\s+lines")
++OLD_WRONG_SENTENCES = (
++    "Every skill MUST have a command",
++    "primary safety boundary",
++    "which no command does at P0",
++    "Each command declares a performance profile",
++    "the skill never contains usage examples or flag definitions",
++)
++SKILLS_PAGE = "https://code.claude.com/docs/en/skills"
++
++
++def _section_lines(text, heading):
++    """(line number, heading, line) of every line of a section, fenced lines included.
++
++    The section starts at the line equal to `heading` outside fences and ends before the next heading of
++    the same or a higher level outside fences.
++    """
++    level = len(heading) - len(heading.lstrip("#"))
++    rows, inside = [], False
++    for n, line, under, role, _ in _scan(text):
++        if role == "text":
++            found = re.match(r"(#{1,6})\s+\S", line)
++            if found and line.strip() == heading:
++                inside = True
++                rows.append((n, under, line))
++                continue
++            if inside and found and len(found.group(1)) <= level:
++                break
++        if inside:
++            rows.append((n, under, line))
++    return rows
++
++
++def test_guide_has_no_drifting_counts_or_tag_fact_base():
++    hits = [
++        (n, heading, line)
++        for n, heading, line in _prose_lines(_guide_text())
++        if any(p.search(line) for p in DRIFT_PATTERNS)
++        and not any(p.search(line) for p in DRIFT_ALLOWED)
++    ]
++    assert not hits, (
++        "counts of source files or tag facts in running text:\n" + _hits_message(hits)
++    )
++
++
++def test_guide_has_no_typical_size_ranges():
++    hits = [
++        (n, heading, line)
++        for n, line, heading, _, _ in _scan(_guide_text())
++        if OLD_SIZE_CLAIMS.search(line)
++    ]
++    assert not hits, "old size-range claims:\n" + _hits_message(hits)
++
++
++def test_guide_old_wrong_sentences_are_gone():
++    hits = [
++        (n, heading, line)
++        for n, line, heading, _, _ in _scan(_guide_text())
++        if any(phrase in line for phrase in OLD_WRONG_SENTENCES)
++    ]
++    assert not hits, "old wrong sentences:\n" + _hits_message(hits)
++
++
++def test_guide_allowed_tools_is_described_as_preapproval():
++    section = _section_lines(_guide_text(), "## 5. Skills Deep Dive")
++    assert section, "the guide has no '## 5. Skills Deep Dive' heading"
++    body = "\n".join(line for _, _, line in section)
++    missing = [
++        needle for needle in ("disallowed-tools", SKILLS_PAGE) if needle not in body
++    ]
++    assert not missing, f"section 5 does not name {missing}"

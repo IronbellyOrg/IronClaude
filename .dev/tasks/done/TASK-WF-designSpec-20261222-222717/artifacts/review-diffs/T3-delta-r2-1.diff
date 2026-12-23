@@ -1,0 +1,29 @@
+diff --git a/tests/docs/test_post_release_docs.py b/tests/docs/test_post_release_docs.py
+index ca6e34219..12be7ef5b 100644
+--- a/tests/docs/test_post_release_docs.py
++++ b/tests/docs/test_post_release_docs.py
+@@ -565,9 +565,12 @@ DRIFT_PATTERNS = (
+     re.compile(r"\bphase \d+ commands\b", re.IGNORECASE),
+     re.compile(r"\bat tag `?v\d"),
+ )
+-# the quoted forms the Constraints allow: a worker-contract rule id (cited with its section heading) and the
+-# 500-line advice with its documentation link
+-DRIFT_ALLOWED = re.compile(r"\bWC-\d+\b|code\.claude\.com/docs/en/skills|\b500 lines\b")
++# the quoted forms the Constraints allow, and only these: a worker-contract rule id cited together with its
++# section heading (F1.1: both on the line), or the 500-line advice together with its documentation link
++DRIFT_ALLOWED = (
++    re.compile(r"(?=.*\bWC-\d+\b)(?=.*\bsection\b)", re.IGNORECASE),
++    re.compile(r"(?=.*\b500 lines\b)(?=.*code\.claude\.com/docs/en/skills)"),
++)
+ OLD_SIZE_CLAIMS = re.compile(r"~\s?(?:80-150|200-500|40-120)\s+lines")
+ OLD_WRONG_SENTENCES = (
+     "Every skill MUST have a command",
+@@ -606,7 +609,7 @@ def test_guide_has_no_drifting_counts_or_tag_fact_base():
+         (n, heading, line)
+         for n, heading, line in _prose_lines(_guide_text())
+         if any(p.search(line) for p in DRIFT_PATTERNS)
+-        and not DRIFT_ALLOWED.search(line)
++        and not any(p.search(line) for p in DRIFT_ALLOWED)
+     ]
+     assert not hits, (
+         "counts of source files or tag facts in running text:\n" + _hits_message(hits)

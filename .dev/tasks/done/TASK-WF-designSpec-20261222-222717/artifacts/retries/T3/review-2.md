@@ -1,0 +1,8 @@
+b6bffbe0f97cf82cfd7f33a8395037c286aa52b7 tree=02af5babc32dd36de912dec2f17453558d454012
+T3.AC1 met T3.AC1@tests/docs/test_post_release_docs.py:607
+T3.AC2 met T3.AC2@./artifacts/guide-evidence.md:23
+T3.AC3 met T3.AC3@./artifacts/guide-evidence.md:24
+F1.1 open
+F2.1 sev=blocking trigger=B2 ac=scope at=tests/docs/test_post_release_docs.py:571 anchor="it allows only the quoted forms of the Constraints (a rule id with its section heading, or the 500-line advice with its link)" chk=n,y,n,y family=drift-allowlist-too-broad fix=require a real heading of WORKER-CONTRACT.md on the line (for example match one of its "## N. <title>" / "### WC-N." heading titles, or the literal file name together with a heading title) instead of the bare word "section", so the guide's own "[section 7.7](...)" link no longer counts as the rule's section heading covers="a rule id with its section heading" first=A2 origin=fix-induced: The lookahead (?=.*\bWC-\d+\b)(?=.*\bsection\b) (with ignore-case) is satisfied by the guide's standard way of citing a rule, "(WC-2, [section 7.7](#77-...))", which appears at guide lines 309, 321, 800-805, 1180 and 1296-1301 and as "(WC-2, section 7.7)" at line 1099. A rewritten line such as "the 13 phase 1 commands by default (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers))" would pass the drift test while still carrying a forbidden count. None of the headings in src/superclaude/core/WORKER-CONTRACT.md contains the word "section". The code comment at tests/docs/test_post_release_docs.py:568-569 claims a check the code does not make.
+F1.1 resolved
+F2.1 resolved

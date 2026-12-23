@@ -1,0 +1,57 @@
+# Run 1: the saved old guide (copy of git show HEAD:docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md under /tmp/ic1582-oldguide.csVU6YMq)
+$ POST_RELEASE_DOCS_ROOT=/tmp/ic1582-oldguide.csVU6YMq uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q -rfp
+FAILED tests/docs/test_post_release_docs.py::test_guide_toc_targets_exist
+FAILED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_line_matches_the_contract
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_drifting_counts_or_tag_fact_base
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_typical_size_ranges
+FAILED tests/docs/test_post_release_docs.py::test_guide_old_wrong_sentences_are_gone
+FAILED tests/docs/test_post_release_docs.py::test_guide_allowed_tools_is_described_as_preapproval
+FAILED tests/docs/test_post_release_docs.py::test_guide_examples_are_labelled
+FAILED tests/docs/test_post_release_docs.py::test_guide_installed_primitive_examples_use_installed_paths
+FAILED tests/docs/test_post_release_docs.py::test_guide_agent_examples_state_a_model
+FAILED tests/docs/test_post_release_docs.py::test_guide_command_templates_carry_activation
+FAILED tests/docs/test_post_release_docs.py::test_guide_backed_templates_invoke_their_skill
+FAILED tests/docs/test_post_release_docs.py::test_guide_skill_examples_use_the_repo_naming_form
+FAILED tests/docs/test_post_release_docs.py::test_guide_section_10_copies_no_frontmatter
+FAILED tests/docs/test_post_release_docs.py::test_guide_inline_repo_paths_exist
+FAILED tests/docs/test_post_release_docs.py::test_guide_example_values_exist_in_real_commands
+PASSED tests/docs/test_post_release_docs.py::test_guide_example_extraction_handles_boundaries
+PASSED tests/docs/test_post_release_docs.py::test_guide_inbound_anchors_still_resolve
+PASSED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_phrase_rules_hold
+PASSED tests/docs/test_post_release_docs.py::test_guide_example_frontmatter_parses
+============ 15 failed, 4 passed, 18 deselected, 1 warning in 0.75s ============
+
+# Run 2: the current guide, no override
+$ uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q -rfp
+FAILED tests/docs/test_post_release_docs.py::test_guide_toc_targets_exist
+FAILED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_line_matches_the_contract
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_drifting_counts_or_tag_fact_base
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_typical_size_ranges
+FAILED tests/docs/test_post_release_docs.py::test_guide_old_wrong_sentences_are_gone
+FAILED tests/docs/test_post_release_docs.py::test_guide_allowed_tools_is_described_as_preapproval
+FAILED tests/docs/test_post_release_docs.py::test_guide_examples_are_labelled
+FAILED tests/docs/test_post_release_docs.py::test_guide_installed_primitive_examples_use_installed_paths
+FAILED tests/docs/test_post_release_docs.py::test_guide_agent_examples_state_a_model
+FAILED tests/docs/test_post_release_docs.py::test_guide_command_templates_carry_activation
+FAILED tests/docs/test_post_release_docs.py::test_guide_backed_templates_invoke_their_skill
+FAILED tests/docs/test_post_release_docs.py::test_guide_skill_examples_use_the_repo_naming_form
+FAILED tests/docs/test_post_release_docs.py::test_guide_section_10_copies_no_frontmatter
+FAILED tests/docs/test_post_release_docs.py::test_guide_inline_repo_paths_exist
+FAILED tests/docs/test_post_release_docs.py::test_guide_example_values_exist_in_real_commands
+PASSED tests/docs/test_post_release_docs.py::test_guide_example_extraction_handles_boundaries
+PASSED tests/docs/test_post_release_docs.py::test_guide_inbound_anchors_still_resolve
+PASSED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_phrase_rules_hold
+PASSED tests/docs/test_post_release_docs.py::test_guide_example_frontmatter_parses
+============ 15 failed, 4 passed, 18 deselected, 1 warning in 0.54s ============
+
+# Run 3: the two pinned tests
+$ uv run pytest tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release tests/skills/test_closeout_protocol.py::test_developer_guide_names_closeout_on_the_never_as_worker_list -q -rfp
+PASSED tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release
+PASSED tests/skills/test_closeout_protocol.py::test_developer_guide_names_closeout_on_the_never_as_worker_list
+========================= 2 passed, 1 warning in 0.68s =========================
+
+# Result
+Expected failing set (15): the TOC test, the contract-line test, the drift, size-range, wrong-sentence and pre-approval tests, and the label, installed-path, agent-model, Activation, skill-link, naming, section 10 copy, inline-path and value tests. Expected passing set (4): the boundary test, the anchor test, the phrase-rule test and the frontmatter-parse test.
+Found: run 1 (saved old guide) and run 2 (current guide, no override) both fail exactly those 15 and pass exactly those 4. Difference from the expectation: none. No test was changed to force a result.
+Hits worth knowing (from the failure messages of run 2): 20 unlabelled fenced blocks start with ---; section 10 holds 8 fenced blocks with frontmatter (lines 1314, 1375, 1427, 1497, 1607, 1670, 1880, 1945); 7 dead inline paths (lines 134, 181, 220, 1312, 1373, 1425, 1495).
+Run 3: the two pinned tests pass (2 passed).

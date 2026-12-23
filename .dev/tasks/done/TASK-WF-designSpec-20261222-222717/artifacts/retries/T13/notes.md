@@ -1,0 +1,4 @@
+7a7cafc8f1b754853290397b31bf3df5372b2497
+A1 r1-1 F1.1 minor docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1187 ac=T13.AC2 n,n,n,n The kept tip "protocol in SKILL.md, interface in the command" partly brings back the removed tip about flags; sc-task-protocol/SKILL.md lines 42-50 hold a Usage block, and row R13.36 backs only the protocol half. Narrow the tip when section 9 is next touched.
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:R13.03 ac=T13.AC2 n,n,n,n The old 9.1 bullet "Skip the Boundaries section" has no row of its own; its substance is in R13.03 and R13.89.
+A1 r1-1 F1.3 note docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1172 ac=T13.AC2 n,n,n,n The text says the same test fails any agent outside the list; that check is the separate function test_no_other_agent_carries_all_three_artifact_tools (test_agent_frontmatter_policy.py:138).

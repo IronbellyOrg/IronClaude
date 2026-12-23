@@ -1,0 +1,2 @@
+R06.46 MISMATCH "You edit only under `src/superclaude/`" (guide line 157) is wider than its evidence: CLAUDE.md:118-120 only says src/superclaude/ is the source of truth for skills, agents, commands and core files (edit there, not in .claude/), and section 2.4 step 2 (guide lines 303 and 314-316) tells the reader to add a `greeter` row to `_BODY_SHA256` in tests/agents/test_agent_frontmatter_policy.py (line 245), which is outside src/superclaude/.
+R06.47 OK
