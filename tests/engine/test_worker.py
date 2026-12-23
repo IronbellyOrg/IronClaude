@@ -333,9 +333,10 @@ def test_a_module_that_ignores_its_deadline_is_ended_by_the_group_kill(where):
     slow = spec_for("hang", timeout_s=0.3)  # the module sleeps far past it
 
     began = time.monotonic()
-    result = tick(where, "hang", spec=slow, term_after_s=TERM, kill_grace_s=GRACE)
+    # 10 s, not TERM: the worker must have started and written its pid before it is ended
+    result = tick(where, "hang", spec=slow, term_after_s=10.0, kill_grace_s=GRACE)
 
-    assert time.monotonic() - began < TERM + GRACE + 5
+    assert time.monotonic() - began < 10.0 + GRACE + 5
     assert result.modules[0]["status"] == "running"
     worker_pid = int((where.path.parent / "pid").read_text())
     assert not alive(worker_pid)  # the whole group is gone
@@ -951,7 +952,7 @@ def test_a_killed_controller_leaves_a_worker_that_holds_the_lock_and_ends_in_the
         worker.run_tick(
             {str(where.root)!r}, specs=[fake_modules.S_hang],
             refs=["fake_modules:S_hang"], state_home={str(where.home)!r},
-            term_after_s=2.0, kill_grace_s=1.0,
+            term_after_s=10.0, kill_grace_s=1.0,  # room for a slow worker start
         )
         """
     )
@@ -965,7 +966,7 @@ def test_a_killed_controller_leaves_a_worker_that_holds_the_lock_and_ends_in_the
         with pytest.raises(schedule.TickBusy):  # the lock descriptor is inherited
             with schedule.tick_lock(where.key, where.home):
                 pass
-        stop = time.monotonic() + 3.0 + 4.0  # its deadline is term + grace = 3 s
+        stop = time.monotonic() + 11.0 + 4.0  # its deadline is term + grace = 11 s
         while alive(worker_pid) and time.monotonic() < stop:
             time.sleep(0.05)
         assert not alive(worker_pid)

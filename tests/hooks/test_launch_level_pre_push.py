@@ -8,6 +8,7 @@ installer, ``install_l2`` (source section 8.2), from a packaged copy in the
 temporary HOME.
 """
 
+import atexit
 import hashlib
 import importlib.util
 import json
@@ -90,6 +91,9 @@ class Result:
         )
 
 
+_SEEDS: dict = {}  # object format -> (folder, a, b, alt, refs): built once per process
+
+
 class Repo:
     """Bare remote, clone with the hook copied in, and a fake launch-level store."""
 
@@ -124,6 +128,35 @@ class Repo:
         session.write_text("worktree\n")
         session.chmod(0o600)
         self.remote, self.work = tmp / "remote.git", tmp / "clone"
+        self._copy_seed(object_format)
+        self.hook = self.work / ".git/hooks/pre-push"
+        self.data = self.hook.parent / "pre-push.launch-level"
+        packaged = self.selector.parent / "launch-level-pre-push.sh"
+        shutil.copyfile(HOOK, packaged)
+        packaged.chmod(0o755)
+        assert self.install_l2() == ("installed", "")
+
+    def _copy_seed(self, object_format):
+        """A private copy of the seed remote and clone; the first call of a process builds the seed."""
+        if object_format not in _SEEDS:
+            folder = Path(tempfile.mkdtemp(prefix="l2-seed-"))
+            atexit.register(shutil.rmtree, folder, ignore_errors=True)
+            own = self.remote, self.work
+            try:
+                self.remote, self.work = folder / "remote.git", folder / "clone"
+                self._build_seed(object_format)
+                _SEEDS[object_format] = (folder, self.a, self.b, self.alt, self.initial)
+            except BaseException:
+                shutil.rmtree(folder, ignore_errors=True)
+                raise
+            finally:
+                self.remote, self.work = own
+        folder, self.a, self.b, self.alt, self.initial = _SEEDS[object_format]
+        shutil.copytree(folder / "remote.git", self.remote, symlinks=True)
+        shutil.copytree(folder / "clone", self.work, symlinks=True)
+        self.git("remote", "set-url", "origin", self.remote)
+
+    def _build_seed(self, object_format):
         fmt = ["--object-format=" + object_format] if object_format else []
         self.g("init", "-q", "--bare", "--initial-branch=main", *fmt, self.remote)
         self.g("clone", "-q", self.remote, self.work)
@@ -147,12 +180,6 @@ class Repo:
         self.git("branch", "alt", self.alt)
         self.git("branch", "feature", self.b)
         self.initial = self.refs()
-        self.hook = self.work / ".git/hooks/pre-push"
-        self.data = self.hook.parent / "pre-push.launch-level"
-        packaged = self.selector.parent / "launch-level-pre-push.sh"
-        shutil.copyfile(HOOK, packaged)
-        packaged.chmod(0o755)
-        assert self.install_l2() == ("installed", "")
 
     def install_l2(self):
         """Run the installer for the clone under this fixture's environment."""
@@ -1334,6 +1361,10 @@ V5_HOOK_SHA256 = "226a366791780be081d52a5431fad69c62a3e5039529b44e4d606b308bf833
 HOOK_HAS_SEAM = any(
     line.startswith("L2_GIT=") for line in HOOK.read_text().splitlines()
 )
+needs_seam = pytest.mark.skipif(
+    not HOOK_HAS_SEAM,
+    reason="the hook has no L2_GIT= line until Task 10 (version 5); Task 10 completes it",
+)
 
 
 def seed_rules(repo):
@@ -1435,6 +1466,24 @@ def install_fake_git(repo, fake):
     staged.write_text("\n".join(lines))
     staged.chmod(0o755)
     os.replace(staged, repo.hook)
+
+
+# Kept far from the other ~30 s budget test (test_budget_shrinks_per_call): the CI runner
+# hands a file's tests to its processes in consecutive blocks (issue 1420).
+SECONDS_STEP = "env SECONDS=-100000 " + push("feature")
+
+
+@needs_seam
+def test_budget_resets_imported_seconds(repo):
+    # The push runs with SECONDS=-100000 exported (bash imports it, probe 14). The stage
+    # resets the counter, so four slow calls (29.2 s in all) leave under 2 s of the 30 and
+    # the fifth call is refused. With the imported value the budget would never end and
+    # the push would end in L2-IGNORED instead. Takes ~30 s.
+    update_leak(repo)
+    count = timed_stub(repo, [9.5, 9.5, 7.5, 2.7])
+    (r,) = governed_full_submit(repo, [SECONDS_STEP])
+    paths_unknown(r, "budget exhausted")
+    assert count.read_text().strip() == "4"  # the fifth call was never made
 
 
 def test_vendored_v4_hook_digest():
@@ -2473,10 +2522,6 @@ def test_allowed_tool_folder_rules(repo):
 # Task 9. Probe decisions followed: F11 (an info/grafts file refuses), F12 (the runner
 # carries no --literal-pathspecs) and F15 (check-ignore gets "./<path>"; a submodule path is
 # no exit-128 case) of .dev/tasks/<plan>/artifacts/t4-probe-decisions.md.
-needs_seam = pytest.mark.skipif(
-    not HOOK_HAS_SEAM,
-    reason="the hook has no L2_GIT= line until Task 10 (version 5); Task 10 completes it",
-)
 CAP = 1024 * 1024  # the candidate-list cap of the design: 1 MiB with separators
 GOVERNED_JSON = '{"status": "governed", "session_id": "old"}\n'
 # The first words of the fake git below: skip the runner's global options (-c <v>, -C <v>,
@@ -2758,22 +2803,6 @@ def test_cap_is_complete(repo, delta):
 
 
 # --- budget: 30 s in total, never more than the time that is left ---------------------
-SECONDS_STEP = "env SECONDS=-100000 " + push("feature")
-
-
-@needs_seam
-def test_budget_resets_imported_seconds(repo):
-    # The push runs with SECONDS=-100000 exported (bash imports it, probe 14). The stage
-    # resets the counter, so four slow calls (29.2 s in all) leave under 2 s of the 30 and
-    # the fifth call is refused. With the imported value the budget would never end and
-    # the push would end in L2-IGNORED instead. Takes ~30 s.
-    update_leak(repo)
-    count = timed_stub(repo, [9.5, 9.5, 7.5, 2.7])
-    (r,) = governed_full_submit(repo, [SECONDS_STEP])
-    paths_unknown(r, "budget exhausted")
-    assert count.read_text().strip() == "4"  # the fifth call was never made
-
-
 @needs_seam
 def test_budget_shrinks_per_call(repo):
     # After 26 s the next call may take only the 4 s that are left, not the 10 s cap: a

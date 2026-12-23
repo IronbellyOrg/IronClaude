@@ -1,0 +1,5 @@
+old id	new id
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[heredoc-git-words-64KB]	tests/hooks/test_launch_level_guard_speed.py::test_speed_large_commands[heredoc-git-words-64KB]
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[backslash-lines-64KB]	tests/hooks/test_launch_level_guard_speed.py::test_speed_large_commands[backslash-lines-64KB]
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[git-status-lines-64KB]	tests/hooks/test_launch_level_guard_speed.py::test_speed_large_commands[git-status-lines-64KB]
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[1MB-big]	tests/hooks/test_launch_level_guard_speed.py::test_speed_large_commands[1MB-big]
