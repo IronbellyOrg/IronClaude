@@ -387,8 +387,19 @@ def _moved(root: Path, commit: str | None, entry: _Entry, gone: dict) -> bool:
         folder = f".dev/tasks/{state}/{parts[3]}"
         if entry.sha not in gone.get("/".join([folder, *parts[4:]]), ()):
             continue
-        listing = ("ls-tree", "-r", "--name-only", commit) if commit else ("ls-files",)
-        if not _git(root, *listing, "--", folder):
+        listing = ("ls-tree", "-r", "-z", "--name-only", commit)
+        if not commit:
+            listing = ("ls-files", "-z")
+        if _git(root, *listing, "--", folder):
+            continue
+        # whole: every old file arrives here, none is dropped on the way
+        here = "/".join(parts[:4])
+        kept = set(_git(root, *listing, "--", here).split(b"\0"))
+        if all(
+            (here + path[len(folder) :]).encode("utf-8", "surrogateescape") in kept
+            for path in gone
+            if path.startswith(f"{folder}/")
+        ):
             return True
     return False
 

@@ -1291,7 +1291,10 @@ def _moved_package(
         folder = f".dev/tasks/{state}/{parts[3]}"
         old = "/".join([folder, *parts[4:]])
         if before.get(old, ("", ""))[1] == blob:
-            if not any(_under(p, folder) for p in after):
+            here = "/".join(parts[:4])
+            moved = [here + p[len(folder) :] for p in before if _under(p, folder)]
+            # whole: nothing stays behind and every old file arrives, none is dropped
+            if not any(_under(p, folder) for p in after) and after.issuperset(moved):
                 return True
     return False
 

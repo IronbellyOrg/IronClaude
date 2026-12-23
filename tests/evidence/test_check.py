@@ -94,6 +94,19 @@ def test_moving_one_file_of_a_package_is_not_a_package_move(repo):
     _refused(repo.run("check", "--staged"), f"{DONE}/artifacts/t1.log")
 
 
+def test_a_move_that_drops_the_rest_of_the_package_is_refused(repo):
+    repo.write(f"{PKG}/artifacts/t1.log", BIG)
+    repo.write(f"{PKG}/progress.md", "x\n")
+    base = repo.commit()
+    repo.write(f"{DONE}/artifacts/t1.log", BIG)
+    (repo.path / f"{PKG}/artifacts/t1.log").unlink()
+    (repo.path / f"{PKG}/progress.md").unlink()  # deleted, not moved
+    repo.git("add", "-A")
+    _refused(repo.run("check", "--staged"), f"{DONE}/artifacts/t1.log")
+    repo.commit()
+    _refused(_range(repo, base), f"{DONE}/artifacts/t1.log")
+
+
 def test_a_force_added_spool_file_is_refused(repo):
     repo.write(".gitignore", ".dev/evidence/\n")
     repo.write(".dev/evidence/pkg/x.log", "one\n")

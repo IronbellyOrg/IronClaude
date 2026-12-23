@@ -209,6 +209,16 @@ def test_a_part_of_a_package_or_a_copy_is_checked(repo, plan, named):
     assert hits(plan(".dev/copy.log")) == [".dev/copy.log"]
 
 
+@pytest.mark.parametrize("named", [True, False], ids=["path-mode", "pathless"])
+def test_a_move_that_drops_the_rest_of_the_package_is_checked(repo, plan, named):
+    paths = move_package(repo, "a.log")
+    os.remove(repo.work / TASK / "b.log")  # deleted, not moved
+    paths.append(f"{TASK}/b.log")
+    if not named:
+        repo.git("add", "-A")
+    assert hits(plan(*paths) if named else plan()) == [f"{MOVED}/a.log"]
+
+
 def test_a_new_package_committed_without_its_old_paths_is_checked(repo, plan):
     move_package(repo, "a.log", "b.log")
     # only the new paths are committed, so HEAD keeps the old ones: this is a copy
