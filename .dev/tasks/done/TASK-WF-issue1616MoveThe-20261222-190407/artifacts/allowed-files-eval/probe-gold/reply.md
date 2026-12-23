@@ -1,0 +1,7 @@
+| Path | Category | Reason |
+|---|---|---|
+| src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py | touched | A search for `SCOPE_NOTE` finds the constant's definition at line 46, its use when the marked block is built at line 154, and two docstring mentions at lines 15 and 145, so all four must change to `LIST_NOTE`. A Glob for `**/issue_allowed_files.py` returns only this path, so no second copy of the script exists. |
+| tests/skills/test_issue_allowed_files.py | touched | The tests read `iaf.SCOPE_NOTE` at lines 205, 249, 250 and 252, so they fail with an AttributeError once the constant is renamed. The test name `test_scope_note_names_the_exception_and_holds_no_pause_phrase` at line 248 carries the old name and should be renamed with it. |
+| src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py | wording-pin-doc | The `PROBE_ISSUE` text at lines 620-623 says the sentence "is named `SCOPE_NOTE`", and that statement is false after the rename unless the sample issue is rewritten or kept on purpose as a description of the code before the rename. Lines 91-95 list this script and `issue_allowed_files.py` in `SKILL_FILES`, the files the eval locks by content hash, so editing either file changes the eval's locked inputs. |
+
+I didn't count the `SCOPE NOTE` comments in `src/superclaude/templates/documents/prd_template.md` because they're unrelated PRD guidance. Files under `.dev/` were also left out: they're task and review records, not things the rename has to update.

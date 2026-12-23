@@ -1,0 +1,28 @@
+[proxy] listening on http://127.0.0.1:54721  ->  <gateway>
+[proxy] 2026-12-23T05:53:41 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:53:44 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:53:44 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:53:45 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:53:48 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:53:48 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:53:48 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:53:50 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:53:50 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:53:51 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:53:54 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:53:54 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:53:54 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:53:57 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:53:57 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:53:57 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:54:02 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:54:02 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:54:02 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:54:07 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:54:07 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:54:07 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:54:09 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:54:09 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0
+[proxy] 2026-12-23T05:54:09 REQUEST alias=claude-gw-muse-ember-1.1 -> real=muse-ember-1.1
+[proxy] 2026-12-23T05:54:16 RESPONSE backend served model=muse-ember-1.1
+[proxy] 2026-12-23T05:54:16 TIER tier4: T4Model04 -> muse-ember-1.1; answered status=200 count=0

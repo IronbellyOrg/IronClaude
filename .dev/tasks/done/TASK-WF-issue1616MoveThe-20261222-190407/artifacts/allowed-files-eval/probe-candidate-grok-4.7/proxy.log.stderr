@@ -1,0 +1,49 @@
+[proxy] listening on http://127.0.0.1:48761  ->  <gateway>
+[proxy] 2026-12-23T00:13:53 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:13:59 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:13:59 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:00 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:06 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:06 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:07 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:09 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:09 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:10 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:13 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:13 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:13 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:21 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:21 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:21 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:33 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:33 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:34 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:37 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:37 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:37 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:39 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:39 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:39 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:49 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:49 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:49 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:51 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:51 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:51 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:14:59 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:14:59 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:14:59 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:15:03 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:15:03 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:15:04 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:15:14 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:15:14 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:15:15 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:15:23 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:15:23 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:15:23 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:15:33 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:15:33 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+[proxy] 2026-12-23T00:15:33 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+[proxy] 2026-12-23T00:15:47 RESPONSE backend served model=grok-4.7-build
+[proxy] 2026-12-23T00:15:47 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0

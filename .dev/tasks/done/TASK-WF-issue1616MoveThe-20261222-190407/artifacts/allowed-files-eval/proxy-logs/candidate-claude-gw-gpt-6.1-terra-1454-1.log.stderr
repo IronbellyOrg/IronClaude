@@ -1,0 +1,19 @@
+[proxy] listening on http://127.0.0.1:34069  ->  <gateway>
+[proxy] 2026-12-23T01:08:43 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+[proxy] 2026-12-23T01:08:49 RESPONSE backend served model=gpt-6.1-terra
+[proxy] 2026-12-23T01:08:49 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+[proxy] 2026-12-23T01:08:50 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+[proxy] 2026-12-23T01:08:57 RESPONSE backend served model=gpt-6.1-terra
+[proxy] 2026-12-23T01:08:57 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+[proxy] 2026-12-23T01:08:57 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:06 RESPONSE backend served model=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:06 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+[proxy] 2026-12-23T01:09:07 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:18 RESPONSE backend served model=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:18 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+[proxy] 2026-12-23T01:09:18 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:28 RESPONSE backend served model=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:28 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+[proxy] 2026-12-23T01:09:28 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:48 RESPONSE backend served model=gpt-6.1-terra
+[proxy] 2026-12-23T01:09:48 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0

@@ -1,0 +1,23 @@
+{
+  "case": "probe",
+  "model": "claude-gw-gpt-6-luna",
+  "role": "candidate",
+  "attempt": 1,
+  "expected_native": "gpt-6-luna",
+  "served_native": "gpt-6-luna",
+  "proof": "gateway",
+  "status": "served",
+  "check": "ok",
+  "seconds": 21.92,
+  "tokens_in": 41092,
+  "tokens_cached": 74278,
+  "tokens_out": 716,
+  "client_cost": 0.260499,
+  "client_ms": 18383,
+  "isolated": true,
+  "proxy_log": "probe-candidate-gpt-6-luna/proxy.log",
+  "reply": "probe-candidate-gpt-6-luna/reply.md",
+  "request_lines": 3,
+  "tier_lines": 3,
+  "response_lines": 3
+}

@@ -1,0 +1,20 @@
+{
+  "case": "probe",
+  "model": "claude-gw-tier1a",
+  "role": "gold",
+  "attempt": 1,
+  "expected_native": "claude-opus-5-5",
+  "served_native": "claude-sonnet-5-5",
+  "proof": "gateway",
+  "status": "substituted",
+  "check": "ok",
+  "seconds": 39.404,
+  "tokens_in": 114232,
+  "tokens_cached": 315834,
+  "tokens_out": 3125,
+  "client_cost": 1.378292,
+  "reply": "probe/reply.md",
+  "request_lines": 0,
+  "tier_lines": 75,
+  "response_lines": 78
+}

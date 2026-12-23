@@ -1,0 +1,15 @@
+| Path | Category | Reason |
+|---|---|---|
+| src/superclaude/pr_submit/fsm.py | touched | The issue names this file for the flag parser, frozen configuration, early monitor and conflict-tier limits, and frozen report text, and search shows it holds `PROPOSE_PROMPT = "fix these? y/n"` and both places where a proposal is set. |
+| src/superclaude/commands/pr-submit.md | touched | The issue names this file for the argument hint, Options row, Activation context and Will Not boundary for `--frozen-head`. |
+| src/superclaude/skills/sc-pr-submit-protocol/SKILL.md | touched | The issue names this file for Required Input, a new Wave 0 frozen bullet including the separable plan-gate skip, the Output Contract and Will Not Do limits. |
+| src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md | touched | The issue names this file for a paragraph under section 5.2 applying the frozen limits before the gates without adding a state. |
+| docs/user-guide/commands.md | touched | The issue names this guide for documenting the flag, and search shows its `/sc:pr-submit` syntax line and Merge guard section carry the existing flag wording that the new flag must sit beside. |
+| docs/user-guide/flags.md | touched | The issue names this guide for the flag table, and search shows its PR Submit Command Flags table lists `--monitor`, `--conflict-max-tier` and `--merge-guard`, whose limits the frozen flag changes. |
+| tests/pr_submit/test_skill_parse.py | touched | The issue names this file for four new tests covering the default, the monitor clamp, the forced conflict tier 0 and the no-value form of `--frozen-head`. |
+| tests/pr_submit/test_autonomy_gates.py | touched | The issue names this file for the zero edit, push, reply, resolve, re-trigger and draft call test and the frozen report test, and search shows it already pins the exact `"fix these? y/n"` proposal the frozen run must not emit. |
+| tests/pr_submit/test_merge_guard.py | touched | The issue names this file for the test that the frozen effective level leaves the draft guard inactive. |
+| tests/pr_submit/test_static_grep.py | touched | The issue names this file for the tests that `--frozen-head` is named in the command, skill and state-machine reference and that the Wave 0 bullet says the plan gate is skipped. |
+| tests/pr_submit/test_merge_guard_protocol.py | touched | The issue names this file for the test that both user guides document the frozen-head flag, and search shows it already checks the guides' flag rows and ordering. |
+| tests/pr_submit/test_pre_pr_checks.py | wording-pin-test | Search shows this file pins the existing Wave 0 plan gate bullet word for word, including `plan_gate_refused`, and asserts it sits after the Wave 0 bullet and before the head binding bullet, so adding the frozen plan-gate skip beside it can break it. |
+| tests/pr_submit/test_conflict_sync_protocol.py | wording-pin-test | Search shows this file pins existing SKILL.md, command, state-machine and user-guide wording, including the late Tier 1 sync sentence that must remain present in the command file and both user guides after the frozen flag text is added. |

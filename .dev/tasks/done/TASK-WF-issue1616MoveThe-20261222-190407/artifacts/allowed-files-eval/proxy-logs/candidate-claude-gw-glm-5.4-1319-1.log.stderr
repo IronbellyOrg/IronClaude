@@ -1,0 +1,97 @@
+[proxy] listening on http://127.0.0.1:33237  ->  <gateway>
+[proxy] 2026-12-23T02:34:53 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:35:20 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:35:21 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:35:37 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:35:38 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:35:50 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:35:51 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:35:59 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:36:00 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:36:14 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:36:14 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:36:37 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:36:37 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:37:17 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:37:17 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:37:41 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:37:41 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:37:52 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:37:52 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:38:01 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:38:01 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:40:51 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:40:51 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:41:00 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:41:00 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 60948)
+Traceback (most recent call last):
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 578, in _get_chunk_left
+    chunk_left = self._read_next_chunk_size()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 545, in _read_next_chunk_size
+    return int(line, 16)
+           ^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 16: b''
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/socketserver.py", line 691, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/socketserver.py", line 361, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/socketserver.py", line 755, in __init__
+    self.handle()
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/server.py", line 440, in handle
+    self.handle_one_request()
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/server.py", line 428, in handle_one_request
+    method()
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1616/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py", line 675, in do_POST
+    return self._counted(self._post)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1616/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py", line 635, in _counted
+    return handler(*args)
+           ^^^^^^^^^^^^^^
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1616/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py", line 725, in _post
+    return self._proxy(body=body)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1616/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py", line 773, in _proxy
+    self._stream(resp.status, resp.headers, resp)
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1616/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py", line 1053, in _stream
+    chunk = resp.read1(8192)
+            ^^^^^^^^^^^^^^^^
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 678, in read1
+    return self._read1_chunked(n)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 719, in _read1_chunked
+    chunk_left = self._get_chunk_left()
+                 ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 580, in _get_chunk_left
+    raise IncompleteRead(b'')
+http.client.IncompleteRead: IncompleteRead(0 bytes read)
+----------------------------------------
+[proxy] 2026-12-23T02:43:08 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:47:03 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:47:04 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:47:13 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:47:13 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:47:23 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:47:24 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:47:34 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:47:35 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:47:42 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:47:42 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:53:53 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:53:54 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:54:09 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:54:09 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:54:20 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:54:20 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T02:59:07 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T02:59:07 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T03:04:33 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T03:04:34 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+[proxy] 2026-12-23T03:04:43 RESPONSE backend served model=glm-5.4
+[proxy] 2026-12-23T03:04:44 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4

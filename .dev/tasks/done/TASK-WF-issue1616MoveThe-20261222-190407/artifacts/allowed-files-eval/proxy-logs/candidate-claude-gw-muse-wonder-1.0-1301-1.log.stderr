@@ -1,0 +1,34 @@
+[proxy] listening on http://127.0.0.1:54313  ->  <gateway>
+[proxy] 2026-12-23T05:30:11 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:15 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:15 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:16 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:22 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:22 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:22 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:26 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:26 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:27 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:30 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:30 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:30 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:32 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:32 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:33 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:41 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:41 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:41 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:46 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:46 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:46 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:50 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:50 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:50 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:58 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:30:58 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:30:58 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:31:05 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:31:05 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+[proxy] 2026-12-23T05:31:05 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+[proxy] 2026-12-23T05:31:11 RESPONSE backend served model=muse-wonder-1.0
+[proxy] 2026-12-23T05:31:11 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0

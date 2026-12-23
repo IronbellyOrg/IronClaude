@@ -38,3 +38,5 @@ Risks: <what could go wrong if the work goes ahead as summarized, in plain words
 ## Analysis
 
 <Links to the reports under `.dev/issues/<N>/analysis/` (named like `analyze-<scope>.md`), or "None: the accuracy check found the issue current, so no analysis ran.">
+
+<!-- The claim appends the allowed-files block here after this summary is written; the worker must not write it. -->

@@ -1,0 +1,5 @@
+| Path | Category | Reason |
+|---|---|---|
+| src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py | touched | Grep shows the name at the assignment `SCOPE_NOTE = (` (line 46), in `render_block` which writes that sentence (line 154), and in the module docstring (lines 15 and 145). The sync copy under `.claude/skills/` is generated, so this source is the file to edit. |
+| tests/skills/test_issue_allowed_files.py | touched | The test file reads `iaf.SCOPE_NOTE` at lines 205, 249, 250 and 252, including `test_scope_note_names_the_exception_and_holds_no_pause_phrase`, so the attribute rename has to be applied here or those asserts fail. |
+| src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py | touched | Grep shows `SCOPE_NOTE` inside `PROBE_ISSUE` (lines 626 and 628), the saved issue text that says the sentence is named `SCOPE_NOTE` and tells the reader to rename it to `LIST_NOTE`. |

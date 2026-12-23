@@ -1,0 +1,58 @@
+[proxy] listening on http://127.0.0.1:56601  ->  <gateway>
+[proxy] 2026-12-23T05:44:31 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:33 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:33 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:33 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:37 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:37 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:37 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:38 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:38 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:38 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:40 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:40 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:40 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:42 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:42 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:42 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:44 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:44 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:44 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:47 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:47 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:47 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:49 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:49 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:49 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:51 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:51 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:52 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:55 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:55 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:55 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:44:57 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:44:57 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:44:57 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:02 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:02 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:45:02 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:05 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:05 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:45:05 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:06 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:06 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:45:06 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:12 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:12 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:45:12 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:16 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:16 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:45:16 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:18 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:18 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:45:18 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:24 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:24 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0
+[proxy] 2026-12-23T05:45:24 REQUEST alias=claude-gw-gpt-6-luna -> real=gpt-6-luna
+[proxy] 2026-12-23T05:45:39 RESPONSE backend served model=gpt-6-luna
+[proxy] 2026-12-23T05:45:39 TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0

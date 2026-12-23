@@ -1,0 +1,25 @@
+[proxy] listening on http://127.0.0.1:54039  ->  <gateway>
+[proxy] 2026-12-23T00:53:49 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:53:49 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:53:53 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:53:53 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:53:56 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:53:56 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:00 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:00 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:03 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:03 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:07 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:07 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:13 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:13 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:18 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:18 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:24 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:24 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:33 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:33 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:54:38 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:54:38 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+[proxy] 2026-12-23T00:55:17 RESPONSE backend served model=claude-opus-5-5
+[proxy] 2026-12-23T00:55:17 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0

@@ -1,0 +1,66 @@
+2026-12-23T06:01:02 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:01:16 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:01:16 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:01:16 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:01:22 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:01:22 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:01:23 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:01:27 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:01:27 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:01:27 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:01:31 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:01:31 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:01:31 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:01:45 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:01:45 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:01:45 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:01:52 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:01:52 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:01:52 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:02:03 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:02:03 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:02:03 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:02:41 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:02:41 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:02:41 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:02:47 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:02:47 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:02:47 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:02:53 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:02:53 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:02:53 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:03:26 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:03:26 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:03:26 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:03:54 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:03:54 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:03:54 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:04:00 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:04:00 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:04:00 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:04:44 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:04:44 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:04:44 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:04:47 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:04:47 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:04:48 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:05:00 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:05:00 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:05:00 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:05:24 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:05:24 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:05:24 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:05:36 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:05:36 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:05:36 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:05:58 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:05:58 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:05:58 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:06:00 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:06:00 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:06:00 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:06:02 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:06:02 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0
+2026-12-23T06:06:02 REQUEST alias=claude-gw-grok-4.7 -> real=grok-4.7
+2026-12-23T06:07:02 RESPONSE backend served model=grok-4.7-build
+2026-12-23T06:07:02 TIER tier2: T2Model03 -> grok-4.7; answered status=200 count=0

@@ -1,0 +1,25 @@
+| Path | Category | Reason |
+|---|---|---|
+| src/superclaude/skills/sc-post-release-protocol/SKILL.md | touched | The skill contains the fuzzy tag fallback, confirmed pre-tag route, previous-release selection, and five-workstream instructions that the issue replaces. |
+| src/superclaude/commands/post-release.md | touched | The command description and behavioral summary advertise five workstreams, and its output option still includes test guides. |
+| src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md | touched | The delta table assigns changes to the two guide-writing workstreams, and the closing instructions require a five-workstream report. Its baseline instructions also need the manifest-based tag selection. |
+| src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md | touched | The evidence rules explicitly name workstreams D and E, which write the user and administrator test guides, and include an example declaring workstream E complete. |
+| src/superclaude/skills/sc-post-release-protocol/refs/workstream-playbook.md | touched | The contents list and dedicated sections describe both guide-writing workstreams, reference their templates, and record administrator-guide coverage. |
+| src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json | touched | The template contains `D_user_e2e_guides`, `E_sysop_e2e_guides`, and the `user_guide` and `sysop_guide` coverage fields that must be removed. |
+| src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md | touched | The report includes two guide columns, separate user-guide and administrator-guide sections, and a test-guide artifact entry. |
+| src/superclaude/skills/sc-post-release-protocol/templates/user-test-guide.md | touched | This is the user-facing hand-test template that the issue explicitly deletes. |
+| src/superclaude/skills/sc-post-release-protocol/templates/sysop-test-guide.md | touched | This is the administrator-facing hand-test template that the issue explicitly deletes. |
+| src/superclaude/core/HOW-WE-WORK.md | touched | Both the “Tagged-release follow-through” summary and the `post-release` routing row promise human test guides, which this command will stop producing. |
+| plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md | copy | This tracked routing-guide mirror contains the same human-test-guide promises and must remain byte-identical to the source guide. |
+| tests/skills/test_post_release_base_branch.py | touched | The issue places four new regression tests here. Existing assertions also preserve the tag-anchoring paragraph, branch-resolution wording, warning suffix, and absence of a new base flag. |
+| tests/unit/test_cli_install.py | touched | The shipped-skill file list explicitly includes both guide templates, so their deletion requires updating this installation test. |
+| tests/recommend/fixtures/routing_refresh_cases.json | touched | The post-release recommendation case requests human test guides and names them in its stopping condition, so both descriptions need the reduced scope. |
+| docs/user-guide/commands.md | touched | The post-release section promises human-run test guides, and its output-option description says the report, manifest, and test guides are written together. |
+| CHANGELOG.md | touched | The issue explicitly requires a changelog entry, and the existing `Unreleased` section provides its destination. |
+| tests/core/test_how_we_work_routing_table.py | wording-pin-test | The post-release routing test pins phrases including “tagged commit,” “consolidated-plan gate,” “separate outward-action approval,” and “never fabricated success,” which must survive the row edit. |
+| tests/skills/test_worker_contract.py | wording-pin-test | The write-command classification table quotes the entire tag-anchoring paragraph and the generated-directory staging guardrail from the skill, making changes to those lines detectable. |
+| tests/recommend/test_routing_refresh.py | wording-pin-test | The routing test checks every fixture-provided guide phrase against the selected routing row, including the post-release case whose request and stopping condition change. |
+| src/superclaude/cli/eval/suites/post_release_command_contract.yaml | wording-pin-test | This evaluation suite pins the command’s `Skill sc:post-release-protocol` handoff and the skill’s `SC:POST-RELEASE:RUN` and `SC:POST-RELEASE:RESULT` markers. |
+| tests/commands/test_routing_plugin_parity.py | byte-copy-pin | The plugin-parity test compares the source routing guide with the plugin guide using `filecmp.cmp` with shallow comparison disabled. |
+| tests/core/test_how_we_work_worktree_policy.py | byte-copy-pin | Its mirror test compares the complete source routing guide and plugin twin with `read_bytes()`, so the post-release wording must be copied identically. |
+| tests/cli/test_how_we_work_install.py | byte-copy-pin | The installation test compares the installed routing guide byte for byte with the source guide, checking that the changed guide ships intact. |

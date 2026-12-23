@@ -1,0 +1,23 @@
+{
+  "case": "probe",
+  "model": "claude-gw-muse-ember-1.1",
+  "role": "candidate",
+  "attempt": 1,
+  "expected_native": "muse-ember-1.1",
+  "served_native": "muse-ember-1.1",
+  "proof": "gateway",
+  "status": "served",
+  "check": "ok",
+  "seconds": 21.793,
+  "tokens_in": 51815,
+  "tokens_cached": 176208,
+  "tokens_out": 2570,
+  "client_cost": 0.411429,
+  "client_ms": 18006,
+  "isolated": true,
+  "proxy_log": "probe-candidate-muse-ember-1.1/proxy.log",
+  "reply": "probe-candidate-muse-ember-1.1/reply.md",
+  "request_lines": 5,
+  "tier_lines": 5,
+  "response_lines": 5
+}

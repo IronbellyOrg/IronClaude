@@ -1,0 +1,23 @@
+{
+  "case": "probe",
+  "model": "claude-gw-gpt-6.1-terra",
+  "role": "candidate",
+  "attempt": 1,
+  "expected_native": "gpt-6.1-terra",
+  "served_native": "gpt-6.1-terra",
+  "proof": "gateway",
+  "status": "served",
+  "check": "ok",
+  "seconds": 22.569,
+  "tokens_in": 43419,
+  "tokens_cached": 77439,
+  "tokens_out": 599,
+  "client_cost": 0.2707895,
+  "client_ms": 18567,
+  "isolated": true,
+  "proxy_log": "probe-candidate/proxy.log",
+  "reply": "probe-candidate/reply.md",
+  "request_lines": 3,
+  "tier_lines": 3,
+  "response_lines": 3
+}

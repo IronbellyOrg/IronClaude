@@ -1,0 +1,5 @@
+| Path | Category | Reason |
+|---|---|---|
+| src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py | touched | A search for `SCOPE_NOTE` finds the constant definition at line 46, its use in `render_block` at line 154, and docstring mentions at lines 15 and 145, so all four must be renamed to `LIST_NOTE`, while a Glob for `**/issue_allowed_files.py` finds only this tracked source besides sync-generated or installed copies that must not be listed. |
+| tests/skills/test_issue_allowed_files.py | touched | A search for `SCOPE_NOTE` finds `iaf.SCOPE_NOTE` at lines 205, 249, 250 and 252, which would fail after the rename, and the test name `test_scope_note_names_the_exception_and_holds_no_pause_phrase` at line 248 also carries the old name. |
+| src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py | touched | A search for `SCOPE_NOTE` finds the `PROBE_ISSUE` text at lines 625 to 629 stating that the fixed sentence is named `SCOPE_NOTE`, which would no longer describe the script after the rename, and this file and `issue_allowed_files.py` are both hash-locked in `SKILL_FILES` at lines 96 to 100. |

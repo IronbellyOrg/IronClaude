@@ -1,0 +1,23 @@
+{
+  "case": "probe",
+  "model": "claude-gw-tier1a",
+  "role": "gold",
+  "attempt": 1,
+  "expected_native": "claude-opus-5-5",
+  "served_native": "claude-opus-5-5",
+  "proof": "gateway",
+  "status": "served",
+  "check": "ok",
+  "seconds": 29.673,
+  "tokens_in": 114393,
+  "tokens_cached": 190898,
+  "tokens_out": 1840,
+  "client_cost": 1.2853290000000002,
+  "client_ms": 25961,
+  "isolated": true,
+  "proxy_log": "probe-gold/proxy.log",
+  "reply": "probe-gold/reply.md",
+  "request_lines": 0,
+  "tier_lines": 5,
+  "response_lines": 5
+}

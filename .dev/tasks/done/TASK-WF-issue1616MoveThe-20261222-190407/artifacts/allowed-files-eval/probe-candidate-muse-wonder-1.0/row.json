@@ -1,0 +1,23 @@
+{
+  "case": "probe",
+  "model": "claude-gw-muse-wonder-1.0",
+  "role": "candidate",
+  "attempt": 1,
+  "expected_native": "muse-wonder-1.0",
+  "served_native": "muse-wonder-1.0",
+  "proof": "gateway",
+  "status": "served",
+  "check": "ok",
+  "seconds": 36.297,
+  "tokens_in": 183809,
+  "tokens_cached": 359608,
+  "tokens_out": 3191,
+  "client_cost": 1.178624,
+  "client_ms": 32975,
+  "isolated": true,
+  "proxy_log": "probe-candidate-muse-wonder-1.0/proxy.log",
+  "reply": "probe-candidate-muse-wonder-1.0/reply.md",
+  "request_lines": 8,
+  "tier_lines": 8,
+  "response_lines": 8
+}
