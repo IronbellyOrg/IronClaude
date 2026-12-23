@@ -20,9 +20,9 @@ shards: 13
 
 lanes:
   # The template of the shard jobs (job "shard" of .github/workflows/test.yml); the gate job "test",
-  # named "Test on Python 3.10", needs all of them. The shard count 13 is a stage 4 prediction from the
-  # three timed runs of stage 3; a hosted run confirms or replaces it. At 13 the pre-push hook tests, the
-  # guard tests and the four large-command speed cases each fill one shard by themselves.
+  # named "Test on Python 3.10", needs all of them. The shard count 13 is a stage 4 prediction from
+  # hosted runs; a hosted run confirms or replaces it. The four large-command speed cases run long, so
+  # tests/conftest.py spreads them over the four processes of whichever shard holds their file.
   - name: shard
     trigger: per-push
     runs_on_event: [push, pull_request, workflow_dispatch]

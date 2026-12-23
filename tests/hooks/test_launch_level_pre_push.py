@@ -2815,6 +2815,20 @@ def test_budget_shrinks_per_call(repo):
     assert count.read_text().strip() == "4"
 
 
+def test_the_two_30_s_budget_tests_start_on_different_processes(request):
+    # CI gives this file its own group, and pytest-xdist's worksteal first hands each of the 4
+    # processes a consecutive quarter of it. If this fails, move one of the two (issue 1420).
+    names = [item.name for item in request.node.parent.collect()]
+    first, second = (
+        names.index(name) * 4 // len(names)
+        for name in (
+            "test_budget_resets_imported_seconds",
+            "test_budget_shrinks_per_call",
+        )
+    )
+    assert first != second
+
+
 # --- the user's own git configuration cannot change the verdict or run a program --------
 def test_hostile_home_config(repo):
     marker = repo.tmp / "fsmonitor.ran"
