@@ -22,6 +22,8 @@ EXPECTED = {
     "IronClaude.txt": frozenset({193966884, 254764696, 7361222}),
     "Coder.txt": frozenset({193966884, 7361222}),
     "GFxAI.txt": frozenset({193966884, 254764696, 7361222}),
+    # no ids on purpose: only maintain and admin holders of the project approve
+    "Ironeye.txt": frozenset(),
 }
 OWNER_LINES = (
     "/.github/issue-watch-approvers/ @ironbelly",  # the list folder
@@ -32,7 +34,7 @@ OWNER_LINES = (
 def list_problems(data: bytes, expected: frozenset[int]) -> list[str]:
     """What is wrong with the list file ``data``: bad text, or ids other than ``expected``."""
     try:
-        ids = cycle.parse_approvers(data)
+        ids = cycle.parse_approvers(data, allow_empty=not expected)
     except cycle.ConfigError as exc:
         return [f"{exc.reason}: {exc.detail}"]
     return (
@@ -46,7 +48,7 @@ def codeowners_problems(text: str) -> list[str]:
     return [f"missing line: {want}" for want in OWNER_LINES if want not in lines]
 
 
-def test_the_folder_holds_exactly_the_two_lists__issue900() -> None:
+def test_the_folder_holds_exactly_the_expected_lists__issue900() -> None:
     assert sorted(p.name for p in LIST_DIR.iterdir()) == sorted(EXPECTED)
 
 
@@ -65,8 +67,8 @@ def test_each_list_is_one_header_line_then_one_id_per_line__issue900(name: str) 
     )
 
 
-def test_the_owner_account_is_in_both_lists__issue900() -> None:
-    assert all(7361222 in ids for ids in EXPECTED.values())
+def test_the_owner_account_is_in_every_list_with_ids__issue900() -> None:
+    assert all(7361222 in ids for ids in EXPECTED.values() if ids)
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED))
