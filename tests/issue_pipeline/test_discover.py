@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import ast
 import builtins
+import calendar
 import contextlib
 import json
 import os
 import re
 import socket
 import subprocess
+import time
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -220,6 +222,152 @@ def test_an_adoption_row_for_another_stage_does_not_adopt_this_one(world):
     approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
     out = world.run(entry(9, launch_prompt=prompt(9, "none", "spec")))
     assert [r["stage"] for r in out["unadopted"]] == ["spec"]
+
+
+# --- issue 1626 Task 10: rule D1, a settled round and a later claim ---------------------------
+
+
+def _epoch(text: str) -> int:
+    return calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%SZ"))
+
+
+def _settle(world: World, n: int, stage: str, created: str, settled: str | None = None):
+    """Round 1 of (n, stage): reserved at ``created``, started, then settled at ``settled``."""
+    approval_record.adopt_create(world.approvals, n, stage, created)
+    approval_record.adopt_mark(world.approvals, n, stage, "started", "d-1", created)
+    approval_record.adopt_mark(
+        world.approvals, n, stage, "settled", "d-1", settled or created
+    )
+
+
+def _stamp_claim_files(world: World, n: int, *when_ns: int) -> None:
+    """Set the modification time of ``issue-summary.md`` and ``next-steps.md`` (in that order)."""
+    folder = world.root / f"issue-{n}" / ".dev" / "issues" / str(n)
+    for name, ns in zip(("issue-summary.md", "next-steps.md"), when_ns):
+        os.utime(folder / name, ns=(ns, ns))
+
+
+def _claim(world: World):
+    cwd = world.cwd(9, steps="Stage: plan\nLevel: none\n")
+    return entry(9, launch_prompt=prompt(9, "none", "plan"), launch_cwd=cwd)
+
+
+def test_both_claim_files_newer_than_the_settled_round_make_the_claim_unadopted_again(
+    world,
+):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    out = world.run(claim)
+    assert out["adopted"] == [] and out["report"] == []
+    assert out["unadopted"] == [
+        {
+            "issue": 9,
+            "stage": "plan",
+            "approval_event_id": 1009,
+            "claimed_at": NOW_TEXT,
+            "level_source": "entry",
+            "ready": True,
+        }
+    ]
+
+
+def test_one_new_and_one_old_claim_file_stay_adopted(world):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    old = (_epoch(ROW_TIME) - 60) * 10**9
+    new = (_epoch(ROW_TIME) + 60) * 10**9
+    for pair in ((new, old), (old, new), (old, old)):
+        _stamp_claim_files(world, 9, *pair)
+        out = world.run(claim)
+        assert out["unadopted"] == []
+        assert [(r["state"], r["stage"]) for r in out["adopted"]] == [
+            ("settled", "plan")
+        ]
+
+
+def test_a_file_exactly_one_second_after_created_at_stays_adopted_and_one_ns_more_does_not(
+    world,
+):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    edge = (_epoch(ROW_TIME) + 1) * 10**9
+    _stamp_claim_files(world, 9, edge, edge)  # strictly greater is required
+    assert world.run(claim)["unadopted"] == []
+    _stamp_claim_files(world, 9, edge + 1, edge + 1)
+    assert [r["ready"] for r in world.run(claim)["unadopted"]] == [True]
+
+
+def test_a_re_claim_made_while_round_1_still_ran_is_unadopted_after_the_settle(world):
+    claim = _claim(world)
+    # the round was reserved at ROW_TIME; the settle came an hour later; the re-claim wrote
+    # its files ten minutes after the reservation, so created_at, not the settle time, decides
+    _settle(world, 9, "plan", ROW_TIME, "2026-12-03T01:00:00Z")
+    during = (_epoch(ROW_TIME) + 600) * 10**9
+    _stamp_claim_files(world, 9, during, during)
+    assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+
+
+def test_a_second_lstat_oserror_leaves_the_claim_adopted(world, monkeypatch):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    real = os.lstat
+    seen: dict[str, int] = {}
+
+    def second_fails(path, *args, **kwargs):
+        text = str(path)
+        if text.endswith("issue-summary.md"):
+            seen[text] = seen.get(text, 0) + 1
+            if (
+                seen[text] == 2
+            ):  # the first lstat is claim_file's, the second the rule's
+                raise PermissionError("denied")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(discover.os, "lstat", second_fails)
+    out = world.run(claim)
+    assert out["unadopted"] == [] and out["report"] == []
+    assert [r["state"] for r in out["adopted"]] == ["settled"]
+    assert any(count >= 2 for count in seen.values())
+
+
+def test_an_unparseable_created_at_leaves_the_claim_adopted(world):
+    claim = _claim(world)
+    row = {
+        "kind": "adoption",
+        "issue": 9,
+        "stage": "plan",
+        "state": "settled",
+        "dispatch_id": "d-1",
+        "created_at": "2026-13-45T00:00:00Z",  # fits the stored pattern, is no date
+        "updated_at": ROW_TIME,
+    }
+    approval_record._write_row(world.approvals / "adoption-9-plan.json", row)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    out = world.run(claim)
+    assert out["unadopted"] == [] and out["report"] == []
+    assert [r["state"] for r in out["adopted"]] == ["settled"]
+
+
+def test_the_one_clock_limit_is_pinned_in_both_directions_and_stated(world):
+    claim = _claim(world)
+    _settle(world, 9, "plan", ROW_TIME)
+    created = _epoch(ROW_TIME)
+    # coordinator clock ahead: created_at is later than both claim files, claim stays adopted
+    ahead = (created - 120) * 10**9
+    _stamp_claim_files(world, 9, ahead, ahead)
+    assert world.run(claim)["unadopted"] == []
+    # coordinator clock behind the filesystem: a created_at that predates the (original)
+    # claim files by more than a second reads those files as a later claim
+    behind = (created + 120) * 10**9
+    _stamp_claim_files(world, 9, behind, behind)
+    assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+    doc = discover.__doc__ or ""
+    assert "one clock" in doc and "created_at" in doc and "lstat" in doc
 
 
 @pytest.mark.parametrize("text", ["{not json", "[]", '{"kind": "adoption"}'])

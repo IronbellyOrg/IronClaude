@@ -1,0 +1,77 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 2199 items
+
+tests/issue_pipeline/test_approval_concurrency.py ..                     [  0%]
+tests/issue_pipeline/test_approval_crash.py ...                          [  0%]
+tests/issue_pipeline/test_approval_line.py ............................. [  1%]
+...........                                                              [  2%]
+tests/issue_pipeline/test_approval_record.py ........................... [  3%]
+............................................................             [  6%]
+tests/issue_pipeline/test_brief.py ..................................... [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 14%]
+.................                                                        [ 15%]
+tests/issue_pipeline/test_claim_status.py .............................. [ 16%]
+......                                                                   [ 16%]
+tests/issue_pipeline/test_complete.py .................................. [ 18%]
+........................................................................ [ 21%]
+......................                                                   [ 22%]
+tests/issue_pipeline/test_complete_cli.py .........................      [ 23%]
+tests/issue_pipeline/test_discover.py .................................. [ 25%]
+........................................................................ [ 28%]
+.....................                                                    [ 29%]
+tests/issue_pipeline/test_handoff.py ................................... [ 30%]
+................................                                         [ 32%]
+tests/issue_pipeline/test_handoff_cli.py ............................... [ 33%]
+......                                                                   [ 34%]
+tests/issue_pipeline/test_handoff_concurrency.py .....                   [ 34%]
+tests/issue_pipeline/test_handoff_crash.py .....                         [ 34%]
+tests/issue_pipeline/test_membership_parity.py ......................... [ 35%]
+........................................................................ [ 38%]
+...................................                                      [ 40%]
+tests/issue_pipeline/test_pending_list_cli.py ..................         [ 41%]
+tests/issue_pipeline/test_plan_hash.py ...............                   [ 42%]
+tests/issue_pipeline/test_publish_ok.py ............................     [ 43%]
+tests/issue_pipeline/test_reads.py .....................                 [ 44%]
+tests/issue_pipeline/test_release.py ..............................      [ 45%]
+tests/issue_pipeline/test_release_docs.py .                              [ 45%]
+tests/issue_pipeline/test_route_floor.py ............................... [ 47%]
+....................................                                     [ 48%]
+tests/issue_pipeline/test_route_floor_start_rule.py .................... [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........................................................................ [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 92%]
+                                                                         [ 92%]
+tests/issue_pipeline/test_stage_predicates.py .......................... [ 93%]
+.......................                                                  [ 94%]
+tests/issue_pipeline/test_stage_status.py .............................. [ 95%]
+.................                                                        [ 96%]
+tests/issue_pipeline/test_stage_steps.py ............................... [ 97%]
+..................................                                       [ 99%]
+tests/issue_pipeline/test_start_fault.py ..                              [ 99%]
+tests/issue_pipeline/test_steps_check_cli.py ........                    [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 2199 passed, 1 warning in 12.83s =======================
+rc=0

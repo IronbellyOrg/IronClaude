@@ -20,6 +20,9 @@ from superclaude.cli.issue_watch import record
 from tests.issue_pipeline.test_discover import (
     ROW_TIME,
     World,
+    _epoch,
+    _settle,
+    _stamp_claim_files,
     entry,
     prompt,
     put,
@@ -307,6 +310,11 @@ def test_the_verb_is_read_only_through_the_real_cli(world, tmp_path, monkeypatch
     approval_record.adopt_create(world.approvals, 11, "plan", ROW_TIME)
     (world.approvals / "adoption-12-plan.json").write_text("junk")
     cwd9 = world.cwd(9, steps="Stage: plan\nLevel: none\n")
+    # issue 1626: a settled round whose claim files are newer is listed unadopted, read-only
+    cwd14 = world.cwd(14, steps="Stage: plan\nLevel: none\n")
+    _settle(world, 14, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 14, newer, newer)
     store(
         world,
         entry(9, launch_cwd=cwd9),
@@ -314,6 +322,7 @@ def test_the_verb_is_read_only_through_the_real_cli(world, tmp_path, monkeypatch
         entry(11, launch_prompt=prompt(11, "none", "plan")),
         entry(12, launch_prompt=prompt(12, "none", "plan")),
         entry(13, launch_prompt=prompt(13, "worktree", "plan")),
+        entry(14, launch_prompt=prompt(14, "none", "plan"), launch_cwd=cwd14),
     )
     put(world, "issue-9", 9, "result.md")
     put(world, "issue-10", 10, "stage.md")
@@ -338,4 +347,36 @@ def test_the_verb_is_read_only_through_the_real_cli(world, tmp_path, monkeypatch
     assert result.exit_code == 0, result.output
     assert tree_snapshot(*roots) == before
     out = json.loads(result.output)
-    assert out["counts"]["claimed"] == 5 and out["counts"]["files"] == 2
+    assert out["counts"]["claimed"] == 6 and out["counts"]["files"] == 2
+    assert 14 in [
+        r["issue"] for r in out["unadopted"]
+    ]  # the settled pair, read as a re-claim
+
+
+def test_a_settled_pair_is_listed_unadopted_with_newer_claim_files_and_adopted_with_older(
+    world,
+):
+    cwd1 = world.cwd(1, steps="Stage: plan\nLevel: none\n")
+    cwd2 = world.cwd(2, steps="Stage: plan\nLevel: none\n")
+    _settle(world, 1, "plan", ROW_TIME)
+    _settle(world, 2, "plan", ROW_TIME)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    older = (_epoch(ROW_TIME) - 60) * 10**9
+    _stamp_claim_files(world, 1, newer, newer)
+    _stamp_claim_files(world, 2, older, older)
+    store(
+        world,
+        entry(1, launch_prompt=prompt(1, "none", "plan"), launch_cwd=cwd1),
+        entry(2, launch_prompt=prompt(2, "none", "plan"), launch_cwd=cwd2),
+    )
+    out = json.loads(run(world).output)
+    assert [(r["issue"], r["stage"], r["ready"]) for r in out["unadopted"]] == [
+        (1, "plan", True)
+    ]
+    assert set(out["unadopted"][0]) == ROW_KEYS["unadopted"]
+    assert out["counts"]["unadopted"] == 1 and out["counts"]["adopted"] == 1
+    # with --all the older pair is still listed under adopted, with state settled
+    full = json.loads(run(world, "--all").output)
+    assert [(r["issue"], r["state"]) for r in full["adopted"]] == [(2, "settled")]
+    assert set(full["adopted"][0]) == ROW_KEYS["adopted"]
+    assert full["counts"] == out["counts"]

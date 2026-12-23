@@ -91,6 +91,7 @@ VOCAB = {
     "reserved",
     "started",
     "uncertain",
+    "settled",
     "recorded",
     "instructed",
     "acked",
@@ -531,6 +532,25 @@ def test_label_and_comment_make_one_key_and_one_row(
     )
     assert out["status_seen"] is True
     assert len(list(adir.glob("approval-*.json"))) == 1
+
+
+def test_a_settled_latest_adoption_row_prints_as_settled(
+    monkeypatch, plan_dir: Path, tmp_path: Path
+) -> None:
+    world = World()
+    world.plan_reply(plan_sha(plan_dir))
+    world.comment("approved", T1)
+    adir = tmp_path / "approvals"
+    approval_record.init_dir(adir)
+    approval_record.adopt_create(adir, ISSUE, "plan", T0)
+    approval_record.adopt_mark(adir, ISSUE, "plan", "started", "ctx_1", T0)
+    approval_record.adopt_mark(adir, ISSUE, "plan", "settled", "ctx_1", T1)
+    out = status(world, monkeypatch, plan_dir, "--approvals-dir", str(adir))
+    assert out["adoption_state"] == "settled"
+    # a second round makes the latest adoption row the new reserved one
+    approval_record.adopt_create(adir, ISSUE, "plan", T2)
+    out = status(world, monkeypatch, plan_dir, "--approvals-dir", str(adir))
+    assert out["adoption_state"] == "reserved"
 
 
 def test_plan_changed_after_approval(monkeypatch, plan_dir: Path) -> None:

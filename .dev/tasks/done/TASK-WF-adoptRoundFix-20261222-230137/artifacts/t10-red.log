@@ -1,0 +1,59 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 2252 items / 2245 deselected / 7 selected
+
+tests/issue_pipeline/test_discover.py F.FFF.F                            [100%]
+
+=================================== FAILURES ===================================
+_ test_both_claim_files_newer_than_the_settled_round_make_the_claim_unadopted_again _
+tests/issue_pipeline/test_discover.py:263: in test_both_claim_files_newer_than_the_settled_round_make_the_claim_unadopted_again
+    assert out["adopted"] == [] and out["report"] == []
+E   AssertionError: assert ([{'issue': 9,...00:00Z', ...}] == []
+E     
+E     Left contains one more item: {'issue': 9, 'stage': 'plan', 'state': 'settled', 'updated_at': '2026-12-03T00:00:00Z', ...}
+E     Use -v to get more diff)
+_ test_a_file_exactly_one_second_after_created_at_stays_adopted_and_one_ns_more_does_not _
+tests/issue_pipeline/test_discover.py:297: in test_a_file_exactly_one_second_after_created_at_stays_adopted_and_one_ns_more_does_not
+    assert [r["ready"] for r in world.run(claim)["unadopted"]] == [True]
+E   assert [] == [True]
+E     
+E     Right contains one more item: True
+E     Use -v to get more diff
+__ test_a_re_claim_made_while_round_1_still_ran_is_unadopted_after_the_settle __
+tests/issue_pipeline/test_discover.py:307: in test_a_re_claim_made_while_round_1_still_ran_is_unadopted_after_the_settle
+    assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+E   assert [] == [9]
+E     
+E     Right contains one more item: 9
+E     Use -v to get more diff
+_____________ test_a_second_lstat_oserror_leaves_the_claim_adopted _____________
+tests/issue_pipeline/test_discover.py:330: in test_a_second_lstat_oserror_leaves_the_claim_adopted
+    assert any(count >= 2 for count in seen.values())
+E   assert False
+E    +  where False = any(<generator object test_a_second_lstat_oserror_leaves_the_claim_adopted.<locals>.<genexpr> at 0x744a1261fc60>)
+_______ test_the_one_clock_limit_is_pinned_in_both_directions_and_stated _______
+tests/issue_pipeline/test_discover.py:364: in test_the_one_clock_limit_is_pinned_in_both_directions_and_stated
+    assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+E   assert [] == [9]
+E     
+E     Right contains one more item: 9
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/issue_pipeline/test_discover.py::test_both_claim_files_newer_than_the_settled_round_make_the_claim_unadopted_again
+FAILED tests/issue_pipeline/test_discover.py::test_a_file_exactly_one_second_after_created_at_stays_adopted_and_one_ns_more_does_not
+FAILED tests/issue_pipeline/test_discover.py::test_a_re_claim_made_while_round_1_still_ran_is_unadopted_after_the_settle
+FAILED tests/issue_pipeline/test_discover.py::test_a_second_lstat_oserror_leaves_the_claim_adopted
+FAILED tests/issue_pipeline/test_discover.py::test_the_one_clock_limit_is_pinned_in_both_directions_and_stated
+=========== 5 failed, 2 passed, 2245 deselected, 1 warning in 1.46s ============
+rc=1

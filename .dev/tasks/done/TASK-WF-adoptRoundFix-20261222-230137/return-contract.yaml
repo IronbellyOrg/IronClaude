@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-adoptRoundFix-20261222-230137
+plan_path: ./TASK-WF-adoptRoundFix-20261222-230137.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1626/.dev/troubleshoot/bug-issue1626-adopt-create-round-20261222193242/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1626/.dev/reflect/final-adoptroundfix-20261222230700/REPORT.md
+unresolved:
+  - "reflect_status records the final review (PASS, scope: the changed hunks of the Medium pass and their dependencies); the blocker re-review before it (review 3 of 4) was also PASS with V1-1 resolved: .dev/reflect/re-adoptroundfix-20261222230100/REPORT.md"
+  - "follow-up candidate F1 (Medium, not repaired): Task 13's H10 text says no code source for the level-none Dispatch id exists, but the adoption row file stores it (approval_record.py:295); the true statement is that no verb prints it and the value is in the row file"
+  - "follow-up candidate F2 (Medium, not repaired): Task 13's H10 text says that at level none a later claim stops at H6 with already-started; at level none a started row is listed adopted and adopt-create is never reached"
+  - "12 Note findings of review 2 (.dev/reflect/pre-adoptroundfix-20261222221155/REPORT.md) and 4 notes of the final review are not repaired"
+  - "the reviser checkout digest in Wave 4R did not cover git submodules (the launch guard refuses the submodule command); the plan and report digests and the file digest of the checkout were unchanged"
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 1}
+regenerations: 1
+supersedes: TASK-WF-adoptRoundFix-20261222-225708
+remediation_route: medium
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 11cab970372b4c1fa44d68074a96fb2b3ff3de00c47b1707c6bcc47021018fda

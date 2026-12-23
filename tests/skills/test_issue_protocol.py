@@ -1484,6 +1484,25 @@ def test_the_coordinator_handoff_paragraph_states(needle):
     assert needle in _handoff_paragraph(COMMANDS / "issue.md")
 
 
+HANDOFF_ROUND_SENTENCE = (
+    "A later claim of the same issue and stage, after the earlier round is `settled`, "
+    "writes new claim files (level `none`) or a new handoff record (the other levels), "
+    "and the coordinator's `adopt-create` opens the next round; "
+    "the claim itself runs no `adopt-create`."
+)
+
+
+@pytest.mark.parametrize("path", HANDOFF_FILES, ids=lambda p: p.name)
+def test_the_handoff_paragraph_ends_with_the_next_round_sentence_once(path):
+    paragraph = _handoff_paragraph(path)
+    assert paragraph.count(HANDOFF_ROUND_SENTENCE) == 1
+    assert paragraph.rstrip().endswith(HANDOFF_ROUND_SENTENCE)
+    # it follows the pinned sentence about the empty worktree, it does not replace it
+    assert paragraph.index("settles the row as `started`") < paragraph.index(
+        HANDOFF_ROUND_SENTENCE
+    )
+
+
 def test_the_claim_still_writes_no_worktree_record_for_pipeline_none():
     assert "no `<D>/worktree.json` is written" in _text(REFS / "claim.md")
 
