@@ -1,0 +1,76 @@
+diff --git a/.dev/tasks/done/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-04.patch b/.dev/tasks/done/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-04.patch
+index 09364ef91..d3d0d6f72 100644
+--- a/.dev/tasks/done/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-04.patch
++++ b/.dev/tasks/done/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-04.patch
+@@ -3968,7 +3968,7 @@ index 018665b71..0f1b7dc5b 100644
+  tests/hooks/test_launch_level_guard.py::test_tamper_message_names_store_and_session[WA]
+  tests/hooks/test_launch_level_guard.py::test_tamper_message_names_store_and_session[F]
+ diff --git a/tests/hooks/test_launch_level_guard.py b/tests/hooks/test_launch_level_guard.py
+-index 52192172f..40a77db06 100644
++index 6bbad1b09..1cd940d55 100644
+ --- a/tests/hooks/test_launch_level_guard.py
+ +++ b/tests/hooks/test_launch_level_guard.py
+ @@ -17,6 +17,7 @@ real payload; neither adds behaviour to the shipped script:
+@@ -3979,7 +3979,7 @@ index 52192172f..40a77db06 100644
+  import json
+  import os
+  import re
+-@@ -2567,10 +2568,27 @@ GIT_ORACLE = {
++@@ -2542,10 +2543,27 @@ GIT_ORACLE = {
+  }
+  
+  
+@@ -4009,7 +4009,7 @@ index 52192172f..40a77db06 100644
+  
+  
+  def _git_case(tmp_path, command, level, msg_id):
+-@@ -2584,7 +2602,7 @@ def _git_case(tmp_path, command, level, msg_id):
++@@ -2559,7 +2577,7 @@ def _git_case(tmp_path, command, level, msg_id):
+      [
+          p
+          for cls, (ids, commands) in GIT_ORACLE.items()
+@@ -4018,7 +4018,7 @@ index 52192172f..40a77db06 100644
+      ],
+  )
+  def test_git_grid_oracle(tmp_path, command, level, msg_id):
+-@@ -3019,10 +3037,14 @@ GH_ORACLE = {
++@@ -2994,10 +3012,14 @@ GH_ORACLE = {
+  }
+  
+  
+@@ -4035,7 +4035,7 @@ index 52192172f..40a77db06 100644
+  
+  
+  @pytest.mark.parametrize(
+-@@ -3030,7 +3052,7 @@ def _gh_params(prefix: str, rows):
++@@ -3005,7 +3027,7 @@ def _gh_params(prefix: str, rows):
+      [
+          p
+          for cls, (ids, commands) in GH_ORACLE.items()
+@@ -4044,7 +4044,7 @@ index 52192172f..40a77db06 100644
+      ],
+  )
+  def test_gh_grid_oracle(tmp_path, command, level, msg_id):
+-@@ -3368,11 +3390,16 @@ NONE_BASH = [
++@@ -3343,11 +3365,16 @@ NONE_BASH = [
+  ]
+  
+  
+@@ -4063,7 +4063,7 @@ index 52192172f..40a77db06 100644
+  
+  
+  def _edit(tool: str, path: str, **extra) -> dict:
+-@@ -3388,9 +3415,9 @@ def _edit(tool: str, path: str, **extra) -> dict:
++@@ -3363,9 +3390,9 @@ def _edit(tool: str, path: str, **extra) -> dict:
+  @pytest.mark.parametrize(
+      "command, level, msg_id",
+      [
+@@ -4076,7 +4076,7 @@ index 52192172f..40a77db06 100644
+      ],
+  )
+  def test_tamper_escape_bash_oracle(tmp_path, command, level, msg_id):
+-@@ -3441,8 +3468,8 @@ EDIT_TOOL_NAMES = ["Edit", "Write", "NotebookEdit"]
++@@ -3416,8 +3443,8 @@ EDIT_TOOL_NAMES = ["Edit", "Write", "NotebookEdit"]
+  @pytest.mark.parametrize(
+      "path, level, msg_id",
+      [
