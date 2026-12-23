@@ -1,0 +1,12 @@
+702c5a885c6c5aedec2d830a15edad2d3d738ed4 3cdc12d9fead431269b77387ceb5e77a252a32e2
+T1.AC1 met .dev/issues/1104/research/run.py:139, tests/skills/test_issue_research_runner.py:136, tests/skills/test_issue_research_runner.py:150
+T1.AC2 unmet tests/skills/test_issue_research_runner.py:164 (F1.1)
+T1.AC3 met tests/skills/test_issue_research_runner.py:171, tests/skills/test_issue_research_runner.py:184
+T1.AC4 met tests/skills/test_issue_research_runner.py:201, tests/skills/test_issue_research_runner.py:175
+T1.AC5 met tests/skills/test_issue_research_runner.py:205
+T1.AC6 met .dev/issues/1104/research/run.py:229
+F1.1 sev=blocking trigger=B1 ac=T1.AC2 at=tests/skills/test_issue_research_runner.py:164 anchor="`s1k` and `s10k` add distractors with offset numbers" chk=y,n,n,n family=s1k-distractors-untested fix=assert that each of s0, s1k and s10k has 14 case files and that the s1k pool and case lists hold the offset distractors first=A1 origin=new: only the s10k pool is checked for distractors.
+F1.2 sev=blocking trigger=B4 ac=scope at=.dev/issues/1104/research/run.py:219 anchor="per pair a `description.md` built by the 963 description rule and a candidate list without the new issue" chk=n,n,n,y family=case-file-form fix=write a description.md file for each pair beside its candidate list first=A1 origin=new: no description.md is written.
+F1.3 sev=blocking trigger=B4 ac=scope at=.dev/issues/1104/research/manifest.json:118 anchor="A set gives no pass or fail when any `baseline` record on it is failed, missing or unavailable, or when the baseline found no target on it." chk=n,n,n,y family=winner-rule-incomplete fix=add that sentence to settings.winner_rule first=A1 origin=new: the recorded winner rule leaves out when a set gives no verdict.
+F1.4 sev=minor trigger=none ac=T1.AC3 at=tests/skills/test_issue_research_runner.py:170 anchor=tests/skills/test_issue_research_runner.py:171 chk=n,n,n,n family=get-only-check-narrow fix=also assert every call starts with api and has no --field, --raw-field or --input first=A1 origin=new: the test would still pass if the runner made a write with long option names.
+F1.5 sev=minor trigger=none ac=scope at=.dev/issues/1104/research/run.py:256 anchor=.dev/issues/1104/research/run.py:256 chk=n,n,n,n family=rerun-drops-labels fix=say in the output that a rerun of prepare cleared the labels and remove the old hold-out case files first=A1 origin=new: a rerun silently drops recorded hold-out answers.

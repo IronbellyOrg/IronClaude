@@ -1,0 +1,5 @@
+SWEEP refs/superclaude/implement/TASK-WF-planInputR2-20261223-041523/retry/T7/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/issues/1104/research/run.py
+RESTORED tests/skills/test_issue_research_runner.py
+DONE

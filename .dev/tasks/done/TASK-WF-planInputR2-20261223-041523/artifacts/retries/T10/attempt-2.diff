@@ -1,0 +1,728 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 38e9a03dc..ca3f3d417 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -1634,6 +1634,493 @@ def cmd_score(ctx: Ctx, args) -> int:
+     return 0
+ 
+ 
++# -------------------------------------------------------------------------- report
++
++ARM_TITLES = {
++    "baseline": "Current check",
++    "wordrank": "Word ranking",
++    "panel": "Review Panel",
++    "jev": "Jev screen",
++}
++SET_TITLES = {
++    "s0": "s0: the 14 labelled pairs on the original snapshot",
++    "holdout": "holdout: new labelled pairs on today's issues",
++    "s1k": "s1k: the 14 pairs among 1,000 issues",
++    "s10k": "s10k: the 14 pairs among 10,000 issues (never decides)",
++}
++
++
++def _num(value) -> str:
++    return "not measured" if value is None else f"{value:,}"
++
++
++def _table(head: list[str], rows: list[list]) -> list[str]:
++    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
++    lines += ["| " + " | ".join(map(str, row)) + " |" for row in rows]
++    return lines + [""]
++
++
++def _time(row: dict, stage: str) -> str:
++    if not row["calls"]:
++        return "no model call"
++    if row["set"] == "s10k" and row["arm"] == "jev" and stage == "judge":
++        return "not run"
++    value = row["seconds"][stage]
++    if value is None:
++        return "not measured"
++    return f"{value['sum']:.1f} s (median {value['median']:.1f} s)"
++
++
++def _cell(row: dict, pair: dict) -> str:
++    """One arm's outcome for one pair, in fixed words."""
++    if pair["status"] != "ok":
++        return pair["status"]
++    if row["set"] == "s10k" and row["arm"] == "wordrank":
++        return "kept by the lists" if pair["kept"] else "lost by both lists"
++    if row["set"] == "s10k" and row["arm"] == "jev":
++        return "flagged (screen only)" if pair["target_flagged"] else "not flagged"
++    if pair["found"]:
++        return f"found ({pair['target_kind']})"
++    return "missed (ruled None)" if pair["target_flagged"] else "missed (not flagged)"
++
++
++def _set_tables(results: dict, rows: list[dict], set_name: str) -> list[str]:
++    """Outcome, ruling kinds, tokens, time, failures and per-pair tables of one set."""
++    names = [ARM_TITLES[r["arm"]] for r in rows]
++    verdicts = results["verdicts"]
++    out = [f"### {SET_TITLES[set_name]}", ""]
++    out += _table(
++        ["Arm", "Found", "Finished records", "Missed (new to target)", "Verdict"],
++        [
++            [
++                name,
++                "not measured"
++                if r["found"] is None
++                else f"{r['found']} of {r['pairs']}",
++                f"{r['finished']} of {r['pairs']}",
++                ", ".join(f"#{m['new']} to #{m['target']}" for m in r["misses"])
++                or "none recorded",
++                "reference"
++                if r["arm"] == "baseline"
++                else verdicts[r["arm"]].get(set_name, "not used"),
++            ]
++            for name, r in zip(names, rows)
++        ],
++    )
++    out += ["Ruling kind given to the target (finished records):", ""]
++    out += _table(
++        ["Arm", "Target flagged", "Duplicate", "Overlap", "Related", "Blocked by",
++         "Blocks", "None"],
++        [
++            [name, _num(r["target_flagged"]), *r["target_kinds"].values()]
++            for name, r in zip(names, rows)
++        ],
++    )  # fmt: skip
++    out += ["Tokens (finished records):", ""]
++    out += _table(
++        ["Arm", "Input total", "Fresh input", "Cache write", "Cache read", "Output",
++         "Jev input", "Jev output"],
++        [
++            [name]
++            + (
++                ["no model call"] * 7
++                if not r["calls"]
++                else [_num(r["input_total"])]
++                + [_num(r["tokens"][n]) for n in TOKEN_FIELDS]
++                + [
++                    _num(r["tokens"][n]) if r["arm"] == "jev" else "not used"
++                    for n in ("jev_input", "jev_output")
++                ]
++            )
++            for name, r in zip(names, rows)
++        ],
++    )  # fmt: skip
++    out += ["Time, summed over finished records:", ""]
++    out += _table(
++        ["Arm", "Screen", "Judge", "Total"],
++        [
++            [name] + [_time(r, stage) for stage in ("screen", "judge", "total")]
++            for name, r in zip(names, rows)
++        ],
++    )
++    out += ["Failures, retries and served models:", ""]
++    out += _table(
++        ["Arm", "Records by status", "Retries", "Infrastructure-failure attempts "
++         "(input tokens)", "Unavailable attempts (input tokens)", "Served models"],
++        [
++            [
++                name,
++                ", ".join(f"{k} {v}" for k, v in sorted(r["records"].items())),
++                r["retries"],
++                *(
++                    f"{a['count']} ({_num(a['input'])})" if a["count"] else "0"
++                    for a in (r["infra_attempts"], r["unavailable_attempts"])
++                ),
++                ", ".join(r["served"]) or "none recorded",
++            ]
++            for name, r in zip(names, rows)
++        ],
++    )  # fmt: skip
++    out += ["Per pair:", ""]
++    out += _table(
++        ["Pair (new to target)", *names],
++        [
++            [f"#{pair['new']} to #{pair['target']}"]
++            + [_cell(r, r["per_pair"][i]) for r in rows]
++            for i, pair in enumerate(rows[0]["per_pair"])
++        ],
++    )
++    return out
++
++
++def blocker_lines(results: dict) -> list[str]:
++    """One sentence for every arm that is not finished on all three deciding sets."""
++    lines = []
++    for arm, title in ARM_TITLES.items():
++        rows = [r for r in results["rows"] if r["arm"] == arm and r["set"] != "s10k"]
++        gaps = [r["set"] for r in rows if r["finished"] < r["pairs"]]
++        if arm in results["blocked"]:
++            what = "was blocked by its probe"
++        elif not any(r["finished"] for r in rows):
++            what = "did not run"
++        elif gaps:
++            what = f"has missing or unfinished records on {', '.join(gaps)}"
++        else:
++            continue
++        lines.append(
++            f"Blocker: the {title} arm {what}, so the four-arm comparison is not "
++            "complete."
++        )
++    return lines
++
++
++def _no_winner(results: dict, found: dict) -> list[str]:
++    """Recall and cost of every candidate against the current check, then what next."""
++    totals, base = results["totals"], results["totals"]["baseline"]
++    pairs = sum(results["pairs"][s] for s in ("s0", "holdout", "s1k"))
++    out = [
++        "No arm passed the winner rule. Keep the current check: it found "
++        f"{found['baseline']} of {pairs} with {base['input_total']:,} input tokens.",
++        "",
++    ]
++    candidates = [arm for arm in ARM_TITLES if arm != "baseline"]
++    for arm in candidates:
++        cost = "input tokens not comparable, some records are not finished"
++        if totals[arm]:
++            share = round(100 * totals[arm]["input_total"] / base["input_total"])
++            cost = f"{totals[arm]['input_total']:,} input tokens ({share}%)"
++        out.append(f"- {ARM_TITLES[arm]}: found {found[arm]} of {pairs}, {cost}.")
++    closest = max(
++        candidates,
++        key=lambda a: (
++            found[a],
++            -(totals[a]["input_total"] if totals[a] else float("inf")),
++        ),
++    )
++    return out + [
++        "",
++        f"Next experiment: {ARM_TITLES[closest]} came closest. Look at the pairs it "
++        "missed above, change that arm, and score the change on newly labelled pairs "
++        "under a new freeze.",
++    ]
++
++
++def recommendation(results: dict) -> list[str]:
++    """The winner rule's answer with its recall and cost trade-off. Deploys nothing."""
++    unusable = [s for s, ok in results["usable_sets"].items() if not ok]
++    if unusable:
++        return [
++            f"No verdict. On {', '.join(unusable)} the current check's own records are "
++            "failed, missing or unavailable, or it found no target. Finish those runs "
++            "before choosing anything."
++        ]
++    winner = results["winner"]
++    found = {
++        arm: sum(
++            r["found"] or 0
++            for r in results["rows"]
++            if r["arm"] == arm and r["set"] != "s10k"
++        )
++        for arm in ARM_TITLES
++    }
++    base = results["totals"]["baseline"]
++    if not winner:
++        return _no_winner(results, found)
++    mine = results["totals"][winner]
++    share = round(100 * mine["input_total"] / base["input_total"])
++    return [
++        f"Next experiment: {ARM_TITLES[winner]}. On s0, holdout and s1k it found every "
++        f"target the current check found ({found[winner]} against "
++        f"{found['baseline']}), with {mine['input_total']:,} input tokens against "
++        f"{base['input_total']:,} ({share}%) and {mine['seconds']:.0f} s against "
++        f"{base['seconds']:.0f} s of measured time.",
++        "",
++        "Deploy nothing on this result: these few positive pairs cannot show broad "
++        "accuracy, and false flags are not measured. Test the arm on more labelled "
++        "pairs first.",
++    ]
++
++
++def limitations(results: dict) -> list[str]:
++    ran_10k = any(
++        r["set"] == "s10k" and r["arm"] in ("baseline", "panel")
++        for r in results["rows"]
++    )
++    return [
++        f"- There are 14 labelled positive pairs (plus {results['pairs']['holdout']} "
++        "hold-out pairs) and no negative pairs.",
++        "- Hold-out labels lean towards what the current check finds, because many "
++        "overlap lines in issue bodies were written by it.",
++        "- The word-ranking union was chosen after seeing the 14 answers, so only the "
++        "hold-out is independent evidence for it.",
++        "- Headless calls differ from the production subagent.",
++        "- Distractors from another project are easier than same-project issues.",
++        "- The full check was run at 10,000 issues only where the tables above show it."
++        if ran_10k
++        else "- There is no 10,000-issue run of the full check; those figures are "
++        "projected.",
++        "- The served-model check reads only Claude's own output.",
++        "- For the current check and the panel, a target in a full part of 100 is read "
++        "in the same part in s1k as in s0 (one in the last part gains about 19 filler "
++        "issues), so s1k mostly measures added cost, added flags and ranking "
++        "competition, not a harder screen.",
++        "- Panel seats ran one after another, so the panel's time is the sum over its "
++        "seats. A panel pair left unfinished keeps only summed counts.",
++        "- Word-ranking time does not include building the two rankings.",
++        "- Time is indicative only and is not projected to larger repositories.",
++    ]
++
++
++def render_report(results: dict, conf: dict) -> str:
++    """report.md as a pure function of results.json and the manifest."""
++    blockers = blocker_lines(results)
++    winner = results["winner"]
++    headline = (
++        f"{ARM_TITLES[winner]} is the cheapest arm that passed."
++        if winner
++        else "No arm is shown to replace the current check."
++    )
++    out = [
++        "# Issue 1104: cheaper ways to find related issues",
++        "",
++        "## In plain words",
++        "",
++        "Background: three other ways of finding related issues were to be compared "
++        "with the check `/sc:issue --create` runs today.",
++        "",
++        "What each answer does: No answer needed.",
++        "",
++        "Risks: the sample is small, so this shows no broad accuracy. Nothing is "
++        "deployed.",
++        "",
++        f"Result: {headline}"
++        + (" The comparison is not complete (see Blockers)." if blockers else ""),
++        "",
++    ]
++    if blockers:
++        out += ["## Blockers", "", *blockers, ""]
++    out += [
++        "## Measured results",
++        "",
++        f"Freeze {results['freeze_id']}, commit {results['git_commit'] or 'unknown'}, "
++        f"{results['parallel_calls']} parallel calls.",
++        "",
++        "Found means the screen flagged the target and the judge gave it a kind other "
++        "than None. It is retrieval, not a count of correct relationship "
++        "classifications; the kinds given are listed apart.",
++        "",
++    ]
++    for set_name in SETS:
++        rows = [r for r in results["rows"] if r["set"] == set_name]
++        if rows and rows[0]["pairs"]:
++            out += _set_tables(results, rows, set_name)
++    out += ["## Word-ranking retention, before any model call", ""]
++    out += _table(
++        ["Set", "List", "Targets kept", "Targets lost"],
++        [
++            [
++                r["set"],
++                name.replace("_", " "),
++                f"{kept['kept']} of {kept['measured']}",
++                ", ".join(f"#{m['new']} to #{m['target']}" for m in kept["lost"])
++                or "none",
++            ]
++            for r in results["rows"]
++            if r["arm"] == "wordrank"
++            for name, kept in r["retention"].items()
++        ],
++    )
++    out += ["## Review Panel seats, each on its own screen and rulings", ""]
++    out += _table(
++        ["Set", "Seat", "Finished records", "Found by this seat"],
++        [
++            [r["set"], model, seat["records"], seat["found"]]
++            for r in results["rows"]
++            if r["arm"] == "panel"
++            for model, seat in r["seats"].items()
++        ],
++    )
++    out += [
++        "## Projected, not measured",
++        "",
++        "The current check at larger sizes, from the fit of the research report (125,600 "
++        "input tokens per screen of 100 issues, 82,900 per judge, 5.5 flagged issues "
++        "per judge). The low case keeps 47 flagged issues, the high case 12.3 percent. "
++        "The panel row is the current check times the number of seats.",
++        "",
++    ]
++    out += _table(
++        ["Arm", "Issues", "Case", "Flagged", "Judges", "Screen input", "Judge input",
++         "Input total", "Kind"],
++        [
++            [ARM_TITLES[r["arm"]], f"{r['issues']:,}", r["case"], f"{r['flagged']:,}",
++             r["judges"], f"{r['screen_input']:,}", f"{r['judge_input']:,}",
++             f"{r['input_total']:,}", r["kind"]]
++            for r in results["projected"]
++        ],
++    )  # fmt: skip
++    settings, holdout = conf["settings"], conf.get("holdout", {})
++    out += [
++        "## How the sets were built",
++        "",
++        f"- s0: the 14 labelled pairs of issue 963 on its "
++        f"{conf['sets']['s0']}-issue snapshot (archive sha256 "
++        f"{conf['archive']['tar_sha256']}).",
++        f"- Description of the new issue: {conf['description_rule']}.",
++        f"- holdout: {len(holdout.get('pairs', []))} pairs from today's "
++        f"{conf['repo']} issues, proposed from explicit markers in issue bodies and "
++        "kept only when two independent readers both said yes; none of the 14 and no "
++        "dropped pair.",
++        f"- s1k and s10k: the s0 snapshot plus issues of {conf['distractors']['repo']} "
++        f"created before {conf['distractors']['created_before']}, numbers offset by "
++        f"{conf['distractors']['number_offset']:,} ({conf['sets']['s1k']:,} and "
++        f"{conf['sets']['s10k']:,} issues).",
++        "",
++        "## Model and panel selection",
++        "",
++        f"- Current check: the `issue-judge-t2` agent text and its model "
++        f"{settings['baseline_model']}. Word ranking and Jev use the same judge.",
++        f"- Panel: {conf.get('panel_seats', 'no')} seats, as `superclaude review panel "
++        "resolve --run-id issue-1104-research` named them at probe time.",
++        f"- Jev: {settings['jev_model']}, flag at probability "
++        f"{settings['jev_threshold']} or higher, fixed before the freeze.",
++        f"- Hold-out readers: {settings['label_model']}.",
++        "",
++        "## Cache treatment",
++        "",
++        "Input total is fresh input plus cache write plus cache read plus Jev input. "
++        "Cache reads are counted in full, caches were not controlled, each count is "
++        "shown apart and no price is applied.",
++        "",
++        "## Limitations",
++        "",
++        *limitations(results),
++        "",
++        "## Recommendation",
++        "",
++        *recommendation(results),
++        "",
++    ]
++    return "\n".join(out)
++
++
++def cmd_report(ctx: Ctx, args) -> int:
++    path = ctx.research / "results.json"
++    if not path.is_file():
++        raise Stop("there is no results.json: run score first")
++    text = render_report(read_json(path), manifest(ctx))
++    (ctx.research / "report.md").write_text(text, encoding="utf-8")
++    print("report.md written")
++    return 0
++
++
++# -------------------------------------------------------------------------- verify
++
++_BODY_RUN = 10  # this many words in a row from one issue count as its text
++
++
++def committed_files(ctx: Ctx) -> list[Path]:
++    """Every file under research/ that a commit would take."""
++    return sorted(
++        path
++        for path in ctx.research.rglob("*")
++        if path.is_file()
++        and path.relative_to(ctx.research).parts[0] != "data"
++        and "__pycache__" not in path.parts
++    )
++
++
++def _runs(text: str) -> set[tuple]:
++    found = text.lower().split()
++    return {tuple(found[i : i + _BODY_RUN]) for i in range(len(found) - _BODY_RUN + 1)}
++
++
++def body_copies(ctx: Ctx) -> list[str]:
++    """Names of committed files, code included, that hold a run of an issue body."""
++    texts = {
++        path.name: _runs(path.read_text(encoding="utf-8", errors="replace"))
++        for path in committed_files(ctx)
++    }
++    found = set()
++    for pool in sorted((ctx.data / "pools").glob("*.json")):
++        for record in read_json(pool):
++            if record["number"] == 1104:  # this runner's own issue describes it
++                continue
++            body = _runs(record.get("body") or "")
++            found |= {name for name, runs in texts.items() if runs & body}
++    return sorted(found)
++
++
++def cmd_verify(ctx: Ctx, args) -> int:
++    """Offline: hashes, completeness, the numbers, and what a commit would take."""
++    freeze = check_freeze(ctx, installed=False)
++    results_path, report_path = (
++        ctx.research / "results.json",
++        ctx.research / "report.md",
++    )
++    if not results_path.is_file() or not report_path.is_file():
++        raise Stop("run score and report first")
++    conf, results = manifest(ctx), read_json(results_path)
++    scorer = load_module(ctx.research / "score.py")
++    fresh = scorer.score(conf, freeze, ctx.data / "records" / freeze["id"])
++    problems = []
++    if results != json.loads(json.dumps(fresh)):
++        problems.append("results.json differs from the saved records")
++    if report_path.read_text(encoding="utf-8") != render_report(results, conf):
++        problems.append("report.md differs from results.json and the manifest")
++    problems += [
++        f"records are missing: {gap['arm']} {gap['set']} ({len(gap['missing'])})"
++        for gap in fresh["incomplete"]
++        if gap["arm"] not in freeze["blocked"]
++    ]
++    for row in fresh["rows"]:  # a record that is there but not finished is a gap too
++        left = sum(
++            count
++            for status, count in row["records"].items()
++            if status not in (*FINISHED, "missing")
++        )
++        if left and row["arm"] not in freeze["blocked"]:
++            problems.append(
++                f"records are unfinished: {row['arm']} {row['set']} ({left})"
++            )
++    if {r["kind"] for r in results["rows"]} - {"measured"} or {
++        r["kind"] for r in results["projected"]
++    } - {"projected"}:
++        problems.append("measured and projected rows are mixed")
++    scan = load_module(ctx.root / CHECK_FILES[-1]).kinds_found
++    problems += [
++        f"secret-like text in {path.name}"
++        for path in committed_files(ctx)
++        if scan(path.read_text(encoding="utf-8", errors="replace"))
++    ]
++    problems += [f"issue body text in {name}" for name in body_copies(ctx)]
++    for problem in problems:
++        print(f"verify: {problem}")
++    if not problems:
++        print("verify: ok")
++    return 1 if problems else 0
++
++
+ # ------------------------------------------------------------------------------ main
+ 
+ 
+@@ -1651,6 +2138,10 @@ def build_parser() -> argparse.ArgumentParser:
+     measure.set_defaults(func=cmd_measure)
+     score = sub.add_parser("score", help="write results.json from the saved records")
+     score.set_defaults(func=cmd_score)
++    report = sub.add_parser("report", help="write report.md from results.json")
++    report.set_defaults(func=cmd_report)
++    verify = sub.add_parser("verify", help="offline check of the results and files")
++    verify.set_defaults(func=cmd_verify)
+     mine = sub.add_parser("mine", help="candidate hold-out pairs from body markers")
+     mine.set_defaults(func=cmd_mine)
+     label = sub.add_parser("label", help="two readers judge each candidate pair")
+diff --git a/.dev/issues/1104/research/score.py b/.dev/issues/1104/research/score.py
+index d231af10f..4cb7eb695 100644
+--- a/.dev/issues/1104/research/score.py
++++ b/.dev/issues/1104/research/score.py
+@@ -141,15 +141,15 @@ def measured_row(arm: str, set_name: str, pairs: list, records: list) -> dict:
+ def retention(pairs: list, records: list) -> dict:
+     """Which targets each word list kept, known before any model call."""
+     known = [
+-        (target, record["attempts"][-1]["retention"])
+-        for (_, target), record in zip(pairs, records)
++        ({"new": new, "target": target}, record["attempts"][-1]["retention"])
++        for (new, target), record in zip(pairs, records)
+         if record and "retention" in record["attempts"][-1]
+     ]
+     return {
+         name: {
+             "measured": len(known),
+             "kept": sum(kept[name] for _, kept in known),
+-            "lost": [target for target, kept in known if not kept[name]],
++            "lost": [pair for pair, kept in known if not kept[name]],
+         }
+         for name in RETENTION
+     }
+@@ -157,7 +157,9 @@ def retention(pairs: list, records: list) -> dict:
+ 
+ def pair_row(new: int, target: int, record: dict | None) -> dict:
+     attempt = finished(record) or {}
++    lists = record["attempts"][-1].get("retention", {}) if record else {}
+     return {
++        "kept": lists.get("union"),  # this pair's own word lists; None elsewhere
+         "new": new,
+         "target": target,
+         "status": record["status"] if record else "missing",
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 8e9a72b4d..d91832145 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -1385,3 +1385,181 @@ def test_score_reads_the_records_the_four_arms_write(panel, model, jev, capsys):
+     assert "about thing" not in text and "cheapest passing arm: wordrank" in (
+         capsys.readouterr().out
+     )
++
++
++# ---------------------------------------------------------------- report and verify
++
++SECTIONS = (
++    "## In plain words",
++    "## Measured results",
++    "Per pair:",
++    "## Word-ranking retention",
++    "## Review Panel seats",
++    "## Projected, not measured",
++    "## How the sets were built",
++    "## Model and panel selection",
++    "## Cache treatment",
++    "## Limitations",
++    "## Recommendation",
++)
++
++
++def made_results(tmp_path, arms=FOUR) -> tuple[dict, dict]:
++    """Results of made-up records, with the manifest they belong to."""
++    conf = json.loads((RESEARCH / "manifest.json").read_text())
++    conf["holdout"] = {"pairs": [[2001, 1999]]}
++    conf["panel_seats"] = 3
++    for arm in arms:
++        for set_name in DECIDING:
++            for pair in set_of(conf, set_name):
++                cost = 10 if arm == "jev" else 90
++                put(tmp_path, arm, set_name, pair, made(tokens=cost))
++    return scored(tmp_path, conf), conf
++
++
++def test_the_report_has_every_section_and_keeps_projections_apart(tmp_path):
++    results, conf = made_results(tmp_path)
++    text = runner.render_report(results, conf)
++    for section in SECTIONS:
++        assert section in text, section
++    plain = text.split("## In plain words")[1].split("\n## ")[0]
++    assert len([line for line in plain.splitlines() if line]) <= 15
++    measured_part, rest = text.split("## Projected, not measured")
++    projected_part = rest.split("## How the sets were built")[0]
++    assert "31,099,455" in projected_part and "31,099,455" not in measured_part
++    assert "| measured |" not in projected_part
++    assert "Blocker" not in text
++    assert "Next experiment: Jev screen" in text and "(11%)" in text
++
++
++def test_the_report_names_an_arm_that_did_not_run_as_a_blocker(tmp_path):
++    results, conf = made_results(tmp_path, arms=("baseline", "wordrank", "panel"))
++    text = runner.render_report(results, conf)
++    assert (
++        "Blocker: the Jev screen arm did not run, so the four-arm comparison is not "
++        "complete." in text
++    )
++    results["blocked"] = ["panel"]
++    assert "Review Panel arm was blocked" in runner.render_report(results, conf)
++
++
++def test_an_arm_that_stopped_part_way_is_a_blocker_too(tmp_path):
++    _, conf = made_results(tmp_path)
++    new, existing = conf["pairs"][0]
++    (tmp_path / f"jev/s1k/p{new}-{existing}.json").unlink()
++    put(tmp_path, "panel", "holdout", [2001, 1999], made(status="infra"))
++    text = runner.render_report(scored(tmp_path, conf), conf)
++    assert "Jev screen arm has missing or unfinished records on s1k" in text
++    assert "Review Panel arm has missing or unfinished records on holdout" in text
++    assert "were to be compared" in text and "were run against" not in text
++
++
++def test_the_report_gives_recall_and_cost_when_no_arm_passes(tmp_path):
++    _, conf = made_results(tmp_path)
++    for arm in ("wordrank", "panel", "jev"):
++        put(tmp_path, arm, "s0", conf["pairs"][0], made(found=False, tokens=90))
++    put(tmp_path, "jev", "s0", conf["pairs"][1], made(found=False, tokens=10))
++    text = runner.render_report(scored(tmp_path, conf), conf)
++    answer = text.split("## Recommendation")[1]
++    assert "No arm passed" in answer and "found 29 of 29" in answer
++    assert "- Jev screen: found 27 of 29, " in answer
++    assert "- Word ranking: found 28 of 29, 2,610 input tokens (100%)." in answer
++    assert "Next experiment: Word ranking came closest." in answer
++
++
++def test_two_pairs_with_one_target_keep_their_own_word_list_outcome(tmp_path):
++    _, conf = made_results(tmp_path)
++    for pair in conf["pairs"]:
++        record_ = made(found=False)
++        kept = pair != [601, 263]
++        record_["attempts"][0]["retention"] = dict.fromkeys(
++            ("full_text", "index_line", "union"), kept
++        )
++        put(tmp_path, "wordrank", "s10k", pair, record_)
++    text = runner.render_report(scored(tmp_path, conf), conf)
++    at_10k = text.split("### s10k")[1].split("## Word-ranking retention")[0]
++    assert "| #600 to #263 | kept by the lists |" in at_10k
++    assert "| #601 to #263 | lost by both lists |" in at_10k
++    assert "| s10k | union | 13 of 14 | #601 to #263 |" in text
++
++
++def test_the_report_never_calls_the_found_count_correct_rulings(tmp_path):
++    results, conf = made_results(tmp_path)
++    text = runner.render_report(results, conf)
++    claims = [s for s in re.split(r"(?<=[.!?])\s|\n", text) if "correct" in s.lower()]
++    assert claims and all("not a count of correct" in s for s in claims)
++
++
++@pytest.fixture
++def scored_run(panel, model, jev):
++    """Every arm measured on every set it has, then scored and reported."""
++    freeze(panel)
++    for arm in FOUR:
++        for set_name in DECIDING:
++            measure(panel, arm=arm, set_name=set_name)
++    for arm in ("wordrank", "jev"):
++        measure(panel, arm=arm, set_name="s10k")
++    for command in ("score", "report"):
++        assert runner.main([command], panel) == 0
++    return panel
++
++
++def test_verify_passes_a_clean_set_without_network_or_a_model(
++    scored_run, monkeypatch, capsys
++):
++    def refuse(*args, **kwargs):
++        raise AssertionError("verify made a call")
++
++    monkeypatch.setattr(runner, "call_claude", refuse)
++    monkeypatch.setattr(runner, "http_post", refuse)
++    monkeypatch.setattr(runner.subprocess, "run", refuse)
++    monkeypatch.setenv("PATH", "")
++    assert runner.main(["verify"], scored_run) == 0
++    assert "verify: ok" in capsys.readouterr().out
++
++
++@pytest.mark.parametrize(
++    ("fault", "said"),
++    [
++        ("number_in_report", "report.md differs"),
++        ("number_in_results", "results.json differs"),
++        ("secret", "secret-like text in RUNBOOK.md"),
++        ("body", "issue body text in RUNBOOK.md"),
++        ("record", "records are missing: jev s0"),
++        ("unfinished", "records are unfinished: jev s0 (1)"),
++        ("body_in_code", "issue body text in helper.py"),
++    ],
++)
++def test_verify_names_what_is_wrong(scored_run, capsys, fault, said):
++    report = scored_run.research / "report.md"
++    results = scored_run.research / "results.json"
++    runbook = scored_run.research / "RUNBOOK.md"
++    body = "one two three four five six seven eight nine ten eleven twelve"
++    if fault == "number_in_report":
++        report.write_text(report.read_text().replace("2 of 2", "1 of 2", 1))
++    elif fault == "number_in_results":
++        data = runner.read_json(results)
++        data["rows"][0]["found"] += 1
++        runner.write_json(results, data)
++    elif fault == "secret":
++        runbook.write_text("use ghp_" + "a1B2" * 9 + "\n")
++    elif fault in ("body", "body_in_code"):
++        pool = scored_run.data / "pools/extra.json"
++        runner.write_json(pool, [record(99, body)])
++        name = "RUNBOOK.md" if fault == "body" else "helper.py"
++        (scored_run.research / name).write_text(f"# note: {body}\n")
++    elif fault == "unfinished":
++        fid = runner.read_json(runner.freeze_path(scored_run))["id"]
++        path = scored_run.data / "records" / fid / "jev/s0/p20-10.json"
++        saved = runner.read_json(path)
++        saved["status"] = saved["attempts"][-1]["status"] = "unavailable"
++        runner.write_json(path, saved)
++        for command in ("score", "report"):  # the files agree with the records
++            assert runner.main([command], scored_run) == 0
++    else:
++        fid = runner.read_json(runner.freeze_path(scored_run))["id"]
++        (scored_run.data / "records" / fid / "jev/s0/p20-10.json").unlink()
++    capsys.readouterr()
++    assert runner.main(["verify"], scored_run) == 1
++    out = capsys.readouterr().out
++    assert said in out and body not in out and "ghp_" not in out

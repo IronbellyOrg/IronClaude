@@ -1,0 +1,582 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 7b14ff6b5..8aa596903 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -11,15 +11,26 @@ from __future__ import annotations
+ 
+ import argparse
+ import hashlib
++import http.client
+ import importlib.util
+ import json
++import os
+ import re
+ import shutil
++import socket
++import subprocess
+ import sys
+ import tarfile
+-from dataclasses import dataclass
++import time
++import urllib.error
++import urllib.request
++import uuid
++from dataclasses import dataclass, field
+ from pathlib import Path
+ 
++from superclaude.cli.pipeline.process import ClaudeProcess
++from superclaude.cli.review.decide.eval.evidence import same_model
++
+ HERE = Path(__file__).resolve().parent
+ UPSTREAM_OWNER = "superclaude-org"
+ ARCHIVE_MEMBERS = {
+@@ -263,12 +274,327 @@ def cmd_prepare(ctx: Ctx, args) -> int:
+     return 0
+ 
+ 
++# ----------------------------------------------------------------------- model calls
++
++AGENT_NAME = "issue1104-agent"
++CALL_TOOLS = "Read,Grep,Glob"
++CLAUDE_VARS = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN")
++JEV_VARS = ("JEV_API_URL", "JEV_API_KEY")
++TOKEN_FIELDS = {
++    "input": "input_tokens",
++    "cache_write": "cache_creation_input_tokens",
++    "cache_read": "cache_read_input_tokens",
++    "output": "output_tokens",
++}
++
++
++@dataclass
++class Call:
++    """One Claude or Jev call. ``status``: ok, invalid, infra or unavailable."""
++
++    status: str
++    reason: str = ""
++    reply: str = ""
++    tokens: dict = field(default_factory=dict)  # only counts the reply reported
++    seconds: float | None = None  # duration as measured; None is "not measured"
++    served: list = field(default_factory=list)
++    answers: dict = field(default_factory=dict)  # Jev probabilities by question id
++    exit_status: int | None = None  # of the claude process
++
++
++def parse_stream(text: str) -> tuple[dict | None, list[str]]:
++    """The result event and the served model ids of one stream-json output."""
++    result, served = None, []
++    for line in text.splitlines():
++        try:
++            event = json.loads(line)
++        except ValueError:
++            continue
++        if not isinstance(event, dict):
++            continue
++        if event.get("type") == "assistant":
++            model = (event.get("message") or {}).get("model")
++            if model and model != "<synthetic>" and model not in served:
++                served.append(model)
++        elif event.get("type") == "result":
++            result = event
++    return result, served
++
++
++def claude_outcome(code: int, stream: str, expected: str | None) -> Call:
++    """Turn a finished call into a record. Missing counts are never read as zero."""
++    result, served = parse_stream(stream)
++    usage = (result or {}).get("usage") or {}
++    tokens = {
++        name: usage[key]
++        for name, key in TOKEN_FIELDS.items()
++        if type(usage.get(key)) is int
++    }
++    duration = (result or {}).get("duration_ms")
++    call = Call("ok", tokens=tokens, served=served, exit_status=code)
++    call.seconds = duration / 1000 if type(duration) is int else None
++    if result and result.get("subtype") == "error_max_turns":
++        call.status, call.reason = "invalid", "the turn limit was reached"
++    elif code != 0 or not result or result.get("is_error"):
++        call.status = "infra"
++        call.reason = f"call failed (exit {code})"
++    elif len(tokens) != len(TOKEN_FIELDS):
++        call.status, call.reason = "unavailable", "a usage count is missing"
++    elif len(served) != 1:
++        call.status, call.reason = "unavailable", "no single served model"
++    elif expected and served[0] != expected:
++        call.status, call.reason = (
++            "unavailable",
++            "served by another model than probe saw",
++        )
++    else:
++        call.reply = str(result.get("result") or "")
++    return call
++
++
++def call_claude(
++    ctx: Ctx,
++    conf: dict,
++    prompt: str,
++    files: dict[str, str],
++    model: str,
++    agent_text: str,
++    expected: str | None = None,
++) -> Call:
++    """One headless call in a fresh folder that holds only ``files``."""
++    call_dir = ctx.data / "work" / uuid.uuid4().hex
++    folder = call_dir / "folder"
++    folder.mkdir(parents=True)
++    for name, text in files.items():
++        (folder / name).write_text(text, encoding="utf-8")
++    agents = call_dir / "agents.json"
++    write_json(
++        agents,
++        {
++            AGENT_NAME: {
++                "description": "issue 1104 research call",
++                "prompt": agent_text,
++                "tools": CALL_TOOLS.split(","),
++                "model": model,
++            }
++        },
++    )
++    process = ClaudeProcess(
++        prompt=prompt,
++        output_file=call_dir / "stream.jsonl",
++        error_file=call_dir / "stderr.txt",
++        model=model,
++        max_turns=conf["settings"]["max_turns"],
++        timeout_seconds=conf["settings"]["call_timeout_seconds"],
++        reviewer_profile=True,  # no permission bypass, no default tool set
++        cwd=folder,
++        env_vars={name: "" for name in JEV_VARS},
++        extra_args=[
++            "--tools", CALL_TOOLS,
++            "--strict-mcp-config",
++            "--setting-sources", "user",
++            "--disable-slash-commands",
++            "--agents", str(agents),
++            "--agent", AGENT_NAME,
++        ],
++    )  # fmt: skip
++    try:
++        process.start()
++        code = process.wait()
++    except OSError as error:
++        return Call("infra", f"claude did not start ({type(error).__name__})")
++    finally:
++        for handle in (process._stdout_fh, process._stderr_fh):
++            if handle and not handle.closed:
++                handle.close()
++    stream = (call_dir / "stream.jsonl").read_text(encoding="utf-8", errors="replace")
++    return claude_outcome(code, stream, expected)
++
++
++class _NoRedirect(urllib.request.HTTPRedirectHandler):
++    def redirect_request(self, *args, **kwargs):
++        return None  # never send the key on to another address
++
++
++def http_post(url: str, headers: dict, data: bytes, timeout: float) -> bytes:
++    request = urllib.request.Request(url, data=data, headers=headers, method="POST")
++    with urllib.request.build_opener(_NoRedirect).open(
++        request, timeout=timeout
++    ) as reply:
++        return reply.read()
++
++
++def call_jev(conf: dict, state, questions: dict) -> Call:
++    """One Jev request of at most 128 Noul questions, every answer checked."""
++    settings = conf["settings"]
++    if len(questions) > settings["jev_questions_per_request"]:
++        return Call("invalid", "more than 128 questions in one request")
++    url, key = (os.environ.get(name, "") for name in JEV_VARS)
++    if not url.startswith(("https://", "http://")) or not key:
++        return Call("infra", "JEV_API_URL or JEV_API_KEY is not set")
++    model = settings["jev_model"]
++    body = json.dumps({"model": model, "state": state, "questions": questions})
++    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
++    started = time.monotonic()
++    try:
++        raw = http_post(url, headers, body.encode(), settings["jev_timeout_seconds"])
++        reply = json.loads(raw)
++    except urllib.error.HTTPError as error:  # the body may echo the request: drop it
++        return Call("infra", f"HTTP {error.code}", seconds=time.monotonic() - started)
++    except (
++        urllib.error.URLError,
++        http.client.HTTPException,  # a cut-off body or a broken status line
++        socket.timeout,
++        OSError,
++        ValueError,
++    ) as error:
++        return Call("infra", type(error).__name__, seconds=time.monotonic() - started)
++    call = Call("ok", seconds=time.monotonic() - started)
++    shape = reply if isinstance(reply, dict) else {}
++    usage, answers = shape.get("usage") or {}, shape.get("answers") or {}
++    if not (shape and isinstance(usage, dict) and isinstance(answers, dict)) or any(
++        not isinstance(answer, dict) for answer in answers.values()
++    ):
++        call.status, call.reason = "invalid", "the reply has the wrong shape"
++        return call
++    call.tokens = {
++        name: usage[f"{name}_tokens"]
++        for name in ("input", "output")
++        if type(usage.get(f"{name}_tokens")) is int
++    }
++    call.served = [reply["model"]] if reply.get("model") else []
++    for qid in questions:
++        value = (answers.get(qid) or {}).get("noul")
++        if type(value) not in (int, float) or not 0 <= value <= 1:
++            call.status, call.reason = (
++                "invalid",
++                "a probability is missing or outside 0..1",
++            )
++            return call
++        call.answers[qid] = float(value)
++    if reply.get("model") != model:
++        call.status, call.reason = "unavailable", "the returned model differs"
++    elif len(call.tokens) != 2:
++        call.status, call.reason = "unavailable", "a usage count is missing"
++    return call
++
++
++# --------------------------------------------------------------------------- probe
++
++
++def resolve_panel(ctx: Ctx) -> dict:
++    """The Review Panel seats on the gateway, as `superclaude review panel resolve` names them."""
++    done = subprocess.run(
++        ["superclaude", "review", "panel", "resolve", "--run-id", "issue-1104-research",
++         "--env", "gateway"],
++        cwd=ctx.root, capture_output=True, text=True, timeout=120,
++    )  # fmt: skip
++    if done.returncode != 0:
++        raise Stop("the panel could not be resolved")
++    return json.loads(done.stdout)
++
++
++def seat_request(ctx: Ctx, model: str) -> str:
++    """The id to request for a panel seat: the gateway picker id; Claude keeps its own."""
++    models = load_module(ctx.root / "src/superclaude/skills/ccsession-tag/models.py")
++    return model if models.is_native_model(model) else models.gateway_alias(model)
++
++
++def probe_path(ctx: Ctx) -> Path:
++    return ctx.data / "probe.json"
++
++
++def cmd_probe(ctx: Ctx, args) -> int:
++    protect_data(ctx)
++    conf = manifest(ctx)
++    missing = [name for name in CLAUDE_VARS + JEV_VARS if not os.environ.get(name)]
++    if missing:
++        print(f"missing environment variables: {', '.join(missing)}")
++    if set(missing) & set(CLAUDE_VARS):
++        raise Stop(f"set {', '.join(missing)} and run probe again")
++    resolution = resolve_panel(ctx)
++    write_json(ctx.data / "panel-resolution.json", resolution)
++    seats = [
++        {"reviewer_id": r["reviewer_id"], "model": r["model"],
++         "request": seat_request(ctx, r["model"])}
++        for r in resolution["reviewers"]
++    ]  # fmt: skip
++    settings = conf["settings"]
++    requested = [settings["baseline_model"], settings["label_model"]]
++    requested += [s["request"] for s in seats]
++    served, results, fields_seen = {}, {}, set()
++    for model in dict.fromkeys(requested):
++        marker = f"MARKER-{uuid.uuid4().hex[:8]}"
++        agent = f"Whatever you are asked, reply with exactly the word {marker}."
++        call = call_claude(
++            ctx, conf, "Reply as your instructions say.", {}, model, agent
++        )
++        fields_seen.update(call.tokens)
++        if call.status == "ok" and marker not in call.reply:
++            call.status, call.reason = "invalid", "the supplied agent text did not run"
++        results[model] = call
++        served[model] = call.served[0] if len(call.served) == 1 else None
++    jev = call_jev(
++        conf,
++        {"text": "The sky is blue."},
++        {"q": {"type": "noul", "instructions": "Is the sky described as blue?"}},
++    )
++
++    def arm(*problems: str) -> dict:
++        found = [p for p in problems if p]
++        return {"status": "fail" if found else "pass", "reason": "; ".join(found)}
++
++    def failed(model: str) -> str:
++        call = results[model]
++        return "" if call.status == "ok" else f"{model}: {call.reason}"
++
++    seat_problems = [failed(s["request"]) for s in seats]
++    ids = [served[s["request"]] for s in seats]
++    for seat in seats:
++        got = served[seat["request"]]
++        seat["served"] = got
++        if got and not same_model(seat["request"], got):
++            seat_problems.append(f"{seat['model']}: served by another model")
++    if len(set(ids)) != len(ids):
++        seat_problems.append("two seats share a served model")
++    baseline = arm(failed(settings["baseline_model"]))
++    arms = {
++        "baseline": baseline,
++        "wordrank": baseline,
++        "jev": arm(
++            "" if jev.status == "ok" else f"Jev: {jev.reason}",
++            failed(settings["baseline_model"]),
++        ),
++        "panel": arm(*seat_problems),
++        "label": arm(failed(settings["label_model"])),
++    }
++    write_json(
++        probe_path(ctx),
++        {
++            "arms": arms,
++            "served": served,
++            "seats": seats,
++            "usage_fields": sorted(fields_seen),
++            "jev": {"status": jev.status, "usage_fields": sorted(jev.tokens)},
++        },
++    )
++    conf["panel_seats"] = len(seats)
++    save_manifest(ctx, conf)
++    for name, result in arms.items():
++        print(f"{name}: {result['status']} {result['reason']}".rstrip())
++    return 0 if arms["baseline"]["status"] == "pass" else 1
++
++
+ # ------------------------------------------------------------------------------ main
+ 
+ 
+ def build_parser() -> argparse.ArgumentParser:
+     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+     sub = parser.add_subparsers(dest="command", required=True)
++    probe = sub.add_parser(
++        "probe", help="one trial call per model and one Jev question"
++    )
++    probe.set_defaults(func=cmd_probe)
+     prepare = sub.add_parser("prepare", help="read the inputs and write the case files")
+     prepare.add_argument(
+         "--archive", required=True, help="folder of the 963 evidence archive"
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index f1cfc287e..c7294ac53 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -6,6 +6,7 @@ import hashlib
+ import importlib.util
+ import io
+ import json
++import os
+ import shutil
+ import sys
+ import tarfile
+@@ -209,3 +210,209 @@ def test_data_ignores_itself_before_any_issue_text(ctx, tmp_path, monkeypatch):
+ def test_too_few_distractors_stops_with_the_count(ctx, tmp_path, monkeypatch):
+     with pytest.raises(runner.Stop, match="too few distractors: 4 of 30"):
+         prepare(ctx, tmp_path, monkeypatch, distractors=4)
++
++
++# ----------------------------------------------------------------- model calls and probe
++
++FAKE_PROGRAM = """#!{python}
++import json, os, re, sys
++argv = sys.argv[1:]
++spec = json.load(open({spec!r}))
++model = argv[argv.index("--model") + 1]
++agent = json.load(open(argv[argv.index("--agents") + 1]))["issue1104-agent"]["prompt"]
++prompt = sys.stdin.read()
++with open(spec["log"], "a") as log:
++    log.write(json.dumps({{"argv": argv, "jev": [os.environ.get("JEV_API_URL"),
++        os.environ.get("JEV_API_KEY")], "files": sorted(os.listdir("."))}}) + "\\n")
++marker = re.search(r"MARKER-[0-9a-f]+", agent)
++reply = spec.get("reply") or (marker.group(0) if marker else "None")
++usage = {{"input_tokens": 10, "cache_creation_input_tokens": 2,
++         "cache_read_input_tokens": 3, "output_tokens": 4}}
++for key in spec.get("drop_usage", []):
++    usage.pop(key)
++served = spec.get("serve", {{}}).get(model, model)
++message = {{"content": []}}
++if served:
++    message["model"] = served
++print(json.dumps({{"type": "assistant", "message": message}}))
++print(json.dumps({{"type": "result", "subtype": "success", "is_error": False,
++    "result": reply, "usage": usage, "duration_ms": 1234}}))
++"""
++
++KEY = "sk-test-DO-NOT-PRINT-0123456789"
++
++
++@pytest.fixture
++def fake(tmp_path, monkeypatch):
++    """A fake model program on PATH, a fake Jev and a fixed panel of three seats."""
++    spec_path, log = tmp_path / "fake.json", tmp_path / "calls.log"
++    program = tmp_path / "bin/claude"
++    program.parent.mkdir()
++    program.write_text(FAKE_PROGRAM.format(python=sys.executable, spec=str(spec_path)))
++    program.chmod(0o755)
++    monkeypatch.setenv("PATH", f"{program.parent}{os.pathsep}{os.environ['PATH']}")
++    for name in runner.CLAUDE_VARS + ("JEV_API_URL",):
++        monkeypatch.setenv(name, "http://example.invalid")
++    monkeypatch.setenv("JEV_API_KEY", KEY)
++    state = SimpleNamespace(jev={}, posts=[], log=log)
++
++    def configure(**values):
++        spec_path.write_text(json.dumps({"log": str(log), **values}))
++
++    def post(url, headers, data, timeout):
++        body = json.loads(data)
++        state.posts.append(body)
++        if state.jev.get("timeout"):
++            raise TimeoutError
++        if state.jev.get("cut_off"):
++            raise runner.http.client.IncompleteRead(b"half")
++        if "body" in state.jev:
++            return json.dumps(state.jev["body"]).encode()
++        value = state.jev.get("probability", 0.9)
++        answers = {qid: {"noul": value} for qid in body["questions"]}
++        reply = {"model": state.jev.get("model", body["model"]), "answers": answers}
++        if not state.jev.get("drop_usage"):
++            reply["usage"] = {"input_tokens": 100, "output_tokens": 5}
++        return json.dumps(reply).encode()
++
++    monkeypatch.setattr(runner, "http_post", post)
++    seats = [("a", "muse-wonder-1.0"), ("b", "gpt-6.1-sol"), ("c", "claude-sonnet-5-6")]
++    monkeypatch.setattr(
++        runner,
++        "resolve_panel",
++        lambda ctx: {"reviewers": [{"reviewer_id": i, "model": m} for i, m in seats]},
++    )
++    state.configure = configure
++    configure()
++    return state
++
++
++def test_a_call_runs_restricted_and_reads_what_it_reports(ctx, fake):
++    conf = runner.manifest(ctx)
++    files = {"index-1.txt": "x"}
++    call = runner.call_claude(ctx, conf, "go", files, "claude-gw-tier2", "agent")
++    assert call.status == "ok" and call.served == ["claude-gw-tier2"]
++    assert call.tokens == {"input": 10, "cache_write": 2, "cache_read": 3, "output": 4}
++    assert call.seconds == 1.234 and call.reply == "None" and call.exit_status == 0
++    seen = json.loads(fake.log.read_text())
++    argv = seen["argv"]
++    assert "--dangerously-skip-permissions" not in argv and "default" not in argv
++    assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob"
++    assert argv[argv.index("--model") + 1] == "claude-gw-tier2"
++    assert argv[argv.index("--setting-sources") + 1] == "user"
++    assert seen["jev"] == ["", ""]
++    assert seen["files"] == ["index-1.txt"]
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"drop_usage": ["cache_read_input_tokens"]},
++        {"serve": {"claude-gw-tier2": ""}},
++        {"serve": {"claude-gw-tier2": "another-model"}},
++    ],
++)
++def test_a_reply_without_counts_or_model_is_unavailable(ctx, fake, change):
++    fake.configure(**change)
++    conf = runner.manifest(ctx)
++    tier = "claude-gw-tier2"
++    call = runner.call_claude(ctx, conf, "go", {}, tier, "a", expected=tier)
++    assert call.status == "unavailable"
++    assert call.tokens.get("cache_read") != 0
++
++
++def probe(ctx) -> tuple[int, dict]:
++    code = runner.cmd_probe(ctx, None)
++    return code, runner.read_json(runner.probe_path(ctx))
++
++
++def test_probe_passes_and_records_what_served(ctx, fake):
++    code, result = probe(ctx)
++    assert code == 0
++    assert {a["status"] for a in result["arms"].values()} == {"pass"}
++    assert [s["request"] for s in result["seats"]] == [
++        "claude-gw-muse-wonder-1.0",
++        "claude-gw-gpt-6.1-sol",
++        "claude-sonnet-5-6",
++    ]
++    assert result["served"]["claude-gw-tier2"] == "claude-gw-tier2"
++    assert runner.manifest(ctx)["panel_seats"] == 3
++
++
++def test_probe_fails_an_arm_whose_reply_lacks_the_marker(ctx, fake):
++    fake.configure(reply="hello")
++    code, result = probe(ctx)
++    assert code == 1
++    assert result["arms"]["baseline"]["status"] == "fail"
++
++
++@pytest.mark.parametrize(
++    "serve",
++    [
++        {"claude-gw-gpt-6.1-sol": "claude-sonnet-5-6"},  # a substitute
++        {"claude-gw-muse-wonder-1.0": "gpt-6.1-sol"},  # one model behind two seats
++    ],
++)
++def test_probe_fails_the_panel_on_a_substituted_or_shared_model(ctx, fake, serve):
++    fake.configure(serve=serve)
++    _, result = probe(ctx)
++    assert result["arms"]["panel"]["status"] == "fail"
++    assert result["arms"]["baseline"]["status"] == "pass"
++
++
++def test_probe_fails_the_panel_when_two_seats_are_one_model(ctx, fake, monkeypatch):
++    seats = [("a", "gpt-6.1-sol"), ("b", "gpt-6.1-sol"), ("c", "muse-ember-1.1")]
++    reviewers = [{"reviewer_id": i, "model": m} for i, m in seats]
++    monkeypatch.setattr(runner, "resolve_panel", lambda ctx: {"reviewers": reviewers})
++    _, result = probe(ctx)
++    panel = result["arms"]["panel"]
++    assert panel == {"status": "fail", "reason": "two seats share a served model"}
++
++
++@pytest.mark.parametrize(
++    "change",
++    [{"drop_usage": ["output_tokens"]}, {"serve": {"claude-gw-tier2": ""}}],
++)
++def test_probe_fails_an_arm_without_usage_or_served_model(ctx, fake, change):
++    fake.configure(**change)
++    _, result = probe(ctx)
++    assert result["arms"]["baseline"]["status"] == "fail"
++
++
++@pytest.mark.parametrize(
++    ("setup", "questions", "status"),
++    [
++        ({}, 129, "invalid"),
++        ({"probability": 1.5}, 1, "invalid"),
++        ({"model": "jev-1.13.0"}, 1, "unavailable"),
++        ({"drop_usage": True}, 1, "unavailable"),
++        ({"timeout": True}, 1, "infra"),
++        ({"cut_off": True}, 1, "infra"),
++        ({"body": {"answers": {"q0": 0.5}}}, 1, "invalid"),
++        ({"body": {"answers": [], "usage": [1]}}, 1, "invalid"),
++        ({"body": [1]}, 1, "invalid"),
++    ],
++)
++def test_jev_failures_are_recorded(ctx, fake, setup, questions, status):
++    fake.jev.update(setup)
++    asked = {f"q{i}": {"type": "noul", "instructions": "?"} for i in range(questions)}
++    call = runner.call_jev(runner.manifest(ctx), {}, asked)
++    assert call.status == status and call.reason
++    if questions > 128:
++        assert fake.posts == []
++
++
++def test_missing_variables_are_named_and_no_key_is_kept(ctx, fake, monkeypatch, capsys):
++    probe(ctx)
++    monkeypatch.delenv("JEV_API_URL")
++    _, result = probe(ctx)
++    assert result["arms"]["jev"]["status"] == "fail"
++    for name in runner.CLAUDE_VARS:
++        monkeypatch.delenv(name)
++    with pytest.raises(runner.Stop, match="ANTHROPIC_BASE_URL"):
++        runner.cmd_probe(ctx, None)
++    out = capsys.readouterr().out
++    assert "JEV_API_URL" in out and KEY not in out
++    for path in ctx.research.rglob("*"):
++        if path.is_file():
++            assert KEY not in path.read_text(errors="replace"), path.name

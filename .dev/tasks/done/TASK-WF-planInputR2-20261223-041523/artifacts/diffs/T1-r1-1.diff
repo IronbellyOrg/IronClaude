@@ -1,0 +1,644 @@
+diff --git a/.dev/issues/1104/research/manifest.json b/.dev/issues/1104/research/manifest.json
+new file mode 100644
+index 000000000..d4eae7087
+--- /dev/null
++++ b/.dev/issues/1104/research/manifest.json
+@@ -0,0 +1,131 @@
++{
++ "schema": "issue1104-manifest/1",
++ "pairs": [
++  [
++   444,
++   339
++  ],
++  [
++   600,
++   263
++  ],
++  [
++   601,
++   263
++  ],
++  [
++   687,
++   668
++  ],
++  [
++   771,
++   716
++  ],
++  [
++   891,
++   772
++  ],
++  [
++   918,
++   816
++  ],
++  [
++   921,
++   923
++  ],
++  [
++   923,
++   520
++  ],
++  [
++   975,
++   923
++  ],
++  [
++   991,
++   975
++  ],
++  [
++   992,
++   487
++  ],
++  [
++   1030,
++   771
++  ],
++  [
++   723,
++   702
++  ]
++ ],
++ "dropped_pairs": [
++  [
++   774,
++   717
++  ],
++  [
++   932,
++   517
++  ],
++  [
++   955,
++   801
++  ]
++ ],
++ "description_rule": "title, a full stop, then the first 600 characters of the body as fetch_candidates.clean returns it; issue and pull request numbers removed; under the template heading (prepare.py of the issue 963 measurement)",
++ "sets": {
++  "s0": 382,
++  "s1k": 1000,
++  "s10k": 10000
++ },
++ "archive": {
++  "tar_sha256": "0270d8ffa7fb1f2b28b0b04de45eb92fbd89d5ee96d1234be6ac7049dce6ca72",
++  "candidates_sha256": "ee9695643b960a25da2f731206afa1812f8f7ce8ba71b5eff61886ae08a798ae"
++ },
++ "repo": "IronbellyOrg/IronClaude",
++ "distractors": {
++  "repo": "anthropics/claude-code",
++  "created_before": "2026-12-01",
++  "number_offset": 1000000,
++  "order": "newest first, open and closed, pull requests skipped"
++ },
++ "settings": {
++  "parallel_calls": 8,
++  "invalid_reply_retries": 1,
++  "call_timeout_seconds": 900,
++  "max_turns": 30,
++  "baseline_model": "claude-gw-tier2",
++  "label_model": "claude-gw-tier1b",
++  "label_target_pairs": 30,
++  "label_min_pairs": 20,
++  "jev_model": "jev-1.14.0",
++  "jev_threshold": 0.3,
++  "jev_questions_per_request": 128,
++  "jev_state_tokens_per_request": 24000,
++  "jev_timeout_seconds": 60,
++  "jev_usd_per_million_input_tokens": 0.042,
++  "jev_spend_limit_usd": 5.0,
++  "jev_question": "Look at the line of issue {number} in existing_issues. Could that existing issue be a duplicate of new_issue, share part of its work, be related work on the same command, file or component, be something new_issue is blocked by, or be something new_issue blocks?",
++  "jev_criteria_true": "The existing issue shares a command, file, component or goal with new_issue, so a person filing new_issue should read it.",
++  "jev_criteria_false": "The existing issue shares only generic words (issue, agent, skill, test, docs) with new_issue, or nothing at all.",
++  "wordrank": {
++   "k1": 1.5,
++   "b": 0.75,
++   "min_word_length": 3,
++   "top": 40
++  },
++  "panel_rule": "flag an issue when any seat flags it; keep the kind at least two seats gave, else the strongest of Duplicate, Overlap, Blocked by, Blocks, Related, None",
++  "winner_rule": "a candidate passes a set only if it finds every target the baseline of the same freeze finds there and has no failed, missing or unavailable record; it passes overall only if it passes s0, holdout and s1k; order by input tokens over those sets, then time; s10k never decides"
++ },
++ "inputs": {
++  "today_issues": 658,
++  "s0_issues": 382,
++  "s1k_issues": 1000,
++  "s10k_issues": 10000,
++  "s0_sha256": "2c8ca696e3169e7b906d33e00d640968c98f3f040ddb1193dd5ac19b5e572944",
++  "s1k_sha256": "a1eec66d8829011c0ea3071a692446996e00c1a39d0665e91e6e5290816970b2",
++  "s10k_sha256": "83e26d7d59b4f2143aeb7f06fd27657b6b423ba2e51a3a5e68ad529c8307fdc4",
++  "today_sha256": "fc3a90de9e63be8a2c9c3009099b6023640e2a135f40cceedce17a231df67910",
++  "distractors_sha256": "c0c16f455b87a42583d3fdb7b8748449b343c1c8da044e0467ddbeb5868a0606"
++ }
++}
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+new file mode 100644
+index 000000000..ef8259d42
+--- /dev/null
++++ b/.dev/issues/1104/research/run.py
+@@ -0,0 +1,289 @@
++#!/usr/bin/env python3
++"""Isolated four-arm runner for the related-issue check of /sc:issue --create (issue 1104).
++
++Usage: uv run python -I .dev/issues/1104/research/run.py <command>
++
++It never writes to GitHub and prints numbers and counts only. Issue text and model
++replies stay under data/, which is git-ignored.
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import importlib.util
++import json
++import re
++import sys
++import tarfile
++from dataclasses import dataclass
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++UPSTREAM_OWNER = "superclaude-org"
++ARCHIVE_MEMBERS = {
++    ".dev/issues/963/measure/all/candidates.json": "candidates.json",
++    ".dev/issues/963/measure/prepare.py": "prepare.py",
++    ".dev/issues/963/measure/results.json": "results.json",
++}
++# Copied from prepare.py of the issue 963 measurement.
++DESC_CHARS = 600
++_REF = re.compile(
++    r"(?:\b(?:issues?|PRs?|pull requests?)\s+)?#\d+|\b(?:issues?|PRs?)\s+\d+\b", re.I
++)
++
++
++class Stop(Exception):
++    """A command cannot go on. The message holds no issue text and no secret."""
++
++
++@dataclass
++class Ctx:
++    root: Path  # repository root
++    research: Path  # .dev/issues/1104/research
++    home: Path  # the user's home, for the installed copies the check reads
++
++    @property
++    def data(self) -> Path:
++        return self.research / "data"
++
++    @property
++    def scripts(self) -> Path:
++        return self.root / "src/superclaude/skills/sc-issue-protocol/scripts"
++
++
++def default_ctx() -> Ctx:
++    return Ctx(root=HERE.parents[3], research=HERE, home=Path.home())
++
++
++def load_module(path: Path):
++    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
++    if spec is None or spec.loader is None:
++        raise Stop(f"cannot load {path.name}")
++    module = importlib.util.module_from_spec(spec)
++    sys.modules[spec.name] = module  # dataclasses look their module up by name
++    spec.loader.exec_module(module)
++    return module
++
++
++def fetch_module(ctx: Ctx):
++    """The check's own lookup script: its readers, index lines and part writer."""
++    return load_module(ctx.scripts / "fetch_candidates.py")
++
++
++def sha256_file(path: Path) -> str:
++    digest = hashlib.sha256()
++    with open(path, "rb") as handle:
++        for chunk in iter(lambda: handle.read(1 << 20), b""):
++            digest.update(chunk)
++    return digest.hexdigest()
++
++
++def read_json(path: Path):
++    return json.loads(Path(path).read_text(encoding="utf-8"))
++
++
++def write_json(path: Path, value, indent: int | None = 1) -> None:
++    path = Path(path)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    tmp = path.with_name(path.name + ".tmp")
++    tmp.write_text(json.dumps(value, indent=indent) + "\n", encoding="utf-8")
++    tmp.replace(path)  # a killed run never leaves a half-written record
++
++
++def manifest(ctx: Ctx) -> dict:
++    return read_json(ctx.research / "manifest.json")
++
++
++def save_manifest(ctx: Ctx, value: dict) -> None:
++    write_json(ctx.research / "manifest.json", value)
++
++
++def protect_data(ctx: Ctx) -> None:
++    """Fetched text must never be committed, so data/ ignores itself before it holds any."""
++    ctx.data.mkdir(parents=True, exist_ok=True)
++    (ctx.data / ".gitignore").write_text("*\n", encoding="utf-8")
++
++
++def pair_id(new: int, existing: int) -> str:
++    return f"p{new}-{existing}"
++
++
++def pool_path(ctx: Ctx, set_name: str) -> Path:
++    pool = "today" if set_name == "holdout" else set_name
++    return ctx.data / "pools" / f"{pool}.json"
++
++
++# --------------------------------------------------------------------------- prepare
++
++
++def check_repo(repo: str) -> str:
++    """Refuse the upstream repository: this project never interacts with it."""
++    if repo.split("/")[0].strip().lower() == UPSTREAM_OWNER:
++        raise Stop("refused: the upstream repository is never read")
++    return repo
++
++
++def extract_archive(ctx: Ctx, archive: Path, want: dict) -> Path:
++    parts = sorted(archive.glob("ignored.tar.gz.part-*"))
++    if not parts:
++        raise Stop("no archive parts in the folder given to --archive")
++    out = ctx.data / "arch"
++    out.mkdir(parents=True, exist_ok=True)
++    joined = out / "ignored.tar.gz"
++    with open(joined, "wb") as handle:
++        for part in parts:
++            with open(part, "rb") as source:
++                for chunk in iter(lambda: source.read(1 << 20), b""):
++                    handle.write(chunk)
++    if sha256_file(joined) != want["tar_sha256"]:
++        joined.unlink()
++        raise Stop("the archive tar hash differs: nothing was extracted")
++    with tarfile.open(joined, "r:gz") as tar:
++        for member, name in ARCHIVE_MEMBERS.items():
++            info = tar.getmember(member)  # exact name only; never extractall
++            if not info.isfile():
++                raise Stop(f"{name} in the archive is not a regular file")
++            (out / name).write_bytes(tar.extractfile(info).read())
++    joined.unlink()
++    if sha256_file(out / "candidates.json") != want["candidates_sha256"]:
++        raise Stop("the candidates.json hash differs")
++    return out / "candidates.json"
++
++
++def _next_link(headers: str) -> str | None:
++    for line in headers.splitlines():
++        if line.lower().startswith("link:"):
++            for url, rel in re.findall(r'<([^>]+)>\s*;\s*rel="(\w+)"', line):
++                if rel == "next" and url.startswith("https://api.github.com/"):
++                    return url
++    return None
++
++
++def fetch_distractors(ctx: Ctx, spec: dict, need: int, run_gh) -> list[dict]:
++    """The newest ``need`` issues of another public repository, GET only."""
++    repo = check_repo(spec["repo"])
++    url = f"repos/{repo}/issues?state=all&sort=created&direction=desc&per_page=100"
++    found: dict[int, dict] = {}
++    while url and len(found) < need:
++        for _ in range(3):
++            code, out = run_gh(["api", "--method", "GET", "--include", url])
++            if code == 0:
++                break
++        else:
++            raise Stop(f"the distractor read failed after {len(found)} issues")
++        headers, _, body = out.replace("\r\n", "\n").partition("\n\n")
++        for raw in json.loads(body):
++            if (
++                "pull_request" in raw
++                or str(raw.get("created_at")) >= spec["created_before"]
++            ):
++                continue
++            number = int(raw["number"]) + spec["number_offset"]
++            found.setdefault(
++                number,
++                {
++                    "number": number,
++                    "id": int(raw["id"]),
++                    "title": raw.get("title") or "",
++                    "state": str(raw.get("state", "")).upper(),
++                    "url": raw.get("html_url") or "",
++                    "body": raw.get("body") or "",
++                },
++            )
++        url = _next_link(headers)
++    if len(found) < need:
++        raise Stop(f"too few distractors: {len(found)} of {need}")
++    return list(found.values())[:need]
++
++
++def description(record: dict, clean) -> str:
++    """The description rule of the issue 963 measurement."""
++    text, _ = clean(record["body"])
++    text = " ".join(_REF.sub("", f"{record['title']}. {text[:DESC_CHARS]}").split())
++    return f"# Description given to /sc:issue --create\n\n{text}\n"
++
++
++def write_cases(ctx: Ctx, set_name: str, pairs: list, pool: list[dict]) -> None:
++    """One case file per pair: its description and the candidates without the new issue."""
++    clean = fetch_module(ctx).clean
++    by_number = {r["number"]: r for r in pool}
++    folder = ctx.data / "cases" / set_name
++    folder.mkdir(parents=True, exist_ok=True)
++    for old in folder.glob("p*.json"):
++        old.unlink()
++    for new, existing in pairs:
++        if new not in by_number or existing not in by_number:
++            raise Stop(f"{set_name}: pair {new} {existing} is not in the issue set")
++        write_json(
++            folder / f"{pair_id(new, existing)}.json",
++            {
++                "new": new,
++                "existing": existing,
++                "description": description(by_number[new], clean),
++                "numbers": [n for n in by_number if n != new],
++            },
++        )
++
++
++def cmd_prepare(ctx: Ctx, args) -> int:
++    protect_data(ctx)
++    conf = manifest(ctx)
++    candidates = extract_archive(ctx, Path(args.archive), conf["archive"])
++    snapshot = read_json(candidates)
++    fetch = fetch_module(ctx)
++    today = fetch.read_issues(check_repo(conf["repo"]))
++    if today is None:
++        raise Stop("today's issues could not be read")
++    need = max(conf["sets"].values()) - len(snapshot)
++    distractors = fetch_distractors(ctx, conf["distractors"], need, fetch.run_gh)
++    write_json(pool_path(ctx, "holdout"), today[0], indent=None)
++    inputs = {"today_issues": len(today[0])}
++    for set_name, size in conf["sets"].items():
++        if set_name == "s0" and size != len(snapshot):
++            raise Stop(f"the snapshot holds {len(snapshot)} issues, not {size}")
++        pool = snapshot + distractors[: size - len(snapshot)]
++        write_json(pool_path(ctx, set_name), pool, indent=None)
++        write_cases(ctx, set_name, conf["pairs"], pool)
++        inputs[f"{set_name}_issues"] = len(pool)
++    for name in ("s0", "s1k", "s10k", "holdout"):
++        path = pool_path(ctx, name)
++        inputs[f"{path.stem}_sha256"] = sha256_file(path)
++    inputs["distractors_sha256"] = hashlib.sha256(
++        json.dumps(distractors).encode("utf-8")
++    ).hexdigest()
++    conf["inputs"] = inputs
++    conf.pop("holdout", None)  # new issue text: the hold-out must be labelled again
++    save_manifest(ctx, conf)
++    for key, value in inputs.items():
++        if key.endswith("_issues"):
++            print(f"{key}: {value}")
++    print(f"pairs: {len(conf['pairs'])}")
++    return 0
++
++
++# ------------------------------------------------------------------------------ main
++
++
++def build_parser() -> argparse.ArgumentParser:
++    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    sub = parser.add_subparsers(dest="command", required=True)
++    prepare = sub.add_parser("prepare", help="read the inputs and write the case files")
++    prepare.add_argument(
++        "--archive", required=True, help="folder of the 963 evidence archive"
++    )
++    prepare.set_defaults(func=cmd_prepare)
++    return parser
++
++
++def main(argv: list[str] | None = None, ctx: Ctx | None = None) -> int:
++    args = build_parser().parse_args(argv)
++    try:
++        return args.func(ctx or default_ctx(), args)
++    except Stop as stop:
++        print(f"stop: {stop}", file=sys.stderr)
++        return 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+new file mode 100644
+index 000000000..80fc8a9d8
+--- /dev/null
++++ b/tests/skills/test_issue_research_runner.py
+@@ -0,0 +1,206 @@
++"""Offline tests of the issue 1104 research runner: fake Claude, fake Jev, no network."""
++
++from __future__ import annotations
++
++import hashlib
++import importlib.util
++import io
++import json
++import shutil
++import sys
++import tarfile
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2]
++RESEARCH = ROOT / ".dev/issues/1104/research"
++
++
++def _load(name: str, path: Path):
++    spec = importlib.util.spec_from_file_location(name, path)
++    module = importlib.util.module_from_spec(spec)
++    sys.modules[name] = module
++    spec.loader.exec_module(module)
++    return module
++
++
++runner = _load("issue1104_run", RESEARCH / "run.py")
++
++
++@pytest.fixture
++def ctx(tmp_path):
++    """A runner context on a copy of the manifest; scripts come from this checkout."""
++    research = tmp_path / "research"
++    research.mkdir()
++    shutil.copy(RESEARCH / "manifest.json", research / "manifest.json")
++    return runner.Ctx(root=ROOT, research=research, home=tmp_path / "home")
++
++
++def record(number: int, body: str = "", title: str = "") -> dict:
++    return {
++        "number": number,
++        "id": number + 10_000,
++        "title": title or f"title {number}",
++        "state": "OPEN",
++        "url": f"https://example.invalid/{number}",
++        "body": body or f"body of {number} about thing{number}",
++    }
++
++
++# ------------------------------------------------------------------------- prepare
++
++PAIRS = [
++    tuple(p) for p in json.loads((RESEARCH / "manifest.json").read_text())["pairs"]
++]
++
++
++def snapshot() -> list[dict]:
++    numbers = sorted({n for pair in PAIRS for n in pair} | set(range(2000, 2010)))
++    return [record(n) for n in numbers]
++
++
++def make_archive(folder: Path, snap: list[dict]) -> dict:
++    """A small archive in two parts, with one member the runner must never write."""
++    folder.mkdir(parents=True, exist_ok=True)
++    buffer = io.BytesIO()
++    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
++        payload = {name: b"{}" for name in runner.ARCHIVE_MEMBERS}
++        payload[".dev/issues/963/measure/all/candidates.json"] = json.dumps(
++            snap
++        ).encode()
++        payload["../escape.txt"] = b"never written"
++        for name, data in payload.items():
++            info = tarfile.TarInfo(name)
++            info.size = len(data)
++            tar.addfile(info, io.BytesIO(data))
++    raw = buffer.getvalue()
++    (folder / "ignored.tar.gz.part-00").write_bytes(raw[: len(raw) // 2])
++    (folder / "ignored.tar.gz.part-01").write_bytes(raw[len(raw) // 2 :])
++    return {
++        "tar_sha256": hashlib.sha256(raw).hexdigest(),
++        "candidates_sha256": hashlib.sha256(json.dumps(snap).encode()).hexdigest(),
++    }
++
++
++def fake_github(monkeypatch, distractor_count: int) -> list[list[str]]:
++    """Answer every gh call of prepare and keep its arguments."""
++    module = runner.load_module(
++        ROOT / "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py"
++    )
++    calls: list[list[str]] = []
++
++    def run_gh(args):
++        calls.append(args)
++        if "--paginate" in args:
++            rows = [record(n) for n in (1, 2, 3)]
++            return 0, "\n".join(json.dumps(r) for r in rows)
++        rows = [
++            {
++                "number": n,
++                "id": n,
++                "title": f"SECRET-TITLE {n}",
++                "state": "open",
++                "body": "SECRET-BODY",
++                "created_at": "2026-11-01T00:00:00Z",
++            }
++            for n in range(distractor_count, 0, -1)
++        ]
++        rows.insert(0, {"number": 9, "id": 9, "created_at": "2026-12-05T00:00:00Z"})
++        rows.insert(
++            0, {"number": 8, "id": 8, "pull_request": {}, "created_at": "2026-11-01"}
++        )
++        return 0, "HTTP/2.0 200 OK\n\n" + json.dumps(rows)
++
++    module.run_gh = run_gh
++    monkeypatch.setattr(runner, "fetch_module", lambda ctx: module)
++    return calls
++
++
++def prepare(ctx, tmp_path, monkeypatch, distractors=40, sizes=None):
++    snap = snapshot()
++    conf = runner.manifest(ctx)
++    conf["archive"] = make_archive(tmp_path / "archive", snap)
++    conf["sets"] = sizes or {
++        "s0": len(snap),
++        "s1k": len(snap) + 5,
++        "s10k": len(snap) + 30,
++    }
++    runner.save_manifest(ctx, conf)
++    calls = fake_github(monkeypatch, distractors)
++    args = SimpleNamespace(archive=str(tmp_path / "archive"))
++    return snap, calls, runner.cmd_prepare(ctx, args)
++
++
++def test_wrong_tar_hash_stops_before_extraction(ctx, tmp_path, monkeypatch):
++    want = make_archive(tmp_path / "archive", snapshot())
++    want["tar_sha256"] = "0" * 64
++    with pytest.raises(runner.Stop, match="nothing was extracted"):
++        runner.extract_archive(ctx, tmp_path / "archive", want)
++    assert [p.name for p in (ctx.data / "arch").iterdir()] == []
++
++
++def test_only_the_three_named_members_are_written(ctx, tmp_path):
++    want = make_archive(tmp_path / "archive", snapshot())
++    ctx.data.mkdir()
++    runner.extract_archive(ctx, tmp_path / "archive", want)
++    written = sorted(p.name for p in (ctx.data / "arch").iterdir())
++    assert written == sorted(runner.ARCHIVE_MEMBERS.values())
++    assert not list(tmp_path.rglob("escape.txt"))
++
++
++def test_prepare_builds_the_case_sets(ctx, tmp_path, monkeypatch, capsys):
++    snap, calls, code = prepare(ctx, tmp_path, monkeypatch)
++    assert code == 0
++    cases = sorted((ctx.data / "cases/s0").glob("p*.json"))
++    assert len(cases) == 14
++    for set_name in ("s0", "s1k", "s10k"):
++        for path in (ctx.data / "cases" / set_name).glob("p*.json"):
++            case = runner.read_json(path)
++            assert case["new"] not in case["numbers"]
++            assert case["numbers"].count(case["existing"]) == 1
++            assert len(case["numbers"]) == len(set(case["numbers"]))
++    pool = runner.read_json(ctx.data / "pools/s10k.json")
++    extra = [r["number"] for r in pool[len(snap) :]]
++    assert len(extra) == 30 and all(n > 1_000_000 for n in extra)
++    assert (
++        1_000_009 not in extra and 1_000_008 not in extra
++    )  # too new, and a pull request
++    for args in calls:
++        assert "-X" not in args and "-f" not in args and "-F" not in args
++        if "--method" in args:
++            assert args[args.index("--method") + 1] == "GET"
++    out = capsys.readouterr().out
++    assert "SECRET" not in out and "title " not in out
++
++
++@pytest.mark.parametrize(
++    "name",
++    ["SuperClaude-Org/SuperClaude_Framework", "superclaude-org/SUPERCLAUDE_framework"],
++)
++def test_the_upstream_repository_is_refused(ctx, name):
++    spec = dict(runner.manifest(ctx)["distractors"], repo=name)
++    with pytest.raises(runner.Stop, match="upstream"):
++        runner.fetch_distractors(
++            ctx, spec, 1, lambda args: pytest.fail("a call was made")
++        )
++
++
++def test_data_ignores_itself_before_any_issue_text(ctx, tmp_path, monkeypatch):
++    ctx.data.mkdir()
++    seen = []
++    real = runner.extract_archive
++
++    def check(*args):
++        seen.append((ctx.data / ".gitignore").read_text())
++        return real(*args)
++
++    monkeypatch.setattr(runner, "extract_archive", check)
++    prepare(ctx, tmp_path, monkeypatch)
++    assert seen == ["*\n"]
++
++
++def test_too_few_distractors_stops_with_the_count(ctx, tmp_path, monkeypatch):
++    with pytest.raises(runner.Stop, match="too few distractors: 4 of 30"):
++        prepare(ctx, tmp_path, monkeypatch, distractors=4)
