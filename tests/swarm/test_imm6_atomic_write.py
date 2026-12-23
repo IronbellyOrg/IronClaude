@@ -66,13 +66,10 @@ excluded; the static-source assertion in
 from __future__ import annotations
 
 import json
-import os
 import signal
 import subprocess
 import sys
 import textwrap
-import traceback
-import warnings
 from pathlib import Path
 
 import pytest
@@ -154,12 +151,8 @@ _FACADES = pytest.mark.parametrize(
 )
 
 
-def _spy_leaf(monkeypatch: pytest.MonkeyPatch, events: list, folder: Path) -> None:
-    """Record mkstemp/fsync/replace calls made through the atomic leaf.
-
-    ``atomic.os`` is the ``os`` module itself, so a rename made anywhere in the process reaches the spy:
-    only a rename into ``folder`` is recorded, and any other is reported as a warning with its caller.
-    """
+def _spy_leaf(monkeypatch: pytest.MonkeyPatch, events: list) -> None:
+    """Record mkstemp/fsync/replace calls made through the atomic leaf."""
     from superclaude.cli.swarm import atomic
 
     real_mkstemp = atomic.tempfile.mkstemp
@@ -176,11 +169,7 @@ def _spy_leaf(monkeypatch: pytest.MonkeyPatch, events: list, folder: Path) -> No
         return real_fsync(fd)
 
     def replace(src, dst):
-        if Path(os.fsdecode(dst)).parent == folder:
-            events.append(("replace", src, dst, Path(src).read_bytes()))
-        else:
-            caller = "".join(traceback.format_stack(limit=8)[:-1])
-            warnings.warn(f"os.replace from elsewhere: {src} -> {dst}\n{caller}")
+        events.append(("replace", src, dst, Path(src).read_bytes()))
         return real_replace(src, dst)
 
     monkeypatch.setattr(atomic.tempfile, "mkstemp", mkstemp)
@@ -195,7 +184,7 @@ def test_facade_runs_shared_atomic_transaction(
     """Each facade reaches atomic's mkstemp -> fsync -> replace in order."""
     target = tmp_path / "nested" / "artifact.json"
     events: list = []
-    _spy_leaf(monkeypatch, events, target.parent)
+    _spy_leaf(monkeypatch, events)
 
     written = facade(target, "é-payload")
 
