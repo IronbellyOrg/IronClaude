@@ -3516,8 +3516,10 @@ def test_wave_1c_after_1b_and_waves_1a_1b_text_untouched():
     wave = _section(create, "Wave 1c: find a solved precedent (orchestrator)")
     for needle in (
         "Waves 1, 1a and 1b are unchanged",
-        'scripts/precedent_lookup.py" find --repo <R> --root . --ref HEAD '
-        "--description <D>/description.md --out <D>/precedent.md",
+        'scripts/precedent_lookup.py" find --repo <R> --root "<repository root>" '
+        "--ref HEAD --description <D>/description.md --out <D>/precedent.md",
+        "where `<repository root>` is the absolute output of "
+        "`git rev-parse --show-toplevel` run in the working folder (never `.`",
         "never a STOP",
         "templates/precedent.md",
     ):
