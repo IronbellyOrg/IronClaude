@@ -374,4 +374,8 @@ def test_new_branch_record_reads_the_push_url_argument(hook):
     )
     for args in URL_ARGS:
         assert outcome(hook.run(other, args, cwd=repo)) == refused, args
-    assert outcome(hook.run(other, ("origin", hook.bare_remote()), cwd=repo)) == (0, "", "")
+    assert outcome(hook.run(other, ("origin", hook.bare_remote()), cwd=repo)) == (
+        0,
+        "",
+        "",
+    )

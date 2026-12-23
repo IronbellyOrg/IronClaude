@@ -651,8 +651,12 @@ l2_fhash() {
 # own marker L2_XID_SET (never "the values are empty", because a missing file is recorded as an empty
 # word); a later call compares them first and refuses on any difference, so a file blanked while git
 # decides and restored afterwards is seen although its digest matches again. A missing file that is
-# still missing compares equal and is never refused.
+# still missing compares equal and is never refused. PR 1658 review finding: a link is recorded as
+# itself first (no -L) and then as the file it points to (-L): a link pointed at another file and put
+# back leaves the followed identity and digest unchanged, but not its own change time. Not seen: a
+# swapped folder above the link, a link to a link, and a file system with coarse timestamps.
 l2_xident() {
+    /usr/bin/stat -c '%i %s %z' -- "$1" 2>/dev/null </dev/null
     /usr/bin/stat -L -c '%i %s %z' -- "$1" 2>/dev/null </dev/null
 }
 l2_exclude_state() {

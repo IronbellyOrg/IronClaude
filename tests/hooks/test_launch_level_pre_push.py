@@ -3386,7 +3386,9 @@ def test_unknown_boundary(repo, case):
 # as a NEW branch named feature (the recorded branch of FS_REC), so git hands the record to the
 # hook. An update push is no shape: git rejects it as non-fast-forward before the hook runs.
 def shallow_leak_branch(repo):
-    prepare_leak(repo, "plumbing")  # seeds the rules; the leak commit adds .env on feature
+    prepare_leak(
+        repo, "plumbing"
+    )  # seeds the rules; the leak commit adds .env on feature
     repo.git("rm", "-q", "-f", ".env")
     repo.git("commit", "-q", "-m", "drop .env again")
     return repo.git("rev-parse", "HEAD")
@@ -3448,15 +3450,46 @@ def test_info_exclude_blanked_and_restored_inside_check_ignore_is_refused(repo):
     exclude_file(repo).write_text("secret.txt\n")
     assert repo.install_l2() == ("owned", "")
     commit_file(repo, "secret.txt", SECRET, force=True)
-    (control,) = governed_full_submit(repo, [push("feature")])  # unstubbed: the rule applies
+    (control,) = governed_full_submit(
+        repo, [push("feature")]
+    )  # unstubbed: the rule applies
     ignored(control, "secret.txt")
     saved = repo.tmp / "exclude.orig"
     saved.write_text("secret.txt\n")
     git_stub(
         repo,
         "if [[ $sub == check-ignore ]]; then"
-        f" : > {q(exclude_file(repo))}; /usr/bin/git \"$@\"; rc=$?;"
+        f' : > {q(exclude_file(repo))}; /usr/bin/git "$@"; rc=$?;'
         f" /usr/bin/cat {q(saved)} > {q(exclude_file(repo))}; exit $rc; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "the exclude files differ from the claim baseline")
+    assert repo.remote_ref("feature") == old
+
+
+# --- issue 1622 (PR 1658 review finding, excludes link): the link itself, not only its target ------
+@needs_seam
+def test_symlinked_excludes_file_retargeted_and_restored_inside_check_ignore_is_refused(
+    repo,
+):
+    # The session points the excludes link at a weaker file while git decides and puts it back
+    # afterwards. The followed target (inode, size, change time) and its digest are the same at the
+    # recheck, so only the link's own change time shows the swap.
+    old = publish_feature(repo)
+    link, target = symlinked_excludes_file(repo, "secret.txt\n")
+    weak = repo.tmp / "excl-weak"
+    weak.write_text("other.txt\n")
+    assert repo.install_l2() == ("owned", "")
+    commit_file(repo, "secret.txt", SECRET, force=True)
+    (control,) = governed_full_submit(
+        repo, [push("feature")]
+    )  # unstubbed: the rule applies
+    ignored(control, "secret.txt")
+    git_stub(
+        repo,
+        "if [[ $sub == check-ignore ]]; then"
+        f' /usr/bin/ln -sfn {q(weak)} {q(link)}; /usr/bin/git "$@"; rc=$?;'
+        f" /usr/bin/ln -sfn {q(target)} {q(link)}; exit $rc; fi\n",
     )
     (r,) = governed_full_submit(repo, [push("feature")])
     ignore_rules(r, "the exclude files differ from the claim baseline")
@@ -3465,7 +3498,9 @@ def test_info_exclude_blanked_and_restored_inside_check_ignore_is_refused(repo):
 
 # --- issue 1622 (PR 1610 finding F3, nested rule folder): the folder that holds a rule file -------
 @needs_seam
-def test_nested_rule_directory_renamed_away_and_back_inside_check_ignore_is_refused(repo):
+def test_nested_rule_directory_renamed_away_and_back_inside_check_ignore_is_refused(
+    repo,
+):
     # A nested rule folder renamed away and back while git decides: a folder with a weaker rule
     # file stands in its place during check-ignore. The rule file's own identity is the same
     # afterwards, so only the identity of the folder that holds it shows the swap.
@@ -3474,7 +3509,9 @@ def test_nested_rule_directory_renamed_away_and_back_inside_check_ignore_is_refu
     publish_with(repo, "sub/deep/.gitignore", "secret.env\n")
     old = repo.remote_ref("feature")
     commit_file(repo, "sub/deep/secret.env", SECRET, force=True)
-    (control,) = governed_full_submit(repo, [push("feature")])  # unstubbed: the rule applies
+    (control,) = governed_full_submit(
+        repo, [push("feature")]
+    )  # unstubbed: the rule applies
     ignored(control, "sub/deep/secret.env")
     sub = repo.work / "sub/deep"
     git_stub(
@@ -3561,7 +3598,9 @@ def run_hook_directly(repo, oid, *args):
 @needs_seam
 def test_forged_tracking_ref_on_a_new_branch_is_refused(repo):
     leak = new_branch_leak(repo)
-    repo.git("update-ref", "refs/remotes/origin/forge", leak)  # a forged remote-tracking ref
+    repo.git(
+        "update-ref", "refs/remotes/origin/forge", leak
+    )  # a forged remote-tracking ref
     (r,) = governed_full_submit(repo, [push("feature")])
     ignored(r, ".env")
     assert repo.remote_ref("feature") is None
@@ -3580,7 +3619,9 @@ def test_clean_new_branch_is_allowed_with_the_remote_reporting_its_refs(repo):
 
 
 @needs_seam
-def test_clean_new_branch_is_allowed_while_the_remote_holds_a_commit_the_clone_lacks(repo):
+def test_clean_new_branch_is_allowed_while_the_remote_holds_a_commit_the_clone_lacks(
+    repo,
+):
     seed_rules(repo)
     other = repo.tmp / "clone2"
     repo.g("clone", "-q", repo.remote, other)
@@ -3591,7 +3632,9 @@ def test_clean_new_branch_is_allowed_while_the_remote_holds_a_commit_the_clone_l
     repo.g("-C", other, "commit", "-q", "-m", "elsewhere")
     repo.g("-C", other, "push", "-q", "origin", "HEAD:refs/heads/other")
     lacking = repo.bare("rev-parse", "refs/heads/other")
-    assert not repo.git("cat-file", "-t", lacking, check=False)  # this clone never fetched it
+    assert not repo.git(
+        "cat-file", "-t", lacking, check=False
+    )  # this clone never fetched it
     repo.git("checkout", "-q", "feature")
     new = commit_file(repo, "plain.txt")
     (r,) = governed_full_submit(repo, [push("feature")])
@@ -3616,7 +3659,9 @@ def test_unreachable_remote_refuses_with_a_clear_message(repo, failing):
 
 @needs_seam
 @pytest.mark.parametrize("url", ["-x", "--no-verify", ""])
-def test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote(repo, url):
+def test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote(
+    repo, url
+):
     oid = new_branch_clean(repo)
     calls = git_stub(repo)
     r = run_hook_directly(repo, oid, "origin", url)
@@ -3681,7 +3726,8 @@ def test_ls_remote_call_carries_the_github_login_helper_option(repo):
     assert len(refs) == 1
     options = split_call(refs[0])[0]
     assert any(
-        options[i] == "-c" and options[i + 1] == LOGIN_HELPER for i in range(len(options) - 1)
+        options[i] == "-c" and options[i + 1] == LOGIN_HELPER
+        for i in range(len(options) - 1)
     ), options
     for row in rows:
         if row is refs[0]:

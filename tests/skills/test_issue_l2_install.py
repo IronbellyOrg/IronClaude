@@ -784,7 +784,10 @@ def test_exclude_hash_agrees_with_the_hook(l2):
         ours = orca._l2_exclude_hash(str(path))
         assert ours == theirs, (name, ours, theirs)
         if expected[name] == "digest":
-            assert len(ours) == 64 and set(ours) <= set("0123456789abcdef"), (name, ours)
+            assert len(ours) == 64 and set(ours) <= set("0123456789abcdef"), (
+                name,
+                ours,
+            )
         else:
             assert ours == expected[name], (name, ours)
     # a link is followed: its word is the digest of the file it names
