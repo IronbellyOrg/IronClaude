@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: .dev/reflect/pre-designSpecR1-20261222230433/adversarial/merged-output.md
+  convergence_score: 0.85
+  artifacts_dir: .dev/reflect/pre-designSpecR1-20261222230433/adversarial/adversarial
+  status: partial
+  base_variant: "reviewer-2-card (qa)"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - {id: INV-005, category: guard_conditions, assumption: "the export finding can be repaired in Task 13 alone", severity: HIGH}
+    - {id: INV-006, category: guard_conditions, assumption: "the plan's own checks are passable as written (the AST check of Task 5)", severity: HIGH}
+    - {id: INV-007, category: guard_conditions, assumption: "the closed reason enum can carry every reason the plan emits", severity: HIGH}
+    - {id: INV-022, category: sufficiency_challenge, assumption: "repairing the five blocking findings of the cards makes the plan pass its next review", severity: HIGH}
+  notes: "status partial because the invariant gate was blocked by 4 HIGH items that are resolved by the refactor plan and the merge, not by a further debate round (depth standard has no Round 3); convergence 0.85 is by grade for content points and by position for the others; strict label equality over all 20 points is 0.65"

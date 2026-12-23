@@ -2445,3 +2445,21 @@ def test_the_ledger_panes_are_built_from_the_allowed_fields_only():
     for invented in ("owner", "requester", "mapped", "SIGNALS", "affected"):
         assert invented not in source
         assert invented not in render_module.OBSERVATION_TITLE
+
+
+# -- the progress band lines (issue 1099, Task 14); the cases are in test_progress_render.py ----
+
+
+def test_the_progress_band_lines_match_the_three_mockups_at_80_116_and_160():
+    from rich.cells import cell_len
+
+    from tests.observe.test_progress_render import MOCKS, policy, uni
+
+    for width, (progress_band, budget, expected) in MOCKS.items():
+        for ascii_mode in (True, False):
+            from superclaude.cli.observe.render import band_lines
+
+            lines = band_lines(progress_band, policy(width, ascii_mode), budget, width)
+            want = expected if ascii_mode else [uni(t) for t in expected]
+            assert [ln.plain for ln in lines] == want
+            assert all(cell_len(ln.plain) <= width for ln in lines)

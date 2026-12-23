@@ -66,6 +66,7 @@ FINISHED = "finished"
 IDLE = "idle"
 PERSON_ACTIVE = "person session (active)"
 UNKNOWN = "could not determine"
+SILENT = "live but silent"
 
 # --- Notes, byte-exact from DESIGN sections 7.2 and 12 ------------------------------------
 N_WINDOW = "Dispatch time window not observable"
@@ -184,6 +185,7 @@ def tail(
     readable: bool = True,
     mtime: datetime | None = None,
     asks: tuple[AskEvidence, ...] = (),
+    reply: datetime | None = None,
 ) -> TranscriptTail:
     name = sid or "unnamed"
     return TranscriptTail(
@@ -196,6 +198,7 @@ def tail(
         mtime=mtime if mtime is not None else (last or at(12)),
         project_key="key",
         asks=asks,
+        last_reply_ts=reply,
     )
 
 
@@ -346,6 +349,11 @@ def _rule_cases(now: datetime) -> dict[str, tuple[SessionRow, str, str | None]]:
             WAITING,
             "a",
         ),
+        "silent": (
+            row(orca=live_unwaiting, transcript_readable=True, last_reply=now - HOUR),
+            SILENT,
+            None,
+        ),
         "working": (row(orca=live_unwaiting), WORKING, None),
         "finished": (
             row(
@@ -383,6 +391,7 @@ RULE_NAMES = [
     "fenced",
     "waiting_signal",
     "terminal_ask",
+    "silent",
     "working",
     "finished",
     "idle",
@@ -989,13 +998,15 @@ def test_classify_all_replay_a_session_that_kept_writing_is_flagged(path_b):
     # The positive replay (pipeline hardening check HC1): this test fails when
     # ``_exit_contradicted`` is reverted to always false, because the note is gone and
     # rule 2 stalls the row again. The control below passes either way.
-    result = b_result([exited_pane_row()], [tail("S", **S_TAIL, first=at(10, 5))])
+    replying = tail("S", **S_TAIL, first=at(10, 5), reply=at(11, 30))
+    result = b_result([exited_pane_row()], [replying])
     c = by_id(result)["orca:D1"]
     assert c.row.transcript_readable is True
     assert c.row.last_activity == at(11, 30)
     assert N_CONTRADICTED in c.classification.notes
-    assert c.classification.rule != "orca_exit_proof"
-    assert c.classification.class_name == UNKNOWN
+    # Issue 1599: the reply 30 minutes ago proves the session is working.
+    assert (c.classification.class_name, c.classification.rule) == (WORKING, "working")
+    assert c.row.progress == "advancing"
 
 
 def test_classify_all_control_a_session_that_stopped_at_the_close_has_no_note(path_b):
@@ -1145,7 +1156,8 @@ def _joined(
     """A path-B sweep at 12:00 whose one Orca row joined a transcript last written ``age_s`` seconds ago."""
     now = at(12)
     d1 = pane_row("D1", at(10), end, status, outcome=outcome)
-    s = tail("S", now - timedelta(seconds=age_s), first=at(10, 5), asks=asks)
+    last = now - timedelta(seconds=age_s)
+    s = tail("S", last, first=at(10, 5), asks=asks, reply=last)
     if sources is None:
         return b_result([d1], [s], now=now)
     inp = sweep_input(
@@ -1210,14 +1222,41 @@ def test_a_doubtful_join_keeps_progress_unknown_so_it_never_reads_quiet(path_b):
     assert forced.row.progress == "unknown"
 
 
-def test_a_quiet_row_differs_from_a_fresh_one_only_in_its_progress(path_b):
-    quiet = _joined(2 * 3600)
-    fresh = _joined(60)
-    q, f = by_id(quiet)["orca:D1"], by_id(fresh)["orca:D1"]
+def test_a_fresh_reply_makes_a_row_working_and_an_old_one_does_not(path_b):
+    q = by_id(_joined(2 * 3600))["orca:D1"]
+    f = by_id(_joined(60))["orca:D1"]
 
     assert (q.row.progress, f.row.progress) == ("quiet", "advancing")
-    assert q.classification == f.classification
-    assert quiet.summary == fresh.summary
+    assert (q.classification.class_name, f.classification.class_name) == (
+        UNKNOWN,
+        WORKING,
+    )
+
+
+def _written_at(offset_s: int):
+    """A running row last written ``offset_s`` after ``ctx.now``, in a collection that ends 46 s after it."""
+    now = at(12)
+    d1 = pane_row("D1", at(10), None, "dispatched", outcome="in_progress")
+    last = now + timedelta(seconds=offset_s)
+    s = tail("S", last, first=at(10, 5), reply=last)
+    inp = sweep_input(now, orca_rows=[d1], transcripts=[s], tab_map=(entry("S"),))
+    return run(replace(inp, collected_end=now + timedelta(seconds=46)), make_ctx(now))
+
+
+def test_a_record_written_while_the_sweep_collects_is_not_in_the_future(path_b):
+    result = _written_at(30)
+    c = by_id(result)["orca:D1"]
+
+    assert N_FUTURE not in c.classification.notes
+    assert c.row.progress == "advancing"
+    assert (result.context.now, result.context.window_start) == (at(12), at(6))
+
+
+def test_a_record_after_the_end_of_collection_still_reads_in_the_future(path_b):
+    c = by_id(_written_at(47))["orca:D1"]
+
+    assert N_FUTURE in c.classification.notes
+    assert c.row.progress == "unknown"
 
 
 def test_the_progress_of_a_row_leaves_to_json_with_its_row(path_b):
@@ -3238,3 +3277,239 @@ def test_a_row_in_the_sweep_root_keeps_its_own_original_beside_other_copies(now)
     assert only.row.contract is original
     assert only.classification.class_name == FINISHED
     assert "parsed contract" in only.classification.evidence
+
+
+# Issue 1599: ``last_reply`` is the later of the last assistant record and the helper logs.
+# Each case: seconds before the sweep of the reply and of the helper log, whether the tail is
+# complete, and the age of ``last_reply`` the row must hold.
+@pytest.mark.parametrize(
+    ("reply", "helper", "complete", "expected"),
+    [
+        (600, None, True, 600),
+        (600, 60, True, 60),
+        (60, 600, True, 60),
+        (None, 60, True, 60),
+        (None, None, True, None),
+        (600, 60, False, 60),
+        (None, 60, False, None),
+    ],
+)
+def test_the_last_reply_of_a_row_is_the_later_of_reply_and_helper_log(
+    reply, helper, complete, expected
+):
+    now = at(12)
+
+    def ago(seconds):
+        return None if seconds is None else now - timedelta(seconds=seconds)
+
+    transcript = replace(
+        tail("S", ago(30), at(10), complete=complete),
+        last_reply_ts=ago(reply),
+        helper_ts=ago(helper),
+    )
+
+    (row,) = run(sweep_input(now, transcripts=[transcript]), make_ctx(now)).rows
+
+    assert row.row.last_reply == ago(expected)
+    assert row.row.last_activity == ago(30)
+
+
+# Issue 1599: a session that replied within 45 minutes is working, whatever Orca says.
+def _replying_row(reply, *, verdict="live", end=at(11), outcome="succeeded", asks=()):
+    """A path-B sweep at 12:00: one Orca row and its session, which last replied at ``reply``."""
+    d1 = pane_row(
+        "D1", at(10), end, "completed", outcome=outcome, liveness_verdict=verdict
+    )
+    s = tail("S", reply, first=at(10, 5), reply=reply, asks=asks)
+    return by_id(b_result([d1], [s]))["orca:D1"]
+
+
+@pytest.mark.parametrize("verdict", ["live", "exited", "unverifiable"])
+def test_a_settled_row_that_replied_after_its_close_is_working(path_b, verdict):
+    c = _replying_row(at(11, 30), verdict=verdict)
+
+    assert (c.classification.class_name, c.classification.rule) == (WORKING, "working")
+    assert c.classification.evidence.startswith(
+        "session replied at 2026-11-08T11:30:00+00:00; Orca outcome succeeded"
+    )
+    assert c.row.last_reply == at(11, 30)
+    assert c.row.progress == "advancing"
+
+
+@pytest.mark.parametrize(
+    ("reply", "end", "working"),
+    [
+        pytest.param(at(11, 31, 1), at(11, 30), True, id="61s-after-the-close"),
+        pytest.param(at(11, 31), at(11, 30), False, id="60s-after-the-close"),
+        pytest.param(at(11, 30), None, False, id="no-close-time"),
+        pytest.param(at(12, 0, 1), at(11), False, id="after-the-collection-end"),
+    ],
+)
+def test_a_settled_row_needs_a_reply_past_a_known_close(path_b, reply, end, working):
+    c = _replying_row(reply, end=end)
+
+    assert (c.classification.rule == "working") is working
+    assert (c.row.progress == "advancing") is working
+
+
+@pytest.mark.parametrize(
+    ("case", "note", "working"),
+    [
+        pytest.param("contract unreadable", N_CONTRACT, True, id="contract"),
+        pytest.param(
+            "changed during read",
+            "conflict: inconsistent observation",
+            True,
+            id="changed",
+        ),
+        pytest.param("kept copy", N_KEPT_CONFLICT, True, id="kept-copy"),
+        pytest.param("doubtful join", N_BEFORE, False, id="doubtful-join"),
+        pytest.param("duplicate dispatch", N_DUPLICATE, False, id="duplicate"),
+        pytest.param("unreadable transcript", N_TRANSCRIPT, False, id="unreadable"),
+    ],
+)
+def test_which_doubts_a_reply_stands_against(path_b, case, note, working):
+    now = at(12)
+    reply = at(11, 30)
+    d1 = pane_row(
+        "D1", at(10), at(11), "completed", outcome="succeeded", liveness_verdict="live"
+    )
+    s = tail("S", reply, first=at(10, 5), reply=reply)
+    rows, tails, entries, contracts = [d1], [s], [entry("S")], []
+    sources = ok_sources("R1")
+    if case == "contract unreadable":
+        sources += (src("contract D1", "contract not readable"),)
+    elif case == "changed during read":
+        sources += (src(f"transcript {s.path}", "conflict: inconsistent observation"),)
+    elif case == "kept copy":
+        contracts = [kept("failed")]
+    elif case == "doubtful join":
+        tails.append(tail("R", reply, first=at(8), reply=reply))
+        entries.append(entry("R"))
+    elif case == "duplicate dispatch":
+        rows.append(replace(d1, outcome="failed"))
+    else:
+        tails = [replace(s, readable=False)]
+        sources += (src(f"transcript {s.path}", "transcript not readable"),)
+    inp = sweep_input(
+        now,
+        orca_rows=rows,
+        transcripts=tails,
+        tab_map=entries,
+        contracts=contracts,
+        sources=sources,
+    )
+
+    c = by_id(run(inp, make_ctx(now)))["orca:D1"]
+
+    assert note in c.classification.notes
+    assert c.classification.class_name == (WORKING if working else UNKNOWN)
+    assert c.row.progress == ("advancing" if working else "unknown")
+
+
+def test_a_reply_does_not_hide_an_ask_a_person_session_or_a_finished_row(path_b):
+    now = at(12)
+    asking = _replying_row(at(11, 30), asks=(marker_ask(at(11, 20)),))
+    person = run(
+        sweep_input(now, transcripts=[tail("P", at(11, 30), reply=at(11, 30))]),
+        make_ctx(now),
+    )
+    d1 = pane_row("D1", at(10), at(11), "completed", outcome="succeeded")
+    s = tail("S", at(10, 59), first=at(10, 5), reply=at(10, 59))
+    done = run(
+        sweep_input(
+            now,
+            orca_rows=[d1],
+            transcripts=[s],
+            tab_map=(entry("S"),),
+            contracts=[kept("succeeded")],
+        ),
+        make_ctx(now),
+    )
+
+    assert asking.classification.class_name == WAITING
+    assert by_id(person)["transcript:P"].classification.class_name == PERSON_ACTIVE
+    assert by_id(done)["orca:D1"].classification.class_name == FINISHED
+
+
+# Issue 1599: a live worker, or one that resumed after its close, that stopped replying.
+def _quiet_row(reply, *, outcome="in_progress", end=None, verdict="live", contracts=()):
+    """A path-B sweep at 12:00 (window from 06:00): one Orca row started 04:00 and its session."""
+    status = "dispatched" if outcome == "in_progress" else "completed"
+    d1 = pane_row("D1", at(4), end, status, outcome=outcome, liveness_verdict=verdict)
+    last = reply if reply is not None else at(4, 5)
+    s = tail("S", last, first=at(4, 1), reply=reply)
+    inp = sweep_input(
+        at(12),
+        orca_rows=[d1],
+        transcripts=[s],
+        tab_map=(entry("S"),),
+        contracts=contracts,
+    )
+    return run(inp, make_ctx(at(12)))
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        pytest.param(at(11, 14), (SILENT, "quiet"), id="46m"),
+        pytest.param(at(11, 16), (WORKING, "advancing"), id="44m"),
+        pytest.param(None, (SILENT, "quiet"), id="never-replied"),
+    ],
+)
+def test_a_running_live_worker_is_silent_only_past_the_limit(path_b, reply, expected):
+    c = by_id(_quiet_row(reply))["orca:D1"]
+
+    assert (c.classification.class_name, c.row.progress) == expected
+    assert " s old" not in c.classification.evidence
+    # With no reply read, the evidence claims only that none was read, not that none was sent.
+    assert ("no reply read since the Dispatch start" in c.classification.evidence) is (
+        reply is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("reply", "end", "verdict", "silent"),
+    [
+        pytest.param(at(11), at(10), "exited", True, id="resumed-then-silent"),
+        pytest.param(at(11), at(5), "unverifiable", True, id="close-older-than-window"),
+        pytest.param(at(10, 1), at(10), "exited", False, id="stopped-at-the-close"),
+        pytest.param(at(5, 30), at(5), "exited", False, id="reply-before-the-window"),
+        pytest.param(at(9), at(10), "live", True, id="settled-live-unfinished"),
+        pytest.param(at(11), None, "exited", False, id="no-close-time"),
+    ],
+)
+def test_which_settled_rows_are_silent(path_b, reply, end, verdict, silent):
+    c = by_id(_quiet_row(reply, outcome="succeeded", end=end, verdict=verdict))[
+        "orca:D1"
+    ]
+
+    assert (c.classification.class_name == SILENT) is silent
+    assert c.row.progress == ("quiet" if silent else "unknown")
+
+
+def test_a_finished_row_with_no_later_reply_stays_finished_while_live(path_b):
+    result = _quiet_row(
+        at(9), outcome="succeeded", end=at(10), contracts=[kept("succeeded")]
+    )
+
+    assert by_id(result)["orca:D1"].classification.class_name == FINISHED
+
+
+def test_a_silent_row_is_counted_and_survives_an_unreadable_contract(path_b):
+    result = _quiet_row(at(11))
+    assert result.summary["counts"][SILENT] == 1
+
+    d1 = pane_row("D1", at(4), None, "dispatched", liveness_verdict="live")
+    s = tail("S", at(11), first=at(4, 1), reply=at(11))
+    inp = sweep_input(
+        at(12),
+        orca_rows=[d1],
+        transcripts=[s],
+        tab_map=(entry("S"),),
+        sources=ok_sources("R1") + (src("contract D1", "contract not readable"),),
+    )
+    c = by_id(run(inp, make_ctx(at(12))))["orca:D1"]
+
+    assert (c.classification.class_name, c.row.progress) == (SILENT, "quiet")
+    assert N_CONTRACT in c.classification.notes

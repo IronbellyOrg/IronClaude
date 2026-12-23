@@ -1,0 +1,4 @@
+# implement ledger — source: ./TASK-WF-designSpecR1-20261222-214147.md — created: 2026-12-22T21:46:22Z
+PLAN: sha256=c0e9d12cca868260767038502526c4f7188e214ce0b940e0ac5a56fe69d8afab source_sha256=e06666ce10b858fac208da17a03fff99cbb5028957676b18a948f8421f251464
+T1: start sha=b71fb65636aec67e63216c9a41beb1cbf18a9dd3
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@scripts/measure_evidence_limits.py:344-382,T1.AC1@./artifacts/measure-run.txt:25-45,T1.AC2@tests/evidence/test_measure_limits.py:96-135,T1.AC3@tests/evidence/test_measure_limits.py:138-147,T1.AC4@tests/evidence/test_measure_limits.py:150-172,T1.AC5@tests/evidence/test_measure_limits.py:214-221,notes@./artifacts/retries/T1/notes.md:1-5 extras=lint:pass,typecheck:skip,test:pass files=scripts/measure_evidence_limits.py,tests/evidence/__init__.py,tests/evidence/test_measure_limits.py

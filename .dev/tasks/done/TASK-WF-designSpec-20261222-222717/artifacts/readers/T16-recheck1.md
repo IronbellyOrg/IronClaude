@@ -1,0 +1,59 @@
+R05.07 OK
+R05.11 OK
+R05.24 OK
+R05.42 OK
+R05.46 OK
+R05.48 OK
+R05.49 OK
+R05.50 OK
+R05.51 OK
+R05.52 OK
+R05.53 OK
+R06.05 OK
+R06.13 OK
+R06.37 OK
+R06.46 OK
+R06.48 OK
+R06.49 OK
+R07.07 OK
+R07.36 OK
+R07.87 OK
+R07.77 OK
+R07.94 OK
+R08.65 MISMATCH the quoted text "no size figures: the Typical size lines are gone" is not in the guide: it describes a removal (artifacts/guide-evidence.md:271, result FIXED although the legend at guide-evidence.md:5 has REMOVED). The evidence itself checks out (0 hits now, old lines 451/459/469/477, tests/docs/test_post_release_docs.py:576)
+R08.96 OK
+R08.97 OK
+R08.98 OK
+R09.16 OK
+R09.54 OK
+R09.74 OK
+R09.76 MISMATCH the quoted text "(removed) Extended Metadata Comment heading, ..." is not in the guide: it records removed headings (artifacts/guide-evidence.md:380, result FIXED although the legend at guide-evidence.md:5 has REMOVED). The evidence itself checks out (old headings at old lines 575, 606, 705, 718; src/superclaude/commands/task.md:64-70)
+R09.79 OK
+R10.40 OK
+R10.52 OK
+R11.02 OK
+R11.07 OK
+R11.29 OK
+R11.62 OK
+R11.72 OK
+R12.03 OK
+R12.25 OK
+R12.54 OK
+R12.76 OK
+R12.86 OK
+R12.101 OK
+R12.102 OK
+R12.125 OK
+R13.14 OK
+R13.18 MISMATCH the quoted text "Declare MCP servers and personas in frontmatter even if empty" is not in the guide: it is the removed old line 1177 (artifacts/guide-evidence.md:732, result FIXED, not REMOVED; section 9.1 now ends its advice at guide lines 1143-1164 without it). The rest of the evidence checks out
+R13.58 MISMATCH the quoted text "Skip the Will Do / Will Not Do boundaries" is not in the guide: it is the removed old line 1231, as the evidence cell says itself (artifacts/guide-evidence.md:772, result FIXED, not REMOVED). The rest of the evidence checks out
+R13.71 OK
+R13.81 MISMATCH two faults: "Version your specs" is not in the guide (removed old line 1273; artifacts/guide-evidence.md:795, result FIXED, not REMOVED); and the evidence clause "this guide sections 3.1 and 5.2" is false for 3.1, which never mentions `version` (guide lines 328-383); the key is in section 3.4 (guide line 423) and 5.2 (guide line 684)
+R13.94 OK
+R13.103 OK
+R13.104 OK
+R13.109 OK
+R13.110 OK
+R13.111 OK
+R14.73 OK
+ROWS 58

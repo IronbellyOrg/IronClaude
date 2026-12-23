@@ -1,0 +1,20 @@
+{
+  "inputs": {
+    "frozen_at": "2026-12-23T00:20:44Z",
+    "files": {
+      "cases.json": "bc534108f8e37ea5e0ef4fcb7f1211340e7e3cae6be3c5ae24bb77dbd78b8c17",
+      "models.json": "a54e5b219db82f88eedfe405afd161a25c3ac356c4aff7f1d67696c63a48d744",
+      "prices.json": "a9e6434529fb6e97efb23f376e556bb5588a796427ccf6de3c05c85d66abf9dc",
+      "rule.json": "38e189f46fef18e97bfc163a447b9f66f063157ae375fd80dcf3bc18cf05c8b6",
+      "refs/allowed-files.md": "a968a03ecbd6eab6997d02e622180f04b8b7bf0f40fa0d035e3282a929dbf02c",
+      "scripts/issue_allowed_files.py": "2bc0041e8093781276bcdc672be91ce3ffd70f888dc94ebbf65300b1c6ea9440",
+      "scripts/eval_allowed_files.py": "99ff25e6fbdabf8e1dc9f99b85f5cbae3ee2024020b5957131abd01edfb8969d"
+    }
+  },
+  "gold": {
+    "frozen_at": "2026-12-23T01:07:57Z",
+    "files": {
+      "gold.json": "b6957f791e7a05c31adb205d9de3110f5cde09a8c45de570c571334d7ec5cf6b"
+    }
+  }
+}

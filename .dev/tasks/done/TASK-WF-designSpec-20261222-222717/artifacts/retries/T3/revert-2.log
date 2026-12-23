@@ -1,0 +1,6 @@
+MOVED ./artifacts/guide-evidence.md -> .dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/retries/T3/artifacts-2/guide-evidence.md
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261222-222717/retry/T3/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED tests/docs/test_post_release_docs.py
+DONE
+EXIT 0

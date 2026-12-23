@@ -1,0 +1,346 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index fb3c15cc8..3147a4f05 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -701,6 +701,114 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R12.136 8.5 Plugin Build Workflow (Future) | "`make build-plugin` runs `scripts/build_superclaude_plugin.py`. It copies the folders `agents`, `commands`, `hooks`, `rules`, `scripts` and `skills` from `plugins/superclaude/` into `dist/plugins/superclaude/`" | D | scripts/build_superclaude_plugin.py exists; line 16 `PLUGIN_SRC = ROOT / "plugins" / "superclaude"`, line 17 `DIST_ROOT = ROOT / "dist" / "plugins" / "superclaude"`, lines 70-72 (removes and creates DIST_ROOT), lines 76-77 (the folder loop); `ls plugins/superclaude` lists agents, commands, hooks, rules, scripts and skills; `dist/plugins/superclaude/` is absent from the checkout on purpose, because the build writes it and `.gitignore:9` ignores `dist/` | reader-T12: OK | OK |
+ | R12.137 8.5 Plugin Build Workflow (Future) | "copies the built `agents`, `commands`, `hooks`, `scripts`, `skills` and `.claude-plugin` folders with `rsync -a --delete` into the folder named by `PLUGIN_REPO`, which defaults to `../SuperClaude_Plugin`" | D | Makefile:80 (`PLUGIN_DIST := dist/plugins/superclaude`), :81 (`PLUGIN_REPO ?= ../SuperClaude_Plugin`), :90-94 (stops when the folder is missing), :96-101 (the six rsync lines); `../SuperClaude_Plugin` is a sibling folder outside this checkout that the reader provides, and it is absent here on purpose (`ls -d ../SuperClaude_Plugin` fails) | reader-T12: OK | OK |
+ | R12.138 8.5 Plugin Build Workflow (Future) | fenced block: `plugins/superclaude/manifest/metadata.json`, `plugins/superclaude/manifest/plugin.template.json`, `plugins/superclaude/manifest/marketplace.template.json` | D | the three files are named by the script, not present: scripts/build_superclaude_plugin.py:18 (`MANIFEST_DIR = PLUGIN_SRC / "manifest"`), :22 (`metadata.json`), :84 (`plugin.template.json`), :89 (`marketplace.template.json`); `ls plugins/superclaude/manifest` fails (no such folder, run 2026-12-23), which is what the guide says (R12.111), so the sentence "That folder does not exist in this checkout" stays true | reader-T12: OK | OK |
++| R13.01 9. Best Practices | "Every tip in this section rests on a real file" | B | plan Task 13 rule "A tip stays only if a real file or test backs it" (TASK-WF-designSpec-20261222-222717.md, Task 13); each tip has its own row below | reader-T13: OK | OK |
++| R13.02 9.1 Command Design | "Open the command with `## Triggers` or `## Required Input`" | D | src/superclaude/commands/brainstorm.md:14 (`## Triggers`) and :21 (`## Required Input`); `grep -L -e '^## Triggers' -e '^## Required Input' src/superclaude/commands/*.md` lists nine files (agent, business-panel, cleanup-audit, decide, graph, handoff, impact, release-pipeline, validate-tests) of 46, so "most" and "a few" hold | reader-T13: OK | OK |
++| R13.03 9.1 Command Design | "Add a `## Boundaries` section that says what" | D | src/superclaude/commands/brainstorm.md:161 (`## Boundaries`); `grep -L '^## Boundaries' src/superclaude/commands/*.md` lists only agent.md, business-panel.md and release-pipeline.md | reader-T13: OK | OK |
++| R13.04 9.1 Command Design | "Add an `## Examples` section with invocations a reader can copy" | D | src/superclaude/commands/brainstorm.md:76 (`## Examples`); old guide line 1176 "Include 3-5 copy-paste examples" kept without the count (no file sets a number) | reader-T13: OK | FIXED |
++| R13.05 9.1 Command Design | "Copy the frontmatter values for `category`, `complexity`" | D | docs section 3.1 of this guide (no closed list); tests/commands/test_git_command.py pins only the git values; `grep -L '^personas:' src/superclaude/commands/*.md` lists five files, `grep -L '^mcp-servers:'` lists five | reader-T13: OK | FIXED |
++| R13.06 9.1 Command Design | "Start from the closest archetype" | D | section 3.2 of this guide names src/superclaude/commands/brainstorm.md, help.md and task.md, all present (`ls src/superclaude/commands`) | reader-T13: OK | OK |
++| R13.07 9.1 Command Design | "give the command an `## Activation` section that loads" | D | src/superclaude/commands/brainstorm.md:141-146 (Activation section: MANDATORY line, `> Skill sc:brainstorm-protocol`, "The full behavioral specification is in the protocol skill") | reader-T13: OK | OK |
++| R13.08 9.1 Command Design | "as step 4 of `src/superclaude/commands/README.md` says" | D | src/superclaude/commands/README.md:10 ("If you added a command, add its row to the routing table ... (or to its Other commands table)") | reader-T13: OK | OK |
++| R13.09 9.1 Command Design | "run `make sync-dev` and then `make verify-sync`" | E | src/superclaude/commands/README.md:8 ("Run `make sync-dev`, then `make verify-sync`"); Makefile:125 (`sync-dev:`) and Makefile:191 (`verify-sync:`) | reader-T13: OK | FIXED |
++| R13.10 9.1 Command Design | "Decide worker eligibility up front" | F | src/superclaude/core/WORKER-CONTRACT.md:24 (Never-as-worker list) and :12 (unattended mode selected only by the flag); this guide section 7.7 | reader-T13: OK | OK |
++| R13.11 9.1 Command Design | "list each gate's resolution, the report file" | F | src/superclaude/core/WORKER-CONTRACT.md:3 (each command adds a short `## Unattended mode` section) and :32 (WC-2: each gate resolves by default, flag or blocked, listed in that section); src/superclaude/commands/brainstorm.md:148-153 | reader-T13: OK | OK |
++| R13.12 9.1 Command Design | "`test_unattended_sections_match_the_listed_commands` in `tests/skills/test_worker_contract.py`" | B | tests/skills/test_worker_contract.py:1804-1805 (`def test_unattended_sections_match_the_listed_commands(): _check_no_unattended_sections()`) | reader-T13: OK | OK |
++| R13.13 9.1 Command Design | "`src/superclaude/core/PRINCIPLES.md` says "Each component has one reason" | D | src/superclaude/core/PRINCIPLES.md:16 ("Single Responsibility: Each component has one reason to change"); replaces old line 1184 "(single responsibility principle)" which named no file | reader-T13: OK | OK |
++| R13.14 9.1 Command Design | "Write a path under `src/superclaude/` into a command to point" | D | repository CLAUDE.md, section "Never Hardcode `src/superclaude/` Paths in Installed Primitives"; src/superclaude/commands/README.md:12 (step 6); tests/skills/test_primitive_dual_surface_lookup.py:1-8 (docstring: lookups must accept both surfaces); replaces old line 1186 "Hardcode file paths (use arguments and `@<path>` references)" | reader-T13: OK | FIXED |
++| R13.15 9.1 Command Design | "commands contain no Orca calls (the contract's opening)" | F | src/superclaude/core/WORKER-CONTRACT.md:5 ("Commands themselves contain no Orca calls") and :42 (WC-8: a command never calls `worker-start`, `dispatch` or `task-create`) | reader-T13: OK | OK |
++| R13.16 9.1 Command Design | "Copy shared contract rules into the command; point to" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("so the shared rules are written once") | reader-T13: OK | OK |
++| R13.17 9.1 Command Design | "Leave an outward default on under `--unattended` (WC-9" | F | src/superclaude/core/WORKER-CONTRACT.md:43 (WC-9: under `--unattended` every outward default is off) | reader-T13: OK | OK |
++| R13.18 9.1 Command Design | "Declare MCP servers and personas in frontmatter even if empty" | D | old guide line 1177; `grep -L '^mcp-servers:' src/superclaude/commands/*.md` lists agent, business-panel, handoff, swarm-wizard, validate-tests and `grep -L '^personas:'` lists business-panel, handoff, implement, release-pipeline, workflow, so it is not a repository rule; no test requires it | reader-T13: OK | REMOVED |
++| R13.19 9.2 Agent Design | "Subagents are specialized AI assistants that handle specific types of tasks." | C | https://code.claude.com/docs/en/sub-agents: "Subagents are specialized AI assistants that handle specific types of tasks." (fetched 2026-12-23) | reader-T13: OK | OK |
++| R13.20 9.2 Agent Design | "`src/superclaude/agents/finding-grader.md` only grades one batch of claims" | D | src/superclaude/agents/finding-grader.md:3 ("Receives one batch of numbered review claims") and :12 ("You grade review claims against a frozen rubric") | reader-T13: OK | OK |
++| R13.21 9.2 Agent Design | "Claude uses each subagent's description to decide when to delegate tasks." | C | https://code.claude.com/docs/en/sub-agents: "Claude uses each subagent's description to decide when to delegate tasks." and "Those descriptions take up context, so keep them short." (fetched 2026-12-23) | reader-T13: OK | FIXED |
++| R13.22 9.2 Agent Design | "names the skill step that starts it and what it receives" | D | src/superclaude/agents/finding-grader.md:3 ("Used by sc-spec-panel-stoprule-protocol step S4"; "Receives one batch of numbered review claims") | reader-T13: OK | OK |
++| R13.23 9.2 Agent Design | "Inherits every tool available to subagents if omitted." | C | https://code.claude.com/docs/en/sub-agents: "Inherits every tool available to subagents if omitted." (fetched 2026-12-23) | reader-T13: OK | OK |
++| R13.24 9.2 Agent Design | "have no `tools:` line and carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`, and that test checks them" | B | tests/agents/test_agent_frontmatter_policy.py:22-40 (`_ARTIFACT_BLOCKED`, the named agents with no `tools:` list) and :133-155 (`test_no_other_agent_carries_all_three_artifact_tools` fails any agent outside the list that carries all three names); src/superclaude/agents/backend-architect.md:5 (`disallowedTools: Artifact, ArtifactComments, ArtifactData`, no `tools:` line); the guide sentence now covers only the named agents and says a new agent is not covered until it is added to the list | reader-T13: OK | FIXED |
++| R13.25 9.2 Agent Design | "A list that includes `Bash` still lets the agent change files" | C | https://code.claude.com/docs/en/sub-agents: "This example sets `tools` to Read, Grep, Glob, and Bash." followed by "The subagent can still change files through Bash:" (fetched 2026-12-23) | reader-T13: OK | OK |
++| R13.26 9.2 Agent Design | "State a `model:` line in every agent file." | B | tests/skills/test_model_alias_policy.py:190-197 (`test_every_agent_has_an_explicit_model_outcome`: every agent file states one `model:` value) | reader-T13: OK | OK |
++| R13.27 9.2 Agent Design | "Say in the body what the agent must not do" | C | https://code.claude.com/docs/en/sub-agents: "Each subagent runs in its own context window with a custom system prompt" (fetched 2026-12-23); src/superclaude/agents/finding-grader.md:12 ("Do not read any file") and :24 (`## Reply format`); replaces old lines 1198-1199 ("Does NOT" constraints; output artifact names) | reader-T13: OK | FIXED |
++| R13.28 9.2 Agent Design | "add its body pin to the `_BODY_SHA256` table" | B | tests/agents/test_agent_frontmatter_policy.py:245 (`_BODY_SHA256 = {`), :299 (`test_every_agent_file_has_a_body_pin_and_every_pin_a_file`), :309 (`test_agent_body_is_unchanged`) | reader-T13: OK | OK |
++| R13.29 9.2 Agent Design | "coordinates the adversarial pipeline and says "Never participate" | D | src/superclaude/agents/debate-orchestrator.md:19 ("Coordinate the adversarial pipeline with strict neutrality. Never participate in debates or advocate for any variant.") | reader-T13: OK | OK |
++| R13.30 9.2 Agent Design | "the page says the body "only loads when that subagent runs"" | C | https://code.claude.com/docs/en/sub-agents: "Trim the `description` fields of your subagents, and move detail into each subagent's system prompt, which only loads when that subagent runs." (fetched 2026-12-23) | reader-T13: OK | FIXED |
++| R13.31 9.2 Agent Design | "No test in `tests/agents/` requires them, and many real agents do not" | B | this guide section 4.1 ("No test in `tests/agents/` requires any of the headings"); `grep -L '^## .*Boundaries'` lists 21, no Outputs heading 26, no Tools heading 38 of 44 agent files | reader-T13: OK | OK |
++| R13.32 9.2 Agent Design | "Write a concise Behavioral Mindset (1-3 sentences)" | A | old guide line 1196; the count has no source and no test checks it; 21 of 44 agent files have no `## Behavioral Mindset` heading | reader-T13: OK | REMOVED |
++| R13.33 9.2 Agent Design | "List tools with explanations of WHY each tool is needed" | D | old guide line 1197; 38 of 44 agent files have no `## Tools` heading (tools sit in the `tools:` line), no test requires explanations | reader-T13: OK | REMOVED |
++| R13.34 9.2 Agent Design | "Omit the Boundaries section" | D | old guide line 1206; 21 of 44 agent files have no Boundaries heading and no test in tests/agents/ requires it | reader-T13: OK | REMOVED |
++| R13.35 9.3 Skill Design | "A skill does not need a command ([section 1.2]" | D | this guide section 1.2; `src/superclaude/skills/sc-bare-review/SKILL.md:3` ("Delegate-only - no slash command"); replaces old line 1212 "for every skill ... No exceptions" | reader-T13: OK | FIXED |
++| R13.36 9.3 Skill Design | "The Activation section of `src/superclaude/commands/brainstorm.md` says" | D | src/superclaude/commands/brainstorm.md:146 ("The full behavioral specification is in the protocol skill") | reader-T13: OK | OK |
++| R13.37 9.3 Skill Design | "Keep `SKILL.md` under 500 lines." | C | https://code.claude.com/docs/en/skills: "Keep `SKILL.md` under 500 lines." (fetched 2026-12-23); old line 1213 kept with the link and the word advice | reader-T13: OK | OK |
++| R13.38 9.3 Skill Design | "names its refs near the top and says when each one is loaded" | D | src/superclaude/skills/sc-implement-protocol/SKILL.md:17-18 ("Load `refs/qa.md` for Q3-Q5 ... Also load `refs/retry.md` when ...") | reader-T13: OK | OK |
++| R13.39 9.3 Skill Design | "the combined `description` and `when_to_use` text is truncated" | C | https://code.claude.com/docs/en/skills: "Put the key use case first: the combined `description` and `when_to_use` text is truncated at 1,536 characters in the skill listing to reduce context usage." (fetched 2026-12-23; the number is left out of the guide) | reader-T13: OK | OK |
++| R13.40 9.3 Skill Design | "`allowed-tools` pre-approves, it does not restrict" | C | https://code.claude.com/docs/en/skills: "its `allowed-tools` field lets Claude use the listed tools without prompting you for approval." and "Claude can still call tools that aren't listed, under your permission settings." (fetched 2026-12-23); this guide section 5.3; replaces old line 1215 | reader-T13: OK | FIXED |
++| R13.41 9.3 Skill Design | "a Bash pattern such as `Bash(git *)` names only the matching commands" | D | this guide section 5.3 table (A Bash pattern: Bash commands that match the pattern); src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md frontmatter (`allowed-tools: ... Bash(git *), Bash(wc *)`) | reader-T13: OK | FIXED |
++| R13.42 9.3 Skill Design | "To block a tool, use `disallowed-tools` or a permission rule" | C | https://code.claude.com/docs/en/skills: "To block tools while a skill is active, list them in the skill's `disallowed-tools` field." (fetched 2026-12-23); this guide section 5.3 | reader-T13: OK | OK |
++| R13.43 9.3 Skill Design | "`## Required Input (STOP if missing)`" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:24 (`## Required Input (STOP if missing)`) | reader-T13: OK | OK |
++| R13.44 9.3 Skill Design | "The same file has `## Output Contract`" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:48 (`## Output Contract`); old line 1217 "Define return contracts" kept | reader-T13: OK | OK |
++| R13.45 9.3 Skill Design | "Refs are loaded **per-wave**, never pre-loaded." | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:65 (quoted sentence); replaces old line 1218 "Declare per-wave ref loading instructions" | reader-T13: OK | FIXED |
++| R13.46 9.3 Skill Design | "To know a skill is working, measure separately whether Claude invokes it" | C | https://code.claude.com/docs/en/skills: "To know a skill is working, measure separately whether Claude invokes it on the prompts it should, and whether the output matches what you expect when it does." (fetched 2026-12-23) | reader-T13: OK | OK |
++| R13.47 9.3 Skill Design | "Write the worker contract on every outcome (WC-4" | F | src/superclaude/core/WORKER-CONTRACT.md:33 and :39 (WC-4: the contract is written on success, failure, blocked and partial outcomes) | reader-T13: OK | OK |
++| R13.48 9.3 Skill Design | "Follow the WC-4 two-case rule for the skill's own contract file" | F | src/superclaude/core/WORKER-CONTRACT.md:37 (a command that already writes `return-contract.yaml` keeps its fields and adds the worker fields; otherwise the contract lists that file in `artifacts`) | reader-T13: OK | OK |
++| R13.49 9.3 Skill Design | "Split long blocking Bash waits (WC-10" | F | src/superclaude/core/WORKER-CONTRACT.md:49 (WC-10: a step that blocks one Bash call longer than the limit must be split) | reader-T13: OK | OK |
++| R13.50 9.3 Skill Design | "Pre-load all refs at skill invocation." | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:65 ("never pre-loaded"); https://code.claude.com/docs/en/skills: "Reference supporting files from `SKILL.md` so Claude knows what each file contains and when to load it" (fetched 2026-12-23) | reader-T13: OK | OK |
++| R13.51 9.3 Skill Design | "Tools that are not listed still run under the user's permission settings" | C | https://code.claude.com/docs/en/skills: "Claude can still call tools that aren't listed, under your permission settings." (fetched 2026-12-23) | reader-T13: OK | OK |
++| R13.52 9.3 Skill Design | "Call `AskUserQuestion` or end on a question under `--unattended` (WC-2" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2: never calls `AskUserQuestion`, never ends its turn on a chat question) | reader-T13: OK | OK |
++| R13.53 9.3 Skill Design | "Write a fixed shared output path or a single-owner shared file" | F | src/superclaude/core/WORKER-CONTRACT.md:50 (WC-11: default output paths carry a timestamp or the slug; single-owner shared files are not written in unattended mode) | reader-T13: OK | OK |
++| R13.54 9.3 Skill Design | "Ship a skill without a command in front of it" | D | old guide line 1225; `grep` loop of ledger R05.16 lists skills with no command (ccsession-tag, confidence-check, sc-bare-review, sc-crash-recovery); this guide section 1.2 | reader-T13: OK | REMOVED |
++| R13.55 9.3 Skill Design | "Put flags, usage examples, or CLI interface concerns in SKILL.md" | D | old guide line 1226; src/superclaude/skills/sc-task-protocol/SKILL.md:42-50 (`## Usage` with `--compliance`, `--skip-compliance`, `--verify`) shows a real skill that holds flags | reader-T13: OK | REMOVED |
++| R13.56 9.3 Skill Design | "Use unrestricted `Bash` when specific commands suffice" | C | old guide line 1229; allowed-tools only pre-approves (skills page quote, fetched 2026-12-23), so it is no safety rule; the pre-approval tip R13.40 and R13.41 replace it | reader-T13: OK | REMOVED |
++| R13.57 9.3 Skill Design | "Create skills without tool allowlisting" | D | old guide line 1230; src/superclaude/skills/confidence-check/SKILL.md:2-3 has `name` and `description` and no `allowed-tools` line; skills page: "Only `description` is recommended" (fetched 2026-12-23) | reader-T13: OK | REMOVED |
++| R13.58 9.3 Skill Design | "Skip the Will Do / Will Not Do boundaries" | D | old guide line 1231; `for s in src/superclaude/skills/*/SKILL.md; grep -q 'Will Not'` lists nine skills without it (ccsession-tag, confidence-check, sc-bare-review, sc-crash-recovery, sc-git-protocol, sc-implement-protocol, sc-pm-protocol, sc-release-pipeline-protocol, sc-spec-panel-stoprule-protocol; re-run in T13) and no test requires it; the sentence is no longer in the guide | reader-T13: OK | REMOVED |
++| R13.59 9.3 Skill Design | "Put implementation details in SKILL.md (belongs in refs/)" | D | old guide line 1228; its content is carried by the refs tip R13.38 and the size row of 9.5 | reader-T13: OK | REMOVED |
++| R13.60 9.3 Skill Design | "~80-150 lines" | A | old guide lines 1212 and 1240; tests/docs/test_post_release_docs.py:576 (OLD_SIZE_CLAIMS) and :661-667 (`test_guide_has_no_typical_size_ranges`); spliced run passes | reader-T13: OK | REMOVED |
++| R13.61 9.3 Skill Design | "Use `allowed-tools` as the primary safety boundary" | B | old guide line 1215; tests/docs/test_post_release_docs.py:577-583 (OLD_WRONG_SENTENCES holds "primary safety boundary") and :670-676 (`test_guide_old_wrong_sentences_are_gone`); spliced run passes | reader-T13: OK | REMOVED |
++| R13.62 9.4 Error Handling | "No test requires every skill to have such a section" | B | `grep -rn "Error Handling" tests/` finds tests/commands/test_auggie_review_revagent.py:51 and tests/pr_submit/test_static_grep.py:954 and :1160, each reading one skill's own section, and tests/pr_submit/test_worktree_protocol.py:91 (only an assertion message, "Error Handling row missing"); none of the four requires every skill to have the section | reader-T13: OK | FIXED |
++| R13.63 9.4 Error Handling | "uses a table with the columns Scenario, Behavior and Fallback" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:379-381 (`## Error Handling` and the header row) | reader-T13: OK | OK |
++| R13.64 9.4 Error Handling | "uses a yaml block under the heading `## Error Handling Matrix (FR-006)`" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:392 (heading) and :394 (yaml fence with `error_handling:`) | reader-T13: OK | OK |
++| R13.65 9.4 Error Handling | "The block shows three rows of the table" | D | the three rows are copied from src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:383, :387 and :389 | reader-T13: OK | OK |
++| R13.66 9.4 Error Handling | "A STOP names the wave where it happens and gives a hint." | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:383 ("STOP at Wave 0 with install hint") | reader-T13: OK | OK |
++| R13.67 9.4 Error Handling | "A partial outcome sets status `partial` and says so" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:387 ("status `partial`; note in audit and report header") and :389 | reader-T13: OK | OK |
++| R13.68 9.4 Error Handling | "The Fallback column says what is still produced." | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:387 (Fallback cell "Findings from successful chunks still produced") | reader-T13: OK | OK |
++| R13.69 9.4 Error Handling | "Under `--unattended` the worker contract is also written on every outcome" | F | src/superclaude/core/WORKER-CONTRACT.md:39 (WC-4: "The contract is written on success, failure, blocked and partial outcomes") | reader-T13: OK | OK |
++| R13.70 9.4 Error Handling | "Convergence not reached, REVISE loop (max 2 iterations)" | D | old guide lines 1253-1263 (five-row example matrix); `grep -rn 'REVISE loop' src/superclaude` finds no match; no real skill table has the rows "File not found", "Agent delegation fails" or "MCP server unavailable" in that wording; replaced by three real rows | reader-T13: OK | REMOVED |
++| R13.71 9.4 Error Handling | "Skills should define an error handling matrix" | D | old guide line 1251 ("should" with no source); no test requires it (R13.62) | reader-T13: OK | FIXED |
++| R13.72 9.4 Token Management | "Simple skill (confidence-check): ~50 tokens at session start" | A | old guide lines 1237-1239 (token figures per skill); no test pins them and no file measures them for confidence-check; `grep -rn -e '~50 tokens' src/superclaude` finds only an unmeasured note at src/superclaude/skills/sc-reflect-protocol/SKILL.md:1839 | reader-T13: OK | REMOVED |
++| R13.73 9.4 Token Management | "Commands: ~80-150 lines loaded on invocation" | A | old guide line 1240; tests/docs/test_post_release_docs.py:576 (OLD_SIZE_CLAIMS) | reader-T13: OK | REMOVED |
++| R13.74 9.4 Token Management | "Use `--uc` (ultra-compressed) mode when context pressure is high" | D | old guide line 1244; `grep -rn -- '--uc' src/superclaude` finds only src/superclaude/modes/MODE_Token_Efficiency.md:9 ("User requests brevity: `--uc`, `--ultracompressed`"), a user-side request, not author advice | reader-T13: OK | REMOVED |
++| R13.75 9.4 Token Management | "Skills with refs/ should never load more than 2-3 refs at a time" | A | old guide line 1245; src/superclaude/skills/sc-implement-protocol/SKILL.md:17-18 loads refs/qa.md, refs/ledger.md and, on conditions, refs/retry.md and refs/commit-step.md | reader-T13: OK | REMOVED |
++| R13.76 9.4 Token Management | "Use the progressive disclosure pattern: name/description first" | C | old guide line 1246; the practice is carried by R13.38 and R13.50, with the page quote | reader-T13: OK | REMOVED |
++| R13.77 9.4 Token Management | "Consider splitting large skills into multiple focused skills" | D | old guide line 1247; no file or test backs it | reader-T13: OK | REMOVED |
++| R13.78 9.6 Community Tips | "These patterns emerged from real-world Claude Code usage" | D | old guide line 1267; no source named; the heading "Community Tips (from Research)" is gone | reader-T13: OK | REMOVED |
++| R13.79 9.6 Community Tips | "Keep agents focused" | D | old guide line 1269; carried by R13.19 and R13.20 with the page quote and finding-grader.md | reader-T13: OK | REMOVED |
++| R13.80 9.6 Community Tips | "Test with real data" | D | old guide line 1271; no file backs it; the skills page test advice is in R13.46 | reader-T13: OK | REMOVED |
++| R13.81 9.6 Community Tips | "Version your specs" | D | old guide line 1273; `version` is a repo convention only (this guide section 5.2), no test requires it | reader-T13: OK | REMOVED |
++| R13.82 9.6 Community Tips | "Use the STOP pattern" | D | old guide line 1275 ("Claude Code respects these boundaries consistently" has no source); the STOP section is carried by R13.43 | reader-T13: OK | REMOVED |
++| R13.83 9.6 Community Tips | "Leverage composition over complexity" | D | old guide line 1277; no file or test backs it | reader-T13: OK | REMOVED |
++| R13.84 9.6 Community Tips | "Document the "why" in Behavioral Mindset" | D | old guide line 1279; no file or test backs it | reader-T13: OK | REMOVED |
++| R13.85 9.6 Community Tips | "Use return contracts for pipeline composition" | D | old guide line 1281; carried by R13.44 | reader-T13: OK | REMOVED |
++| R13.86 9.5 Anti-Patterns | "A `SKILL.md` that holds every detail" | C | https://code.claude.com/docs/en/skills: "the rendered `SKILL.md` content enters the conversation as a single message and stays there across later turns." (fetched 2026-12-23); replaces old line 1288 "Exceeds token budget" | reader-T13: OK | FIXED |
++| R13.87 9.5 Anti-Patterns | "An `allowed-tools` list treated as a limit" | C | https://code.claude.com/docs/en/skills: "Claude can still call tools that aren't listed, under your permission settings." (fetched 2026-12-23); replaces old line 1289 (unrestricted Bash row) | reader-T13: OK | FIXED |
++| R13.88 9.5 Anti-Patterns | "An agent that orchestrates AND executes" | D | src/superclaude/agents/debate-orchestrator.md:19; this guide section 4.2 Pattern 3 | reader-T13: OK | OK |
++| R13.89 9.5 Anti-Patterns | "A command without a Boundaries section" | D | src/superclaude/commands/brainstorm.md:161; R13.03 | reader-T13: OK | OK |
++| R13.90 9.5 Anti-Patterns | "Pre-loading all refs" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:65 | reader-T13: OK | OK |
++| R13.91 9.5 Anti-Patterns | "A `src/superclaude/` path that points at another primitive" | D | repository CLAUDE.md, section "Never Hardcode `src/superclaude/` Paths in Installed Primitives"; replaces old line 1293 "Hardcoded file paths in skills ... Use arguments and relative paths" | reader-T13: OK | FIXED |
++| R13.92 9.5 Anti-Patterns | "A command listed in no routing table" | D | src/superclaude/skills/sc-recommend/SKILL.md:53 (routing table columns include `steps` and `mandatory_flags`), :54 (Other-commands block used when no row matches), :104-112 (Phase 0 live enumeration); src/superclaude/core/HOW-WE-WORK.md | reader-T13: OK | FIXED |
++| R13.93 9.5 Anti-Patterns | "WC-2 forbids the question, so the step has no allowed outcome" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2) | reader-T13: OK | OK |
++| R13.94 9.5 Anti-Patterns | "Commands contain no Orca calls, and fan-out that needs Orca records" | F | src/superclaude/core/WORKER-CONTRACT.md:5 and :42 (WC-8: "Fan-out that needs Orca records is split into separate Tasks by the coordinator"); the old phrases "Per the rollout plan (SA-2)" and "two controllers compete" (old line 1297) appear in no file under src/superclaude/core (grep returned no match) | reader-T13: OK | FIXED |
++| R13.95 9.5 Anti-Patterns | "A worker with no contract is reported as failed (WC-5)" | F | src/superclaude/core/WORKER-CONTRACT.md:69 (WC-5: `--outcome failed` when ... no contract exists) | reader-T13: OK | OK |
++| R13.96 9.5 Anti-Patterns | "Reusing `status` for the worker outcome" | F | src/superclaude/core/WORKER-CONTRACT.md:37 (the status field is `worker_status`, because existing contracts already use `status` with other values) | reader-T13: OK | OK |
++| R13.97 9.5 Anti-Patterns | "One long blocking Bash wait" | F | src/superclaude/core/WORKER-CONTRACT.md:49 (WC-10: split so the session can heartbeat between waits) | reader-T13: OK | OK |
++| R13.98 9.5 Anti-Patterns | "A fixed shared output path" | F | src/superclaude/core/WORKER-CONTRACT.md:50 (WC-11: two workers in one worktree must never write the same file) | reader-T13: OK | OK |
++| R13.99 9.5 Anti-Patterns | "Copying the contract into a command" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("so the shared rules are written once") | reader-T13: OK | OK |
++| R13.100 9.5 Anti-Patterns | "Skill without command layer" | D | old guide line 1287 ("Create a thin command file (~80-150 lines)"); R13.35 and R13.60 show the claim and the size range are wrong | reader-T13: OK | REMOVED |
++| R13.101 9.5 Anti-Patterns | "Unrestricted `Bash` in allowed-tools" | C | old guide line 1289; replaced by the pre-approval rule of section 5 (R13.40, R13.87) | reader-T13: OK | REMOVED |
++| R13.102 9.5 Anti-Patterns | "No error handling matrix" | D | old guide line 1295 ("Silent failures, confusing behavior"); no file or test shows that effect; the practice is kept in 9.4 with real rows | reader-T13: OK | REMOVED |
++| R13.103 9.2 Agent Design | "Create agents that can do anything (constrain the scope)" | D | old guide line 1203; kept in changed form as "Give each agent one kind of task" (R13.19, R13.20) | reader-T13: OK | FIXED |
++| R13.104 9.2 Agent Design | "Skip the Triggers / when-to-use guidance" | C | old guide line 1204; the page says Claude chooses by `description` (R13.21), so the `## Triggers` heading is no rule | reader-T13: OK | FIXED |
++| R13.105 9. Best Practices | "Where a tip and a file disagree, the file wins." | B | plan Constraints, bullet Authority (TASK-WF-designSpec-20261222-222717.md): real files under src/superclaude/ and the tests decide repository conventions | reader-T13: OK | OK |
++| R13.106 9.2 Agent Design | "a subagent does not see your conversation history, unless it is a fork" | C | https://code.claude.com/docs/en/sub-agents: "It doesn't see your conversation history, the skills you've already invoked, or the files Claude has already read." and "The exception is a fork, which inherits the parent conversation instead of starting fresh." (fetched 2026-12-23) | reader-T13: OK | FIXED |
++| R13.107 9.5 Anti-Patterns | "Resolve each gate by a documented default, a caller flag or blocked (WC-2" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2: each gate resolves as (a) a documented default, (b) a value the caller supplied as a flag, or (c) blocked, with the contract written as `worker_status: blocked`) | reader-T13: OK | OK |
++| R13.108 9.5 Anti-Patterns | "Use a timestamp or the slug the coordinator passes, plus the Task's own report directory (WC-11" | F | src/superclaude/core/WORKER-CONTRACT.md:50 (WC-11: "Default output paths carry a timestamp or the slug the coordinator passes, and the coordinator gives every Task its own report directory") | reader-T13: OK | OK |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -783,6 +891,21 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | 73 | 1154 | "The plugin system is planned for a later release; it is not part of 6.4.0 (the version in `pyproject.toml` at tag `v6.4.0`)." | `plugins/superclaude/` is a second install path that exists today: a hand-kept, partial copy of the source. What does not work is the build: its script reads a `manifest` folder that is not in the checkout. The guide names no release version. | docs/developer-guide/plugin-mirror.md:3 and :10-13; scripts/build_superclaude_plugin.py:18,22,54; `ls plugins/superclaude` lists no manifest folder (run 2026-12-22); tests/docs/test_post_release_docs.py:566 (tag pattern) | 8.5 Plugin Build Workflow (Future) | VERIFIED |
+ | 74 | 1158 | "make build-plugin        # Validate + assemble into dist/" | The script validates nothing. It copies six folders from `plugins/superclaude/` into `dist/plugins/superclaude/` and renders two manifest files from templates; as written it stops at its first read because the manifest folder is missing. | scripts/build_superclaude_plugin.py:54 (`load_metadata()`), :76-77 (copy loop), :83-91 (render); Makefile:83-86 | 8.5 Plugin Build Workflow (Future) | VERIFIED |
+ | 75 | 1164 | "The plugin repo is a **build output**, not a primary editing location. Always edit in `src/superclaude/`." | Edit `src/superclaude/` first, but the build does not read it: it reads `plugins/superclaude/`, which a person keeps up to date, so a source change reaches the plugin only after someone copies it. `make build-plugin` is not a refresh. | scripts/build_superclaude_plugin.py:16 and :77; Makefile:83-86; docs/testing/release/plugin-drift.md:3; docs/developer-guide/plugin-mirror.md:44-51 | 8.5 Plugin Build Workflow (Future) | VERIFIED |
++| 76 | 1212 | "Create a thin command layer (`commands/<name>.md`, ~80-150 lines) for every skill ... No exceptions" | A skill does not need a command; four skills have none, and no file sets a line count for a command | `grep` loop of R05.16 (ccsession-tag, confidence-check, sc-bare-review, sc-crash-recovery have no command); src/superclaude/skills/sc-bare-review/SKILL.md:3; tests/docs/test_post_release_docs.py:576 | 9.3 Skill Design | VERIFIED |
++| 77 | 1215 | "Use `allowed-tools` as the primary safety boundary" | `allowed-tools` pre-approves tools and does not restrict them; unlisted tools still run under the user's permission settings | https://code.claude.com/docs/en/skills: "Claude can still call tools that aren't listed, under your permission settings." (fetched 2026-12-23); tests/docs/test_post_release_docs.py:577-583 | 9.3 Skill Design | VERIFIED |
++| 78 | 1225 | "Ship a skill without a command in front of it" | A skill without a command is allowed and exists (stand-alone and delegate-only skills) | src/superclaude/skills/sc-bare-review/SKILL.md:3 ("Delegate-only - no slash command"); src/superclaude/skills/confidence-check/SKILL.md:3 | 9.3 Skill Design | VERIFIED |
++| 79 | 1226 | "Put flags, usage examples, or CLI interface concerns in SKILL.md (belongs in the command)" | A real skill holds a `## Usage` block with flags, so the sentence is not a rule of the repository | src/superclaude/skills/sc-task-protocol/SKILL.md:42-50 (`## Usage` with `--compliance`, `--skip-compliance`, `--verify`) | 9.3 Skill Design | VERIFIED |
++| 80 | 1229-1230 | "Use unrestricted `Bash` when specific commands suffice" and "Create skills without tool allowlisting" | The first rests on the wrong idea that `allowed-tools` restricts; the second is not a rule, because confidence-check has no `allowed-tools` line and the skills page says only `description` is recommended | src/superclaude/skills/confidence-check/SKILL.md:2-3; https://code.claude.com/docs/en/skills: "Only `description` is recommended so Claude knows when to use the skill." (fetched 2026-12-23) | 9.3 Skill Design | VERIFIED |
++| 81 | 1237-1240 | "Simple skill (confidence-check): ~50 tokens at session start, ~100 tokens on invocation" and "Commands: ~80-150 lines loaded on invocation" | No test pins these token figures, no file measures them for confidence-check, and the size range is a banned claim; the size-range test fails on it | tests/docs/test_post_release_docs.py:576 (OLD_SIZE_CLAIMS) and :661-667; `grep -rn -e '~50 tokens' -e '~100 tokens on invocation' src/superclaude` finds one unmeasured note in another skill, src/superclaude/skills/sc-reflect-protocol/SKILL.md:1839 | 9.3 Skill Design | VERIFIED |
++| 82 | 1245 | "Skills with refs/ should never load more than 2-3 refs at a time" | A real skill loads more than that when its conditions hold, so the limit is not a rule | src/superclaude/skills/sc-implement-protocol/SKILL.md:17-18 (refs/qa.md, refs/ledger.md, and on conditions refs/retry.md and refs/commit-step.md) | 9.3 Skill Design | VERIFIED |
++| 83 | 1244 | "Use `--uc` (ultra-compressed) mode when context pressure is high" | `--uc` is a way for a user to ask for brevity, not advice for command or skill authors | src/superclaude/modes/MODE_Token_Efficiency.md:9 ("User requests brevity: `--uc`, `--ultracompressed`") | 9.3 Skill Design | VERIFIED |
++| 84 | 1265-1282 | "These patterns emerged from real-world Claude Code usage" (Community Tips, seven items) | No source is named for any of the seven tips, and "Claude Code respects these boundaries consistently" cannot be checked; the heading and the tips are gone, and the practices that a file backs are restated in 9.2 and 9.3 | rows R13.78 to R13.85 of the ledger; src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:24 | 9.3 Skill Design | VERIFIED |
++| 85 | 1287-1288 | "Create a thin command file (~80-150 lines)" and "Exceeds token budget, slow loading" | No file sets a command size or a token budget; the cost of a long SKILL.md is that its text stays in the conversation | https://code.claude.com/docs/en/skills: "the rendered `SKILL.md` content enters the conversation as a single message and stays there across later turns." (fetched 2026-12-23) | 9.5 Anti-Patterns | VERIFIED |
++| 86 | 1289 | "Unrestricted `Bash` in allowed-tools ... Safety risk, unbounded execution" | `allowed-tools` pre-approves and does not restrict, so the row's reasoning does not hold; the pre-approval rule replaces it | https://code.claude.com/docs/en/skills: "its `allowed-tools` field lets Claude use the listed tools without prompting you for approval." (fetched 2026-12-23); this guide section 5.3 | 9.5 Anti-Patterns | VERIFIED |
++| 87 | 1293 | "Hardcoded file paths in skills ... Use arguments and relative paths" | The repository rule is to use the installed path (and accept the project `.claude/` copy) when one primitive points at another; a hardcoded `src/superclaude/` path breaks outside a checkout | repository CLAUDE.md, "Never Hardcode `src/superclaude/` Paths in Installed Primitives"; src/superclaude/commands/README.md:12 | 9.5 Anti-Patterns | VERIFIED |
++| 88 | 1297 | "Per the rollout plan (SA-2), commands run where Orca is absent; per the rollout plan, two controllers compete" | No file under src/superclaude/core names this plan or these reasons; the worker contract states the rule itself: commands contain no Orca calls, and fan-out that needs Orca records is split into Tasks by the coordinator | src/superclaude/core/WORKER-CONTRACT.md:5 and :42 (WC-8) | 9.5 Anti-Patterns | VERIFIED |
++| 89 | 1177 | "Declare MCP servers and personas in frontmatter even if empty (`[]`)" | Not a repository rule: five commands have no `personas:` line and five have no `mcp-servers:` line, and no test requires either | `grep -L '^personas:' src/superclaude/commands/*.md` and `grep -L '^mcp-servers:' src/superclaude/commands/*.md` | 9.1 Command Design | VERIFIED |
++| 90 | 1253-1263 | "Convergence not reached ... REVISE loop (max 2 iterations) ... PASS_WITH_WARNINGS" | The five example rows appear in no real skill; the guide now shows three rows copied from a real skill table | `grep -rn 'REVISE loop' src/superclaude` finds no match; src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:383, :387, :389 | 9.4 Error Handling | VERIFIED |
+ 
+ ## Part 3: Run log
+ 
+@@ -804,3 +927,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 11: after the splice of 7.7 and two reader rounds, test_guide_never_as_worker_line_matches_the_contract, test_guide_never_as_worker_phrase_rules_hold and the two pinned tests pass (checked 2026-12-23); the drift test names a hit under 8.5 only. The pinned line is saved by task 16 for the mutation check.
+ - Task 12: after the splice of section 8 and one fix round, test_guide_has_no_drifting_counts_or_tag_fact_base passes in full, test_guide_never_as_worker_phrase_rules_hold and the two pinned tests pass, and test_guide_inline_repo_paths_exist names no hit under section 8 (checked 2026-12-23). The 3.6 link to 8.4 was moved to the new 8.4 heading.
+ - Task 12 fix pass of review 1: 15 class D rows added for the paths of section 8 (readers/T12-reader-3.md) and the horizontal rule before section 9 restored.
++- Task 13: after the splice of section 9 and one fix round, test_guide_has_no_typical_size_ranges, test_guide_old_wrong_sentences_are_gone and test_guide_has_no_drifting_counts_or_tag_fact_base pass in full and the two pinned tests pass (checked 2026-12-23).
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 8a3cbc9aa..cab6a8680 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1138,135 +1138,104 @@ Until the build runs, treat the plugin as a hand-maintained copy: edit `src/supe
+ 
+ ## 9. Best Practices
+ 
++Every tip in this section rests on a real file, a test or the Claude Code documentation, named beside the tip or in the section it points to. Where a tip and a file disagree, the file wins. Tips that no file or test backed were left out.
++
+ ### 9.1 Command Design
+ 
+ **Do**:
+ 
+-- Start with clear "Required Input" or "Triggers" section
+-- Define explicit "Will / Will Not" boundaries
+-- Include 3-5 copy-paste examples covering common use cases
+-- Declare MCP servers and personas in frontmatter even if empty (`[]`)
+-- Use the existing command archetypes as starting points
+-- Decide worker eligibility up front ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-- When the command accepts `--unattended`, list each gate's resolution, the report file and the report directory flag in `## Unattended mode`, and point to `~/.claude/WORKER-CONTRACT.md` (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers))
++- Open the command with `## Triggers` or `## Required Input`, as most real commands do. `src/superclaude/commands/brainstorm.md` has both. A few commands open another way, so read a neighbour of the same kind first ([section 3.2](#32-command-archetypes)).
++- Add a `## Boundaries` section that says what the command will and will not do. `src/superclaude/commands/brainstorm.md` has one.
++- Add an `## Examples` section with invocations a reader can copy. `src/superclaude/commands/brainstorm.md` has one.
++- Copy the frontmatter values for `category`, `complexity`, `mcp-servers` and `personas` from a neighbouring command of the same kind. The repository keeps no closed list of values ([section 3.1](#31-anatomy-of-a-command-file)).
++- Start from the closest archetype ([section 3.2](#32-command-archetypes)).
++- When a skill holds the protocol, give the command an `## Activation` section that loads the skill, and let the skill carry the steps. `src/superclaude/commands/brainstorm.md` does this.
++- Register the new command in the routing guide `src/superclaude/core/HOW-WE-WORK.md`, as step 4 of `src/superclaude/commands/README.md` says, and follow the steps of [section 3.6](#36-registering-a-new-command).
++- After you edit a command, run `make sync-dev` and then `make verify-sync` (step 2 of `src/superclaude/commands/README.md`).
++- Decide worker eligibility up front ([section 7.7](#77-orca-orchestration-commands-as-workers)).
++- When the command accepts `--unattended`, list each gate's resolution, the report file and the report directory flag in `## Unattended mode`, and point to `~/.claude/WORKER-CONTRACT.md` (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers)). The test `test_unattended_sections_match_the_listed_commands` in `tests/skills/test_worker_contract.py` checks which commands carry that section.
+ 
+ **Do not**:
+ 
+-- Create commands that do everything (single responsibility principle)
+-- Skip the Boundaries section (leads to scope creep)
+-- Hardcode file paths (use arguments and `@<path>` references)
+-- Forget to register the command in the guide (a job row or the Other commands table, see 3.6)
+-- Call Orca from a command: commands contain no Orca calls (the contract's opening), and WC-8 bars `worker-start`, `dispatch` and `task-create` ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-- Copy shared contract rules into the command; point to `~/.claude/WORKER-CONTRACT.md` instead ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-- Leave an outward default on under `--unattended` (WC-9, [section 7.7](#77-orca-orchestration-commands-as-workers))
++- Make one command do several jobs. `src/superclaude/core/PRINCIPLES.md` says "Each component has one reason to change".
++- Write a path under `src/superclaude/` into a command to point at another primitive. Installed commands run in other projects where that folder does not exist, so use the installed path and accept the project `.claude/` copy ([section 1.5](#15-path-rules-for-primitives)). Step 6 of `src/superclaude/commands/README.md` and `tests/skills/test_primitive_dual_surface_lookup.py` guard this.
++- Call Orca from a command: commands contain no Orca calls (the contract's opening), and WC-8 bars `worker-start`, `dispatch` and `task-create` ([section 7.7](#77-orca-orchestration-commands-as-workers)).
++- Copy shared contract rules into the command; point to `~/.claude/WORKER-CONTRACT.md` instead ([section 7.7](#77-orca-orchestration-commands-as-workers)).
++- Leave an outward default on under `--unattended` (WC-9, [section 7.7](#77-orca-orchestration-commands-as-workers)).
+ 
+ ### 9.2 Agent Design
+ 
+ **Do**:
+ 
+-- Write a concise Behavioral Mindset (1-3 sentences)
+-- List tools with explanations of WHY each tool is needed
+-- Include explicit "Does NOT" constraints
+-- Define concrete output artifact names and formats
++- Give each agent one kind of task. The [sub-agents page](https://code.claude.com/docs/en/sub-agents) says "Subagents are specialized AI assistants that handle specific types of tasks." (fetched 2026-12-23). `src/superclaude/agents/finding-grader.md` only grades one batch of claims.
++- Write the `description` so Claude knows when to use the agent, and keep it short. The page says "Claude uses each subagent's description to decide when to delegate tasks." and "Those descriptions take up context, so keep them short." (fetched 2026-12-23). The `description` of `src/superclaude/agents/finding-grader.md` names the skill step that starts it and what it receives.
++- List only the tools the agent needs in `tools:`. The page says a subagent "Inherits every tool available to subagents if omitted." (fetched 2026-12-23). The agents named in the `_ARTIFACT_BLOCKED` list of `tests/agents/test_agent_frontmatter_policy.py`, such as `src/superclaude/agents/backend-architect.md`, have no `tools:` line and carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`, and that test checks them. The same test fails any agent outside the list that carries all three names, so a new agent is not covered until it is added to the list. A list that includes `Bash` still lets the agent change files through the shell, and the page's own example says so.
++- State a `model:` line in every agent file. `test_every_agent_has_an_explicit_model_outcome` in `tests/skills/test_model_alias_policy.py` fails for a file without one ([section 4.1](#41-anatomy-of-an-agent-file)).
++- Say in the body what the agent must not do and what it returns. The body is the agent's system prompt and a subagent does not see your conversation history, unless it is a fork ([section 4.1](#41-anatomy-of-an-agent-file)). The body of `src/superclaude/agents/finding-grader.md` says "Do not read any file" and has a `## Reply format` section.
++- When you add an agent, add its body pin to the `_BODY_SHA256` table of `tests/agents/test_agent_frontmatter_policy.py` ([section 4.1](#41-anatomy-of-an-agent-file)).
+ 
+ **Do not**:
+ 
+-- Create agents that can do anything (constrain the scope)
+-- Skip the Triggers / when-to-use guidance (delegators and Claude, which choose agents by `description`, then pick the wrong agent)
+-- Allow agents to both orchestrate AND execute (pick one role)
+-- Omit the Boundaries section
++- Let one agent both coordinate and do the work. `src/superclaude/agents/debate-orchestrator.md` coordinates the adversarial pipeline and says "Never participate in debates or advocate for any variant" ([section 4.2](#42-agent-patterns)).
++- Leave the only statement of when to use the agent in its body. Claude chooses by `description`, and the page says the body "only loads when that subagent runs" (fetched 2026-12-23).
++- Treat body headings such as `## Boundaries`, `## Outputs` or `## Tools` as required. No test in `tests/agents/` requires them, and many real agents do not have them ([section 4.1](#41-anatomy-of-an-agent-file)).
+ 
+ ### 9.3 Skill Design
+ 
+ **Do**:
+ 
+-- **Create a thin command layer** (`commands/<name>.md`, ~80-150 lines) for every skill — flags, usage, examples, boundaries, and an `## Activation` section that invokes the skill. No exceptions, including when refactoring existing skills.
+-- Keep SKILL.md under 500 lines (behavioral intent only)
+-- Move algorithms and templates to `refs/` for lazy loading
+-- Use `allowed-tools` as the primary safety boundary
+-- Define input contracts with STOP/WARN conditions
+-- Define return contracts for composability
+-- Declare per-wave ref loading instructions
+-- Write the worker contract on every outcome (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers))
+-- Follow the WC-4 two-case rule for the skill's own contract file, as this guide's convention ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-- Split long blocking Bash waits (WC-10, [section 7.7](#77-orca-orchestration-commands-as-workers))
++- Keep the protocol in `SKILL.md` and the interface in the command when a command stands in front of the skill. The Activation section of `src/superclaude/commands/brainstorm.md` says the full behavioral specification is in the protocol skill. A skill does not need a command ([section 1.2](#12-command-skill-and-agent)).
++- Aim for Claude Code's advice: "Keep `SKILL.md` under 500 lines." ([skills page](https://code.claude.com/docs/en/skills), fetched 2026-12-23). It is advice, not a rule ([section 5.4](#54-size-and-the-refs-pattern)).
++- Move detail to `refs/` files and say in `SKILL.md` when each one is loaded. `src/superclaude/skills/sc-implement-protocol/SKILL.md` names its refs near the top and says when each one is loaded.
++- Put the key use case first in `description`. The skills page says the combined `description` and `when_to_use` text is truncated in the skill listing (fetched 2026-12-23).
++- Pre-approve only the tools the skill needs. `allowed-tools` pre-approves, it does not restrict, and a Bash pattern such as `Bash(git *)` names only the matching commands. To block a tool, use `disallowed-tools` or a permission rule ([section 5.3](#53-pre-approving-and-blocking-tools)).
++- Define input contracts with STOP and WARN conditions. `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md` has `## Required Input (STOP if missing)`.
++- Define a return contract so another skill can use the result. The same file has `## Output Contract` ([section 5.5](#55-input-and-return-contracts)).
++- Load refs per wave, never all at the start. `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md` says "Refs are loaded **per-wave**, never pre-loaded."
++- Test a skill on realistic prompts. The skills page says "To know a skill is working, measure separately whether Claude invokes it on the prompts it should, and whether the output matches what you expect when it does." (fetched 2026-12-23).
++- Write the worker contract on every outcome (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)).
++- Follow the WC-4 two-case rule for the skill's own contract file, as this guide's convention ([section 7.7](#77-orca-orchestration-commands-as-workers)).
++- Split long blocking Bash waits (WC-10, [section 7.7](#77-orca-orchestration-commands-as-workers)).
+ 
+ **Do not**:
+ 
+-- Ship a skill without a command in front of it (the command is the user-facing interface; the skill is the behavioral engine)
+-- Put flags, usage examples, or CLI interface concerns in SKILL.md (belongs in the command)
+-- Pre-load all refs at skill invocation (violates lazy loading)
+-- Put implementation details in SKILL.md (belongs in refs/)
+-- Use unrestricted `Bash` when specific commands suffice
+-- Create skills without tool allowlisting
+-- Skip the Will Do / Will Not Do boundaries
+-- Call `AskUserQuestion` or end on a question under `--unattended` (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers))
+-- Write a fixed shared output path or a single-owner shared file under `--unattended` (WC-11, [section 7.7](#77-orca-orchestration-commands-as-workers))
+-
+-### 9.4 Token Management
+-
+-- Simple skill (confidence-check): ~50 tokens at session start, ~100 tokens on invocation
+-- Medium skill (sc-task-protocol): ~50 tokens at start, ~2000 on invocation
+-- Complex skill (sc-adversarial-protocol): ~50 tokens at start, ~2000 for SKILL.md + ~500-1500 per ref loaded per wave
+-- Commands: ~80-150 lines loaded on invocation
+-
+-**Optimization strategies**:
++- Pre-load all refs at skill invocation. It gives up the saving that `refs/` exists for.
++- Count a short `allowed-tools` list as a limit on what the skill can do. Tools that are not listed still run under the user's permission settings ([section 5.3](#53-pre-approving-and-blocking-tools)).
++- Call `AskUserQuestion` or end on a question under `--unattended` (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers)).
++- Write a fixed shared output path or a single-owner shared file under `--unattended` (WC-11, [section 7.7](#77-orca-orchestration-commands-as-workers)).
+ 
+-- Use `--uc` (ultra-compressed) mode when context pressure is high
+-- Skills with refs/ should never load more than 2-3 refs at a time
+-- Use the progressive disclosure pattern: name/description first, full content on demand
+-- Consider splitting large skills into multiple focused skills
++### 9.4 Error Handling
+ 
+-### 9.5 Error Handling
++A skill that can stop, or lose part of its work, says what happens in each case. No test requires every skill to have such a section and no heading is fixed. `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md` uses a table with the columns Scenario, Behavior and Fallback, and `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` uses a yaml block under the heading `## Error Handling Matrix (FR-006)`. Copy the form of the skill closest to yours.
+ 
+-Skills should define an error handling matrix:
++The block shows three rows of the table in `src/superclaude/skills/sc-auggie-review-protocol/SKILL.md`, not the whole file.
+ 
+-```markdown
++```markdown plain
+ ## Error Handling
+ 
+ | Scenario | Behavior | Fallback |
+ |----------|----------|----------|
+-| Missing required input | STOP with clear error message | None |
+-| File not found | WARN, continue with available files | Skip missing |
+-| Agent delegation fails | Retry once, then proceed with N-1 agents | Log and continue |
+-| MCP server unavailable | Continue on the native floor, record it as degraded | Grep / Glob / Read |
+-| Convergence not reached | REVISE loop (max 2 iterations) | PASS_WITH_WARNINGS |
++| `auggie` missing | STOP at Wave 0 with install hint | None |
++| Auggie chunk fails after retry | Continue with remaining chunks; status `partial`; note in audit and report header | Findings from successful chunks still produced |
++| `gh pr review` post fails | Save the body to `<output-dir>/REVIEW.md`, surface the path to the user, status `partial` | None |
+ ```
+ 
+-### 9.6 Community Tips (from Research)
+-
+-These patterns emerged from real-world Claude Code usage:
+-
+-1. **Keep agents focused**: The most effective agents have a single, well-defined responsibility. Agents that try to do too much produce inconsistent results.
+-
+-2. **Test with real data**: Use actual project files when testing commands and skills, not synthetic examples. Edge cases in real codebases reveal boundary issues.
+-
+-3. **Version your specs**: Use the `version` field in frontmatter to track breaking changes to command interfaces.
+-
+-4. **Use the STOP pattern**: When a command must not proceed without required inputs, use explicit "STOP if missing" language. Claude Code respects these boundaries consistently.
+-
+-5. **Leverage composition over complexity**: Instead of building one massive skill, compose multiple focused skills through command orchestration. This improves reusability and testability.
+-
+-6. **Document the "why" in Behavioral Mindset**: The most effective agent definitions explain not just what to do, but the reasoning philosophy. "Coordinate with strict neutrality" is more effective than "manage the pipeline."
+-
+-7. **Use return contracts for pipeline composition**: When skills need to feed into each other, define explicit return contracts with typed fields. This makes inter-skill composition predictable.
++Read the rows as three habits. A STOP names the wave where it happens and gives a hint. A partial outcome sets status `partial` and says so in the report. The Fallback column says what is still produced. Under `--unattended` the worker contract is also written on every outcome (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)).
+ 
+-### 9.7 Anti-Patterns
++### 9.5 Anti-Patterns
+ 
+ | Anti-Pattern | Problem | Solution |
+ |-------------|---------|----------|
+-| Skill without command layer | Skill handles both interface and protocol concerns, creating a monolith; no standardized user-facing entry point | Create a thin command file (~80-150 lines) with flags, usage, examples, boundaries, and `## Activation` handoff to the skill |
+-| Monolithic SKILL.md | Exceeds token budget, slow loading | Split into SKILL.md + refs/ |
+-| Unrestricted `Bash` in allowed-tools | Safety risk, unbounded execution | Use `Bash(git *)`, `Bash(wc *)` patterns |
+-| Agent that orchestrates AND executes | Role confusion, inconsistent behavior | Separate into orchestrator + worker |
+-| Command without Boundaries | Scope creep, unpredictable behavior | Always include Will / Will Not |
+-| Pre-loading all refs | Token waste, slow invocation | Load refs per-wave on demand |
+-| Hardcoded file paths in skills | Breaks portability | Use arguments and relative paths |
+-| Skipping the routing-table row | /sc:recommend never gets a matched-row answer for the command; it can only find it through live enumeration (slower, with no mandatory flags) | Add the command to a job row in the routing table, or to the "Other commands" table, in src/superclaude/core/HOW-WE-WORK.md |
+-| No error handling matrix | Silent failures, confusing behavior | Define scenario/behavior/fallback table |
++| A `SKILL.md` that holds every detail | The skills page says the rendered `SKILL.md` "stays there across later turns", so every line costs context (fetched 2026-12-23) | Keep the protocol in `SKILL.md` and move detail to `refs/` ([section 5.4](#54-size-and-the-refs-pattern)) |
++| An `allowed-tools` list treated as a limit | It only pre-approves. Tools that are not listed still run under the user's permission settings | List only the tools the skill needs. To block a tool, use `disallowed-tools` or a permission rule ([section 5.3](#53-pre-approving-and-blocking-tools)) |
++| An agent that orchestrates AND executes | `src/superclaude/agents/debate-orchestrator.md` coordinates and never takes part in the debates it coordinates | Separate an orchestrator from the workers ([section 4.2](#42-agent-patterns)) |
++| A command without a Boundaries section | A reader cannot tell where the command stops | Add the Will and Will Not lists, as `src/superclaude/commands/brainstorm.md` does |
++| Pre-loading all refs | The refs are read although no step needs them | Load refs per wave, on demand |
++| A `src/superclaude/` path that points at another primitive, inside an installed file | The path does not exist in other projects | Use the installed path and accept the project `.claude/` copy ([section 1.5](#15-path-rules-for-primitives)) |
++| A command listed in no routing table | `/sc:recommend` takes the steps and mandatory flags of a workflow from a routing row. A command listed in neither table can only be found by live enumeration | Add the command to a job row, or to the "Other commands" table, in `src/superclaude/core/HOW-WE-WORK.md` ([section 3.6](#36-registering-a-new-command)) |
+ | A step that waits for a human under `--unattended` | WC-2 forbids the question, so the step has no allowed outcome and the worker cannot finish it | Resolve each gate by a documented default, a caller flag or blocked (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| An Orca call inside a command or skill | Per the rollout plan (SA-2), commands run where Orca is absent; per the rollout plan, two controllers compete, which is why orchestrating commands stay with the coordinator | Leave fan-out to the coordinator, which splits the work into separate Tasks; WC-8 bars `worker-start`, `dispatch` and `task-create` ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| A worker contract written only on success | A stop with no contract reads as a failure with no report (WC-5) | Write it on every outcome (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| An Orca call inside a command or skill | Commands contain no Orca calls, and fan-out that needs Orca records is split into separate Tasks by the coordinator | Leave fan-out to the coordinator; WC-8 bars `worker-start`, `dispatch` and `task-create` ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| A worker contract written only on success | A worker with no contract is reported as failed (WC-5) | Write it on every outcome (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
+ | Reusing `status` for the worker outcome | It clashes with the values existing contracts already give `status` | Use `worker_status` under the WC-4 two-case rule ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+ | One long blocking Bash wait | The worker session cannot heartbeat during it | Split it into waits within the WC-10 limit ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+ | A fixed shared output path | Two workers in one worktree overwrite each other's files | Use a timestamp or the slug the coordinator passes, plus the Task's own report directory (WC-11, [section 7.7](#77-orca-orchestration-commands-as-workers)) |

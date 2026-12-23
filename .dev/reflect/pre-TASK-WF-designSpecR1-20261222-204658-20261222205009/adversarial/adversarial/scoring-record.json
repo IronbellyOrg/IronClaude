@@ -1,0 +1,790 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Card has findings, all six F1..F6 verdict rows, a coverage_audit and the self-report field.",
+     "evidence": "Findings R1-1..R1-9; t1_findings_verdicts lists F1..F6; coverage_audit has 8 entries; reviewer_model_self_report is present on line 4.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Edge cases and failure scenarios are addressed.",
+     "evidence": "R1-4 covers crash between raw spool and summary publication; R1-5 same output with different exit codes; R1-6 exit zero with failing output; F5 notes the no-input case.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Dependencies and prerequisites between tasks are identified.",
+     "evidence": "R1-9 shows the red test is written in Task 13 after Tasks 2-6 and cites the S1 slice row; R1-3 ties Task 5 output to Task 12's comparison; R1-2 ties Task 8 to the handoff.py validator.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Success and completion criteria are stated for fixes.",
+     "evidence": "R1-1 fix redefines Task 18's completion rule as a work-tree --files check; R1-5 fix requires a same-output/different-exit-code conflict test; R1-8 requires one fixture test per summarizer.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Out-of-scope and unverified items are stated.",
+     "evidence": "Last coverage_audit lines: 'No command, test, build, network request, or file mutation was performed' and 'Runtime limits, archive access, actual hook installation, and measured policy thresholds remain unverified.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Findings are factually grounded in checked sources.",
+     "evidence": "handoff.py:218-219 (checked, lines 103 and 219) does require set(cleanup) == _CLEANUP_KEYS = {claim, reason, by, at}, which supports R1-2; requirements lines 80/249 require bytes and execution facts, 105 holds the exit-zero rule, 278-279 hold the 2 s and 64 MiB limits; the plan has no atomic-publish wording, which supports R1-4.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Proposed fixes are feasible within the plan's constraints.",
+     "evidence": "Each fix is a bounded plan edit (e.g. R1-1 use --files and stop for the owner; R1-9 move the probe to Task 2 'without leaving the intermediate default suite failing').",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is used consistently.",
+     "evidence": "Every claim carries the 'Drift:' taxonomy label with a Blocking(Decision|Missing) grade; 'cited-evidence', 'spool', 'summary' are used the same way throughout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions.",
+     "evidence": "F3 'disagree, Note' is reconciled with R1-2: the evidence line says 'Its real blocker is the unchanged record validator, reported as R1-2'; F6 disagree matches R1-1 and R1-2.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims are supported with quoted citations.",
+     "evidence": "Every finding has 3-4 citations with path, line range and quote, pairing a plan line with a source or requirements line (e.g. R1-5 lines 93/100 vs requirements line 249).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Sections and findings follow a logical order.",
+     "evidence": "Plan-internal conflicts (R1-1..R1-3) come before omissions found outside the card (R1-4..R1-9); the file order is findings, verdicts, then coverage_audit. Grades are not sorted by severity, but all are Blocking.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Hierarchy depth is consistent.",
+     "evidence": "All nine findings use the same keys (id, grade, claim, citations, affected_action, fix); verdict rows and audit entries are one level each.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Concerns are separated between sections.",
+     "evidence": "findings holds defects, t1_findings_verdicts holds per-F verdicts, coverage_audit holds scope and verification notes; coverage_audit entries only point back to R1-x ids.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Cross-references are present.",
+     "evidence": "Verdict rows say 'Recorded as R1-1', 'reported as R1-2'; coverage_audit says 'reported as R1-4 through R1-9' and 'subject to R1-2'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows review card YAML conventions and parses.",
+     "evidence": "All claim, fix and affected_action strings that contain colons are double-quoted (e.g. claim: \"Drift: Task 18 ...\"); no unquoted 'Task N:' scalars; a single comment line (line 5) is valid YAML.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Language is unambiguous.",
+     "evidence": "Each claim names the task, the conflicting rule and the effect, e.g. R1-2: 'the handoff record validator requires the cleanup object's keys to equal its existing closed key set'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Content is concrete.",
+     "evidence": "Findings quote exact lines and name concrete symbols (_need(... _CLEANUP_KEYS, 'bad-cleanup'), 'capture --from', the 64 MiB/50 MB limit).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose.",
+     "evidence": "Each finding has a distinct affected_action explaining its consequence, and each audit entry states what it covers.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms are defined at first use.",
+     "evidence": "Terms such as 'commit-planner guard', 'kernel and policy work' and 'slice' are used without definition, but they are plan vocabulary the audience shares and each claim states what it means in context ('Task 3's common summary header').",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Next steps and decision points are clear.",
+     "evidence": "Fixes are imperative edits; R1-1 requires 'an explicit owner stop for cited prohibited files' and grades the decision items Blocking(Decision).",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least three risks are given with impact; probability is implicit in grade.",
+     "evidence": "Nine graded findings with affected_action stating consequences (e.g. R1-3 'The final managed review rejects a correctly generated prompt summary'); no explicit probability field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Each finding has a mitigation.",
+     "evidence": "R1-1 through R1-9 each carry a non-empty fix field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery are addressed.",
+     "evidence": "R1-4 addresses crash recovery ('a spool file without a summary is recovered as interrupted') and asks for failure-injection checks; R1-1 asks for an owner stop when conversion refuses.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and their failure are considered.",
+     "evidence": "R1-1 discusses pre-commit hook absence ('Absence of the pre-commit hook does not prove compliance'); R1-2 depends on the existing handoff.py validator; coverage_audit notes codegraph state was unusable.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanisms for detecting the risks are given.",
+     "evidence": "Fixes add detection tests: failure-injection at publication boundaries (R1-4), same-output/different-exit-code conflict test (R1-5), real-capture-emitted summary in the template comparison test (R1-3).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Collection boundary conditions are considered.",
+     "evidence": "R1-7 covers the 50 MB maximum log and 200-file index/50-commit limits; F5 flags the no-input case for check; R1-6 covers empty/unrecognized output.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across component boundaries are identified.",
+     "evidence": "R1-2: allow-list in handoff-mark versus the record validator _CLEANUP_KEYS at handoff.py:218-219; R1-3: capture-emitted summary header versus the qa.md FINAL comparison.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps are identified.",
+     "evidence": "R1-1: commit-range check cannot see uncommitted files; R1-6: exit zero must not turn failing or unrecognized output into pass.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence (off-by-one, inclusive/exclusive ranges) is not examined.",
+     "evidence": "No finding analyses a line-count or range boundary mismatch; the only count discussion (F2 'capped at three tasks') is dismissed as Note, and R1-7 is about missing limits rather than count divergence.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects of combined components are considered.",
+     "evidence": "R1-1 combines Task 6's cited-evidence refusal with Task 18's conversion and the range check; R1-3 combines Task 3/5 summary headers with Task 12's comparison.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Card carries findings, six F1..F6 verdict rows, coverage_audit and a self-report.",
+     "evidence": "Card has findings R1-1..R1-9, t1_findings_verdicts F1..F6, coverage_audit (8 lines) and reviewer_model_self_report at line 4.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Card addresses failure and edge scenarios.",
+     "evidence": "R1-4 covers crash/partial summary publication; R1-5 covers same bytes but different exit code; R1-6 covers exit zero with failing output.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Card names dependencies and prerequisites between tasks and sources.",
+     "evidence": "R1-9 argues the red test must precede Tasks 2-6 (S1 slice); R1-3 ties Task 5 output to Task 12 comparison; R1-2 ties Task 8 to the handoff.py validator.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Card defines completion criteria for the fixes.",
+     "evidence": "Fixes restate acceptance, e.g. R1-1 'replace the completion rule with a work-tree check using --files'; R1-5 'add a same-output/different-exit-code conflict test'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Card states what was not verified.",
+     "evidence": "Last coverage_audit line: 'Runtime limits, archive access, actual hook installation, and measured policy thresholds remain unverified'; also 'No command, test, build... was performed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Card contains a claim that is wrong or unreliable.",
+     "evidence": "Line 4 self-report says 'OpenAI ChatGPT' while the pinned model is claude-gw-tier2; the orchestrator note on line 5 flags 'identity_mismatch_suspected', so the card's self-identification is false or unverifiable. (R1-2 itself checks out: handoff.py:103 and :219 hold the closed _CLEANUP_KEYS set.)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Proposed fixes are feasible.",
+     "evidence": "R1-2 fix (expand Task 8 to the record shape and validation) matches handoff.py:219 'set(cleanup) == _CLEANUP_KEYS'; R1-1 fix uses existing --files mode of the planned check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is used consistently.",
+     "evidence": "Findings consistently use 'Drift', task numbers, 'capture --from', 'cited-evidence', and the Blocking(Decision/Missing) grades.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions.",
+     "evidence": "Verdict F6 'disagree' is backed by R1-1/R1-2 and coverage_audit line 'earlier own-evidence finding... not resolved in substance'; F3 disagree is consistent with R1-2.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims are backed by quotes.",
+     "evidence": "Each finding has 2-4 citations with path, lines and quote, e.g. R1-3 quotes qa.md:297 'FINAL compares the lines after the start-sha header and outside the slots'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Sections ordered logically.",
+     "evidence": "Order is metadata, findings, t1_findings_verdicts, coverage_audit; findings run R1-1 to R1-9.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Hierarchy depth is consistent.",
+     "evidence": "Every finding has the same keys id/grade/claim/citations/affected_action/fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Concerns separated across sections.",
+     "evidence": "Findings, verdicts on prior findings, and coverage notes are in distinct top-level keys.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Cross-references exist.",
+     "evidence": "F1 verdict says 'Recorded as R1-1'; F3 says 'reported as R2-2' style link 'reported as R1-2'; coverage_audit says 'reported as R1-2 and R1-3'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows review-card YAML convention.",
+     "evidence": "Keys persona, model_class, model, reviewer_model_self_report, findings, t1_findings_verdicts, coverage_audit are all present with the expected shape.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Language is unambiguous.",
+     "evidence": "Each claim names the task, the conflicting rule and the observable outcome, e.g. R1-5 'Capture can attach an earlier success result to a later failed execution'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Findings are concrete.",
+     "evidence": "R1-7 names '64 MiB on a 50 MB raw log' and '2 s on a 200-file index'; R1-2 names bad-cleanup and the exact validator line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose.",
+     "evidence": "coverage_audit lines are labelled by purpose (earlier finding coverage, outside-the-card checks, not performed).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms defined on first use.",
+     "evidence": "Terms such as 'Drift', 'consumer-unknown' and 'kernel' are used as-is, but each finding's claim explains its own subject in plain words (e.g. 'closed key set').",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps are given.",
+     "evidence": "Every finding ends with a specific fix; R1-1 includes 'an explicit owner stop for cited prohibited files'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least three risks with impact stated.",
+     "evidence": "Nine findings graded Blocking with affected_action impact, e.g. R1-3 'final managed review rejects a correctly generated prompt summary'; probability is implicit only.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "A mitigation per risk.",
+     "evidence": "Every R1-n has a fix field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery considered.",
+     "evidence": "R1-4 'publishing a partial summary or a complete summary before its raw evidence is safely stored' with failure-injection checks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and their failure considered.",
+     "evidence": "R1-1 'Absence of the pre-commit hook does not prove compliance'; coverage notes unusable codegraph and unverified hook installation.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanisms proposed.",
+     "evidence": "Fixes require tests: 'write/read-back test' (R1-2), 'same-output/different-exit-code conflict test' (R1-5), 'actual prompt summary emitted by capture' test (R1-3).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions for collections/sizes covered.",
+     "evidence": "R1-7 cites the 200-file index, 50 commits and 50 MB raw log limits as unaddressed maxima.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across components handled.",
+     "evidence": "R1-2: Task 8 allow-list vs handoff.py:219 closed cleanup key set; R1-3: Task 5 header vs Task 12 comparison.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps identified.",
+     "evidence": "R1-6 exit zero cannot turn failing outcome into pass; R1-1 range check reads commits not work-tree bytes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence (off-by-one, inclusive/exclusive) is considered.",
+     "evidence": "No finding examines line counts, range bounds or off-by-one; R1-7 only cites limits being absent, and nothing like the 5,241-line vs generic limit divergence appears.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects of combined components considered.",
+     "evidence": "R1-1 combines Task 6 refusal, Task 18 conversion and range check; R1-3 combines Task 3/5/12.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1 is met in variant-1-original",
+     "evidence": "Every claim and quote of card 1 that the two advocates, the calibrator and the orchestrator opened held: handoff.py:103 and :219 (R1-2), requirements lines 105, 118-119, 248-249, 278-279 and 309, qa.md:297. The self-report 'OpenAI ChatGPT' disagrees with the pinned model, which the orchestrator note records as identity_mismatch_suspected; that is a metadata observation about the reviewer, not a factual error in the card's claims, so the criterion is met.",
+     "verdict": "MET",
+     "pass_1_evidence": "handoff.py:218-219 (checked, lines 103 and 219) does require set(cleanup) == _CLEANUP_KEYS = {claim, reason, by, at}, which supports R1-2; requirements lines 80/249 require bytes and execution facts, 105 holds the exit-zero rule, 278-279 hold the 2 s and 64 MiB limits; the plan has no atomic-publish wording, which supports R1-4.",
+     "pass_2_evidence": "Line 4 self-report says 'OpenAI ChatGPT' while the pinned model is claude-gw-tier2; the orchestrator note on line 5 flags 'identity_mismatch_suspected', so the card's self-identification is false or unverifiable. (R1-2 itself checks out: handoff.py:103 and :219 hold the closed _CLEANUP_KEYS set.)"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 5,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 29,
+   "denominator": 30,
+   "qual_score": 0.9666666666666667,
+   "quant_score": 0.98125,
+   "variant_score": 0.9739583333333333,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Card has findings, all six F1..F6 verdict rows, a coverage_audit and the self-report field.",
+     "evidence": "Findings R2-1..R2-9; t1_findings_verdicts lists F1..F6 (F2 regrade, F3 and F6 disagree); coverage_audit has 8 entries; reviewer_model_self_report is present.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Edge cases and failure scenarios are addressed.",
+     "evidence": "R2-1 crash/no repair path at the end commit; R2-3 crash leaving a partial summary; R2-5 whole-package to-do/done move of legacy raw logs; R2-8 CRLF versus lone CR.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Dependencies and prerequisites are included.",
+     "evidence": "R2-6 uses 'Depends on: Task 12' (plan line 220) to show stage-plan has no evidence check until Task 13; R2-7 traces the template line count to qa.md; R2-2 traces Task 2's need for Task 1's number.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Success and completion criteria are defined.",
+     "evidence": "Fixes rewrite acceptance lines: R2-1 'Change the acceptance line to match'; R2-6 add 'evidence check --files exits 0'; R2-9 reword the Task 1 acceptance line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Out-of-scope and unverified items are stated.",
+     "evidence": "notes_from_reviewer: 'I did not run any command; I only read files' and the unconfirmed tracked status of review-input-T3-A2.md; coverage_audit marks the spec test names as PROPOSED (a Note).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Findings are factually grounded in checked sources.",
+     "evidence": "Requirements line 240 (FR-003 --keep-first), 278-279 (NFR-001/002 absent from the plan) and 308 (stop 'would not refuse the raw fixtures') are confirmed; the plan has no os.replace or temp-file wording, supporting R2-3. The tracked status of the 5,241-line file is explicitly flagged as an assumption.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Proposed fixes are feasible.",
+     "evidence": "Fixes are small edits, e.g. R2-4 rename to range-check-pr.md; R2-1 run check --files over ./artifacts and list cited refusals for an owner stop.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is consistent.",
+     "evidence": "Uses Blocking(Decision|Missing), Medium and Note grades consistently; 'consumer-unknown' on R2-5 matches the F5 usage; 'cited-evidence', 'capture --from' are used uniformly.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions.",
+     "evidence": "F6 'verified clean claim does not hold' matches R2-1/R2-2; R2-1 and R2-4 about range-check.md do not conflict; F2 regrade to Note matches the explanation that the clash comes from the spec's Revision 1.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims are supported with evidence.",
+     "evidence": "Each finding quotes plan lines plus a spec or requirements line (e.g. R2-2 quotes plan line 45, requirements line 308, plan line 67 and the review-input file).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Findings are ordered logically.",
+     "evidence": "Ordered by severity: R2-1..R2-3 Blocking, R2-4..R2-7 Medium, R2-8..R2-9 Note; then verdicts, then coverage_audit.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Hierarchy depth is consistent.",
+     "evidence": "All nine findings use identical keys (id, grade, claim, citations, affected_action, fix); verdict rows are flat.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Concerns are separated between sections.",
+     "evidence": "Defects are in findings and per-F verdicts in their own list; coverage_audit carries a few substantive gaps (NFR-001..008 in no task, CI 'one week' dropped, matrix mis-mappings) that are not raised as findings, which blurs the audit/finding line only slightly.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Cross-references are present.",
+     "evidence": "Verdict rows say 'See R2-1', 'R2-2'; coverage_audit entries end '(R2-3)', '(R2-2)', '(R2-5)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Does not follow valid review-card YAML: several unquoted scalars contain ': '.",
+     "evidence": "Line 15 'fix: Task 18: run `superclaude evidence check --files` ...', line 25 'fix: Task 1: add the stop ...', line 34 'fix: Task 6: add ...', line 42, line 50 'fix: Task 13: state ...', line 58 'fix: Tasks 11 and 12: also assert ...' and line 65 are plain scalars with an embedded colon-space, which YAML rejects as 'mapping values are not allowed here'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Language is unambiguous.",
+     "evidence": "Claims say who does what, e.g. R2-4: 'Task 18 overwrites a cited summary, so Task 16's evidence citation no longer resolves at the final review'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Content is concrete.",
+     "evidence": "Names concrete files and numbers: the 5,241-line review-input-T3-A2.md, the 2,000-line t3-lc1.md, range-check-pr.md, os.replace, tests/vcs/test_stage_plan_bulky_evidence.py.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose.",
+     "evidence": "Every finding has affected_action stating the consequence; coverage_audit lists specific spec lines and their plan status.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms are not defined at first use.",
+     "evidence": "Undefined codes appear: 'E1', 'E2', 'LC shape', 'FR-011', 'M-04/M-19', 'S0 stop', 'INF-018', 'NFR-001 to NFR-008' are used without explanation in claims and audit lines.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Next steps and decision points are clear.",
+     "evidence": "Every fix names the task and exact wording to add (R2-3 gives the sentence to insert); R2-1 asks to 'stop for the owner before the end commit'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least three risks are given with impact; probability is implicit in grade.",
+     "evidence": "Nine graded findings (3 Blocking, 4 Medium, 2 Note) with affected_action text, e.g. R2-6 'caught only by the slice-end suite run after Task 13'; no explicit probability field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Each finding has a mitigation.",
+     "evidence": "R2-1 through R2-9 each carry a non-empty fix field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery are addressed.",
+     "evidence": "R2-1: the end commit is 'refused by the run's own hook ... with no repair path'; R2-3: a crash can leave a partial committed summary; fix says list cited refusals and stop for the owner.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and their failure are considered.",
+     "evidence": "R2-1 names the pre-commit hook (Task 15) and the PR CI job (Task 16); coverage_audit notes the CI job protects a merge only when the owner makes it a required check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanisms are given.",
+     "evidence": "R2-3 asks for one test per missing behaviour in tests/evidence/test_capture.py; R2-5 a whole-package move test; R2-7 a test recomputing the template counts from qa.md; R2-6 check --files assertions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Collection boundary conditions are considered.",
+     "evidence": "R2-2 and R2-9 test the 5,241-line and 70,000-line files against limits; F5 flags a call with no mode flag; coverage_audit cites the NFR 50 MB/200-file limits missing from tasks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across component boundaries are identified.",
+     "evidence": "R2-4: Task 16 and Task 18 write the same range-check.md; R2-7: the template line count lives in qa.md but the policy module may not read files.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps are identified.",
+     "evidence": "R2-1: --range reads only commits so exit 0 while raw logs remain; R2-5: the moved-unchanged exemption has no stage-plan mechanism; R2-6: stage-plan has no evidence check until Task 13.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence is examined.",
+     "evidence": "R2-2: the generic limit may sit above 5,241 lines; R2-7: 'template line count plus one line per slot plus the margin' has no source for the counts; R2-9: a 70,000-line fixture counted only if it contains pytest result lines.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects of combined components are considered.",
+     "evidence": "R2-1 combines Task 6 refusal, Task 15 hook, Task 16 CI and Task 18 conversion; R2-4 combines Tasks 16 and 18 on one file; R2-5 combines the guard with the archive move.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Card carries findings, six F1..F6 verdict rows, coverage_audit and self-report.",
+     "evidence": "Findings R2-1..R2-9, t1_findings_verdicts F1..F6, coverage_audit with 8 entries, reviewer_model_self_report line 4 plus notes_from_reviewer.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Edge cases and failures addressed.",
+     "evidence": "R2-3 crash leaving a partial summary; R2-5 whole-package move; R2-8 CRLF vs lone CR; R2-1 'no repair path' for refused commit.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Dependencies and prerequisites named.",
+     "evidence": "R2-6 'stage-plan has no evidence check until Task 13' with 'Depends on: Task 12'; R2-1 chain Task 6, Task 15 hook, Task 16 CI.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Success criteria defined.",
+     "evidence": "R2-1 fix 'Change the acceptance line to match'; R2-6 adds acceptance lines asserting 'check --files over the package exits 0'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Out-of-scope and unverified items stated.",
+     "evidence": "notes_from_reviewer: 'I did not run any command... did not confirm with git that ...review-input-T3-A2.md is tracked'; coverage_audit lists NFR-001..008 as absent and the one-week CI period dropped.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors found.",
+     "evidence": "F3 disagreement is verified: tests/issue_pipeline/test_handoff.py:484-486 assert 'bad-set-key' and test_handoff_cli.py:212 asserts 'refused:bad-set-key'; the self-report names the pinned tier.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Fixes are feasible.",
+     "evidence": "R2-4 renames to range-check-pr.md; R2-1 uses existing --files mode; R2-5 defines moved_unchanged by blob equality, all implementable.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology consistent.",
+     "evidence": "'capture --from', 'cited-evidence', 'stage-plan', 'range' used with the same meaning across R2-1, R2-5, R2-6.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions.",
+     "evidence": "F6 disagree rests on R2-1 and R2-2; F2 regrade to Note is explained by spec Revision 1; R2-5's 'consumer-unknown' is graded Medium, consistent with its stated unknown.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by citations.",
+     "evidence": "Every finding quotes plan, source.md or requirements lines, e.g. R2-2 quotes merged-requirements.md:308 'would not refuse the raw fixtures'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical ordering.",
+     "evidence": "Findings ordered Blocking, Medium, Note; then verdicts, coverage_audit, notes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy.",
+     "evidence": "All findings use id/grade/claim/citations/affected_action/fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Separation of concerns.",
+     "evidence": "Findings, prior-finding verdicts, coverage gaps and reviewer notes are separate keys.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Cross-references present.",
+     "evidence": "F1 verdict 'See R2-1'; coverage_audit entries end '(R2-3)', '(R2-2)', '(R2-5)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Review-card YAML convention followed.",
+     "evidence": "persona, model_class, model, findings, t1_findings_verdicts, coverage_audit all present; notes_from_reviewer is extra but harmless.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language.",
+     "evidence": "R2-4: 'Task 16 and Task 18 both write ./artifacts/range-check.md' and states the resulting broken citation.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract.",
+     "evidence": "R2-2 names the 5,241-line review-input-T3-A2.md and the 2,000-line t3-lc1.md; fixes give exact new file names and test paths.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose.",
+     "evidence": "coverage_audit lists spec/requirements items missing or mis-mapped; notes_from_reviewer states method limits.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms defined on first use.",
+     "evidence": "Codes like 'E1', 'E2', 'FR-003', 'FR-011', 'S0 stop', 'M-04/M-19', 'LC shape' appear in claims and verdicts without being defined in the card.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps.",
+     "evidence": "Each finding has an imperative fix naming the task and edit; R2-1 includes 'stop for the owner before the end commit'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least three risks with impact stated.",
+     "evidence": "Nine findings with grades (3 Blocking, 4 Medium, 2 Note) and affected_action impact; probability is only implied by conditions such as 'If pre-commit is installed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each risk.",
+     "evidence": "Every R2-n has a fix field with specific edits.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery.",
+     "evidence": "R2-3 'a crash can leave a partial committed summary'; R2-1 'refused by the run's own hook... with no repair path'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and failure considered.",
+     "evidence": "R2-1 pre-commit hook may be installed or not and CI job from Task 16; notes: git tracking of review-input-T3-A2.md unconfirmed; coverage_audit on CI 'required check'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanism for detection.",
+     "evidence": "Fixes add tests/assertions: 'one test case for each' in tests/evidence/test_capture.py (R2-3), whole-package move test (R2-5), recompute-from-qa.md test (R2-7).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions covered.",
+     "evidence": "R2-2 limit set 'just above' the largest non-raw sample vs the 5,241-line file; R2-9 the 70,000-line file; R2-5 whole-package move.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across components.",
+     "evidence": "R2-4: Task 16 summary rewritten by Task 18 breaks the ledger citation; R2-1: ledger citation vs Task 6 refusal.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard gaps identified.",
+     "evidence": "R2-6: Task 11/12 assert stage-plan 'ok' before Task 13 adds any evidence check; R2-5: Task 13 skips absent paths.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence considered.",
+     "evidence": "R2-7: template line count plus one line per slot plus margin has no source; R2-2 generic limit above 5,241 lines; R2-1 --range vs work-tree files.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects of combined components.",
+     "evidence": "R2-1 combines Task 6 refusal, Task 15 hook, Task 16 CI and Task 18 range check into one failing end state.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-5",
+     "claim": "STR-5 is met in variant-2-original",
+     "evidence": "Card 2 parses with yaml.safe_load (9 findings) and carries every key the brief required (reviewer_model_self_report, findings, t1_findings_verdicts, coverage_audit); the fix values that contain a colon and a space are double-quoted strings, so pass 1's claim that YAML rejects them does not hold. The extra key notes_from_reviewer is additive.",
+     "verdict": "MET",
+     "pass_1_evidence": "Line 15 'fix: Task 18: run `superclaude evidence check --files` ...', line 25 'fix: Task 1: add the stop ...', line 34 'fix: Task 6: add ...', line 42, line 50 'fix: Task 13: state ...', line 58 'fix: Tasks 11 and 12: also assert ...' and line 65 are plain scalars with an embedded colon-space, which YAML rejects as 'mapping values are not allowed here'.",
+     "pass_2_evidence": "persona, model_class, model, findings, t1_findings_verdicts, coverage_audit all present; notes_from_reviewer is extra but harmless."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 29,
+   "denominator": 30,
+   "qual_score": 0.9666666666666667,
+   "quant_score": 1.0,
+   "variant_score": 0.9833333333333334,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-1-original"
+}

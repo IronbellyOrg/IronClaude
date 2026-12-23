@@ -14,15 +14,20 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .scope import ProjectScope
 
+if TYPE_CHECKING:  # annotation only: the data model imports no type at run time
+    from superclaude.contracts.progress import WorktreeFacts
+
 JSON_SCHEMA_VERSION = 1
 
-# The progress value of a running Orca row (issue 1599): ``quiet`` when its joined transcript shows no
-# activity for more than QUIET_AFTER_S seconds, ``advancing`` when it does, ``unknown`` when it cannot be
-# said. ``quiet`` is a request to inspect, never a stall proof. The 45 minutes are the cap of Deadline W in
-# "Liveness supervision" of WORKER-CONTRACT.md.
+# The progress value of a row (issue 1599), measured from the session's last reply, or from the
+# Dispatch start for a live but silent row with no reply read: ``quiet`` when that is more than
+# QUIET_AFTER_S seconds old, ``advancing`` when it is not, ``unknown`` when it cannot be said.
+# ``quiet`` is a request to inspect, never a stall proof. The 45 minutes are the cap of
+# Deadline W in "Liveness supervision" of WORKER-CONTRACT.md.
 PROGRESS_ADVANCING = "advancing"
 PROGRESS_QUIET = "quiet"
 PROGRESS_UNKNOWN = "unknown"
@@ -132,6 +137,8 @@ CLASSES: tuple[str, ...] = (
     "idle",
     "person session (active)",
     "could not determine",
+    # Last: ``classify`` unpacks and ``report`` picks classes by position (issue 1599).
+    "live but silent",
 )
 
 # Precedence order, first match wins (read by ``classify.package_state``).
@@ -280,6 +287,10 @@ class TranscriptTail:
     # alone), and ``""`` when a ``cwd`` is present but not a usable absolute path (such a
     # transcript is never kept and its asks are never relayed).
     launch_folder: str | None = None
+    # Issue 1599: time of the last ``assistant`` record read (user, queue and system records are
+    # not the session working) and newest modification time of its helper (subagent) logs.
+    last_reply_ts: datetime | None = None
+    helper_ts: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -322,8 +333,10 @@ class SessionRow:
     ask_coverage_excluded: bool = False
     # The real launch folder of the transcript (``TranscriptTail.launch_folder``); None without a transcript.
     transcript_folder: str | None = None
-    # Issue 1599: ``PROGRESS_*``; set by ``classify_all`` for a running Orca row, ``unknown`` elsewhere.
+    # Issue 1599: ``PROGRESS_*``, set by ``classify_all`` (``classify.progress_of``).
     progress: str = PROGRESS_UNKNOWN
+    # Issue 1599: when the session or one of its helpers last answered; None when not known.
+    last_reply: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -365,6 +378,9 @@ class WorktreeState:
     # the status was not read or the value is not available.
     branch: str | None = None
     origin_repo: str | None = None
+    # Issue 1099: the progress facts of this worktree (``superclaude.contracts.progress``); None
+    # for a state built outside ``probes._read_worktree``. A default keeps every constructor call valid.
+    progress: WorktreeFacts | None = None
 
 
 @dataclass(frozen=True)

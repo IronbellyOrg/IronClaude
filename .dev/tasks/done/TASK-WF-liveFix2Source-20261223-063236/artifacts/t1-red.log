@@ -1,0 +1,381 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1599/.venv/bin/python
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1599
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collecting ... collected 2 items
+
+tests/sweep/test_live_fixture.py::test_every_replying_session_of_the_live_sweep_is_working FAILED [ 50%]
+tests/sweep/test_live_fixture.py::test_the_same_sessions_silent_for_an_hour_are_reported FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_every_replying_session_of_the_live_sweep_is_working ___________
+tests/sweep/test_live_fixture.py:119: in test_every_replying_session_of_the_live_sweep_is_working
+    assert got == {name: WORKING for name in DISPATCHES + LOOSE}
+E   AssertionError: assert {'ctx_1a34e02ad310': ('could not determine', 'unknown'), 'ctx_5030c27893af': ('could not determine', 'unknown'), 'ctx_619c7b4324b1': ('could not determine', 'unknown'), 'ctx_85a9c198ade7': ('could not determine', 'unknown'), 'ctx_932c0a5c01b3': ('could not determine', 'unknown'), 'ctx_addfe297e8ef': ('could not determine', 'unknown'), 'ctx_ba5b603a7377': ('could not determine', 'unknown'), 'ctx_d13c6c957047': ('could not determine', 'unknown'), 'ctx_eb2b6f03ca61': ('could not determine', 'unknown'), 'ctx_fbc54b16e216': ('working', 'unknown'), 'coordinator': ('could not determine', 'unknown'), 'pane-moved': ('could not determine', 'unknown')} == {'ctx_1a34e02ad310': ('working', 'advancing'), 'ctx_5030c27893af': ('working', 'advancing'), 'ctx_619c7b4324b1': ('working', 'advancing'), 'ctx_85a9c198ade7': ('working', 'advancing'), 'ctx_932c0a5c01b3': ('working', 'advancing'), 'ctx_addfe297e8ef': ('working', 'advancing'), 'ctx_ba5b603a7377': ('working', 'advancing'), 'ctx_d13c6c957047': ('working', 'advancing'), 'ctx_eb2b6f03ca61': ('working', 'advancing'), 'ctx_fbc54b16e216': ('working', 'advancing'), 'coordinator': ('working', 'advancing'), 'pane-moved': ('working', 'advancing')}
+E     
+E     Differing items:
+E     {'ctx_addfe297e8ef': ('could not determine', 'unknown')} != {'ctx_addfe297e8ef': ('working', 'advancing')}
+E     {'pane-moved': ('could not determine', 'unknown')} != {'pane-moved': ('working', 'advancing')}
+E     {'ctx_85a9c198ade7': ('could not determine', 'unknown')} != {'ctx_85a9c198ade7': ('working', 'advancing')}
+E     {'ctx_619c7b4324b1': ('could not determine', 'unknown')} != {'ctx_619c7b4324b1': ('working', 'advancing')}
+E     {'ctx_fbc54b16e216': ('working', 'unknown')} != {'ctx_fbc54b16e216': ('working', 'advancing')}
+E     {'ctx_1a34e02ad310': ('could not determine', 'unknown')} != {'ctx_1a34e02ad310': ('working', 'advancing')}
+E     {'ctx_d13c6c957047': ('could not determine', 'unknown')} != {'ctx_d13c6c957047': ('working', 'advancing')}
+E     {'ctx_eb2b6f03ca61': ('could not determine', 'unknown')} != {'ctx_eb2b6f03ca61': ('working', 'advancing')}
+E     {'ctx_ba5b603a7377': ('could not determine', 'unknown')} != {'ctx_ba5b603a7377': ('working', 'advancing')}
+E     {'ctx_932c0a5c01b3': ('could not determine', 'unknown')} != {'ctx_932c0a5c01b3': ('working', 'advancing')}
+E     {'coordinator': ('could not determine', 'unknown')} != {'coordinator': ('working', 'advancing')}
+E     {'ctx_5030c27893af': ('could not determine', 'unknown')} != {'ctx_5030c27893af': ('working', 'advancing')}
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       {
+E           'ctx_1a34e02ad310': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_5030c27893af': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_619c7b4324b1': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_85a9c198ade7': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_932c0a5c01b3': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_addfe297e8ef': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_ba5b603a7377': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_d13c6c957047': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_eb2b6f03ca61': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_fbc54b16e216': (
+E               'working',
+E     -         'advancing',
+E     +         'unknown',
+E           ),
+E           'coordinator': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'pane-moved': (
+E     -         'working',
+E     -         'advancing',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E       }
+____________ test_the_same_sessions_silent_for_an_hour_are_reported ____________
+tests/sweep/test_live_fixture.py:126: in test_the_same_sessions_silent_for_an_hour_are_reported
+    assert got == expected
+E   AssertionError: assert {'ctx_1a34e02ad310': ('could not determine', 'unknown'), 'ctx_5030c27893af': ('could not determine', 'unknown'), 'ctx_619c7b4324b1': ('could not determine', 'unknown'), 'ctx_85a9c198ade7': ('could not determine', 'unknown'), 'ctx_932c0a5c01b3': ('could not determine', 'unknown'), 'ctx_addfe297e8ef': ('could not determine', 'unknown'), 'ctx_ba5b603a7377': ('could not determine', 'unknown'), 'ctx_d13c6c957047': ('could not determine', 'unknown'), 'ctx_eb2b6f03ca61': ('could not determine', 'unknown'), 'ctx_fbc54b16e216': ('working', 'quiet'), 'coordinator': ('could not determine', 'unknown'), 'pane-moved': ('could not determine', 'unknown')} == {'ctx_1a34e02ad310': ('live but silent', 'quiet'), 'ctx_5030c27893af': ('live but silent', 'quiet'), 'ctx_619c7b4324b1': ('live but silent', 'quiet'), 'ctx_85a9c198ade7': ('live but silent', 'quiet'), 'ctx_932c0a5c01b3': ('live but silent', 'quiet'), 'ctx_addfe297e8ef': ('live but silent', 'quiet'), 'ctx_ba5b603a7377': ('live but silent', 'quiet'), 'ctx_d13c6c957047': ('live but silent', 'quiet'), 'ctx_eb2b6f03ca61': ('live but silent', 'quiet'), 'ctx_fbc54b16e216': ('live but silent', 'quiet'), 'coordinator': ('could not determine', 'unknown'), 'pane-moved': ('could not determine', 'unknown')}
+E     
+E     Common items:
+E     {'coordinator': ('could not determine', 'unknown'),
+E      'pane-moved': ('could not determine', 'unknown')}
+E     Differing items:
+E     {'ctx_addfe297e8ef': ('could not determine', 'unknown')} != {'ctx_addfe297e8ef': ('live but silent', 'quiet')}
+E     {'ctx_85a9c198ade7': ('could not determine', 'unknown')} != {'ctx_85a9c198ade7': ('live but silent', 'quiet')}
+E     {'ctx_619c7b4324b1': ('could not determine', 'unknown')} != {'ctx_619c7b4324b1': ('live but silent', 'quiet')}
+E     {'ctx_fbc54b16e216': ('working', 'quiet')} != {'ctx_fbc54b16e216': ('live but silent', 'quiet')}
+E     {'ctx_1a34e02ad310': ('could not determine', 'unknown')} != {'ctx_1a34e02ad310': ('live but silent', 'quiet')}
+E     {'ctx_d13c6c957047': ('could not determine', 'unknown')} != {'ctx_d13c6c957047': ('live but silent', 'quiet')}
+E     {'ctx_eb2b6f03ca61': ('could not determine', 'unknown')} != {'ctx_eb2b6f03ca61': ('live but silent', 'quiet')}
+E     {'ctx_ba5b603a7377': ('could not determine', 'unknown')} != {'ctx_ba5b603a7377': ('live but silent', 'quiet')}
+E     {'ctx_932c0a5c01b3': ('could not determine', 'unknown')} != {'ctx_932c0a5c01b3': ('live but silent', 'quiet')}
+E     {'ctx_5030c27893af': ('could not determine', 'unknown')} != {'ctx_5030c27893af': ('live but silent', 'quiet')}
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       {
+E           'ctx_1a34e02ad310': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_5030c27893af': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_619c7b4324b1': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_85a9c198ade7': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_932c0a5c01b3': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_addfe297e8ef': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_ba5b603a7377': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_d13c6c957047': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_eb2b6f03ca61': (
+E     -         'live but silent',
+E     -         'quiet',
+E     +         'could not determine',
+E     +         'unknown',
+E           ),
+E           'ctx_fbc54b16e216': (
+E     -         'live but silent',
+E     +         'working',
+E               'quiet',
+E           ),
+E           'coordinator': (
+E               'could not determine',
+E               'unknown',
+E           ),
+E           'pane-moved': (
+E               'could not determine',
+E               'unknown',
+E           ),
+E       }
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1599/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1599/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1599
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_live_fixture.py::test_every_replying_session_of_the_live_sweep_is_working - AssertionError: assert {'ctx_1a34e02ad310': ('could not determine', 'unknown'), 'ctx_5030c27893af': ('could not determine', 'unknown'), 'ctx_619c7b4324b1': ('could not determine', 'unknown'), 'ctx_85a9c198ade7': ('could not determine', 'unknown'), 'ctx_932c0a5c01b3': ('could not determine', 'unknown'), 'ctx_addfe297e8ef': ('could not determine', 'unknown'), 'ctx_ba5b603a7377': ('could not determine', 'unknown'), 'ctx_d13c6c957047': ('could not determine', 'unknown'), 'ctx_eb2b6f03ca61': ('could not determine', 'unknown'), 'ctx_fbc54b16e216': ('working', 'unknown'), 'coordinator': ('could not determine', 'unknown'), 'pane-moved': ('could not determine', 'unknown')} == {'ctx_1a34e02ad310': ('working', 'advancing'), 'ctx_5030c27893af': ('working', 'advancing'), 'ctx_619c7b4324b1': ('working', 'advancing'), 'ctx_85a9c198ade7': ('working', 'advancing'), 'ctx_932c0a5c01b3': ('working', 'advancing'), 'ctx_addfe297e8ef': ('working', 'advancing'), 'ctx_ba5b603a7377': ('working', 'advancing'), 'ctx_d13c6c957047': ('working', 'advancing'), 'ctx_eb2b6f03ca61': ('working', 'advancing'), 'ctx_fbc54b16e216': ('working', 'advancing'), 'coordinator': ('working', 'advancing'), 'pane-moved': ('working', 'advancing')}
+  
+  Differing items:
+  {'ctx_addfe297e8ef': ('could not determine', 'unknown')} != {'ctx_addfe297e8ef': ('working', 'advancing')}
+  {'pane-moved': ('could not determine', 'unknown')} != {'pane-moved': ('working', 'advancing')}
+  {'ctx_85a9c198ade7': ('could not determine', 'unknown')} != {'ctx_85a9c198ade7': ('working', 'advancing')}
+  {'ctx_619c7b4324b1': ('could not determine', 'unknown')} != {'ctx_619c7b4324b1': ('working', 'advancing')}
+  {'ctx_fbc54b16e216': ('working', 'unknown')} != {'ctx_fbc54b16e216': ('working', 'advancing')}
+  {'ctx_1a34e02ad310': ('could not determine', 'unknown')} != {'ctx_1a34e02ad310': ('working', 'advancing')}
+  {'ctx_d13c6c957047': ('could not determine', 'unknown')} != {'ctx_d13c6c957047': ('working', 'advancing')}
+  {'ctx_eb2b6f03ca61': ('could not determine', 'unknown')} != {'ctx_eb2b6f03ca61': ('working', 'advancing')}
+  {'ctx_ba5b603a7377': ('could not determine', 'unknown')} != {'ctx_ba5b603a7377': ('working', 'advancing')}
+  {'ctx_932c0a5c01b3': ('could not determine', 'unknown')} != {'ctx_932c0a5c01b3': ('working', 'advancing')}
+  {'coordinator': ('could not determine', 'unknown')} != {'coordinator': ('working', 'advancing')}
+  {'ctx_5030c27893af': ('could not determine', 'unknown')} != {'ctx_5030c27893af': ('working', 'advancing')}
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    {
+        'ctx_1a34e02ad310': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_5030c27893af': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_619c7b4324b1': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_85a9c198ade7': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_932c0a5c01b3': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_addfe297e8ef': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_ba5b603a7377': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_d13c6c957047': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_eb2b6f03ca61': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_fbc54b16e216': (
+            'working',
+  -         'advancing',
+  +         'unknown',
+        ),
+        'coordinator': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'pane-moved': (
+  -         'working',
+  -         'advancing',
+  +         'could not determine',
+  +         'unknown',
+        ),
+    }
+FAILED tests/sweep/test_live_fixture.py::test_the_same_sessions_silent_for_an_hour_are_reported - AssertionError: assert {'ctx_1a34e02ad310': ('could not determine', 'unknown'), 'ctx_5030c27893af': ('could not determine', 'unknown'), 'ctx_619c7b4324b1': ('could not determine', 'unknown'), 'ctx_85a9c198ade7': ('could not determine', 'unknown'), 'ctx_932c0a5c01b3': ('could not determine', 'unknown'), 'ctx_addfe297e8ef': ('could not determine', 'unknown'), 'ctx_ba5b603a7377': ('could not determine', 'unknown'), 'ctx_d13c6c957047': ('could not determine', 'unknown'), 'ctx_eb2b6f03ca61': ('could not determine', 'unknown'), 'ctx_fbc54b16e216': ('working', 'quiet'), 'coordinator': ('could not determine', 'unknown'), 'pane-moved': ('could not determine', 'unknown')} == {'ctx_1a34e02ad310': ('live but silent', 'quiet'), 'ctx_5030c27893af': ('live but silent', 'quiet'), 'ctx_619c7b4324b1': ('live but silent', 'quiet'), 'ctx_85a9c198ade7': ('live but silent', 'quiet'), 'ctx_932c0a5c01b3': ('live but silent', 'quiet'), 'ctx_addfe297e8ef': ('live but silent', 'quiet'), 'ctx_ba5b603a7377': ('live but silent', 'quiet'), 'ctx_d13c6c957047': ('live but silent', 'quiet'), 'ctx_eb2b6f03ca61': ('live but silent', 'quiet'), 'ctx_fbc54b16e216': ('live but silent', 'quiet'), 'coordinator': ('could not determine', 'unknown'), 'pane-moved': ('could not determine', 'unknown')}
+  
+  Common items:
+  {'coordinator': ('could not determine', 'unknown'),
+   'pane-moved': ('could not determine', 'unknown')}
+  Differing items:
+  {'ctx_addfe297e8ef': ('could not determine', 'unknown')} != {'ctx_addfe297e8ef': ('live but silent', 'quiet')}
+  {'ctx_85a9c198ade7': ('could not determine', 'unknown')} != {'ctx_85a9c198ade7': ('live but silent', 'quiet')}
+  {'ctx_619c7b4324b1': ('could not determine', 'unknown')} != {'ctx_619c7b4324b1': ('live but silent', 'quiet')}
+  {'ctx_fbc54b16e216': ('working', 'quiet')} != {'ctx_fbc54b16e216': ('live but silent', 'quiet')}
+  {'ctx_1a34e02ad310': ('could not determine', 'unknown')} != {'ctx_1a34e02ad310': ('live but silent', 'quiet')}
+  {'ctx_d13c6c957047': ('could not determine', 'unknown')} != {'ctx_d13c6c957047': ('live but silent', 'quiet')}
+  {'ctx_eb2b6f03ca61': ('could not determine', 'unknown')} != {'ctx_eb2b6f03ca61': ('live but silent', 'quiet')}
+  {'ctx_ba5b603a7377': ('could not determine', 'unknown')} != {'ctx_ba5b603a7377': ('live but silent', 'quiet')}
+  {'ctx_932c0a5c01b3': ('could not determine', 'unknown')} != {'ctx_932c0a5c01b3': ('live but silent', 'quiet')}
+  {'ctx_5030c27893af': ('could not determine', 'unknown')} != {'ctx_5030c27893af': ('live but silent', 'quiet')}
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    {
+        'ctx_1a34e02ad310': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_5030c27893af': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_619c7b4324b1': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_85a9c198ade7': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_932c0a5c01b3': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_addfe297e8ef': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_ba5b603a7377': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_d13c6c957047': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_eb2b6f03ca61': (
+  -         'live but silent',
+  -         'quiet',
+  +         'could not determine',
+  +         'unknown',
+        ),
+        'ctx_fbc54b16e216': (
+  -         'live but silent',
+  +         'working',
+            'quiet',
+        ),
+        'coordinator': (
+            'could not determine',
+            'unknown',
+        ),
+        'pane-moved': (
+            'could not determine',
+            'unknown',
+        ),
+    }
+========================= 2 failed, 1 warning in 0.73s =========================

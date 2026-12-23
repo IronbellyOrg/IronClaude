@@ -16,6 +16,7 @@ are written out as literals taken from DESIGN, so a changed constant in ``report
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import unicodedata
@@ -25,6 +26,7 @@ from pathlib import Path
 
 import pytest
 
+from superclaude.cli.observe import sweepfile
 from superclaude.cli.sweep import report
 from superclaude.cli.sweep.classify import (
     NOTE_INVALID_CONTRACT,
@@ -52,6 +54,7 @@ from superclaude.cli.sweep.models import (
     TranscriptTail,
     WorktreeState,
 )
+from superclaude.contracts import progress as progress_contract
 
 # --- Class names (models.CLASSES) and fixed strings, byte-exact from DESIGN 7.5 and 7.2 ----
 WAITING = "waiting on a person"
@@ -62,6 +65,7 @@ FINISHED = "finished"
 IDLE = "idle"
 PERSON_ACTIVE = "person session (active)"
 UNKNOWN = "could not determine"
+SILENT = "live but silent"
 
 NO_RECORDS = "No matching records. This is not an all-clear."
 BOUND_LINE = "[Show cap or time budget reached; row total is a lower bound]"
@@ -1583,6 +1587,7 @@ RULE_CLASS = {
     "fenced": (FENCED, None),
     "waiting_signal": (WAITING, "b"),
     "terminal_ask": (WAITING, "a"),
+    "silent": (SILENT, None),
     "working": (WORKING, None),
     "finished": (FINISHED, None),
     "idle": (IDLE, None),
@@ -2378,3 +2383,317 @@ def test_the_kept_copy_labels_reach_the_text_report_and_the_json(ctx):
         in rows["orca:D2"]["notes"]
     )
     assert "conflict: kept copy disagrees with the Orca outcome" in text
+
+
+# --- The progress key (issue 1099, Task 9) ---------------------------------------------------
+
+BEFORE_1099_KEYS = [
+    "schema_version",
+    "observed_at",
+    "collected",
+    "scope",
+    "window",
+    "orca_available",
+    "sources",
+    "rows",
+    "worktrees",
+    "waiting",
+    "asks",
+    "ask_coverage",
+    "summary",
+    "safety_net",
+    "report_path",
+]
+
+
+def _task_facts(key: str, packages: int = 1) -> progress_contract.WorktreeFacts:
+    counts = progress_contract.TaskCounts(
+        total=4, complete=1, open=3, blocked=0, ruled=0, retrying=0, unstarted=2
+    )
+    package = progress_contract.PackageFacts(
+        package_key=f"TASK-WF-{key}-20261223-000000",
+        plan_revision="a" * 16,
+        source_revision="b" * 16,
+        input_revision="c" * 16,
+        stage_index=2,
+        phase="running",
+        state="ok",
+        reason=None,
+        tasks=counts,
+    )
+    return progress_contract.WorktreeFacts(
+        worktree_key=key,
+        label=key,
+        active=True,
+        stage_word="implement",
+        stage_index=2,
+        basis="ledger",
+        retries=0,
+        last_change_at=None,
+        steps=(),
+        packages=tuple(
+            dataclasses.replace(package, package_key=f"{package.package_key}-{n}")
+            for n in range(packages)
+        ),
+    )
+
+
+def _sweep_rows(count: int = 3, evidence: str = "evidence") -> list[ClassifiedRow]:
+    return [
+        crow(
+            f"orca:D{n}",
+            WORKING,
+            "working",
+            evidence=evidence,
+            orca=obs(f"D{n}"),
+            lifecycle="running",
+            health="ok",
+            result="unknown",
+        )
+        for n in range(1, count + 1)
+    ]
+
+
+def _listed(path: str, count: int) -> tuple[PackageRecord, ...]:
+    """``count`` package records of the real entry size (a 28 character id)."""
+    stem = path.rsplit("/", 1)[-1]
+    return tuple(
+        PackageRecord(
+            id=f"TASK-WF-{stem[-5:]}{n:05d}-20261223-000000"[:28],
+            location="to-do",
+            has_final_line=None,
+            archiving_marker=False,
+            active=None,
+            state="open",
+        )
+        for n in range(count)
+    )
+
+
+def _worktrees(count: int, listed: int, *, facts: bool, packages: int = 1):
+    return [
+        wtree(
+            f"/wt/w{n:03d}",
+            packages=_listed(f"/wt/w{n:03d}", listed),
+            progress=_task_facts(f"w{n:03d}", packages) if facts else None,
+        )
+        for n in range(count)
+    ]
+
+
+def _size(payload: dict) -> int:
+    return len(json.dumps(payload).encode("utf-8"))
+
+
+def test_the_old_output_is_unchanged_when_no_worktree_carries_progress_facts(ctx):
+    for worktrees in ([], _worktrees(3, 2, facts=False)):
+        result = result_of(ctx, _sweep_rows(), worktrees=worktrees)
+        payload = report.to_json(result, ctx, "/r.md")
+        assert "progress" not in payload
+        assert list(payload) == BEFORE_1099_KEYS
+
+
+def test_progress_is_one_added_key_beside_worktrees_and_nothing_else_moves(ctx):
+    rows = _sweep_rows()
+    with_facts = result_of(ctx, rows, worktrees=_worktrees(3, 2, facts=True))
+    without = result_of(ctx, rows, worktrees=_worktrees(3, 2, facts=False))
+
+    payload = report.to_json(with_facts, ctx, "/r.md")
+    before = report.to_json(without, ctx, "/r.md")
+
+    keys = list(payload)
+    assert keys[keys.index("worktrees") + 1] == "progress"
+    assert [k for k in keys if k != "progress"] == list(before)
+    assert {k: v for k, v in payload.items() if k != "progress"} == before
+    document = payload["progress"]
+    assert progress_contract.validate_document(document) == []
+    assert document["observedAt"] == report._iso(with_facts.collected_end)
+    assert document["generatedAt"] == report._iso(ctx.now)  # the scan's own clock
+    assert document["producer"]["name"] == "superclaude-sweep"
+    assert document["project"]["activeWorktrees"] == 3
+    assert document["project"]["omittedWorktrees"] == 0
+    assert all("packages_omitted" not in w for w in payload["worktrees"])
+
+
+def test_a_worktree_without_facts_among_others_is_an_unread_unknown_row(ctx):
+    worktrees = _worktrees(2, 1, facts=True) + [wtree("/wt/unread/")]
+    payload = report.to_json(
+        result_of(ctx, _sweep_rows(), worktrees=worktrees), ctx, "/r.md"
+    )
+
+    document = payload["progress"]
+    unread = [w for w in document["worktrees"] if w["worktreeKey"] == "unread"]
+    assert len(unread) == 1 and unread[0]["active"] is None
+    assert unread[0]["reason"] == "unread"
+    assert document["project"]["unknownWorktrees"] == 1
+    assert document["coverage"] == "partial"
+    assert progress_contract.validate_document(document) == []
+
+
+def _hundred_worktrees(ctx, rows=None):
+    """100 worktrees, each listing 235 packages: the sweep section alone is over budget."""
+    return result_of(
+        ctx, rows or _sweep_rows(), worktrees=_worktrees(100, 235, facts=True)
+    )
+
+
+def test_step_two_cuts_the_package_lists_from_the_last_worktree_backwards(ctx):
+    full = _hundred_worktrees(ctx)
+    plain = dataclasses.replace(
+        full,
+        worktrees=tuple(dataclasses.replace(w, progress=None) for w in full.worktrees),
+    )
+    uncut = report.to_json(plain, ctx, "/r.md")
+    assert (
+        _size(uncut) > progress_contract.SWEEP_FILE_BUDGET_BYTES
+    )  # without progress already
+
+    payload = report.to_json(full, ctx, "/r.md")
+
+    document = payload["progress"]
+    assert document["project"]["omittedWorktrees"] == 100
+    assert document["worktrees"] == []
+    assert document["coverage"] == "partial"
+    assert _size(payload) <= progress_contract.SWEEP_FILE_BUDGET_BYTES
+    assert _size(payload) <= sweepfile.SWEEP_FILE_MAX_BYTES
+    entries = payload["worktrees"]
+    cut = [i for i, w in enumerate(entries) if "packages_omitted" in w]
+    assert cut and cut == list(range(cut[0], 100))  # a suffix: the last ones
+    assert cut[0] > 0
+    for i in cut:
+        assert entries[i]["packages"] == [] and entries[i]["packages_omitted"] == 235
+    for i in range(cut[0]):
+        assert entries[i] == uncut["worktrees"][i]  # the earlier entries are untouched
+    # the cut stops as soon as the file fits: one more list restored would not fit
+    restored = {**payload, "worktrees": list(entries)}
+    restored["worktrees"][cut[-1]] = uncut["worktrees"][cut[-1]]
+    assert _size(restored) > progress_contract.SWEEP_FILE_BUDGET_BYTES
+    # only progress and the cut entries differ; session rows are byte-equal
+    assert json.dumps(payload["rows"]) == json.dumps(uncut["rows"])
+    assert {k: v for k, v in payload.items() if k not in ("progress", "worktrees")} == {
+        k: v for k, v in uncut.items() if k != "worktrees"
+    }
+    assert (
+        sweepfile.parse_sweep(json.dumps(payload).encode("utf-8")).state == sweepfile.OK
+    )
+
+
+def test_step_one_alone_fits_when_only_the_progress_rows_are_over(ctx):
+    rows = _sweep_rows()
+    facts = lambda listed: result_of(  # noqa: E731
+        ctx, rows, worktrees=_worktrees(100, listed, facts=True, packages=3)
+    )
+    plain = lambda listed: report.to_json(  # noqa: E731
+        result_of(ctx, rows, worktrees=_worktrees(100, listed, facts=False)),
+        ctx,
+        "/r.md",
+    )
+    # the bytes one listed package adds, and the progress document without any cut
+    unit = _size(plain(2)) - _size(plain(1))
+    document = progress_contract.build_document(
+        [w.progress for w in facts(1).worktrees],
+        producer={"name": "superclaude-sweep", "version": "0"},
+        project_key="/sweep-root",
+        observed_at="2026-11-08T12:00:00Z",
+        generated_at="2026-11-08T12:00:00Z",
+        discovered=100,
+        unreadable=0,
+    )
+    doc_len = len(json.dumps(document).encode("utf-8")) + len(', "progress": ')
+    listed = (
+        progress_contract.SWEEP_FILE_BUDGET_BYTES - doc_len // 2 - _size(plain(0))
+    ) // unit
+    assert _size(plain(listed)) < progress_contract.SWEEP_FILE_BUDGET_BYTES
+    assert _size(plain(listed)) + doc_len > progress_contract.SWEEP_FILE_BUDGET_BYTES
+
+    payload = report.to_json(facts(listed), ctx, "/r.md")
+
+    assert 0 < payload["progress"]["project"]["omittedWorktrees"] < 100
+    assert payload["progress"]["worktrees"]  # the first rows are kept
+    assert all("packages_omitted" not in w for w in payload["worktrees"])
+    assert _size(payload) <= progress_contract.SWEEP_FILE_BUDGET_BYTES
+
+
+def test_session_rows_alone_over_budget_empty_every_list_and_publish_over_budget(ctx):
+    rows = _sweep_rows(3, evidence="x" * 700_000)
+    result = result_of(ctx, rows, worktrees=_worktrees(5, 20, facts=True))
+    plain = dataclasses.replace(
+        result,
+        worktrees=tuple(
+            dataclasses.replace(w, progress=None) for w in result.worktrees
+        ),
+    )
+    uncut = report.to_json(plain, ctx, "/r.md")
+
+    payload = report.to_json(result, ctx, "/r.md")
+
+    assert len(json.dumps(uncut["rows"])) > progress_contract.SWEEP_FILE_BUDGET_BYTES
+    assert _size(payload) > progress_contract.SWEEP_FILE_BUDGET_BYTES  # published over
+    assert all(
+        w["packages"] == [] and w["packages_omitted"] == 20
+        for w in payload["worktrees"]
+    )
+    assert payload["progress"]["project"]["omittedWorktrees"] == 5
+    assert payload["progress"]["coverage"] == "partial"
+    assert json.dumps(payload["rows"]) == json.dumps(
+        uncut["rows"]
+    )  # never dropped or cut
+
+
+_LISTING = "orca worktree ps"
+_SHORT_LISTS = {
+    "complete": ((SourceCoverage(_LISTING, "read", None, None),), True, "complete"),
+    "truncated": (
+        (SourceCoverage(_LISTING, "read", None, "worktree list truncated"),),
+        True,
+        "partial",
+    ),
+    "unread": (
+        (SourceCoverage(_LISTING, "unscanned", None, "timeout"),),
+        True,
+        "partial",
+    ),
+    "unavailable": ((), False, "partial"),
+    "project unknown": (
+        (SourceCoverage("project scope", "root only", None, "identity unknown: x"),),
+        True,
+        "partial",
+    ),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_SHORT_LISTS))
+def test_progress_coverage_is_partial_when_the_worktree_list_may_be_short(ctx, case):
+    sources, available, coverage = _SHORT_LISTS[case]
+    result = result_of(
+        ctx,
+        _sweep_rows(),
+        worktrees=_worktrees(2, 1, facts=True),
+        sources=sources,
+        orca_available=available,
+    )
+
+    document = report.to_json(result, ctx, "/r.md")["progress"]
+
+    assert document["coverage"] == coverage
+    assert document["project"]["activeWorktrees"] == 2  # the listed ones still count
+    assert progress_contract.validate_document(document) == []
+
+
+def test_a_live_but_silent_row_is_in_the_sessions_table_and_the_shift_brief(ctx):
+    text = report.render(
+        result_of(
+            ctx,
+            [crow("orca:Q1", SILENT, "silent"), crow("orca:W1", WORKING, "working")],
+        ),
+        ctx,
+    )
+
+    cells = {r["ID"]: r for r in sessions_table(text)}
+    assert SILENT in cells["orca:Q1"].values()
+    brief = block(text, "## Shift Brief").splitlines()
+    assert (
+        "Sessions waiting on a person (a or b), live but silent or could not determine:"
+        in brief
+    )
+    assert "Distinct affected sessions: 1 (set union, not a sum)" in brief

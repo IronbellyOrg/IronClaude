@@ -1,0 +1,72 @@
+[
+ {
+  "variant": "opus:architect",
+  "id": "RISK-1",
+  "pass_1_claim": "At least three risks are given with probability and impact.",
+  "pass_1_evidence": "Risk 3 'The sweep reads only the last 512 KiB of a ledger over 1 MiB; counts then go partial. No checked ledger is near that size'; risk 1 'up to one sweep interval plus one observer cycle (10 min + 15 s)'; risk 7 '100 worktrees at about 600 bytes each add about 60 KB' against a 2 MiB limit.",
+  "pass_1_verdict": "MET",
+  "pass_2_claim": "Risks are listed but without probability and impact assessment.",
+  "pass_2_evidence": "Section 8 risks 1-7 give no probability or impact rating, e.g. '7. Sweep JSON size: ... add about 60 KB (estimate, not measured).'",
+  "pass_2_verdict": "NOT MET"
+ },
+ {
+  "variant": "opus:architect",
+  "id": "RISK-2",
+  "pass_1_claim": "A mitigation or handling is given for each risk.",
+  "pass_1_evidence": "Risk 1 'Mitigation without a contract change: option (f)'; risk 2 'Those give total unknown, never a wrong total'; risk 6 'the observer already shows the sweep's failure state and keeps the last good read'; risk 4 gives 'unknown'.",
+  "pass_1_verdict": "MET",
+  "pass_2_claim": "Not every identified risk has a mitigation strategy.",
+  "pass_2_evidence": "Risk 4 'a brainstorm started with another topic text shows unknown.' and risk 7 'about 60 KB (estimate, not measured)' name no mitigation; risk 5 only describes the fallback.",
+  "pass_2_verdict": "NOT MET"
+ },
+ {
+  "variant": "sonnet:analyzer",
+  "id": "CLR-1",
+  "pass_1_claim": "Language contains a hedge, so it is not fully unambiguous.",
+  "pass_1_evidence": "Section 8 Open: 'the bar should not hide that, so `items.ruled` may be worth adding in a later minor version'; section 3 '(a2) kept as a later, separate step if 15 s freshness is wanted'.",
+  "pass_1_verdict": "NOT MET",
+  "pass_2_claim": "Language is unambiguous.",
+  "pass_2_evidence": "'Recommended: (a), with (a2) kept as a later, separate step'; 'band 0 drops the band and nothing else changes; band 1 shows the project row only'.",
+  "pass_2_verdict": "MET"
+ },
+ {
+  "variant": "sonnet:analyzer",
+  "id": "RISK-1",
+  "pass_1_claim": "At least three risks are given with probability and impact.",
+  "pass_1_evidence": "R6 'among 35 to-do packages with a ledger, 14 had a different number of plan task headings and distinct complete ids' (measured likelihood) with impact 'A raw count of complete lines would say 28'; R5 replaced plans 'the bar for the same issue drops back'; R3 freshness.",
+  "pass_1_verdict": "MET",
+  "pass_2_claim": "Risks are listed without probability and impact assessment.",
+  "pass_2_evidence": "Section 8 R1-R8 carry no probability or impact rating, e.g. 'R4, done/ packages: ... completed history is out of scope.'",
+  "pass_2_verdict": "NOT MET"
+ },
+ {
+  "variant": "haiku:backend",
+  "id": "CORR-4",
+  "pass_1_claim": "No internal contradictions were found.",
+  "pass_1_evidence": "'Keep task counts consistent: complete + open = total, blocked <= open'; the example JSON (total 4, complete 2, open 2, blocked 1) obeys it; 'Active means ... a non-archived managed package or an explicit spec-stage record marked active' covers spec-only rows used elsewhere.",
+  "pass_1_verdict": "MET",
+  "pass_2_claim": "Internal contradictions exist in the height and reachability rules.",
+  "pass_2_evidence": "Acceptance for REQ-1099001 says rows are 'all three reachable through scrolling when only two fit', but the UI section says 'Show only the project row when fewer than three progress rows fit' and also 'reserve row 2 for shown/total count'.",
+  "pass_2_verdict": "NOT MET"
+ },
+ {
+  "variant": "haiku:backend",
+  "id": "STR-2",
+  "pass_1_claim": "A subsection is orphaned, so hierarchy depth is not consistent.",
+  "pass_1_evidence": "'### Integrity and publication rules' is the only '###' heading under '## Progress contract' (the other '###' headings sit under '## Requirements'), a lone subsection.",
+  "pass_1_verdict": "NOT MET",
+  "pass_2_claim": "Hierarchy depth is consistent.",
+  "pass_2_evidence": "'##' sections; '###' headings only under Requirements (one per REQ) and one '### Integrity and publication rules' under Progress contract.",
+  "pass_2_verdict": "MET"
+ },
+ {
+  "variant": "haiku:backend",
+  "id": "CLR-1",
+  "pass_1_claim": "Language contains hedges and deferrals, so it is not fully unambiguous.",
+  "pass_1_evidence": "'A guaranteed maximum wall-clock delay requires a cadence decision, and possibly an owner-approved new running service'; 'inspect the existing plan parser and sweep publisher, then decide reuse versus a bounded adapter'.",
+  "pass_1_verdict": "NOT MET",
+  "pass_2_claim": "Language is unambiguous.",
+  "pass_2_evidence": "'Limit each input to 2 MiB'; 'Retry the pair once; any second change yields conflict'; 'zero tasks displays 0 tasks, never 100%'.",
+  "pass_2_verdict": "MET"
+ }
+]

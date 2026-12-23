@@ -1,0 +1,158 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Progress document (worktree and project task progress)",
+  "description": "PROPOSED, not an Orca contract. One versioned, source-agnostic progress object that the sweep publishes beside its session rows. It carries facts (counts, states, reasons), never a percent, a glyph or a file path. Unknown is JSON null plus a reason. Producer objects are closed; a consumer validates only the fields it knows. Within schemaVersion 1 a reviewed edit may add an optional field; removing, renaming or retyping a field, adding a required field or adding a value to a closed enum needs schemaVersion 2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "producer", "projectKey", "revision", "generatedAt", "observedAt", "coverage", "project", "worktrees"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"type": "string"},
+        "version": {"type": "string"}
+      }
+    },
+    "projectKey": {"type": "string"},
+    "revision": {"type": "string"},
+    "generatedAt": {"type": "string"},
+    "observedAt": {"type": "string"},
+    "coverage": {"enum": ["complete", "partial"]},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activeWorktrees", "unknownWorktrees", "omittedWorktrees", "finishedOrIdleWorktrees", "tasks", "stageCounts"],
+      "properties": {
+        "activeWorktrees": {"type": "integer", "minimum": 0},
+        "unknownWorktrees": {"type": "integer", "minimum": 0},
+        "omittedWorktrees": {"type": "integer", "minimum": 0},
+        "finishedOrIdleWorktrees": {"type": "integer", "minimum": 0},
+        "tasks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total", "complete", "open", "blocked", "ruled"],
+          "properties": {
+            "total": {"type": "integer", "minimum": 0},
+            "complete": {"type": "integer", "minimum": 0},
+            "open": {"type": "integer", "minimum": 0},
+            "blocked": {"type": "integer", "minimum": 0},
+            "ruled": {"type": "integer", "minimum": 0}
+          }
+        },
+        "stageCounts": {
+          "type": "object",
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "worktrees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["worktreeKey", "label", "active", "stage", "basis", "signals", "steps", "packages"],
+        "properties": {
+          "worktreeKey": {"type": "string"},
+          "label": {"type": "string"},
+          "active": {"type": ["boolean", "null"]},
+          "stage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["word", "index", "of"],
+            "properties": {
+              "word": {"type": ["string", "null"]},
+              "index": {"enum": [1, 2, 3, null]},
+              "of": {"const": 3}
+            }
+          },
+          "basis": {"type": "string"},
+          "signals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["retries", "lastChangeAt"],
+            "properties": {
+              "retries": {"type": "integer", "minimum": 0},
+              "lastChangeAt": {"type": ["string", "null"]}
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "state"],
+              "properties": {
+                "name": {"type": "string"},
+                "state": {"enum": ["present", "absent", "missing"]}
+              }
+            }
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["packageKey", "planRevision", "sourceRevision", "inputRevision", "stage", "phase", "state", "reason", "tasks", "spec"],
+              "properties": {
+                "packageKey": {"type": "string"},
+                "planRevision": {"type": ["string", "null"]},
+                "sourceRevision": {"type": ["string", "null"]},
+                "inputRevision": {"type": ["string", "null"]},
+                "stage": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["index", "of"],
+                  "properties": {
+                    "index": {"enum": [1, 2, 3, null]},
+                    "of": {"const": 3}
+                  }
+                },
+                "phase": {"enum": ["not-started", "running", "blocked", "awaiting-final", "complete", "archived"]},
+                "state": {"enum": ["ok", "unknown", "conflict", "error"]},
+                "reason": {
+                  "enum": [
+                    "plan-changed", "source-changed", "ledger-over-bound", "ledger-truncated", "ledger-nonconforming",
+                    "orphan-complete", "package-unbound", "stage-unreadable", "duplicate-task-id", "unknown-task-id",
+                    "unsupported-plan", null
+                  ]
+                },
+                "tasks": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["total", "complete", "open", "blocked", "ruled", "retrying", "unstarted"],
+                  "properties": {
+                    "total": {"type": "integer", "minimum": 0},
+                    "complete": {"type": "integer", "minimum": 0},
+                    "open": {"type": "integer", "minimum": 0},
+                    "blocked": {"type": "integer", "minimum": 0},
+                    "ruled": {"type": "integer", "minimum": 0},
+                    "retrying": {"type": "integer", "minimum": 0},
+                    "unstarted": {"type": "integer", "minimum": 0}
+                  }
+                },
+                "spec": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["completed", "total"],
+                  "properties": {
+                    "completed": {"type": "integer", "minimum": 0},
+                    "total": {"type": "integer", "minimum": 0}
+                  }
+                }
+              }
+            }
+          },
+          "reason": {
+            "enum": [
+              "unread", "no-evidence", "unscanned-budget", "worktree-not-readable", "git-filter-blocked",
+              "package-unbound", "stage-unreadable", null
+            ]
+          }
+        }
+      }
+    }
+  }
+}

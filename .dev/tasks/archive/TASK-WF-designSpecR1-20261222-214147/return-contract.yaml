@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecR1-20261222-214147
+plan_path: ./TASK-WF-designSpecR1-20261222-214147.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-181959-issue-1591-evidence-guard/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1591/.dev/reflect/pre-TASK-WF-designSpecR1-20261222-204658-20261222205009/REPORT.md
+unresolved:
+  - "reflect_status records the last review of this package: the final review after the Medium pass (verdict PASS, scope: changed lines, saved at ./artifacts/final-review.md); the full second review of the replaced plan is the report at reflect_report_path (11 Blocking, 5 Medium, 4 Note; the 11 Blocking were repaired and confirmed resolved by the re-review in the archived package of the first repair)"
+  - "5 Medium findings of the second review stayed unrepaired because the reflect report has no findings block, so remediate.py medium-ids could not read their ids: Tasks 16 and 18 both write ./artifacts/range-check.md; the stage-plan check does not say how an unchanged whole-package move is detected; the acceptance lines of Tasks 11 and 12 assert vcs stage-plan returns ok before Task 13 adds the check; the template line and slot counts for rule E2 have no named source; Task 3 tests one carriage-return case where the spec asks for two. They are recorded as follow-up candidates in the report"
+  - "2 Note findings of the re-review are recorded only: the memory measure of the 64 MiB bound in Task 5 is not named, and unrecognized output has no definition for the free-form command kind"
+  - "On today's tree the raw-fixture stop of Task 1 is likely to fire (the unknown-kind maximum can be set by the 5,241-line saved prompt copy review-input-T3-A2.md): the run that executes this plan then ends at Task 1 with the report to the owner that the task describes"
+  - "SUPERSEDED by TASK-WF-designSpecR1-20261223-001203: do not run /sc:implement on this package."
+supersedes: TASK-WF-designSpecR1-20261222-213126
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: c0e9d12cca868260767038502526c4f7188e214ce0b940e0ac5a56fe69d8afab
+superseded_by: TASK-WF-designSpecR1-20261223-001203

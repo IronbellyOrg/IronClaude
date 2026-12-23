@@ -94,7 +94,8 @@
     },
     "rows": {"type": "array", "items": {"$ref": "#/definitions/row"}},
     "sweepState": {"enum": ["ok", "stale", "skewed", "none", "unavailable", "notConfigured"]},
-    "sweepAgeSeconds": {"type": "integer", "minimum": 0}
+    "sweepAgeSeconds": {"type": "integer", "minimum": 0},
+    "progress": {"type": "object"}
   },
   "definitions": {
     "utcTime": {

@@ -128,6 +128,10 @@ COORDINATOR_BRIEF = (
     "`--ack <deliveryId>`, whatever its subject or type. Step 3: run the check again. "
     "Never call the AskUserQuestion tool or any other tool that asks a person. Never stop."
 )
+# Claude Code moves a waiting command to the background when a message arrives (issue 1332, paid
+# run 2). That this variable stops that move is not yet proven. Coordinator only: workers must
+# behave as real workers do.
+COORDINATOR_ENV = "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1"
 
 
 class HarnessError(RuntimeError):
@@ -204,6 +208,9 @@ def env_prefix(
 ) -> str:
     """Shell assignments that point ``HOME`` at the isolated folder and keep the real XDG folders.
 
+    They also name the ``haiku`` model, so the shortcut never reaches the shared gateway pool
+    the workspace maps it to (owner, 2026-12-23: "remove glm 5.4 from all testing").
+
     With ``ledger`` the ask ledger (``SUPERCLAUDE_ASK_LEDGER``) is part of the assignments too, so
     every command that runs under the prefix reads and writes the suite's own ledger and never
     the owner's."""
@@ -213,7 +220,7 @@ def env_prefix(
         "XDG_DATA_HOME": ".local/share",
         "XDG_CACHE_HOME": ".cache",
     }
-    pairs = {"HOME": str(iso_home)}
+    pairs = {"HOME": str(iso_home), "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5"}
     for name, default in xdg.items():
         pairs[name] = environ.get(name) or str(real_home / default)
     if ledger is not None:
@@ -426,7 +433,8 @@ class Suite:
         # isolated HOME settings.json is shared by every session and the case C2 needs the tool.
         self.coordinator = self._claude("coordinator", COORDINATOR_MODEL, COORDINATOR_BRIEF,
                                         coordinator_terminal,
-                                        disallowed_tools=("AskUserQuestion",))  # fmt: skip
+                                        disallowed_tools=("AskUserQuestion",),
+                                        env=COORDINATOR_ENV)  # fmt: skip
         threading.Thread(target=self._ticker, daemon=True).start()
 
     def _terminal(self, name: str) -> str:
@@ -449,10 +457,12 @@ class Suite:
         prompt: str,
         handle: str | None = None,
         disallowed_tools: tuple[str, ...] = (),
+        env: str = "",
     ) -> Session:
         sid = str(uuid.uuid4())
         session = Session(name, model, sid, handle or self._terminal(name))
-        command = claude_command(self.prefix(), model, sid, prompt, disallowed_tools)
+        prefix = " ".join(filter(None, (self.prefix(), env)))
+        command = claude_command(prefix, model, sid, prompt, disallowed_tools)
         self.sessions.append(session)
         for attempt in range(3):
             self.orca.call(

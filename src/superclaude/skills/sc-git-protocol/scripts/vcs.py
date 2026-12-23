@@ -46,7 +46,7 @@ FR-038, FR-062 c to e, FR-063). It prints ``commit_paths``, ``skipped [{path, wh
 ``add_argv`` and ``commit_argv`` (the words after ``git``), ``message_path`` and
 ``pathspec_file {path, content, sha256}`` (the agent writes both files outside the work
 tree; the helper writes none), ``s_count`` and ``truncated``. ``status`` is ``ok``,
-``nothing`` or ``refused``; a refusal prints no argv. A path may start with ``-``: give it
+``nothing`` or ``refused`` (in every mode also ``bulky-evidence``); a refusal prints no argv. A path may start with ``-``: give it
 as ``--path=-name``. It writes nothing.
 
 ``stage-plan --ledger <file> --run-dir <dir> [--package <dir>] [--candidate]`` (ledger

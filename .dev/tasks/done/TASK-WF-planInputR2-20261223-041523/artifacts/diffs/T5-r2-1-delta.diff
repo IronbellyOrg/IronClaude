@@ -1,0 +1,58 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index ef3094a9f..2226947c7 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -968,11 +968,19 @@ def ask_all(ctx: Ctx, run: Run, attempt: dict, model: str, jobs: list) -> list[s
+ 
+ 
+ def run_script(ctx: Ctx, name: str, *args: str) -> tuple[int, str]:
+-    """One of the check's own scripts, unchanged."""
+-    done = subprocess.run(
+-        [sys.executable, str(ctx.scripts / name), *args],
+-        capture_output=True, text=True, timeout=300,
+-    )  # fmt: skip
++    """One of the check's own scripts, unchanged: exit 0 is fine, 1 is a refused reply.
++
++    Anything else is the script failing, not the model, so the pair is asked again.
++    """
++    try:
++        done = subprocess.run(
++            [sys.executable, str(ctx.scripts / name), *args],
++            capture_output=True, text=True, timeout=300,
++        )  # fmt: skip
++    except (OSError, subprocess.TimeoutExpired):
++        raise Unfinished("infra", f"{name} failed") from None
++    if done.returncode not in (0, 1):
++        raise Unfinished("infra", f"{name} failed")
+     return done.returncode, done.stdout
+ 
+ 
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index e075f5db6..31b76aea4 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -850,3 +850,24 @@ def test_issue_text_runs_nothing_and_is_not_printed(
+     assert commands and all(c[0] == sys.executable for c in commands)
+     assert all(Path(c[1]).parent == ready.scripts for c in commands)
+     assert "SECRET-BODY" not in capsys.readouterr().out
++
++
++@pytest.mark.parametrize(
++    "script",
++    ["build_shortlist.py", "validate_related_issues.py", "merge_related_issues.py"],
++)
++def test_a_failing_script_leaves_the_record_unfinished(
++    ready, model, monkeypatch, script
++):
++    freeze(ready)
++    real = runner.subprocess.run
++
++    def run(command, **kwargs):
++        if Path(command[1]).name == script:
++            return SimpleNamespace(returncode=2, stdout="")
++        return real(command, **kwargs)
++
++    monkeypatch.setattr(runner.subprocess, "run", run)
++    record_ = measured(ready)
++    assert record_["status"] == "infra"
++    assert record_["attempts"][0]["reason"] == f"{script} failed"

@@ -713,3 +713,25 @@ def test_a_run_without_the_flag_and_without_commits_md_creates_none(tmp_path, ma
     )
     assert after == before
     assert ledger.read_bytes() == ledger_bytes
+
+
+def test_a_bulky_refusal_is_cited_checked_repaired_and_never_looped():
+    one, two = _part_one(), _part_two()
+    _has(
+        one,
+        "STOP `E-COMMIT-REFUSED reason=bulky-evidence-cited` with the owner choices "
+        "and append nothing.",
+    )
+    _has(
+        two,
+        "Until an owner answer is recorded, this run calls neither `stage-plan` nor "
+        "reconcile again",
+        "**Cited check**, for every named file before any repair",
+        "append `reason=bulky-evidence-cited`",
+        "It is never retried automatically.",
+        "move it with `superclaude evidence capture --from` only when every point there "
+        "holds",
+        "is never moved, edited or deleted; a copy does not unblock the commit.",
+        "A later flagged run retries when reconcile names `retry`.",
+        "`bulky-evidence` is retried like `hook-rewrite-evidence`",
+    )

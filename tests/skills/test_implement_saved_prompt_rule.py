@@ -10,14 +10,18 @@ The plugin copy of each ref must stay byte-identical to the source copy.
 
 from __future__ import annotations
 
+import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
+from tests.evidence.cli_repo import repo_fixture  # noqa: F401  (``repo``)
+
 _REPO = Path(__file__).resolve().parents[2]
 _SRC = _REPO / "src/superclaude/skills/sc-implement-protocol/refs"
 _PLUGIN = _REPO / "plugins/superclaude/skills/sc-implement-protocol/refs"
-_REFS = ("qa.md", "ledger.md", "managed-workspace.md")
+_REFS = ("qa.md", "ledger.md", "managed-workspace.md", "retry.md")
 
 
 def _read(root: Path, name: str) -> str:
@@ -49,6 +53,15 @@ def test_old_when_they_differ_wording_is_gone(root):
         "so the blocker never reaches the retry ladder",
         "must be a real directory, not a symlink",
         "a file move that never replaces an existing file",
+        "superseded-prompts/T<id>-prompt-<k>-<j>.md",
+        "elides each non-empty slot body to one line",
+        "is slot content for that comparison",
+        "(the `argv:` to `raw:` lines) is not compared with the template",
+        "only when its hash matches",
+        "`redactions=0`",
+        "its original provenance is verified",
+        "builds a new template-exact prompt",
+        "first runs `superclaude evidence check --files`",
     ],
 )
 def test_qa_has_rule_wording(root, phrase):
@@ -91,3 +104,81 @@ def test_archive_helper_plugin_copy_is_byte_identical_to_source():
 @pytest.mark.parametrize("name", _REFS)
 def test_plugin_copy_is_byte_identical_to_source(name):
     assert (_SRC / name).read_bytes() == (_PLUGIN / name).read_bytes(), name
+
+
+SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+def _template() -> str:
+    text = _read(_SRC, "qa.md")
+    start = text.index("Review one task for spec compliance.\n")
+    return text[start : text.index("\n```", start)]
+
+
+def _outside_slots(saved: str) -> list[str]:
+    """Drop the start-sha line, the header block through ``raw:`` and the slots."""
+    lines = saved.split("\n")[1:]
+    if lines[0].startswith("argv: "):
+        lines = lines[
+            1 + next(i for i, x in enumerate(lines) if x.startswith("raw: ")) :
+        ]
+    return _plain([re.sub(r"<<slot elided: [^>]*>>", "", line) for line in lines])
+
+
+def _plain(lines: list[str]) -> list[str]:
+    return [line.rstrip() for line in lines if line.strip()]
+
+
+def _save_prompt(repo, name: str, diff: str) -> tuple[str, str]:  # noqa: F811
+    """Write the whole prompt, then run the command of qa.md on it, as worded."""
+    slots = {
+        "task_brief": "## Task 4\n\nDo it.",
+        "global_constraints": "none",
+        "start_sha": SHA,
+        "diff": diff,
+    }
+    prompt = re.sub(r"\{(\w+)\}", lambda m: slots.get(m[1], ""), _template())
+    path = f".dev/implement/s/retries/T4/{name}"
+    repo.write(path, f"{SHA}\n{prompt}\n")
+    (line,) = [
+        x.strip()
+        for x in _read(_SRC, "qa.md").splitlines()
+        if x.strip().startswith("superclaude evidence capture")
+    ]
+    words = line.replace("<prompt.md>", path).replace("<owner>", "s").split()[2:]
+    done = repo.run(*[word.strip('"') for word in words])
+    assert done.exit_code == 0, done.output
+    return (repo.path / path).read_text(), f"{SHA}\n{prompt}\n"
+
+
+def test_an_elided_saved_prompt_passes_the_template_comparison(repo):  # noqa: F811
+    diff = "\n".join(f"+line {n}" for n in range(3000))
+    saved, whole = _save_prompt(repo, "prompt-1-1.md", diff)
+    lines = saved.split("\n")
+    assert lines[0] == SHA and lines[1].startswith("argv: ")
+    assert len(lines) < 60 and "+line 2999" not in saved
+    assert "Diff against the start snapshot: <<slot elided: name=diff " in saved
+    assert _outside_slots(saved) == _plain(
+        re.sub(r"\{\w+\}", "", _template()).split("\n")
+    )
+    # A changed template line is still a difference.
+    assert _outside_slots(saved.replace("Require citations", "Cite")) != _outside_slots(
+        saved
+    )
+
+    # What the resend rule reads: the spool copy is the prompt as it was built.
+    raw = next(x for x in lines if x.startswith("raw: ")).split()
+    assert "redactions=0" in raw and "complete: yes" in lines
+    assert any(x.startswith("summary: kind=prompt ") for x in lines)
+    digest = subprocess.run(
+        ["sha256sum", raw[1]], cwd=repo.path, capture_output=True, text=True, check=True
+    ).stdout.split()[0]
+    assert raw[2] == f"sha256={digest}"
+    assert (repo.path / raw[1]).read_text() == whole
+
+
+def test_a_redacted_saved_prompt_is_not_resendable(repo):  # noqa: F811
+    token = "gh" + "p_" + "a1B2" * 9
+    saved, _ = _save_prompt(repo, "prompt-2-1.md", f"+token = {token}")
+    assert token not in saved
+    assert " redactions=1\n" in saved

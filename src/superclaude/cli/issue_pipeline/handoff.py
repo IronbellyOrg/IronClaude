@@ -48,6 +48,9 @@ STATES = (
 OUTCOMES = ("ready", "blocked", "failed")
 CLEANUP_CLAIMS = ("pending", "retired", "already_gone", "blocked")
 CLEANUP_REASONS = ("claim-handle-unknown", "claim-not-idle", "own-terminal")
+# State of the archive backup of the worker's evidence spool. The key is optional:
+# a cleanup record without it stays valid and means ``pending``.
+CLEANUP_BACKUPS = ("verified", "pending", "failed", "local-only")
 ERROR_CODES = (
     "malformed-record",
     "input-hash-mismatch",
@@ -216,12 +219,16 @@ def _validate_progress(doc: dict[str, Any]) -> None:
     _need(type(rev) is int and rev >= 1, "bad-revision")
     _need(_opt(_ID, doc["approval_event_id"]), "bad-approval-event")
     cleanup = doc["cleanup"]
-    _need(isinstance(cleanup, dict) and set(cleanup) == _CLEANUP_KEYS, "bad-cleanup")
+    _need(
+        isinstance(cleanup, dict) and set(cleanup) - {"backup"} == _CLEANUP_KEYS,
+        "bad-cleanup",
+    )
     _need(
         cleanup["claim"] in CLEANUP_CLAIMS
         and (cleanup["reason"] is None or cleanup["reason"] in CLEANUP_REASONS)
         and _opt(_ID, cleanup["by"])
-        and _opt(_TIME, cleanup["at"]),
+        and _opt(_TIME, cleanup["at"])
+        and cleanup.get("backup", "pending") in CLEANUP_BACKUPS,
         "bad-cleanup",
     )
     ex = doc["execution"]
@@ -468,6 +475,7 @@ _PLAIN_SETS = (
     "cleanup.reason",
     "cleanup.by",
     "cleanup.at",
+    "cleanup.backup",
 )
 SET_KEYS = frozenset((*_PLAIN_SETS, *_EXEC_WITH))
 

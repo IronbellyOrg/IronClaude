@@ -76,9 +76,11 @@ DEFAULT_OUT = "~/.local/state/worktree-cleanup"
 # A module constant so a test can lower it.
 ARCHIVE_PART_BYTES = 85 * 1024 * 1024
 
-# A save never writes more than this many files per package (issue 1342, item 6). A module
-# constant so a test can lower it.
+# The most files a save counts per package (issue 1342, item 6). The evidence spool is counted
+# by owner folder: each .dev/evidence/<owner>/ counts as one, is never dropped, and all its
+# files travel inside the archive. A module constant so a test can lower it.
 SAVE_MAX_FILES = 200
+SPOOL_PREFIX = ".dev/evidence/"
 
 # Names under .dev/issues/<digits>/ that are never saved (gate output, deleted at retire).
 NOT_SAVED_NAME_GLOBS = ("gate-*.log", "gate-*.txt")
@@ -2711,14 +2713,41 @@ SECRET_NAME_RE = re.compile(
     r"|secrets?(\.(json|ya?ml|env|txt))?|.*\.(pem|key|p12|pfx|keystore))$",
     re.IGNORECASE,
 )
+# What may stand before a token: no word character, or an escape that ends in one (``\n``,
+# ``\x1b``, ``\u000a``, octal) or a terminal code (``ESC[31m``, ``ESC(B``).
+_TOKEN_LEADS = (
+    rb"![A-Za-z0-9_-]",
+    rb"=\\[0efnrtv]",
+    rb"=\\[0-7]{3}",
+    rb"=\\x[0-9A-Fa-f]{2}",
+    rb"=\\u[0-9A-Fa-f]{4}",
+    rb"=\\U[0-9A-Fa-f]{8}",
+    rb"=[0-9][ABCDGHJKhlm]",
+    # A code with no digit needs its escape, raw or written out: ``[m`` alone is text.
+    rb"=\x1b\[[ABCDGHJKhlm]",
+    rb"=\\e\[[ABCDGHJKhlm]",
+    rb"=\\033\[[ABCDGHJKhlm]",
+    rb"=\\x1[Bb]\[[ABCDGHJKhlm]",
+    rb"=\\u001[Bb]\[[ABCDGHJKhlm]",
+    rb"=\x1b[0-9A-Za-z]",
+    rb"=\x1b[()][0-9A-Z]",
+)
+
+
+def _token_start(prefix: bytes) -> bytes:
+    """``prefix`` where a token may begin; the literal comes first, which is fast."""
+    leads = b"|".join(rb"(?<" + lead + prefix + rb")" for lead in _TOKEN_LEADS)
+    return prefix + rb"(?:" + leads + rb")"
+
+
 # Token-shaped content. Only the file name is ever reported, never the matched text.
 SECRET_CONTENT_RES = tuple(
     re.compile(p)
     for p in (
-        rb"(?<![A-Za-z0-9_-])gh[pousr]_[A-Za-z0-9]{20,}",
-        rb"(?<![A-Za-z0-9_-])github_pat_[A-Za-z0-9_]{20,}",
-        rb"(?<![A-Za-z0-9_-])sk-(?:ant-)?[A-Za-z0-9_-]{20,}",
-        rb"(?<![A-Za-z0-9_-])AKIA[0-9A-Z]{16}",
+        _token_start(rb"gh") + rb"[pousr]_[A-Za-z0-9]{20,}",
+        _token_start(rb"github_pat_") + rb"[A-Za-z0-9_]{20,}",
+        _token_start(rb"sk-") + rb"(?:ant-)?[A-Za-z0-9_-]{20,}",
+        _token_start(rb"AKIA") + rb"[0-9A-Z]{16}",
         rb"xox[abprs]-[A-Za-z0-9-]{10,}",
         rb"AIza[0-9A-Za-z_-]{35}",
         rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
@@ -3020,10 +3049,11 @@ def skip_matches(path: str, skips: Sequence[str]) -> bool:
 
 @dataclass(frozen=True)
 class SaveUnit:
-    """One thing the limit keeps or drops whole: a file, or a nested git folder.
+    """One thing the limit keeps or drops whole: a file, a nested git folder, or one spool
+    owner folder.
 
     ``files`` is its weight (a nested git folder counts every file under it, its ``.git``
-    files included) and ``size`` the sum of the lstat sizes.
+    files included; a spool owner folder counts 1) and ``size`` the sum of the lstat sizes.
     """
 
     path: str
@@ -3055,19 +3085,26 @@ def _rank(unit: SaveUnit) -> tuple[int, int, int, str]:
     )
 
 
+def _droppable(path: str) -> bool:
+    """True when the limit may leave ``path`` out of the save."""
+    return PurePosixPath(path).parts[0] in _DROPPABLE_TOPS and not path.startswith(
+        SPOOL_PREFIX
+    )
+
+
 def split_for_limit(units: Sequence[SaveUnit], limit: int) -> SplitResult:
     """Keep at most ``limit`` files, critical evidence and summaries first.
 
     Order: class (small summaries first), shallower, smaller, name; a unit that does not fit
-    is dropped whole and the next one is tried. Units outside ``.dev`` and ``.superclaude``
-    are always kept and use up the limit first; if they alone exceed it nothing is dropped
-    and ``overflow`` says how many files they hold. A pure function of its arguments.
+    is dropped whole and the next one is tried. Units outside ``.dev`` and ``.superclaude``,
+    and units under ``.dev/evidence/``, are always kept and use up the limit first; if they
+    alone exceed it nothing is dropped and ``overflow`` says how many files they count. A
+    pure function of its arguments.
     """
     fixed: list[SaveUnit] = []
     free: list[SaveUnit] = []
     for u in units:
-        top = PurePosixPath(u.path).parts[0]
-        (free if top in _DROPPABLE_TOPS else fixed).append(u)
+        (free if _droppable(u.path) else fixed).append(u)
     used = sum(u.files for u in fixed)
     if used > limit:
         return SplitResult(sorted(units, key=lambda u: u.path), [], used)
@@ -4332,10 +4369,11 @@ def archive_worktree(
     must be registered with ``Runner.register_worktree``), and an earlier folder is reused
     only when its manifest records the same tip, objects digest and patch digests.
 
-    At most ``SAVE_MAX_FILES`` files are kept (``split_for_limit``). The rest, the
-    ``skip`` paths (a person's --skip) and the not-saved gate logs form one dropped set
-    (``ArchiveResult.dropped``): those files are never opened, hashed or scanned, and
-    every check and scan runs on the kept files only.
+    At most ``SAVE_MAX_FILES`` files are counted (``split_for_limit``; a spool owner folder
+    counts as one). The rest, the ``skip`` paths (a person's --skip) and the not-saved gate
+    logs form one dropped set (``ArchiveResult.dropped``): those files are never opened,
+    hashed or scanned, and every check and scan runs on the kept files only. A file under
+    ``.dev/evidence/`` is never in that set: a skip that matches one fails the save.
     """
     say = log or (lambda _m: None)
     if reason is None and (pr is None or pr.state != "MERGED"):
@@ -4365,7 +4403,12 @@ def archive_worktree(
     except ValueError as exc:
         return _fail(str(exc))
     bases = [p.rstrip("/") for p in untracked + ignored]
+    spool = [p.rstrip("/") for p in untracked + ignored if p.startswith(SPOOL_PREFIX)]
     for s in skips:
+        if any(skip_matches(b, [s]) or s.startswith(b + "/") for b in spool):
+            return _fail(
+                f"--skip {s} would leave out files under {SPOOL_PREFIX}, which are always saved"
+            )
         inside = next((b for b in bases if s.startswith(b + "/")), None)
         if inside is not None:
             return _fail(
@@ -4389,6 +4432,7 @@ def archive_worktree(
     listed: dict[str, tuple[list[str], list[str], str, bool]] = {}
     leaving: list[str] = []  # not saved and skipped: dropped before the count
     units: list[SaveUnit] = []
+    owners: dict[str, list[str]] = {}  # spool owner folder -> its status-listed paths
     pairs = [(p, False) for p in untracked] + [(p, True) for p in ignored]
     for rel, from_ignored in pairs:
         if rel in listed:
@@ -4402,33 +4446,58 @@ def archive_worktree(
             except OSError as exc:
                 error = type(exc).__name__
         listed[rel] = (files, roots, error, from_ignored)
-        if not_saved_name(rel) or skip_matches(rel.rstrip("/"), skips):
+        parts = PurePosixPath(rel).parts
+        # below an owner folder, or an owner folder that is itself a nested git folder
+        if rel.startswith(SPOOL_PREFIX) and (
+            len(parts) > 3 or (len(parts) == 3 and rel.endswith("/"))
+        ):
+            owners.setdefault("/".join(parts[:3]), []).append(rel)
+        elif not_saved_name(rel) or skip_matches(rel.rstrip("/"), skips):
             leaving.append(rel)
         else:
             units.append(
                 SaveUnit(rel, len(files), sum(map(size_of, files)), files != [rel])
             )
+    for owner, rels in owners.items():
+        files = [f for rel in rels for f in listed[rel][0]]
+        size = sum(map(size_of, files))
+        units.append(SaveUnit(owner, 1, size))
+        say(f"spool {owner}/: {_plural(len(files), 'file')}, {size} bytes")
+    if owners:
+        say(
+            "spool backup: pending until this save is verified; a pending or failed backup "
+            "blocks retire, and never blocks the commit of a valid summary"
+        )
+
+    def members(u: SaveUnit) -> list[str]:
+        return owners.get(u.path, [u.path])
+
+    def list_error(u: SaveUnit) -> str:
+        return next((listed[p][2] for p in members(u) if listed[p][2]), "")
+
     # (4) the limit, by unit; a folder that cannot be listed counts as one file and ranks last
-    split = split_for_limit([u for u in units if not listed[u.path][2]], SAVE_MAX_FILES)
+    split = split_for_limit([u for u in units if not list_error(u)], SAVE_MAX_FILES)
     if split.overflow:
         return _fail(
-            f"{split.overflow} files outside .dev exceed the limit of {SAVE_MAX_FILES}; "
-            "a person passes --skip for the ones to leave out"
+            f"{split.overflow} files that are always saved exceed the limit of "
+            f"{SAVE_MAX_FILES}: files outside .dev, and the spool under {SPOOL_PREFIX}, "
+            "which is counted by owner folder and travels inside the archive; a person "
+            "passes --skip for the files outside .dev to leave out"
         )
     kept, limit_drops = list(split.kept), list(split.dropped)
     room = SAVE_MAX_FILES - sum(u.files for u in kept)
-    for unit in (x for x in units if listed[x.path][2]):
-        if room >= 1 or PurePosixPath(unit.path).parts[0] not in _DROPPABLE_TOPS:
+    for unit in (x for x in units if list_error(x)):
+        if room >= 1 or not _droppable(unit.path):
             kept.append(unit)
             room -= 1
         else:
             limit_drops.append(unit)
+    kept_paths = [p for u in kept for p in members(u)]
     untracked = sorted(
-        {f for u in kept if not listed[u.path][3] for f in listed[u.path][0]}
+        {f for p in kept_paths if not listed[p][3] for f in listed[p][0]}
     )
     ignored = sorted(
-        {f for u in kept if listed[u.path][3] for f in listed[u.path][0]}
-        - set(untracked)
+        {f for p in kept_paths if listed[p][3] for f in listed[p][0]} - set(untracked)
     )
     # (5) one dropped set (R2:F4): the limit's drops, the skipped and the not-saved paths
     leave = {f for rel in leaving for f in listed[rel][0]} | {
@@ -4456,10 +4525,10 @@ def archive_worktree(
     if dropped:
         say(f"left out of the save:{tail}")
     # (6) from here on only the kept files are checked, read and scanned
-    problem = check_save_paths(worktree, [u.path for u in kept])
+    problem = check_save_paths(worktree, kept_paths)
     if problem:
         return _fail(problem)
-    unlisted = next((listed[u.path][2] for u in kept if listed[u.path][2]), "")
+    unlisted = next((listed[p][2] for p in kept_paths if listed[p][2]), "")
     if unlisted:
         return _fail(f"a folder could not be listed ({unlisted})")
     problem = check_save_paths(worktree, untracked + ignored)
@@ -4468,7 +4537,7 @@ def archive_worktree(
     stored = {p: stored_name(p) for p in untracked + ignored}
     if len(set(stored.values())) != len(stored):
         return _fail("two saved paths would have the same name in the saved copy")
-    nested = sorted({r for u in kept for r in listed[u.path][1]})
+    nested = sorted({r for p in kept_paths for r in listed[p][1]})
     top = os.path.realpath(worktree)
     scanned = tuple(_display(f, top) + "/.git/" for f in nested)
     # every scan runs before anything is written; the digests come first, so a file that

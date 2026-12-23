@@ -1,0 +1,4 @@
+1b32c557eb39bb99ac6c7413b48964213eb6a97f
+A1 r1-1 F1.1 minor src/superclaude/contracts/progress.py:417 ac=T3.AC2 n,n,n,n When a plan edited after the first start also drops a task the ledger names, the result is conflict unknown-task-id, not plan-changed; section 4.3 does not say which reason wins and state and null counts are right.
+A1 r1-1 F2.1 note src/superclaude/contracts/progress.py:349 ac=scope n,n,n,n The phase complete is returned only for a fresh FINAL pass; FINAL issues or a stale FINAL gives awaiting-final, a stricter reading of section 4.3 that no AC depends on.
+A1 r1-1 F3.1 note tests/test_progress.py:591 ac=T3.AC6 n,n,n,n The parity fixtures leave out the legal re-pin before the first start, where the producer says ok and the archive helper says changed; that difference is by design and not asserted.

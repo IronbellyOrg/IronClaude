@@ -1,0 +1,368 @@
+{
+ "variants": {
+  "reviewer-1-card": [
+   {
+    "id": "COMP-1",
+    "claim": "The card does not cover every part of the review task: it leaves six Tier 1 findings unexamined.",
+    "evidence": "'I did not verify F-07, F-08, F-09, F-11, F-12 or F-13. I did not verify the 109 callers figure.' Debate Round 1: 'V1 left six Tier 1 items unexamined.' It also missed C-006, C-008, C-009, C-010 and C-011.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "COMP-2",
+    "claim": "The card names failure scenarios and edge cases in the reviewed plan.",
+    "evidence": "F1: the 100-worktree fixture overflows the size budget, so every progress row is dropped. F4: 'a worktree with progress None has no key and unread worktrees collide'. F3: a sweep that is skewed while its progress stamp is within 30 s.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-3",
+    "claim": "The card names dependencies between tasks and the prerequisites behind its findings.",
+    "evidence": "F6: 'Task 10's AC uses Task 8's wrapped-open test while depending only on Task 7.' F1 traces Task 5 fit_budget dropping every row before Task 9 step 2 runs.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-4",
+    "claim": "The card gives a verdict and says what would let the plan pass.",
+    "evidence": "'Verdict: needs edits before /sc:implement. There are 2 blocking defects...' F1: 'the fix is either to reorder the fit steps or to reword the acceptance line'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-5",
+    "claim": "The card says what it did not check.",
+    "evidence": "'Not checked: any test run, the golden files, the plan's size figures beyond my own multiplication, and the Tier 1 findings F-07, F-08, F-09, F-11, F-12 and F-13.'",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-1",
+    "claim": "The debate found some of the card's claims false or overstated.",
+    "evidence": "The debate found 'reorder the fit steps' unavailable because the spec fixes the order (V1 advocate Round 2: 'That is not available'), found 'owner-level choice' overstated, and found the F6 claim 'The wrapped-open allow-list is new' unproven ('V1 did not prove it').",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-2",
+    "claim": "Not every proposed fix works within the spec's constraints.",
+    "evidence": "The F1 fix menu offers 'reorder the fit steps'. The debate says 'the spec forbids' it, because source.md:205 and :401 fix the drop-progress-first order.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-3",
+    "claim": "Some terms are used inaccurately: the citation role labels do not match the files they tag.",
+    "evidence": "The F3 and F7 citations tag sweepfile.py, view.py and commands.py as role 'plan'. The debate (A-001) noted 'V1 tags source files as role: plan'. Tier 1 ids (F-02, F-10) also map onto different block ids (F3, F7) without saying so.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-4",
+    "claim": "The card contradicts itself.",
+    "evidence": "The summary says '2 blocking defects and 4 non-blocking ones', but the block has 5 non-blocking findings (F3 to F7). The summary says 'I did not verify that the existing sweep tests hold no file-read allow-list', yet F6 asserts 'The wrapped-open allow-list is new'.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-5",
+    "claim": "Not every claim is backed by evidence; at least one was found unsupported.",
+    "evidence": "F6's 'not an existing guard' has no support (debate: 'plausible... but V1 did not prove it'). The closing 'owner-level choice' claim was found overstated: rewording is within the plan author's remit (source.md:401 D-002).",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "STR-1",
+    "claim": "The sections run in a logical order.",
+    "evidence": "Header fields, then Summary with the verdict, then 'Confirmed (own reads)', 'Confirmed, graded non-blocking' and 'Not confirmed', then the Findings block, the self-report and 'Not checked'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-2",
+    "claim": "The heading depth is consistent, with no orphaned subsections.",
+    "evidence": "Two H2 sections ('## Summary', '## Findings block'). Bold group labels sit under Summary, each with nested bullets.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-3",
+    "claim": "Each section has its own concern.",
+    "evidence": "Confirmed-blocking, confirmed-non-blocking and not-confirmed items are grouped separately. The machine-readable findings are kept apart in the findings-v2 fence.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-4",
+    "claim": "The card cross-references other documents and its own findings.",
+    "evidence": "Tier 1 ids (F-01, F-03, F-10) are named in the summary. Line cross-references such as 'plan line 97', 'source.md:205' and 'commands.py:530' appear, and the findings cite paths and lines.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-5",
+    "claim": "The card follows the reviewer-card format.",
+    "evidence": "It has persona, model_class, model and model_observed header fields, a findings-v2 fenced block with id, severity, blocking, category, refs and quoted citations, and a reviewer_model_self_report line.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-1",
+    "claim": "The wording is direct, without hedging phrases.",
+    "evidence": "'Task 9's ... cannot pass.' 'No task has an open start in that fixture, so the phase is blocked.' 'Task 12 only names comments.' None of 'should consider', 'might' or 'as appropriate' appears.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-2",
+    "claim": "The card is concrete: specific numbers, lines and functions.",
+    "evidence": "'100 worktrees x 235 package entries x about 86 bytes, which is about 2,021,000 bytes... 1,835,008 bytes'. 'parse_sweep(data, file_name) has no clock (sweepfile.py:268)'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-3",
+    "claim": "Each section has a clear purpose.",
+    "evidence": "The Summary opens with the verdict. The group labels state their purpose ('Confirmed (own reads)', 'Confirmed, graded non-blocking', 'Not confirmed'), and 'Findings block' holds the structured findings.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms are not defined where they first appear.",
+    "evidence": "'AC' (F2 and F6: 'Task 3 AC'), 'rest_bytes', 'fit_budget', 'Tier 1' and 'Revision 1' are used without a definition.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CLR-5",
+    "claim": "The card names the next step and the decision point.",
+    "evidence": "'needs edits before /sc:implement'. 'The main risk is that the F1 fix (reorder the fit steps or reword the acceptance line) is an owner-level choice.'",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-1",
+    "claim": "No risk carries a likelihood estimate; only severity and blocking flags stand in for impact.",
+    "evidence": "No evidence found - searched the Summary, the findings-v2 block (F1 to F7) and the closing lines. The findings have severity and blocking fields but no likelihood or probability.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-2",
+    "claim": "Not every named risk gets a fix.",
+    "evidence": "Only F1 offers a fix ('reorder ... or reword'). F2, F3, F4, F5 and F6 state the defect with no fix or check to apply.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-3",
+    "claim": "The card names how the plan fails and a way to recover.",
+    "evidence": "F1: Task 5 'drops every progress row first; Task 9's keeps progress rows ... cannot pass', with recovery 'reorder the fit steps or ... reword the acceptance line'. F7: 'the AC on comments passes while the help text stays wrong'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-4",
+    "claim": "The card does not discuss outside dependencies or how they could fail.",
+    "evidence": "No evidence found - searched the Summary, findings F1 to F7 and 'Not checked'. There is no mention of the jsonschema package, the Orca runtime or the host clock as dependencies that could fail.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-5",
+    "claim": "The card proposes no check or test to detect the risks it names.",
+    "evidence": "No evidence found - searched findings F1 to F7 and the Summary. No new test, fixture or check is proposed; F1 offers only a reorder or a reword.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "INV-1",
+    "claim": "The card reasons about collection boundaries: the largest fixture and a missing (None) row.",
+    "evidence": "F1: the 100 x 235 fixture means 'fit_budget drops every progress row first'. F4: 'a worktree with progress None has no key'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-2",
+    "claim": "The card follows state across component boundaries.",
+    "evidence": "F3: 'Task 11 puts the 30 s future-clock rule in parse_sweep, which has no clock; the clock lives in build_view next to the 1 s skew rule.'",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-3",
+    "claim": "The card finds missing guards and unchecked inputs.",
+    "evidence": "F4: 'unknown_worktree(reason) takes neither' key nor label. F3: the future-clock guard is placed where no clock is available.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-4",
+    "claim": "The card finds a disagreement between a count or size and its limit.",
+    "evidence": "F1: '100 x 235 x ~86 B, about 2,021,000 B) exceeds the 1.75 MiB budget (1,835,008 B)'. F2: the phase expected for the task counts is wrong.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-5",
+    "claim": "The card considers how tasks interact when combined.",
+    "evidence": "F1: Task 5 fit_budget's drop-first step plus Task 9's step 2 cut makes Task 9's check unpassable. F6: Task 8's allow-list combined with Task 10's reads and its dependency on Task 7.",
+    "verdict": "MET"
+   }
+  ],
+  "reviewer-2-card": [
+   {
+    "id": "COMP-1",
+    "claim": "The card covers the whole review task: every task checked against the spec, Revision 1 and the coverage matrix, and every Tier 1 finding given a disposition.",
+    "evidence": "'I audited all 16 tasks against the specification, Revision 1, the issue acceptance items and the coverage matrix.' The Tier 1 list gives each of F-01 to F-13 a confirm, refine or reject disposition.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-2",
+    "claim": "The card names edge cases and failure scenarios in the reviewed plan.",
+    "evidence": "F5: 'check two unread worktrees remain distinct'. F7: future publication time and 'resetting age on rollback'. F9: 'Add a fixture containing idle worktrees'. F1: the oversize fixture.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-3",
+    "claim": "The card names task dependencies and prerequisites.",
+    "evidence": "F4: 'That type is introduced only in Task 4, which depends on Task 3. Introduce the result type before its first use.' The inputs (plan path and spec path) are stated.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-4",
+    "claim": "The card gives a verdict and says what would pass.",
+    "evidence": "'Verdict: FAIL... nine blocking problems'. Fixes: F2 'The check must explicitly permit the required package-list change'; F8 'Attach it to the rendering task'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-5",
+    "claim": "The card states what is out of scope.",
+    "evidence": "'I did not run tests, render screens, measure a sweep, verify host scheduling, or independently measure package-entry sizes.' Also 'Ordinary final test and lint runs belong to the executor; no verification-only task is needed.'",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-1",
+    "claim": "The debate found no claim on the card false.",
+    "evidence": "V2 advocate Round 2: 'No finding on my card is invalid. F9's citation of source.md:227 is a pointer.' Over-graded items (F4, F5, F7, F8) were regraded to Medium; none of their stated defects was shown false.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-2",
+    "claim": "The proposed fixes work within the spec's constraints.",
+    "evidence": "The F1 fix 'must respect the specification's drop-progress-first order' matches source.md:401. F8 'Attach it to the rendering task rather than adding a verification-only task' matches the debate's Task 15 bullet route.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-3",
+    "claim": "Some terms are used inaccurately.",
+    "evidence": "F10 cites the review's own coverage-matrix.yaml as role 'plan' (debate: 'the review's own artifact, not plan evidence') and merged-requirements.md as role 'spec'. F10's severity is 'MAJOR' while its text says 'Medium'.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-4",
+    "claim": "The card contradicts itself.",
+    "evidence": "The summary says 'two non-blocking notes', but F10 is labelled 'Medium'. The summary says 'I verified the clock-placement concern' yet emits no finding. It rejects F-06 as a forward reference but blocks on the same kind of reference in F4 (debate: 'applies its own standard unevenly').",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-5",
+    "claim": "The claims are supported by line citations and stated reasons.",
+    "evidence": "Every finding F1 to F11 cites plan and spec line ranges (for example F3: plan 69, source.md 188). The F1 arithmetic is shown ('about 2,021,000 bytes, above the 1,835,008-byte budget'). Tier 1 rejections carry a reason ('Listing future allowed reads does not require those reads to exist yet').",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-1",
+    "claim": "The sections run in a logical order.",
+    "evidence": "Header fields, then Summary (verdict, the inputs reviewed, Tier 1 dispositions, the not-done statement), then the Findings block, then the self-report.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-2",
+    "claim": "The heading depth is consistent, with no orphaned subsections.",
+    "evidence": "Two H2 sections ('## Summary', '## Findings block'). The 'Tier 1 findings:' list sits under Summary.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-3",
+    "claim": "Each section has its own concern.",
+    "evidence": "The Summary holds the verdict and Tier 1 dispositions; the findings-v2 fence holds the structured findings; the self-report and not-done statement are separate.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-4",
+    "claim": "The card cross-references the Tier 1 findings and the requirements.",
+    "evidence": "'Confirm the impossible size check (F-01), wrong phase expectation (F-03)...'. Each finding carries refs such as 'REQ-1099001' and line-ranged citations.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-5",
+    "claim": "The card follows the reviewer-card format.",
+    "evidence": "It has persona, model_class, model and model_observed header fields, a findings-v2 fenced block with id, severity, blocking, category, lens, refs and citations, and a reviewer_model_self_report line.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-1",
+    "claim": "The wording is direct, without hedging phrases.",
+    "evidence": "'The retained-row acceptance check cannot pass.' 'No task is running in that fixture... so the expected phase is wrong.' None of 'should consider', 'might' or 'as appropriate' appears.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-2",
+    "claim": "The card is concrete: specific tasks, values and actions.",
+    "evidence": "F1: 'about 2,021,000 bytes, above the 1,835,008-byte budget'. F9: 'known worktrees over discovered' against 'measurable active worktrees over active plus unknown worktrees'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-3",
+    "claim": "Each section has a clear purpose.",
+    "evidence": "The Summary opens 'Verdict: FAIL. I audited all 16 tasks...'. The 'Tier 1 findings:' list states a disposition per item, and the Findings block holds the structured findings.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-4",
+    "claim": "Not every domain term is defined where it first appears.",
+    "evidence": "'Tier 1 findings', 'Revision 1', 'generatedAt' and 'packages_omitted' are used undefined, though 'PackageFacts, the package result type' is glossed.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CLR-5",
+    "claim": "The card names next steps and decision points.",
+    "evidence": "Findings are labelled 'Blocking (Decision)' or 'Blocking (Missing)', each with an action: 'Introduce the result type before its first use', 'Add a fixture containing idle worktrees', 'Include the help text in the wording correction'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-1",
+    "claim": "No risk carries a likelihood estimate; only severity and blocking flags stand in for impact.",
+    "evidence": "No evidence found - searched the Summary and findings F1 to F11. The findings have severity and blocking fields but no likelihood or probability.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-2",
+    "claim": "Not every named risk gets a fix.",
+    "evidence": "F1 states only a constraint ('must respect the ... drop-progress-first order'); debate: 'F1 gives no repair. It never says what to change.' F7 names the gap but no change.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-3",
+    "claim": "The card names how the plan fails and a way to recover.",
+    "evidence": "F6: 'A tolerated optional field would disappear from the snapshot, while the listed schema checks could still pass.' F7: 'resetting age on rollback passes the listed checks'. Recovery in F5: 'Preserve each worktree's identity when making unknown rows'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-4",
+    "claim": "The card does not analyse outside dependencies or how they could fail.",
+    "evidence": "No evidence found - searched the Summary and F1 to F11. Host scheduling is listed only as not verified; the Orca runtime and the jsonschema package are not discussed as dependencies that could fail.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-5",
+    "claim": "The card proposes checks that would detect the risks it names.",
+    "evidence": "F5: 'check two unread worktrees remain distinct'. F9: 'Add a fixture containing idle worktrees'. F8: a 'live screen check against known fixture counts'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-1",
+    "claim": "The card reasons about collection boundaries: the largest fixture and missing (None) rows.",
+    "evidence": "F1: the 100-worktree fixture's package entries alone exceed the budget, so every progress row is dropped. F5: 'progress facts that may be None'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-2",
+    "claim": "The card follows state across component boundaries.",
+    "evidence": "F6: the Task 5 tolerant reader 'ignores unknown fields', so the Task 13 snapshot loses them. F5: publication supplies None facts while unknown-row creation takes only a reason.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-3",
+    "claim": "The card finds missing guards.",
+    "evidence": "F7: 'not future publication time or retention of its age. A reader ignoring generatedAt or resetting age on rollback passes the listed checks.'",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-4",
+    "claim": "The card finds disagreements between counts, denominators and size limits.",
+    "evidence": "F9: 'Task 13 defines Known as known worktrees over discovered worktrees... Finished or idle worktrees therefore change the planned denominator'. F1: 2,021,000 against 1,835,008 bytes.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-5",
+    "claim": "The card considers how tasks interact when combined.",
+    "evidence": "F1: the Task 5 drop-first step plus the Task 9 retained-row check. F2: the Task 9 step 2 emptying contradicts its own 'only progress and packages_omitted differ' check.",
+    "verdict": "MET"
+   }
+  ]
+ }
+}

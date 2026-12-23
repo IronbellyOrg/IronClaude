@@ -16,12 +16,13 @@ exclusions:
   - path: tests/cli/test_verify_sync_hooks.py
     kind: serial-only
 
-shards: 7
+shards: 13
 
 lanes:
   # The template of the shard jobs (job "shard" of .github/workflows/test.yml); the gate job "test",
-  # named "Test on Python 3.10", needs all of them. The shard count is the prediction of the stage 2
-  # plan from the timing record (tests/ci_support/timings.json); a hosted run replaces it.
+  # named "Test on Python 3.10", needs all of them. The shard count 13 is a stage 4 prediction from
+  # hosted runs; a hosted run confirms or replaces it. The four large-command speed cases run long, so
+  # tests/conftest.py spreads them over the four processes of whichever shard holds their file.
   - name: shard
     trigger: per-push
     runs_on_event: [push, pull_request, workflow_dispatch]

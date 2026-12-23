@@ -1,0 +1,179 @@
+# reflection-card.yaml (STUB, filled in place): Tier 1 card, UC-1
+mode: UC-1
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md
+coverage_matrix: .dev/reflect/pre-designSpec-20261222215123/artifacts/coverage-matrix.yaml
+verdict: "Plan covers all 6 acceptance ids and work packages WP1-WP7 in a sound order that respects the owner gates, but it needs edits before /sc:implement: 1 HIGH (an existing sweep golden test breaks) and 7 MEDIUM findings (size-fit step 2, a render guard test, pin-test scope, the WP2 timing and WP8 checks weakened or missing, Task 6/7 coupling, Task 8 ordering)."
+best_practice_grade: 3
+coverage_summary: {parsed_count: 6, inferred_count: 32, coverage_pct: 1.0, coverage_pct_union: 0.8158, coverage_degraded: parsed-sparse, coverage_undefined: false, S_scope: 16, S_domains: 4, S_dev_density: 0.1842}
+finding_counts: {HIGH: 1, MEDIUM: 7, LOW: 6}
+findings:
+  - id: F-01
+    severity: HIGH
+    kind: Grounded
+    claim: "Task 9 says the existing to_json callers pass unchanged, but tests/sweep/test_cli_contract.py pins the exact top-level key set of the sweep JSON (15 keys, len == 15) and an exact-key golden map; a new top-level `progress` key makes both tests fail. Neither the plan nor spec section 8 names this file. The plan's own AC also leaves open whether `progress` is omitted when no facts exist (byte-equal wording) or always present (spec D-3)."
+    citation:
+      - "tests/sweep/test_cli_contract.py:1110-1132 (set(payload) == {15 keys}; len(payload) == 15)"
+      - "tests/sweep/test_cli_contract.py:1014 and :1143 (GOLDEN_V1 and _misfits(payload, GOLDEN_V1) == [], exact key set per object, :1085-1107)"
+      - "TASK-WF-designSpec-20261222-214430.md:158 (existing callers pass unchanged) and :153 (test files named)"
+      - "src/superclaude/cli/sweep/report.py:1070-1071 and :1119-1142 (to_json returns one literal dict; worktrees block)"
+    recommended_change: "Task 9: add tests/sweep/test_cli_contract.py to the edited files; extend the 15-key set (to 16, rename the test) and add a `progress` entry to GOLDEN_V1 in the same additive style as the issue 980 and 757 entries; state in the body whether the key is always present or only when some worktree carries facts, and reword AC line 158 to 'every existing assertion passes except the two exact-key pins, which gain `progress`'. AC: `uv run pytest tests/sweep/test_cli_contract.py -q` passes. Also the '48 existing callers' count is a file count of an unscoped name search (195 `to_json(` hits in 48 files, most of them other classes); name the real sweep callers (test_report.py, test_terminal_ask.py, test_classify.py, tests/asks/test_asks.py, sweep/module.py:120,320)."
+  - id: F-02
+    severity: MEDIUM
+    kind: Grounded
+    claim: "Spec 4.6 has a second fit step, shrinking the existing worktrees[].packages lists of the sweep section, but no task implements it. Task 5's fit_budget(doc, rest_bytes, limit) receives only the progress document, so it can drop progress rows but cannot shrink the rest of the scan; Task 9's AC (100 worktrees with about 235 packages each under the 2 MiB reader cap) cannot be met by dropping progress rows alone, because the spec itself puts the 29-worktree worktrees key at 643,316 bytes (about 22 KB per worktree, so about 2.2 MB for 100; spec figure, not re-measured by me)."
+    citation:
+      - "source.md:205 (step 2 and the 643,316 byte figure)"
+      - "source.md:99 (fit_budget signature)"
+      - "TASK-WF-designSpec-20261222-214430.md:90 (Task 5 fit_budget drops only worktree rows)"
+      - "TASK-WF-designSpec-20261222-214430.md:159 (Task 9 AC, 100 worktrees x 235 packages)"
+      - "src/superclaude/cli/observe/sweepfile.py:26 (SWEEP_FILE_MAX_BYTES = 2 MiB)"
+    recommended_change: "Task 9: add step 2 inside to_json (shrink or cap the packages lists of the worktrees block, keep the session rows and every other key) with the rule stated, and say which existing consumers read worktrees[].packages (test_cli_contract.py:1006 pins its element shape). AC: the 100-worktree fixture is under SWEEP_FILE_MAX_BYTES with progress rows still present for the first worktrees. Task 5: keep fit_budget for step 1 and name the split."
+  - id: F-03
+    severity: MEDIUM
+    kind: Grounded
+    claim: "Task 15 changes _framed_ledger and says the existing test at test_render.py:2421 'registers it', but that test is a guard: it reads the source of _framed_ledger, collects every `view.<name>` it uses and asserts the set is inside a fixed allow-list of 15 names. Reading `view.progress` inside _framed_ledger, as spec 6.3 describes, fails it, while Tasks 13 and 15 promise no edit to an existing assertion."
+    citation:
+      - "tests/observe/test_render.py:2421-2447 (allow-list at :2428-2444, invented-word check at :2445)"
+      - "src/superclaude/cli/observe/render.py:1172-1210 (_framed_ledger builds the observation pane from view fields)"
+      - "TASK-WF-designSpec-20261222-214430.md:243 ('tests/observe/test_render.py:2421 registers it') and :222 (no edit to an existing assertion)"
+    recommended_change: "Task 15: either pass the band lines into _framed_ledger as an argument computed in _compose (the function then reads no new view field) or approve one explicit edit adding the new field to the allow-list at test_render.py:2428-2444 and say so in the AC; also keep the words owner, requester, mapped, SIGNALS and affected out of the function body (test_render.py:2445)."
+  - id: F-04
+    severity: MEDIUM
+    kind: Grounded
+    claim: "Task 2's pin test and pattern list are narrower than ledger.md. Only the retry and halt regexes sit after a `ledger-grammar-block` marker (ledger.md:92 and :100). The start (:38), verdict (:57), Ruling (:71), header (:24), PLAN (:242), FINAL (:243) and ARCHIVE (:244) patterns have no marker, so an AC saying the pin test fails when any pattern drifts holds for 2 patterns of 9. Task 2 also lists no header and no ARCHIVE pattern, although spec 4.2 counts both as legal bookkeeping records; a real ledger starts with the header, so an implementation that follows the task text literally would mark it ledger-nonconforming at line 1."
+    citation:
+      - "src/superclaude/skills/sc-implement-protocol/refs/ledger.md:24,38,57,71,92,100,102-103,242-244"
+      - "TASK-WF-designSpec-20261222-214430.md:45 (six patterns listed, markers, pin test)"
+      - "source.md:176 (header, PLAN, FINAL and archive markers are bookkeeping records)"
+    recommended_change: "Task 2: list all nine patterns (header, start, verdict, Ruling, retry, halt, PLAN, FINAL, ARCHIVE) and make the pin test extract every fenced line that starts with `^` from ledger.md (not only the marker blocks); add AC: a ledger in the shape of ledger.md:255-262 (header, PLAN, start, complete, FINAL, ARCHIVE) is conforming, and editing the start pattern alone makes the pin test fail."
+  - id: F-05
+    severity: MEDIUM
+    kind: Grounded
+    claim: "Task 6 and Task 7 are coupled in a way the ACs hide. (a) Task 6's conflict and budget ACs need a bound package, but binding is first written in Task 7. (b) Every unread-worktree path goes through _failed_worktree, which builds the state with _worktree_state(path, None, packages) before read_progress_inputs would run, so `progress` stays None there; Task 6 AC says such a worktree 'comes back with active null and coverage partial' and Task 9 builds the document from result.worktrees[*].progress, but no task says where the unknown row for a None progress is made."
+    citation:
+      - "src/superclaude/cli/sweep/probes.py:1411,1416,1421,1427 and :1439-1443 (_failed_worktree)"
+      - "src/superclaude/cli/sweep/probes.py:1429 (the one place status is read)"
+      - "TASK-WF-designSpec-20261222-214430.md:106,113,114 (Task 6 body and ACs) and :121 (binding written in Task 7)"
+      - "TASK-WF-designSpec-20261222-214430.md:153 (Task 9 builds from result.worktrees[*].progress)"
+    recommended_change: "Task 6: have _failed_worktree attach a WorktreeFacts with active null and a reason, or say in Task 4 that build_document turns progress None into an unknown worktree; move the binding by _package_active into Task 6 (locator and memo stay in Task 7) so each AC can pass on its own. AC: a worktree built by _failed_worktree appears in the document as unknown and in unknownWorktrees."
+  - id: F-06
+    severity: MEDIUM
+    kind: Grounded
+    claim: "The spec's done-when for WP2 is one measured sweep on this checkout inside the 90 s budget, 'measurement recorded, not assumed'. The plan replaces it with a timing of read_progress_inputs alone over a synthetic 29-worktree fixture, recorded 'as a design check, not a guarantee', with no pass line, and no other task measures the whole sweep."
+    citation:
+      - "source.md:306 (WP2 done-when) and :386 (run time on 29 worktrees not measured)"
+      - "TASK-WF-designSpec-20261222-214430.md:153 and :161 (Task 9 timing, synthetic, no threshold)"
+      - "src/superclaude/cli/sweep/probes.py:196 (Budget total_s = 90.0)"
+    recommended_change: "Task 7 or Task 9: AC that a real sweep collect on this checkout (all its worktrees) is run once after the change, its wall time and Budget.spent() result recorded in ./artifacts/t9-timing.md, with a stated limit (under 90 s, and no worktree marked unscanned by the budget)."
+  - id: F-07
+    severity: LOW
+    kind: Grounded
+    claim: "Task 5 says `make lint-architecture` passes 'because the schema version and the byte bounds are defined once' in progress.py. The lint (Check 11) only scans src/superclaude/cli/ for names that contracts/__init__.py owns; it cannot see a second definition of SCHEMA_VERSION or the bounds, so the AC passes whatever the code does (several cli modules already define their own SCHEMA_VERSION = 1)."
+    citation:
+      - "Makefile:519-522 (Check 11 scans cli/ against contracts/__init__.py)"
+      - "src/superclaude/tools/arch_lint.py:163-174 (rule 1: names owned by contracts/__init__.py)"
+      - "TASK-WF-designSpec-20261222-214430.md:97"
+    recommended_change: "Task 5: keep the lint run, and add an AST test in tests/test_progress.py that SCHEMA_VERSION, LEDGER_BOUND_BYTES and STAGE_FILE_BOUND_BYTES are assigned only in contracts/progress.py under src/superclaude (and imported, not redefined, by cli/sweep and cli/observe)."
+  - id: F-08
+    severity: MEDIUM
+    kind: Grounded
+    claim: "WP8 (make test and make lint pass, T15 empty diff, a live look at the screen on a known fixture matches the counts) is not carried by any task. T15 is covered (Tasks 8 and 16). `make test` and `make lint` appear nowhere in the plan (only `make lint-architecture` in Task 5), and nothing checks a rendered band against a known fixture beyond cell-for-cell goldens."
+    citation:
+      - "source.md:312 (WP8 done-when)"
+      - "TASK-WF-designSpec-20261222-214430.md:97 (only make target named) and :263-267 (Task 16 ACs)"
+    recommended_change: "Fold WP8 into the last task rather than adding a verification-only task: Task 16 AC 'make test and make lint pass', and an AC that a recorded run of the observer over a fixture sweep file with a known ledger shows the expected counts (command and expected text in the AC)."
+  - id: F-09
+    severity: MEDIUM
+    kind: Grounded
+    claim: "Task 8 is a test-only task placed before the code it guards: its allow-list covers 'names inside one brainstorm folder', which Task 10 creates later, and Task 10's AC relies on 'the wrapped-open test of Task 8' while Task 10 depends only on Task 7. A test-only task also breaks the no-verification-only-task practice, and the spec keeps these tests inside WP2 (T16, T17)."
+    citation:
+      - "TASK-WF-designSpec-20261222-214430.md:135-137 (Task 8 depends on Task 7, brainstorm names in the allow-list)"
+      - "TASK-WF-designSpec-20261222-214430.md:166-168 and :177 (Task 10 depends on Task 7; AC uses Task 8's test)"
+      - "source.md:306 (T16 and T17 belong to WP2)"
+    recommended_change: "Fold Task 8's ACs into Tasks 6 and 7 (the read allow-list and no-write tests ship with the reads) and move the brainstorm part into Task 10; if Task 8 stays, add `Depends on: Task 8` to Task 10 and make Task 8 name the brainstorm reads as 'added by Task 10'."
+  - id: F-10
+    severity: LOW
+    kind: Grounded
+    claim: "Task 2 says progress.py 'imports only the standard library', and spec 3.1 calls the module pure with no I/O; Task 5 makes validate_document apply the schema file with the installed jsonschema package inside the same module, which needs a third-party import and a file read."
+    citation:
+      - "TASK-WF-designSpec-20261222-214430.md:45 (stdlib only) and :90 (validate_document uses jsonschema)"
+      - "source.md:76 (pure, no I/O) and :100 (validate_document 'producer and tests')"
+      - "pyproject.toml:39 (jsonschema is a runtime dependency)"
+    recommended_change: "Task 5: either keep validate_document in tests/test_progress.py (spec says 'producer and tests') or load jsonschema lazily inside the function and read the schema through importlib.resources, and change Task 2's wording to 'no import from cli, skills or observer, no I/O at import time'."
+  - id: F-11
+    severity: LOW
+    kind: Grounded
+    claim: "Task 7 wants a per-collect memo shared across worktrees with no module-level state, but the only path into per-worktree reading is _read_worktree(path, budget), reached from the collect loop and from read_worktree (13 test call sites); no task names how the memo gets there."
+    citation:
+      - "src/superclaude/cli/sweep/probes.py:1402-1404, :1433-1436, :2115-2116"
+      - "TASK-WF-designSpec-20261222-214430.md:121"
+    recommended_change: "Task 7: add a defaulted memo parameter to _read_worktree and read_worktree (collect creates one dict and passes it), so existing read_worktree(path, budget) calls in tests stay valid."
+  - id: F-12
+    severity: LOW
+    kind: "[INFERRED]"
+    claim: "Spec 6.3 and Task 15 put the plain-path band lines into `head`, before `top = head + gap_part + tail`. The same `top` is used by the inspector focus branch right after it, so the band would also shorten the inspector body, which neither document mentions or tests."
+    citation:
+      - "src/superclaude/cli/observe/render.py:1418-1425"
+      - "source.md:243-244"
+    recommended_change: "Task 15: add an AC that inspector focus is byte-identical with and without a band (or say the band is shown there and test the height), so the band is added only on the ledger path."
+  - id: F-13
+    severity: LOW
+    kind: Grounded
+    claim: "Task 14 makes the mock-ups, column widths, state words and KPI labels in .dev/brainstorms/20261222-issue-1099-progress-bars-kpis/merged-requirements.md sections 5 and 6 the contract for cell-for-cell goldens, but that folder is untracked in this worktree (git status shows it as ??), and the project rule stages .dev/tasks, not .dev/brainstorms."
+    citation:
+      - ".dev/brainstorms/20261222-issue-1099-progress-bars-kpis/merged-requirements.md:222 and :263 (section 5 and section 6 headings)"
+      - "TASK-WF-designSpec-20261222-214430.md:230 and :235"
+    recommended_change: "Task 14: first step copies the three mock-ups and the label table into the golden files under tests/observe/ (tracked), so the tests never depend on the brainstorm folder."
+  - id: F-14
+    severity: LOW
+    kind: Grounded
+    claim: "The spec contradicts itself on duplicate plan headings (4.2 says conflict, 4.3 says unknown) and the plan silently picks conflict for ledger ids outside the plan and duplicate headings, while its empty-heading case returns null counts."
+    citation:
+      - "source.md:180 (duplicate headings give conflict)"
+      - "source.md:185 (none or duplicates gives unknown)"
+      - "TASK-WF-designSpec-20261222-214430.md:60 and :65"
+    recommended_change: "Task 3: state the choice in one line (duplicate headings: state conflict, reason duplicate-task-id; no headings: state unknown, reason unsupported-plan) and add one AC per case."
+grounding_check:
+  verified_as_named: "models.py:339 WorktreeState, :329 PackageRecord, :355 branch; probes.py:190 Budget, :775 _inside, :783 _check_inside, :793 _stable, :1270 _worktree_state, :1315 _package_active, :1402 _read_worktree, :1429 status call, :1433 read_worktree, :1992 root path, :2050 collect; report.py:1063 to_json, :1119-1142; module.py:99,217,304,406-411; contract.py:50,73; sweepfile.py:26,73,120,268,317; collector.py:244; view.py:373,427,1324; render.py:238,1166-1172,1205-1210,1222-1223,1260,1418,1430,1436; terminal.py:21-24,30,35; archive_workspace.py:68-70,318-363; ledger.md:38,57,71,92; claim.md:134-136; scope.py:15,73; observe/commands.py:103,530; tests test_report.py:219, test_classify.py:2276, test_asks.py:1941, test_sweepfile.py:685, test_collector.py:874, test_render.py:2421 (exists, but see F-03); snapshot.schema.json:6; Makefile:63; jsonschema in pyproject.toml:39 and Draft7Validator in tests/observe/test_snapshot_schema.py:10"
+  mismatches:
+    - "tasklist:158 '48 existing callers of to_json' is a file count of an unscoped name search, see F-01"
+    - "tasklist:243 says test_render.py:2421 'registers' _framed_ledger; it is a field allow-list guard, see F-03"
+    - "tasklist:45 'fenced blocks that follow the ledger-grammar-block markers' covers 2 of 9 patterns, see F-04"
+    - "tasklist:31 puts the words 'PROPOSED, not an Orca contract' in the schema description; the model file has them in the title (src/superclaude/cli/observe/snapshot.schema.json:3), minor"
+  not_verified: "the 1,229,720 and 643,316 byte sweep sizes and the 105 to-do package count (spec figures from an invariant probe); real sweep run time; any test run (nothing was executed beyond one read-only text-matching script)"
+owner_gates_check: "respected: no database (Task 16 names it as an open owner decision), no new service, no host-timer install (tasklist:21), no change to sc-implement-protocol or plugins mirror (Tasks 8 and 16 check an empty diff), nothing under .claude/; OD-1..OD-5 stay unanswered and each default is used as the spec names it"
+best_practice_notes:
+  strengths: "every REQ id sits on a Covers line (the quality gate at sc-workflow-protocol/refs/quality-gates.md:30 holds); Depends on: chains are acyclic and follow WP1, then two lanes (Tasks 6-10 sweep, Tasks 11-13 observer), then 14, 15, 16; 15 of 16 tasks have numeric, observable ACs; T1-T39 each land in a task"
+  weaknesses: "one test-only task (Task 8); Task 6 AC not attainable without Task 7; three ACs state 'unchanged' for tests that are guards or exact pins (F-01, F-03)"
+confidence:
+  citation_grounding: 0.88          # every finding cites lines re-Read before writing; spec byte figures and F-12 are marked or flagged as unverified
+  coverage_completeness: 0.80       # coverage_pct 1.0 parsed, 0.8158 union; 7 unmapped rows classified, 2 true gaps and 5 rule artefacts by judgement not by the rule
+  deviation_classification_clarity: 0.80   # UC-1 has no deviations; findings carry one severity and one kind each, but artefact-versus-gap calls on the 7 misses are my judgement
+  risk_surface_coverage: 0.82       # found existing-test breaks and ordering faults; no test was executed, observer golden files were not diffed, real sweep cost not measured
+  recommendation_actionability: 0.90   # each finding names a task, a file and a checkable AC
+  overall_C: 0.84                   # arithmetic mean of the five; below 0.85, and coverage_degraded is parsed-sparse, so no Tier-1 stop is claimed
+gap_list:
+  spec_requirements_not_covered:
+    - {row: INF-013, spec: "source.md:205", what: "fit step 2, shrink worktrees[].packages of the sweep section", finding: F-02}
+    - {row: INF-030, spec: "source.md:312", what: "WP8: make test, make lint, a live look at the screen on a known fixture", finding: F-08}
+  spec_requirements_weakened:
+    - {row: INF-025, spec: "source.md:306", what: "one measured sweep on this checkout within 90 s replaced by a synthetic timing of one function with no limit", finding: F-06}
+  tasks_that_contradict_existing_code_or_spec:
+    - {task: Task 9, what: "'existing callers pass unchanged' vs the exact-key pins in tests/sweep/test_cli_contract.py:1110-1143", finding: F-01}
+    - {task: Task 15, what: "no edit to an existing assertion vs the field allow-list at tests/observe/test_render.py:2428-2444", finding: F-03}
+    - {task: "Task 2 vs Task 5", what: "stdlib-only pure module vs jsonschema validation inside it", finding: F-10}
+  risky_ordering:
+    - {tasks: "Task 6 / Task 7", what: "Task 6 ACs need the binding that Task 7 writes", finding: F-05}
+    - {tasks: "Task 8 / Task 10", what: "Task 8 guards reads that Task 10 adds; Task 10 does not depend on Task 8", finding: F-09}
+  hidden_assumptions:
+    - "progress None on unread worktrees becomes an unknown row (F-05)"
+    - "the per-collect memo reaches _read_worktree without a signature change (F-11)"
+    - "mock-ups live in an untracked brainstorm folder (F-13)"
+    - "inspector focus is unaffected by band lines in head (F-12)"
+    - "the host cron line exists (OD-4): stated in tasklist:21 and Task 16, not checkable by any task"
+  spec_internal_issues:
+    - "duplicate plan headings: conflict (source.md:180) vs unknown (source.md:185), F-14"
+    - "spec section 8 file map omits tests/sweep/test_cli_contract.py (F-01)"
+  rule_artefact_misses_not_gaps: [INF-001, INF-016, INF-024, INF-029, INF-032]   # the single-task containment rule cannot see content spread over several tasks or kept in the Constraints section

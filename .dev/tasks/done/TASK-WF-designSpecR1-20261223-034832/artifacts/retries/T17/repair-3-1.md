@@ -1,0 +1,4 @@
+30a27e6a38728796d7a4d0d6f27dc869807c1657
+reviewed=6cdfefe256538706311fbc7b72078aeedebda97d ref=r3-1
+F3.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:532 anchor=src/superclaude/agents/evidence-validator.md:54 chk=n,y,n,n family=validator-input-undeclared fix=Declare `job_log_path` in the evidence-validator agent's input list and have its CI log check read that file first; add a wording assertion on the agent file first=A3 origin=new: The troubleshoot skill passes the checking agent a `job_log_path` input that the agent's own file does not define. That file still says to find `job-*.log` in the output folder, but the log has been moved out of it. An agent following its own file would find no log and could wrongly mark the report blocked. The explanation sits inside the placeholder the caller fills with a path, so the agent may never see it.
+applied tree=867f8c87e1bf6d5330a8705a92ce2ff0fd9ee26c

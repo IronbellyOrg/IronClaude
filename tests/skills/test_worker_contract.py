@@ -407,6 +407,7 @@ RULE_PHRASES = {
         [
             "**Change watcher (issue 1347).** A model-free job, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes",
             "sends one `status` wake whose first body line is `[SWEEP-CHANGE] <event id>`",
+            "when a row changed or appeared, or a worker or session row is gone from the sweep (a pull request or inbox message that leaves its list is not announced)",
             "It takes the Run from that report, so no command binds it, and it never runs a sweep of its own and never decides anything.",
             "Its health is shown by `superclaude engine status`, which the coordinator reads beside `superclaude asks net-status` on every start, wake and wait timeout",
             "reinstalling it needs the owner's go",
@@ -3877,7 +3878,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git update-ref",
-        "The checkpoint ref only pins the failed attempt's tree for recovery and for `attempt-<k>.diff`; it never drives the revert. On any resume into this escalation, re-run `git update-ref <checkpoint ref> <recorded sha>`. Every `r<k>-<j>` ref of the task is also re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`). If the ref held another value (another linked worktree with the same slug), print `checkpoint ref moved; re-pinned to the recorded tree <sha>` and continue. If `update-ref` fails, STOP `E-RESUME-NEEDED reason=ref-failed` with no ledger line; the `step=open` record already exists, so resume retries. Halt messages print the recorded sha, not only the ref name (Halts and transient stops).",
+        "The checkpoint ref only pins the failed attempt's tree for recovery and for `attempt-<k>.md`; it never drives the revert. On any resume into this escalation, re-run `git update-ref <checkpoint ref> <recorded sha>`. Every `r<k>-<j>` ref of the task is also re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`). If the ref held another value (another linked worktree with the same slug), print `checkpoint ref moved; re-pinned to the recorded tree <sha>` and continue. If `update-ref` fails, STOP `E-RESUME-NEEDED reason=ref-failed` with no ledger line; the `step=open` record already exists, so resume retries. Halt messages print the recorded sha, not only the ref name (Halts and transient stops).",
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
@@ -5688,6 +5689,27 @@ def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical
     assert "after the coordinator's O2 instruction" in text
     assert "only under standing order O3" in text
     assert mirror.read_bytes() == guide.read_bytes()
+
+
+def test_no_installed_text_still_says_the_engine_tick_is_not_scheduled():
+    for path in (
+        _REPO / "src" / "superclaude" / "core" / "HOW-WE-WORK.md",
+        _REPO
+        / "plugins"
+        / "superclaude"
+        / "skills"
+        / "sc-recommend"
+        / "refs"
+        / "HOW-WE-WORK.md",
+        _REPO / "src" / "superclaude" / "commands" / "sweep.md",
+    ):
+        text = path.read_text(encoding="utf-8")
+        assert "not yet scheduled" not in text, path
+        assert "nothing starts that tick" not in text, path
+        assert (
+            "The engine tick starts on a timer only where a host cron line was installed; "
+            "no `superclaude` command installs one."
+        ) in text, path
 
 
 _F12_COMMIT = "27e91dc2d3e70d3da4e1c62e165f54983313793e"
@@ -8570,3 +8592,28 @@ def test_wc_22_does_not_repeat_the_marker_sentence_of_wc_20():
     # tests/skills/test_launch_prompt_handoff.py requires that sentence to occur exactly once
     wc22 = _contract().split("- **WC-22.", 1)[1].split("\n- **WC-15.", 1)[0]
     assert not re.search(r"end that message with an ask block .*? the options\.", wc22)
+
+
+# --- Spool backup state in the worker report and the Handoff duty (issue 1591) ---
+
+
+def test_worker_report_and_coordinator_record_the_spool_backup__i1591():
+    contract = _contract()
+    wc14 = next(ln for ln in contract.splitlines() if ln.startswith("- **WC-14."))
+    assert (
+        "`spool backup: <local-only|pending|failed|verified> owner=<owner-id>`" in wc14
+    )
+    assert "`worker_done` body" in wc14
+    step = next(ln for ln in _duties().splitlines() if "**Spool backup record.**" in ln)
+    for phrase in (
+        "`handoff-mark --set cleanup.backup=<verified|pending|failed|local-only>`",
+        "an absent `backup` means `pending`",
+        "It tells the person about a `pending` or `failed` archive",
+        "only after the archive verifies",
+        "A pending or failed backup blocks retire",
+        "runs only while the record reads `verified`",
+        "ever blocks the commit of a valid summary",
+        "is read as `unavailable`",
+        "never as a pass",
+    ):
+        assert phrase in step, phrase

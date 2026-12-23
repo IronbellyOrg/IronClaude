@@ -1,0 +1,11 @@
+b71fb65636aec67e63216c9a41beb1cbf18a9dd3 tree=6ab528169057aaf54686290ebcd278a582c24aca
+T1.AC1 met scripts/measure_evidence_limits.py:338-376 and artifacts/limits.md:25-45
+T1.AC2 met tests/evidence/test_measure_limits.py:93-132
+T1.AC3 met tests/evidence/test_measure_limits.py:135-144
+T1.AC4 met tests/evidence/test_measure_limits.py:147-169
+T1.AC5 met tests/evidence/test_measure_limits.py:172-179
+F1.1 sev=blocking trigger=B4 ac=scope at=scripts/measure_evidence_limits.py:283-296 anchor="from the largest legitimate summary-shaped example of the matching kind" chk=n,n,n,y family=summary-cap-shape fix=filter each summary pool to files that really have summary shape, or stop with insufficient samples when none exist first=A1 origin=new: The pools for diff, prompt and review are every non-raw file of that registry kind, with no summary-shape test, so summary-cap:prompt (51,052 lines) and summary-cap:diff (11,005 lines) are taken from raw copies.
+F1.2 sev=minor trigger=none ac=scope at=scripts/measure_evidence_limits.py:298-305 anchor="the margin of the saved-prompt rule" chk=n,n,n,n family=saved-prompt-margin fix=derive the margin from a robust spread or stop with insufficient samples until Task 2 defines the template floor first=A1 origin=new: The margin is the largest saved-prompt line count minus the smallest, so one 51,052-line outlier sets it (51,021 lines).
+F1.3 sev=minor trigger=none ac=scope at=scripts/measure_evidence_limits.py:254-259 anchor="when a derived limit would refuse a verified legitimate file" chk=n,n,n,n family=dead-refuse-check fix=check the derived limits against a named list of verified legitimate files, or remove the dead check first=A1 origin=new: The refused list can never be non-empty because each limit is the kind's own maximum plus headroom.
+F1.4 sev=note trigger=none ac=T1.AC4 at=scripts/measure_evidence_limits.py:397-399 anchor="prints \"report to the owner\" at every stop" chk=n,n,n,n family=exit2-message fix=prefix the unreadable-repository message with "report to the owner:" if that case counts as a stop first=A1 origin=new: Exit 2 (repository unreadable) prints "cannot read the repository" without the phrase; the docstring defines exit 2 separately from a stop.
+F1.1 resolved

@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-cutoverEvidence-20261223-035344.md — created: 2026-12-23T04:06:00Z
+PLAN: sha256=d85c5ceefac22dc9f4aedb9d5f4dd217209fe5fc98dde0b0b5c3215f8572e18a source_sha256=13cfd1911d89d2de30f9c7a1e1249b6fd4b4b0354bdc9f879e2ff3c7f61070d9
+T1: start sha=9db47a437ee9b117b6fb972d696ebc24c2349fc0
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@./artifacts/t1-green.log:1,T1.AC1@./artifacts/t1-red.log:8,T1.AC2@docs/developer-guide/sweep-engine-runbook.md:38,T1.AC3@./artifacts/t1-host-readings.txt:4,notes@./artifacts/retries/T1/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=docs/developer-guide/sweep-engine-runbook.md,tests/engine/test_runbook.py
+T2: start sha=0bdc911d5528cedaa1e1a432e12c31d3e67fc5b4
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2 evidence=T2.AC1@tests/engine/test_runbook.py:248,T2.AC1@./artifacts/t2-green.log:1,T2.AC2@./artifacts/t2-rg.log:2 extras=lint:pass,typecheck:skip,test:pass files=docs/developer-guide/sweep-engine.md,tests/engine/test_runbook.py
+T3: start sha=8daf5e5414368ff5766bf404ca876cd9171cbf73
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4,T3.AC5 evidence=T3.AC1@./artifacts/t3-green.log:1,T3.AC2@./artifacts/t3-rg.log:2,T3.AC3@docs/developer-guide/sweep-engine-runbook.md:144,T3.AC4@./artifacts/t3-clean-sync.log:3,T3.AC5@src/superclaude/core/WORKER-CONTRACT.md:175,notes@./artifacts/retries/T3/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md,tests/skills/test_worker_contract.py,docs/developer-guide/sweep-engine-runbook.md
+T4: start sha=eebfe4013ebd6b0798c4a5af6212b45fd2bc1c5f
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@tests/skills/test_worker_contract.py:5688,T4.AC1@./artifacts/t4-green.log:1,T4.AC2@./artifacts/t4-clean-sync.log:3,T4.AC3@src/superclaude/commands/sweep.md:22 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/HOW-WE-WORK.md,plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md,src/superclaude/commands/sweep.md,tests/skills/test_worker_contract.py
+FINAL: pass evidence=docs/developer-guide/sweep-engine-runbook.md:38,docs/developer-guide/sweep-engine.md:156,src/superclaude/core/HOW-WE-WORK.md:429,tests/skills/test_worker_contract.py:5688,./artifacts/gate-tests.log:2 state=8d43eacb3c7dd2919cede0f1ad3468d259d0490ed5f7d1bc08c27124e810bce7
+ARCHIVE: start id=TASK-WF-cutoverEvidence-20261223-035344 token=f8de27e2290fd3ce

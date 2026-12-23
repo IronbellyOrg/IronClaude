@@ -1,0 +1,39 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261222-issue-1099-progress-bars-kpis/seed-brief.md
+merged_output_path: .dev/brainstorms/20261222-issue-1099-progress-bars-kpis/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261222-issue-1099-progress-bars-kpis/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+# Notes (non-stable): the adversarial step itself reported status partial (invariant gate and
+# post-merge contradiction re-scan, see adversarial/adversarial/return-contract.yaml); convergence
+# routing here uses the score only, as the protocol says (1.0 >= 0.65 = PASS). 13 owner decisions
+# stay open in section 9 of merged-requirements.md.
+telemetry:
+  wave_durations_ms:
+    # approximate, from wall-clock times of the session (not instrumented)
+    wave_0: 15000
+    wave_1: 60000
+    wave_2a: 90000
+    wave_2b: 10000
+    wave_3: 4200000
+    wave_4: 5000
+  token_usage:
+    # wave_3 is the sum of the subagent usage reported on completion (variants, diff, debate rounds,
+    # probe, scoring, plan, merge); other waves are not measured
+    wave_3: 3024652
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+  enrichment_artifact_sizes:
+    codebase-context.md: 3300
+  budget_note: "The Wave 2B pre-flight estimate (about 540K tokens) was not enforced as a hard stop in Wave 3: the owner's standing rule is that cost never selects a route for agents and model runs."

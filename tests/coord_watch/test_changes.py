@@ -50,6 +50,7 @@ def row(
     unread=False,
     result=None,
     progress="advancing",
+    settled=False,
 ):
     return Row(
         row_id=row_id,
@@ -62,6 +63,7 @@ def row(
         notes=(),
         unread=unread,
         progress=progress,
+        settled=settled,
     )
 
 
@@ -957,7 +959,7 @@ def test_an_incomplete_seed_attempt_keeps_the_markers_it_was_given():
 # in the baseline record (``held_at``), written to the baseline and to the snapshot.
 
 UNKNOWN = "could not determine"
-WAKE_NOW = ("waiting on a person", "finished", "stalled (proved)")
+WAKE_NOW = ("waiting on a person", "finished", "stalled (proved)", "live but silent")
 
 
 def unknown(row_id="orca:u"):
@@ -1625,3 +1627,152 @@ def test_a_first_seed_is_not_blocked_by_a_failing_inbox_source(tmp_path):
 def test_a_complete_inbox_source_is_scanned_and_a_failed_one_is_not(tmp_path):
     assert "inbox" in seen_inbox(tmp_path, 0, ["m1"]).scanned_sources
     assert "inbox" not in seen_inbox(tmp_path, 0, [], failing=True).scanned_sources
+
+
+# --- silence and a session's own work (issue 1599) -----------------------------------------------
+
+SILENT = "live but silent"
+
+
+def silent(row_id="orca:d1"):
+    return row(row_id, cls=SILENT, rule="silent", progress="quiet")
+
+
+def resting(row_id, **kw):
+    return row(row_id, cls="could not determine", rule="fallback", **kw)
+
+
+def feed(state, *rows):
+    """One observation per row, ``HYSTERESIS_S`` apart; every change any of them sent."""
+    sent = []
+    for n, current in enumerate(rows, start=1):
+        result = detect(obs(n * HYSTERESIS_S, current), state, at(0))
+        sent += result.changes
+        state = result.state()
+    return sent, state
+
+
+def test_a_worker_first_seen_silent_wakes_at_once():
+    state = seeded(row("orca:d1"))
+
+    result = detect(obs(300, row("orca:d1"), silent("orca:d2")), state, at(300))
+
+    assert kinds(result) == [("new_row", "orca:d2")]
+
+
+def test_a_working_row_that_becomes_silent_wakes_after_confirmation():
+    state = seeded(row("orca:d1"))
+
+    first = detect(obs(300, silent()), state, at(300))
+    woke = detect(obs(300 + HYSTERESIS_S, silent()), first.state(), at(0))
+
+    assert first.quiet
+    assert kinds(woke) == [("class_changed", "orca:d1")]
+
+
+def test_a_silent_row_that_replies_again_is_recorded_without_a_wake():
+    working = row("orca:d1")
+
+    sent, state = feed(seeded(silent()), working, working)
+
+    assert not sent
+    assert state.baseline["orca:d1"]["class"] == "working"
+
+
+@pytest.mark.parametrize(
+    ("row_id", "settled"),
+    [("transcript:s1", False), ("orca:d1", True)],
+    ids=["transcript", "already-settled"],
+)
+def test_a_session_resting_and_resuming_its_work_sends_nothing(row_id, settled):
+    working = row(row_id, settled=settled)
+    rest = resting(row_id, settled=settled)
+
+    sent, state = feed(seeded(working), rest, rest, working, working)
+
+    assert not sent and not state.candidates
+    assert state.baseline[row_id]["class"] == "working"
+
+
+@pytest.mark.parametrize("settled", [True, False], ids=["ends", "keeps-running"])
+def test_a_running_worker_that_stops_with_no_readable_result_wakes(settled):
+    rest = resting("orca:d1", settled=settled)
+
+    sent, _ = feed(seeded(row("orca:d1")), rest, rest)
+
+    assert [c["kind"] for c in sent] == ["class_changed"]
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ({}, {"result": "succeeded"}),
+        ({}, {"policy": "frozen"}),
+        # a row that only enters the decision set is muted by design, so the kind is moved out of it
+        ({"waiting_kind": "b"}, {}),
+        ({}, {"person_started": True}),
+    ],
+    ids=["result", "policy", "waiting-kind", "person-started"],
+)
+def test_a_change_that_also_moves_another_field_wakes(before, after):
+    working = replace(row("transcript:s1"), **before)
+    rest = replace(resting("transcript:s1"), **after)
+
+    sent, _ = feed(seeded(working), rest, rest)
+
+    assert [c["kind"] for c in sent] == ["class_changed"]
+
+
+def test_an_old_state_file_reads_its_rows_as_not_settled_and_then_keeps_the_flag():
+    record = fold(None, row("orca:d1"), at(0))
+    del record["settled"]  # a state file written before this change
+    state = DetectorState(
+        baseline={"orca:d1": {**record, "entered_in_ask": False}}, seeded=True
+    )
+    working = row("orca:d1", settled=True)
+
+    sent, state = feed(state, working)
+    assert not sent and not state.candidates
+    assert state.baseline["orca:d1"]["settled"] is True
+
+    rest = resting("orca:d1", settled=True)
+    sent, _ = feed(state, rest, rest)
+    assert not sent
+
+
+def test_a_removed_worktree_sends_nothing_for_the_progress_it_moves():
+    done = row("orca:d1", cls="finished", rule="finished", settled=True)
+    gone = replace(silent(), settled=True, cleaned=True)
+
+    sent, state = feed(seeded(done), gone, gone)
+
+    assert not sent and not state.candidates
+
+
+@pytest.mark.parametrize(
+    ("lifecycle", "settled"), [("settled", True), ("running", False)]
+)
+def test_observe_reads_the_settled_flag_from_the_lifecycle(
+    tmp_path, lifecycle, settled
+):
+    payload = {
+        "schema_version": 1,
+        "observed_at": at(0),
+        "window": "6h",
+        "scope": {"root": str(tmp_path), "runs": [RUN]},
+        "sources": [],
+        "rows": [
+            {
+                "row_id": "orca:d1",
+                "class": "working",
+                "waiting_kind": None,
+                "rule": "working",
+                "policy": None,
+                "person_started": False,
+                "notes": [],
+                "detail": {"dimensions": {"lifecycle": lifecycle, "result": None}},
+            }
+        ],
+    }
+
+    assert observe(payload, tmp_path).rows["orca:d1"].settled is settled

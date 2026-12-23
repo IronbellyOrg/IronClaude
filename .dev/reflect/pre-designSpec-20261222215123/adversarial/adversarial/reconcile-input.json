@@ -1,0 +1,12 @@
+[
+ {
+  "variant": "reviewer-2-card",
+  "id": "STR-4",
+  "pass_1_claim": "The card has navigation aids such as cross-references.",
+  "pass_1_evidence": "No evidence found. Searched the Summary, Adherence summary, Notes and findings. The Summary names Tier 1 ids (F-02, F-06, F-08, F-10, F-05) but never maps them to its own F1-F8. The card_note says the Deviations table was omitted.",
+  "pass_1_verdict": "NOT MET",
+  "pass_2_claim": "The card has navigation aids such as cross-references.",
+  "pass_2_evidence": "The Summary cross-references Tier 1 ids ('F-02, F-06, F-08', 'F-10', 'F-05', 'F-09, F-13'), each finding carries 'refs' such as REQ-1099006 and T26, and citations give line ranges.",
+  "pass_2_verdict": "MET"
+ }
+]

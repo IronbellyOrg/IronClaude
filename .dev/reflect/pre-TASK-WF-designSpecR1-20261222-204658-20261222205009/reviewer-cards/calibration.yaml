@@ -1,0 +1,18 @@
+# Wave 3C blind calibration (confidence-calibrator, model class sonnet, disjoint from reviewer classes haiku and opus)
+calibrator_model_class: sonnet
+calibrator_diversity: full          # note: sonnet is also the executor (plan author) class, so the executor/calibrator pair is not disjoint
+executor_class: sonnet
+executor_class_source: log-heuristic
+reviewer-1-card:
+  reviewer: {persona: analyzer, class: haiku, model: claude-gw-tier2, self_report: "OpenAI ChatGPT (disagrees with pin)"}
+  dimensions: {citation_grounding: 0.95, coverage_completeness: 0.72, deviation_classification_clarity: 0.55, risk_surface_coverage: 0.75, recommendation_actionability: 0.85}
+  C: 0.70
+  per_finding: {R1-1: 0.60, R1-2: 0.65, R1-3: 0.45, R1-4: 0.50, R1-5: 0.60, R1-6: 0.55, R1-7: 0.60, R1-8: 0.75, R1-9: 0.60}
+  concerns_over_graded: [R1-1, R1-3, R1-4, R1-6, R1-7]
+reviewer-2-card:
+  reviewer: {persona: qa, class: opus, model: claude-gw-tier1a, self_report: "Claude (Anthropic), served as claude-gw-tier1a"}
+  dimensions: {citation_grounding: 0.93, coverage_completeness: 0.85, deviation_classification_clarity: 0.78, risk_surface_coverage: 0.85, recommendation_actionability: 0.92}
+  C: 0.87
+  per_finding: {R2-1: 0.85, R2-2: 0.75, R2-3: 0.72, R2-4: 0.80, R2-5: 0.60, R2-6: 0.78, R2-7: 0.75, R2-8: 0.85, R2-9: 0.80}
+  concerns_over_graded: [R2-3, R2-2]
+orchestrator_checks: "R1-2 verified: handoff.py:103 _CLEANUP_KEYS = {claim, reason, by, at}; :219 requires set(cleanup) == _CLEANUP_KEYS. R1-3..R1-9 requirement quotes verified at merged-requirements.md lines 105, 118-119, 248-249, 277-279, 309 and qa.md:297."

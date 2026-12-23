@@ -1,0 +1,271 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 2ba384120..ca3f3d417 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -1676,8 +1676,7 @@ def _cell(row: dict, pair: dict) -> str:
+     if pair["status"] != "ok":
+         return pair["status"]
+     if row["set"] == "s10k" and row["arm"] == "wordrank":
+-        lost = pair["target"] in row["retention"]["union"]["lost"]
+-        return "lost by both lists" if lost else "kept by the lists"
++        return "kept by the lists" if pair["kept"] else "lost by both lists"
+     if row["set"] == "s10k" and row["arm"] == "jev":
+         return "flagged (screen only)" if pair["target_flagged"] else "not flagged"
+     if pair["found"]:
+@@ -1775,18 +1774,17 @@ def _set_tables(results: dict, rows: list[dict], set_name: str) -> list[str]:
+ 
+ 
+ def blocker_lines(results: dict) -> list[str]:
+-    """One sentence for every arm that was blocked or never finished a deciding pair."""
++    """One sentence for every arm that is not finished on all three deciding sets."""
+     lines = []
+     for arm, title in ARM_TITLES.items():
+-        finished = sum(
+-            r["finished"]
+-            for r in results["rows"]
+-            if r["arm"] == arm and r["set"] != "s10k"
+-        )
++        rows = [r for r in results["rows"] if r["arm"] == arm and r["set"] != "s10k"]
++        gaps = [r["set"] for r in rows if r["finished"] < r["pairs"]]
+         if arm in results["blocked"]:
+             what = "was blocked by its probe"
+-        elif not finished:
++        elif not any(r["finished"] for r in rows):
+             what = "did not run"
++        elif gaps:
++            what = f"has missing or unfinished records on {', '.join(gaps)}"
+         else:
+             continue
+         lines.append(
+@@ -1796,6 +1794,37 @@ def blocker_lines(results: dict) -> list[str]:
+     return lines
+ 
+ 
++def _no_winner(results: dict, found: dict) -> list[str]:
++    """Recall and cost of every candidate against the current check, then what next."""
++    totals, base = results["totals"], results["totals"]["baseline"]
++    pairs = sum(results["pairs"][s] for s in ("s0", "holdout", "s1k"))
++    out = [
++        "No arm passed the winner rule. Keep the current check: it found "
++        f"{found['baseline']} of {pairs} with {base['input_total']:,} input tokens.",
++        "",
++    ]
++    candidates = [arm for arm in ARM_TITLES if arm != "baseline"]
++    for arm in candidates:
++        cost = "input tokens not comparable, some records are not finished"
++        if totals[arm]:
++            share = round(100 * totals[arm]["input_total"] / base["input_total"])
++            cost = f"{totals[arm]['input_total']:,} input tokens ({share}%)"
++        out.append(f"- {ARM_TITLES[arm]}: found {found[arm]} of {pairs}, {cost}.")
++    closest = max(
++        candidates,
++        key=lambda a: (
++            found[a],
++            -(totals[a]["input_total"] if totals[a] else float("inf")),
++        ),
++    )
++    return out + [
++        "",
++        f"Next experiment: {ARM_TITLES[closest]} came closest. Look at the pairs it "
++        "missed above, change that arm, and score the change on newly labelled pairs "
++        "under a new freeze.",
++    ]
++
++
+ def recommendation(results: dict) -> list[str]:
+     """The winner rule's answer with its recall and cost trade-off. Deploys nothing."""
+     unusable = [s for s, ok in results["usable_sets"].items() if not ok]
+@@ -1806,20 +1835,18 @@ def recommendation(results: dict) -> list[str]:
+             "before choosing anything."
+         ]
+     winner = results["winner"]
+-    if not winner:
+-        return [
+-            "No arm passed the winner rule. Keep the current check. The verdict column "
+-            "above shows the sets each arm failed."
+-        ]
+-    mine, base = results["totals"][winner], results["totals"]["baseline"]
+     found = {
+         arm: sum(
+-            r["found"]
++            r["found"] or 0
+             for r in results["rows"]
+             if r["arm"] == arm and r["set"] != "s10k"
+         )
+-        for arm in (winner, "baseline")
++        for arm in ARM_TITLES
+     }
++    base = results["totals"]["baseline"]
++    if not winner:
++        return _no_winner(results, found)
++    mine = results["totals"][winner]
+     share = round(100 * mine["input_total"] / base["input_total"])
+     return [
+         f"Next experiment: {ARM_TITLES[winner]}. On s0, holdout and s1k it found every "
+@@ -1878,8 +1905,8 @@ def render_report(results: dict, conf: dict) -> str:
+         "",
+         "## In plain words",
+         "",
+-        "Background: three other ways of finding related issues were run against the "
+-        "check `/sc:issue --create` runs today.",
++        "Background: three other ways of finding related issues were to be compared "
++        "with the check `/sc:issue --create` runs today.",
+         "",
+         "What each answer does: No answer needed.",
+         "",
+@@ -1915,7 +1942,8 @@ def render_report(results: dict, conf: dict) -> str:
+                 r["set"],
+                 name.replace("_", " "),
+                 f"{kept['kept']} of {kept['measured']}",
+-                ", ".join(f"#{n}" for n in kept["lost"]) or "none",
++                ", ".join(f"#{m['new']} to #{m['target']}" for m in kept["lost"])
++                or "none",
+             ]
+             for r in results["rows"]
+             if r["arm"] == "wordrank"
+@@ -2028,12 +2056,10 @@ def _runs(text: str) -> set[tuple]:
+ 
+ 
+ def body_copies(ctx: Ctx) -> list[str]:
+-    """Names of committed data and prose files that hold a run of an issue body."""
+-    # shortcut: code files are not compared; they hold no fetched text by construction.
++    """Names of committed files, code included, that hold a run of an issue body."""
+     texts = {
+         path.name: _runs(path.read_text(encoding="utf-8", errors="replace"))
+         for path in committed_files(ctx)
+-        if path.suffix != ".py"
+     }
+     found = set()
+     for pool in sorted((ctx.data / "pools").glob("*.json")):
+@@ -2067,6 +2093,16 @@ def cmd_verify(ctx: Ctx, args) -> int:
+         for gap in fresh["incomplete"]
+         if gap["arm"] not in freeze["blocked"]
+     ]
++    for row in fresh["rows"]:  # a record that is there but not finished is a gap too
++        left = sum(
++            count
++            for status, count in row["records"].items()
++            if status not in (*FINISHED, "missing")
++        )
++        if left and row["arm"] not in freeze["blocked"]:
++            problems.append(
++                f"records are unfinished: {row['arm']} {row['set']} ({left})"
++            )
+     if {r["kind"] for r in results["rows"]} - {"measured"} or {
+         r["kind"] for r in results["projected"]
+     } - {"projected"}:
+diff --git a/.dev/issues/1104/research/score.py b/.dev/issues/1104/research/score.py
+index d231af10f..4cb7eb695 100644
+--- a/.dev/issues/1104/research/score.py
++++ b/.dev/issues/1104/research/score.py
+@@ -141,15 +141,15 @@ def measured_row(arm: str, set_name: str, pairs: list, records: list) -> dict:
+ def retention(pairs: list, records: list) -> dict:
+     """Which targets each word list kept, known before any model call."""
+     known = [
+-        (target, record["attempts"][-1]["retention"])
+-        for (_, target), record in zip(pairs, records)
++        ({"new": new, "target": target}, record["attempts"][-1]["retention"])
++        for (new, target), record in zip(pairs, records)
+         if record and "retention" in record["attempts"][-1]
+     ]
+     return {
+         name: {
+             "measured": len(known),
+             "kept": sum(kept[name] for _, kept in known),
+-            "lost": [target for target, kept in known if not kept[name]],
++            "lost": [pair for pair, kept in known if not kept[name]],
+         }
+         for name in RETENTION
+     }
+@@ -157,7 +157,9 @@ def retention(pairs: list, records: list) -> dict:
+ 
+ def pair_row(new: int, target: int, record: dict | None) -> dict:
+     attempt = finished(record) or {}
++    lists = record["attempts"][-1].get("retention", {}) if record else {}
+     return {
++        "kept": lists.get("union"),  # this pair's own word lists; None elsewhere
+         "new": new,
+         "target": target,
+         "status": record["status"] if record else "missing",
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 2bb471a87..d91832145 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -1443,6 +1443,46 @@ def test_the_report_names_an_arm_that_did_not_run_as_a_blocker(tmp_path):
+     assert "Review Panel arm was blocked" in runner.render_report(results, conf)
+ 
+ 
++def test_an_arm_that_stopped_part_way_is_a_blocker_too(tmp_path):
++    _, conf = made_results(tmp_path)
++    new, existing = conf["pairs"][0]
++    (tmp_path / f"jev/s1k/p{new}-{existing}.json").unlink()
++    put(tmp_path, "panel", "holdout", [2001, 1999], made(status="infra"))
++    text = runner.render_report(scored(tmp_path, conf), conf)
++    assert "Jev screen arm has missing or unfinished records on s1k" in text
++    assert "Review Panel arm has missing or unfinished records on holdout" in text
++    assert "were to be compared" in text and "were run against" not in text
++
++
++def test_the_report_gives_recall_and_cost_when_no_arm_passes(tmp_path):
++    _, conf = made_results(tmp_path)
++    for arm in ("wordrank", "panel", "jev"):
++        put(tmp_path, arm, "s0", conf["pairs"][0], made(found=False, tokens=90))
++    put(tmp_path, "jev", "s0", conf["pairs"][1], made(found=False, tokens=10))
++    text = runner.render_report(scored(tmp_path, conf), conf)
++    answer = text.split("## Recommendation")[1]
++    assert "No arm passed" in answer and "found 29 of 29" in answer
++    assert "- Jev screen: found 27 of 29, " in answer
++    assert "- Word ranking: found 28 of 29, 2,610 input tokens (100%)." in answer
++    assert "Next experiment: Word ranking came closest." in answer
++
++
++def test_two_pairs_with_one_target_keep_their_own_word_list_outcome(tmp_path):
++    _, conf = made_results(tmp_path)
++    for pair in conf["pairs"]:
++        record_ = made(found=False)
++        kept = pair != [601, 263]
++        record_["attempts"][0]["retention"] = dict.fromkeys(
++            ("full_text", "index_line", "union"), kept
++        )
++        put(tmp_path, "wordrank", "s10k", pair, record_)
++    text = runner.render_report(scored(tmp_path, conf), conf)
++    at_10k = text.split("### s10k")[1].split("## Word-ranking retention")[0]
++    assert "| #600 to #263 | kept by the lists |" in at_10k
++    assert "| #601 to #263 | lost by both lists |" in at_10k
++    assert "| s10k | union | 13 of 14 | #601 to #263 |" in text
++
++
+ def test_the_report_never_calls_the_found_count_correct_rulings(tmp_path):
+     results, conf = made_results(tmp_path)
+     text = runner.render_report(results, conf)
+@@ -1486,6 +1526,8 @@ def test_verify_passes_a_clean_set_without_network_or_a_model(
+         ("secret", "secret-like text in RUNBOOK.md"),
+         ("body", "issue body text in RUNBOOK.md"),
+         ("record", "records are missing: jev s0"),
++        ("unfinished", "records are unfinished: jev s0 (1)"),
++        ("body_in_code", "issue body text in helper.py"),
+     ],
+ )
+ def test_verify_names_what_is_wrong(scored_run, capsys, fault, said):
+@@ -1501,10 +1543,19 @@ def test_verify_names_what_is_wrong(scored_run, capsys, fault, said):
+         runner.write_json(results, data)
+     elif fault == "secret":
+         runbook.write_text("use ghp_" + "a1B2" * 9 + "\n")
+-    elif fault == "body":
++    elif fault in ("body", "body_in_code"):
+         pool = scored_run.data / "pools/extra.json"
+         runner.write_json(pool, [record(99, body)])
+-        runbook.write_text(f"note: {body}\n")
++        name = "RUNBOOK.md" if fault == "body" else "helper.py"
++        (scored_run.research / name).write_text(f"# note: {body}\n")
++    elif fault == "unfinished":
++        fid = runner.read_json(runner.freeze_path(scored_run))["id"]
++        path = scored_run.data / "records" / fid / "jev/s0/p20-10.json"
++        saved = runner.read_json(path)
++        saved["status"] = saved["attempts"][-1]["status"] = "unavailable"
++        runner.write_json(path, saved)
++        for command in ("score", "report"):  # the files agree with the records
++            assert runner.main([command], scored_run) == 0
+     else:
+         fid = runner.read_json(runner.freeze_path(scored_run))["id"]
+         (scored_run.data / "records" / fid / "jev/s0/p20-10.json").unlink()

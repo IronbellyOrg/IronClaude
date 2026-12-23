@@ -1,0 +1,3 @@
+== git status --short for the two protocol folders
+== git diff --stat HEAD for the two protocol folders
+== end (empty above means no change)

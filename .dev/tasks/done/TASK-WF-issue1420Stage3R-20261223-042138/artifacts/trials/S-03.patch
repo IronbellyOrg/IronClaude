@@ -1,0 +1,17 @@
+diff --git a/tests/hooks/test_launch_level_guard.py b/tests/hooks/test_launch_level_guard.py
+index 6bbad1b09..3242d342d 100644
+--- a/tests/hooks/test_launch_level_guard.py
++++ b/tests/hooks/test_launch_level_guard.py
+@@ -1027,9 +1027,9 @@ def test_skill_name_newline_does_not_shift_fields(tmp_path):
+ # ===========================================================================
+ 
+ SPD_RUNS = 100
+-# Design section 8 / Task 15: 100 runs per case. A 64 KB run takes 0.5 to 0.9 s,
+-# so the four T-SPD-5 cases add about 4 minutes to a run of this section.
+-LARGE_RUNS = SPD_RUNS
++# T-SPD-5 only: 10 timed runs per case instead of SPD_RUNS, to save time (issue 1420).
++# Fewer runs give a rare slow run fewer chances to be seen.
++LARGE_RUNS = 10
+ # T-SPD-5 per-run limit, asserted on every run including xdist workers (#440).
+ # Chosen 2026-11-08 from measurements in the #440 plan package
+ # (.dev/tasks, artifacts/limit-selection.md; slowest 64 KB max per condition):

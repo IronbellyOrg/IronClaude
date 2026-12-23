@@ -7,6 +7,7 @@ from JSON files the test writes. ``HOME`` is a temporary directory.
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
@@ -14,6 +15,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import textwrap
 from pathlib import Path
 
@@ -214,16 +216,41 @@ def git(cwd: Path, *args: str) -> str:
     return proc.stdout.strip()
 
 
+_GIT_SEED: dict = {}  # the seed origin and checkout: built once per process
+
+
+def _git_seed() -> Path:
+    if not _GIT_SEED:
+        folder = Path(tempfile.mkdtemp(prefix="git-seed-"))
+        atexit.register(shutil.rmtree, folder, ignore_errors=True)
+        try:
+            _build_git_repo(folder)
+        except BaseException:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
+        _GIT_SEED["folder"] = folder
+    return _GIT_SEED["folder"]
+
+
 @pytest.fixture
 def git_repo(tmp_path: Path) -> Path:
-    """A throwaway checkout whose ``origin`` is a local bare repository."""
-    bare = tmp_path / "origin.git"
+    """A throwaway checkout whose ``origin`` is a local bare repository, copied from the seed."""
+    seed = _git_seed()
+    for name in ("origin.git", "main"):
+        shutil.copytree(seed / name, tmp_path / name, symlinks=True)
+    main = tmp_path / "main"
+    git(main, "remote", "set-url", "origin", str(tmp_path / "origin.git"))
+    return main
+
+
+def _build_git_repo(folder: Path) -> None:
+    bare = folder / "origin.git"
     subprocess.run(
         ["git", "init", "--bare", "-b", "master", str(bare)],
         capture_output=True,
         check=True,
     )
-    main = tmp_path / "main"
+    main = folder / "main"
     subprocess.run(
         ["git", "init", "-b", "master", str(main)], capture_output=True, check=True
     )
@@ -235,7 +262,6 @@ def git_repo(tmp_path: Path) -> Path:
     git(main, "commit", "-m", "init")
     git(main, "push", "origin", "master")
     git(main, "fetch", "origin")
-    return main
 
 
 def test_fixture_git_repo_has_origin(git_repo: Path) -> None:

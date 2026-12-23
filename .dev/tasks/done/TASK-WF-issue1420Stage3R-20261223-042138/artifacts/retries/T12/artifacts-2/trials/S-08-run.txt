@@ -1,0 +1,30 @@
+Before the change, each file alone:
+$ uv run pytest tests/skills/test_issue_orca_worktree.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 13.0; ================== 261 passed, 1 warning in 71.73s (0:01:11) ===================
+$ uv run pytest tests/hooks/test_launch_level_pre_push.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 197.2; ======= 408 passed, 1 skipped, 1 xfailed, 1 warning in 587.57s (0:09:47) =======
+$ uv run pytest tests/skills/test_release_protocol.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 18.2; ================== 234 passed, 1 warning in 84.04s (0:01:24) ===================
+Change applied, each file alone:
+$ uv run pytest tests/skills/test_issue_orca_worktree.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 3.7; ================== 261 passed, 1 warning in 70.07s (0:01:10) ===================
+$ uv run pytest tests/hooks/test_launch_level_pre_push.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 167.9; ======= 408 passed, 1 skipped, 1 xfailed, 1 warning in 553.48s (0:09:13) =======
+$ uv run pytest tests/skills/test_release_protocol.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 6.5; ================== 234 passed, 1 warning in 69.12s (0:01:09) ===================
+Change applied, each file alone with -n 4 --dist worksteal:
+$ uv run pytest tests/skills/test_issue_orca_worktree.py -q --durations=0 -p no:cacheprovider -n 4 --dist worksteal
+  exit 0; setup seconds 5.4; ======================= 261 passed, 5 warnings in 21.87s =======================
+$ uv run pytest tests/hooks/test_launch_level_pre_push.py -q --durations=0 -p no:cacheprovider -n 4 --dist worksteal
+  exit 0; setup seconds 175.9; ====== 408 passed, 1 skipped, 1 xfailed, 5 warnings in 161.42s (0:02:41) =======
+$ uv run pytest tests/skills/test_release_protocol.py -q --durations=0 -p no:cacheprovider -n 4 --dist worksteal
+  exit 0; setup seconds 7.2; ======================= 234 passed, 5 warnings in 20.34s =======================
+Collected ids (pytest --collect-only -q -o addopts=), before and with the change:
+  test_issue_orca_worktree: 261 ids, the same list
+  test_launch_level_pre_push: 410 ids, the same list
+  test_release_protocol: 234 ids, the same list
+Change applied, the two other test files that borrow from the changed files, each alone:
+$ uv run pytest tests/skills/test_issue_l2_install.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 1.2; ================== 58 passed, 2 skipped, 1 warning in 10.88s ===================
+$ uv run pytest tests/hooks/test_launch_level_guard_l2_tokens.py -q --durations=0 -p no:cacheprovider
+  exit 0; setup seconds 0.0; ======================== 139 passed, 1 warning in 3.91s ========================

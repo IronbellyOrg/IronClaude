@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecR1-20261223-002127
+plan_path: ./TASK-WF-designSpecR1-20261223-002127.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-181959-issue-1591-evidence-guard/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1591/.dev/reflect/pre-TASK-WF-designSpecR1-20261222-204658-20261222205009/REPORT.md
+unresolved:
+  - "reflect_status records the last review of this package: re-review 3 of 4 after the owner amendment of 2026-12-23 (verdict PASS, scope: changed lines plus prior blockers, saved at ./artifacts/re-review-3.md); the full second review of an earlier plan is the report at reflect_report_path"
+  - "Owner amendment (the 99% rule, relayed 2026-12-23): Task 1 widens the raw-file rule, sets every limit from the 99th percentile of non-raw past files plus 10 percent headroom, records too few samples with the generic limit, and no longer stops on a legitimate file above a limit; the original text is in .dev/issues/1591/owner-amendment-99pct.md"
+  - "Open follow-up candidates of the last two re-reviews, none repaired because the one Medium pass of this chain was already used: the minimum sample count and the percentile method are not stated (F2); the saved-prompt kind and its margin have no samples once prompt-* files are raw (F3); the raw-median stop has no mapping from a raw file to a kind (F4); Task 1 tells a read-only task to write past files as summaries (F5); plan-diff and retry-diff cannot get samples (F6); the 688-line prior-findings example in Task 1 reads as the opposite of Task 2's new line (F8); the 40-line log depends on the generic limit being at least 40 (F9); the unit and rounding of the exact-limit example (F10); the driving documents still describe an insufficient-samples stop (F7)"
+  - "Five Medium findings of the earlier second review were left unrepaired because the reflect report has no findings block (range-check.md used by Tasks 16 and 18; the whole-package move in the stage-plan check; the stage-plan assertion in Tasks 11 and 12 before Task 13; the source of the E2 template counts; one carriage-return case in Task 3)"
+  - "SUPERSEDED by TASK-WF-designSpecR1-20261223-024226: do not run /sc:implement on this package."
+supersedes: TASK-WF-designSpecR1-20261223-001203
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: d900a75506a79e10941a62fb41613d2b2a1c38e48a66a59d8566955bbfc8e2b0
+superseded_by: TASK-WF-designSpecR1-20261223-024226

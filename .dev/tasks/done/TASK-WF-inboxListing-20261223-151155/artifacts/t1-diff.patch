@@ -1,0 +1,993 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-inboxListing-20261223-151155/artifacts/t1-red-green.md b/.dev/tasks/to-do/TASK-WF-inboxListing-20261223-151155/artifacts/t1-red-green.md
+new file mode 100644
+index 000000000..4c89523fd
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-inboxListing-20261223-151155/artifacts/t1-red-green.md
+@@ -0,0 +1,116 @@
++# Task 1: red and green runs
++
++Tests of the new behaviour are the FAILED names below. The PASSED names in a red run are refusal and failure guards, controls and unchanged-behaviour tests that already hold on the old source.
++
++## Red run: new tests against the old source (HEAD 7e11ea76a, source files unchanged)
++
++$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/sweep/test_inbox_source.py tests/engine/test_allowlist_inbox.py tests/engine/test_callsite_static.py --continue-on-collection-errors -q -p no:cacheprovider -rfEp
++_ test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone _
++tests/sweep/test_inbox_source.py:660: in test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
++FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv5]
++FAILED tests/sweep/test_inbox_source.py::test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadline
++FAILED tests/sweep/test_inbox_source.py::test_a_complete_read_gives_the_messages_sorted_by_id_and_a_read_source
++FAILED tests/sweep/test_inbox_source.py::test_an_empty_inbox_is_a_complete_read
++FAILED tests/sweep/test_inbox_source.py::test_a_message_from_the_watcher_or_the_ask_relay_is_left_out
++FAILED tests/sweep/test_inbox_source.py::test_a_handled_message_is_left_out
++FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[the subject-line one\nline two-the subject]
++FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[   -\n\n  first real line \nsecond-first real line]
++FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[--] - ...
++FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[subject3--expected3]
++FAILED tests/sweep/test_inbox_source.py::test_a_refused_report_status_from_a_worker_is_kept_as_one_line_with_its_subject
++FAILED tests/sweep/test_inbox_source.py::test_the_lookup_starts_only_when_the_budget_holds_its_time_and_the_peek[45s-left]
++FAILED tests/sweep/test_inbox_source.py::test_the_read_never_marks_a_message_read
++FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
++FAILED tests/sweep/test_inbox_source.py::test_a_message_announced_once_gives_no_further_change_while_unread_or_after
++FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
++FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
++FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload
++FAILED tests/sweep/test_inbox_source.py::test_a_fake_orca_executable_is_peeked_and_the_mailbox_is_left_alone
++FAILED tests/engine/test_allowlist_inbox.py::test_the_one_template_passes - s...
++FAILED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[the old peek]
++FAILED tests/engine/test_allowlist_inbox.py::test_the_template_is_a_peek_and_never_a_consuming_read
++FAILED tests/engine/test_allowlist_inbox.py::test_the_run_id_pattern_is_the_sweeps
++ERROR tests/engine/test_callsite_static.py
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv0]
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv1]
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv2]
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv3]
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv4]
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv6]
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv7]
++PASSED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv8]
++PASSED tests/sweep/test_inbox_source.py::test_a_command_outside_the_template_starts_no_process_through_the_source
++PASSED tests/sweep/test_inbox_source.py::test_the_source_name_is_the_one_the_watcher_looks_for
++PASSED tests/sweep/test_inbox_source.py::test_the_senders_left_out_are_the_wake_and_the_ask_relay
++PASSED tests/sweep/test_inbox_source.py::test_a_row_without_a_boolean_handled_is_unscanned[missing]
++PASSED tests/sweep/test_inbox_source.py::test_a_row_without_a_boolean_handled_is_unscanned[a string]
++PASSED tests/sweep/test_inbox_source.py::test_a_row_without_a_boolean_handled_is_unscanned[a number]
++PASSED tests/sweep/test_inbox_source.py::test_a_row_without_a_boolean_handled_is_unscanned[null]
++PASSED tests/sweep/test_inbox_source.py::test_a_missing_ambiguous_or_unreadable_coordinator_run_is_unscanned_and_peeks_nothing
++PASSED tests/sweep/test_inbox_source.py::test_an_origin_that_is_not_a_github_address_peeks_nothing
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-1-runtime_unavailable-orca exited 1: runtime_unavailable]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-2--orca exited 2]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[not json-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[[]-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": false, "error": {"code": "x"}}-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": []}-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"messages": {}}}-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout7-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout8-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout9-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout10-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout11-0--malformed]
++PASSED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"id": "x", "ok": true, "result": {"messages": ["msg_1"]}}-
++PASSED tests/sweep/test_inbox_source.py::test_orca_missing_from_the_machine_is_an_unscanned_source
++PASSED tests/sweep/test_inbox_source.py::test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives
++PASSED tests/sweep/test_inbox_source.py::test_a_timeout_that_the_budget_cut_is_reported_as_the_budget
++PASSED tests/sweep/test_inbox_source.py::test_a_lookup_that_cannot_finish_inside_the_budget_starts_no_process
++PASSED tests/sweep/test_inbox_source.py::test_the_lookup_starts_only_when_the_budget_holds_its_time_and_the_peek[35s-left]
++PASSED tests/sweep/test_inbox_source.py::test_a_spent_budget_starts_no_process
++PASSED tests/sweep/test_inbox_source.py::test_a_tick_with_too_little_time_left_looks_up_nothing
++PASSED tests/sweep/test_inbox_source.py::test_budget_left_reports_the_remaining_seconds_and_changes_nothing
++PASSED tests/sweep/test_inbox_source.py::test_the_fake_mailbox_would_notice_a_consuming_read
++PASSED tests/sweep/test_inbox_source.py::test_an_inbox_row_keeps_the_fixed_class_and_never_carries_a_decision
++PASSED tests/sweep/test_inbox_source.py::test_the_sweep_module_publishes_an_unscanned_source_when_the_read_fails
++PASSED tests/sweep/test_inbox_source.py::test_a_hung_peek_is_stopped_inside_the_budget
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[consuming check]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[check by terminal]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[no --terminal]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[--run]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[--run added]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[--full]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[another limit]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[no limit]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[a terminal mailbox]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[a bare Run id]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[a bad Run id]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[a Run id with a newline]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[--ack]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[--ack as the mailbox]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[no --json]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[reordered]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[another verb]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[remote]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[empty]
++PASSED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[not text]
++PASSED tests/engine/test_allowlist_inbox.py::test_the_sweep_spec_names_the_peek_after_its_own_reads
++23 failed, 63 passed, 1 warning, 1 error in 3.08s
++
++## Second red run: the call-site file does not load above (it imports the new constant), so it was run with only INBOX_ROW_LIMIT = 200 added to the old allowlist
++
++$ uv run pytest tests/engine/test_callsite_static.py -k "inbox or consuming" -q -p no:cacheprovider -rfEp
++FAILED tests/engine/test_callsite_static.py::test_the_inbox_argv_function_is_found_in_the_real_source_and_fits_the_peek_template
++FAILED tests/engine/test_callsite_static.py::test_the_same_source_with_a_consuming_or_other_command_does_not_fit_the_template[check instead of inbox]
++FAILED tests/engine/test_callsite_static.py::test_the_same_source_with_a_consuming_or_other_command_does_not_fit_the_template[--run instead of --terminal]
++FAILED tests/engine/test_callsite_static.py::test_the_same_source_with_a_consuming_or_other_command_does_not_fit_the_template[no limit]
++PASSED tests/engine/test_callsite_static.py::test_a_renamed_inbox_argv_function_fails_the_check_instead_of_auditing_nothing
++PASSED tests/engine/test_callsite_static.py::test_the_inbox_process_start_checks_the_peek_template_before_it_starts
++4 failed, 2 passed, 12 deselected, 1 warning in 0.89s
++
++## Green run: after the source change
++
++$ uv run pytest tests/sweep tests/engine tests/coord_watch -q -p no:cacheprovider
++2888 passed, 1 warning in 136.23s (0:02:16)
++
++$ make lint   (rc=0)
++All checks passed!
+diff --git a/src/superclaude/cli/engine/allowlist.py b/src/superclaude/cli/engine/allowlist.py
+index ef88670fc..951212a96 100644
+--- a/src/superclaude/cli/engine/allowlist.py
++++ b/src/superclaude/cli/engine/allowlist.py
+@@ -83,14 +83,20 @@ def check_gh(argv: Iterable[str]) -> None:
+     check(GH_PR_LIST, argv)
+ 
+ 
+-# The coordinator inbox read (issue 1347, stage 2, Task 12): one Orca read, peek only. A consuming
+-# ``check`` marks the batch it returns as handled and would take mail the coordinator never sees, so the
+-# template has ``--peek`` and no other flag, and ``--ack`` is refused in any position. The Run id is the
+-# one placeholder; it equals ``sweep.probes.RUN_ID_RE`` (a test pins the two).
++# The coordinator inbox read (issue 1347, stage 2, Task 12): one Orca read, the listing of one Run's
++# coordinator mailbox (``--terminal run:<run>``). A listing marks nothing read ("peek") and needs no
++# calling terminal, which ``check`` does, so ``check`` has no template in any form; ``--ack`` is refused
++# in any position. The Run id equals ``sweep.probes.RUN_ID_RE`` (a test pins the two).
+ RUN_ID = r"run_[0-9a-f]{12}"
++INBOX_ROW_LIMIT = 200  # the one place the inbox listing's row limit is written
+ ORCA_INBOX_PEEK = Policy(
+-    (("orchestration", "check", "--peek", "--run", "<run>", "--json"),),
+-    {"<run>": RUN_ID},
++    (
++        (
++            *("orchestration", "inbox", "--terminal", "<mailbox>"),
++            *("--limit", str(INBOX_ROW_LIMIT), "--json"),
++        ),
++    ),
++    {"<mailbox>": "run:" + RUN_ID},
+     FORBIDDEN_TOKENS | {"--ack"},
+ )
+ 
+diff --git a/src/superclaude/cli/sweep/inbox_source.py b/src/superclaude/cli/sweep/inbox_source.py
+index d64ec22d0..c1681e4af 100644
+--- a/src/superclaude/cli/sweep/inbox_source.py
++++ b/src/superclaude/cli/sweep/inbox_source.py
+@@ -1,10 +1,11 @@
+ """The coordinator inbox source of the engine tick's sweep (issue 1347, stage 2, Task 12).
+ 
+ One read-only source: the unread messages of the coordinator Run's mailbox, read with
+-``orchestration check --peek --run <run> --json``. The peek returns only unread messages and never marks
+-one read (``orca orchestration check --help``: "A script that only watches the inbox must use --peek ...
+-and must never --ack, or it takes mail the agent never sees"). A process with no terminal can name the
+-mailbox with ``--run``. The one template is ``engine.allowlist.ORCA_INBOX_PEEK``; this module builds the
++``orchestration inbox --terminal run:<run> --limit 200 --json``. The listing marks nothing read, and
++``--terminal run:<run>`` keeps only the coordinator's own mailbox. ``orchestration check`` cannot be used
++here: it needs a calling terminal, and the tick runs from cron, which has none. The listing also returns
++handled mail, so only rows whose ``handled`` is false are kept. The one template is
++``engine.allowlist.ORCA_INBOX_PEEK`` ("peek": a read that marks nothing read); this module builds the
+ argv (``inbox_peek_argv``) and ``probes.inbox_peek`` (the only module that starts a process) checks it
+ before the process starts; a consuming read has no template.
+ 
+@@ -18,7 +19,7 @@ shows the whole Budget total, not the seconds left.
+ A Run that cannot be found, a failed call, a timeout, an unusable reply or a spent time budget records the
+ source as unscanned with a reason (unknown coverage), never as messages disappearing, and never blocks the
+ first seed. Only the message id is compared by the watcher, and the rows are add-only: a message that leaves
+-the inbox was read, which is not a change.
++the unread set (read, or pushed past the row limit) is not a change.
+ """
+ 
+ from __future__ import annotations
+@@ -28,7 +29,7 @@ import json
+ import re
+ import time
+ 
+-from superclaude.cli.engine.allowlist import ArgvRejected
++from superclaude.cli.engine.allowlist import INBOX_ROW_LIMIT, ArgvRejected
+ from superclaude.cli.engine.contract import ModuleContext
+ 
+ from . import probes
+@@ -44,9 +45,19 @@ LINE_MAX = 120  # the one-line body of a message is cut to this many characters
+ _MESSAGE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+ 
+ 
++# shortcut: only the newest 200 rows are read, so an unread message pushed past them between two
++# scans is missed; page or raise the limit if that happens
+ def inbox_peek_argv(run: str) -> list[str]:
+-    """The one Orca argv of the source: a peek, which never marks a message read."""
+-    return ["orchestration", "check", "--peek", "--run", run, "--json"]
++    """The one Orca argv of the source: a listing, which never marks a message read."""
++    return [
++        "orchestration",
++        "inbox",
++        "--terminal",
++        f"run:{run}",
++        "--limit",
++        str(INBOX_ROW_LIMIT),
++        "--json",
++    ]
+ 
+ 
+ def _unscanned(reason: str) -> tuple[tuple[InboxMessage, ...], SourceCoverage]:
+@@ -70,28 +81,29 @@ def _one_line(subject: str, body: str) -> str:
+     return (subject.strip() or first)[:LINE_MAX]
+ 
+ 
+-def parse(text: str, run: str) -> tuple[InboxMessage, ...] | None:
+-    """The messages of a ``check --peek --json`` reply for ``run``, sorted by id; None when malformed.
++def parse(text: str) -> tuple[InboxMessage, ...] | None:
++    """The unread messages of an ``inbox --json`` reply, sorted by id; None when malformed.
+ 
+-    Messages from ``EXCLUDED_SENDERS`` are left out.
++    Handled rows and messages from ``EXCLUDED_SENDERS`` are left out. Every row must hold a boolean
++    ``handled``: without it, unread mail cannot be told from read mail. The reply names no Run; the
++    argv pins the mailbox.
+     """
+     try:
+         data = json.loads(text)
+     except ValueError:
+         return None
+-    result = data.get("result") if isinstance(data, dict) else None
+     if not isinstance(data, dict) or data.get("ok") is not True:
+         return None
+-    if not isinstance(result, dict) or result.get("runId") != run:
+-        return None
+-    raw = result.get("messages")
++    result = data.get("result")
++    raw = result.get("messages") if isinstance(result, dict) else None
+     if not isinstance(raw, list):
+         return None
+     found: dict[str, InboxMessage] = {}
+     for item in raw:
+         if not isinstance(item, dict):
+             return None
+-        ident, sender = item.get("id"), item.get("from_handle")
++        ident, sender = item.get("id"), item.get("from")
++        handled = item.get("handled")
+         subject, body, kind = (
+             _text(item.get("subject")),
+             _text(item.get("body")),
+@@ -102,10 +114,11 @@ def parse(text: str, run: str) -> tuple[InboxMessage, ...] | None:
+             or _MESSAGE_ID.fullmatch(ident) is None
+             or ident in found
+             or not isinstance(sender, str)
++            or not isinstance(handled, bool)
+             or None in (subject, body, kind)
+         ):
+             return None
+-        if sender in EXCLUDED_SENDERS:
++        if handled or sender in EXCLUDED_SENDERS:
+             continue
+         assert subject is not None and body is not None and kind is not None
+         found[ident] = InboxMessage(ident, sender, kind, _one_line(subject, body))
+@@ -160,7 +173,7 @@ def read(
+         if str(exc).startswith("timeout") and budget.cut():
+             return _unscanned(_budget_reason(budget))
+         return _unscanned(str(exc))
+-    messages = parse(text, run)
++    messages = parse(text)
+     if messages is None:
+         return _unscanned("malformed orca reply")
+     return messages, SourceCoverage(SOURCE_NAME, "read", None, None)
+diff --git a/tests/engine/test_allowlist_inbox.py b/tests/engine/test_allowlist_inbox.py
+index 668908f9c..906234053 100644
+--- a/tests/engine/test_allowlist_inbox.py
++++ b/tests/engine/test_allowlist_inbox.py
+@@ -1,14 +1,16 @@
+ """The non-consuming inbox read of the engine allowlist (issue 1347, stage 2, Task 12).
+ 
+-``orchestration check`` without ``--peek`` marks the batch it returns as handled, so a script that only
+-watches the inbox would take mail the coordinator never sees. The one template is a peek, and every
+-other ``check`` argv is rejected before any process starts.
++``orchestration check`` needs a calling terminal, which the cron tick does not have, and without
++``--peek`` it also marks the batch it returns as handled. The one template is the listing of one
++coordinator mailbox (``inbox --terminal run:<run>``, "peek": it marks nothing read), and every other
++argv is rejected before any process starts.
+ """
+ 
+ from __future__ import annotations
+ 
+ import pytest
+ 
++from superclaude.cli.engine import allowlist
+ from superclaude.cli.engine.allowlist import (
+     FORBIDDEN_TOKENS,
+     ORCA_INBOX_PEEK,
+@@ -21,42 +23,32 @@ from superclaude.cli.sweep import module as sweep_module
+ from superclaude.cli.sweep import probes
+ 
+ RUN = "run_0123456789ab"
+-GOOD = ("orchestration", "check", "--peek", "--run", RUN, "--json")
++MAILBOX = f"run:{RUN}"
++HEAD = ("orchestration", "inbox")
++GOOD = (*HEAD, "--terminal", MAILBOX, "--limit", "200", "--json")
+ 
+ REJECTED = {
+-    "consuming: no --peek": ("orchestration", "check", "--run", RUN, "--json"),
+-    "consuming: --ack": (*GOOD, "--ack", "dlv_1"),
+-    "--ack with no --peek": ("orchestration", "check", "--ack", "dlv_1", "--run", RUN),
+-    "--peek with --ack": ("orchestration", "check", "--peek", "--ack", RUN, "--json"),
+-    "--ack as the Run": (
+-        "orchestration",
+-        "check",
+-        "--peek",
+-        "--run",
+-        "--ack",
+-        "--json",
+-    ),
+-    "--wait": (*GOOD, "--wait"),
+-    "--all": (*GOOD[:3], "--all", *GOOD[3:]),
+-    "--unread": (*GOOD[:3], "--unread", *GOOD[3:]),
+-    "no Run": ("orchestration", "check", "--peek", "--json"),
+-    "a terminal handle": (
+-        "orchestration",
+-        "check",
+-        "--peek",
+-        "--terminal",
+-        "term_1",
+-        "--json",
+-    ),
++    "the old peek": ("orchestration", "check", "--peek", "--run", RUN, "--json"),
++    "consuming check": ("orchestration", "check", "--run", RUN, "--json"),
++    "check by terminal": ("orchestration", "check", "--terminal", MAILBOX, "--json"),
++    "no --terminal": (*HEAD, "--limit", "200", "--json"),
++    "--run": (*HEAD, "--run", RUN, "--limit", "200", "--json"),
++    "--run added": (*GOOD[:-1], "--run", RUN, "--json"),
++    "--full": (*GOOD, "--full"),
++    "another limit": (*GOOD[:5], "500", "--json"),
++    "no limit": (*GOOD[:4], "--json"),
++    "a terminal mailbox": (*GOOD[:3], "term_1", *GOOD[4:]),
++    "a bare Run id": (*GOOD[:3], RUN, *GOOD[4:]),
++    "a bad Run id": (*GOOD[:3], "run:run_XYZ", *GOOD[4:]),
++    "a Run id with a newline": (*GOOD[:3], f"{MAILBOX}\n", *GOOD[4:]),
++    "--ack": (*GOOD, "--ack", "dlv_1"),
++    "--ack as the mailbox": (*GOOD[:3], "--ack", *GOOD[4:]),
+     "no --json": GOOD[:-1],
+-    "reordered": ("orchestration", "check", "--run", RUN, "--peek", "--json"),
+-    "a bad Run id": (*GOOD[:4], "run_XYZ", "--json"),
+-    "a Run id with a newline": (*GOOD[:4], f"{RUN}\n", "--json"),
+-    "another verb": ("orchestration", "send", "--peek", "--run", RUN, "--json"),
+-    "inbox verb": ("orchestration", "inbox", "--terminal", f"run:{RUN}", "--json"),
++    "reordered": (*HEAD, "--limit", "200", "--terminal", MAILBOX, "--json"),
++    "another verb": ("orchestration", "send", *GOOD[2:]),
+     "remote": (*GOOD, "--include-remote"),
+     "empty": (),
+-    "not text": (*GOOD[:4], 7, "--json"),
++    "not text": (*GOOD[:5], 200, "--json"),
+ }
+ 
+ 
+@@ -74,8 +66,9 @@ def test_every_other_check_argv_is_rejected(argv):
+ 
+ def test_the_template_is_a_peek_and_never_a_consuming_read():
+     [template] = ORCA_INBOX_PEEK.templates
+-    assert template == ("orchestration", "check", "--peek", "--run", "<run>", "--json")
+-    assert "--ack" not in template and "--wait" not in template
++    assert template == (*HEAD, "--terminal", "<mailbox>", "--limit", "200", "--json")
++    assert allowlist.INBOX_ROW_LIMIT == 200
++    assert "check" not in template and "--ack" not in template
+     # a token that is refused in any position, over the policy default
+     assert "--ack" in ORCA_INBOX_PEEK.forbidden
+     assert FORBIDDEN_TOKENS <= ORCA_INBOX_PEEK.forbidden
+@@ -83,14 +76,14 @@ def test_the_template_is_a_peek_and_never_a_consuming_read():
+ 
+ def test_the_run_id_pattern_is_the_sweeps():
+     assert RUN_ID == probes.RUN_ID_RE
+-    assert ORCA_INBOX_PEEK.placeholders == {"<run>": RUN_ID}
++    assert ORCA_INBOX_PEEK.placeholders == {"<mailbox>": "run:" + RUN_ID}
+ 
+ 
+ def test_the_sweep_spec_names_the_peek_after_its_own_reads():
+     orca = sweep_module.SPEC.allowlist.orca
+     assert orca[: len(probes.ALLOWED_ORCA)] == probes.ALLOWED_ORCA
+     assert orca[len(probes.ALLOWED_ORCA) :] == ORCA_INBOX_PEEK.templates
+-    # the sweep's own twelve reads are not widened, and none of them is a ``check``
++    # the sweep's own twelve reads are not widened, and none of them is this listing
+     assert len(probes.ALLOWED_ORCA) == 12
+     with pytest.raises(ValueError):
+         probes.check_orca_argv(GOOD)
+diff --git a/tests/engine/test_callsite_static.py b/tests/engine/test_callsite_static.py
+index 0ee001cb8..4363ac4a0 100644
+--- a/tests/engine/test_callsite_static.py
++++ b/tests/engine/test_callsite_static.py
+@@ -14,7 +14,12 @@ from pathlib import Path
+ 
+ import pytest
+ 
+-from superclaude.cli.engine.allowlist import GH_PR_LIST, ORCA_INBOX_PEEK, PR_LIST_LIMIT
++from superclaude.cli.engine.allowlist import (
++    GH_PR_LIST,
++    INBOX_ROW_LIMIT,
++    ORCA_INBOX_PEEK,
++    PR_LIST_LIMIT,
++)
+ 
+ from .callsites import CLI, STARTERS, _consts, _returned_list, shape_ok, tokens
+ from .test_callsite_inventory import (
+@@ -263,14 +268,15 @@ def inbox_argv(source: str) -> tuple[str | None, ...]:
+     tree = ast.parse(source)
+     literal = _returned_list(tree, INBOX_FUNCTION)
+     assert literal is not None, f"{INBOX_FUNCTION} not found"
+-    return tokens(literal, _consts(tree))
++    return tokens(literal, {**_consts(tree), "INBOX_ROW_LIMIT": INBOX_ROW_LIMIT})
+ 
+ 
+ def test_the_inbox_argv_function_is_found_in_the_real_source_and_fits_the_peek_template():
+     argv = inbox_argv(INBOX_SOURCE.read_text(encoding="utf-8"))
+ 
+-    assert argv[:3] == ("orchestration", "check", "--peek") and len(argv) == 6
+-    assert argv[4] is None  # the Run id: the one placeholder
++    assert argv[:3] == ("orchestration", "inbox", "--terminal") and len(argv) == 7
++    assert argv[3] is None  # the mailbox: the one placeholder
++    assert argv[5] == str(INBOX_ROW_LIMIT)  # the limit is resolved, not a literal here
+     assert shape_ok(ORCA_INBOX_PEEK, argv)
+ 
+ 
+@@ -283,8 +289,12 @@ def test_a_renamed_inbox_argv_function_fails_the_check_instead_of_auditing_nothi
+ 
+ @pytest.mark.parametrize(
+     "old, new",
+-    [('"--peek", ', '"--ack", '), ('"--peek", ', ""), ('"check"', '"send"')],
+-    ids=["ack instead of peek", "no peek", "send instead of check"],
++    [
++        ('"inbox"', '"check"'),
++        ('"--terminal"', '"--run"'),
++        ("str(INBOX_ROW_LIMIT),", ""),
++    ],
++    ids=["check instead of inbox", "--run instead of --terminal", "no limit"],
+ )
+ def test_the_same_source_with_a_consuming_or_other_command_does_not_fit_the_template(
+     old, new
+@@ -340,8 +350,10 @@ def test_the_inbox_process_start_checks_the_peek_template_before_it_starts():
+         if isinstance(c, ast.Call) and ast.unparse(c.func) == "probes.inbox_peek"
+     ]
+     assert handed == ["probes.inbox_peek(inbox_peek_argv(run), timeout)"]
+-    literals = argv_literals(source_text)
+-    assert len(literals) == 1 and shape_ok(ORCA_INBOX_PEEK, literals[0][1])
++    # ``argv_literals`` resolves only a file's own constants and the limit is imported, so the shape
++    # is checked through ``inbox_argv``
++    assert len(argv_literals(source_text)) == 1
++    assert shape_ok(ORCA_INBOX_PEEK, inbox_argv(source_text))
+ 
+ 
+ def test_the_literals_are_found_at_all():
+diff --git a/tests/sweep/test_inbox_source.py b/tests/sweep/test_inbox_source.py
+index 3c258dbdc..d616b474e 100644
+--- a/tests/sweep/test_inbox_source.py
++++ b/tests/sweep/test_inbox_source.py
+@@ -1,13 +1,14 @@
+ """The coordinator inbox source of the sweep (issue 1347, stage 2, Task 12).
+ 
+ No test starts a real Orca. The unit tests replace ``subprocess.run`` with a recording fake that also
+-models a mailbox (a consuming ``check`` takes the mail, a ``--peek`` does not); the two ``integration``
+-tests at the end run a fake ``orca`` shell script named by ``ORCA_CLI_COMMAND`` and a real ``git`` in a
+-temporary folder.
++models a mailbox (a consuming ``check`` marks the mail handled, an ``inbox`` listing does not); the two
++``integration`` tests at the end run a fake ``orca`` shell script named by ``ORCA_CLI_COMMAND`` and a
++real ``git`` in a temporary folder.
+ """
+ 
+ from __future__ import annotations
+ 
++import dataclasses
+ import json
+ import stat
+ import subprocess
+@@ -49,53 +50,61 @@ def run_list(*runs: tuple[str, str]) -> str:
+     return json.dumps({"ok": True, "result": {"runs": rows}})
+ 
+ 
+-def message(ident, sender="term_1", subject="a subject", body="a body", kind="status"):
++def message(
++    ident,
++    sender="term_1",
++    subject="a subject",
++    body="a body",
++    kind="status",
++    handled=False,
++):
++    """One row of the listing: exactly the fields ``inbox --json`` returns on the host."""
+     return {
++        "body": body,
++        "from": sender,
++        "handled": handled,
+         "id": ident,
+-        "run_id": RUN,
+-        "from_handle": sender,
+-        "to_handle": f"run:{RUN}",
+         "subject": subject,
+-        "body": body,
++        "to": f"run:{RUN}",
+         "type": kind,
+-        "priority": "normal",
+-        "payload": None,
+-        "created_at": "2026-12-22T09:00:00Z",
+     }
+ 
+ 
+-def reply(messages, run=RUN) -> str:
+-    result = {"runId": run, "acknowledged": None, "count": len(messages)}
+-    return json.dumps(
+-        {"id": "x", "ok": True, "result": {**result, "messages": messages}}
+-    )
++def reply(messages) -> str:
++    return json.dumps({"id": "x", "ok": True, "result": {"messages": messages}})
+ 
+ 
+ class FakeProcs:
+-    """A recording stand-in for ``subprocess.run``: git, the Orca CLI, and a mailbox that a consuming
+-    ``check`` empties (``consumed``) and a ``--peek`` leaves alone."""
++    """A recording stand-in for ``subprocess.run``: git, the Orca CLI, and a mailbox (oldest first,
++    listed newest first) whose mail a consuming ``check`` marks handled (``consumed``) and an ``inbox``
++    listing leaves alone. The ``read_*`` fields fault either read."""
+ 
+     def __init__(self, orca: str) -> None:
+         self.orca = orca
+         self.calls: list[list[str]] = []
+         self.origin = FORK
+         self.runs = run_list((RUN, OBJECTIVE))
+-        self.unread: list[dict] = []
++        self.mail: list[dict] = []
+         self.consumed = False
+-        self.check_code = 0
+-        self.check_stderr = ""
+-        self.check_stdout: str | None = None  # a raw reply, instead of the mailbox
+-        self.check_sleep = (
+-            0.0  # how long the fake peek "takes"; longer than the timeout raises
++        self.read_code = 0
++        self.read_stderr = ""
++        self.read_stdout: str | None = None  # a raw reply, instead of the mailbox
++        self.read_sleep = (
++            0.0  # how long the fake read "takes"; longer than the timeout raises
+         )
+-        self.check_error: Exception | None = None
++        self.read_error: Exception | None = None
+         # called when the run-list runs: a test advances its Budget clock here, as the real
+         # 30 s Orca call would
+         self.run_list_hook = None
+ 
+     @property
+-    def checks(self) -> list[list[str]]:
+-        return [c for c in self.calls if c[1:3] == ["orchestration", "check"]]
++    def reads(self) -> list[list[str]]:
++        """Every call that reads the mailbox, the consuming one included."""
++        return [
++            c
++            for c in self.calls
++            if c[1:3] in (["orchestration", "check"], ["orchestration", "inbox"])
++        ]
+ 
+     def __call__(self, argv, **kw):
+         argv = list(argv)
+@@ -113,19 +122,23 @@ class FakeProcs:
+             if self.run_list_hook is not None:
+                 self.run_list_hook()
+             out = self.runs
+-        elif argv[0] == self.orca and argv[1:3] == ["orchestration", "check"]:
+-            if self.check_error is not None:
+-                raise self.check_error
+-            if self.check_sleep > kw["timeout"]:
++        elif argv[0] == self.orca and argv[1:3] in (
++            ["orchestration", "check"],
++            ["orchestration", "inbox"],
++        ):
++            if self.read_error is not None:
++                raise self.read_error
++            if self.read_sleep > kw["timeout"]:
+                 raise subprocess.TimeoutExpired(argv, kw["timeout"])
+-            code, err = self.check_code, self.check_stderr
++            code, err = self.read_code, self.read_stderr
+             out = (
+-                self.check_stdout
+-                if self.check_stdout is not None
+-                else reply(self.unread)
++                self.read_stdout
++                if self.read_stdout is not None
++                else reply(list(reversed(self.mail)))
+             )
+-            if "--peek" not in argv:
+-                self.consumed, self.unread = True, []
++            if argv[2] == "check" and "--peek" not in argv:
++                self.consumed = True
++                self.mail = [{**m, "handled": True} for m in self.mail]
+         else:
+             raise AssertionError(f"an unexpected process: {argv}")
+         text = bool(kw.get("text"))
+@@ -178,6 +191,16 @@ def read(folder: Path, budget: probes.Budget | None = None, left: float = 100.0)
+         ["orchestration", "check", "--ack", "dlv_1", "--run", RUN],
+         ["orchestration", "check", "--peek", "--run", RUN, "--json", "--wait"],
+         ["orchestration", "check", "--peek", "--run", "x; rm", "--json"],
++        [
++            "orchestration",
++            "check",
++            "--peek",
++            "--run",
++            RUN,
++            "--json",
++        ],  # needs a terminal
++        ["orchestration", "inbox", "--limit", "200", "--json"],  # every mailbox
++        ["orchestration", "inbox", "--run", RUN, "--limit", "200", "--json"],
+         ["orchestration", "send", "--to", f"run:{RUN}"],
+     ],
+ )
+@@ -193,26 +216,27 @@ def test_a_command_outside_the_template_starts_no_process_through_the_source(
+ ):
+     consuming = ["orchestration", "check", "--run", RUN, "--json"]
+     monkeypatch.setattr(inbox_source, "inbox_peek_argv", lambda run: consuming)
+-    procs.unread = [message("msg_1")]
++    procs.mail = [message("msg_1")]
+ 
+     messages, source = read(root)
+ 
+-    assert messages == () and procs.checks == []
++    assert messages == () and procs.reads == []
+     assert source.unscanned is not None and "not allowed" in source.unscanned
+-    assert procs.consumed is False and len(procs.unread) == 1
++    assert procs.consumed is False and len(procs.mail) == 1
+ 
+ 
+ def test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadline(
+     procs, root
+ ):
+-    procs.unread = [message("msg_1")]
++    procs.mail = [message("msg_1")]
+ 
+     read(root)
+ 
+-    [check] = procs.checks
+-    assert check == [
++    [listing] = procs.reads
++    assert listing == [
+         procs.orca,
+-        *("orchestration", "check", "--peek", "--run", RUN, "--json"),
++        *("orchestration", "inbox", "--terminal", f"run:{RUN}"),
++        *("--limit", "200", "--json"),
+     ]
+     assert [c[0] for c in procs.calls] == ["git", procs.orca, procs.orca]
+     assert procs.calls[1][1:] == ["orchestration", "run-list", "--json"]
+@@ -222,7 +246,7 @@ def test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadlin
+ 
+ 
+ def test_a_complete_read_gives_the_messages_sorted_by_id_and_a_read_source(procs, root):
+-    procs.unread = [message("msg_b"), message("msg_a", subject="first")]
++    procs.mail = [message("msg_b"), message("msg_a", subject="first")]
+ 
+     messages, source = read(root)
+ 
+@@ -252,7 +276,7 @@ def test_the_senders_left_out_are_the_wake_and_the_ask_relay():
+ 
+ 
+ def test_a_message_from_the_watcher_or_the_ask_relay_is_left_out(procs, root):
+-    procs.unread = [
++    procs.mail = [
+         message("msg_1", sender="coord-watch", subject="[SWEEP-CHANGE] x"),
+         message("msg_2", sender="term_9"),
+         message("msg_3", sender="ask-relay", subject="Ask relay"),
+@@ -265,6 +289,35 @@ def test_a_message_from_the_watcher_or_the_ask_relay_is_left_out(procs, root):
+     assert source.unscanned is None
+ 
+ 
++def test_a_handled_message_is_left_out(procs, root):
++    # the listing also returns mail the coordinator has read
++    procs.mail = [message("msg_1", handled=True), message("msg_2")]
++
++    messages, source = read(root)
++
++    assert [m.id for m in messages] == ["msg_2"]
++    assert source.unscanned is None
++
++
++@pytest.mark.parametrize(
++    "row",
++    [
++        {k: v for k, v in message("msg_1").items() if k != "handled"},
++        {**message("msg_1"), "handled": "false"},
++        {**message("msg_1"), "handled": 0},
++        {**message("msg_1"), "handled": None},
++    ],
++    ids=["missing", "a string", "a number", "null"],
++)
++def test_a_row_without_a_boolean_handled_is_unscanned(procs, root, row):
++    procs.read_stdout = reply([message("msg_2"), row])
++
++    messages, source = read(root)
++
++    assert messages == () and source.coverage == "unscanned"
++    assert "malformed" in source.unscanned
++
++
+ # --- the one-line body ------------------------------------------------------------------------
+ 
+ 
+@@ -278,7 +331,7 @@ def test_a_message_from_the_watcher_or_the_ask_relay_is_left_out(procs, root):
+     ],
+ )
+ def test_each_message_is_one_line(procs, root, subject, body, expected):
+-    procs.unread = [message("msg_1", subject=subject, body=body)]
++    procs.mail = [message("msg_1", subject=subject, body=body)]
+ 
+     [one], _ = read(root)
+ 
+@@ -295,7 +348,7 @@ def test_a_refused_report_status_from_a_worker_is_kept_as_one_line_with_its_subj
+         "[REPORT-REFUSED] report path .dev/reports/run/return-contract.yaml\n"
+         "task task_1 dispatch ctx_1 outcome succeeded"
+     )
+-    procs.unread = [message("msg_1", sender="term_7", subject=subject, body=body)]
++    procs.mail = [message("msg_1", sender="term_7", subject=subject, body=body)]
+ 
+     messages, source = read(root)
+ 
+@@ -325,7 +378,7 @@ def test_a_missing_ambiguous_or_unreadable_coordinator_run_is_unscanned_and_peek
+ 
+         assert messages == () and source.coverage == "unscanned", kind
+         assert f"coordinator Run is {kind}" in source.unscanned, kind
+-    assert procs.checks == []
++    assert procs.reads == []
+ 
+ 
+ def test_an_origin_that_is_not_a_github_address_peeks_nothing(procs, root):
+@@ -333,7 +386,7 @@ def test_an_origin_that_is_not_a_github_address_peeks_nothing(procs, root):
+ 
+     messages, source = read(root)
+ 
+-    assert messages == () and "origin" in source.unscanned and procs.checks == []
++    assert messages == () and "origin" in source.unscanned and procs.reads == []
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -344,18 +397,8 @@ def test_an_origin_that_is_not_a_github_address_peeks_nothing(procs, root):
+         ("not json", 0, "", "malformed"),
+         ("[]", 0, "", "malformed"),
+         (json.dumps({"ok": False, "error": {"code": "x"}}), 0, "", "malformed"),
+-        (
+-            json.dumps({"ok": True, "result": {"runId": OTHER, "messages": []}}),
+-            0,
+-            "",
+-            "malformed",
+-        ),
+-        (
+-            json.dumps({"ok": True, "result": {"runId": RUN, "messages": {}}}),
+-            0,
+-            "",
+-            "malformed",
+-        ),
++        (json.dumps({"ok": True, "result": []}), 0, "", "malformed"),
++        (json.dumps({"ok": True, "result": {"messages": {}}}), 0, "", "malformed"),
+         (
+             reply([message("msg_1"), message("msg_1")]),
+             0,
+@@ -364,7 +407,7 @@ def test_an_origin_that_is_not_a_github_address_peeks_nothing(procs, root):
+         ),  # a repeated id
+         (reply([message("bad id!")]), 0, "", "malformed"),
+         (reply([message("")]), 0, "", "malformed"),
+-        (reply([{**message("msg_1"), "from_handle": None}]), 0, "", "malformed"),
++        (reply([{**message("msg_1"), "from": None}]), 0, "", "malformed"),
+         (reply([{**message("msg_1"), "subject": 7}]), 0, "", "malformed"),
+         (reply(["msg_1"]), 0, "", "malformed"),
+     ],
+@@ -372,7 +415,7 @@ def test_an_origin_that_is_not_a_github_address_peeks_nothing(procs, root):
+ def test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason(
+     procs, root, stdout, code, stderr, expected
+ ):
+-    procs.check_stdout, procs.check_code, procs.check_stderr = stdout, code, stderr
++    procs.read_stdout, procs.read_code, procs.read_stderr = stdout, code, stderr
+ 
+     messages, source = read(root)
+ 
+@@ -381,7 +424,7 @@ def test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason(
+ 
+ 
+ def test_orca_missing_from_the_machine_is_an_unscanned_source(procs, root):
+-    procs.check_error = FileNotFoundError("orca")
++    procs.read_error = FileNotFoundError("orca")
+ 
+     messages, source = read(root)
+ 
+@@ -402,7 +445,7 @@ class Clock:
+ def test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives(
+     procs, root
+ ):
+-    procs.check_sleep = 3600.0
++    procs.read_sleep = 3600.0
+     budget = probes.Budget(total_s=90.0, per_call_s=2.0, clock=Clock())
+ 
+     messages, source = read(root, budget)
+@@ -412,7 +455,7 @@ def test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives(
+ 
+ 
+ def test_a_timeout_that_the_budget_cut_is_reported_as_the_budget(procs, root):
+-    procs.check_sleep = 3600.0
++    procs.read_sleep = 3600.0
+     clock = Clock()
+     budget = probes.Budget(total_s=45.0, per_call_s=10.0, clock=clock)
+     # the lookup runs (45 s left holds its 30 s) and takes about 38 s: 7 s are left for the
+@@ -421,7 +464,7 @@ def test_a_timeout_that_the_budget_cut_is_reported_as_the_budget(procs, root):
+ 
+     _, source = read(root, budget)
+ 
+-    assert len(procs.checks) == 1  # the peek ran, and the cut-peek branch reported it
++    assert len(procs.reads) == 1  # the peek ran, and the cut-peek branch reported it
+     assert "time budget reached" in source.unscanned
+ 
+ 
+@@ -452,7 +495,7 @@ def test_the_lookup_starts_only_when_the_budget_holds_its_time_and_the_peek(
+     messages, source = read(root, budget)
+ 
+     if runs_lookup:  # a guard: the lookup and the peek run and the Budget is not spent
+-        assert len(procs.checks) == 1 and source.unscanned is None
++        assert len(procs.reads) == 1 and source.unscanned is None
+         assert not budget.spent()
+     else:
+         assert procs.calls == [] and "time budget reached" in source.unscanned
+@@ -491,24 +534,25 @@ def test_budget_left_reports_the_remaining_seconds_and_changes_nothing():
+ 
+ 
+ def test_the_read_never_marks_a_message_read(procs, root):
+-    procs.unread = [message("msg_1"), message("msg_2")]
++    procs.mail = [message("msg_1"), message("msg_2")]
+ 
+     for _ in range(3):
+         messages, _ = read(root)
+         assert [m.id for m in messages] == ["msg_1", "msg_2"]
+ 
+-    assert procs.consumed is False and len(procs.unread) == 2
+-    assert len(procs.checks) == 3
+-    assert all("--peek" in c and "--ack" not in c for c in procs.checks)
++    assert procs.consumed is False
++    assert [m["handled"] for m in procs.mail] == [False, False]
++    assert len(procs.reads) == 3
++    assert all(c[2] == "inbox" and "--ack" not in c for c in procs.reads)
+ 
+ 
+ def test_the_fake_mailbox_would_notice_a_consuming_read(procs):
+-    # the control of the test above: the fake takes the mail when the call has no ``--peek``
+-    procs.unread = [message("msg_1")]
++    # the control of the test above: the fake marks the mail handled when ``check`` has no ``--peek``
++    procs.mail = [message("msg_1")]
+ 
+     procs([procs.orca, "orchestration", "check", "--run", RUN, "--json"], timeout=1.0)
+ 
+-    assert procs.consumed is True and procs.unread == []
++    assert procs.consumed is True and procs.mail[0]["handled"] is True
+ 
+ 
+ # --- rows in the JSON and the watcher ------------------------------------------------------------
+@@ -552,22 +596,48 @@ def kinds(result):
+ 
+ 
+ def test_acknowledging_a_message_between_two_reads_is_not_a_change(procs, root):
+-    procs.unread = [message("msg_1"), message("msg_2")]
++    procs.mail = [message("msg_1"), message("msg_2")]
+     result = tick(DetectorState(), root, 0, *read(root))
+     assert result.seeded is True
+ 
+-    procs.unread = [message("msg_2")]  # the coordinator read msg_1 meanwhile
++    # the coordinator read msg_1 meanwhile: it is still listed, now handled
++    procs.mail = [message("msg_1", handled=True), message("msg_2")]
+     for seconds in (300, 600, 900):
+         result = tick(result.state(), root, seconds, *read(root))
+         assert result.changes == () and result.candidates == {}, seconds
+     assert "inbox:msg_1" not in result.baseline and "inbox:msg_2" in result.baseline
+ 
+ 
++def test_a_message_announced_once_gives_no_further_change_while_unread_or_after(
++    procs, root
++):
++    empty = tick(DetectorState(), root, 0, *read(root)).state()
++    procs.mail = [message("msg_1")]
++    loud = tick(empty, root, 300, *read(root))
++    assert kinds(loud) == [("inbox_new", "inbox:msg_1")]
++
++    # what the watcher keeps once the wake is delivered: the event's snapshot as the baseline
++    # (``state()`` alone holds only the silent bookkeeping)
++    result, state = loud, dataclasses.replace(loud.state(), baseline=loud.snapshot)
++    for seconds in (600, 900):  # still unread
++        result = tick(state, root, seconds, *read(root))
++        assert result.changes == () and result.candidates == {}, seconds
++        state = result.state()
++    assert "inbox:msg_1" in result.baseline
++
++    procs.mail = [message("msg_1", handled=True)]  # the coordinator read it
++    for seconds in (1200, 1500):
++        result = tick(state, root, seconds, *read(root))
++        assert result.changes == () and result.candidates == {}, seconds
++        state = result.state()
++    assert "inbox:msg_1" not in result.baseline
++
++
+ def test_the_own_wake_never_comes_back_as_a_new_inbox_message(procs, root):
+-    procs.unread = [message("msg_1")]
++    procs.mail = [message("msg_1")]
+     state = tick(DetectorState(), root, 0, *read(root)).state()
+ 
+-    procs.unread = [
++    procs.mail = [
+         message("msg_1"),
+         message("msg_9", sender="coord-watch", subject="[SWEEP-CHANGE] 1 change"),
+         message("msg_10", sender="ask-relay", subject="Ask relay"),
+@@ -575,7 +645,7 @@ def test_the_own_wake_never_comes_back_as_a_new_inbox_message(procs, root):
+     quiet = tick(state, root, 300, *read(root))
+     assert quiet.changes == ()
+ 
+-    procs.unread.append(message("msg_11", sender="term_5", subject="needs a decision"))
++    procs.mail.append(message("msg_11", sender="term_5", subject="needs a decision"))
+     loud = tick(quiet.state(), root, 600, *read(root))
+     assert kinds(loud) == [("inbox_new", "inbox:msg_11")]
+ 
+@@ -583,7 +653,7 @@ def test_the_own_wake_never_comes_back_as_a_new_inbox_message(procs, root):
+ def test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone(
+     procs, root
+ ):
+-    procs.check_code, procs.check_stderr = 1, "runtime_unavailable"
++    procs.read_code, procs.read_stderr = 1, "runtime_unavailable"
+     failed = read(root)
+     assert failed[1].coverage == "unscanned"
+ 
+@@ -591,12 +661,12 @@ def test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_go
+ 
+     assert first.seeded is True and first.sources == {"workers": stamp(0)}
+     # it reads complete later: the waiting message joins silently, a later one is announced
+-    procs.check_code, procs.check_stderr = 0, ""
+-    procs.unread = [message("msg_1")]
++    procs.read_code, procs.read_stderr = 0, ""
++    procs.mail = [message("msg_1")]
+     joined = tick(first.state(), root, 300, *read(root))
+     assert joined.changes == () and joined.sources["inbox"] == stamp(300)
+     # and a failure after that removes nothing
+-    procs.check_code = 1
++    procs.read_code = 1
+     for seconds in (600, 900, 1200):
+         step = tick(joined.state(), root, seconds, *read(root))
+         assert step.changes == () and "inbox:msg_1" in step.baseline
+@@ -650,7 +720,7 @@ def run_module(world):
+ def test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload(
+     module_world, procs
+ ):
+-    procs.unread = [
++    procs.mail = [
+         message("msg_4", sender="term_2"),
+         message("msg_1"),
+         message("msg_2", sender="coord-watch"),
+@@ -670,7 +740,7 @@ def test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload(
+ def test_the_sweep_module_publishes_an_unscanned_source_when_the_read_fails(
+     module_world, procs
+ ):
+-    procs.check_code, procs.check_stderr = 1, "runtime_unavailable"
++    procs.read_code, procs.read_stderr = 1, "runtime_unavailable"
+ 
+     _, out = run_module(module_world)
+ 
+@@ -708,15 +778,18 @@ def test_a_fake_orca_executable_is_peeked_and_the_mailbox_is_left_alone(
+     log, consumed = tmp_path / "calls.log", tmp_path / "consumed"
+     runs, mailbox = tmp_path / "runs.json", tmp_path / "mailbox.json"
+     runs.write_text(run_list((RUN, OBJECTIVE)), encoding="utf-8")
+-    mailbox.write_text(
+-        reply([message("msg_1"), message("msg_2", sender="coord-watch")])
+-    )
++    rows = [
++        message("msg_3", handled=True),
++        message("msg_2", sender="coord-watch"),
++        message("msg_1"),
++    ]
++    mailbox.write_text(reply(rows), encoding="utf-8")
+     script = write_fake_orca(
+         tmp_path / "bin",
+         f'echo "$@" >> "{log}"\n'
+         'case "$*" in\n'
+         f'  "orchestration run-list --json") cat "{runs}" ;;\n'
+-        f'  *--peek*) cat "{mailbox}" ;;\n'
++        f'  "orchestration inbox "*) cat "{mailbox}" ;;\n'
+         f'  *) : > "{consumed}"; cat "{mailbox}" ;;\n'
+         "esac\n",
+     )
+@@ -728,7 +801,7 @@ def test_a_fake_orca_executable_is_peeked_and_the_mailbox_is_left_alone(
+     assert [m.id for m in messages] == ["msg_1"] and source.unscanned is None
+     assert log.read_text(encoding="utf-8").splitlines() == [
+         "orchestration run-list --json",
+-        f"orchestration check --peek --run {RUN} --json",
++        f"orchestration inbox --terminal run:{RUN} --limit 200 --json",
+     ]
+     assert not consumed.exists()  # no consuming read was started
+ 

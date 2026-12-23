@@ -1,0 +1,102 @@
+R07.01 OK
+R07.02 OK
+R07.03 OK
+R07.04 OK
+R07.05 OK
+R07.06 OK
+R07.07 OK
+R07.08 OK
+R07.09 OK
+R07.10 OK
+R07.11 MISMATCH The docs page (fetched 2026-12-23) says a command file "supports the same frontmatter except `name` and `paths`", but guide line 358 says only "except `name`", which wrongly implies `paths` is supported.
+R07.12 MISMATCH The guide says `name` is "the same as the file name without `.md`", but src/superclaude/commands/agent.md:2 has `name: sc:agent` and src/superclaude/commands/recommend.md:2 has `name: sc:recommend`; the evidence only ran `grep -L` and never compared the values with the file names.
+R07.13 OK
+R07.14 OK
+R07.15 OK
+R07.16 OK
+R07.17 OK
+R07.18 OK
+R07.19 OK
+R07.20 OK
+R07.21 OK
+R07.22 OK
+R07.23 OK
+R07.24 OK
+R07.25 OK
+R07.26 OK
+R07.27 OK
+R07.28 OK
+R07.29 MISMATCH The evidence count is wrong: `## Options` is in 23 command files and `## Arguments` in 2 more, so `## Options` or `## Arguments` is in 25 command files (grep over src/superclaude/commands/*.md, README excluded); the test regex also reads every table row whose first cell starts with a `--` or `<` code span, not only rows under an option heading.
+R07.30 OK
+R07.31 OK
+R07.32 OK
+R07.33 OK
+R07.34 OK
+R07.35 OK
+R07.36 OK
+R07.37 OK
+R07.38 OK
+R07.39 OK
+R07.40 OK
+R07.41 OK
+R07.42 OK
+R07.43 OK
+R07.44 OK
+R07.45 OK
+R07.46 OK
+R07.47 OK
+R07.48 OK
+R07.49 OK
+R07.50 OK
+R07.51 OK
+R07.52 OK
+R07.53 OK
+R07.54 OK
+R07.55 OK
+R07.56 OK
+R07.57 OK
+R07.58 OK
+R07.59 OK
+R07.60 OK
+R07.61 OK
+R07.62 OK
+R07.63 OK
+R07.64 OK
+R07.65 OK
+R07.66 OK
+R07.67 OK
+R07.68 OK
+R07.69 OK
+R07.70 OK
+R07.71 OK
+R07.72 OK
+R07.73 OK
+R07.74 OK
+R07.75 OK
+R07.76 MISMATCH The sentence at guide line 452 ("The one registration step it does need is in a test file: ... an entry ... to the `UNATTENDED_EXPECT` dict") is incomplete: tests/skills/test_worker_contract.py:2874-2879 (`_check_p2_set`, called by test_p2_command_set_is_complete at :2884) requires set(UNATTENDED_EXPECT) == P1_COMMANDS|P2_COMMANDS|P4_COMMANDS|POST_P2_COMMANDS and len == 25, and :2661 and :2864 pin 13 and 10, so a new entry alone fails that test; the derivation at :1414 is correct.
+R07.77 OK
+R07.78 OK
+R07.79 OK
+R07.80 OK
+R07.81 OK
+R07.82 OK
+R07.83 OK
+R07.84 OK
+C13 OK
+C14 OK
+C15 OK
+C16 OK
+C17 OK
+C18 OK
+C19 OK
+C20 OK
+C21 OK
+C22 OK
+C23 OK
+C24 OK
+C25 OK
+UNROWED "needs no entry in any worker list" 452 (tests/skills/test_worker_contract.py holds the lists P1_COMMANDS at :1122, P2_COMMANDS at :1140, P4_COMMANDS at :1154 and POST_P2_COMMANDS at :1156, and test_p2_command_set_is_complete pins their union to UNATTENDED_EXPECT, so the claim is wider than the evidence)
+UNROWED "This command's gate resolutions, report file, report directory flag and nested invocations under `--unattended`" 381
+UNROWED "A command file can describe them and a skill defines them" 431
+UNROWED "The file is the only place that says what happens next" 412
+UNROWED "parity tests compare the commands named there" 441

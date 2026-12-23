@@ -14,7 +14,12 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.engine.allowlist import GH_PR_LIST, ORCA_INBOX_PEEK, PR_LIST_LIMIT
+from superclaude.cli.engine.allowlist import (
+    GH_PR_LIST,
+    INBOX_ROW_LIMIT,
+    ORCA_INBOX_PEEK,
+    PR_LIST_LIMIT,
+)
 
 from .callsites import CLI, STARTERS, _consts, _returned_list, shape_ok, tokens
 from .test_callsite_inventory import (
@@ -263,14 +268,15 @@ def inbox_argv(source: str) -> tuple[str | None, ...]:
     tree = ast.parse(source)
     literal = _returned_list(tree, INBOX_FUNCTION)
     assert literal is not None, f"{INBOX_FUNCTION} not found"
-    return tokens(literal, _consts(tree))
+    return tokens(literal, {**_consts(tree), "INBOX_ROW_LIMIT": INBOX_ROW_LIMIT})
 
 
 def test_the_inbox_argv_function_is_found_in_the_real_source_and_fits_the_peek_template():
     argv = inbox_argv(INBOX_SOURCE.read_text(encoding="utf-8"))
 
-    assert argv[:3] == ("orchestration", "check", "--peek") and len(argv) == 6
-    assert argv[4] is None  # the Run id: the one placeholder
+    assert argv[:3] == ("orchestration", "inbox", "--terminal") and len(argv) == 7
+    assert argv[3] is None  # the mailbox: the one placeholder
+    assert argv[5] == str(INBOX_ROW_LIMIT)  # the limit is resolved, not a literal here
     assert shape_ok(ORCA_INBOX_PEEK, argv)
 
 
@@ -283,8 +289,12 @@ def test_a_renamed_inbox_argv_function_fails_the_check_instead_of_auditing_nothi
 
 @pytest.mark.parametrize(
     "old, new",
-    [('"--peek", ', '"--ack", '), ('"--peek", ', ""), ('"check"', '"send"')],
-    ids=["ack instead of peek", "no peek", "send instead of check"],
+    [
+        ('"inbox"', '"check"'),
+        ('"--terminal"', '"--run"'),
+        ("str(INBOX_ROW_LIMIT),", ""),
+    ],
+    ids=["check instead of inbox", "--run instead of --terminal", "no limit"],
 )
 def test_the_same_source_with_a_consuming_or_other_command_does_not_fit_the_template(
     old, new
@@ -340,8 +350,10 @@ def test_the_inbox_process_start_checks_the_peek_template_before_it_starts():
         if isinstance(c, ast.Call) and ast.unparse(c.func) == "probes.inbox_peek"
     ]
     assert handed == ["probes.inbox_peek(inbox_peek_argv(run), timeout)"]
-    literals = argv_literals(source_text)
-    assert len(literals) == 1 and shape_ok(ORCA_INBOX_PEEK, literals[0][1])
+    # ``argv_literals`` resolves only a file's own constants and the limit is imported, so the shape
+    # is checked through ``inbox_argv``
+    assert len(argv_literals(source_text)) == 1
+    assert shape_ok(ORCA_INBOX_PEEK, inbox_argv(source_text))
 
 
 def test_the_literals_are_found_at_all():

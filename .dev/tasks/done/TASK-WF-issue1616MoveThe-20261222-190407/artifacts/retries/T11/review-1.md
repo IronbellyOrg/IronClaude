@@ -1,0 +1,6 @@
+start=3ce46422a57f75f62dca61abb2d4c209c5e12a6b tree=82a8260d9bcb6b21861396408335be94c72dba66
+T11.AC1 met: src/superclaude/agents/issue-allowed-files.md:6 matches artifacts/allowed-files-eval/chosen-model.json:2; the three test files gave 409 passed, 2 skipped.
+T11.AC2 met: src/superclaude/agents/issue-allowed-files.md:5; tests/agents/test_agent_frontmatter_policy.py:264 adds one line and removes none.
+T11.AC3 met: src/superclaude/skills/sc-issue-protocol/refs/claim.md:184 unchanged.
+F1.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/agents/issue-allowed-files.md:11 anchor=docs/reference/model-aliases.md:175 chk=n,y,n,n family=named-model-not-guaranteed fix=say the pinned model is tried first and another model of its tier may answer, then update the new body hash first=A1 origin=new: the body says the named pin is the model that serves the agent, but a named ID is not a pin (the proxy switches to another model of its tier).
+F1.2 sev=blocking trigger=B2 ac=scope at=docs/reference/model-aliases.md:43 anchor=.dev/tasks/to-do/TASK-WF-issue1616MoveThe-20261222-190407/artifacts/allowed-files-eval/models.json:7 chk=n,y,n,n family=eval-model-count fix=write the eight-candidate count in the doc and in the test comment first=A1 origin=new: both places call it the six-model eval, but eight candidate models ran and six was the required minimum.

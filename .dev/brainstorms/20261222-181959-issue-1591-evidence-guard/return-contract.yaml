@@ -1,0 +1,38 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261222-181959-issue-1591-evidence-guard/seed-brief.md
+merged_output_path: .dev/brainstorms/20261222-181959-issue-1591-evidence-guard/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261222-181959-issue-1591-evidence-guard/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-deep
+    quality_tier: primary
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+# Telemetry (non-stable)
+wave_durations_ms:
+  note: approximate, from session timestamps
+  wave_0: 60000
+  wave_1: 300000
+  wave_2a: 540000
+  wave_2b: 60000
+  wave_3: 3780000
+  wave_4: 30000
+token_usage:
+  wave_0: not measured
+  wave_1: not measured
+  wave_2a: not measured
+  wave_2b: not measured
+  wave_3: "about 2,890,000 (sum of the subagent token counts reported by the 20 background agents: variants 530k, round 1 429k, round 2 467k, probe 217k, round 3 506k, scoring 470k, merge 268k)"
+  wave_4: not measured
+token_budget_note: "Pre-flight estimate was about 126,000 (3 proposals x 35,000 x 1.2, refs/agent-spec-builder.md); the measured Wave 3 total is far above 1.25 x that estimate, so the hard-kill threshold was exceeded and was not enforced (owner rule of 2026-12-11: cost is never a concern). The SKILL.md deep multiplier (350K) and the ref value (35K) disagree; the ref value was used. Both under-estimate a 3-round deep run; the constants need review."
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+enrichment_artifact_sizes:
+  codebase-context.md: 2788
+  research-deep.md: 5067
+  producer-search.md: 22301

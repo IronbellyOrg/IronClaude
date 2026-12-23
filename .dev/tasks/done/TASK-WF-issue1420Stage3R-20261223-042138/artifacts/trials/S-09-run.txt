@@ -1,0 +1,6 @@
+$ uv run pytest tests/cli/reflect/test_shadow_exit_script.py --collect-only -q -o addopts= -p no:cacheprovider   (wall seconds of five runs in a row, start of uv to exit)
+  before the change: 1.08, 1.06, 1.08, 1.05, 1.11; median 1.08
+  change applied:    1.12, 1.06, 1.10, 1.07, 1.07; median 1.07
+  collected ids before and with the change: 20, the same list
+$ uv run pytest tests/cli/reflect/test_shadow_exit_script.py -q -o addopts= -p no:cacheprovider   (change applied)
+  20 passed, 1 warning in 65.19s (0:01:05)

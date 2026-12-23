@@ -1,0 +1,54 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-fixC4C5Brief-20261223-065832
++slug: TASK-WF-fixC4C5Brief-20261223-070222
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-23"
+@@ -21,6 +21,9 @@
+ - `MACHINE_PREFIXES` in `src/superclaude/cli/sweep/asks.py` is unchanged (issue 1628 decided that the background-task notice is not added there).
+ - A selection ask and a marker ask are settled exactly as today.
+ - The pull request says `Refs IronbellyOrg/IronClaude#1332`, never a closing word. No merge.
++- Follow-up for the pull request, not fixed here (R2:F2): the decision ledger still splits one question into two at a task notification (`_all_asks` in `src/superclaude/cli/asks/decision_ingest.py`).
++- Follow-up for the pull request, not fixed here (R2:F3): a question file written after the background notice is not merged with the earlier `ask` that names it, so both are relayed.
++- Follow-up for the pull request, not fixed here (R2:F7): a reply read from a background `check --wait` output file, or returned by `ask --resume`, leaves the question open.
+ 
+ ## Phase 1: Product
+ 
+@@ -30,16 +33,16 @@
+ 
+ Write one function in that file that, for the records of one transcript, gives for each Bash ask the uuid of the record that answered it, and use it in `_dispatch_all` and in `_settled_by` of `src/superclaude/cli/asks/decision_ingest.py` (near line 924, dispatch asks only). Its rules:
+ 
+-- The ask command's own result answers it, as today, except when it is an error, matches `_PENDING_RESULT`, is a send receipt (a line `Question msg_<id> sent.`, or `"pending":true` with or without a space), or, for a command without `--wait`, starts with `Command running in background` or `Command was moved to the background`.
+-- Otherwise a later result of a Bash `orchestration check` command without `--all` and `--peek` answers it when it holds a reply with the subject `Re: Question`. Skip leading JSON lines with `_keepalive` true; if the rest parses as JSON, read each of `result.messages` and its `subject`; otherwise a message runs from its `msg_` line to the next, and its subject is a line holding only `Re: Question` after trimming. Judge each reply on its own (F1). A reply whose text holds `Decide it yourself and say what you chose` is Orca's own notice and does not count. One reply answers the latest still-open ask that came before it. Do not apply `_PENDING_RESULT` to the reply text.
++- The ask command's own result answers it, as today, except when it is an error, matches `_PENDING_RESULT`, is a send receipt (a line `Question msg_<id> sent.`, or `"pending":true` with or without a space), or, for a command without `--wait` outside quoted text (R2:F8), starts with `Command running in background` or `Command was moved to the background`.
++- Otherwise a later result of a Bash `orchestration check` command without `--all` and `--peek` answers it when it holds a reply with the subject `Re: Question`. Skip leading JSON lines with `_keepalive` true; if the rest parses as JSON, read each of `result.messages` and its `subject`; otherwise a message runs from its `msg_` line to the next, and its subject is a line holding only `Re: Question` after trimming. Judge each reply on its own (F1). A reply whose text holds `Decide it yourself and say what you chose`, `may already be answered. Check the replies` or `will not be answered. Decide without it` (R2:F5) is Orca's own notice and does not count. One reply answers the latest still-open ask that came before it and was sent and is waiting: never one whose own result is an error or refusal (`"ok":false`, `dispatch_inactive`, `sender_not_assignee`) without `timed out`, `timeout` or `--resume`. Each reply `msg_` id answers only once (R2:F4). Do not apply `_PENDING_RESULT` to the reply text.
+ 
+ Update the module's opening description (lines 9 to 20) to say the same.
+ 
+ Add free tests to `tests/sweep/test_asks.py` with these captured texts: the background notice `Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.`; the receipt `Question msg_1cebaa22ba17 sent.` followed by `Next: End your turn; Orca wakes you with the answer.`; the compact JSON receipt with `"pending":true`; a plain check result `msg_1 status from run:run_1`, `  Re: Question`, `  Use A.`; and the same with Orca's give-up text. Add JSON check results (F1), built like the captured question result (a keep-alive line, then compact JSON): a real reply, a give-up reply, and both together.
+ 
+ Acceptance criteria:
+-- After the background notice or either receipt the ask is still listed; after a later real reply, plain or JSON, it is gone, also beside a give-up notice; after the give-up notice alone it is still listed (F1). Each new test fails on the unchanged code; that output is saved in `./artifacts/t1-before.log`.
+-- An `--all` or `--peek` check result and a reply that comes before the ask do not settle it. With two open asks one reply settles the later one only.
++- After the background notice (also when the question text mentions `--wait`, R2:F8) or either receipt the ask is still listed; after a later real reply, plain or JSON, it is gone, also beside a give-up notice; after the give-up notice or either other notice alone (R2:F5) it is still listed (F1). Each new test fails on the unchanged code, except a check of behaviour that stays as today; a reply test first asserts the ask is still listed (R1:F10); that output is saved in `./artifacts/t1-before.log`.
++- An `--all` or `--peek` check result and a reply that comes before the ask do not settle it. With two open asks one reply settles the later one only, also when it arrives twice; a refused later ask leaves it to the earlier one (R2:F4).
+ - A `--wait` ask with a background notice, and a plain answer as the command's own result, settle it as today.
+ - A reply that mentions a timeout settles the ask.
+ - `_settled_by` returns the reply record's uuid for a dispatch ask answered by a later reply, checked by a test in `tests/asks/test_decision_cursor.py`.
+@@ -83,9 +86,9 @@
+ 
+ Depends on: Task 4
+ 
+-Write `./artifacts/third-run.md`: the owner's go is needed for everything in it. First one short model session that shows whether a waiting command stays in the foreground when a message arrives with the variable of Task 4 set; if it does not, the full run is not started. Then the whole suite once, with the two commands of `.dev/tasks/done/TASK-WF-harnessFixBrief-20261223-034129/artifacts/rerun-command.md` changed only in the evidence folder and log name (`issue-1332-paid-run-3`). List what never ran live: C4's relay and ledger part, C5 after this change, all of C6. State the earlier estimate of 26.31 USD after C5 and that C6 is not measured.
++Write `./artifacts/third-run.md`: the owner's go is needed for everything in it. First one short model session that shows whether a waiting command stays in the foreground when a message arrives with the variable of Task 4 set; if it does not, the full run is not started. Its steps (R2:F9): in a new Orca terminal start `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude --model sonnet --session-id <new uuid>`; have it run `orca-ide orchestration run-create --objective 'foreground check' --json`, then `orca-ide orchestration check --wait --timeout-ms 120000 --json` with a Bash timeout of 600000 ms; while that waits, type a line into it with `orca-ide terminal send --terminal <handle> --enter --text hello`; then read `~/.claude/projects/*/<uuid>.jsonl`. Pass: the line is queued (`queue-operation` `enqueue`) while the check waits, and `Command was moved to the background` is absent. Fail: that text is there. With no queued line the session shows nothing and is repeated. Then the whole suite once, with the two commands of `.dev/tasks/done/TASK-WF-harnessFixBrief-20261223-034129/artifacts/rerun-command.md` changed only in the evidence folder and log name (`issue-1332-paid-run-3`). List what never ran live: C4's relay and ledger part, C5 after this change, all of C6. State the earlier estimate of 26.31 USD after C5 and that C6 is not measured.
+ 
+ Acceptance criteria:
+-- `./artifacts/third-run.md` holds the check command, the run command with `IRONCLAUDE_PAID_CAP_USD=60` and `IRONCLAUDE_PAID_CAP_CALLS=1440`, the short session's pass and fail meaning, and the list above.
++- `./artifacts/third-run.md` holds the check command, the run command with `IRONCLAUDE_PAID_CAP_USD=60` and `IRONCLAUDE_PAID_CAP_CALLS=1440`, the short session's steps (R2:F9), pass and fail meaning, and the list above.
+ - The reviewer finds the only differences from the earlier commands to be the run number.
+ - `uv run pytest tests/sweep tests/asks tests/paid -q -p no:cacheprovider` passes with the paid cases skipped; the output is saved in `./artifacts/t5-free-tests.log` and no skipped case is called live proof.

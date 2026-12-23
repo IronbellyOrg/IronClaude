@@ -1,0 +1,24 @@
+ORCA OBSERVER  SYNTHETIC FIXTURE base, not Orca data  scope=all        READ ONLY
++- COORDINATOR QUESTIONS ------------------------------------------------------+
+| Human questions: source UNVERIFIED, 0 rows interpreted, not "no questions"   |
+| 26 historical hidden (h)                                                     |
++------------------------------------------------------------------------------+
++- OBSERVATION WINDOW ---------------------------------------------------------+
+| worker-list OK 0s  messages UNVERIFIED (not read)                            |
+| collected 80 / reported 80  no source: settled, frozen, cost                 |
+| source counts: active 54 / reclaimable 0 / retained 13 / released 13         |
+| PROJECT 3 active  [#####-----]  5/10 tasks  open 5  blocked 1                |
+|   issue-0000              stage 2/3      [----------]   0/5 tasks            |
+|   issue-0001              stage 2/3      [##--------]   1/5 tasks            |
+|   issue-0002              stage 2/3      [####------]   2/5 tasks            |
++------------------------------------------------------------------------------+
++- worker-reported, not questions ---------------------------------------------+
+|o alive; any other state is spelled out                                       |
+|   kind           dispatchId                  alive status              age   |
+|   none           w-001                       o     ACTIVE              10s   |
+|   review         w-002                       o     blocked/active/none 13s   |
+|   none           w-005                       o     ACTIVE              22s   |
+|   wait           w-006                       o     ACTIVE              25s   |
++------------------------------------------------------------------------------+
+--------------------------------------------------------------------------------
+j/k move  Enter detail  / filter  h history  e export  q quit  shown 4/54

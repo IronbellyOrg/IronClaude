@@ -1,0 +1,25 @@
+contract_version: "1.1"
+supersedes: TASK-WF-planInputR2-20261223-041055
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 13, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: b40be9f53e8824910e1fab5a2051781af51aaf56cdcb42f58d55c217523b62c3
+status: success
+slug: TASK-WF-planInputR2-20261223-041523
+plan_path: ./TASK-WF-planInputR2-20261223-041523.md
+source_path: ./source.md
+source_origin: .dev/issues/1104/plan-input.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review of the changed lines after the Medium pass: PASS with notes
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1104/.dev/reflect/pre-planInputR2-20261223040500/final/final-review.md
+unresolved:
+  - "Follow-up (Medium, not repaired): the freeze hashes the whole user settings file, so any edit between paid runs makes measure refuse and forces a new freeze and rerun (final review F-01)."
+  - "Follow-up (Medium, not repaired): no acceptance test for the panel seat id mapping, the exclusion of failed-attempt tokens from ranking, the refusal on a changed installed file, or label listing pairs without a verdict (F-02)."
+  - "Follow-up (Medium, not repaired): the plan does not say a retried pair repeats every call; reused replies would drop tokens from the ranking (F-03)."
+  - "Note: the plan does not say a rerun of label still asks pending pairs once 30 are confirmed (F-04)."
+  - "The medium-ids step could not read the table of the second review report (6 unreadable); those six were restated in .dev/reflect/pre-planInputR2-20261223040500/rereview/medium-list.md and repaired."

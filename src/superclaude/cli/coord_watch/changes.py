@@ -71,11 +71,16 @@ KIND_ORDER = (
 )
 # The grace hold (issue 1347, stage 2, Task 5): a worker row first seen as "could not determine" waits this
 # long before it wakes the coordinator; one first seen in a class of ``WAKE_NOW_CLASSES`` wakes at once, and
-# one first seen in any other class joins the baseline silently. The names are exact members of
-# ``sweep.models.CLASSES``.
+# one first seen in any other class joins the baseline silently. A worker that is live but silent wakes at
+# once, because a worker sitting idle unnoticed is the case the watch exists for (issue 1599). The names are
+# exact members of ``sweep.models.CLASSES``.
 GRACE_S = 600
-WAKE_NOW_CLASSES = ("waiting on a person", "finished", "stalled (proved)")
+SILENT_CLASS = "live but silent"
+WAKE_NOW_CLASSES = ("waiting on a person", "finished", "stalled (proved)", SILENT_CLASS)
 UNKNOWN_CLASS = "could not determine"
+WORKING_CLASS = "working"
+# The fields a change may move and still be recorded without a wake (``_own_work``).
+_OWN_WORK_FIELDS = frozenset({"class", "rule", "progress"})
 # The kind a new row is announced as, by the source of its id; every other source is ``new_row``.
 NEW_KINDS = {SOURCE_PR: "pr_new", SOURCE_INBOX: "inbox_new"}
 _STAMP = "%Y-%m-%dT%H:%M:%SZ"
@@ -253,6 +258,26 @@ def _seed(
     )
 
 
+def _own_work(diff: list[str], prev: dict[str, Any], row: Row) -> bool:
+    """A confirmed change that is only a session starting or ending a spell of work (issue 1599).
+
+    A session with no Dispatch (the coordinator's own) moves between working and could not determine
+    each time it replies or rests, and a row whose Dispatch was already settled can move the same
+    way; a silent worker that replies again needs nothing. None of these wakes anybody. A settled
+    session that replied again and then rests usually reads live but silent instead, and that does
+    wake: it is the idle worker the watch exists for.
+    """
+    if "class" not in diff or not _OWN_WORK_FIELDS.issuperset(diff):
+        return False
+    old, new = prev.get("class"), row.class_name
+    if old == SILENT_CLASS and new == WORKING_CLASS:
+        return True
+    ended = row.row_id.startswith("transcript:") or bool(
+        prev.get("settled") and row.settled
+    )
+    return ended and {old, new} == {WORKING_CLASS, UNKNOWN_CLASS}
+
+
 def _was_decision(record: dict[str, Any]) -> bool:
     return record.get("waiting_kind") is not None and record.get("rule") != TERMINAL_ASK
 
@@ -394,6 +419,9 @@ def detect(
         diff = diff_fields(prev, row)
         if not diff:
             candidates.pop(diff_key, None)  # a revert before confirmation sends nothing
+            if bool(prev.get("settled")) != row.settled:
+                # not a compared field, so it is kept current here (issue 1599)
+                baseline[row_id] = snapshot[row_id] = {**prev, "settled": row.settled}
             continue
         kind = "result_changed" if diff == ["result"] else "class_changed"
         frm = {f: prev.get(f) for f in diff}
@@ -402,9 +430,12 @@ def detect(
         if cand is None or cand["kind"] != kind or cand["to"] != to:
             candidates[diff_key] = candidate(kind, frm, to)
         elif confirmed(cand):
-            changes.append(_change(kind, row_id, frm, to))
             candidates.pop(diff_key)
             snapshot[row_id] = fold(prev, row, now)
+            if _own_work(diff, prev, row):
+                baseline[row_id] = snapshot[row_id]  # recorded, no wake
+            else:
+                changes.append(_change(kind, row_id, frm, to))
 
     for row_id in sorted(set(state.baseline) - set(obs.rows)):
         prev = state.baseline[row_id]

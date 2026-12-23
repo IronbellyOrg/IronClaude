@@ -1,0 +1,20 @@
+ORCA OBSERVER  scope=all                                                                                                                               READ ONLY
+┏━ COORDINATOR QUESTIONS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Human questions: source UNVERIFIED, 0 rows interpreted, not "no questions"                                                                                   ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+╭─ OBSERVATION WINDOW ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ worker-list OK 0s  messages UNVERIFIED (not read)  sweep file: age 30s                                                                                       │
+│ collected 2 / reported 2  no source: settled, frozen, cost                                                                                                   │
+│ PROJECT 1 active +?  [████████████░░░░░░░░]  3/5 known tasks  open 2  blocked 1  known 1/2  awaiting final 1  age 40s                                        │
+│   issue-1374              stage 2/3      [████████████░░░░░░░░]   3/5 tasks    retries 1                                                                     │
+│   issue-1301              stage ?        no evidence                                                                                                         │
+│   issue-1099              stage 2/3      [████████████████████]   2/2 tasks    retries 1                                                                     │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ worker-reported, not questions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│● alive; any other state is spelled out                                                                                                                       │
+│   dispatchId                                       run          workerState  status nextAction.kind  alive          evidence age                             │
+│   w-001                                            run-0        running      ACTIVE wait             ●              3s                                       │
+│   w-002                                            run-0        idle         ACTIVE wait             ●              6s                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+j/k move  Enter detail  / filter  h history  e export  q quit  shown 2/2

@@ -401,3 +401,36 @@ def test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is():
     # it sits inside Wave 0, before the head binding that follows `gh pr create`
     assert skill.index("- **Wave 0 (all ordinals):**") < skill.index(bullet)
     assert skill.index(bullet) < skill.index("- **Wave 0 head binding")
+
+
+def test_wave0_evidence_range_check_bullet_names_the_command_and_the_stop():
+    """Issue 1591: Wave 0 refuses bulky evidence before the PR, and never skips silently."""
+    from pathlib import Path
+
+    skill = (
+        Path(__file__).resolve().parents[2]
+        / "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
+    ).read_text(encoding="utf-8")
+    bullet = next(
+        ln
+        for ln in skill.splitlines()
+        if ln.startswith("- **Wave 0 evidence range check")
+    )
+    # the base is a branch role, never a typed name (issue 1392)
+    assert (
+        "`superclaude evidence check --range origin/<base>...HEAD"
+        " --exclude refs/remotes/origin/<name>`" in bullet
+    )
+    assert "only commits on none of the protected remote branches" in bullet
+    # the names come from the base branch's copy, and an unreadable file excludes nothing
+    assert "`git show origin/<base>:.github/branch-roles.conf`" in bullet
+    assert "pass no `--exclude`, so every commit of the range is checked" in bullet
+    assert "before the first push of the run" in bullet
+    assert "Only exit 0 passes" in bullet
+    assert "`E-EVIDENCE-GUARD`" in bullet and "refusal lines" in bullet
+    assert "has no `evidence` command also stops" in bullet
+    assert "never a skip" in bullet
+    assert "only when the repository owner makes it a required check" in bullet
+    assert "src/superclaude" not in bullet
+    assert skill.index("- **Wave 0 (all ordinals):**") < skill.index(bullet)
+    assert skill.index(bullet) < skill.index("- **Wave 0 head binding")

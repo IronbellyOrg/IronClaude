@@ -1,0 +1,1 @@
+- Guide lines 1138, 1151 (lazy loading), 1170 (progressive disclosure), 1186 (REVISE) and 1199 (STOP pattern) in the old section 9 use terms whose Appendix E rows were removed because no source file defines them (ledger rows R15.116 to R15.121). The section 9 task should drop or source those words instead of relying on the glossary.

@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.evidence.cli_repo import repo_fixture  # noqa: F401  (``repo``)
+
 _RETRY_REF = (
     Path(__file__).resolve().parents[2]
     / "src/superclaude/skills/sc-implement-protocol/refs/retry.md"
@@ -1107,3 +1109,28 @@ def test_restored_file_ancestor_reports_no_false_delete(tmp_path):
     assert "DELETED a/x" not in lines, lines
     assert (repo / "a").read_text() == "q0 file\n"
     assert outside_run(repo, q0) == []
+
+
+def test_spool_survives_the_revert(tmp_path, repo):  # noqa: F811
+    """A spool file written before the Q0 snapshot is in no tree and no revert."""
+
+    def spool_files(made):
+        return {p: p.read_bytes() for p in (made / ".dev/evidence").rglob("*.log")}
+
+    def prep(made):
+        os.chdir(made)  # capture works on the repository of the current directory
+        done = repo.run(
+            "capture", "--kind", "command", "--out", f"{RUN}/t0.md", "--owner", SLUG,
+            "--", "echo", "before q0",
+        )  # fmt: skip
+        assert done.exit_code == 0, done.output
+
+    made, ledger, q0 = setup(tmp_path, prep=prep)
+    before = spool_files(made)
+    assert list(before.values()) == [b"before q0\n"]
+    put(made, "a.txt", "attempt\n")
+    r = run_block(made, ledger)
+    assert r.returncode == 0, r
+    assert spool_files(made) == before
+    assert ".dev/evidence" not in r.stdout
+    assert ".dev/evidence" not in git(made, "ls-tree", "-r", "--name-only", q0).stdout

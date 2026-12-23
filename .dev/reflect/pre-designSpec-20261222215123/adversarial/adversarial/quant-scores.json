@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "reviewer-1-card": {
+   "RC": 0.6666666666666666,
+   "IC": 1.0,
+   "SR": 1.0,
+   "DC": 1.0,
+   "SC": 0.5,
+   "quant_score": 0.825,
+   "counts": {
+    "statements": 23,
+    "concrete": 21,
+    "vague": 0,
+    "claims": 23,
+    "contradictions": 0,
+    "h2": 2
+   }
+  },
+  "reviewer-2-card": {
+   "RC": 1.0,
+   "IC": 1.0,
+   "SR": 1.0,
+   "DC": 1.0,
+   "SC": 1.0,
+   "quant_score": 1.0,
+   "counts": {
+    "statements": 29,
+    "concrete": 14,
+    "vague": 0,
+    "claims": 29,
+    "contradictions": 0,
+    "h2": 4
+   }
+  }
+ }
+}

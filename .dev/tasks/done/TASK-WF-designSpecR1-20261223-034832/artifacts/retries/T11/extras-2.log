@@ -1,0 +1,11 @@
+$ uv run ruff check tests/skills/test_implement_evidence.py
+All checks passed!
+exit=0
+$ uv run pytest (implement skill tests)
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1591/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1591/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1591
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1330 passed, 15 skipped, 2 xfailed, 1 warning in 15.24s
+exit=0

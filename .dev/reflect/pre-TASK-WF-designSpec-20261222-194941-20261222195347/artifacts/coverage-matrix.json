@@ -1,0 +1,495 @@
+{
+ "summary": {
+  "parsed_total": 4,
+  "parsed_matched": 4,
+  "coverage_pct": 1.0,
+  "inferred_total": 36,
+  "union_total": 40,
+  "union_matched": 37,
+  "coverage_pct_union": 0.925,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-005",
+   "INF-018",
+   "INF-034"
+  ],
+  "S_dev_density": 0.075,
+  "coverage_degraded": "parsed-sparse",
+  "task_count": 17,
+  "dropped_at_emission": []
+ },
+ "rows": [
+  {
+   "id": "REQ-1591001",
+   "source": "parsed",
+   "line": 145,
+   "tasks": [
+    1,
+    17
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1591002",
+   "source": "parsed",
+   "line": 146,
+   "tasks": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    12,
+    13
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1591003",
+   "source": "parsed",
+   "line": 147,
+   "tasks": [
+    2,
+    9,
+    14,
+    15
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1591004",
+   "source": "parsed",
+   "line": 148,
+   "tasks": [
+    17
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "INF-001",
+   "source": "inferred",
+   "line": 15,
+   "quote": "Pure policy: rule table, kind registry, summary-header check; stdlib only, no I/O",
+   "tasks": [
+    2
+   ],
+   "ratio": 0.615,
+   "method": "containment",
+   "nearest_task": 2
+  },
+  {
+   "id": "INF-002",
+   "source": "inferred",
+   "line": 16,
+   "quote": "`superclaude evidence` CLI group: `capture` and `check`",
+   "tasks": [
+    6
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 6
+  },
+  {
+   "id": "INF-003",
+   "source": "inferred",
+   "line": 17,
+   "quote": "Secret-pattern copy plus parity test",
+   "tasks": [
+    4
+   ],
+   "ratio": 0.8,
+   "method": "containment",
+   "nearest_task": 4
+  },
+  {
+   "id": "INF-004",
+   "source": "inferred",
+   "line": 18,
+   "quote": "stage-plan check over the assembled commit paths",
+   "tasks": [
+    9
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 9
+  },
+  {
+   "id": "INF-005",
+   "source": "inferred",
+   "line": 19,
+   "quote": "candidate-tree re-check",
+   "tasks": [],
+   "ratio": 0.5,
+   "method": "none",
+   "nearest_task": 9
+  },
+  {
+   "id": "INF-006",
+   "source": "inferred",
+   "line": 20,
+   "quote": "pre-commit local hook `dev-evidence-guard`",
+   "tasks": [
+    14
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 14
+  },
+  {
+   "id": "INF-007",
+   "source": "inferred",
+   "line": 21,
+   "quote": "offline CI job `evidence-guard`",
+   "tasks": [
+    15
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 15
+  },
+  {
+   "id": "INF-008",
+   "source": "inferred",
+   "line": 22,
+   "quote": "`/sc:pr-submit` pre-PR range check",
+   "tasks": [
+    15
+   ],
+   "ratio": 0.8,
+   "method": "containment",
+   "nearest_task": 15
+  },
+  {
+   "id": "INF-009",
+   "source": "inferred",
+   "line": 23,
+   "quote": "executor check points before a citation is written",
+   "tasks": [
+    12
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 12
+  },
+  {
+   "id": "INF-010",
+   "source": "inferred",
+   "line": 24,
+   "quote": "archive: spool is one never-droppable unit per owner folder",
+   "tasks": [
+    7
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 7
+  },
+  {
+   "id": "INF-011",
+   "source": "inferred",
+   "line": 26,
+   "quote": "pytest default verbosity",
+   "tasks": [
+    8
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 8
+  },
+  {
+   "id": "INF-012",
+   "source": "inferred",
+   "line": 42,
+   "quote": "Rule order: E4 first (spool path), then E2 (prompt globs), then E1",
+   "tasks": [
+    2
+   ],
+   "ratio": 0.7,
+   "method": "containment",
+   "nearest_task": 2
+  },
+  {
+   "id": "INF-013",
+   "source": "inferred",
+   "line": 42,
+   "quote": "never carries file content",
+   "tasks": [
+    2
+   ],
+   "ratio": 1.0,
+   "method": "containment",
+   "nearest_task": 2
+  },
+  {
+   "id": "INF-014",
+   "source": "inferred",
+   "line": 46,
+   "quote": "The check adds a new refusal reason `bulky-evidence` with this contract:",
+   "tasks": [
+    9
+   ],
+   "ratio": 0.714,
+   "method": "containment",
+   "nearest_task": 9
+  },
+  {
+   "id": "INF-015",
+   "source": "inferred",
+   "line": 49,
+   "quote": "pathless mode commits the index (line 1357 (V)), so size comes from the index blob",
+   "tasks": [
+    9
+   ],
+   "ratio": 0.7,
+   "method": "containment",
+   "nearest_task": 9
+  },
+  {
+   "id": "INF-016",
+   "source": "inferred",
+   "line": 51,
+   "quote": "The same function runs again in `plan_ledger(..., candidate=True)` over the blobs of `candidate_tree`",
+   "tasks": [
+    9
+   ],
+   "ratio": 0.7,
+   "method": "containment",
+   "nearest_task": 9
+  },
+  {
+   "id": "INF-017",
+   "source": "inferred",
+   "line": 52,
+   "quote": "The check reads files only; it never writes",
+   "tasks": [
+    6
+   ],
+   "ratio": 0.667,
+   "method": "containment",
+   "nearest_task": 6
+  },
+  {
+   "id": "INF-018",
+   "source": "inferred",
+   "line": 58,
+   "quote": "`bulky-evidence-cited` is excluded and stays an owner stop.",
+   "tasks": [],
+   "ratio": 0.4,
+   "method": "none",
+   "nearest_task": 4
+  },
+  {
+   "id": "INF-019",
+   "source": "inferred",
+   "line": 65,
+   "quote": "superclaude evidence check   --staged | --range <a>...<b> [--limits <file>]",
+   "tasks": [
+    6
+   ],
+   "ratio": 0.875,
+   "method": "containment",
+   "nearest_task": 6
+  },
+  {
+   "id": "INF-020",
+   "source": "inferred",
+   "line": 68,
+   "quote": "`check` returns 0 allow, 1 refuse, 2 cannot decide",
+   "tasks": [
+    6
+   ],
+   "ratio": 0.889,
+   "method": "containment",
+   "nearest_task": 6
+  },
+  {
+   "id": "INF-021",
+   "source": "inferred",
+   "line": 68,
+   "quote": "a missing file STOPs with `E-EVIDENCE-POLICY-MISSING` and never falls back to writing raw output",
+   "tasks": [
+    6
+   ],
+   "ratio": 0.8,
+   "method": "containment",
+   "nearest_task": 6
+  },
+  {
+   "id": "INF-022",
+   "source": "inferred",
+   "line": 74,
+   "quote": "`capture` runs `git check-ignore -q` on the target before the first byte and refuses `spool-not-ignored` otherwise.",
+   "tasks": [
+    4
+   ],
+   "ratio": 0.833,
+   "method": "containment",
+   "nearest_task": 4
+  },
+  {
+   "id": "INF-023",
+   "source": "inferred",
+   "line": 74,
+   "quote": "Root `.gitignore` gains `.dev/evidence/` after line 92 with a comment line; lines 85-92 stay as they are.",
+   "tasks": [
+    14
+   ],
+   "ratio": 0.692,
+   "method": "containment",
+   "nearest_task": 14
+  },
+  {
+   "id": "INF-024",
+   "source": "inferred",
+   "line": 88,
+   "quote": "Consistency rules in `parse_summary_header`: `complete: no` never with `result: pass`",
+   "tasks": [
+    3
+   ],
+   "ratio": 0.875,
+   "method": "containment",
+   "nearest_task": 3
+  },
+  {
+   "id": "INF-025",
+   "source": "inferred",
+   "line": 92,
+   "quote": "A lock file `.dev/evidence/<owner-id>/.<identity>.lock` (create-exclusive) serialises one writer.",
+   "tasks": [
+    4
+   ],
+   "ratio": 0.8,
+   "method": "containment",
+   "nearest_task": 4
+  },
+  {
+   "id": "INF-026",
+   "source": "inferred",
+   "line": 92,
+   "quote": "A spool file with no summary is recovered by the next `capture` for the same identity as an `interrupted` summary with `complete: no`",
+   "tasks": [
+    4
+   ],
+   "ratio": 0.909,
+   "method": "containment",
+   "nearest_task": 4
+  },
+  {
+   "id": "INF-027",
+   "source": "inferred",
+   "line": 96,
+   "quote": "`split_for_limit` moves that unit to the fixed list",
+   "tasks": [
+    7
+   ],
+   "ratio": 0.6,
+   "method": "containment",
+   "nearest_task": 7
+  },
+  {
+   "id": "INF-028",
+   "source": "inferred",
+   "line": 96,
+   "quote": "The archive log line reports spool files and bytes per owner.",
+   "tasks": [
+    7
+   ],
+   "ratio": 0.889,
+   "method": "containment",
+   "nearest_task": 7
+  },
+  {
+   "id": "INF-029",
+   "source": "inferred",
+   "line": 113,
+   "quote": "one sentence naming the `bulky-evidence` reason",
+   "tasks": [
+    9
+   ],
+   "ratio": 0.6,
+   "method": "containment",
+   "nearest_task": 9
+  },
+  {
+   "id": "INF-030",
+   "source": "inferred",
+   "line": 115,
+   "quote": "No primitive names a `src/superclaude/` path (CLAUDE.md rule); skills name `superclaude evidence ...` only.",
+   "tasks": [
+    12
+   ],
+   "ratio": 0.75,
+   "method": "containment",
+   "nearest_task": 12
+  },
+  {
+   "id": "INF-031",
+   "source": "inferred",
+   "line": 126,
+   "quote": "Regression gate: `make test`, `make lint`, `make verify-sync`.",
+   "tasks": [
+    12
+   ],
+   "ratio": 0.667,
+   "method": "containment",
+   "nearest_task": 12
+  },
+  {
+   "id": "INF-032",
+   "source": "inferred",
+   "line": 131,
+   "quote": "no file under `src/superclaude/hooks/` changes",
+   "tasks": [
+    2
+   ],
+   "ratio": 0.714,
+   "method": "containment",
+   "nearest_task": 2
+  },
+  {
+   "id": "INF-033",
+   "source": "inferred",
+   "line": 133,
+   "quote": "the check must run before that cap so a refusal is not masked as `too-many-paths`",
+   "tasks": [
+    9
+   ],
+   "ratio": 0.778,
+   "method": "containment",
+   "nearest_task": 9
+  },
+  {
+   "id": "INF-034",
+   "source": "inferred",
+   "line": 137,
+   "quote": "S4 `/sc:implement` and `/sc:workflow` protocol text with pins and mirrors, G0; S5 G2/G2b, G1, G4, then G3; S6 other producers",
+   "tasks": [],
+   "ratio": 0.111,
+   "method": "none",
+   "nearest_task": 3
+  },
+  {
+   "id": "INF-035",
+   "source": "inferred",
+   "line": 137,
+   "quote": "Each slice passes `make test`, `make lint`, `make verify-sync` on its own.",
+   "tasks": [
+    2
+   ],
+   "ratio": 0.714,
+   "method": "containment",
+   "nearest_task": 2
+  },
+  {
+   "id": "INF-036",
+   "source": "inferred",
+   "line": 126,
+   "quote": "`tests/vcs/test_stage_plan_bulky_evidence.py` (red first",
+   "tasks": [
+    9
+   ],
+   "ratio": 0.8,
+   "method": "containment",
+   "nearest_task": 9
+  }
+ ]
+}

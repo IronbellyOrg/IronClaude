@@ -1,0 +1,467 @@
+{
+  "formula": "0.30*RC+0.25*IC+0.15*SR+0.15*DC+0.15*SC",
+  "variants": {
+    "opus:architect": {
+      "RC": 0.6363636363636364,
+      "IC": 0.993006993006993,
+      "SR": 1.0,
+      "DC": 1.0,
+      "SC": 1.0,
+      "quant_score": 0.8891608391608392,
+      "counts": {
+        "line_kinds": {
+          "blank": 51,
+          "heading": 17,
+          "prose": 68,
+          "tablehead": 4,
+          "sep": 4,
+          "tablerow": 36,
+          "code": 27
+        },
+        "rc_id_mentions": {
+          "REQ-1099001": 1,
+          "REQ-1099002": 1,
+          "REQ-1099003": 2,
+          "REQ-1099004": 1,
+          "REQ-1099005": 1,
+          "REQ-1099006": 3
+        },
+        "rc_ids_matched_by_id": 6,
+        "rc_seed_criteria": {
+          "SEED-SC1": {
+            "content_trigrams": 6,
+            "matched": 0,
+            "examples": []
+          },
+          "SEED-SC2": {
+            "content_trigrams": 12,
+            "matched": 7,
+            "examples": [
+              "failure modes fit",
+              "freshness new services",
+              "new services run"
+            ]
+          },
+          "SEED-SC3": {
+            "content_trigrams": 14,
+            "matched": 0,
+            "examples": []
+          },
+          "SEED-SC4": {
+            "content_trigrams": 6,
+            "matched": 0,
+            "examples": []
+          },
+          "SEED-SC5": {
+            "content_trigrams": 10,
+            "matched": 0,
+            "examples": []
+          }
+        },
+        "rc_seed_matched": 1,
+        "rc_matched_total": 7,
+        "rc_total_requirements": 11,
+        "rc_ids_only": 1.0,
+        "statements_total": 187,
+        "sr_concrete": 143,
+        "sr_vague": 0,
+        "sr_both": 0,
+        "sr_neutral": 44,
+        "sr_alt_concrete_over_total": 0.7647058823529411,
+        "sr_vague_examples": [],
+        "ic_claims": 143,
+        "ic_contradictions": 1,
+        "ic_contradiction_ids": [
+          "X-013"
+        ],
+        "ic_alt_with_X010": 0.986013986013986,
+        "sc_h2_count": 10,
+        "sc_h2_max": 10,
+        "sc_h2_titles": [
+          "1. Summary and recommendation",
+          "2. Requirements",
+          "3. Storage and update options compared",
+          "4. Progress contract",
+          "5. Dashboard placement and UI",
+          "6. Compact KPIs",
+          "7. Spec-stage sub-progress",
+          "8. Risks and open questions",
+          "9. Owner decisions",
+          "10. Test plan"
+        ],
+        "dc_refs_total": 39,
+        "dc_refs_resolved": 39,
+        "dc_by_kind": {
+          "section": {
+            "total": 13,
+            "resolved": 13
+          },
+          "id": {
+            "total": 14,
+            "resolved": 14
+          },
+          "option": {
+            "total": 9,
+            "resolved": 9
+          },
+          "req": {
+            "total": 3,
+            "resolved": 3
+          }
+        },
+        "dc_unresolved": [],
+        "dc_vacuous": false,
+        "dc_defined": {
+          "id_namespaces": [
+            "D",
+            "F",
+            "Q"
+          ],
+          "defined_ids": [
+            "D1",
+            "D2",
+            "D3",
+            "D4",
+            "D5",
+            "F1",
+            "F10",
+            "F2",
+            "F3",
+            "F4",
+            "F5",
+            "F6",
+            "F7",
+            "F8",
+            "F9",
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+          ],
+          "defined_options": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g"
+          ],
+          "defined_reqs": [
+            "REQ-1099001",
+            "REQ-1099002",
+            "REQ-1099003",
+            "REQ-1099004",
+            "REQ-1099005",
+            "REQ-1099006"
+          ]
+        }
+      },
+      "rules_applied": "Statements: prose lines split into sentences (code spans protected; e.g./i.e./etc./vs. protected), each table data cell is one unit; units under 3 words, headings, fenced code, table header/separator rows, front matter and 'Source:' citation lines excluded. Concrete = contains a standalone number, a backtick span, a file path/name, or a named entity/measurable word (PostgreSQL, SQLite, SHA-256, MiB, exactly, zero, at most/least, null, floor, REQ id); vague = A.1 vague list. SR = concrete statements / (concrete + vague statements); a statement may count in both. Scorable claim = concrete and not vague statement. IC = 1 - intra-variant contradictions from diff-analysis.md rows X-013..X-017 (the rows its header marks as inside one variant) / scorable claims; X-010 (intra-V1 note, but a variant-vs-source row) excluded, shown as ic_alt_with_X010. RC = (6 REQ ids matched by id grep, or by a content 3-gram of the requirement text if the id is absent; plus 5 seed-brief success criteria each matched by at least one content 3-gram: three consecutive tokens after dropping stopwords from both texts) / 11. DC references: 'section N' (resolved by numbered H2), D/Q/R/F/T/S<number> ids incl. ranges (resolved by a list-item or first-cell definition; prefixes with no definition in that variant are ignored as task ids), '(a)'..'(g)' option letters (resolved by table first cell), REQ ids outside headings and citation lines (resolved by a heading); zero references scores 1.0. SC = H2 count / max H2 count."
+    },
+    "sonnet:analyzer": {
+      "RC": 0.7272727272727273,
+      "IC": 0.9890710382513661,
+      "SR": 1.0,
+      "DC": 1.0,
+      "SC": 1.0,
+      "quant_score": 0.9154495777446597,
+      "counts": {
+        "line_kinds": {
+          "blank": 59,
+          "heading": 17,
+          "prose": 92,
+          "tablehead": 3,
+          "sep": 3,
+          "tablerow": 29,
+          "code": 33
+        },
+        "rc_id_mentions": {
+          "REQ-1099001": 3,
+          "REQ-1099002": 3,
+          "REQ-1099003": 2,
+          "REQ-1099004": 3,
+          "REQ-1099005": 2,
+          "REQ-1099006": 2
+        },
+        "rc_ids_matched_by_id": 6,
+        "rc_seed_criteria": {
+          "SEED-SC1": {
+            "content_trigrams": 6,
+            "matched": 0,
+            "examples": []
+          },
+          "SEED-SC2": {
+            "content_trigrams": 12,
+            "matched": 4,
+            "examples": [
+              "failure modes fit",
+              "freshness new services",
+              "storage update options"
+            ]
+          },
+          "SEED-SC3": {
+            "content_trigrams": 14,
+            "matched": 1,
+            "examples": [
+              "central database new"
+            ]
+          },
+          "SEED-SC4": {
+            "content_trigrams": 6,
+            "matched": 0,
+            "examples": []
+          },
+          "SEED-SC5": {
+            "content_trigrams": 10,
+            "matched": 0,
+            "examples": []
+          }
+        },
+        "rc_seed_matched": 2,
+        "rc_matched_total": 8,
+        "rc_total_requirements": 11,
+        "rc_ids_only": 1.0,
+        "statements_total": 251,
+        "sr_concrete": 183,
+        "sr_vague": 0,
+        "sr_both": 0,
+        "sr_neutral": 68,
+        "sr_alt_concrete_over_total": 0.7290836653386454,
+        "sr_vague_examples": [],
+        "ic_claims": 183,
+        "ic_contradictions": 2,
+        "ic_contradiction_ids": [
+          "X-014",
+          "X-017"
+        ],
+        "ic_alt_with_X010": 0.9890710382513661,
+        "sc_h2_count": 10,
+        "sc_h2_max": 10,
+        "sc_h2_titles": [
+          "1. Summary and recommendation",
+          "2. Requirements",
+          "3. Storage and update options compared",
+          "4. Progress contract",
+          "5. Dashboard placement and UI",
+          "6. Compact KPIs",
+          "7. Spec-stage sub-progress",
+          "8. Risks and open questions",
+          "9. Owner decisions",
+          "10. Test plan"
+        ],
+        "dc_refs_total": 68,
+        "dc_refs_resolved": 68,
+        "dc_by_kind": {
+          "section": {
+            "total": 25,
+            "resolved": 25
+          },
+          "id": {
+            "total": 30,
+            "resolved": 30
+          },
+          "option": {
+            "total": 10,
+            "resolved": 10
+          },
+          "req": {
+            "total": 3,
+            "resolved": 3
+          }
+        },
+        "dc_unresolved": [],
+        "dc_vacuous": false,
+        "dc_defined": {
+          "id_namespaces": [
+            "D",
+            "R",
+            "S",
+            "T"
+          ],
+          "defined_ids": [
+            "D1",
+            "D2",
+            "D3",
+            "D4",
+            "D5",
+            "D6",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "R7",
+            "R8",
+            "S1",
+            "S2",
+            "T1",
+            "T10",
+            "T11",
+            "T12",
+            "T13",
+            "T14",
+            "T15",
+            "T16",
+            "T2",
+            "T3",
+            "T4",
+            "T5",
+            "T6",
+            "T7",
+            "T8",
+            "T9"
+          ],
+          "defined_options": [
+            "a",
+            "a2",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f"
+          ],
+          "defined_reqs": [
+            "REQ-1099001",
+            "REQ-1099002",
+            "REQ-1099003",
+            "REQ-1099004",
+            "REQ-1099005",
+            "REQ-1099006"
+          ]
+        }
+      },
+      "rules_applied": "Statements: prose lines split into sentences (code spans protected; e.g./i.e./etc./vs. protected), each table data cell is one unit; units under 3 words, headings, fenced code, table header/separator rows, front matter and 'Source:' citation lines excluded. Concrete = contains a standalone number, a backtick span, a file path/name, or a named entity/measurable word (PostgreSQL, SQLite, SHA-256, MiB, exactly, zero, at most/least, null, floor, REQ id); vague = A.1 vague list. SR = concrete statements / (concrete + vague statements); a statement may count in both. Scorable claim = concrete and not vague statement. IC = 1 - intra-variant contradictions from diff-analysis.md rows X-013..X-017 (the rows its header marks as inside one variant) / scorable claims; X-010 (intra-V1 note, but a variant-vs-source row) excluded, shown as ic_alt_with_X010. RC = (6 REQ ids matched by id grep, or by a content 3-gram of the requirement text if the id is absent; plus 5 seed-brief success criteria each matched by at least one content 3-gram: three consecutive tokens after dropping stopwords from both texts) / 11. DC references: 'section N' (resolved by numbered H2), D/Q/R/F/T/S<number> ids incl. ranges (resolved by a list-item or first-cell definition; prefixes with no definition in that variant are ignored as task ids), '(a)'..'(g)' option letters (resolved by table first cell), REQ ids outside headings and citation lines (resolved by a heading); zero references scores 1.0. SC = H2 count / max H2 count."
+    },
+    "haiku:backend": {
+      "RC": 0.7272727272727273,
+      "IC": 0.9813084112149533,
+      "SR": 1.0,
+      "DC": 1.0,
+      "SC": 1.0,
+      "quant_score": 0.9135089209855566,
+      "counts": {
+        "line_kinds": {
+          "blank": 28,
+          "heading": 17,
+          "prose": 88,
+          "tablehead": 3,
+          "sep": 3,
+          "tablerow": 24,
+          "code": 25
+        },
+        "rc_id_mentions": {
+          "REQ-1099001": 1,
+          "REQ-1099002": 1,
+          "REQ-1099003": 1,
+          "REQ-1099004": 1,
+          "REQ-1099005": 1,
+          "REQ-1099006": 1
+        },
+        "rc_ids_matched_by_id": 6,
+        "rc_seed_criteria": {
+          "SEED-SC1": {
+            "content_trigrams": 6,
+            "matched": 0,
+            "examples": []
+          },
+          "SEED-SC2": {
+            "content_trigrams": 12,
+            "matched": 3,
+            "examples": [
+              "freshness new services",
+              "storage update options",
+              "update options compared"
+            ]
+          },
+          "SEED-SC3": {
+            "content_trigrams": 14,
+            "matched": 1,
+            "examples": [
+              "database new service"
+            ]
+          },
+          "SEED-SC4": {
+            "content_trigrams": 6,
+            "matched": 0,
+            "examples": []
+          },
+          "SEED-SC5": {
+            "content_trigrams": 10,
+            "matched": 0,
+            "examples": []
+          }
+        },
+        "rc_seed_matched": 2,
+        "rc_matched_total": 8,
+        "rc_total_requirements": 11,
+        "rc_ids_only": 1.0,
+        "statements_total": 277,
+        "sr_concrete": 107,
+        "sr_vague": 0,
+        "sr_both": 0,
+        "sr_neutral": 170,
+        "sr_alt_concrete_over_total": 0.3862815884476534,
+        "sr_vague_examples": [],
+        "ic_claims": 107,
+        "ic_contradictions": 2,
+        "ic_contradiction_ids": [
+          "X-015",
+          "X-016"
+        ],
+        "ic_alt_with_X010": 0.9813084112149533,
+        "sc_h2_count": 10,
+        "sc_h2_max": 10,
+        "sc_h2_titles": [
+          "Summary and recommendation",
+          "Requirements",
+          "Storage and update options compared",
+          "Progress contract",
+          "Dashboard placement and UI",
+          "Compact KPIs",
+          "Spec-stage sub-progress",
+          "Risks and open questions",
+          "Owner decisions",
+          "Test plan"
+        ],
+        "dc_refs_total": 0,
+        "dc_refs_resolved": 0,
+        "dc_by_kind": {
+          "section": {
+            "total": 0,
+            "resolved": 0
+          },
+          "id": {
+            "total": 0,
+            "resolved": 0
+          },
+          "option": {
+            "total": 0,
+            "resolved": 0
+          },
+          "req": {
+            "total": 0,
+            "resolved": 0
+          }
+        },
+        "dc_unresolved": [],
+        "dc_vacuous": true,
+        "dc_defined": {
+          "id_namespaces": [],
+          "defined_ids": [],
+          "defined_options": [],
+          "defined_reqs": [
+            "REQ-1099001",
+            "REQ-1099002",
+            "REQ-1099003",
+            "REQ-1099004",
+            "REQ-1099005",
+            "REQ-1099006"
+          ]
+        }
+      },
+      "rules_applied": "Statements: prose lines split into sentences (code spans protected; e.g./i.e./etc./vs. protected), each table data cell is one unit; units under 3 words, headings, fenced code, table header/separator rows, front matter and 'Source:' citation lines excluded. Concrete = contains a standalone number, a backtick span, a file path/name, or a named entity/measurable word (PostgreSQL, SQLite, SHA-256, MiB, exactly, zero, at most/least, null, floor, REQ id); vague = A.1 vague list. SR = concrete statements / (concrete + vague statements); a statement may count in both. Scorable claim = concrete and not vague statement. IC = 1 - intra-variant contradictions from diff-analysis.md rows X-013..X-017 (the rows its header marks as inside one variant) / scorable claims; X-010 (intra-V1 note, but a variant-vs-source row) excluded, shown as ic_alt_with_X010. RC = (6 REQ ids matched by id grep, or by a content 3-gram of the requirement text if the id is absent; plus 5 seed-brief success criteria each matched by at least one content 3-gram: three consecutive tokens after dropping stopwords from both texts) / 11. DC references: 'section N' (resolved by numbered H2), D/Q/R/F/T/S<number> ids incl. ranges (resolved by a list-item or first-cell definition; prefixes with no definition in that variant are ignored as task ids), '(a)'..'(g)' option letters (resolved by table first cell), REQ ids outside headings and citation lines (resolved by a heading); zero references scores 1.0. SC = H2 count / max H2 count."
+    }
+  }
+}

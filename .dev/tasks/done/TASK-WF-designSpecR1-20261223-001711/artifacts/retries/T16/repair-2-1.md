@@ -1,0 +1,4 @@
+1cf0970803139abefbce6bea10e3e914e7ca2a4c
+reviewed=5d153774cf9b49ad667bd6dd252915de0113d9cc ref=r2-1
+F2.1 sev=blocking trigger=B2 ac=scope at=docs/user-guide/observer.md:158 anchor=src/superclaude/cli/sweep/probes.py:1788-1794 chk=n,y,n,n family=example-row fix=draw the example from rows the code can produce: two active worktrees (the spec run and the counted plan), one unknown plan changed worktree, sums over the counted active package only (3/5 known tasks, open 2) and the rows in the order the producer gives (stage index, then unknown last) first=A1 origin=late: The example block could not be produced by the code: a worktree whose only package is a plan changed conflict is unknown, not active, so the project row reads 2 active and the sums cover only the counted active package.
+applied tree=c683830fb53a9a3df4da7d8263969b9a0443f59c

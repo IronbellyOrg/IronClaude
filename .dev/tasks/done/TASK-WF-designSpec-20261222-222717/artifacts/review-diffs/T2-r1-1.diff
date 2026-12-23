@@ -1,0 +1,146 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 1f5acd567..46fd1e7be 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -18,3 +18,5 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 1: `git rev-parse HEAD` = 7959bdb7adda115c5ca85c070387ddb54ad5e8ff
+ - Task 1: the old guide (`git show HEAD:docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md`) is saved under /tmp/ic1582-oldguide.csVU6YMq/docs/developer-guide/ ; `POST_RELEASE_DOCS_ROOT=/tmp/ic1582-oldguide.csVU6YMq` points the block at it.
+ - Task 1: `uv run pytest tests/docs/test_post_release_docs.py -q` after adding the helpers and `test_guide_example_extraction_handles_boundaries`: 19 passed (18 existing plus the new boundary test); `uv run ruff check tests/docs/test_post_release_docs.py`: All checks passed!; `git diff --numstat` of that file: 162 lines added, 0 deleted.
++- Task 2: run against the current (old) guide, `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q`: `test_guide_inbound_anchors_still_resolve` passed, `test_guide_never_as_worker_phrase_rules_hold` passed, `test_guide_never_as_worker_line_matches_the_contract` failed (line 992 of the guide lacks `/sc:iteration-plan`), `test_guide_toc_targets_exist` failed (appendices A to E have no table-of-contents entry). No test was changed to force an outcome.
++- Task 2: the two pinned tests (`test_developer_guide_never_as_worker_list_names_post_release`, `test_developer_guide_names_closeout_on_the_never_as_worker_list`) pass: 2 passed.
+diff --git a/tests/docs/test_post_release_docs.py b/tests/docs/test_post_release_docs.py
+index 5629f9041..2b6554f86 100644
+--- a/tests/docs/test_post_release_docs.py
++++ b/tests/docs/test_post_release_docs.py
+@@ -428,3 +428,131 @@ def test_guide_example_extraction_handles_boundaries():
+     assert "line 7 under ## Real: prose line" in _hits_message(
+         [_prose_lines(fenced)[-1]]
+     )
++
++
++ANCHORED_HEADINGS = (
++    "## 3. Commands Deep Dive",
++    "## 4. Agents Deep Dive",
++    "## 5. Skills Deep Dive",
++    "### 7.7 Orca Orchestration: Commands as Workers",
++    "## 8. Development Workflow",
++)
++PINNED_LINE_START = "- The never-as-worker list ("
++
++
++def _github_slug(heading_text: str) -> str:
++    """The GitHub anchor of a heading text: lower case, punctuation dropped, spaces to hyphens."""
++    return re.sub(r"[^\w\- ]", "", heading_text.strip().lower()).replace(" ", "-")
++
++
++def test_guide_inbound_anchors_still_resolve():
++    present = {line.strip() for _, _, line in _prose_lines(_guide_text())}
++    missing = [heading for heading in ANCHORED_HEADINGS if heading not in present]
++    assert not missing, (
++        "anchored headings with their exact text are missing: " + "; ".join(missing)
++    )
++
++
++def test_guide_toc_targets_exist():
++    prose = _prose_lines(_guide_text())
++    headings = {}  # slug -> (line number, heading line)
++    for n, _, line in prose:
++        found = re.match(r"#{1,6}\s+(.+?)\s*#*\s*$", line)
++        if found:
++            headings[_github_slug(found.group(1))] = (n, line.strip())
++    start = next(
++        (
++            i
++            for i, (_, _, line) in enumerate(prose)
++            if line.strip() == "## Table of Contents"
++        ),
++        None,
++    )
++    assert start is not None, "the guide has no '## Table of Contents' heading"
++    toc, hits = [], []
++    for n, heading, line in prose[start + 1 :]:
++        if line.startswith("## ") or line.strip() == "---":
++            break
++        for slug in re.findall(r"\]\(#([^)]+)\)", line):
++            toc.append(slug)
++            if slug not in headings:
++                hits.append(
++                    (
++                        n,
++                        heading,
++                        f"the table of contents links #{slug}, which no heading has",
++                    )
++                )
++    for slug, (n, line) in headings.items():
++        if re.match(r"## (\d+\.|Appendix [A-Z]:)", line) and slug not in toc:
++            hits.append((n, line, "this heading has no table-of-contents entry"))
++    assert not hits, "table of contents:\n" + _hits_message(sorted(hits))
++
++
++def _contract_never_as_worker_line() -> str:
++    text = (REPO / "src/superclaude/core/WORKER-CONTRACT.md").read_text(
++        encoding="utf-8"
++    )
++    lines = [
++        ln for ln in text.splitlines() if ln.startswith("- **Never-as-worker list**")
++    ]
++    assert len(lines) == 1, (
++        f"the contract holds {len(lines)} never-as-worker list lines"
++    )
++    return lines[0]
++
++
++def _pinned_guide_lines():
++    return [
++        (n, line)
++        for n, line in enumerate(_guide_text().splitlines(), 1)
++        if line.startswith(PINNED_LINE_START)
++    ]
++
++
++def test_guide_never_as_worker_line_matches_the_contract():
++    contract = _contract_never_as_worker_line()
++    listed = contract.split("These are never dispatched as workers")[0]
++    wanted = set(re.findall(r"`(/sc:[a-z0-9-]+)`", listed))
++    pinned = _pinned_guide_lines()
++    assert len(pinned) == 1, (
++        f"the guide has {len(pinned)} lines starting {PINNED_LINE_START!r}"
++    )
++    line_no, line = pinned[0]
++    have = set(re.findall(r"`(/sc:[a-z0-9-]+)`", line))
++    assert not wanted - have, (
++        f"line {line_no} of the guide lacks the contract's commands: {sorted(wanted - have)}"
++    )
++    assert not [name for name in have if name not in contract], (
++        f"line {line_no} of the guide names commands the contract line does not: "
++        f"{sorted(name for name in have if name not in contract)}"
++    )
++
++
++def test_guide_never_as_worker_phrase_rules_hold():
++    lines = _guide_text().splitlines()
++    pinned = _pinned_guide_lines()
++    assert len(pinned) == 1, (
++        f"the guide has {len(pinned)} lines starting {PINNED_LINE_START!r}, not 1"
++    )
++    line_no, line = pinned[0]
++    for name in ("/sc:agent", "/sc:closeout", "/sc:post-release"):
++        assert f"`{name}`" in line, f"line {line_no} lacks `{name}` in backticks"
++    following = lines[line_no] if line_no < len(lines) else ""
++    assert (
++        not following.strip()
++        or following[:2] in ("- ", "* ")
++        or following[:1] in "#|>`"
++    ), f"line {line_no} wraps: line {line_no + 1} continues it"
++    others = [
++        (n, "", text)
++        for n, text in enumerate(lines, 1)
++        if n != line_no
++        and "never-as-worker list" in text
++        and "`/sc:agent`" in text
++        and "`/sc:closeout`" not in text
++    ]
++    assert not others, (
++        "another line names the never-as-worker list with /sc:agent but without /sc:closeout:\n"
++        + _hits_message(others)
++    )

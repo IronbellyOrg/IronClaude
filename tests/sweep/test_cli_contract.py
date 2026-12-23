@@ -1072,6 +1072,32 @@ GOLDEN_V1 = {
         "excluded_rows": [str],
         "unscanned_sources": [str],
     },
+    # Issue 1099, additive: the progress document built from each worktree's ledger (the
+    # schema version stays 1). Its rows are checked by the schema in tests/test_progress.py.
+    "progress": {
+        "schemaVersion": int,
+        "producer": {"name": str, "version": str},
+        "projectKey": str,
+        "revision": str,
+        "generatedAt": str,
+        "observedAt": str,
+        "coverage": str,
+        "project": {
+            "activeWorktrees": int,
+            "unknownWorktrees": int,
+            "omittedWorktrees": int,
+            "finishedOrIdleWorktrees": int,
+            "tasks": {
+                "total": int,
+                "complete": int,
+                "open": int,
+                "blocked": int,
+                "ruled": int,
+            },
+            "stageCounts": dict,
+        },
+        "worktrees": [dict],
+    },
     "summary": {
         "counts": {name: int for name in CLASSES},
         "bound_reached": int,
@@ -1109,7 +1135,7 @@ def _misfits(value: object, spec: object, path: str = "$") -> list[str]:
     return []
 
 
-def test_golden_v1_top_level_key_set_is_fifteen_keys_with_schema_version_1(env):
+def test_golden_v1_top_level_key_set_is_sixteen_keys_with_schema_version_1(env):
     _captured_world(env)
 
     payload = _payload(_run(env, "--run", CAPTURED_RUN))
@@ -1128,10 +1154,11 @@ def test_golden_v1_top_level_key_set_is_fifteen_keys_with_schema_version_1(env):
         "asks",  # issue 980: added after the first twelve; the schema version stays 1
         "safety_net",  # issue 980: the ask safety net's last scan
         "ask_coverage",  # issue 757: added after the first fourteen; the version stays 1
+        "progress",  # issue 1099: added after the first fifteen; the version stays 1
         "summary",
         "report_path",
     }
-    assert len(payload) == 15
+    assert len(payload) == 16
     assert payload["schema_version"] == 1
     assert type(payload["schema_version"]) is int
 
@@ -1197,7 +1224,7 @@ def test_zero_counts_are_present_for_every_class(env):
 
     assert payload["rows"] == []
     counts = payload["summary"]["counts"]
-    assert list(counts) == list(CLASSES)  # all eight classes, in CLASSES order
+    assert list(counts) == list(CLASSES)  # all nine classes, in CLASSES order
     assert set(counts.values()) == {0}
     assert payload["summary"]["bound_reached"] == 0
     assert (payload["summary"]["visible"], payload["summary"]["total"]) == (0, 0)

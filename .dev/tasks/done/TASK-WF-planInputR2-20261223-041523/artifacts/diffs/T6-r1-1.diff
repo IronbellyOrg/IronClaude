@@ -1,0 +1,180 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 2226947c7..1b4c4e138 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -14,6 +14,7 @@ import hashlib
+ import http.client
+ import importlib.util
+ import json
++import math
+ import os
+ import re
+ import shutil
+@@ -1156,6 +1157,97 @@ def arm_baseline(ctx: Ctx, run: Run, set_name: str, case: dict, records: dict) -
+ ARMS["baseline"] = arm_baseline
+ 
+ 
++# ------------------------------------------------------------------- word ranking
++
++# The stop words of the removed candidate_overlap.py (commit d6d9d7570, parent version).
++_COMMON = (
++    "about above after again also another because been before being between both "
++    "cannot could does done each either else even every from have having here "
++    "into itself just like made make many more most much must never only other "
++    "otherwise over same shall should since some such than that their them then "
++    "there these they this those through under until upon used using very want "
++    "were what when where whether which while will with within without would your"
++)
++_TEMPLATE_WORDS = (
++    "feature summary problem statement story proposed solution acceptance "
++    "criteria priority approach plan test issue related issues affected "
++    "components template fill placeholder heading known yet never invent fact "
++    "write"
++)
++STOP_WORDS = frozenset((_COMMON + " " + _TEMPLATE_WORDS).split())
++_WORD = re.compile(r"[a-z0-9][a-z0-9_-]*")
++
++
++def words(text: str, min_length: int) -> list[str]:
++    return [
++        w
++        for w in _WORD.findall(text.lower())
++        if len(w) >= min_length and w not in STOP_WORDS
++    ]
++
++
++def bm25_order(docs: dict[int, list[str]], query: list[str], k1: float, b: float):
++    """Issue numbers, best first; equal scores are ordered by number."""
++    count = len(docs)
++    average = sum(map(len, docs.values())) / count or 1
++    frequency = Counter(t for tokens in docs.values() for t in set(tokens))
++    wanted = sorted(set(query))  # a fixed order, so the float sums are reproducible
++    scores = {}
++    for number, tokens in docs.items():
++        seen = Counter(tokens)
++        length = k1 * (1 - b + b * len(tokens) / average)
++        scores[number] = sum(
++            math.log(1 + (count - frequency[t] + 0.5) / (frequency[t] + 0.5))
++            * seen[t] * (k1 + 1) / (seen[t] + length)
++            for t in wanted
++            if t in seen
++        )  # fmt: skip
++    return sorted(scores, key=lambda n: (-scores[n], n))
++
++
++def word_lists(
++    ctx: Ctx, conf: dict, records: list[dict], description_text: str
++) -> dict:
++    """The top of each ranking (full text, index line) and their union."""
++    settings = conf["settings"]["wordrank"]
++    index_line = fetch_module(ctx).index_line
++    query = words(description_text, settings["min_word_length"])
++    lists = {}
++    for name, text_of in (
++        ("full_text", lambda r: f"{r['title']} {r['body']}"),
++        ("index_line", index_line),
++    ):
++        docs = {
++            r["number"]: words(text_of(r), settings["min_word_length"]) for r in records
++        }
++        order = bm25_order(docs, query, settings["k1"], settings["b"])
++        lists[name] = order[: settings["top"]]
++    lists["union"] = sorted(set(lists["full_text"]) | set(lists["index_line"]))
++    return lists
++
++
++def arm_wordrank(ctx: Ctx, run: Run, set_name: str, case: dict, records: dict) -> dict:
++    attempt = new_attempt()
++    pool = [records[n] for n in case["numbers"]]
++    lists = word_lists(ctx, run.conf, pool, case["description"])
++    # Retention is known, and stored, before any model call.
++    attempt["retention"] = {
++        name: case["existing"] in numbers for name, numbers in lists.items()
++    }
++    attempt["kept"] = lists["union"]
++    if set_name == "s10k":
++        return attempt  # retention only: no model call
++    short = [records[n] for n in lists["union"]]
++    return finish_attempt(
++        attempt,
++        case["existing"],
++        lambda: current_check(ctx, run, attempt, short, case["description"]),
++    )
++
++
++ARMS["wordrank"] = arm_wordrank
++
++
+ def cmd_measure(ctx: Ctx, args) -> int:
+     freeze = check_freeze(ctx)
+     if args.arm in freeze["blocked"]:
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 31b76aea4..11aa1bc69 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -737,7 +737,7 @@ def model(monkeypatch):
+     script = SimpleNamespace(flag={}, kinds={}, bad_screens=0, bad_judges=0, asked=[])
+ 
+     def reply(ctx, conf, prompt, files, model, agent, expected=None):
+-        script.asked.append((model, prompt, sorted(files)))
++        script.asked.append((model, prompt, sorted(files), files))
+         if "judgement" in prompt:
+             group = next(v for k, v in files.items() if k.startswith("group-"))
+             if script.bad_judges:
+@@ -871,3 +871,56 @@ def test_a_failing_script_leaves_the_record_unfinished(
+     record_ = measured(ready)
+     assert record_["status"] == "infra"
+     assert record_["attempts"][0]["reason"] == f"{script} failed"
++
++
++def crowded_issues() -> list[dict]:
++    """120 issues that share the new issue's words; the target #10 shares none."""
++    shared = "alpha bravo charlie delta echo"
++    rows = [record(10, "zulu about thing10", "yankee")]
++    rows += [record(20, f"{shared} about thing20"), record(11), record(21)]
++    rows += [record(n, shared, "same title") for n in range(100, 220)]
++    return rows
++
++
++@pytest.fixture
++def crowded(ready):
++    for name in ("s0", "s1k", "s10k", "today"):
++        runner.write_json(ready.data / "pools" / f"{name}.json", crowded_issues())
++    for name in ("s0", "s1k", "s10k"):
++        runner.write_cases(ready, name, SMALL_PAIRS, crowded_issues())
++    runner.write_cases(ready, "holdout", [[21, 11]], crowded_issues())
++    return ready
++
++
++def test_the_ranking_is_the_same_twice_and_ties_go_by_number(ctx):
++    conf = runner.manifest(ctx)
++    pool = [r for r in crowded_issues() if r["number"] != 20]
++    text = "alpha bravo charlie delta echo"
++    first = runner.word_lists(runner.default_ctx(), conf, pool, text)
++    again = runner.word_lists(runner.default_ctx(), conf, pool[::-1], text)
++    assert first == again
++    assert first["full_text"] == list(range(100, 140))
++
++
++def test_a_target_outside_both_lists_is_a_miss_that_is_still_screened(crowded, model):
++    freeze(crowded)
++    record_ = measured(crowded, arm="wordrank")
++    result = record_["attempts"][0]
++    assert result["retention"] == {
++        "full_text": False,
++        "index_line": False,
++        "union": False,
++    }
++    assert result["status"] == "ok" and result["found"] is False
++    assert result["calls"] > 0 and result["tokens"]["input"] > 0
++    screen = model.asked[0][3]["index-1.txt"]
++    assert len(screen.splitlines()) == len(result["kept"]) <= 80
++    assert "#10 [" not in screen
++
++
++def test_word_ranking_on_ten_thousand_keeps_retention_only(crowded, model):
++    freeze(crowded)
++    record_ = measured(crowded, arm="wordrank", set_name="s10k")
++    result = record_["attempts"][0]
++    assert result["retention"]["union"] is False and result["found"] is None
++    assert result["calls"] == 0 and model.asked == []

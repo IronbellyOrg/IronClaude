@@ -1,0 +1,28 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecR1-20261223-024226
+plan_path: ./TASK-WF-designSpecR1-20261223-024226.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-181959-issue-1591-evidence-guard/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1591/.dev/reflect/pre-TASK-WF-designSpecR1-20261222-204658-20261222205009/REPORT.md
+unresolved:
+  - "reflect_status records the last review of this package: re-review 2 of 4 after the coordinator's amendment of 2026-12-23 that removes the median condition (verdict PASS, scope: changed lines plus prior blockers, saved at ./artifacts/re-review-2.md); the full second review of an earlier plan is the report at reflect_report_path"
+  - "PREPARED, NOT YET APPROVED: this plan departs from the plan the coordinator approved (file sha256 d900a755..., archived as TASK-WF-designSpecR1-20261223-002127) only by removing the median condition from Task 1 and the Constraints (amendment text: .dev/issues/1591/coordinator-amendment-no-median.md). It is the second option of a question put to the owner; the run waits for the coordinator's relay of the answer before it uses this plan"
+  - "Requirements stage S0 (line 308 of merged-requirements.md) still lists the median condition as a stop; update it or restore the condition when the owner rules (follow-up N1)"
+  - "Owner amendment of 2026-12-23 (the 99% rule) is carried unchanged: .dev/issues/1591/owner-amendment-99pct.md"
+  - "Open follow-up candidates, not repaired because the one Medium pass of this chain was used: the minimum sample count and the percentile method (the coordinator fixed them in his approval: nearest rank, 100 samples) are not stated in the plan (F2); the saved-prompt kind and its margin have no samples once prompt-* files are raw (F3); Task 1 tells a read-only task to write past files as summaries (F5); plan-diff and retry-diff cannot get samples (F6); the 688-line prior-findings example in Task 1 reads as the opposite of Task 2's new line (F8); the 40-line log depends on the generic limit being at least 40 (F9, the coordinator added a stop for a generic limit under 40 lines); the unit and rounding of the exact-limit example (F10)"
+  - "Five Medium findings of the earlier second review were left unrepaired because the reflect report has no findings block (range-check.md used by Tasks 16 and 18; the whole-package move in the stage-plan check; the stage-plan assertion in Tasks 11 and 12 before Task 13; the source of the E2 template counts; one carriage-return case in Task 3)"
+  - "SUPERSEDED by TASK-WF-designSpecR1-20261223-033855: do not run /sc:implement on this package."
+supersedes: TASK-WF-designSpecR1-20261223-002127
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 9a15b566143793ac8e836217a6fa329c5780d91dd80af1634017667a55d337b9
+superseded_by: TASK-WF-designSpecR1-20261223-033855

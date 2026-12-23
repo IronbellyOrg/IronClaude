@@ -52,7 +52,7 @@ The trigger discipline exists because deep reviews are expensive (Auggie indexin
 | `--no-post-pr` | — | Generate the report only; do not touch GitHub |
 | `--remediation-offer` | `true` | After the review completes, offer to chain `/sc:design` → `sc:workflow` → `/sc:reflect --mode pre` → user-run `/sc:implement` → `/sc:reflect --mode post` |
 | `--no-remediation-offer` | — | Suppress the remediation chain offer |
-| `--output-dir` | `.dev/reviews/<target-slug>-<timestamp>/` | Where to write the markdown report, raw auggie JSON, and audit log |
+| `--output-dir` | `.dev/reviews/<target-slug>-<timestamp>/` | Where to write the markdown report, the summary of each Auggie call, and the audit log; the raw auggie JSON goes to the ignored `.dev/evidence/` |
 | `--auggie-model` | `prism-b` | Override the model auggie uses; when omitted and `AUGGIE_MODEL` is unset, uses `prism-b` (e.g., `--auggie-model <model-id>`) |
 | `--revagent` | unset: reviewer agents use their frontmatter model | Model for the INTERNAL review-agent spawns only (the `--depth deep` `auggie-reviewer` pass and any re-spawn of it); it does not change the lead session model or `--auggie-model`. Accepted: `opus`, `sonnet`, `haiku`, `fable`. These are the native Agent tool `model` aliases; a missing value or any other value (e.g. `connect`, a full model ID, a gateway alias) STOPs with an error before any work, and never falls back to the default. `--revagent` picks the request alias; which concrete model an alias resolves to is Claude Code / gateway configuration (e.g. `ANTHROPIC_DEFAULT_SONNET_MODEL`, a LiteLLM alias), and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides per-invocation models. At `--depth quick` or `standard` no internal reviewer runs, so the flag only prints a WARN |
 | `--unattended` | off | Worker mode for a coordinator; applies only as a standalone argument token. It implies `--no-post-pr` and `--no-remediation-offer`. Behaviour is in `## Unattended mode`; without it nothing changes |
@@ -157,7 +157,7 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
 - Attach inline `gh` review comments for Critical and High findings, anchored to real file:line in the diff
 - Validate every Auggie-emitted file:line citation against the actual file before including it (no hallucinated locations in the report)
 - Offer the `/sc:design` → `sc:workflow` → `/sc:reflect` → `/sc:implement` remediation chain after the report posts, gated on user confirmation
-- Write the full markdown report, raw Auggie JSON, and an audit log to `--output-dir` for later reference
+- Write the full markdown report, a summary of each Auggie call, and an audit log to `--output-dir` for later reference, and keep the raw Auggie JSON in the ignored `.dev/evidence/`
 
 **Will Not:**
 

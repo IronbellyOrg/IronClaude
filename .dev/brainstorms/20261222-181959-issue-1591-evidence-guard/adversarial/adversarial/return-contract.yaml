@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261222-181959-issue-1591-evidence-guard/adversarial/adversarial/"
+  status: "success"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+notes:
+  - "Convergence 26 of 26 diff points (3 rounds plus Round 2.5 probe). The invariant gate BLOCKED after Round 2 (INV-016 and INV-022, HIGH, unaddressed) and was cleared in Round 3; see invariant-probe.md Round 3 Disposition."
+  - "Scoring validated: validated-scoring.json (validate_scoring.py --report exit 0). Base chosen by tiebreaker level 1 (margin 0.0015 between variant-A and variant-C)."
+  - "Sub-disagreements settled 2 of 3 (B and C over A): INV-016 scope, INV-011 cap, INV-022 limits."

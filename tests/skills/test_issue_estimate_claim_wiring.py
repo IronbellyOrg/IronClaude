@@ -179,10 +179,10 @@ def test_the_claim_defines_the_repository_root_and_the_checkout_text():
         assert needle in wave4, needle
 
 
-def test_the_four_command_sites_pass_the_root_quoted():
+def test_the_five_command_sites_pass_the_root_quoted():
     wave4 = _wave(CLAIM_MD.read_text(encoding="utf-8"), 4)
     sites = [ln for ln in wave4.splitlines() if "--root" in ln and "uv run" in ln]
-    assert len(sites) == 4  # preflight, filter, classify, apply
+    assert len(sites) == 5  # allowed-files check, preflight, filter, classify, apply
     assert all('--root "<repository root>"' in ln for ln in sites)
 
 

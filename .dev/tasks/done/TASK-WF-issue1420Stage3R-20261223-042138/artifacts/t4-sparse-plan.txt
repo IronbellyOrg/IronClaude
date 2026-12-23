@@ -1,0 +1,32 @@
+sparse tree: 1663 files (tracked top-level files, tests/, scripts/) of 56559 tracked
+records: collect-only of the per-push lanes ['shard-0', 'shard-1', 'shard-2', 'shard-3', 'shard-4', 'shard-5', 'shard-6', 'swarm-imm', 'swarm-inv', 'lint-serial'] at b5a74f745aa8bc66191503c5bdbaf744b91f6e16
+
+== partition: full tree and sparse tree SAME
+exit 0
+assignment-hash: 2c7c98b8087e8fffdc3206d83eae5eb5240f2fef924d3a75186f96aefd390b87
+shards: 7
+shard 0: 130 files, 513.4 seconds
+shard 1: 130 files, 513.4 seconds
+shard 2: 161 files, 513.4 seconds
+shard 3: 156 files, 513.4 seconds
+shard 4: 156 files, 513.4 seconds
+shard 5: 156 files, 513.4 seconds
+shard 6: 157 files, 513.4 seconds
+
+== check --phase plan: full tree and sparse tree SAME
+exit 0
+check plan: ok
+
+== check --phase summary: full tree and sparse tree SAME
+exit 0
+record shard-0: attempt 1
+record shard-1: attempt 1
+record shard-2: attempt 1
+record shard-3: attempt 1
+record shard-4: attempt 1
+record shard-5: attempt 1
+record shard-6: attempt 1
+record swarm-imm: attempt 1
+record swarm-inv: attempt 1
+record lint-serial: attempt 1
+check summary: ok

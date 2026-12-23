@@ -1,0 +1,34 @@
+"""Static tests for the claim-time allowed-files finder agent (issue 1616).
+
+The finder reads an issue text that other people wrote, so it holds no shell and no
+Write tool. These tests read the agent file; they do not prove how a model behaves.
+
+Enforcement type: STATIC (agent file text).
+"""
+
+from pathlib import Path
+
+from tests.skills.test_issue_worker_agents import split_frontmatter
+from tests.skills.test_model_alias_policy import ISSUE_WORKER_PINS
+
+ROOT = Path(__file__).resolve().parents[2]
+AGENT = "src/superclaude/agents/issue-allowed-files.md"
+
+
+def test_tools_are_read_grep_glob_only():
+    fields, _ = split_frontmatter(ROOT / AGENT)
+    assert fields["name"] == "issue-allowed-files"
+    assert [t.strip() for t in fields["tools"].split(",")] == ["Read", "Grep", "Glob"]
+
+
+def test_model_is_the_pinned_picker_id():
+    fields, _ = split_frontmatter(ROOT / AGENT)
+    assert fields["model"] == ISSUE_WORKER_PINS[AGENT]
+
+
+def test_body_names_the_ref_and_writes_no_file():
+    _, body = split_frontmatter(ROOT / AGENT)
+    assert "~/.claude/skills/sc-issue-protocol/refs/allowed-files.md" in body
+    assert ".claude/skills/sc-issue-protocol/refs/allowed-files.md" in body
+    assert "**You write no file.**" in body
+    assert "no `model` parameter" in body

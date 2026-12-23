@@ -58,22 +58,6 @@ EXEMPT: dict[tuple[str, str], str] = {
         "src/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
         '**Open owner decision (issue 1454, rule 3).** Issue 1454 asks that the same class of blocker in two consecutive rounds hand the plan to implementation with the open items listed. That would replace the stop quoted above. Until the owner answers, the stop stays as written: row R0 escalates and `mark --review-fail` writes `review_verdict: FAIL`. The handoff is a separate option, switched off and not built. If built, it would fire only at the routing of review 3: a repeat at review 4 goes to row R1 and still writes FAIL, and issue 1444 ended on R1 with `fix_cycles: 3`. Its trigger would stay the same plan citation and the same defect, not a looser class. Its `open_items` key would turn "The ten remediation fields are additive" in `return-contract.md` into eleven.',
     ): "case b: records an open owner decision of issue 1454 (the stop stays as written until it is answered), not a pause of this skill; the decision is asked in chat by the coordinator",
-    (
-        "src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md",
-        "Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> changed lines (an estimate). Stop and ask first if a change would leave the allowed files, needs a GitHub write, or breaks a test that pins existing wording.",
-    ): "case b: text of an issue body that a later agent reads (an instruction to that agent, not a pause of this skill)",
-    (
-        "src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md",
-        "Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> changed lines (an estimate). Stop and ask first if a change would leave the allowed files, needs a GitHub write, or breaks a test that pins existing wording.",
-    ): "case b: text of an issue body that a later agent reads (an instruction to that agent, not a pause of this skill)",
-    (
-        "src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md",
-        "Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> changed lines (an estimate). Stop and ask first if a change would leave the allowed files, needs a GitHub write, or breaks a test that pins existing wording.",
-    ): "case b: text of an issue body that a later agent reads (an instruction to that agent, not a pause of this skill)",
-    (
-        "src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md",
-        "Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> changed lines (an estimate). Stop and ask first if a change would leave the allowed files, needs a GitHub write, or breaks a test that pins existing wording.",
-    ): "case b: text of an issue body that a later agent reads (an instruction to that agent, not a pause of this skill)",
 }
 
 _ITEM = re.compile(r"^\s*([-*+]|\d+[.)])\s")

@@ -1,0 +1,201 @@
+diff --git a/tests/hooks/test_launch_level_pre_push.py b/tests/hooks/test_launch_level_pre_push.py
+index 0311821a2..e23b93895 100644
+--- a/tests/hooks/test_launch_level_pre_push.py
++++ b/tests/hooks/test_launch_level_pre_push.py
+@@ -8,6 +8,7 @@ installer, ``install_l2`` (source section 8.2), from a packaged copy in the
+ temporary HOME.
+ """
+ 
++import atexit
+ import hashlib
+ import importlib.util
+ import json
+@@ -90,6 +91,9 @@ class Result:
+         )
+ 
+ 
++_SEEDS: dict = {}  # object format -> (folder, a, b, alt, refs): built once per process
++
++
+ class Repo:
+     """Bare remote, clone with the hook copied in, and a fake launch-level store."""
+ 
+@@ -124,6 +128,35 @@ class Repo:
+         session.write_text("worktree\n")
+         session.chmod(0o600)
+         self.remote, self.work = tmp / "remote.git", tmp / "clone"
++        self._copy_seed(object_format)
++        self.hook = self.work / ".git/hooks/pre-push"
++        self.data = self.hook.parent / "pre-push.launch-level"
++        packaged = self.selector.parent / "launch-level-pre-push.sh"
++        shutil.copyfile(HOOK, packaged)
++        packaged.chmod(0o755)
++        assert self.install_l2() == ("installed", "")
++
++    def _copy_seed(self, object_format):
++        """A private copy of the seed remote and clone; the first call of a process builds the seed."""
++        if object_format not in _SEEDS:
++            folder = Path(tempfile.mkdtemp(prefix="l2-seed-"))
++            atexit.register(shutil.rmtree, folder, ignore_errors=True)
++            own = self.remote, self.work
++            try:
++                self.remote, self.work = folder / "remote.git", folder / "clone"
++                self._build_seed(object_format)
++                _SEEDS[object_format] = (folder, self.a, self.b, self.alt, self.initial)
++            except BaseException:
++                shutil.rmtree(folder, ignore_errors=True)
++                raise
++            finally:
++                self.remote, self.work = own
++        folder, self.a, self.b, self.alt, self.initial = _SEEDS[object_format]
++        shutil.copytree(folder / "remote.git", self.remote, symlinks=True)
++        shutil.copytree(folder / "clone", self.work, symlinks=True)
++        self.git("remote", "set-url", "origin", self.remote)
++
++    def _build_seed(self, object_format):
+         fmt = ["--object-format=" + object_format] if object_format else []
+         self.g("init", "-q", "--bare", "--initial-branch=main", *fmt, self.remote)
+         self.g("clone", "-q", self.remote, self.work)
+@@ -147,12 +180,6 @@ class Repo:
+         self.git("branch", "alt", self.alt)
+         self.git("branch", "feature", self.b)
+         self.initial = self.refs()
+-        self.hook = self.work / ".git/hooks/pre-push"
+-        self.data = self.hook.parent / "pre-push.launch-level"
+-        packaged = self.selector.parent / "launch-level-pre-push.sh"
+-        shutil.copyfile(HOOK, packaged)
+-        packaged.chmod(0o755)
+-        assert self.install_l2() == ("installed", "")
+ 
+     def install_l2(self):
+         """Run the installer for the clone under this fixture's environment."""
+diff --git a/tests/skills/test_issue_orca_worktree.py b/tests/skills/test_issue_orca_worktree.py
+index d09fa252c..3f8785302 100644
+--- a/tests/skills/test_issue_orca_worktree.py
++++ b/tests/skills/test_issue_orca_worktree.py
+@@ -7,6 +7,7 @@ from JSON files the test writes. ``HOME`` is a temporary directory.
+ 
+ from __future__ import annotations
+ 
++import atexit
+ import json
+ import os
+ import re
+@@ -14,6 +15,7 @@ import shutil
+ import stat
+ import subprocess
+ import sys
++import tempfile
+ import textwrap
+ from pathlib import Path
+ 
+@@ -214,16 +216,41 @@ def git(cwd: Path, *args: str) -> str:
+     return proc.stdout.strip()
+ 
+ 
++_GIT_SEED: dict = {}  # the seed origin and checkout: built once per process
++
++
++def _git_seed() -> Path:
++    if not _GIT_SEED:
++        folder = Path(tempfile.mkdtemp(prefix="git-seed-"))
++        atexit.register(shutil.rmtree, folder, ignore_errors=True)
++        try:
++            _build_git_repo(folder)
++        except BaseException:
++            shutil.rmtree(folder, ignore_errors=True)
++            raise
++        _GIT_SEED["folder"] = folder
++    return _GIT_SEED["folder"]
++
++
+ @pytest.fixture
+ def git_repo(tmp_path: Path) -> Path:
+-    """A throwaway checkout whose ``origin`` is a local bare repository."""
+-    bare = tmp_path / "origin.git"
++    """A throwaway checkout whose ``origin`` is a local bare repository, copied from the seed."""
++    seed = _git_seed()
++    for name in ("origin.git", "main"):
++        shutil.copytree(seed / name, tmp_path / name, symlinks=True)
++    main = tmp_path / "main"
++    git(main, "remote", "set-url", "origin", str(tmp_path / "origin.git"))
++    return main
++
++
++def _build_git_repo(folder: Path) -> None:
++    bare = folder / "origin.git"
+     subprocess.run(
+         ["git", "init", "--bare", "-b", "master", str(bare)],
+         capture_output=True,
+         check=True,
+     )
+-    main = tmp_path / "main"
++    main = folder / "main"
+     subprocess.run(
+         ["git", "init", "-b", "master", str(main)], capture_output=True, check=True
+     )
+@@ -235,7 +262,6 @@ def git_repo(tmp_path: Path) -> Path:
+     git(main, "commit", "-m", "init")
+     git(main, "push", "origin", "master")
+     git(main, "fetch", "origin")
+-    return main
+ 
+ 
+ def test_fixture_git_repo_has_origin(git_repo: Path) -> None:
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index f477106f8..a4d5dd9dc 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -19,12 +19,14 @@ folder of the real ``record.sh`` of this checkout (sibling ``file-tests.sh`` and
+ 
+ from __future__ import annotations
+ 
++import atexit
+ import json
+ import os
+ import re
+ import shutil
+ import subprocess
+ import sys
++import tempfile
+ from pathlib import Path
+ 
+ import pytest
+@@ -199,6 +201,9 @@ class Result:
+         return self.stdout.splitlines()
+ 
+ 
++_SEED: dict = {}  # the seed folder and base commit, built once per process
++
++
+ class Scratch:
+     """A scratch clone with a bare ``origin``, the fakes on ``PATH`` and a roles file."""
+ 
+@@ -312,6 +317,27 @@ class Scratch:
+         return res.stdout
+ 
+     def _make_repositories(self) -> None:
++        """A private copy of the seed repositories; the first call of a process builds the seed."""
++        if not _SEED:
++            folder = Path(tempfile.mkdtemp(prefix="release-seed-"))
++            atexit.register(shutil.rmtree, folder, ignore_errors=True)
++            own = self.origin, self.seed, self.work
++            try:
++                self.origin, self.seed, self.work = (folder / p.name for p in own)
++                self._build_repositories()
++                _SEED.update(folder=folder, base_sha=self.base_sha)
++            except BaseException:
++                shutil.rmtree(folder, ignore_errors=True)
++                raise
++            finally:
++                self.origin, self.seed, self.work = own
++        for target in (self.origin, self.seed, self.work):
++            shutil.copytree(_SEED["folder"] / target.name, target, symlinks=True)
++        for clone in (self.seed, self.work):
++            self.git(clone, "remote", "set-url", "origin", str(self.origin))
++        self.base_sha = _SEED["base_sha"]
++
++    def _build_repositories(self) -> None:
+         self.git(self.root, "init", "-q", "--bare", "-b", "prod", str(self.origin))
+         self.git(self.root, "clone", "-q", str(self.origin), str(self.seed))
+         self.git(self.seed, "checkout", "-q", "-b", "prod")

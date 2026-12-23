@@ -1403,3 +1403,31 @@ def test_r3_the_desk_is_none_with_the_link_off_or_no_question_selected(fake_cloc
     off = r3_result(r3_questions(("w-001", "q?")), fake_clock, link=False)
     assert build_view(off, selected, fake_clock).desk is None
     assert build_view(linked, selected, fake_clock).desk is not None
+
+
+# -- the progress band (issue 1099, Task 13); the cases are in test_progress_view.py ------------
+
+
+def test_the_progress_band_data_of_a_fixture_read(fake_clock):
+    from tests.observe.test_progress_view import progress_doc, sweep_read, view_of
+
+    band = view_of(
+        fake_clock, sweep_read(fake_clock, progress_doc(fake_clock))
+    ).progress
+
+    project = band.project
+    assert (project.active, project.partial, project.done, project.total) == (
+        1,
+        True,
+        3,
+        5,
+    )
+    assert (project.open, project.blocked, project.awaiting_final) == (2, 1, 1)
+    assert (project.known, project.known_of, band.age_seconds) == (1, 2, 40)
+    assert len(band.rows) == 3  # every row, in display order
+    assert (
+        view_of(
+            fake_clock, sweep_read(fake_clock, progress_doc(fake_clock)), show=False
+        ).progress
+        is None
+    )

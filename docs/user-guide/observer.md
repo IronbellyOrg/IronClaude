@@ -138,8 +138,8 @@ The observer shows facts from the sweep (`superclaude sweep run`, see [Orchestra
 
 - **The file.** Every successful `sweep run`, and every engine tick whose `sweep` module ran, rewrites `latest.json` in the sweep folder in place with the same JSON it prints, after copying the old content to `latest.json.bak` (the first run creates the file). The file keeps its identity, so a tab kept open on it updates. The sweep holds a lock while it writes and the observer takes a shared lock to read, so it waits out a rewrite (up to half a second, then shows `busy`) and, if a read still does not parse, reads once more after a quarter second. A viewer that does not lock can still catch the file mid-write; the new text is written first and the file is then cut to length, so the file is complete JSON at every moment except during the one write call. The observer opens only that file and never lists the folder, so the folder's size does not matter. Until the first `sweep run` after you upgrade there is no `latest.json`, and the screen says so.
 - **History.** The sweep keeps one hour of its own timestamped reports in that folder and deletes its own older ones after each successful run. The hour is one constant in the sweep code, `HISTORY_RETENTION_SECONDS`, which can be raised when you want more history for debugging. The engine tick keeps the newest report pair whatever its age, because a quiet tick publishes no new pair for up to 30 minutes and `latest.json` still names that one. The first run after the upgrade also removes the older timestamped files. This applies to the default folder `<checkout>/.dev/sweeps` only; a folder given with `--output` is never trimmed and gets no `latest.json`.
-- **Where the observer looks.** In the sweep folder of the checkout it runs in (`.dev/sweeps` of the nearest parent folder), or in the folder you give with `--sweep-dir <checkout>/.dev/sweeps`. A replay (`--fixture`) reads only its own fixture file.
-- **How old is too old.** The sweep line shows the file's age and says `stale` once it is older than `--sweep-max-age`. The default is 1200 seconds (20 minutes): four intervals of the engine tick's 300 second sweep, or two of the 10 minute `sweep run` job shown below (the text of `observe --help` still names only the 10 minute job). The limit cannot be switched off (0 is refused); give a larger number to raise it.
+- **Where the observer looks.** In the sweep folder of the checkout it runs in (`.dev/sweeps` of the nearest parent folder), or in the folder you give with `--sweep-dir <checkout>/.dev/sweeps`. Run inside a linked worktree that has no `.dev/sweeps` of its own, it also tries the main checkout's `.dev/sweeps`, found by reading the worktree's `.git` pointer file (at most 4096 bytes; no process and no git). A pointer file that is longer or of another shape gives `not configured`, not an error. A replay (`--fixture`) reads only its own fixture file.
+- **How old is too old.** The sweep line shows the file's age and says `stale` once it is older than `--sweep-max-age`. The default is 1200 seconds (20 minutes): four intervals of the engine tick's 300 second sweep, or two of the 10 minute `sweep run` job shown below. The limit cannot be switched off (0 is refused); give a larger number to raise it.
 - **The schedule.** Nothing in the package installs a crontab. The supported way to keep the file fresh is `superclaude engine tick --root <checkout>`, started every minute by a cron line you add: its `sweep` module runs every 300 seconds and writes `latest.json` (see [`superclaude engine`](cli-groups.md#superclaude-engine), [Sweep Engine](../developer-guide/sweep-engine.md) and its [runbook](../developer-guide/sweep-engine-runbook.md) for the line). The hand-written `sweep run` job below is the way it was done before the engine, and still works. It follows the pattern of the ledger job in the [Run ledger guide](run-ledger.md), with its own lock and log file so the two jobs never make each other skip a run, and the same explicit `PATH` (the folder of `superclaude` and of the Orca CLI shim, because the sweep calls Orca):
 
 ```text
@@ -149,6 +149,66 @@ PATH=<folder of superclaude>:<folder of the Orca CLI shim>:/usr/local/bin:/usr/b
 
 - **`--root` is needed.** `sweep run` finds its checkout from the current folder, and a cron job has none, so the line names the checkout.
 - **A Run is needed.** Without `--run`, a cron job has no terminal-bound Run and reads the Run ledger instead, so the ledger job (`superclaude sweep ledger`) must exist first; without it the sweep stops with `run "superclaude sweep ledger" first`.
+
+## Progress: the project row and the worktree rows
+
+When the sweep group is shown (the live screen), the observation pane gains a **progress band** under the changes line: one project row and one row per worktree. It reads the `progress` object that the sweep publishes inside `latest.json`; it stores nothing and adds no write. With the sweep group off, or with no believed `progress` object, the screen is the one it was before.
+
+```text
+PROJECT 2 active +?  [######----]  3/5 known tasks  open 2  blocked 0
+  issue-1099              stage 1/3      [#####-----]   2/4 milestones
+  issue-1374              stage 2/3      [######----]   3/5 tasks
+  issue-1301              stage ?        plan changed
+```
+
+The example is the 80 column form, with two active worktrees (a specification run and a plan under way) and one worktree whose plan changed: that one is unknown, not active, so the sums cover the counted plan only (`known tasks`) and the `+?` says so. Rows are ordered by stage and the unknown one comes last. From 116 columns the bars are 14 cells (20 from 160) and the project row also holds `known`, `awaiting final` and `age`; the worktree rows add their signals (for example `1 blocked  retries 1  20m`).
+
+- **The project row** counts what the sweep could measure. `active` is the number of worktrees that have work in progress; `+?` is added when the coverage is partial or some worktree is unknown. The fraction is done over total tasks, summed over the packages that could be counted once each, and it is labelled `known tasks` when coverage is partial. `open` is total minus done (it includes blocked and not-started tasks); `blocked` is a part of `open`, not an addition to it. At 80 columns the row shows active, the fraction, open and blocked; from 116 columns it also shows `known`, `awaiting final` and `age`. When the screen has no room for every worktree row the rest is counted as `+k more` on the project row; that text and the fraction are never the part that is cut.
+- **A worktree row** shows its label (24 cells, cut with `>`), `stage N/3`, a bar with its count (`3/5 tasks`, or `2/4 milestones` for a specification run), and, from 116 columns, `blocked`, `retries` and the time of the last change (`last change 20m` at 160 columns). The bar's filled cells are the floor of its width times done over total. Rows are ordered blocked first, then by stage, then by the worktree's own key; they never move because a ratio changed. A row that is cut to the width keeps its fraction and state word, and drops the signals first. Milestones show only while no plan is bound to the worktree; once one is, the row shows that plan's tasks, or why they cannot be counted.
+- **No percent.** No percent is stored anywhere in the data and none is shown; the bar and the numbers are counts. There is no velocity, no estimate of the finish time and no effort figure, because the inputs do not measure them.
+- **Unknown is shown as unknown.** A package or worktree the sweep could not count shows its reason in words (`plan changed`, `source changed`, `ledger too large`, `ledger nonconforming`, `package unbound`, `no evidence`) or the single word `unknown`, never `0`. A worktree row that has one counted and one uncounted package draws its bar from the counted one only; the project row's `+?` and the `known tasks` label are the warning that the sums cover the known packages. A ledger line that names a task which is not in the plan marks the package as a conflict with no counts. A project with no active worktree shows `0 active` and no bar; a project whose task total is 0 while worktrees are active shows the active count and no bar.
+- **Why `plan changed`.** Each package's ledger records a hash of its plan and of its source when work starts. If the plan or source file is edited after work began, the old completions no longer belong to the new text, so the row shows `plan changed` or `source changed` instead of a number.
+
+### What the stages mean
+
+`stage 1/3` is specification (research, spec or a brainstorm run), `stage 2/3` is task execution (a bound plan with a task not done), and `stage 3/3` is review and closeout (every task of the plan done). Stage 3 does not mean merged or released. A worktree whose stage file says `plan`, `implement` or `debug` but has no bound package has no stage number and shows `package unbound`. Specification progress is a count of four brainstorm artifacts (`seed-brief.md`, one regular file in `enrichment/`, `merged-requirements.md`, `return-contract.yaml`) and exists for the brainstorm route only; a skipped earlier artifact shows `missing` in the data and is not counted. Other specification routes show unknown sub-progress.
+
+### The numbers on the row
+
+| Label | What it measures |
+|---|---|
+| `active` | Worktrees with a bound unfinished package or a specification run whose four artifacts are not all present; `+?` when coverage is partial or a worktree is unknown |
+| `done/total tasks` | Completed tasks over the tasks of the plan headings, summed over counted packages (`known tasks` when coverage is partial) |
+| `open` | Total minus done, including blocked and not-started tasks |
+| `blocked` | Tasks whose last ledger record is a blocked verdict or a halt (a part of `open`) |
+| `known n/m` | Fully measurable active worktrees over active plus unknown worktrees; a finished or idle worktree is in neither number |
+| `awaiting final` | Bound packages whose tasks are all done but whose final review line is not written yet |
+| `age` | Time since the document's own `observedAt`; it is a freshness label, not a productivity score |
+| `retries`, `last change` | On worktree rows only: the count of retry attempts (the ledger's `retry` lines with `step=open`) and the time of the ledger's last change |
+
+### How fresh the numbers are
+
+A number is as old as one sweep run plus one observer poll, and the age is on the screen. The sweep rebuilds the progress each time the sweep module ticks (every 300 seconds); a quiet tick that publishes no new report pair still rewrites `latest.json` with the new progress. That depends on a host cron line that runs the sweep tick (`superclaude engine tick`, see above); this repository does not install it. Without the line the numbers are as fresh as your last manual `sweep run`, and the screen says `stale` once the file is older than `--sweep-max-age`. Inside one observer session an object whose `observedAt` is older than the last believed one is not shown as newer: the last one stays, marked stale, and keeps its own age. A document dated more than 30 seconds ahead of the observer's clock is not believed, and no band is drawn.
+
+### Where the contract lives
+
+The data contract is `src/superclaude/contracts/progress.schema.json` (`schemaVersion` 1, marked as proposed, not an Orca contract) with its producer in `src/superclaude/contracts/progress.py`. Two rules keep it stable: **additive compatibility** (a new optional field is allowed inside a major version; a reader ignores fields it does not know, and keeps them in the snapshot copy) and **closed enums** (the values of `phase`, `state`, step state and worktree `reason` are closed lists; a value outside the list is an error for the producer and is shown as raw text by a reader). An unknown major version is refused for the progress object only: the rest of the sweep file is read as before. The producer derives the numbers from each package's ledger (`progress.md`) and plan; it needs no report entry and no work report skill, and `/sc:implement` is not changed. The snapshot export (`snapshot.json`) carries the same document, unchanged, under an optional root key `progress`; the snapshot `schemaVersion` stays 1.
+
+### Where the numbers are stored: the options compared
+
+| Option | Freshness | New services | Outcome |
+|---|---|---|---|
+| Derive at read time from the ledger and plan, publish in `latest.json` | Next sweep plus next observer poll | None | **Chosen** |
+| A new per-task status write by `/sc:implement` | Next poll after the write | None | Not chosen; a second record that can disagree with the ledger |
+| A polled status record | Writer plus poll | None if it is `latest.json`; a second timer would be new | Not chosen; `latest.json` already is this record |
+| A central PostgreSQL database | Each publication plus refresh | Database server, credentials, a client library | Not chosen; an open owner decision, not a plan |
+| An embedded SQLite file | Next transaction plus poll | None | Not chosen; another state store beside the ledger |
+| The observer derives it on its own cycle | Observer interval | None | Not chosen; the observer reads one local file and has no worktree list |
+| A file watcher on the ledgers | Sub-second | A watcher per machine | Not chosen; platform specific |
+
+### Owner decisions that stay open
+
+The design uses a default for each of these and nothing here has been decided by the owner: a **central database** (default no), a **new per-task write** by the executor (no), a **writer for a specification record** (no; brainstorm artifacts only), the **host timer** (assumed present, stated as a dependency), **other services** such as an observer-side derivation (no), the **item scope** (plan tasks only, not issues or pull requests), the **stage meaning** (1 specification, 2 tasks, 3 review and closeout), the **activity rule** (a stage file alone, or finished work, counts as finished or idle), **orphan completion** (a `complete` line for a task that has no `start` line: it counts as done and is recorded as `unstarted`, which is the design's default; the strict alternative would show the package as `orphan-complete`), **nonconforming ledger lines** (unknown, not ignored), **rollout coverage** (legacy and unsupported plans show unknown) and the **specification route scope** (brainstorm only; a skipped artifact is not counted).
 
 ## What the screen will not tell you
 

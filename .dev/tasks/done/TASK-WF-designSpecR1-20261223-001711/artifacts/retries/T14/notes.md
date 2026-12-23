@@ -1,0 +1,4 @@
+c050496a9ee068a1ed3e31431f0e74b235395fe4
+A1 r1-1 F1.1 minor src/superclaude/cli/observe/render.py:1236 ac=scope n,n,n,n A worktree row with one counted package and one package with a reason (for example plan changed) shows the partial count and no sign that a package is unmeasured, because the reason words show only when the row has neither counts nor milestones; the spec does not say what a mixed row shows.
+A1 r1-1 F1.2 note src/superclaude/cli/observe/view.py:418 ac=scope n,n,n,n WorktreeRow gained last_change_age_seconds and _band_row takes now, because the renderer has no clock and the last change signal needs an age; additive, no other caller.
+A1 r1-1 F1.3 note src/superclaude/cli/observe/render.py:1193 ac=scope n,n,n,n A project row whose task total is unknown (None) with active worktrees above 0 shows only the active count, the same as total 0; the task names only total 0.

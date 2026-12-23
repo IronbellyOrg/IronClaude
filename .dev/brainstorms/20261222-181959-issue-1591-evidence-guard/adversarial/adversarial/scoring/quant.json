@@ -1,0 +1,5 @@
+{
+  "variant-A": {"RC": 1.0, "IC": 0.9926, "SR": 1.0, "DC": 1.0, "SC": 1.0, "quant_score": 0.9982},
+  "variant-B": {"RC": 1.0, "IC": 0.9904, "SR": 1.0, "DC": 1.0, "SC": 0.5882, "quant_score": 0.9358},
+  "variant-C": {"RC": 1.0, "IC": 1.0, "SR": 0.9947, "DC": 1.0, "SC": 0.5294, "quant_score": 0.9286}
+}

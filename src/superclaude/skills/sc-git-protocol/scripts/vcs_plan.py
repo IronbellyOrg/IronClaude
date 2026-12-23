@@ -53,6 +53,8 @@ for the person. The state of a boundary (due, pending, ...) is ``derive_state``'
 mode); ``plan_ledger`` is ledger mode: it finds the boundary that needs a commit, builds
 S from the anchor ``files=`` lines (plus the literal package files of a managed run), runs
 the staging checks and, on ``candidate``, builds the frozen candidate tree. Both only read.
+Both refuse ``bulky-evidence``: a file of the commit set that ``vcs_evidence.decide``
+refuses and that HEAD does not already hold as it is.
 
 ``verify_commit`` (FR-036, FR-108, FR-113, FR-130) judges one prepared attempt after the
 commit call: ``committed`` only when the FR-108 predicate holds, ``pending`` when HEAD is
@@ -80,11 +82,24 @@ import re
 import secrets
 import shlex
 import shutil
+import stat
 import subprocess
 import tempfile
-from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
+from dataclasses import dataclass, field, replace
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+    Union,
+)
 
+from vcs_evidence import Fact, Refuse, decide, refusal_line
 from vcs_rules import (
     DEV_MIRROR_ALLOW,
     ForbiddenArgv,
@@ -947,13 +962,15 @@ class GitRunner:
         *,
         directory: Optional[str] = None,
         index_file: Optional[str] = None,
-        input: Optional[str] = None,
-    ) -> Tuple[int, str]:
+        input: Union[str, bytes, None] = None,
+        binary: bool = False,
+    ) -> Tuple[int, Any]:
         """Run one git call (``argv`` starts with the verb) and return ``(rc, stdout)``.
 
         ``directory`` becomes ``-C <directory>``. ``index_file`` must come from
         ``private_index`` of this runner; ``read-tree``, ``add`` and ``write-tree`` run
-        only with it. ``input`` is fed to stdin (otherwise stdin is closed).
+        only with it. ``input`` is fed to stdin (otherwise stdin is closed). ``binary``
+        takes ``input`` and gives stdout as bytes, with no newline translation.
         """
         words = list(argv)
         if not words:
@@ -974,23 +991,25 @@ class GitRunner:
         kwargs = (
             {"input": input} if input is not None else {"stdin": subprocess.DEVNULL}
         )
+        if not binary:
+            kwargs.update(text=True, encoding="utf-8", errors="surrogateescape")
         try:
             done = subprocess.run(
                 cmd,
                 cwd=self.top,
                 env=self._environment(index_file),
                 capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="surrogateescape",
                 timeout=self.timeout,
                 **kwargs,
             )
         except subprocess.TimeoutExpired:
             self.last_stderr = "timeout"
             return TIMEOUT_RC, ""
-        self.last_stderr = done.stderr or ""
-        return done.returncode, done.stdout or ""
+        error = done.stderr or ""
+        self.last_stderr = (
+            error.decode("utf-8", "replace") if isinstance(error, bytes) else error
+        )
+        return done.returncode, done.stdout or (b"" if binary else "")
 
 
 # --- stage-plan, path mode (FR-031, FR-035, FR-038, FR-062 c to e, FR-063, design 4.5) --------
@@ -1037,6 +1056,15 @@ _UNREPRESENTABLE = re.compile(f"[,'{_CTRL}]")
 # A commit with no path lists its commit set S in ``commit_paths`` only, and the printing
 # place cuts every list at LIST_CAP, so a larger set cannot be carried: the plan refuses.
 TOO_MANY_PATHS = "too-many-paths"
+# The commit set holds evidence that the rules of vcs_evidence.py refuse; the detail is
+# their refusal line, one per file.
+BULKY_EVIDENCE = "bulky-evidence"
+# The same refusal of a file that a record cites. The implement executor writes it (the
+# helper does not read the records), and ``_retry_decision`` never lifts it.
+BULKY_EVIDENCE_CITED = "bulky-evidence-cited"
+# Keeps the refusal under the size cap of ``vcs.emit``, which would replace its reason.
+_DETAIL_SIZE = 48 * 1024
+PACKAGE_STATES = ("to-do", "done", "archive")
 
 
 class LookupFailed(Exception):
@@ -1047,10 +1075,11 @@ def _read(
     git: GitRunner,
     argv: Sequence[str],
     ok: Tuple[int, ...] = (0,),
-    input: Optional[str] = None,
-) -> Tuple[int, str]:
+    input: Union[str, bytes, None] = None,
+    binary: bool = False,
+) -> Tuple[int, Any]:
     """Run one read; any exit code outside ``ok`` (a timeout included) is a failed lookup."""
-    rc, out = git.run(argv, input=input)
+    rc, out = git.run(argv, input=input, binary=binary)
     if rc not in ok:
         raise LookupFailed(f"git {argv[0]} exited {rc}")
     return rc, out
@@ -1223,6 +1252,141 @@ def _empty_plan(
     }
 
 
+# --- bulky evidence: vcs_evidence.py decides, this only reads what a commit would take ---------
+def _work_bytes(top: str, rel: str) -> Optional[bytes]:
+    """What a commit of the work tree stores for ``rel``: a link's target, else the content.
+    None when nothing is there (a deletion) or it is a folder. A file that cannot be read
+    raises ``OSError``: the helper then reports a failed lookup, never a clean plan."""
+    if _through_symlink(top, rel):
+        return None
+    full = os.path.join(top, rel)
+    try:
+        mode = os.lstat(full).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    if stat.S_ISLNK(mode):
+        return os.fsencode(os.readlink(full))
+    if stat.S_ISDIR(mode):
+        return None
+    if not stat.S_ISREG(mode):  # opening a pipe would block
+        raise LookupFailed(f"{rel!r} is not a regular file")
+    with open(full, "rb") as handle:
+        return handle.read()
+
+
+def _moved_package(
+    rel: str, blob: str, before: Dict[str, Tuple[str, str]], after: Set[str]
+) -> bool:
+    """``rel`` is the same blob, here because its whole package moved to another state
+    folder: ``before`` is the HEAD tree, ``after`` the paths the commit leaves."""
+    parts = rel.split("/")
+    if (
+        rel in before
+        or len(parts) < 5
+        or parts[:2] != [".dev", "tasks"]
+        or parts[2] not in PACKAGE_STATES
+    ):
+        return False
+    for state in PACKAGE_STATES:
+        folder = f".dev/tasks/{state}/{parts[3]}"
+        old = "/".join([folder, *parts[4:]])
+        if before.get(old, ("", ""))[1] == blob:
+            here = "/".join(parts[:4])
+            moved = [here + p[len(folder) :] for p in before if _under(p, folder)]
+            # whole: nothing stays behind and every old file arrives, none is dropped
+            if not any(_under(p, folder) for p in after) and after.issuperset(moved):
+                return True
+    return False
+
+
+def _bulky_lines(
+    paths: Sequence[str],
+    read: Callable[[str], Optional[bytes]],
+    blob_of: Callable[[str, bytes], str],
+    before: Dict[str, Tuple[str, str]],
+    after: Set[str],
+) -> List[str]:
+    """One refusal line for each path of ``paths`` that may not be committed. A file that
+    HEAD already holds with the same bytes is neither added nor changed."""
+    lines = []
+    for rel in paths:
+        if not rel.startswith(".dev/"):  # no rule reaches outside it, so no read
+            continue
+        data = read(rel)
+        if data is None:
+            continue
+        fact = Fact(rel, data.decode("utf-8", "replace"), len(data))
+        verdict = decide(fact)
+        if not isinstance(verdict, Refuse):
+            continue
+        blob = blob_of(rel, data)
+        if before.get(rel, ("", ""))[1] == blob:
+            continue
+        if _moved_package(rel, blob, before, after):
+            verdict = decide(replace(fact, moved_unchanged=True))
+        if isinstance(verdict, Refuse):
+            shown = "".join(  # a name must not break the one line per file
+                c if c.isprintable() else c.encode("unicode_escape").decode()
+                for c in rel
+            )
+            lines.append(refusal_line(shown, verdict))
+    return lines
+
+
+def _work_tree_bulky(
+    git: GitRunner, paths: Sequence[str], before: Dict[str, Tuple[str, str]]
+) -> List[str]:
+    """The check for a commit that takes the named paths from the work tree."""
+
+    def blob_of(rel: str, data: bytes) -> str:
+        link = os.path.islink(os.path.join(git.top, rel))
+        how = "--no-filters" if link else f"--path={rel}"
+        argv = ["hash-object", "--stdin", how]  # no -w: nothing is written
+        _, out = _read(git, argv, input=data, binary=True)
+        return out.decode().strip()
+
+    after = set(before) - set(paths)
+    after |= {p for p in paths if os.path.lexists(os.path.join(git.top, p))}
+    return _bulky_lines(
+        paths, lambda rel: _work_bytes(git.top, rel), blob_of, before, after
+    )
+
+
+def _blob_bulky(
+    git: GitRunner,
+    paths: Sequence[str],
+    before: Dict[str, Tuple[str, str]],
+    entries: Dict[str, Tuple[str, str]],
+) -> List[str]:
+    """The check for a commit that takes its bytes from ``entries`` (the index, a tree)."""
+
+    def read(rel: str) -> Optional[bytes]:
+        mode, sha = entries.get(rel, (GITLINK_MODE, ""))
+        if mode == GITLINK_MODE:  # absent is a deletion, a submodule has no blob here
+            return None
+        return _read(git, ["cat-file", "-p", sha], binary=True)[1]
+
+    return _bulky_lines(
+        paths, read, lambda rel, _: entries[rel][1], before, set(entries)
+    )
+
+
+def _bulky_plan(
+    lines: Sequence[str], head: Optional[str], skipped: Sequence[Tuple[str, str]]
+) -> Dict[str, Any]:
+    """The refusal for ``lines``: at most ``LIST_CAP`` of them, and fewer if very long."""
+    shown: List[str] = []
+    size = 0
+    for line in lines[:LIST_CAP]:
+        size += len(json.dumps(line))
+        if size > _DETAIL_SIZE:
+            break
+        shown.append(line)
+    plan = _empty_plan("refused", BULKY_EVIDENCE, "\n".join(shown), head, skipped)
+    plan["truncated"] = plan["truncated"] or len(shown) < len(lines)
+    return plan
+
+
 def plan_stage(
     git: GitRunner,
     paths: Optional[Sequence[str]] = None,
@@ -1243,6 +1407,9 @@ def plan_stage(
     ``refusing`` rule hit; the first path in sorted order names the ``reason``; a pathless
     commit also refuses ``legacy-run-folder`` and ``gitlink``, because it commits the whole
     index).
+    A file of S that the evidence rules refuse gives ``refused`` ``bulky-evidence``, one
+    line per file in ``detail``; it is read from the work tree, or from the index for a
+    pathless commit.
     ``add_argv`` and ``commit_argv`` are the words after ``git``. Every list is sorted,
     so the same inputs give the same lists; only the temporary file names (``message_path``
     and the default pathspec file) differ between calls, by a random token.
@@ -1312,6 +1479,12 @@ def plan_stage(
     commit_paths = sorted(set(kept) | extra)
     if not commit_paths:
         return _empty_plan("nothing", "empty", None, head, skipped_list)
+    if pathful:
+        bulky = _work_tree_bulky(git, commit_paths, head_entries)
+    else:
+        bulky = _blob_bulky(git, commit_paths, head_entries, index_entries)
+    if bulky:
+        return _bulky_plan(bulky, head, skipped_list)
     if pathful and not (set(commit_paths) & _changed_in_work_tree(git)):
         return _empty_plan("nothing", "no-change", None, head, skipped_list)
     if not pathful and len(commit_paths) > LIST_CAP:
@@ -1645,6 +1818,7 @@ def _stage_inputs(
     writes. None when the package folder is not inside the repository."""
     top = os.path.realpath(git.top)
     extra: List[str] = []
+    ghosts: Set[str] = set()
     if layout.managed:
         rel = _normalize(os.path.relpath(layout.base, top))
         if not rel:  # the top folder itself, or a folder that climbs out of it
@@ -1655,11 +1829,23 @@ def _stage_inputs(
             ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
              f":(literal){rel}"],
         )  # fmt: skip
+        # Staged, then moved away before any commit held it (a repaired evidence file): the
+        # add drops the entry and ``commit --only`` then knows no such path. Package files
+        # are never compared with the reviewed tree, so leaving it out skips no check.
+        held = _head_entries(git, _head_sha(git))
+        ghosts = {
+            p
+            for p in _index_entries(git)[0]
+            if p not in held
+            and _under(p, rel)
+            and not os.path.lexists(os.path.join(top, p))
+        }
         extra = sorted(
             {
                 p
                 for p in out.split("\0")
                 if p
+                and p not in ghosts
                 and not (
                     os.path.dirname(os.path.join(top, p)) == sidecar_folder
                     and _PATH_FILE.match(os.path.basename(p))
@@ -1677,7 +1863,14 @@ def _stage_inputs(
         f"commit-paths-{boundary.key}-a{attempt}.txt",
     )
     return {
-        "paths": sorted({f for gen in boundary.gens for f in gen.files}),
+        "paths": sorted(
+            {
+                f
+                for gen in boundary.gens
+                for f in gen.files
+                if _normalize(f) not in ghosts
+            }
+        ),
         "extra_gitlinks": q0_links,
         "refusing": LEDGER_REFUSING,
         "extra_paths": extra,
@@ -1724,10 +1917,11 @@ def plan_ledger(
     is decided by ``_retry_decision``, the same function ``reconcile`` uses, so the two
     verbs never disagree. Refusals of this function: ``no-due-boundary``,
     ``out-of-protocol``, ``unsettled`` (the state is in ``state``), the retry refusals
-    ``candidate-changed``, ``no-accepted-tree``, ``index-locked`` and ``commit-interrupted``,
+    ``candidate-changed``, ``no-accepted-tree``, ``index-locked``, ``commit-interrupted``
+    and ``bulky-evidence-cited``,
     ``ledger-corrupt``, ``sidecar-corrupt``, ``sidecar-mismatch``, ``ledger-identity``,
-    ``outside-repo``, the path refusals, ``pin-conflict`` and the staging checks of
-    ``_check_boundary``.
+    ``outside-repo``, the path refusals, ``bulky-evidence``, ``pin-conflict`` and the
+    staging checks of ``_check_boundary``.
 
     With ``candidate`` the boundary is the one whose latest prepared attempt has no result
     line; HEAD must still be the prepared parent. The same checks run again. The tree of
@@ -1853,6 +2047,15 @@ def plan_ledger(
     result = _ledger_result(plan, **common, product_paths=product)
     if candidate:
         tree = _tree_with(git, head, plan["commit_paths"])
+        bulky = _blob_bulky(
+            git,
+            plan["commit_paths"],
+            _head_entries(git, head),
+            _head_entries(git, tree),
+        )
+        if bulky:
+            skipped = [(item["path"], item["why"]) for item in plan["skipped"]]
+            return _ledger_result(_bulky_plan(bulky, head, skipped), **common)
         rc, out = _read(
             git, ["rev-parse", "--verify", "--quiet", boundary_ref], ok=(0, 1)
         )
@@ -2224,6 +2427,8 @@ def verify_commit(
 # offset, so a review line written in the same run before the refusal cannot be told from one
 # written after it; the rule credits it (stated limit, it needs a ``hook-rewrite`` refusal
 # after a post-anchor review in one run, which the commit step does not produce).
+# A ``bulky-evidence`` refusal needs no rule of its own: like ``hook-rewrite-evidence`` it is
+# retried when (2) holds. ``bulky-evidence-cited`` is never retried: only the owner settles it.
 @dataclass(frozen=True)
 class RetryVerdict:
     """Whether a new attempt may be made now, and if not, why (``reason`` is a STOP token)."""
@@ -2355,6 +2560,14 @@ def _retry_decision(
     """May a new attempt be made now? ``after``: a result line follows the last prepared line
     (the attempt finished and was refused); without one the attempt is open (FR-116)."""
     git, layout = ctx.git, ctx.layout
+    if after and ctx.side.terminal[boundary.key].reason == BULKY_EVIDENCE_CITED:
+        # first, so no later token (candidate-changed) can be written over this one
+        return RetryVerdict(
+            False,
+            BULKY_EVIDENCE_CITED,
+            "a refused evidence file is cited by a record: it is never retried "
+            "automatically",
+        )
     if not after:
         value, basis = quiescence(git)
         if value is not True:
@@ -2604,8 +2817,8 @@ def reconcile(
     ``complete`` line), ``not-authorized`` (completed outside an ``on`` segment: never
     committed), ``out-of-protocol``, ``uncertain``, ``crash-explained`` (prepare now),
     ``retry-allowed``, ``commit-proved``, ``mixed-authorization``, ``empty``, ``unsettled``,
-    and for a denied retry ``candidate-changed``, ``no-accepted-tree``, ``index-locked`` or
-    ``commit-interrupted``. ``status`` is ``ok`` or ``refused`` with ``sidecar-corrupt``,
+    and for a denied retry ``candidate-changed``, ``no-accepted-tree``, ``index-locked``,
+    ``commit-interrupted`` or ``bulky-evidence-cited``. ``status`` is ``ok`` or ``refused`` with ``sidecar-corrupt``,
     ``sidecar-mismatch``, ``ledger-corrupt``, ``ledger-identity`` or ``plan-changed``. With
     no ``commits.md`` and no flag nothing is listed. Nothing is written.
     """
