@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1332RunTheE-20261222-190926
+plan_path: ./TASK-WF-issue1332RunTheE-20261222-190926.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1332/.dev/reflect/pre-issue1332RunTheE-20261222191200/REPORT.md
+unresolved:
+  - "reflect_status records the scoped re-review of the last repair (changed lines plus prior blockers, review 4 of 4: scoped PASS, 0 blocking). The full reviews are .dev/reflect/pre-issue1332RunTheE-20261222185500/REPORT.md (first plan: blocking 6, medium 3, note 5, regenerated), .dev/reflect/pre-issue1332RunTheE-20261222190300/REPORT.md (regenerated plan: blocking 1, medium 5, note 6) and .dev/reflect/pre-issue1332RunTheE-20261222191000/REPORT.md (final review after the one Medium pass: blocking 2, medium 1, note 1)."
+  - "reflect ran Tier 1 grounding plus independent read-only reviewer passes and an evidence-validator pass as local sub-agents; the Tier 2 adversarial merge, panel manifest and blind calibration were not run, so reflect_status is partial and no merge_method is claimed."
+  - "Follow-up candidates, not repaired (outside the one Medium pass): R-03 (Medium) the one-line Task 2 command is not told to be grouped for backgrounding, so a trailing ampersand would background only the echo and pytest could run in the foreground; R-04 the dependency line of Task 5 names Task 4 while the blocked-start path skips Tasks 3 and 4; S-01 to S-03 and notes of the earlier reviews (log-header fetch wording, Suite.save file list, launcher wording)."
+  - "Executing this plan needs the coordinator: the single paid run (Task 2) is reserved to it by worker contract rule WC-9, so an executing worker ends Task 2 blocked until the coordinator has run the command in ./artifacts/t2-run-command.md."
+supersedes: TASK-WF-issue1332RunTheE-20261222-190558
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 1, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: c02fb6eb967a51b819a6c96441a8f80c197e72e2dc049efea62272abff564062
