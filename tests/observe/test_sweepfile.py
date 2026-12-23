@@ -361,9 +361,12 @@ def test_readers_never_accept_a_half_rewritten_file(tmp_path):
 
     assert errors == []
     assert seen, "the readers never ran"
-    # Every read is a whole old or whole new document: never a parse failure, never a mix.
-    assert [s for s in seen if s[0] != OK] == []
-    assert {rows for _, _, rows in seen} <= {1, 59}
+    # Every read is a whole old or whole new document: never a parse failure, never a mix. A
+    # reader that did not get the lock in time says "busy", which is a refusal and not a read.
+    reads = [s for s in seen if s[:2] != (UNAVAILABLE, "busy")]
+    assert reads, "every reader was busy"
+    assert [s for s in reads if s[0] != OK] == []
+    assert {rows for _, _, rows in reads} <= {1, 59}
 
 
 def test_malformed_json(tmp_path):
