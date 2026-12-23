@@ -1,0 +1,85 @@
+# the new stale test and the pin tests, before the version 6 release files; the files were restored byte for byte after the runs
+
+# RUN (a) the four release files at the start of Task 9 (tree 8f7ce2fbe557ddd6f94aece4270570994a4c1028)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1622
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 466 items / 460 deselected / 6 selected
+
+tests/hooks/test_launch_level_pre_push.py F.                             [ 33%]
+tests/cli/test_install_hooks.py ..FF                                     [100%]
+
+=================================== FAILURES ===================================
+________________ test_t23_hook_sha256_pinned_with_version_line _________________
+tests/hooks/test_launch_level_pre_push.py:1117: in test_t23_hook_sha256_pinned_with_version_line
+    assert hashlib.sha256(HOOK.read_bytes()).hexdigest() == sha
+E   AssertionError: assert '412580f08e60...cf46c7ed0e359' == '226a36679178...06b308bf83337'
+E     
+E     - 226a366791780be081d52a5431fad69c62a3e5039529b44e4d606b308bf83337
+E     + 412580f08e60aa5462ba043d4e39559259d3c552d86e9cf527ecf46c7ed0e359
+_ test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored _
+tests/cli/test_install_hooks.py:1221: in test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored
+    assert source.read_bytes() == mirror.read_bytes()
+E   AssertionError: assert b'#!/bin/bash...>&2\nexit 1\n' == b'#!/bin/bash...>&2\nexit 1\n'
+E     
+E     At index 973 diff: b' ' != b';'
+E     Use -v to get more diff
+_________________ test_launch_level_pre_push_script_sha256_pin _________________
+tests/cli/test_install_hooks.py:1233: in test_launch_level_pre_push_script_sha256_pin
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == L2_HOOK_SHA256, rel
+E   AssertionError: src
+E   assert '412580f08e60...cf46c7ed0e359' == '226a36679178...06b308bf83337'
+E     
+E     - 226a366791780be081d52a5431fad69c62a3e5039529b44e4d606b308bf83337
+E     + 412580f08e60aa5462ba043d4e39559259d3c552d86e9cf527ecf46c7ed0e359
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1622
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_level_pre_push.py::test_t23_hook_sha256_pinned_with_version_line
+FAILED tests/cli/test_install_hooks.py::test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored
+FAILED tests/cli/test_install_hooks.py::test_launch_level_pre_push_script_sha256_pin
+============ 3 failed, 3 passed, 460 deselected, 1 warning in 2.42s ============
+
+rc=1
+
+# RUN (b) the four release files at baseline f7c196369 (hook version 5, the old pin)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1622
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 466 items / 460 deselected / 6 selected
+
+tests/hooks/test_launch_level_pre_push.py .F                             [ 33%]
+tests/cli/test_install_hooks.py ....                                     [100%]
+
+=================================== FAILURES ===================================
+____________________ test_version_5_hook_is_reported_stale _____________________
+tests/hooks/test_launch_level_pre_push.py:3309: in test_version_5_hook_is_reported_stale
+    assert state == "conflict" and why.startswith("stale:"), (state, why)
+E   AssertionError: ('owned', '')
+E   assert ('owned' == 'conflict'
+E     
+E     - conflict
+E     + owned)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1622
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_level_pre_push.py::test_version_5_hook_is_reported_stale
+============ 1 failed, 5 passed, 460 deselected, 1 warning in 2.71s ============
+
+rc=1

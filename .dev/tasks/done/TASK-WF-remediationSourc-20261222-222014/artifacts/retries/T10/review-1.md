@@ -1,0 +1,3 @@
+11d308816dac1654480d0fbd10e95799a2fd2eed tree=not-pinned-recorded-in-ledger-start
+AC marks (reviewer): T10.AC1, T10.AC2, T10.AC3 met (CHANGELOG.md:7-13; t10-final.log; the diff stat list).
+F1.1 sev=blocking trigger=B4 ac=scope at=CHANGELOG.md:7 anchor="Do not word any line as a fix of issue 1622 as a whole" chk=n,n,n,y family=changelog-overclaim fix=reword the heading so it does not say the six findings are closed first=A1 origin=new: the heading reads "closes six open review findings of PR 1610 (issue 1622)", which words the entry as a fix of the whole issue and contradicts line 9 and the residuals of line 12.

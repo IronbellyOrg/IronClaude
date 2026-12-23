@@ -1,5 +1,5 @@
 #!/bin/bash -p
-# launch-level-pre-push-version: 5
+# launch-level-pre-push-version: 6
 # Launch-level L2 git pre-push hook, IronbellyOrg/IronClaude issue #441.
 # Installed by the claim as <git-common-dir>/hooks/pre-push next to its data
 # file pre-push.launch-level (line 1: pinned HOME, line 2: pinned uv directory) and, per worktree,
@@ -10,8 +10,11 @@
 # unknown actor is refused only for those four refs. A governed session whose level record
 # is full-submit (issue 1143) may push only to refs/heads/<the branch on the record's second
 # line>; with no usable branch on the record it pushes nothing. Exit 0 allows, 1 refuses, 2
-# refuses a malformed stream. Arguments are ignored; no file is written; git is called only
-# for a governed push, read-only, with a cleared environment, and never over the network. A
+# refuses a malformed stream. Arguments are ignored for an update push; for a new branch the second
+# argument is the push URL, which git is asked (ls-remote) for the remote's refs. No file is written;
+# git is called only for a governed push, read-only, with a cleared environment. A new-branch push
+# reads the remote's refs over the network, and for github.com git may run /usr/bin/gh for the login
+# on that one call; every other git call stays local. A
 # governed push also runs /usr/bin/stat (rule file identity) and /usr/bin/sha256sum (the exclude
 # files and the worktree key), both read-only.
 # -p: bash ignores BASH_ENV, ENV, SHELLOPTS and imported functions. Linux only.
@@ -24,6 +27,7 @@ L2_PROTECTED=(refs/heads/main refs/heads/master refs/heads/integration refs/head
 L2_HOOKS=${0%/*}
 L2_DATA=$L2_HOOKS/pre-push.launch-level
 L2_GIT=/usr/bin/git
+L2_URL=${2-} # the push URL: git's second argument, read here while the top-level $2 is still the script's
 L2_WT=$PWD # the worktree top; git hooks run there, and l2_actor's cd is in a subshell
 L2_T=10    # per-call git cap in seconds, set by l2_budget
 L2_UPD_LOCAL=()  # local oids of update records, paired by index with L2_UPD_REMOTE
@@ -302,8 +306,15 @@ declare -A L2_TIPRULES=()   # "<tip> <path>": a rule file that the pushed tip ho
 declare -A L2_RSEEN=()      # "k<path>": a rule file already recorded in L2_RFILES
 L2_RFILES=() # every rule file P2 hashed, with its identity (inode, size, change time) before the hash
 L2_RSTAT=()
+L2_RDSTAT=() # the identity (inode, change time) of the folder that holds each rule file, parallel to L2_RSTAT
 L2_H=        # set by l2_fhash
 L2_XS=       # set by l2_exclude_state
+L2_COMMON=   # the common git directory, set by l2_grafts and read by l2_shallow
+L2_XID_SET=  # set by the first l2_exclude_state of a push (its own marker for the identity record)
+L2_XID_A=    # identity of .git/info/exclude at that first call
+L2_XID_B=    # identity of the global excludes file at that first call
+L2_REMOTE_DONE=   # set by the first l2_remote_oids of a push: the remote is asked once per push
+L2_REMOTE_OIDS=() # "^<oid>" for every commit or tag the push remote reports and this clone holds
 
 # Refuse at once when the 30-second total is spent.
 l2_tick() {
@@ -363,7 +374,18 @@ l2_grafts() {
     (( ${#L2_OUT[@]} == 1 )) && [[ -n ${L2_OUT[0]} ]] || l2_refuse PATHS-UNKNOWN 'git failed'
     dir=${L2_OUT[0]}
     [[ $dir == /* ]] || dir=$L2_WT/$dir
+    L2_COMMON=$dir
     [[ ! -e $dir/info/grafts && ! -L $dir/info/grafts ]] || l2_refuse PATHS-UNKNOWN 'history grafts present'
+    l2_shallow
+}
+
+# PR 1610 finding F4: a shallow marker in the common directory makes every history walk stop at
+# its boundary, so a commit below it (and its paths) would never be listed. git treats an empty
+# shallow file as shallow too, so the file's presence, even as a link, is the test. Bash builtins
+# only, no git call. It runs at the end of l2_grafts and again after each later walk and before
+# the rule recheck; a marker that exists only inside one git call is a stated residual.
+l2_shallow() {
+    [[ ! -e $L2_COMMON/shallow && ! -L $L2_COMMON/shallow ]] || l2_refuse PATHS-UNKNOWN 'history is shallow'
 }
 
 # P1: every pushed object must be in this clone. batch-check prints "<oid> missing" and exits 0.
@@ -384,7 +406,7 @@ l2_objects() {
 # The rule files of a tip are listed with an empty-tree diff (probe 12: ls-tree rejects a :(glob)
 # pathspec, and a full listing is unbounded); the empty tree id is asked of git, never hardcoded.
 l2_rule_bytes() {
-    local empty tip i n p paths ids
+    local empty tip i n p d paths ids
     L2_TIPS=()
     l2_run $'\n' hash-object -t tree --stdin </dev/null
     empty=${L2_OUT[0]}
@@ -416,6 +438,11 @@ l2_rule_bytes() {
                 L2_RSEEN["k$p"]=1
                 L2_RFILES+=("$p")
                 L2_RSTAT+=("$(/usr/bin/stat -c '%i %s %z' -- "$p" 2>/dev/null </dev/null)")
+                # PR 1610 finding F3: also the identity (inode, change time) of the folder that holds
+                # the rule file, so a folder renamed away and back around the ignore decision is seen
+                # (the restored file keeps its own identity). A rule file at the top sits in ".".
+                if [[ $p == */* ]]; then d=${p%/*}; else d=.; fi
+                L2_RDSTAT+=("$(/usr/bin/stat -c '%i %z' -- "$d" 2>/dev/null </dev/null)")
             fi
         done
         (( ${#paths[@]} > 0 )) || continue
@@ -455,6 +482,54 @@ l2_rule_scan() {
     (( rc == 0 )) || l2_gitfail "$rc"
 }
 
+# PR 1610 finding F2: a new branch is judged against the commits that the push remote itself reports,
+# not against the clone's remote-tracking refs, which a worker can forge (`--not --remotes` let a
+# forged refs/remotes ref hide a leak commit). The remote is asked once per push: the first call sets
+# L2_REMOTE_DONE and every later call returns at once. Both callers call it in the main shell, never in
+# a command substitution (a variable set there would be lost). Steps:
+#  1. the push URL (L2_URL, git's second argument, the address the push really uses) is refused when it is
+#     empty or starts with a dash, and is passed after "--" so it can never be read as an option;
+#  2. `ls-remote --get-url` (no network call) must print the very same address: git applies url.<base>.insteadOf
+#     from .git/config, which a worker can write, to a lookup, so the lookup could otherwise read another
+#     repository while the push goes to the real remote through pushInsteadOf;
+#  3. `ls-remote --refs` lists the remote's ids. This one call carries the GitHub login helper, because the
+#     hook's git runs with GIT_CONFIG_NOSYSTEM=1 and the helper is set only in the system git config; git may
+#     run /usr/bin/gh for the login on this call. A failing call of 2 or 3 refuses with its status;
+#  4. each id that the clone holds as a commit or tag becomes "^<id>" in L2_REMOTE_OIDS (git log fails on a
+#     missing object, so the others are dropped); with no id left cat-file is not called.
+# Residuals that no test here can show: a remote on a host other than github.com that needs credentials
+# the cleared environment lacks refuses every governed new-branch push, and the remote's ref count may
+# exceed the argument or record caps (the refusal is then "git failed" or "output too large").
+l2_remote_oids() {
+    local out st addr line oid ids=()
+    [[ -z $L2_REMOTE_DONE ]] || return 0
+    L2_REMOTE_DONE=1
+    [[ -n $L2_URL && $L2_URL != -* ]] || l2_refuse PATHS-UNKNOWN 'the push address is empty or starts with a dash'
+    l2_tick
+    addr=$(l2_git ls-remote --get-url -- "$L2_URL" </dev/null; printf '.%d' "$?")
+    st=${addr##*.}
+    addr=${addr%.*}
+    (( st == 0 )) || l2_refuse PATHS-UNKNOWN "the remote's refs could not be read (ls-remote status $st)"
+    addr=${addr%$'\n'}
+    [[ $addr == "$L2_URL" ]] || l2_refuse PATHS-UNKNOWN 'the push address is rewritten by the git configuration'
+    l2_tick
+    out=$(l2_git -c 'credential.https://github.com.helper=!/usr/bin/gh auth git-credential' ls-remote --refs -- "$L2_URL" </dev/null; printf '.%d' "$?")
+    st=${out##*.}
+    out=${out%.*}
+    (( st == 0 )) || l2_refuse PATHS-UNKNOWN "the remote's refs could not be read (ls-remote status $st)"
+    while IFS= read -r line; do
+        oid=${line%%$'\t'*}
+        [[ $oid =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] && ids+=("$oid")
+    done < <(printf '%s\n' "$out")
+    (( ${#ids[@]} > 0 )) || return 0
+    l2_run $'\n' cat-file --batch-check < <(printf '%s\n' "${ids[@]}")
+    for line in "${L2_OUT[@]}"; do
+        oid=${line%% *}
+        [[ $line == "$oid commit "* || $line == "$oid tag "* ]] && L2_REMOTE_OIDS+=("^$oid")
+    done
+    return 0
+}
+
 # P3: a push may add rule lines but never remove or negate one. An update is compared with its
 # remote tree, and every commit of the range is read too (-m shows a merge against each parent): a
 # rule added in one commit and removed in a later one leaves no net change, yet a file committed in
@@ -473,7 +548,8 @@ l2_rule_changes() {
     (( ${#L2_NEW_LOCAL[@]} > 0 )) || return 0
     # --full-history: with a pathspec, git's default simplification follows one parent of a merge that
     # is the same as it and never lists the commits of the other side.
-    l2_run '' log --full-history --name-only -z --no-renames --format= -c "${L2_NEW_LOCAL[@]}" --not --remotes -- ':(glob)**/.gitignore'
+    l2_remote_oids
+    l2_run '' log --full-history --name-only -z --no-renames --format= -c "${L2_NEW_LOCAL[@]}" "${L2_REMOTE_OIDS[@]}" -- ':(glob)**/.gitignore'
     for rec in "${L2_OUT[@]}"; do
         [[ -z $rec ]] || l2_refuse IGNORE-RULES 'a commit of the new branch changes a rule file'
     done
@@ -548,16 +624,19 @@ l2_rule_indexed() {
 }
 
 # The sha256 of one file for the exclude baseline, in L2_H: the hex digest, "absent", "irregular" (not
-# a plain file: a link, folder or pipe is never read) or "unreadable". The installer writes the same
-# words (orca_worktree.py, _l2_exclude_hash).
+# a plain file: a dangling link, a link loop, a folder or a pipe is never read) or "unreadable". A link
+# to a plain file is followed, as git itself follows it, so its content is the word (PR 1610 findings
+# F1 and F6). The file is read from standard input so that the printed name is a dash: sha256sum
+# escapes a name that holds a backslash, which would turn the output into "unreadable". The installer
+# writes the same words (orca_worktree.py, _l2_exclude_hash).
 l2_fhash() {
     local out
     L2_H=absent
     [[ -e $1 || -L $1 ]] || return 0
     L2_H=irregular
-    [[ -f $1 && ! -L $1 ]] || return 0
+    [[ -f $1 ]] || return 0
     L2_H=unreadable
-    out=$(/usr/bin/timeout 5 /usr/bin/sha256sum -- "$1" 2>/dev/null </dev/null) || return 0
+    out=$(/usr/bin/timeout 5 /usr/bin/sha256sum 2>/dev/null <"$1") || return 0
     out=${out%% *}
     [[ $out =~ ^[0-9a-f]{64}$ ]] && L2_H=$out
     return 0
@@ -566,22 +645,50 @@ l2_fhash() {
 # The exclude sources git reads besides the .gitignore files: .git/info/exclude, and the global excludes file
 # (core.excludesFile as git itself resolves it for the hook's pinned HOME, else HOME/.config/git/ignore).
 # Sets L2_XS to two lines. Nothing in a worktree keeps a worker from editing these, so the claim records them.
+#
+# PR 1610 finding F3: the identity (inode, size, change time) of each of the two files is taken before
+# it is hashed. The first call of a push records the identities in L2_XID_A and L2_XID_B and sets its
+# own marker L2_XID_SET (never "the values are empty", because a missing file is recorded as an empty
+# word); a later call compares them first and refuses on any difference, so a file blanked while git
+# decides and restored afterwards is seen although its digest matches again. A missing file that is
+# still missing compares equal and is never refused. PR 1658 review finding: a link is recorded as
+# itself first (no -L) and then as the file it points to (-L): a link pointed at another file and put
+# back leaves the followed identity and digest unchanged, but not its own change time. Not seen: a
+# swapped folder above the link, a link to a link, and a file system with coarse timestamps.
+l2_xident() {
+    /usr/bin/stat -c '%i %s %z' -- "$1" 2>/dev/null </dev/null
+    /usr/bin/stat -L -c '%i %s %z' -- "$1" 2>/dev/null </dev/null
+}
 l2_exclude_state() {
-    local common cfg rc
+    local common cfg rc ida idb
     l2_run $'\n' rev-parse --path-format=absolute --git-common-dir
     (( ${#L2_OUT[@]} == 1 )) && [[ ${L2_OUT[0]} == /* ]] || l2_refuse PATHS-UNKNOWN 'git failed'
     common=${L2_OUT[0]}
+    ida=$(l2_xident "$common/info/exclude")
     l2_fhash "$common/info/exclude"
     L2_XS="info-exclude $L2_H"$'\n'
     l2_tick
-    cfg=$(l2_git config --type=path --get core.excludesFile </dev/null)
-    rc=$?
+    # The status rides in the substitution after a dot, so that no trailing newline of the value is
+    # lost: exactly one (git's own line end) is removed, and a value that still holds a newline is
+    # refused below, because git would read a file the hook cannot hash by that name (PR 1610 F5).
+    cfg=$(l2_git config --type=path --get core.excludesFile </dev/null; printf '.%d' "$?")
+    rc=${cfg##*.}
+    cfg=${cfg%.*}
     (( rc == 0 || rc == 1 )) || l2_gitfail "$rc"
+    [[ $cfg != *$'\n' ]] || cfg=${cfg%$'\n'}
     [[ -n $cfg ]] || cfg=$L2_HOME/.config/git/ignore
     [[ $cfg != *$'\n'* ]] || l2_refuse PATHS-UNKNOWN 'git failed'
     [[ $cfg == /* ]] || cfg=$L2_WT/$cfg
+    idb=$(l2_xident "$cfg")
     l2_fhash "$cfg"
     L2_XS+="excludes-file $cfg $L2_H"$'\n'
+    if [[ -z $L2_XID_SET ]]; then
+        L2_XID_SET=1
+        L2_XID_A=$ida
+        L2_XID_B=$idb
+    elif [[ $ida != "$L2_XID_A" || $idb != "$L2_XID_B" ]]; then
+        l2_refuse IGNORE-RULES 'the exclude files differ from the claim baseline'
+    fi
 }
 
 # P4b: the exclude sources must be as the claim recorded them for this worktree (a person edits them
@@ -605,11 +712,14 @@ l2_exclude_baseline() {
 # change time, which a swap and a restore both move), and no new rule file or exclude change may have
 # appeared. A helper that swaps a rule file only while git decides is caught here.
 l2_rule_recheck() {
-    local i p now
+    local i p d now dnow
+    l2_shallow
     for i in "${!L2_RFILES[@]}"; do
         p=${L2_RFILES[i]}
         now=$(/usr/bin/stat -c '%i %s %z' -- "$p" 2>/dev/null </dev/null)
-        if [[ $now != "${L2_RSTAT[i]}" ]]; then
+        if [[ $p == */* ]]; then d=${p%/*}; else d=.; fi
+        dnow=$(/usr/bin/stat -c '%i %z' -- "$d" 2>/dev/null </dev/null)
+        if [[ $now != "${L2_RSTAT[i]}" || $dnow != "${L2_RDSTAT[i]}" ]]; then
             l2_show "$p"
             l2_refuse IGNORE-RULES "rule file $L2_SHOWN changed while the hook read it"
         fi
@@ -641,8 +751,9 @@ l2_cand_add() {
 
 # P5: the paths that the pushed commits add, whatever way they were staged. -c and --no-renames make a
 # rename or an evil merge show its added path; every commit of the range is listed, not just the tip.
-# Updates and new refs use two calls so that --not --remotes never narrows an update (a forged
-# tracking ref could hide a commit there); an update is judged against its own remote oid.
+# Updates and new refs use two calls so that the remote's refs never narrow an update; an update is
+# judged against its own remote oid. A new ref is judged against the commits that the push remote itself
+# reports through git ls-remote (l2_remote_oids), never against the clone's forgeable tracking refs.
 l2_candidates() {
     local r rev=() flags=(log -c --no-renames --diff-filter=A --format= --name-only -z --no-ext-diff --no-textconv --no-color)
     if (( ${#L2_UPD_LOCAL[@]} > 0 )); then
@@ -653,7 +764,8 @@ l2_candidates() {
         l2_cand_add
     fi
     if (( ${#L2_NEW_LOCAL[@]} > 0 )); then
-        l2_run '' "${flags[@]}" "${L2_NEW_LOCAL[@]}" --not --remotes --
+        l2_remote_oids
+        l2_run '' "${flags[@]}" "${L2_NEW_LOCAL[@]}" "${L2_REMOTE_OIDS[@]}" --
         l2_cand_add
     fi
 }
@@ -748,9 +860,11 @@ l2_paths() {
     l2_rule_bytes
     l2_rule_indexed
     l2_rule_changes
+    l2_shallow
     l2_rule_untracked
     l2_exclude_baseline
     l2_candidates
+    l2_shallow
     l2_ignored
     l2_rule_recheck
     l2_allow
