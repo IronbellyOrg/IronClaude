@@ -1,0 +1,103 @@
+diff --git a/.dev/issues/1104/research/manifest.json b/.dev/issues/1104/research/manifest.json
+index d4eae7087..87cb88c90 100644
+--- a/.dev/issues/1104/research/manifest.json
++++ b/.dev/issues/1104/research/manifest.json
+@@ -115,7 +115,7 @@
+    "top": 40
+   },
+   "panel_rule": "flag an issue when any seat flags it; keep the kind at least two seats gave, else the strongest of Duplicate, Overlap, Blocked by, Blocks, Related, None",
+-  "winner_rule": "a candidate passes a set only if it finds every target the baseline of the same freeze finds there and has no failed, missing or unavailable record; it passes overall only if it passes s0, holdout and s1k; order by input tokens over those sets, then time; s10k never decides"
++  "winner_rule": "a candidate passes a set only if it finds every target the baseline of the same freeze finds there and has no failed, missing or unavailable record; it passes overall only if it passes s0, holdout and s1k; a set gives no pass or fail when any baseline record on it is failed, missing or unavailable, or when the baseline found no target on it; order by input tokens over those sets, then time; s10k never decides"
+  },
+  "inputs": {
+   "today_issues": 658,
+@@ -125,7 +125,7 @@
+   "s0_sha256": "2c8ca696e3169e7b906d33e00d640968c98f3f040ddb1193dd5ac19b5e572944",
+   "s1k_sha256": "a1eec66d8829011c0ea3071a692446996e00c1a39d0665e91e6e5290816970b2",
+   "s10k_sha256": "83e26d7d59b4f2143aeb7f06fd27657b6b423ba2e51a3a5e68ad529c8307fdc4",
+-  "today_sha256": "fc3a90de9e63be8a2c9c3009099b6023640e2a135f40cceedce17a231df67910",
++  "today_sha256": "984bae15faa290a36f69b0a1c180508a76e45ec535104ca8a9261071cf855285",
+   "distractors_sha256": "c0c16f455b87a42583d3fdb7b8748449b343c1c8da044e0467ddbeb5868a0606"
+  }
+ }
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index ef8259d42..7b14ff6b5 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -14,6 +14,7 @@ import hashlib
+ import importlib.util
+ import json
+ import re
++import shutil
+ import sys
+ import tarfile
+ from dataclasses import dataclass
+@@ -205,24 +206,24 @@ def description(record: dict, clean) -> str:
+ 
+ 
+ def write_cases(ctx: Ctx, set_name: str, pairs: list, pool: list[dict]) -> None:
+-    """One case file per pair: its description and the candidates without the new issue."""
++    """One folder per pair: description.md and case.json (candidates without the new issue)."""
+     clean = fetch_module(ctx).clean
+     by_number = {r["number"]: r for r in pool}
+     folder = ctx.data / "cases" / set_name
+-    folder.mkdir(parents=True, exist_ok=True)
+-    for old in folder.glob("p*.json"):
+-        old.unlink()
++    shutil.rmtree(folder, ignore_errors=True)
++    folder.mkdir(parents=True)
+     for new, existing in pairs:
+         if new not in by_number or existing not in by_number:
+             raise Stop(f"{set_name}: pair {new} {existing} is not in the issue set")
++        case = folder / pair_id(new, existing)
++        case.mkdir()
++        (case / "description.md").write_text(
++            description(by_number[new], clean), encoding="utf-8"
++        )
++        numbers = [n for n in by_number if n != new]
+         write_json(
+-            folder / f"{pair_id(new, existing)}.json",
+-            {
+-                "new": new,
+-                "existing": existing,
+-                "description": description(by_number[new], clean),
+-                "numbers": [n for n in by_number if n != new],
+-            },
++            case / "case.json",
++            {"new": new, "existing": existing, "numbers": numbers},
+         )
+ 
+ 
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 80fc8a9d8..f1cfc287e 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -153,17 +153,22 @@ def test_only_the_three_named_members_are_written(ctx, tmp_path):
+ def test_prepare_builds_the_case_sets(ctx, tmp_path, monkeypatch, capsys):
+     snap, calls, code = prepare(ctx, tmp_path, monkeypatch)
+     assert code == 0
+-    cases = sorted((ctx.data / "cases/s0").glob("p*.json"))
+-    assert len(cases) == 14
+-    for set_name in ("s0", "s1k", "s10k"):
+-        for path in (ctx.data / "cases" / set_name).glob("p*.json"):
+-            case = runner.read_json(path)
++    for set_name, added in (("s0", 0), ("s1k", 5), ("s10k", 30)):
++        cases = sorted((ctx.data / "cases" / set_name).iterdir())
++        assert len(cases) == 14
++        pool = runner.read_json(ctx.data / "pools" / f"{set_name}.json")
++        extra = {r["number"] for r in pool[len(snap) :]}
++        assert len(extra) == added and all(n > 1_000_000 for n in extra)
++        for folder in cases:
++            case = runner.read_json(folder / "case.json")
+             assert case["new"] not in case["numbers"]
+             assert case["numbers"].count(case["existing"]) == 1
+             assert len(case["numbers"]) == len(set(case["numbers"]))
++            assert extra <= set(case["numbers"])
++            text = (folder / "description.md").read_text()
++            assert text.startswith("# Description given to /sc:issue --create")
+     pool = runner.read_json(ctx.data / "pools/s10k.json")
+     extra = [r["number"] for r in pool[len(snap) :]]
+-    assert len(extra) == 30 and all(n > 1_000_000 for n in extra)
+     assert (
+         1_000_009 not in extra and 1_000_008 not in extra
+     )  # too new, and a pull request

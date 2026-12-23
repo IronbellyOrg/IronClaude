@@ -1,0 +1,67 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 81c031913..e7c751d32 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -591,7 +591,8 @@ def cmd_probe(ctx: Ctx, args) -> int:
+ # A newer issue saying it duplicates, overlaps, is covered by or supersedes an older one.
+ _MARKER = re.compile(
+     r"\b(?:duplicate of|duplicates|overlaps(?: with)?|covered by|supersedes)\b"
+-    r"[\s:*]*(?:IronbellyOrg/IronClaude)?#(\d+)",
++    # then a list of references: plain, repository-prefixed or written as a link
++    r"((?:[\s:*\[,]|\band\b|(?:IronbellyOrg/IronClaude)?#\d+|\]\([^)\s]*\))+)",
+     re.I,
+ )
+ READER_AGENT = (
+@@ -612,8 +613,8 @@ def mine_pairs(conf: dict, issues: list[dict]) -> list[list[int]]:
+     found = set()
+     for record in issues:
+         newer = record["number"]
+-        for match in _MARKER.finditer(record["body"]):
+-            older = int(match[1])
++        listed = " ".join(m[1] for m in _MARKER.finditer(record["body"]))
++        for older in map(int, re.findall(r"#(\d+)", listed)):
+             if older < newer and older in numbers:
+                 if frozenset((newer, older)) not in known:
+                     found.add((newer, older))
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 8f54ed1e4..0e4ff9143 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -432,8 +432,14 @@ MARKERS = [
+ def today_issues() -> list[dict]:
+     rows = [record(n) for n in range(10, 15)]
+     rows += [record(new, body) for new, _, body in MARKERS]
+-    rows += [record(444, "Overlaps #339"), record(339)]  # a known pair
+-    rows += [record(774, "duplicate of #717"), record(717)]  # a dropped pair
++    # every known and dropped pair, mentioned by its higher number (921 is a lower new one)
++    conf = json.loads((RESEARCH / "manifest.json").read_text())
++    bodies: dict[int, str] = {}
++    for a, b in conf["pairs"] + conf["dropped_pairs"]:
++        high, low = max(a, b), min(a, b)
++        bodies.setdefault(low, "")
++        bodies[high] = f"{bodies.get(high, '')} Overlaps #{low}."
++    rows += [record(n, body) for n, body in bodies.items()]
+     rows += [record(30, "see #10"), record(31, "overlaps #99999")]
+     return rows
+ 
+@@ -459,9 +465,20 @@ def labelling(ctx, monkeypatch):
+         return runner.Call("ok", reply=reply)
+ 
+     monkeypatch.setattr(runner, "call_claude", reader)
++    conf = runner.manifest(ctx)
++    conf["settings"]["parallel_calls"] = 1  # the scripted replies are taken in order
++    runner.save_manifest(ctx, conf)
+     return script
+ 
+ 
++def test_mine_reads_linked_and_listed_references(ctx):
++    linked = record(40, "Overlaps [#10](https://example.invalid/issues/10): part.")
++    listed = record(41, "overlaps: #11, #12 and IronbellyOrg/IronClaude#13")
++    rows = [record(n) for n in range(10, 14)] + [linked, listed]
++    mined = runner.mine_pairs(runner.manifest(ctx), rows)
++    assert mined == [[41, 13], [41, 12], [41, 11], [40, 10]]
++
++
+ def test_mine_finds_each_marker_and_skips_the_known_pairs(ctx, capsys):
+     runner.write_json(runner.pool_path(ctx, "holdout"), today_issues())
+     runner.cmd_mine(ctx, None)

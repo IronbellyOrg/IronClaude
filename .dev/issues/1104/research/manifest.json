@@ -1,0 +1,131 @@
+{
+ "schema": "issue1104-manifest/1",
+ "pairs": [
+  [
+   444,
+   339
+  ],
+  [
+   600,
+   263
+  ],
+  [
+   601,
+   263
+  ],
+  [
+   687,
+   668
+  ],
+  [
+   771,
+   716
+  ],
+  [
+   891,
+   772
+  ],
+  [
+   918,
+   816
+  ],
+  [
+   921,
+   923
+  ],
+  [
+   923,
+   520
+  ],
+  [
+   975,
+   923
+  ],
+  [
+   991,
+   975
+  ],
+  [
+   992,
+   487
+  ],
+  [
+   1030,
+   771
+  ],
+  [
+   723,
+   702
+  ]
+ ],
+ "dropped_pairs": [
+  [
+   774,
+   717
+  ],
+  [
+   932,
+   517
+  ],
+  [
+   955,
+   801
+  ]
+ ],
+ "description_rule": "title, a full stop, then the first 600 characters of the body as fetch_candidates.clean returns it; issue and pull request numbers removed; under the template heading (prepare.py of the issue 963 measurement)",
+ "sets": {
+  "s0": 382,
+  "s1k": 1000,
+  "s10k": 10000
+ },
+ "archive": {
+  "tar_sha256": "0270d8ffa7fb1f2b28b0b04de45eb92fbd89d5ee96d1234be6ac7049dce6ca72",
+  "candidates_sha256": "ee9695643b960a25da2f731206afa1812f8f7ce8ba71b5eff61886ae08a798ae"
+ },
+ "repo": "IronbellyOrg/IronClaude",
+ "distractors": {
+  "repo": "anthropics/claude-code",
+  "created_before": "2026-12-01",
+  "number_offset": 1000000,
+  "order": "newest first, open and closed, pull requests skipped"
+ },
+ "settings": {
+  "parallel_calls": 8,
+  "invalid_reply_retries": 1,
+  "call_timeout_seconds": 900,
+  "max_turns": 30,
+  "baseline_model": "claude-gw-tier2",
+  "label_model": "claude-gw-tier1b",
+  "label_target_pairs": 30,
+  "label_min_pairs": 20,
+  "jev_model": "jev-1.14.0",
+  "jev_threshold": 0.3,
+  "jev_questions_per_request": 128,
+  "jev_state_tokens_per_request": 24000,
+  "jev_timeout_seconds": 60,
+  "jev_usd_per_million_input_tokens": 0.042,
+  "jev_spend_limit_usd": 5.0,
+  "jev_question": "Look at the line of issue {number} in existing_issues. Could that existing issue be a duplicate of new_issue, share part of its work, be related work on the same command, file or component, be something new_issue is blocked by, or be something new_issue blocks?",
+  "jev_criteria_true": "The existing issue shares a command, file, component or goal with new_issue, so a person filing new_issue should read it.",
+  "jev_criteria_false": "The existing issue shares only generic words (issue, agent, skill, test, docs) with new_issue, or nothing at all.",
+  "wordrank": {
+   "k1": 1.5,
+   "b": 0.75,
+   "min_word_length": 3,
+   "top": 40
+  },
+  "panel_rule": "flag an issue when any seat flags it; keep the kind at least two seats gave, else the strongest of Duplicate, Overlap, Blocked by, Blocks, Related, None",
+  "winner_rule": "a candidate passes a set only if it finds every target the baseline of the same freeze finds there and has no failed, missing or unavailable record; it passes overall only if it passes s0, holdout and s1k; a set gives no pass or fail when any baseline record on it is failed, missing or unavailable, or when the baseline found no target on it; order by input tokens over those sets, then time; s10k never decides"
+ },
+ "inputs": {
+  "today_issues": 658,
+  "s0_issues": 382,
+  "s1k_issues": 1000,
+  "s10k_issues": 10000,
+  "s0_sha256": "2c8ca696e3169e7b906d33e00d640968c98f3f040ddb1193dd5ac19b5e572944",
+  "s1k_sha256": "a1eec66d8829011c0ea3071a692446996e00c1a39d0665e91e6e5290816970b2",
+  "s10k_sha256": "83e26d7d59b4f2143aeb7f06fd27657b6b423ba2e51a3a5e68ad529c8307fdc4",
+  "today_sha256": "984bae15faa290a36f69b0a1c180508a76e45ec535104ca8a9261071cf855285",
+  "distractors_sha256": "c0c16f455b87a42583d3fdb7b8748449b343c1c8da044e0467ddbeb5868a0606"
+ }
+}

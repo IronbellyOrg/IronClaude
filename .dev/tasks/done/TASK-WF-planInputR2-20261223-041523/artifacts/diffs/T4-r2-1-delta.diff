@@ -1,0 +1,38 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 8c4acdf1a..0227630d1 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -752,8 +752,17 @@ class Run:
+     freeze_id: str
+ 
+ 
++def set_pairs(conf: dict, set_name: str) -> list[list[int]]:
++    """The pairs of a set as the manifest names them, not as folders happen to exist."""
++    if set_name == "holdout":
++        return conf.get("holdout", {}).get("pairs", [])
++    return conf["pairs"]
++
++
+ def case_pairs(ctx: Ctx, set_name: str) -> list[Path]:
+-    return sorted((ctx.data / "cases" / set_name).glob("p*"))
++    """One case folder per pair of the set; a missing one is missing, never skipped."""
++    folder = ctx.data / "cases" / set_name
++    return [folder / pair_id(*p) for p in set_pairs(manifest(ctx), set_name)]
+ 
+ 
+ def frozen_files(ctx: Ctx) -> dict[str, Path]:
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index eb5f3c5a7..ff75412eb 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -701,3 +701,10 @@ def test_freeze_refuses_a_pair_without_a_verdict(ready):
+     runner.save_manifest(ready, conf)
+     with pytest.raises(runner.Stop, match="lack a verdict"):
+         freeze(ready)
++
++
++@pytest.mark.parametrize("folder", ["s10k/p21-11", "holdout/p21-11"])
++def test_freeze_refuses_a_missing_pair_folder(ready, folder):
++    shutil.rmtree(ready.data / "cases" / folder)
++    with pytest.raises(runner.Stop, match=folder):
++        freeze(ready)

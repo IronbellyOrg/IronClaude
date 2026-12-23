@@ -1,0 +1,979 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index ca3f3d417..3dffc939c 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -1648,12 +1648,18 @@ SET_TITLES = {
+     "s1k": "s1k: the 14 pairs among 1,000 issues",
+     "s10k": "s10k: the 14 pairs among 10,000 issues (never decides)",
+ }
++# Every figure comes from results.json, where the scorer leaves empty what no record
++# shows. The report adds nothing up and never reads an empty figure as zero.
+ 
+ 
+ def _num(value) -> str:
+     return "not measured" if value is None else f"{value:,}"
+ 
+ 
++def _of(count, base) -> str:
++    return "not measured" if not base or count is None else f"{count} of {base}"
++
++
+ def _table(head: list[str], rows: list[list]) -> list[str]:
+     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+     lines += ["| " + " | ".join(map(str, row)) + " |" for row in rows]
+@@ -1661,6 +1667,8 @@ def _table(head: list[str], rows: list[list]) -> list[str]:
+ 
+ 
+ def _time(row: dict, stage: str) -> str:
++    if not row["recorded"]:
++        return "not measured"
+     if not row["calls"]:
+         return "no model call"
+     if row["set"] == "s10k" and row["arm"] == "jev" and stage == "judge":
+@@ -1671,12 +1679,29 @@ def _time(row: dict, stage: str) -> str:
+     return f"{value['sum']:.1f} s (median {value['median']:.1f} s)"
+ 
+ 
++def _token_cells(row: dict) -> list[str]:
++    jev = [
++        _num(row["tokens"][n]) if row["arm"] == "jev" else "not used"
++        for n in ("jev_input", "jev_output")
++    ]
++    if not row["recorded"]:
++        return ["not measured"] * 5 + jev
++    if not row["calls"]:
++        return ["no model call"] * 7
++    return (
++        [_num(row["input_total"])]
++        + [_num(row["tokens"][n]) for n in TOKEN_FIELDS]
++        + jev
++    )
++
++
+ def _cell(row: dict, pair: dict) -> str:
+     """One arm's outcome for one pair, in fixed words."""
+     if pair["status"] != "ok":
+         return pair["status"]
+     if row["set"] == "s10k" and row["arm"] == "wordrank":
+-        return "kept by the lists" if pair["kept"] else "lost by both lists"
++        words = {True: "kept by the lists", False: "lost by both lists"}
++        return words.get(pair["kept"], "not measured")
+     if row["set"] == "s10k" and row["arm"] == "jev":
+         return "flagged (screen only)" if pair["target_flagged"] else "not flagged"
+     if pair["found"]:
+@@ -1684,81 +1709,81 @@ def _cell(row: dict, pair: dict) -> str:
+     return "missed (ruled None)" if pair["target_flagged"] else "missed (not flagged)"
+ 
+ 
++def _verdict_cell(results: dict, row: dict) -> str:
++    if row["arm"] == "baseline":
++        return "reference"
++    word = results["verdicts"][row["arm"]].get(row["set"], "not used")
++    if word == "fail" and row["finished"] < row["pairs"]:
++        return "cannot pass, records not finished"
++    return word
++
++
++def _missed_cell(row: dict) -> str:
++    if not row["judged"]:
++        return "not measured"
++    missed = [f"#{m['new']} to #{m['target']}" for m in row["misses"]]
++    return ", ".join(missed) or "none recorded"
++
++
++def _attempts_cell(row: dict, key: str) -> str:
++    if not row["recorded"]:
++        return "not measured"
++    apart = row[key]
++    return f"{apart['count']} ({_num(apart['input'])})" if apart["count"] else "none"
++
++
+ def _set_tables(results: dict, rows: list[dict], set_name: str) -> list[str]:
+     """Outcome, ruling kinds, tokens, time, failures and per-pair tables of one set."""
+     names = [ARM_TITLES[r["arm"]] for r in rows]
+-    verdicts = results["verdicts"]
++    named = list(zip(names, rows))
+     out = [f"### {SET_TITLES[set_name]}", ""]
+     out += _table(
+-        ["Arm", "Found", "Finished records", "Missed (new to target)", "Verdict"],
++        ["Arm", "Found, of answered pairs", "Finished records",
++         "Missed (new to target)", "Verdict"],
+         [
+-            [
+-                name,
+-                "not measured"
+-                if r["found"] is None
+-                else f"{r['found']} of {r['pairs']}",
+-                f"{r['finished']} of {r['pairs']}",
+-                ", ".join(f"#{m['new']} to #{m['target']}" for m in r["misses"])
+-                or "none recorded",
+-                "reference"
+-                if r["arm"] == "baseline"
+-                else verdicts[r["arm"]].get(set_name, "not used"),
+-            ]
+-            for name, r in zip(names, rows)
++            [name, _of(r["found"], r["judged"]), _of(r["finished"], r["pairs"]),
++             _missed_cell(r), _verdict_cell(results, r)]
++            for name, r in named
+         ],
+-    )
+-    out += ["Ruling kind given to the target (finished records):", ""]
++    )  # fmt: skip
++    out += ["Ruling kind given to the target:", ""]
+     out += _table(
+         ["Arm", "Target flagged", "Duplicate", "Overlap", "Related", "Blocked by",
+          "Blocks", "None"],
+         [
+-            [name, _num(r["target_flagged"]), *r["target_kinds"].values()]
+-            for name, r in zip(names, rows)
++            [name, _num(r["target_flagged"]), *map(_num, r["target_kinds"].values())]
++            for name, r in named
+         ],
+     )  # fmt: skip
+     out += ["Tokens (finished records):", ""]
+     out += _table(
+         ["Arm", "Input total", "Fresh input", "Cache write", "Cache read", "Output",
+          "Jev input", "Jev output"],
+-        [
+-            [name]
+-            + (
+-                ["no model call"] * 7
+-                if not r["calls"]
+-                else [_num(r["input_total"])]
+-                + [_num(r["tokens"][n]) for n in TOKEN_FIELDS]
+-                + [
+-                    _num(r["tokens"][n]) if r["arm"] == "jev" else "not used"
+-                    for n in ("jev_input", "jev_output")
+-                ]
+-            )
+-            for name, r in zip(names, rows)
+-        ],
++        [[name, *_token_cells(r)] for name, r in named],
+     )  # fmt: skip
+     out += ["Time, summed over finished records:", ""]
+     out += _table(
+         ["Arm", "Screen", "Judge", "Total"],
+         [
+             [name] + [_time(r, stage) for stage in ("screen", "judge", "total")]
+-            for name, r in zip(names, rows)
++            for name, r in named
+         ],
+     )
+     out += ["Failures, retries and served models:", ""]
+     out += _table(
+-        ["Arm", "Records by status", "Retries", "Infrastructure-failure attempts "
+-         "(input tokens)", "Unavailable attempts (input tokens)", "Served models"],
++        ["Arm", "Records by status", "Retries",
++         "Infrastructure-failure attempts (fresh input tokens)",
++         "Unavailable attempts (fresh input tokens)", "Served models"],
+         [
+             [
+                 name,
+                 ", ".join(f"{k} {v}" for k, v in sorted(r["records"].items())),
+-                r["retries"],
+-                *(
+-                    f"{a['count']} ({_num(a['input'])})" if a["count"] else "0"
+-                    for a in (r["infra_attempts"], r["unavailable_attempts"])
+-                ),
++                _num(r["retries"] if r["recorded"] else None),
++                _attempts_cell(r, "infra_attempts"),
++                _attempts_cell(r, "unavailable_attempts"),
+                 ", ".join(r["served"]) or "none recorded",
+             ]
+-            for name, r in zip(names, rows)
++            for name, r in named
+         ],
+     )  # fmt: skip
+     out += ["Per pair:", ""]
+@@ -1773,16 +1798,52 @@ def _set_tables(results: dict, rows: list[dict], set_name: str) -> list[str]:
+     return out
+ 
+ 
++def arm_sentence(results: dict, arm: str) -> str:
++    """What the deciding sets show about one arm, and nothing they do not."""
++    title, have = ARM_TITLES[arm], results["standing"][arm]
++    if arm in results["blocked"]:
++        return f"{title}: not measured, its probe failed."
++    if not have["recorded"]:
++        return f"{title}: not measured, it did not run."
++    finished, left = have["finished"], have["pairs"] - have["finished"]
++    if not finished:
++        parts = ["no record finished"]
++    elif not have["answered"]:
++        parts = ["no pair answered"]
++    else:
++        parts = [f"found {have['found']} of {have['answered']} answered pairs"]
++    if finished - have["answered"]:
++        parts.append(f"{finished - have['answered']} still invalid after the retry")
++    if left:
++        parts.append(f"{left} of {have['pairs']} records not finished")
++    if finished and have["input_total"] is not None:
++        base = results["standing"]["baseline"]
++        cost = f"{have['input_total']:,} input tokens"
++        if left or base["finished"] < base["pairs"] or not base["input_total"]:
++            cost += f" over the {finished} finished records"
++        elif arm != "baseline":
++            share = round(100 * have["input_total"] / base["input_total"])
++            cost += f" ({share}% of the current check)"
++        parts.append(cost)
++    return f"{title}: " + ", ".join(parts) + "."
++
++
+ def blocker_lines(results: dict) -> list[str]:
+     """One sentence for every arm that is not finished on all three deciding sets."""
+     lines = []
+     for arm, title in ARM_TITLES.items():
+-        rows = [r for r in results["rows"] if r["arm"] == arm and r["set"] != "s10k"]
+-        gaps = [r["set"] for r in rows if r["finished"] < r["pairs"]]
++        have = results["standing"][arm]
++        gaps = [
++            r["set"]
++            for r in results["rows"]
++            if r["arm"] == arm and r["set"] != "s10k" and r["finished"] < r["pairs"]
++        ]
+         if arm in results["blocked"]:
+             what = "was blocked by its probe"
+-        elif not any(r["finished"] for r in rows):
++        elif not have["recorded"]:
+             what = "did not run"
++        elif not have["finished"]:
++            what = "ran but finished no record"
+         elif gaps:
+             what = f"has missing or unfinished records on {', '.join(gaps)}"
+         else:
+@@ -1794,70 +1855,106 @@ def blocker_lines(results: dict) -> list[str]:
+     return lines
+ 
+ 
+-def _no_winner(results: dict, found: dict) -> list[str]:
+-    """Recall and cost of every candidate against the current check, then what next."""
+-    totals, base = results["totals"], results["totals"]["baseline"]
+-    pairs = sum(results["pairs"][s] for s in ("s0", "holdout", "s1k"))
+-    out = [
+-        "No arm passed the winner rule. Keep the current check: it found "
+-        f"{found['baseline']} of {pairs} with {base['input_total']:,} input tokens.",
+-        "",
++def _unusable_reasons(results: dict) -> list[str]:
++    """Why the current check cannot judge a set, from its own row."""
++    rows = {r["set"]: r for r in results["rows"] if r["arm"] == "baseline"}
++    reasons = []
++    for set_name, ok in results["usable_sets"].items():
++        if ok:
++            continue
++        row = rows[set_name]
++        unfinished = row["pairs"] - row["finished"]
++        invalid = row["records"].get("invalid", 0)
++        if not row["pairs"]:
++            reasons.append(f"{set_name} has no pairs: label more and freeze again.")
++        if unfinished:
++            reasons.append(
++                f"{set_name}: {unfinished} current-check records are missing or "
++                "unfinished; run measure again."
++            )
++        if invalid:
++            reasons.append(
++                f"{set_name}: {invalid} current-check replies stayed invalid; a rerun "
++                "does not ask again, so a new freeze is needed."
++            )
++        if row["pairs"] and row["answered"] == row["pairs"]:
++            reasons.append(
++                f"{set_name}: the current check found no target, so this set cannot "
++                "judge anything."
++            )
++    return reasons
++
++
++def _winner_answer(results: dict) -> tuple[list[str], str]:
++    winner = results["winner"]
++    mine, base = results["totals"][winner], results["totals"]["baseline"]
++    found = results["standing"][winner]["found"]
++    share = round(100 * mine["input_total"] / base["input_total"])
++    lead = [
++        f"{ARM_TITLES[winner]} passed: on s0, holdout and s1k it found every target "
++        f"the current check found ({found} against "
++        f"{results['standing']['baseline']['found']}), with {mine['input_total']:,} "
++        f"input tokens against {base['input_total']:,} ({share}%) and "
++        f"{mine['seconds']:.0f} s against {base['seconds']:.0f} s of measured time."
+     ]
+-    candidates = [arm for arm in ARM_TITLES if arm != "baseline"]
+-    for arm in candidates:
+-        cost = "input tokens not comparable, some records are not finished"
+-        if totals[arm]:
+-            share = round(100 * totals[arm]["input_total"] / base["input_total"])
+-            cost = f"{totals[arm]['input_total']:,} input tokens ({share}%)"
+-        out.append(f"- {ARM_TITLES[arm]}: found {found[arm]} of {pairs}, {cost}.")
++    if mine["input_total"] >= base["input_total"]:
++        then = (
++            "It used no fewer input tokens, so it is no saving: keep the current check."
++        )
++    else:
++        then = (
++            f"Next experiment: test {ARM_TITLES[winner]} on more labelled pairs before "
++            "any change."
++        )
++    return lead, then
++
++
++def _no_winner_answer(results: dict) -> tuple[list[str], str]:
++    have = results["standing"]
++    candidates = [
++        arm
++        for arm in list(ARM_TITLES)[1:]
++        if arm not in results["blocked"]
++        and have[arm]["finished"] == have[arm]["pairs"]
++        and have[arm]["found"]
++    ]
++    lead = ["No arm passed the winner rule. Keep the current check."]
++    if not candidates:
++        then = (
++            "Finish the blocked or unfinished arms first."
++            if blocker_lines(results)
++            else "Next experiment: try a different screen."
++        )
++        return lead, f"No arm can be named as closest. {then}"
+     closest = max(
+-        candidates,
+-        key=lambda a: (
+-            found[a],
+-            -(totals[a]["input_total"] if totals[a] else float("inf")),
+-        ),
++        candidates, key=lambda a: (have[a]["found"], -(have[a]["input_total"] or 0))
++    )
++    return lead, (
++        f"Next experiment: {ARM_TITLES[closest]} came closest of the arms with every "
++        "record finished (most targets found, then fewest input tokens). Look at the "
++        "pairs it missed or answered invalidly, change it, and score the change on "
++        "newly labelled pairs under a new freeze."
+     )
+-    return out + [
+-        "",
+-        f"Next experiment: {ARM_TITLES[closest]} came closest. Look at the pairs it "
+-        "missed above, change that arm, and score the change on newly labelled pairs "
+-        "under a new freeze.",
+-    ]
+ 
+ 
+ def recommendation(results: dict) -> list[str]:
+-    """The winner rule's answer with its recall and cost trade-off. Deploys nothing."""
+-    unusable = [s for s, ok in results["usable_sets"].items() if not ok]
+-    if unusable:
+-        return [
+-            f"No verdict. On {', '.join(unusable)} the current check's own records are "
+-            "failed, missing or unavailable, or it found no target. Finish those runs "
+-            "before choosing anything."
+-        ]
+-    winner = results["winner"]
+-    found = {
+-        arm: sum(
+-            r["found"] or 0
+-            for r in results["rows"]
+-            if r["arm"] == arm and r["set"] != "s10k"
+-        )
+-        for arm in ARM_TITLES
+-    }
+-    base = results["totals"]["baseline"]
+-    if not winner:
+-        return _no_winner(results, found)
+-    mine = results["totals"][winner]
+-    share = round(100 * mine["input_total"] / base["input_total"])
++    """The answer, every arm's recall and cost, the next step. Deploys nothing."""
++    if not all(results["usable_sets"].values()):
++        lead = ["No verdict yet.", *_unusable_reasons(results)]
++        then = "Settle the current check's records before choosing anything."
++    elif results["winner"]:
++        lead, then = _winner_answer(results)
++    else:
++        lead, then = _no_winner_answer(results)
+     return [
+-        f"Next experiment: {ARM_TITLES[winner]}. On s0, holdout and s1k it found every "
+-        f"target the current check found ({found[winner]} against "
+-        f"{found['baseline']}), with {mine['input_total']:,} input tokens against "
+-        f"{base['input_total']:,} ({share}%) and {mine['seconds']:.0f} s against "
+-        f"{base['seconds']:.0f} s of measured time.",
++        *lead,
++        "",
++        *(f"- {arm_sentence(results, arm)}" for arm in ARM_TITLES),
++        "",
++        then,
+         "",
+         "Deploy nothing on this result: these few positive pairs cannot show broad "
+-        "accuracy, and false flags are not measured. Test the arm on more labelled "
+-        "pairs first.",
++        "accuracy, and false flags are not measured.",
+     ]
+ 
+ 
+@@ -1867,8 +1964,8 @@ def limitations(results: dict) -> list[str]:
+         for r in results["rows"]
+     )
+     return [
+-        f"- There are 14 labelled positive pairs (plus {results['pairs']['holdout']} "
+-        "hold-out pairs) and no negative pairs.",
++        f"- There are {results['pairs']['s0']} labelled positive pairs (plus "
++        f"{results['pairs']['holdout']} hold-out pairs) and no negative pairs.",
+         "- Hold-out labels lean towards what the current check finds, because many "
+         "overlap lines in issue bodies were written by it.",
+         "- The word-ranking union was chosen after seeing the 14 answers, so only the "
+@@ -1884,22 +1981,42 @@ def limitations(results: dict) -> list[str]:
+         "in the same part in s1k as in s0 (one in the last part gains about 19 filler "
+         "issues), so s1k mostly measures added cost, added flags and ranking "
+         "competition, not a harder screen.",
+-        "- Panel seats ran one after another, so the panel's time is the sum over its "
+-        "seats. A panel pair left unfinished keeps only summed counts.",
++        "- The runner asks panel seats one after another, so the panel's time is the "
++        "sum over its seats. A panel pair left unfinished keeps only summed counts.",
+         "- Word-ranking time does not include building the two rankings.",
+         "- Time is indicative only and is not projected to larger repositories.",
+     ]
+ 
+ 
++def _headline(results: dict) -> str:
++    winner = results["winner"]
++    if not winner:
++        return "No arm is shown to replace the current check."
++    text = f"{ARM_TITLES[winner]} ranks first among the arms that passed."
++    totals = results["totals"]
++    if totals[winner]["input_total"] >= totals["baseline"]["input_total"]:
++        text += " It did not use fewer input tokens than the current check."
++    return text
++
++
++def _retention_rows(results: dict) -> list[list]:
++    rows = []
++    for row in results["rows"]:
++        if row["arm"] != "wordrank":
++            continue
++        for name, kept in row["retention"].items():
++            lost = [f"#{m['new']} to #{m['target']}" for m in kept["lost"]]
++            rows.append(
++                [row["set"], name.replace("_", " "),
++                 _of(kept["kept"], kept["measured"]),
++                 (", ".join(lost) or "none") if kept["measured"] else "not measured"]
++            )  # fmt: skip
++    return rows
++
++
+ def render_report(results: dict, conf: dict) -> str:
+     """report.md as a pure function of results.json and the manifest."""
+     blockers = blocker_lines(results)
+-    winner = results["winner"]
+-    headline = (
+-        f"{ARM_TITLES[winner]} is the cheapest arm that passed."
+-        if winner
+-        else "No arm is shown to replace the current check."
+-    )
+     out = [
+         "# Issue 1104: cheaper ways to find related issues",
+         "",
+@@ -1913,7 +2030,7 @@ def render_report(results: dict, conf: dict) -> str:
+         "Risks: the sample is small, so this shows no broad accuracy. Nothing is "
+         "deployed.",
+         "",
+-        f"Result: {headline}"
++        f"Result: {_headline(results)}"
+         + (" The comparison is not complete (see Blockers)." if blockers else ""),
+         "",
+     ]
+@@ -1927,7 +2044,8 @@ def render_report(results: dict, conf: dict) -> str:
+         "",
+         "Found means the screen flagged the target and the judge gave it a kind other "
+         "than None. It is retrieval, not a count of correct relationship "
+-        "classifications; the kinds given are listed apart.",
++        "classifications; the kinds given are listed apart. A pair is answered when "
++        "its record is ok; an invalid reply is finished but neither found nor missed.",
+         "",
+     ]
+     for set_name in SETS:
+@@ -1936,37 +2054,33 @@ def render_report(results: dict, conf: dict) -> str:
+             out += _set_tables(results, rows, set_name)
+     out += ["## Word-ranking retention, before any model call", ""]
+     out += _table(
+-        ["Set", "List", "Targets kept", "Targets lost"],
+-        [
+-            [
+-                r["set"],
+-                name.replace("_", " "),
+-                f"{kept['kept']} of {kept['measured']}",
+-                ", ".join(f"#{m['new']} to #{m['target']}" for m in kept["lost"])
+-                or "none",
+-            ]
+-            for r in results["rows"]
+-            if r["arm"] == "wordrank"
+-            for name, kept in r["retention"].items()
+-        ],
++        ["Set", "List", "Targets kept", "Targets lost"], _retention_rows(results)
+     )
++    seats = [
++        [r["set"], model, seat["records"], seat["found"]]
++        for r in results["rows"]
++        if r["arm"] == "panel"
++        for model, seat in r["seats"].items()
++    ]
+     out += ["## Review Panel seats, each on its own screen and rulings", ""]
+-    out += _table(
+-        ["Set", "Seat", "Finished records", "Found by this seat"],
+-        [
+-            [r["set"], model, seat["records"], seat["found"]]
+-            for r in results["rows"]
+-            if r["arm"] == "panel"
+-            for model, seat in r["seats"].items()
+-        ],
++    out += (
++        _table(["Set", "Seat", "Finished records", "Found by this seat"], seats)
++        if seats
++        else ["No panel seat result was recorded.", ""]
+     )
++    with_panel = any(r["arm"] == "panel" for r in results["projected"])
+     out += [
+         "## Projected, not measured",
+         "",
+         "The current check at larger sizes, from the fit of the research report (125,600 "
+         "input tokens per screen of 100 issues, 82,900 per judge, 5.5 flagged issues "
+-        "per judge). The low case keeps 47 flagged issues, the high case 12.3 percent. "
+-        "The panel row is the current check times the number of seats.",
++        "per judge). The low case keeps 47 flagged issues, the high case 12.3 percent."
++        + (
++            " The panel rows are the current check times the number of seats; their "
++            "flagged and judge counts are per seat."
++            if with_panel
++            else ""
++        ),
+         "",
+     ]
+     out += _table(
+@@ -1983,7 +2097,7 @@ def render_report(results: dict, conf: dict) -> str:
+     out += [
+         "## How the sets were built",
+         "",
+-        f"- s0: the 14 labelled pairs of issue 963 on its "
++        f"- s0: the {results['pairs']['s0']} labelled pairs of issue 963 on its "
+         f"{conf['sets']['s0']}-issue snapshot (archive sha256 "
+         f"{conf['archive']['tar_sha256']}).",
+         f"- Description of the new issue: {conf['description_rule']}.",
+@@ -2001,7 +2115,7 @@ def render_report(results: dict, conf: dict) -> str:
+         f"- Current check: the `issue-judge-t2` agent text and its model "
+         f"{settings['baseline_model']}. Word ranking and Jev use the same judge.",
+         f"- Panel: {conf.get('panel_seats', 'no')} seats, as `superclaude review panel "
+-        "resolve --run-id issue-1104-research` named them at probe time.",
++        "resolve --run-id issue-1104-research --env gateway` named them at probe time.",
+         f"- Jev: {settings['jev_model']}, flag at probability "
+         f"{settings['jev_threshold']} or higher, fixed before the freeze.",
+         f"- Hold-out readers: {settings['label_model']}.",
+@@ -2056,9 +2170,11 @@ def _runs(text: str) -> set[tuple]:
+ 
+ 
+ def body_copies(ctx: Ctx) -> list[str]:
+-    """Names of committed files, code included, that hold a run of an issue body."""
++    """Committed files, code included, that hold a run of words of an issue body."""
+     texts = {
+-        path.name: _runs(path.read_text(encoding="utf-8", errors="replace"))
++        str(path.relative_to(ctx.research)): _runs(
++            path.read_text(encoding="utf-8", errors="replace")
++        )
+         for path in committed_files(ctx)
+     }
+     found = set()
+@@ -2074,10 +2190,8 @@ def body_copies(ctx: Ctx) -> list[str]:
+ def cmd_verify(ctx: Ctx, args) -> int:
+     """Offline: hashes, completeness, the numbers, and what a commit would take."""
+     freeze = check_freeze(ctx, installed=False)
+-    results_path, report_path = (
+-        ctx.research / "results.json",
+-        ctx.research / "report.md",
+-    )
++    results_path = ctx.research / "results.json"
++    report_path = ctx.research / "report.md"
+     if not results_path.is_file() or not report_path.is_file():
+         raise Stop("run score and report first")
+     conf, results = manifest(ctx), read_json(results_path)
+@@ -2086,7 +2200,7 @@ def cmd_verify(ctx: Ctx, args) -> int:
+     problems = []
+     if results != json.loads(json.dumps(fresh)):
+         problems.append("results.json differs from the saved records")
+-    if report_path.read_text(encoding="utf-8") != render_report(results, conf):
++    elif report_path.read_text(encoding="utf-8") != render_report(results, conf):
+         problems.append("report.md differs from results.json and the manifest")
+     problems += [
+         f"records are missing: {gap['arm']} {gap['set']} ({len(gap['missing'])})"
+@@ -2094,11 +2208,7 @@ def cmd_verify(ctx: Ctx, args) -> int:
+         if gap["arm"] not in freeze["blocked"]
+     ]
+     for row in fresh["rows"]:  # a record that is there but not finished is a gap too
+-        left = sum(
+-            count
+-            for status, count in row["records"].items()
+-            if status not in (*FINISHED, "missing")
+-        )
++        left = row["recorded"] - row["finished"]
+         if left and row["arm"] not in freeze["blocked"]:
+             problems.append(
+                 f"records are unfinished: {row['arm']} {row['set']} ({left})"
+@@ -2109,7 +2219,7 @@ def cmd_verify(ctx: Ctx, args) -> int:
+         problems.append("measured and projected rows are mixed")
+     scan = load_module(ctx.root / CHECK_FILES[-1]).kinds_found
+     problems += [
+-        f"secret-like text in {path.name}"
++        f"secret-like text in {path.relative_to(ctx.research)}"
+         for path in committed_files(ctx)
+         if scan(path.read_text(encoding="utf-8", errors="replace"))
+     ]
+diff --git a/.dev/issues/1104/research/score.py b/.dev/issues/1104/research/score.py
+index 4cb7eb695..27a225eef 100644
+--- a/.dev/issues/1104/research/score.py
++++ b/.dev/issues/1104/research/score.py
+@@ -72,6 +72,8 @@ def measured_row(arm: str, set_name: str, pairs: list, records: list) -> dict:
+     unavailable = [a for a in other if not a.get("infra_failure")]
+     # At 10,000 these two judge nothing; the others do, if the coordinator runs them.
+     screen_only = set_name == "s10k" and arm in AT_10K
++    answered = sum(bool(r) and r["status"] == "ok" for r in records)
++    judged = 0 if screen_only else answered  # pairs a judge gave a usable answer on
+     row = {
+         "arm": arm,
+         "set": set_name,
+@@ -80,10 +82,11 @@ def measured_row(arm: str, set_name: str, pairs: list, records: list) -> dict:
+         "records": dict(
+             Counter(r["status"] if r else "missing" for r in records),
+         ),
++        "recorded": sum(r is not None for r in records),
++        "answered": answered,
++        "judged": judged,
+         "finished": len(finals),
+-        "found": None
+-        if screen_only or not finals
+-        else sum(a["found"] is True for a in finals),
++        "found": sum(a["found"] is True for a in finals) if judged else None,
+         "misses": [
+             {"new": new, "target": target}
+             for (new, target), record in zip(pairs, records)
+@@ -96,7 +99,8 @@ def measured_row(arm: str, set_name: str, pairs: list, records: list) -> dict:
+             for a in finals
+         ),
+         "target_kinds": {
+-            kind: sum(a.get("target_kind") == kind for a in finals) for kind in KINDS
++            kind: sum(a.get("target_kind") == kind for a in finals) if judged else None
++            for kind in KINDS
+         },
+         "seconds": {
+             stage: {
+@@ -207,6 +211,23 @@ def deciding_totals(records: dict) -> dict | None:
+     }
+ 
+ 
++def standing(every: list) -> dict:
++    """What one arm really has over the deciding sets; a figure with no record is None."""
++    finals = [a for a in map(finished, every) if a]
++    good = [finished(r) for r in every if r and r["status"] == "ok"]
++    return {
++        "pairs": len(every),
++        "recorded": sum(r is not None for r in every),
++        "finished": len(finals),
++        "answered": len(good),
++        "found": sum(a["found"] is True for a in good) if good else None,
++        "input_total": total(a.get("input_total") for a in finals),
++        "seconds": round(sum(a["seconds"]["total"] for a in finals), 3)
++        if finals
++        else None,
++    }
++
++
+ def projection(seats: int | None) -> list[dict]:
+     """The current check at 1,000 and 10,000 issues; the panel at 10,000."""
+     rows = []
+@@ -297,6 +318,10 @@ def score(conf: dict, freeze: dict, records_dir: Path) -> dict:
+         "rows": rows,
+         "verdicts": verdicts,
+         "totals": totals,
++        "standing": {
++            arm: standing([r for s in DECIDING for r in records[arm][s]])
++            for arm in ARMS
++        },
+         "ranking": ranking,
+         "winner": ranking[0]["arm"] if ranking else None,
+         "projected": projection(conf.get("panel_seats")),
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index d91832145..f1b4d017a 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -1404,7 +1404,7 @@ SECTIONS = (
+ )
+ 
+ 
+-def made_results(tmp_path, arms=FOUR) -> tuple[dict, dict]:
++def made_results(tmp_path, arms=FOUR, jev_tokens=10) -> tuple[dict, dict]:
+     """Results of made-up records, with the manifest they belong to."""
+     conf = json.loads((RESEARCH / "manifest.json").read_text())
+     conf["holdout"] = {"pairs": [[2001, 1999]]}
+@@ -1412,11 +1412,20 @@ def made_results(tmp_path, arms=FOUR) -> tuple[dict, dict]:
+     for arm in arms:
+         for set_name in DECIDING:
+             for pair in set_of(conf, set_name):
+-                cost = 10 if arm == "jev" else 90
++                cost = jev_tokens if arm == "jev" else 90
+                 put(tmp_path, arm, set_name, pair, made(tokens=cost))
+     return scored(tmp_path, conf), conf
+ 
+ 
++def answer_of(text: str) -> str:
++    return text.split("## Recommendation")[1]
++
++
++def assert_never_claims_correct(text: str) -> None:
++    claims = [s for s in re.split(r"(?<=[.!?])\s|\n", text) if "correct" in s.lower()]
++    assert claims and all("not a count of correct" in s for s in claims)
++
++
+ def test_the_report_has_every_section_and_keeps_projections_apart(tmp_path):
+     results, conf = made_results(tmp_path)
+     text = runner.render_report(results, conf)
+@@ -1424,56 +1433,151 @@ def test_the_report_has_every_section_and_keeps_projections_apart(tmp_path):
+         assert section in text, section
+     plain = text.split("## In plain words")[1].split("\n## ")[0]
+     assert len([line for line in plain.splitlines() if line]) <= 15
++    assert "were to be compared" in plain
+     measured_part, rest = text.split("## Projected, not measured")
+     projected_part = rest.split("## How the sets were built")[0]
+     assert "31,099,455" in projected_part and "31,099,455" not in measured_part
+     assert "| measured |" not in projected_part
+     assert "Blocker" not in text
+-    assert "Next experiment: Jev screen" in text and "(11%)" in text
++    assert "Next experiment: test Jev screen" in text and "(11%)" in text
++    assert_never_claims_correct(text)
+ 
+ 
+-def test_the_report_names_an_arm_that_did_not_run_as_a_blocker(tmp_path):
++@pytest.mark.parametrize(
++    ("state", "line", "blocker", "closest"),
++    [
++        ("none", "not measured, it did not run.", "arm did not run", "Word ranking"),
++        (
++            "blocked",
++            "not measured, its probe failed.",
++            "arm was blocked by its probe",
++            "Word ranking",
++        ),
++        (
++            "unavailable",
++            "no record finished, 29 of 29 records not finished.",
++            "arm ran but finished no record",
++            "Word ranking",
++        ),
++        (
++            "missing",
++            "found 28 of 28 answered pairs, 1 of 29 records not finished, 280 input "
++            "tokens over the 28 finished records.",
++            "arm has missing or unfinished records on s0",
++            "Word ranking",
++        ),
++        (
++            "one_invalid",
++            "found 28 of 28 answered pairs, 1 still invalid after the retry, 290 "
++            "input tokens (11% of the current check).",
++            None,
++            "Jev screen",
++        ),
++        (
++            "invalid",
++            "no pair answered, 29 still invalid after the retry, 290 input tokens "
++            "(11% of the current check).",
++            None,
++            "Word ranking",
++        ),
++    ],
++)
++def test_the_report_says_only_what_the_records_show(
++    tmp_path, state, line, blocker, closest
++):
++    _, conf = made_results(tmp_path)
++    for arm in ("wordrank", "panel"):  # neither passes, so the answer compares arms
++        put(tmp_path, arm, "s0", conf["pairs"][0], made(found=False, tokens=90))
++    freeze_ = {"id": "f1", "blocked": []}
++    first = conf["pairs"][1]
++    if state in ("none", "blocked"):
++        shutil.rmtree(tmp_path / "jev")
++        freeze_["blocked"] = ["jev"] if state == "blocked" else []
++    elif state in ("unavailable", "invalid"):
++        for set_name in DECIDING:
++            for pair in set_of(conf, set_name):
++                put(tmp_path, "jev", set_name, pair, made(status=state, tokens=10))
++    elif state == "missing":
++        (tmp_path / f"jev/s0/p{first[0]}-{first[1]}.json").unlink()
++    else:
++        put(tmp_path, "jev", "s0", first, made(status="invalid", tokens=10))
++    text = runner.render_report(scorer.score(conf, freeze_, tmp_path), conf)
++    assert f"- Jev screen: {line}" in answer_of(text)
++    assert f"Next experiment: {closest} came closest" in answer_of(text)
++    blockers = [s for s in text.splitlines() if s.startswith("Blocker:")]
++    if blocker:
++        assert blockers == [
++            f"Blocker: the Jev screen {blocker}, so the four-arm comparison is not "
++            "complete."
++        ]
++    else:
++        assert blockers == []
++    assert "found 0" not in text
++    assert_never_claims_correct(text)
++
++
++def test_an_arm_with_no_records_has_no_figure_anywhere(tmp_path):
+     results, conf = made_results(tmp_path, arms=("baseline", "wordrank", "panel"))
+     text = runner.render_report(results, conf)
+-    assert (
+-        "Blocker: the Jev screen arm did not run, so the four-arm comparison is not "
+-        "complete." in text
+-    )
+-    results["blocked"] = ["panel"]
+-    assert "Review Panel arm was blocked" in runner.render_report(results, conf)
++    measured_part = text.split("## Projected, not measured")[0]
++    rows = [s for s in measured_part.splitlines() if s.startswith("| Jev screen |")]
++    assert rows
++    for row in rows:
++        assert not re.search(r"\d", re.sub(r"0 of \d+|missing \d+", "", row)), row
++
++
++def test_with_no_candidate_records_no_arm_is_closest(tmp_path):
++    results, conf = made_results(tmp_path, arms=("baseline",))
++    text = runner.render_report(results, conf)
++    assert "No arm can be named as closest. Finish the blocked or unfinished" in text
++    assert "came closest" not in text
++    assert "No panel seat result was recorded." in text
+ 
+ 
+ def test_an_arm_that_stopped_part_way_is_a_blocker_too(tmp_path):
+     _, conf = made_results(tmp_path)
+-    new, existing = conf["pairs"][0]
+-    (tmp_path / f"jev/s1k/p{new}-{existing}.json").unlink()
+     put(tmp_path, "panel", "holdout", [2001, 1999], made(status="infra"))
+     text = runner.render_report(scored(tmp_path, conf), conf)
+-    assert "Jev screen arm has missing or unfinished records on s1k" in text
+     assert "Review Panel arm has missing or unfinished records on holdout" in text
+-    assert "were to be compared" in text and "were run against" not in text
+ 
+ 
+-def test_the_report_gives_recall_and_cost_when_no_arm_passes(tmp_path):
++@pytest.mark.parametrize(
++    ("fault", "reason"),
++    [
++        ("invalid", "a rerun does not ask again, so a new freeze is needed"),
++        ("nothing_found", "s1k: the current check found no target"),
++        ("no_holdout", "holdout has no pairs"),
++    ],
++)
++def test_no_verdict_gives_the_real_reason(tmp_path, fault, reason):
+     _, conf = made_results(tmp_path)
+-    for arm in ("wordrank", "panel", "jev"):
++    if fault == "invalid":
++        put(tmp_path, "baseline", "s0", conf["pairs"][0], made(status="invalid"))
++    elif fault == "nothing_found":
++        for pair in conf["pairs"]:
++            put(tmp_path, "baseline", "s1k", pair, made(found=False))
++    else:
++        conf["holdout"] = {"pairs": []}
++    text = answer_of(runner.render_report(scored(tmp_path, conf), conf))
++    assert "No verdict yet." in text and reason in text
++    assert "run measure again" not in text
++
++
++def test_a_passing_arm_that_costs_more_is_no_saving(tmp_path):
++    _, conf = made_results(tmp_path, jev_tokens=100)
++    for arm in ("wordrank", "panel"):
+         put(tmp_path, arm, "s0", conf["pairs"][0], made(found=False, tokens=90))
+-    put(tmp_path, "jev", "s0", conf["pairs"][1], made(found=False, tokens=10))
+     text = runner.render_report(scored(tmp_path, conf), conf)
+-    answer = text.split("## Recommendation")[1]
+-    assert "No arm passed" in answer and "found 29 of 29" in answer
+-    assert "- Jev screen: found 27 of 29, " in answer
+-    assert "- Word ranking: found 28 of 29, 2,610 input tokens (100%)." in answer
+-    assert "Next experiment: Word ranking came closest." in answer
++    assert "it is no saving: keep the current check." in answer_of(text)
++    assert "It did not use fewer input tokens than the current check." in text
+ 
+ 
+ def test_two_pairs_with_one_target_keep_their_own_word_list_outcome(tmp_path):
+     _, conf = made_results(tmp_path)
+     for pair in conf["pairs"]:
+         record_ = made(found=False)
+-        kept = pair != [601, 263]
+         record_["attempts"][0]["retention"] = dict.fromkeys(
+-            ("full_text", "index_line", "union"), kept
++            ("full_text", "index_line", "union"), pair != [601, 263]
+         )
+         put(tmp_path, "wordrank", "s10k", pair, record_)
+     text = runner.render_report(scored(tmp_path, conf), conf)
+@@ -1483,13 +1587,6 @@ def test_two_pairs_with_one_target_keep_their_own_word_list_outcome(tmp_path):
+     assert "| s10k | union | 13 of 14 | #601 to #263 |" in text
+ 
+ 
+-def test_the_report_never_calls_the_found_count_correct_rulings(tmp_path):
+-    results, conf = made_results(tmp_path)
+-    text = runner.render_report(results, conf)
+-    claims = [s for s in re.split(r"(?<=[.!?])\s|\n", text) if "correct" in s.lower()]
+-    assert claims and all("not a count of correct" in s for s in claims)
+-
+-
+ @pytest.fixture
+ def scored_run(panel, model, jev):
+     """Every arm measured on every set it has, then scored and reported."""
+@@ -1525,40 +1622,45 @@ def test_verify_passes_a_clean_set_without_network_or_a_model(
+         ("number_in_results", "results.json differs"),
+         ("secret", "secret-like text in RUNBOOK.md"),
+         ("body", "issue body text in RUNBOOK.md"),
++        ("body_in_code", "issue body text in helper.py"),
++        ("body_in_one_of_two_names", "issue body text in notes/RUNBOOK.md"),
+         ("record", "records are missing: jev s0"),
+         ("unfinished", "records are unfinished: jev s0 (1)"),
+-        ("body_in_code", "issue body text in helper.py"),
+     ],
+ )
+ def test_verify_names_what_is_wrong(scored_run, capsys, fault, said):
+-    report = scored_run.research / "report.md"
+-    results = scored_run.research / "results.json"
+-    runbook = scored_run.research / "RUNBOOK.md"
++    research = scored_run.research
++    report, results = research / "report.md", research / "results.json"
+     body = "one two three four five six seven eight nine ten eleven twelve"
++    pool = scored_run.data / "pools/extra.json"
++    fid = runner.read_json(runner.freeze_path(scored_run))["id"]
++    kept = scored_run.data / "records" / fid / "jev/s0/p20-10.json"
+     if fault == "number_in_report":
+-        report.write_text(report.read_text().replace("2 of 2", "1 of 2", 1))
++        before = report.read_text()
++        report.write_text(before.replace("2 of 2", "1 of 2", 1))
++        assert report.read_text() != before
+     elif fault == "number_in_results":
+         data = runner.read_json(results)
+         data["rows"][0]["found"] += 1
+         runner.write_json(results, data)
+     elif fault == "secret":
+-        runbook.write_text("use ghp_" + "a1B2" * 9 + "\n")
+-    elif fault in ("body", "body_in_code"):
+-        pool = scored_run.data / "pools/extra.json"
++        (research / "RUNBOOK.md").write_text("use ghp_" + "a1B2" * 9 + "\n")
++    elif fault.startswith("body"):
+         runner.write_json(pool, [record(99, body)])
+-        name = "RUNBOOK.md" if fault == "body" else "helper.py"
+-        (scored_run.research / name).write_text(f"# note: {body}\n")
+-    elif fault == "unfinished":
+-        fid = runner.read_json(runner.freeze_path(scored_run))["id"]
+-        path = scored_run.data / "records" / fid / "jev/s0/p20-10.json"
+-        saved = runner.read_json(path)
++        name = {"body": "RUNBOOK.md", "body_in_code": "helper.py"}.get(fault)
++        if not name:
++            (research / "RUNBOOK.md").write_text("clean\n")
++            (research / "notes").mkdir()
++            name = "notes/RUNBOOK.md"
++        (research / name).write_text(f"# note: {body}\n")
++    elif fault == "record":
++        kept.unlink()
++    else:
++        saved = runner.read_json(kept)
+         saved["status"] = saved["attempts"][-1]["status"] = "unavailable"
+-        runner.write_json(path, saved)
++        runner.write_json(kept, saved)
+         for command in ("score", "report"):  # the files agree with the records
+             assert runner.main([command], scored_run) == 0
+-    else:
+-        fid = runner.read_json(runner.freeze_path(scored_run))["id"]
+-        (scored_run.data / "records" / fid / "jev/s0/p20-10.json").unlink()
+     capsys.readouterr()
+     assert runner.main(["verify"], scored_run) == 1
+     out = capsys.readouterr().out

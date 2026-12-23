@@ -1,0 +1,77 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planInputR2-20261223-035838
++slug: TASK-WF-planInputR2-20261223-041055
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-23"
+@@ -53,7 +53,7 @@
+ 
+ The Claude function uses `ClaudeProcess` from `src/superclaude/cli/pipeline/process.py` unchanged, with `reviewer_profile=True` and the extra arguments the source lists, the model set on every call, `JEV_API_KEY` and `JEV_API_URL` passed as empty values in `env_vars`, and a fresh working folder per call that holds only the files passed in. It returns the reply text, the four usage counts, duration, served model ids and exit status read from the stream-json output. A missing usage count or served model, or a served model other than the one `probe` recorded for that requested id, makes the record `unavailable`, never zero. The Jev function uses the standard library, reads `JEV_API_URL` and `JEV_API_KEY`, sets a timeout, sends at most 128 questions, checks every probability is between 0 and 1 and that the returned model equals the requested one. Confirm the request and usage field names against the TypeSafe System One API page before writing them.
+ 
+-`probe` resolves the panel seats with `superclaude review panel resolve --run-id issue-1104-research` and saves the resolution. For each requested model it makes one call with an agent supplied through `--agents` whose text orders a marker word as the answer, and requires that word in the reply. It makes one synthetic Jev question. It writes `data/probe.json` with pass or fail per arm, the usage fields seen and the served model id per requested id.
++`probe` resolves the panel seats with `superclaude review panel resolve --run-id issue-1104-research` and saves the resolution. For each requested model it makes one call with an agent supplied through `--agents` whose text orders a marker word as the answer, and requires that word in the reply. It makes one synthetic Jev question. It writes `data/probe.json` with pass or fail per arm, the usage fields seen and the served model id per requested id. It records the `panel` arm as failed when a seat is served by a model other than the one requested (compared after the gateway name is mapped) or two seats share a served model; tier names used by other arms are recorded as served (M-01). It records an arm as failed when a reply lacks the served model or a usage count the arm needs (all four for a Claude call) (M-02).
+ 
+ Covers: REQ-1104006, REQ-1104008
+ 
+@@ -61,6 +61,8 @@
+ - A test with a fake `claude` program shows the command line has no permission bypass, names exactly `Read,Grep,Glob` as tools, sets the model, passes the Jev variables empty, and that usage, duration and served model are read from its output.
+ - A test shows a reply without usage, without a served model or from a different served model is `unavailable`, not a success with zero tokens.
+ - A test shows a reply without the marker word makes `probe` record that arm as failed.
++- A test shows a substituted seat model, or two seats with one served model, makes `probe` fail the `panel` arm (M-01).
++- A test shows a `probe` reply missing a usage count or the served model makes that arm fail (M-02).
+ - Tests show the Jev function refuses more than 128 questions, a probability outside 0 to 1, a different returned model and a timeout, each as a recorded failure.
+ - A test shows that with the variables unset the output names them, and that a set key value appears in no output and no file.
+ - Start state: none, reads no runtime id at start: ./source.md:17
+@@ -71,13 +73,14 @@
+ 
+ In `.dev/issues/1104/research/run.py` add `mine` and `label` as described in `./source.md`, section "Cases" (`holdout`).
+ 
+-`mine` reads the issues fetched by `prepare`, finds pairs whose newer body says it duplicates, overlaps, is covered by or supersedes another issue, leaves out the 14 pairs and the three pairs 963 dropped ((774, 717), (932, 517), (955, 801)), and prints numbers only. `label` asks two independent readers on `claude-gw-tier1b`, each with the two issues as files, to answer yes or no on whether the two ask for overlapping work; a pair enters the hold-out only when both say yes. It takes candidates in a fixed order until 30 pairs are confirmed or none are left, records every verdict in the manifest, and writes the `holdout` case files over today's issue set.
++`mine` reads the issues fetched by `prepare`, finds pairs whose newer body says it duplicates, overlaps, is covered by or supersedes another issue, leaves out the 14 pairs and the three pairs 963 dropped ((774, 717), (932, 517), (955, 801)), and prints numbers only. `label` asks two independent readers on `claude-gw-tier1b`, each with the two issues as files, to answer yes or no on whether the two ask for overlapping work; a pair enters the hold-out only when both say yes. It takes candidates in a fixed order until 30 pairs are confirmed or none are left, records every verdict in the manifest, and writes the `holdout` case files over today's issue set. A network, gateway or timeout failure records no verdict; a rerun of `label` asks that reader again (M-04).
+ 
+ Covers: REQ-1104004
+ 
+ Acceptance criteria:
+ - A test shows `mine` finds each marker kind, skips the 17 known pairs and prints no title or body.
+ - A test with fake readers shows a pair with one yes and one no is left out, an unreadable reply counts as not confirmed, and the manifest records both verdicts.
++- A test shows a reader that timed out leaves no verdict and is asked again on a rerun (M-04).
+ - A test shows fewer than 20 confirmed pairs is reported with the real count and nothing is padded.
+ - Start state: none, reads no runtime id at start: ./source.md:17
+ 
+@@ -178,7 +181,7 @@
+ 
+ Create `.dev/issues/1104/research/score.py` and have `run.py score` load it by file path, as described in `./source.md`, sections "Scoring and winner rule" and "Revision 1" (Winner rule). It reads only the records and manifest of one freeze and writes `.dev/issues/1104/research/results.json`, which holds numbers, ids and fixed words only.
+ 
+-For each arm and set give the found count, each miss by issue number, retention, ruling kinds, screen, judge and total time, the input and output counts (with infrastructure-failure attempts also shown apart), retries, failures and served models. Pass, fail and ranking use `s0`, `holdout` and `s1k` only. A set gives no pass or fail when any `baseline` record on it is failed, missing or `unavailable`, or when the baseline found no target on it. A candidate passes a set only if it finds every target the baseline of the same freeze found there and none of its own records there is failed, missing or `unavailable`. It passes overall only if it passes all three sets. Order overall passers by input tokens summed over the three sets, then time. `s10k` is reported and never decides. Add the projected rows for 1,000 and 10,000 issues from the formula of the research report, Finding C (screen input 125,600 per 100 issues, judge input 82,900 per judge, judges equal to flagged divided by 5.5, flagged 47 in the low case and 12.3 percent of issues in the high case), each row marked `projected`.
++For each arm and set give the found count, each miss by issue number, retention, ruling kinds, screen, judge and total time, the input and output counts (with infrastructure-failure attempts also shown apart), retries, failures and served models. Pass, fail and ranking use `s0`, `holdout` and `s1k` only. A set gives no pass or fail when any `baseline` record on it is failed, missing or `unavailable`, or when the baseline found no target on it. A candidate passes a set only if it finds every target the baseline of the same freeze found there and none of its own records there is failed, missing or `unavailable`. It passes overall only if it passes all three sets. Order overall passers by input tokens summed over the three sets, then time. `s10k` is reported and never decides. Add the projected rows for 1,000 and 10,000 issues from the formula of the research report, Finding C (screen input 125,600 per 100 issues, judge input 82,900 per judge, judges equal to flagged divided by 5.5, flagged 47 in the low case and 12.3 percent of issues in the high case), each row marked `projected`. Add a `panel` row for 10,000 issues, marked `projected`: the current check's projection times the number of seats (M-03).
+ 
+ Covers: REQ-1104002, REQ-1104003, REQ-1104007
+ 
+@@ -196,7 +199,7 @@
+ 
+ In `.dev/issues/1104/research/run.py` add `report` and `verify`, as described in `./source.md`, sections "What to build", "Cases" and "Acceptance criteria".
+ 
+-`report` writes `.dev/issues/1104/research/report.md` from `results.json` and the manifest. It opens with `## In plain words`, then per-arm and per-pair tables, how the sets were built, model and panel selection, cache treatment, measured and projected numbers in separate tables, and limitations: 14 positive pairs; hold-out labels lean towards what the current check finds; the word-ranking union was chosen after seeing the 14 answers; headless calls differ from the production subagent; distractors from another project are easier than same-project issues; no 10,000-issue run of the full check. It ends with a recommendation taken from the winner rule with its recall and cost trade-off, deploying nothing. An arm that did not run or was blocked, Jev included, is named as a blocker to a complete four-arm comparison. `verify` checks the freeze hashes, record completeness, that report numbers equal `results.json`, that measured and projected rows are never mixed, that no committed research file holds secret-like text or a run of issue body text, and it makes no network or model call.
++`report` writes `.dev/issues/1104/research/report.md` from `results.json` and the manifest. It opens with `## In plain words`, then per-arm and per-pair tables, how the sets were built, model and panel selection, cache treatment, measured and projected numbers in separate tables, and limitations: 14 positive pairs; hold-out labels lean towards what the current check finds; the word-ranking union was chosen after seeing the 14 answers; headless calls differ from the production subagent; distractors from another project are easier than same-project issues; no 10,000-issue run of the full check; for `baseline` and `panel`, a target in a full part of 100 is read in the same part in `s1k` as in `s0` (one in the last part gains about 19 filler issues), so `s1k` mostly measures added cost, added flags and ranking competition, not a harder screen (M-06). It ends with a recommendation taken from the winner rule with its recall and cost trade-off, deploying nothing. An arm that did not run or was blocked, Jev included, is named as a blocker to a complete four-arm comparison. `verify` checks the freeze hashes, record completeness, that report numbers equal `results.json`, that measured and projected rows are never mixed, that no committed research file holds secret-like text or a run of issue body text, and it makes no network or model call.
+ 
+ Covers: REQ-1104001, REQ-1104003, REQ-1104004, REQ-1104007
+ 
+@@ -214,11 +217,11 @@
+ 
+ Create `.dev/issues/1104/research/RUNBOOK.md` with the exact commands in order, who runs each, what to check after each, and what stops the run, as described in `./source.md`, sections "What to build", "Environment variables the coordinator needs" and "Revision 1".
+ 
+-Each command has the form `uv run python -I .dev/issues/1104/research/run.py <command>`: `prepare` with the archive folder named in the source, `mine`, `probe`, `label`, `freeze`, `measure` for each arm and set the source says to measure, `score`, `report`, `verify`. Name `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `JEV_API_URL` and `JEV_API_KEY`, never a value. Say which steps make paid calls, that the branch must be updated to `origin/integration` before `probe`, that a rerun of `measure` retries only unfinished records, that any change after `freeze` needs `freeze --replace` and a rerun, and that committing `research/` (never `data/`) needs the coordinator's go.
++Each command has the form `uv run python -I .dev/issues/1104/research/run.py <command>`: `prepare` with the archive folder named in the source, `mine`, `probe`, `label`, `freeze`, `measure` for each arm and set the source says to measure, `score`, `report`, `verify`. Name `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `JEV_API_URL` and `JEV_API_KEY`, never a value. Say which steps make paid calls, that the branch must be updated to `origin/integration` before `probe`, that a rerun of `measure` retries only unfinished records, that any change after `freeze` needs `freeze --replace` and a rerun, and that committing `research/` (never `data/`) needs the coordinator's go. State the `s1k` limit of Task 10 in the runbook too (M-06).
+ 
+ Covers: REQ-1104001, REQ-1104008
+ 
+ Acceptance criteria:
+ - Every command in the runbook is accepted by `run.py <command> --help` under `uv run python -I`, and `score` runs on made-up records under the same flags.
+ - `uv run pytest tests/skills/ -q`, `uv run pytest -q`, `make lint`, `make verify-sync` and `uv run ruff check .dev/issues/1104/research` pass, with their output saved under `./artifacts/`.
+-- `git diff origin/integration -- src/superclaude` shows no change made by this work.
++- `git status --short -- src/superclaude` and `git diff origin/integration...HEAD -- src/superclaude` both print nothing (M-05).

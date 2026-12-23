@@ -1,0 +1,95 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index a7a95a41b..0297c3e04 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -295,9 +295,10 @@ class Call:
+     reason: str = ""
+     reply: str = ""
+     tokens: dict = field(default_factory=dict)  # only counts the reply reported
+-    seconds: float = 0.0
++    seconds: float | None = None  # duration as measured; None is "not measured"
+     served: list = field(default_factory=list)
+     answers: dict = field(default_factory=dict)  # Jev probabilities by question id
++    exit_status: int | None = None  # of the claude process
+ 
+ 
+ def parse_stream(text: str) -> tuple[dict | None, list[str]]:
+@@ -319,9 +320,7 @@ def parse_stream(text: str) -> tuple[dict | None, list[str]]:
+     return result, served
+ 
+ 
+-def claude_outcome(
+-    code: int, stream: str, expected: str | None, seconds: float
+-) -> Call:
++def claude_outcome(code: int, stream: str, expected: str | None) -> Call:
+     """Turn a finished call into a record. Missing counts are never read as zero."""
+     result, served = parse_stream(stream)
+     usage = (result or {}).get("usage") or {}
+@@ -330,7 +329,9 @@ def claude_outcome(
+         for name, key in TOKEN_FIELDS.items()
+         if type(usage.get(key)) is int
+     }
+-    call = Call("ok", tokens=tokens, seconds=seconds, served=served)
++    duration = (result or {}).get("duration_ms")
++    call = Call("ok", tokens=tokens, served=served, exit_status=code)
++    call.seconds = duration / 1000 if type(duration) is int else None
+     if result and result.get("subtype") == "error_max_turns":
+         call.status, call.reason = "invalid", "the turn limit was reached"
+     elif code != 0 or not result or result.get("is_error"):
+@@ -396,7 +397,6 @@ def call_claude(
+             "--agent", AGENT_NAME,
+         ],
+     )  # fmt: skip
+-    started = time.monotonic()
+     try:
+         process.start()
+         code = process.wait()
+@@ -406,9 +406,8 @@ def call_claude(
+         for handle in (process._stdout_fh, process._stderr_fh):
+             if handle and not handle.closed:
+                 handle.close()
+-    seconds = time.monotonic() - started
+     stream = (call_dir / "stream.jsonl").read_text(encoding="utf-8", errors="replace")
+-    return claude_outcome(code, stream, expected, seconds)
++    return claude_outcome(code, stream, expected)
+ 
+ 
+ class _NoRedirect(urllib.request.HTTPRedirectHandler):
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 0e382ab99..10acf8e44 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -236,7 +236,7 @@ if served:
+     message["model"] = served
+ print(json.dumps({{"type": "assistant", "message": message}}))
+ print(json.dumps({{"type": "result", "subtype": "success", "is_error": False,
+-    "result": reply, "usage": usage}}))
++    "result": reply, "usage": usage, "duration_ms": 1234}}))
+ """
+ 
+ KEY = "sk-test-DO-NOT-PRINT-0123456789"
+@@ -289,7 +289,7 @@ def test_a_call_runs_restricted_and_reads_what_it_reports(ctx, fake):
+     call = runner.call_claude(ctx, conf, "go", files, "claude-gw-tier2", "agent")
+     assert call.status == "ok" and call.served == ["claude-gw-tier2"]
+     assert call.tokens == {"input": 10, "cache_write": 2, "cache_read": 3, "output": 4}
+-    assert call.seconds > 0 and call.reply == "None"
++    assert call.seconds == 1.234 and call.reply == "None" and call.exit_status == 0
+     seen = json.loads(fake.log.read_text())
+     argv = seen["argv"]
+     assert "--dangerously-skip-permissions" not in argv and "default" not in argv
+@@ -356,6 +356,15 @@ def test_probe_fails_the_panel_on_a_substituted_or_shared_model(ctx, fake, serve
+     assert result["arms"]["baseline"]["status"] == "pass"
+ 
+ 
++def test_probe_fails_the_panel_when_two_seats_are_one_model(ctx, fake, monkeypatch):
++    seats = [("a", "gpt-6.1-sol"), ("b", "gpt-6.1-sol"), ("c", "muse-ember-1.1")]
++    reviewers = [{"reviewer_id": i, "model": m} for i, m in seats]
++    monkeypatch.setattr(runner, "resolve_panel", lambda ctx: {"reviewers": reviewers})
++    _, result = probe(ctx)
++    panel = result["arms"]["panel"]
++    assert panel == {"status": "fail", "reason": "two seats share a served model"}
++
++
+ @pytest.mark.parametrize(
+     "change",
+     [{"drop_usage": ["output_tokens"]}, {"serve": {"claude-gw-tier2": ""}}],
