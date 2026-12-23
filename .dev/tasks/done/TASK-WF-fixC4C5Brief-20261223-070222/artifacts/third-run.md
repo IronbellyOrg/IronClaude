@@ -20,6 +20,28 @@ Control (without the variable): the line is queued (`queue-operation` `enqueue`)
 
 With the variable: **pass** when the line is queued while the check waits and `Command was moved to the background` is absent. **Fail** when that text is there; then the full run is not started. With no queued line the session shows nothing and is repeated.
 
+### One Haiku turn
+
+The test code now names `claude-haiku-5-5` for every session it starts, so `haiku` does not reach the shared gateway pool `claude-gw-tier2` (owner, 2026-12-23: "remove glm 5.4 from all testing"). This turn shows that the gateway serves that name. Run it in a new Orca terminal:
+
+```bash
+d=$(mktemp -d) &&
+(cd "$d" && HOME="$d" ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5 claude -p --model haiku 'Reply with the single word ready.') &&
+grep -ho '"model":"[^"]*"' "$d"/.claude/projects/*/*.jsonl | sort | uniq -c
+```
+
+The empty home folder makes `claude` start without `ccsession`, as in the test sessions. **Pass** when it replies and every model line names `claude-haiku-5-5`. **Fail** on an error or any other model; then the full run is not started.
+
+## Known limit: calls that could still reach the pool
+
+In C5, Orca starts the wake-up session itself, under the real home folder. There `ccsession` sets `ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-gw-tier2[1m]` (`src/superclaude/skills/ccsession-tag/ccsession`), whatever the test code sets. Its main turns use `sonnet` (`claude-gw-tier1b`). These calls from it could still reach the pool:
+
+1. Claude Code's own background calls, which use the `haiku` setting. Claude Code's documentation does not list them all, and the transcript does not record their model. In run 2 this session made no automatic title call (no `ai-title` record).
+2. A subagent, or a `/model haiku` switch, that asks for `haiku`. Run 2 had none: its only tool call was one Bash command.
+3. An agent that names a pool directly: `issue-estimator`, `issue-judge-t2`, `issue-worker-t2` (`claude-gw-tier2`) and `issue-worker-t3` (`claude-gw-tier2b`). The session's prompt calls none of them.
+
+The two `sonnet` sessions of the short check above are started by hand, so they also go through `ccsession`: their background calls (item 1) could reach the pool too.
+
 ## Then: the whole suite once
 
 ### Checks first
