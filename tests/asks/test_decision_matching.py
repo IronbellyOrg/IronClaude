@@ -1940,6 +1940,62 @@ def test_a_relay_in_a_fence_a_quote_tool_input_thinking_or_off_the_line_start_is
     assert ids_of(counted) == [ask_id(1)]
 
 
+def test_a_fence_closes_only_on_a_fence_at_least_as_long_and_of_the_same_character(
+    world,
+):
+    """Mutants: close on any fence line (the old toggle); ignore the run length; ignore the character."""
+    world, tx = reader_world(world)
+    marker = relay_msg(
+        1
+    )  # a whole relay, so that a counted one would not be dropped as stale
+    inside = [
+        f"````\n```python\n{marker}\n```\n````",  # a shorter run is content of the fence
+        f"```\n~~~\n{marker}\n~~~\n```",  # another character is content of the fence
+        f"````\nexample\n```` tail\n{marker}\n````",  # a closing run holds nothing else
+    ]
+    for text in inside:
+        window = window_of(world, [tx.result(text), tx.person("the reply", "owner-1")])
+        assert (window.outcome, window.candidates) == ("no_relay_evidence", []), text
+    # closed by a run at least as long: the next line is outside the fence and counts
+    closed = window_of(
+        world,
+        [
+            tx.result("`````\nexample\n``````\n" + relay_msg(1)),
+            tx.person("the reply", "owner-1"),
+        ],
+    )
+    assert ids_of(closed) == [ask_id(1)]
+
+
+def test_a_relay_in_a_line_that_was_never_read_refuses_the_window(world, monkeypatch):
+    """Mutants: ignore the marker of a line over the limit; ignore the marker of an invalid line."""
+    world, tx = reader_world(world)
+    monkeypatch.setattr(dc, "MAX_RELAY_LINE_BYTES", 2000)
+    first = tx.result(relay_msg(1))
+    reply = tx.person("the reply", "owner-1")
+    # a long line with no marker is no evidence and does not refuse
+    quiet = window_of(world, [first, tx.result("x" * 3000), reply])
+    assert (quiet.outcome, ids_of(quiet)) == (None, [ask_id(1)])
+    # a long line that holds a second relay could be a second fitting ask: refused
+    hidden = window_of(world, [first, tx.result(relay_msg(2) + "x" * 3000), reply])
+    assert (hidden.outcome, hidden.candidates) == ("window_overflow", [])
+    # the same for a line that is not valid JSON
+    path = Tx(world).write(first, reply)
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    path.write_text(
+        lines[0] + '{"type":"user", [ASK-RELAY] broken\n' + lines[1], encoding="utf-8"
+    )
+    rows = {r.ask_id: r for r in world.folded().rows}
+    broken = dc._relays_before(path, "owner-1", COORD_SESSION, rows)
+    assert (broken.outcome, broken.candidates) == ("window_overflow", [])
+    # a boundary after the unread line starts a new window that is not refused
+    later = window_of(
+        world,
+        [tx.result(relay_msg(2) + "x" * 3000), tx.person("later talk"), first, reply],
+    )
+    assert (later.outcome, ids_of(later)) == (None, [ask_id(1)])
+
+
 def test_a_relay_with_a_wrong_code_or_a_stale_question_is_dropped_and_listed(world):
     """Mutants: drop the ``Code:`` comparison; drop the contiguous-question comparison."""
     world, tx = reader_world(world)

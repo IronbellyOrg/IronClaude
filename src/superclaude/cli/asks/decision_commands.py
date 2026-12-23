@@ -510,7 +510,7 @@ def _owner_record(transcript: Path, uuid: str, checkout: Path) -> tuple[dict, Pa
 
 _RELAY_ID_LINE = re.compile(r'^\[ASK-RELAY\] ([^\s\\"]+)\s*$')
 _RELAY_CODE = re.compile(r"\bCode: (q-[0-9a-f]{6,8})\b")
-_FENCE_LINE = re.compile(r"^\s{0,3}(```|~~~)")
+_FENCE_LINE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 _SUMMARY_OPENING = "This session is being continued from a previous conversation"
 RELAY_CODE_MISMATCH = "relay_code_mismatch"
 RELAY_TEXT_MISMATCH = "relay_text_mismatch"
@@ -530,18 +530,30 @@ def _squash(text: str) -> str:
 def _relay_lines(text: str) -> list[tuple[str, str | None, str]]:
     """``(ask id, code of the Kind line or None, question region)`` of each relay line of ``text``.
 
-    A relay line starts a line (no indent) and is not inside a code fence or a ``>`` quote. The
-    region is the text after the blank line that follows the Kind line, up to the next line that
-    is exactly ``---`` or the end: the question, then whatever follows it (options, quality).
+    A relay line starts a line (no indent) and is not inside a code fence or a ``>`` quote. A
+    fence closes only on a line of the same character that is at least as long as the opening run
+    and holds nothing else, so a three-backtick example inside a four-backtick fence stays inside
+    it. The region is the text after the blank line that follows the Kind line, up to the next
+    line that is exactly ``---`` or the end: the question, then whatever follows it (options,
+    quality).
     """
     lines = text.split("\n")
     found: list[tuple[str, str | None, str]] = []
-    in_fence = False
+    fence: tuple[str, int] | None = None  # (character, length of the opening run)
     for i, line in enumerate(lines):
-        if _FENCE_LINE.match(line):
-            in_fence = not in_fence
+        opening = _FENCE_LINE.match(line)
+        if opening:
+            run = opening.group(1)
+            if fence is None:
+                fence = (run[0], len(run))
+            elif (
+                run[0] == fence[0]
+                and len(run) >= fence[1]
+                and set(line.strip()) == {fence[0]}
+            ):
+                fence = None
             continue
-        if in_fence or line.lstrip().startswith(">"):
+        if fence is not None or line.lstrip().startswith(">"):
             continue
         match = _RELAY_ID_LINE.match(line)
         if match is None:
@@ -603,7 +615,9 @@ class RelayWindow:
     """What the relay reader found before the owner's record.
 
     ``outcome`` is None when at least one relay counts, else ``no_relay_evidence`` or
-    ``window_overflow`` (then ``candidates`` is empty: the window is never truncated).
+    ``window_overflow`` (then ``candidates`` is empty: the window is never truncated; a line that
+    holds a relay marker but could not be read, over the line limit or not valid JSON, also gives
+    ``window_overflow``, because the unread relay might be a second ask that fits).
     ``candidates`` lists each relayed ask of the ledger once: ``ask_id``, ``relay_uuid`` (the first
     record that relayed it) and ``forms``. ``dropped`` lists relays refused as stale or for a wrong
     code; ``unresolved`` lists relayed ids no ledger row holds.
@@ -646,6 +660,7 @@ class _Window:
         self.ids: set[str] = set()
         self.last_text: str | None = None
         self.unseen = False
+        self.unread_relay = False  # a line with a relay marker that was never parsed
 
     def count(self, size: int) -> None:
         self.lines += 1
@@ -687,6 +702,7 @@ class _Window:
             self.lines > RELAY_WINDOW_LINES
             or self.bytes > RELAY_WINDOW_BYTES
             or len(self.ids) > MAX_RELAY_IDS
+            or self.unread_relay
         ):
             return RelayWindow("window_overflow", window_start_uuid=self.start_uuid)
         return RelayWindow(
@@ -751,6 +767,8 @@ def _relays_before(
                 size > MAX_RELAY_LINE_BYTES
             ):  # never parsed: no evidence, and maybe an unseen text
                 window.unseen = window.unseen or b'"type":"assistant"' in raw
+                # an unread relay could be a second fitting ask: the window is then refused
+                window.unread_relay = window.unread_relay or b"[ASK-RELAY]" in raw
                 window.count(size)
                 continue
             wanted = (
@@ -761,6 +779,7 @@ def _relays_before(
             )
             record = _parse(raw) if wanted else None
             if record is None:
+                window.unread_relay = window.unread_relay or b"[ASK-RELAY]" in raw
                 window.count(size)
                 continue
             if named and record.get("uuid") == uuid:
