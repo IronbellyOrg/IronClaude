@@ -23,6 +23,8 @@ The plan allows two retry rounds for a pair that is not `served`; both were run,
 
 The `results.md` figures for glm-5.4 cover only the served cases, so they are not comparable with the other rows.
 
+They are also too high. The scoring gave points to the refused answer on case 1319: a refused answer is read again without the path check, so this one, which names a file that does not exist, was scored as a usable list. With every refused answer counted as zero, glm-5.4's recall is 0.28 (30 of 106 gold files), not 0.62, and its copy and byte-copy-pin recall is 0.05 (1 of 21), not 0.90. No other model had a refused answer, and no row of `calls.jsonl` came from a shared log.
+
 ## What the choice rests on
 
 Two models meet both recall floors: qwen4-max (0.89, copy and byte-copy-pin 1.00, 3.31 USD) and gpt-6.1-sol (0.85, 1.00, 5.63 USD). The rule takes the cheaper one: `claude-gw-qwen4-max`. Speed counts only for a cost tie, so it did not count here.
@@ -31,7 +33,7 @@ qwen4-max is slow: median 545 seconds per case (about 9 minutes), against 200 fo
 
 ## Which code these results belong to
 
-The results belong to the merge commit of pull request 1693: `refs/allowed-files.md`, `scripts/issue_allowed_files.py` and `scripts/eval_allowed_files.py` of the issue skill are, at that commit, the bytes `manifest.json` hashes. A later change of these files needs a new lock (a new freeze) and a rerun of every scored call. Two faults found in review are tracked in issue 1694 (graded Low by the coordinator) and are left in place for that reason.
+The results belong to the merge commit of pull request 1693: `refs/allowed-files.md`, `scripts/issue_allowed_files.py` and `scripts/eval_allowed_files.py` of the issue skill are, at that commit, the bytes `manifest.json` hashes. A later change of these files needs a new lock (a new freeze) and a rerun of every scored call. Four faults found in review of these scripts are tracked in issue 1694 and are left in place for that reason.
 
 ## Limits of the comparison
 
