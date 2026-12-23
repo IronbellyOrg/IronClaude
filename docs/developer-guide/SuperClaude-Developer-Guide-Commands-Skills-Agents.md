@@ -916,7 +916,7 @@ Orca can run IronClaude commands as workers under an Orca coordinator (the `/orc
 - A coordinator is a session that a person opened, or that a script started on the person's recorded authorization. It is never a worker. It plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report (`~/.claude/WORKER-CONTRACT.md`, the opening text and "Coordinator rules").
 - A worker is a top-level Claude session, in its own Orca terminal, that received an Orca dispatch preamble. It runs the `Command:` lines of its Task brief and reports with `worker_done`.
 - A command file that is not on the never-as-worker list (below) contains no Orca calls (`~/.claude/WORKER-CONTRACT.md`, the opening text).
-- A coordinator session is opened with `/sc:coordinator` (`src/superclaude/commands/coordinator.md`, backed by the `sc-coordinator-protocol` skill). The command file says which of its steps are built, so read it for that, not this guide.
+- A coordinator session is opened with `/sc:coordinator` (`src/superclaude/commands/coordinator.md`, backed by the `sc-coordinator-protocol` skill). The skill's `SKILL.md` says which of its waves are built, so read it for that, not this guide.
 - The `/orchestration` skill (`~/.claude/skills/orchestration/SKILL.md`) is a discovery stub that loads the guide of the Orca version you run from the Orca executable. The IronClaude coordinator rules are in the contract section "Coordinator rules". The "Orca coordination" section of `~/.claude/HOW-WE-WORK.md` gives the short routing view.
 
 #### Rollout state
