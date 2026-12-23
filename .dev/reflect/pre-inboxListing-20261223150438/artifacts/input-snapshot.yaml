@@ -1,0 +1,11 @@
+taken_at: "2026-12-23T15:04:38Z"
+head: dd9a1c4502b2f2c619f6db93040139a3f7760287
+files:
+  .dev/tasks/to-do/TASK-WF-inboxListing-20261223-150208/source.md: 7470884082367c1bb415e0d6d72bbb4980b7a9dedcc16eb25e1abc31c796970b
+  .dev/tasks/to-do/TASK-WF-inboxListing-20261223-150208/TASK-WF-inboxListing-20261223-150208.md: b06ed877624f68ce6ac96085dedc1f9c1c7afcb9148d4b0d8cbae538ed7d9d89
+  src/superclaude/cli/sweep/inbox_source.py: f6b5c061482275952f27bfb154198c4d53adda9907f240b6318d8b86b416a253
+  src/superclaude/cli/engine/allowlist.py: c5f597421e577fdcb6a99a77912564de825706a0b72eae69f9440efee80d6a46
+  tests/sweep/test_inbox_source.py: 924564b246dd40451ad285bdeb6913fa6a5417b6daffe7272e3046a0a34e1283
+  tests/engine/test_allowlist_inbox.py: 0e843438c285577c28eec0f7f359d75c5b74bda6ebfc3ccdfd781c4d626dbc5e
+  tests/engine/test_callsite_static.py: c0290f9cb9235b26770af85fc3eb5e851458489f7f97422d72775281254c8107
+  docs/developer-guide/sweep-engine-runbook.md: ac582d90ef922c37a7c51fa2a31dbb0d9b01e3cbf863f97f0da089b95cf4e2a1

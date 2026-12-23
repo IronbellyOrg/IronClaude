@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-inboxListing-20261223-150208
++slug: TASK-WF-inboxListing-20261223-151155
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-23"
+@@ -47,7 +47,7 @@
+ Callers that must keep working: `probes.inbox_peek` (`src/superclaude/cli/sweep/probes.py`, unchanged, checks the argv before it starts a process), `inbox_source.read` as called by `src/superclaude/cli/sweep/module.py`, and the module allowlist there, which splices `ORCA_INBOX_PEEK.templates`.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/sweep tests/engine tests/coord_watch -q` passes; the new and changed tests fail against the old source, and `./artifacts/t1-red-green.md` records both runs.
++- `uv run pytest tests/sweep tests/engine tests/coord_watch -q` passes; tests of the new behaviour fail against the old source, and `./artifacts/t1-red-green.md` records both runs and names the refusal and failure guards that already pass there (F1).
+ - Only `orchestration inbox --terminal run:<run> --limit 200 --json` passes `check_inbox_peek`, shown by the good argv and the rejected table.
+ - Only rows with `handled` false become inbox rows, and no read consumes a message.
+ - A message announced once gives no second change while unread or after it is read, shown by the named test.

@@ -1,0 +1,18 @@
+contract_version: "1.1"
+supersedes: TASK-WF-inboxListing-20261223-150208
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 4}
+fix_cycles: 1
+reviewed_plan_sha256: ab39108807754e9b2044782eb07c80b4b6c4b0b8ec3df72e586b32696e987e1b
+status: success
+slug: TASK-WF-inboxListing-20261223-151155
+plan_path: ./TASK-WF-inboxListing-20261223-151155.md
+source_path: ./source.md
+source_origin: .dev/issues/1347/inbox-fix.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success  # second review: PASS, scoped to the changed lines plus the one prior blocking finding
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/reflect/rereview-inboxListing-20261223151431/REPORT.md
+unresolved: []
