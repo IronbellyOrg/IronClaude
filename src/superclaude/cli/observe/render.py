@@ -1236,12 +1236,15 @@ def band_worktree_line(row: WorktreeRow, policy: TerminalPolicy) -> Line:
     label = clip(_band_clean(row.label), BAND_LABEL_CELLS, policy)
     label += " " * max(BAND_LABEL_CELLS - cell_len(label), 0)
     stage = f"stage {row.stage_index}/{row.stage_of}" if row.stage_index else "stage ?"
-    if row.milestones is not None and width_class == "full":
+    # Brainstorm milestones speak for a worktree only until a package is bound: from then on
+    # the row shows that package's tasks, or why they cannot be counted.
+    spec_only = row.milestones is not None and not row.packages
+    if spec_only and width_class == "full":
         stage += " spec"
     stage += " " * max(BAND_STAGE_CELLS - cell_len(stage), 1)
     role = "body"
     tail = ""
-    if row.milestones is not None:
+    if spec_only:
         done, of = row.milestones
         body = f"{_band_bar(done, of, bar_cells, policy)}   {done}/{of} milestones"
         if width_class == "full" and row.basis:

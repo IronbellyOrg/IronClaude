@@ -1123,6 +1123,14 @@ def _cut_package_lists(worktrees: list[dict], over_by: int) -> list[dict]:
     return cut
 
 
+def _discovery_incomplete(result: SweepResult) -> bool:
+    """True when the worktree list itself may be short: Orca unavailable, its listing unread or
+    cut (the header banner's own test), or the project identity unknown (root only)."""
+    return _worktrees_line(result) is not None or any(
+        s.name == "project scope" and s.unscanned for s in result.sources
+    )
+
+
 def _with_progress(
     scan: dict[str, object], result: SweepResult, ctx: SweepContext
 ) -> dict[str, object]:
@@ -1143,6 +1151,7 @@ def _with_progress(
         generated_at=_iso(ctx.now) or "",
         discovered=len(result.worktrees),
         unreadable=0,
+        incomplete=_discovery_incomplete(result),
     )
     rest = _json_len(scan) + _PROGRESS_KEY_BYTES
     document, over_by = progress_contract.fit_budget(

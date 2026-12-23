@@ -660,12 +660,15 @@ def build_document(
     generated_at: str,
     discovered: int,
     unreadable: int,
+    incomplete: bool = False,
 ) -> dict:
     """Assemble the progress document (sections 4.4 and 4.5 of the design); pure.
 
     ``worktrees`` holds one row per worktree that has facts (an unreadable one is an
     ``unknown_worktree`` row); ``discovered`` is the number of worktrees the scan found and
-    ``unreadable`` the number it found but could not turn into a row. Equal package facts
+    ``unreadable`` the number it found but could not turn into a row. ``incomplete`` says the
+    scan's own worktree list may be short (listing failed, cut or not attempted), so coverage
+    is ``partial`` however well the listed ones were measured. Equal package facts
     across worktrees count once; differing facts exclude the package from every sum and set
     coverage ``partial``. Sums run over eligible known packages of active worktrees only.
     """
@@ -683,7 +686,10 @@ def build_document(
     stage_counts: dict[str, int] = {}
     active = idle = unknown = 0
     partial = (
-        unreadable > 0 or discovered > len(worktrees) + unreadable or bool(conflicting)
+        incomplete
+        or unreadable > 0
+        or discovered > len(worktrees) + unreadable
+        or bool(conflicting)
     )
     for wt in worktrees:
         packages = [
@@ -927,7 +933,9 @@ def _bounded_copy(value: object, clean) -> object:
 
 
 def _int(v: object) -> int | None:
-    return v if isinstance(v, int) and not isinstance(v, bool) else None
+    """A whole number of zero or more, else None: every number of the contract is a count, an
+    index or a version, and the schema bounds each at zero, so a negative one is damage."""
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
 
 
 def _text(v: object, clean) -> str | None:

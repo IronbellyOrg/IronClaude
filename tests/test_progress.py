@@ -1163,3 +1163,33 @@ def test_a_spec_row_reads_stage_one_of_three_and_validates_against_the_schema() 
     ]
     assert "%" not in json.dumps(doc)
     assert progress.validate_document(doc) == []
+
+
+def test_the_consumer_reads_a_negative_number_as_unknown() -> None:
+    raw = {
+        "schemaVersion": 1,
+        "project": {
+            "activeWorktrees": -1,
+            "unknownWorktrees": 0,
+            "tasks": {"total": -5, "complete": 0, "open": 0, "blocked": 0, "ruled": 0},
+            "stageCounts": {"spec": -2, "implement": 1},
+        },
+        "worktrees": [
+            {
+                "worktreeKey": "wt",
+                "stage": {"word": "implement", "index": -1},
+                "signals": {"retries": -3},
+                "packages": [{"spec": {"completed": -1, "total": 4}}],
+            }
+        ],
+    }
+
+    got = progress.parse_consumer(raw)
+
+    assert got.state == "ok"
+    assert (got.project.active, got.project.unknown) == (None, 0)
+    assert got.project.tasks is None  # one negative count makes the set unknown
+    assert got.project.stage_counts == (("implement", 1),)
+    row = got.worktrees[0]
+    assert (row.stage_index, row.retries, row.packages[0].spec) == (None, None, None)
+    assert progress.parse_consumer({"schemaVersion": -1}).state == "invalid"

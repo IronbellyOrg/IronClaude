@@ -2636,3 +2636,43 @@ def test_session_rows_alone_over_budget_empty_every_list_and_publish_over_budget
     assert json.dumps(payload["rows"]) == json.dumps(
         uncut["rows"]
     )  # never dropped or cut
+
+
+_LISTING = "orca worktree ps"
+_SHORT_LISTS = {
+    "complete": ((SourceCoverage(_LISTING, "read", None, None),), True, "complete"),
+    "truncated": (
+        (SourceCoverage(_LISTING, "read", None, "worktree list truncated"),),
+        True,
+        "partial",
+    ),
+    "unread": (
+        (SourceCoverage(_LISTING, "unscanned", None, "timeout"),),
+        True,
+        "partial",
+    ),
+    "unavailable": ((), False, "partial"),
+    "project unknown": (
+        (SourceCoverage("project scope", "root only", None, "identity unknown: x"),),
+        True,
+        "partial",
+    ),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_SHORT_LISTS))
+def test_progress_coverage_is_partial_when_the_worktree_list_may_be_short(ctx, case):
+    sources, available, coverage = _SHORT_LISTS[case]
+    result = result_of(
+        ctx,
+        _sweep_rows(),
+        worktrees=_worktrees(2, 1, facts=True),
+        sources=sources,
+        orca_available=available,
+    )
+
+    document = report.to_json(result, ctx, "/r.md")["progress"]
+
+    assert document["coverage"] == coverage
+    assert document["project"]["activeWorktrees"] == 2  # the listed ones still count
+    assert progress_contract.validate_document(document) == []

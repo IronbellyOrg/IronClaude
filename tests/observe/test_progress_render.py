@@ -91,6 +91,7 @@ SPEC = dict(
     done=None,
     total=None,
     milestones=(2, 4),
+    packages=0,  # milestones speak only while no plan is bound
     basis="artifact-presence",
     stage_word=None,
 )
@@ -301,3 +302,18 @@ def test_a_project_row_that_does_not_fit_drops_context_pieces_but_keeps_more():
         assert cell_len(text) <= width
         assert text.endswith("+5 more") and "5/10 known tasks" in text
     assert "age" not in band_project_line(wide, pol, 5, 100).plain  # the age goes first
+
+
+@pytest.mark.parametrize("width", [80, 116, 160])
+def test_a_bound_package_shows_its_tasks_even_with_brainstorm_milestones(width):
+    both = row("a", milestones=(4, 4), done=3, total=5, blocked=1, retries=1)
+    text = band_worktree_line(both, policy(width)).plain
+    assert "3/5 tasks" in text and "milestones" not in text and " spec" not in text
+    if width >= 116:
+        assert "1 blocked" in text and "retries 1" in text
+
+
+def test_a_bound_package_that_cannot_be_counted_shows_its_reason_not_milestones():
+    stale = row("a", milestones=(4, 4), done=None, total=None, reason="plan-changed")
+    text = band_worktree_line(stale, policy(116)).plain
+    assert text.rstrip().endswith("plan changed") and "milestones" not in text
