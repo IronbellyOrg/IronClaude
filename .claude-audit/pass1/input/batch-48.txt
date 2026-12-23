@@ -1,0 +1,150 @@
+tests/swarm/test_recipe_custom_py.py
+  live_referrers=2 [src/superclaude/cli/swarm/recipes/custom.py:128 (dotted); tests/ci_support/timings.json:3512 (path)]
+  dev_record_referrers=49 flags=pytest-discovered identical_copy=-
+tests/swarm/test_recipe_findings_table.py
+  live_referrers=1 [tests/ci_support/timings.json:3516 (path)]
+  dev_record_referrers=50 flags=pytest-discovered identical_copy=-
+tests/swarm/test_recipe_hypothesis_table.py
+  live_referrers=1 [tests/ci_support/timings.json:3520 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/swarm/test_recipe_no_judging.py
+  live_referrers=11 [tests/ci_support/timings.json:3524 (path); tests/swarm/test_merge_no_transforms.py:16 (path); tests/swarm/test_recipe_protocol.py:31 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/swarm/test_recipe_passthrough.py
+  live_referrers=1 [tests/ci_support/timings.json:3528 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/swarm/test_recipe_protocol.py
+  live_referrers=3 [tests/ci_support/timings.json:3532 (path); tests/swarm/test_recipe_custom_py.py:32 (basename); tests/swarm/test_recipe_registry.py:3 (basename)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/swarm/test_recipe_registry.py
+  live_referrers=1 [tests/ci_support/timings.json:3536 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/swarm/test_recipe_verdict_only.py
+  live_referrers=1 [tests/ci_support/timings.json:3540 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/swarm/test_reduce.py
+  live_referrers=6 [src/superclaude/cli/swarm/reduce.py:94 (path); tests/ci_support/timings.json:3544 (path); tests/swarm/test_amalgamation_modes.py:33 (basename)]
+  dev_record_referrers=105 flags=pytest-discovered identical_copy=-
+tests/swarm/test_resolvedlens.py
+  live_referrers=1 [tests/ci_support/timings.json:3548 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/swarm/test_result_contract.py
+  live_referrers=3 [tests/ci_support/timings.json:3552 (path); tests/swarm/test_contract_emission.py:74 (path); docs/swarm/oq-resolutions.md:170 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_resume_context.py
+  live_referrers=2 [tests/ci_support/timings.json:3556 (path); docs/testing/v5.0.0/user/D14-swarm.md:399 (path)]
+  dev_record_referrers=81 flags=pytest-discovered identical_copy=-
+tests/swarm/test_resume_crash_recovery.py
+  live_referrers=1 [tests/ci_support/timings.json:3560 (path)]
+  dev_record_referrers=78 flags=pytest-discovered identical_copy=-
+tests/swarm/test_resume_regenerates_merge.py
+  live_referrers=3 [tests/ci_support/ledger.yaml:1465 (path); tests/ci_support/timings.json:3564 (path); tests/swarm/conftest.py:26 (basename)]
+  dev_record_referrers=52 flags=pytest-discovered identical_copy=-
+tests/swarm/test_resume_uses_manifest_lens.py
+  live_referrers=4 [tests/ci_support/ledger.yaml:1618 (path); tests/ci_support/timings.json:3568 (path); tests/swarm/conftest.py:21 (basename)]
+  dev_record_referrers=45 flags=pytest-discovered identical_copy=-
+tests/swarm/test_retry_policy.py
+  live_referrers=1 [tests/ci_support/timings.json:3572 (path)]
+  dev_record_referrers=45 flags=pytest-discovered identical_copy=-
+tests/swarm/test_run_tui_integration.py
+  live_referrers=1 [tests/ci_support/timings.json:3576 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/swarm/test_runtimespec.py
+  live_referrers=1 [tests/ci_support/timings.json:3580 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_scaffold_cmd.py
+  live_referrers=1 [tests/ci_support/timings.json:3584 (path)]
+  dev_record_referrers=53 flags=pytest-discovered identical_copy=-
+tests/swarm/test_schema.py
+  live_referrers=5 [tests/ci_support/timings.json:3588 (path); tests/swarm/test_preflight.py:71 (path); tests/swarm/test_schema_injection_substring.py:14 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/swarm/test_schema_forward_compat.py
+  live_referrers=2 [tests/ci_support/timings.json:3592 (path); .secrets.baseline:439 (path)]
+  dev_record_referrers=49 flags=pytest-discovered identical_copy=-
+tests/swarm/test_schema_injection_substring.py
+  live_referrers=3 [tests/ci_support/timings.json:3596 (path); tests/swarm/test_schema.py:21 (path); .secrets.baseline:448 (path)]
+  dev_record_referrers=50 flags=pytest-discovered identical_copy=-
+tests/swarm/test_sentinel_artifacts_caller.py
+  live_referrers=1 [tests/ci_support/timings.json:3600 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_state.py
+  live_referrers=3 [tests/ci_support/timings.json:3604 (path); tests/swarm/test_imm6_atomic_write.py:20 (path); tests/swarm/test_nfr002_atomicity.py:10 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/swarm/test_status_cmd.py
+  live_referrers=1 [tests/ci_support/timings.json:3608 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_statuspolicy.py
+  live_referrers=1 [tests/ci_support/timings.json:3612 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_stub_transport.py
+  live_referrers=1 [tests/ci_support/timings.json:3616 (path)]
+  dev_record_referrers=46 flags=pytest-discovered identical_copy=-
+tests/swarm/test_swarm_run_inputs.py
+  live_referrers=2 [tests/ci_support/timings.json:3620 (path); .secrets.baseline:457 (path)]
+  dev_record_referrers=55 flags=pytest-discovered identical_copy=-
+tests/swarm/test_t2_env_contract.py
+  live_referrers=3 [tests/ci_support/timings.json:3624 (path); .secrets.baseline:466 (path); docs/swarm/runbook.md:148 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_tail_events.py
+  live_referrers=1 [tests/ci_support/timings.json:3628 (path)]
+  dev_record_referrers=46 flags=pytest-discovered identical_copy=-
+tests/swarm/test_targetspec.py
+  live_referrers=1 [tests/ci_support/timings.json:3632 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_three_layer_artifacts.py
+  live_referrers=2 [tests/ci_support/timings.json:3636 (path); docs/swarm/monitoring-patterns.md:187 (path)]
+  dev_record_referrers=60 flags=pytest-discovered identical_copy=-
+tests/swarm/test_tmux_detached.py
+  live_referrers=4 [tests/ci_support/timings.json:3640 (path); tests/swarm/test_non_claude_caller.py:39 (path); tests/swarm/test_tmux_fallback.py:210 (basename)]
+  dev_record_referrers=74 flags=pytest-discovered identical_copy=-
+tests/swarm/test_tmux_fallback.py
+  live_referrers=3 [tests/ci_support/timings.json:3644 (path); .secrets.baseline:475 (path); docs/swarm/runbook.md:221 (path)]
+  dev_record_referrers=45 flags=pytest-discovered identical_copy=-
+tests/swarm/test_transport_protocol.py
+  live_referrers=1 [tests/ci_support/timings.json:3648 (path)]
+  dev_record_referrers=49 flags=pytest-discovered identical_copy=-
+tests/swarm/test_transportspec.py
+  live_referrers=2 [tests/ci_support/timings.json:3652 (path); .secrets.baseline:484 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/swarm/test_tui.py
+  live_referrers=4 [src/superclaude/cli/swarm/tui.py:21 (path); tests/ci_support/timings.json:3656 (path); tests/swarm/test_inv012_tui_opt_in.py:35 (path)]
+  dev_record_referrers=57 flags=pytest-discovered identical_copy=-
+tests/swarm/test_uv_enforcement.py
+  live_referrers=3 [tests/ci_support/timings.json:3660 (path); tests/swarm/test_no_external_frameworks.py:51 (basename); docs/swarm/runbook.md:17 (path)]
+  dev_record_referrers=44 flags=pytest-discovered identical_copy=-
+tests/swarm/test_validate_all_lenses.py
+  live_referrers=4 [tests/ci_support/timings.json:3664 (path); tests/swarm/test_validate_lenses_ci.py:37 (basename); tests/swarm/test_validate_lenses_cmd.py:56 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/swarm/test_validate_cmd.py
+  live_referrers=3 [tests/ci_support/timings.json:3668 (path); tests/swarm/test_commands_run.py:27 (basename); .secrets.baseline:500 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/swarm/test_validate_lenses_ci.py
+  live_referrers=1 [tests/ci_support/timings.json:3672 (path)]
+  dev_record_referrers=49 flags=pytest-discovered identical_copy=-
+tests/swarm/test_validate_lenses_cmd.py
+  live_referrers=3 [tests/ci_support/timings.json:3676 (path); tests/swarm/test_validate_lenses_ci.py:14 (basename); docs/swarm/oq-resolutions.md:208 (path)]
+  dev_record_referrers=51 flags=pytest-discovered identical_copy=-
+tests/swarm/test_worker_state_event.py
+  live_referrers=1 [tests/ci_support/timings.json:3680 (path)]
+  dev_record_referrers=50 flags=pytest-discovered identical_copy=-
+tests/swarm/test_workerspec.py
+  live_referrers=2 [tests/ci_support/timings.json:3684 (path); POST-REFLECT-TASK.md:131 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/sweep/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=95 flags=package-marker,EMPTY identical_copy=-
+tests/sweep/conftest.py
+  live_referrers=11 [tests/asks/test_asks.py:22 (dotted); tests/run_ledger/conftest.py:2 (path); tests/sweep/test_classify.py:8 (same-folder-name)]
+  dev_record_referrers=281 flags=pytest-discovered identical_copy=-
+tests/sweep/test_asks.py
+  live_referrers=5 [tests/asks/test_decision_matching.py:318 (path); tests/ci_support/timings.json:3688 (path); tests/paid/test_terminal_asks_real.py:399 (path)]
+  dev_record_referrers=480 flags=pytest-discovered identical_copy=-
+tests/sweep/test_classify.py
+  live_referrers=7 [src/superclaude/cli/sweep/contract.py:17 (path); tests/ci_support/timings.json:3692 (path); docs/designs/orchestrator-mode-review-1.md:30 (path)]
+  dev_record_referrers=777 flags=pytest-discovered identical_copy=-
+tests/sweep/test_cli_contract.py
+  live_referrers=7 [tests/ci_support/timings.json:3696 (path); tests/sweep/test_ledger_input.py:3 (basename); tests/sweep/test_project_scope.py:24 (dotted)]
+  dev_record_referrers=719 flags=pytest-discovered identical_copy=-
+tests/sweep/test_cli_registration.py
+  live_referrers=2 [tests/ci_support/timings.json:3700 (path); docs/designs/orchestrator-mode.md:769 (path)]
+  dev_record_referrers=156 flags=pytest-discovered identical_copy=-

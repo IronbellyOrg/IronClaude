@@ -1,0 +1,150 @@
+src/superclaude/templates/documents/supplemental_doc_template.md
+  live_referrers=12 [tests/unit/test_cli_install.py:305 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:265 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:256 (path)]
+  dev_record_referrers=139 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/tdd_template.md
+  live_referrers=9 [tests/unit/test_cli_install.py:305 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:266 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:257 (path)]
+  dev_record_referrers=105 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/technical_reference_template.md
+  live_referrers=13 [tests/unit/test_cli_install.py:306 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:267 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:258 (path)]
+  dev_record_referrers=180 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/INDEX.md
+  live_referrers=34 [tests/unit/test_cli_install.py:306 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:268 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:259 (path)]
+  dev_record_referrers=115 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/analyst-completeness_report_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:307 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:269 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:260 (path)]
+  dev_record_referrers=123 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/analyst-coverage-matrix_template.md
+  live_referrers=9 [tests/unit/test_cli_install.py:308 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:270 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:261 (path)]
+  dev_record_referrers=115 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/analyst-cross-validation_report_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:309 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:271 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:262 (path)]
+  dev_record_referrers=114 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/analyst-gap-analysis_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:310 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:272 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:263 (path)]
+  dev_record_referrers=113 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/analyst-synthesis-review_report_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:311 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:273 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:264 (path)]
+  dev_record_referrers=103 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/claim-evidence-matrix_template.md
+  live_referrers=9 [tests/unit/test_cli_install.py:312 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:274 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:265 (path)]
+  dev_record_referrers=110 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/codebase-research_template.md
+  live_referrers=10 [tests/unit/test_cli_install.py:313 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:275 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:266 (path)]
+  dev_record_referrers=159 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/pipeline-complete_report_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:314 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:276 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:267 (path)]
+  dev_record_referrers=119 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-acceptance-methodology-audit_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:315 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:277 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:268 (path)]
+  dev_record_referrers=111 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-consolidated-findings_template.md
+  live_referrers=10 [tests/skills/fixtures/review_severity_cap_edits.yaml:145 (path); tests/unit/test_cli_install.py:316 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:278 (path)]
+  dev_record_referrers=122 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-cross-source-contradictions_template.md
+  live_referrers=10 [tests/skills/fixtures/review_severity_cap_edits.yaml:153 (path); tests/unit/test_cli_install.py:317 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:279 (path)]
+  dev_record_referrers=110 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md
+  live_referrers=10 [tests/skills/fixtures/review_severity_cap_edits.yaml:161 (path); tests/unit/test_cli_install.py:318 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:280 (path)]
+  dev_record_referrers=110 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-inventory_report_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:319 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:281 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:272 (path)]
+  dev_record_referrers=110 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-lens_report_template.md
+  live_referrers=20 [tests/unit/test_cli_install.py:320 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:282 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:273 (path)]
+  dev_record_referrers=115 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-qualitative-operational_report_template.md
+  live_referrers=9 [tests/unit/test_cli_install.py:321 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:283 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:274 (path)]
+  dev_record_referrers=111 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-qualitative-sufficiency_report_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:322 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:284 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:275 (path)]
+  dev_record_referrers=111 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-research-depth_report_template.md
+  live_referrers=9 [tests/skills/fixtures/review_severity_cap_edits.yaml:185 (path); tests/unit/test_cli_install.py:323 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:285 (path)]
+  dev_record_referrers=126 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-research-evidence_report_template.md
+  live_referrers=10 [tests/skills/fixtures/review_severity_cap_edits.yaml:193 (path); tests/unit/test_cli_install.py:324 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:286 (path)]
+  dev_record_referrers=121 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-research-gap_report_template.md
+  live_referrers=9 [tests/skills/fixtures/review_severity_cap_edits.yaml:201 (path); tests/unit/test_cli_install.py:325 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:287 (path)]
+  dev_record_referrers=121 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-source-fidelity_template.md
+  live_referrers=11 [tests/skills/fixtures/review_severity_cap_edits.yaml:209 (path); tests/unit/test_cli_install.py:326 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:288 (path)]
+  dev_record_referrers=123 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-task-research-alignment_report_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:327 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:289 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:280 (path)]
+  dev_record_referrers=103 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-task-validation-b2_report_template.md
+  live_referrers=10 [tests/skills/fixtures/review_severity_cap_edits.yaml:217 (path); tests/unit/test_cli_install.py:328 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:290 (path)]
+  dev_record_referrers=118 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/qa-task-validation-structure_report_template.md
+  live_referrers=9 [tests/skills/fixtures/review_severity_cap_edits.yaml:225 (path); tests/unit/test_cli_install.py:329 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:291 (path)]
+  dev_record_referrers=110 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/research-notes_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:330 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:292 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:283 (path)]
+  dev_record_referrers=101 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/track-scope-map_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:332 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:294 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:285 (path)]
+  dev_record_referrers=109 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/modularization-template-review/web-research_template.md
+  live_referrers=10 [tests/unit/test_cli_install.py:333 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:295 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:286 (path)]
+  dev_record_referrers=115 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/00_mdtm_template_simple_task.md
+  live_referrers=7 [tests/unit/test_cli_install.py:334 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:296 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:287 (path)]
+  dev_record_referrers=191 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md
+  live_referrers=22 [tests/skills/fixtures/review_severity_cap_edits.yaml:233 (path); tests/skills/fixtures/review_severity_sweep_edits.yaml:32 (path); tests/skills/test_review_prompt_overrides.py:274 (path)]
+  dev_record_referrers=309 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md
+  live_referrers=8 [tests/unit/test_cli_install.py:335 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:298 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:289 (path)]
+  dev_record_referrers=109 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md
+  live_referrers=13 [tests/skills/fixtures/review_severity_cap_edits.yaml:298 (path); tests/skills/fixtures/review_severity_sweep_edits.yaml:88 (path); tests/skills/test_review_prompt_overrides.py:275 (path)]
+  dev_record_referrers=416 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/03_component_authoring_template.md
+  live_referrers=33 [tests/unit/test_cli_install.py:337 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:300 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:291 (path)]
+  dev_record_referrers=113 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/03_project_plan_template.md
+  live_referrers=7 [tests/unit/test_cli_install.py:337 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:301 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:292 (path)]
+  dev_record_referrers=133 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/04_feature_brief_template.md
+  live_referrers=7 [tests/unit/test_cli_install.py:338 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:302 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:293 (path)]
+  dev_record_referrers=124 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/05_prd_template.md
+  live_referrers=7 [tests/unit/test_cli_install.py:338 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:303 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:294 (path)]
+  dev_record_referrers=158 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/06_architecture_proposal_template.md
+  live_referrers=7 [tests/unit/test_cli_install.py:339 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:304 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:295 (path)]
+  dev_record_referrers=126 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md
+  live_referrers=8 [tests/skills/test_issue_worker_agents.py:970 (path); tests/unit/test_cli_install.py:340 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:305 (path)]
+  dev_record_referrers=144 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/workflow/changelog_template.md
+  live_referrers=11 [tests/release_prep/test_check.py:723 (basename); tests/unit/test_cli_install.py:340 (path); docs/developer-guide/release-procedure.md:59 (path)]
+  dev_record_referrers=161 flags=shipped-by-installer identical_copy=-
+LICENSE
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+NOTICE
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+VERSION
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/patterns_learned.jsonl
+  live_referrers=1 [docs/memory/README.md:68 (basename)]
+  dev_record_referrers=12 flags=- identical_copy=-
+docs/memory/reflexion.jsonl.example
+  live_referrers=3 [docs/memory/README.md:35 (basename); docs/reference/pm-agent-autonomous-reflection.md:235 (path); docs/user-guide/memory-system.md:60 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/memory/solutions_learned.jsonl
+  live_referrers=11 [src/superclaude/pm_agent/reflexion.py:15 (path); tests/conftest.py:33 (basename); tests/unit/test_reflexion_pollution_guard.py:7 (path)]
+  dev_record_referrers=26 flags=- identical_copy=-
+docs/memory/workflow_metrics.jsonl
+  live_referrers=9 [scripts/ab_test_workflows.py:271 (path); scripts/analyze_workflow_metrics.py:5 (basename); docs/memory/README.md:42 (basename)]
+  dev_record_referrers=9 flags=- identical_copy=-
+plugins/superclaude/skills/confidence-check/confidence.ts
+  live_referrers=3 [tests/unit/test_cli_install.py:176 (ambiguous-path); docs/testing/release/plugin-drift.md:63 (path); plugins/superclaude/skills/confidence-check/SKILL.md:138 (same-folder-name)]
+  dev_record_referrers=9 flags=plugin-mirror identical_copy=skills/confidence-check/confidence.ts
+plugins/superclaude/skills/sc-closeout-protocol/LICENSE
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/LICENSE

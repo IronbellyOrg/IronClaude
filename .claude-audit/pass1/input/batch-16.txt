@@ -1,0 +1,150 @@
+tests/troubleshoot/fixtures/assertions/C5/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C5/nonio/pos-late.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C5/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C6/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C6/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_calibrator_assertions.py:49 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C6/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C6/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C7/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C7/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_calibrator_assertions.py:57 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C7/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C7/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C8/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C8/io/pos-empty-status.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C8/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_calibrator_assertions.py:60 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C8/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C8/nonio/pos-empty-status.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C8/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/counters/cosmetic-log.txt
+  live_referrers=1 [tests/troubleshoot/test_cosmetic_counter.py:9 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/behaviour/fetched.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/behaviour/missing.md
+  live_referrers=15 [tests/audit/test_ac_validation.py:477 (basename); tests/audit/test_docs_audit.py:57 (basename); tests/audit/test_full_docs_audit.py:119 (basename)]
+  dev_record_referrers=20 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/behaviour/recalled.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/differential/table.md
+  live_referrers=1 [tests/troubleshoot/test_primitive_differential.py:11 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/discriminator/io.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/discriminator/nonio.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/locus/complete.md
+  live_referrers=1 [tests/troubleshoot/test_locus_card.py:21 (basename)]
+  dev_record_referrers=35 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/locus/missing-run-site.md
+  live_referrers=1 [tests/troubleshoot/test_locus_card.py:29 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/locus/no-env.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/locus/one-env.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/locus/two-env.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/rows/distinguishing.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/rows/exact-only.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/rows/indistinguishable.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/rows/overflow.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/tasklist/authorized.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/tasklist/no-emitter-no-file.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/tasklist/refused.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/tasklist/source-only-read.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/procedures/verdict-source/conclusion-only.log
+  live_referrers=1 [tests/troubleshoot/test_verdict_source.py:23 (basename)]
+  dev_record_referrers=0 flags=test-fixture,TRACKED-BUT-GITIGNORED identical_copy=-
+tests/troubleshoot/fixtures/procedures/verdict-source/marker.log
+  live_referrers=2 [tests/engine/test_worker.py:534 (basename); tests/troubleshoot/test_verdict_source.py:21 (basename)]
+  dev_record_referrers=3 flags=test-fixture,TRACKED-BUT-GITIGNORED identical_copy=-
+tests/troubleshoot/fixtures/procedures/verdict-source/no-marker.log
+  live_referrers=1 [tests/troubleshoot/test_verdict_source.py:22 (basename)]
+  dev_record_referrers=0 flags=test-fixture,TRACKED-BUT-GITIGNORED identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/Astra-A3/REPORT.md
+  live_referrers=1 [tests/troubleshoot/fixtures/regression/sysbox-20260918/MANIFEST:10 (path)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/Astra-A3/diagnosability-tasklist.md
+  live_referrers=12 [tests/troubleshoot/_assertions.py:717 (basename); tests/troubleshoot/test_inline_fallback_parity.py:79 (basename); src/superclaude/agents/confidence-calibrator.md:56 (basename)]
+  dev_record_referrers=198 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/Astra-A3/tier1-observation.md
+  live_referrers=12 [tests/skills/test_worker_contract.py:4419 (basename); tests/troubleshoot/_assertions.py:719 (basename); tests/troubleshoot/test_inline_fallback_parity.py:80 (basename)]
+  dev_record_referrers=403 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/Fable-D3/REPORT.md
+  live_referrers=1 [tests/troubleshoot/fixtures/regression/sysbox-20260918/MANIFEST:6 (path)]
+  dev_record_referrers=8 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/Fable-D3/candidate-fixes.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:31 (path); tests/troubleshoot/fixtures/regression/sysbox-20260918/Fable-D3/REPORT.md:37 (same-folder-name); tests/troubleshoot/fixtures/regression/sysbox-20260918/MANIFEST:7 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/GLM-RUN2/REPORT-RUN2.md
+  live_referrers=2 [tests/troubleshoot/test_inline_fallback_parity.py:61 (basename); tests/troubleshoot/fixtures/regression/sysbox-20260918/MANIFEST:2 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/GLM-RUN2/candidate-fixes.md
+  live_referrers=1 [tests/troubleshoot/fixtures/regression/sysbox-20260918/MANIFEST:5 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/GLM-RUN2/run2-tier2-root-cause-analyst-calibration.md
+  live_referrers=2 [tests/troubleshoot/test_inline_fallback_parity.py:58 (basename); tests/troubleshoot/fixtures/regression/sysbox-20260918/MANIFEST:3 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/GLM-RUN2/run2-tier2-root-cause-analyst-hypothesis.md
+  live_referrers=4 [tests/troubleshoot/test_inline_fallback_parity.py:59 (basename); tests/troubleshoot/fixtures/regression/sysbox-20260918/GLM-RUN2/REPORT-RUN2.md:71 (basename); tests/troubleshoot/fixtures/regression/sysbox-20260918/GLM-RUN2/run2-tier2-root-cause-analyst-calibration.md:3 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/regression/sysbox-20260918/MANIFEST
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture,TRACKED-BUT-GITIGNORED identical_copy=-

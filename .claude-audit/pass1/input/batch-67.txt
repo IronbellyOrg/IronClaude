@@ -1,0 +1,30 @@
+skills/confidence-check/confidence.ts
+  live_referrers=2 [tests/unit/test_cli_install.py:176 (ambiguous-path); skills/confidence-check/SKILL.md:138 (same-folder-name)]
+  dev_record_referrers=7 flags=- identical_copy=plugins/superclaude/skills/confidence-check/confidence.ts
+src/superclaude/hooks/auggie-projects.txt.example
+  live_referrers=3 [src/superclaude/cli/install_hooks.py:111 (basename); tests/cli/test_install_hooks.py:119 (basename); tests/unit/test_cli_install.py:118 (basename)]
+  dev_record_referrers=12 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/pragmatic-subagent.js
+  live_referrers=28 [docs/testing/v6.4.0/post-release-manifest.json:236 (path); docs/testing/v6.4.1/post-release-manifest.json:340 (path); src/superclaude/cli/install_hooks.py:66 (basename)]
+  dev_record_referrers=313 flags=shipped-by-installer identical_copy=-
+src/superclaude/scripts/ic
+  live_referrers=11 [docs/testing/master-51f0c9a1/post-release-manifest.json:690 (path); docs/testing/v5.0.0/post-release-manifest.json:285 (path); docs/testing/v6.0.0/post-release-manifest.json:302 (path)]
+  dev_record_referrers=35 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/ccsession-tag/ccsession
+  live_referrers=28 [docs/testing/master-51f0c9a1/post-release-manifest.json:885 (path); docs/testing/v5.0.0/post-release-manifest.json:455 (path); docs/testing/v6.0.0/post-release-manifest.json:467 (path)]
+  dev_record_referrers=455 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/ccsession-tag/ccsession-orca
+  live_referrers=13 [docs/testing/master-51f0c9a1/post-release-manifest.json:911 (path); docs/testing/v5.0.0/post-release-manifest.json:477 (path); docs/testing/v6.0.0/post-release-manifest.json:489 (path)]
+  dev_record_referrers=181 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/confidence-check/confidence.ts
+  live_referrers=2 [tests/unit/test_cli_install.py:176 (ambiguous-path); src/superclaude/skills/confidence-check/SKILL.md:140 (same-folder-name)]
+  dev_record_referrers=9 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-closeout-protocol/LICENSE
+  live_referrers=4 [tests/skills/test_closeout_protocol.py:4286 (path); NOTICE:39 (path); docs/designs/sc-closeout.md:428 (path)]
+  dev_record_referrers=13 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-closeout-protocol/LICENSE
+src/superclaude/templates/modularization-template-review/synthetic-dnsp-finding.contract
+  live_referrers=9 [tests/unit/test_cli_install.py:331 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:293 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:284 (path)]
+  dev_record_referrers=114 flags=shipped-by-installer identical_copy=-
+superclaude
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-

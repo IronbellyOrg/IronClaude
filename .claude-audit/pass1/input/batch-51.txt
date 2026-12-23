@@ -1,0 +1,150 @@
+tests/vcs/test_helper_readonly.py
+  live_referrers=1 [tests/ci_support/timings.json:4024 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/vcs/test_hook_emulator.py
+  live_referrers=1 [tests/ci_support/timings.json:4028 (path)]
+  dev_record_referrers=40 flags=pytest-discovered identical_copy=-
+tests/vcs/test_hook_refusal.py
+  live_referrers=3 [tests/ci_support/timings.json:4032 (path); tests/vcs/test_only_semantics.py:19 (import); tests/vcs/test_worktree_protection.py:39 (import)]
+  dev_record_referrers=53 flags=pytest-discovered identical_copy=-
+tests/vcs/test_only_semantics.py
+  live_referrers=1 [tests/ci_support/timings.json:4036 (path)]
+  dev_record_referrers=53 flags=pytest-discovered identical_copy=-
+tests/vcs/test_precommit_spike.py
+  live_referrers=2 [tests/vcs/conftest.py:357 (basename); tests/vcs/test_hook_emulator.py:6 (basename)]
+  dev_record_referrers=23 flags=pytest-discovered identical_copy=-
+tests/vcs/test_preflight.py
+  live_referrers=1 [tests/ci_support/timings.json:4040 (path)]
+  dev_record_referrers=56 flags=pytest-discovered identical_copy=-
+tests/vcs/test_resolution.py
+  live_referrers=1 [tests/ci_support/timings.json:4044 (path)]
+  dev_record_referrers=60 flags=pytest-discovered identical_copy=-
+tests/vcs/test_rules.py
+  live_referrers=1 [tests/ci_support/timings.json:4048 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/vcs/test_stage_plan.py
+  live_referrers=7 [tests/ci_support/timings.json:4052 (path); tests/vcs/test_contract.py:25 (import); tests/vcs/test_crash_points.py:27 (import)]
+  dev_record_referrers=83 flags=pytest-discovered identical_copy=-
+tests/vcs/test_stage_plan_bulky_evidence.py
+  live_referrers=0 [none]
+  dev_record_referrers=84 flags=pytest-discovered identical_copy=-
+tests/vcs/test_submodules.py
+  live_referrers=2 [tests/ci_support/timings.json:4056 (path); tests/ci_support/trials/S-01.txt:10 (path)]
+  dev_record_referrers=50 flags=pytest-discovered identical_copy=-
+tests/vcs/test_vcs_entry.py
+  live_referrers=1 [tests/ci_support/timings.json:4060 (path)]
+  dev_record_referrers=34 flags=pytest-discovered identical_copy=-
+tests/vcs/test_worktree_protection.py
+  live_referrers=1 [tests/ci_support/timings.json:4064 (path)]
+  dev_record_referrers=46 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=11 flags=package-marker,EMPTY identical_copy=-
+tests/worktree_cleanup/conftest.py
+  live_referrers=13 [tests/vcs/conftest.py:4 (path); tests/worktree_cleanup/test_archive.py:21 (import); tests/worktree_cleanup/test_claimed_state.py:21 (import)]
+  dev_record_referrers=117 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_archive.py
+  live_referrers=5 [tests/ci_support/timings.json:4068 (path); tests/worktree_cleanup/test_removal.py:17 (import); tests/worktree_cleanup/test_save_limit.py:5 (basename)]
+  dev_record_referrers=159 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_automation_definition.py
+  live_referrers=1 [tests/ci_support/timings.json:4072 (path)]
+  dev_record_referrers=62 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_claimed_state.py
+  live_referrers=1 [tests/ci_support/timings.json:4076 (path)]
+  dev_record_referrers=25 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_facts.py
+  live_referrers=10 [tests/ci_support/timings.json:4080 (path); tests/worktree_cleanup/test_archive.py:22 (import); tests/worktree_cleanup/test_claimed_state.py:22 (import)]
+  dev_record_referrers=104 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_git_facts.py
+  live_referrers=1 [tests/ci_support/timings.json:4084 (path)]
+  dev_record_referrers=65 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_pipeline.py
+  live_referrers=4 [tests/ci_support/timings.json:4088 (path); tests/worktree_cleanup/test_claimed_state.py:23 (import); tests/worktree_cleanup/test_safety.py:21 (import)]
+  dev_record_referrers=89 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_removal.py
+  live_referrers=2 [tests/ci_support/timings.json:4092 (path); tests/worktree_cleanup/test_save_limit.py:29 (import)]
+  dev_record_referrers=118 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_retire_copy.py
+  live_referrers=1 [tests/ci_support/timings.json:4096 (path)]
+  dev_record_referrers=45 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_rules.py
+  live_referrers=1 [tests/ci_support/timings.json:4100 (path)]
+  dev_record_referrers=86 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_runner.py
+  live_referrers=2 [tests/ci_support/timings.json:4104 (path); tests/worktree_cleanup/test_safety.py:22 (import)]
+  dev_record_referrers=138 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_safety.py
+  live_referrers=3 [tests/ci_support/timings.json:4108 (path); tests/worktree_cleanup/test_runner.py:925 (import); tests/worktree_cleanup/test_verbs.py:1153 (import)]
+  dev_record_referrers=121 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_save_limit.py
+  live_referrers=1 [tests/ci_support/timings.json:4112 (path)]
+  dev_record_referrers=76 flags=pytest-discovered identical_copy=-
+tests/worktree_cleanup/test_verbs.py
+  live_referrers=6 [tests/ci_support/timings.json:4116 (path); tests/worktree_cleanup/test_claimed_state.py:24 (import); tests/worktree_cleanup/test_pipeline.py:19 (import)]
+  dev_record_referrers=134 flags=pytest-discovered identical_copy=-
+docs/onboarding/ironclaude-onboarding.html
+  live_referrers=5 [tests/core/test_how_we_work_worktree_policy.py:17 (path); tests/docs/test_onboarding_deck.py:10 (path); CHANGELOG.md:619 (path)]
+  dev_record_referrers=37 flags=- identical_copy=-
+AGENTS.md
+  live_referrers=4 [PROJECT_INDEX.json:117 (path); tests/core/test_how_we_work_routing_table.py:346 (path); PROJECT_INDEX.md:87 (path)]
+  dev_record_referrers=75 flags=- identical_copy=-
+CHANGELOG.md
+  live_referrers=89 [PROJECT_INDEX.json:117 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:535 (path); docs/testing/v5.0.0/post-release-manifest.json:164 (path)]
+  dev_record_referrers=1873 flags=- identical_copy=-
+CLAUDE.md
+  live_referrers=157 [.pre-commit-config.yaml:56 (path); PROJECT_INDEX.json:66 (path); docs/testing/master-51f0c9a1/c-e2e-run.sh:216 (path)]
+  dev_record_referrers=3235 flags=- identical_copy=-
+CONTRIBUTING.md
+  live_referrers=13 [PROJECT_INDEX.json:117 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:1336 (path); docs/testing/v5.0.0/post-release-manifest.json:1182 (path)]
+  dev_record_referrers=212 flags=- identical_copy=-
+KNOWLEDGE.md
+  live_referrers=18 [PROJECT_INDEX.json:117 (path); docs/testing/v5.0.0/post-release-manifest.json:1181 (path); docs/testing/v6.0.0/post-release-manifest.json:1775 (path)]
+  dev_record_referrers=122 flags=- identical_copy=-
+POST-REFLECT-TASK.md
+  live_referrers=1 [tests/review/test_review_card_convert.py:338 (path)]
+  dev_record_referrers=60 flags=- identical_copy=-
+PROJECT_INDEX.md
+  live_referrers=14 [docs/testing/v6.4.0/post-release-manifest.json:2865 (path); src/superclaude/execution/reflection.py:321 (path); README.md:225 (path)]
+  dev_record_referrers=122 flags=- identical_copy=-
+README.md
+  live_referrers=152 [Makefile:115 (path); PROJECT_INDEX.json:117 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:1159 (path)]
+  dev_record_referrers=1374 flags=- identical_copy=-
+SECURITY.md
+  live_referrers=2 [PROJECT_INDEX.json:117 (path); PROJECT_INDEX.md:87 (path)]
+  dev_record_referrers=55 flags=- identical_copy=-
+agents/sc-README.md
+  live_referrers=0 [none]
+  dev_record_referrers=2 flags=- identical_copy=-
+agents/sc-backend-architect.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+agents/sc-business-panel-experts.md
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=- identical_copy=-
+agents/sc-deep-research-agent.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+agents/sc-deep-research.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+agents/sc-devops-architect.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+agents/sc-frontend-architect.md
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=- identical_copy=-
+agents/sc-learning-guide.md
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=- identical_copy=-
+agents/sc-performance-engineer.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+agents/sc-pm-agent.md
+  live_referrers=4 [tests/commands/test_help_text_fixes.py:93 (path); tests/skills/fixtures/review_severity_sweep_edits.yaml:22 (path); tests/skills/test_issue_worker_agents.py:967 (path)]
+  dev_record_referrers=50 flags=- identical_copy=-
+agents/sc-python-expert.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+agents/sc-quality-engineer.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-

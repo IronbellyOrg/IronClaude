@@ -1,0 +1,150 @@
+src/superclaude/cli/review/data/review-panel.wonsol.json
+  live_referrers=0 [none]
+  dev_record_referrers=32 flags=- identical_copy=-
+src/superclaude/cli/review/data/review-tiers.default.json
+  live_referrers=15 [src/superclaude/cli/review/panel.py:495 (basename); src/superclaude/cli/review/panel_cmd.py:94 (basename); tests/cli/eval/test_panel_slots.py:5 (basename)]
+  dev_record_referrers=487 flags=- identical_copy=-
+src/superclaude/cli/user_settings_defaults.json
+  live_referrers=10 [docs/testing/v6.4.1/post-release-manifest.json:46 (path); docs/testing/v6.5.0/post-release-manifest.json:49 (path); src/superclaude/cli/install_user_setup.py:232 (basename)]
+  dev_record_referrers=162 flags=- identical_copy=-
+src/superclaude/contracts/progress.schema.json
+  live_referrers=3 [src/superclaude/contracts/progress.py:837 (basename); tests/test_progress.py:20 (basename); docs/user-guide/observer.md:195 (path)]
+  dev_record_referrers=48 flags=- identical_copy=-
+src/superclaude/hooks/hooks.json
+  live_referrers=67 [Makefile:382 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:149 (path); docs/testing/v6.4.0/post-release-manifest.json:450 (path)]
+  dev_record_referrers=607 flags=shipped-by-installer identical_copy=-
+src/superclaude/mcp/configs/airis-agent.json
+  live_referrers=1 [tests/unit/test_cli_install.py:132 (path)]
+  dev_record_referrers=1 flags=shipped-by-installer identical_copy=-
+src/superclaude/mcp/configs/auggie.json
+  live_referrers=1 [tests/unit/test_cli_install.py:132 (path)]
+  dev_record_referrers=4 flags=shipped-by-installer identical_copy=-
+src/superclaude/mcp/configs/context7.json
+  live_referrers=1 [tests/unit/test_cli_install.py:132 (ambiguous-path)]
+  dev_record_referrers=1 flags=shipped-by-installer identical_copy=plugins/superclaude/mcp/configs/context7.json
+src/superclaude/mcp/configs/mindbase.json
+  live_referrers=1 [tests/unit/test_cli_install.py:133 (path)]
+  dev_record_referrers=1 flags=shipped-by-installer identical_copy=-
+src/superclaude/mcp/configs/morphllm.json
+  live_referrers=1 [tests/unit/test_cli_install.py:133 (ambiguous-path)]
+  dev_record_referrers=1 flags=shipped-by-installer identical_copy=plugins/superclaude/mcp/configs/morphllm.json
+src/superclaude/mcp/configs/playwright.json
+  live_referrers=2 [tests/docs/test_chrome_devtools_mcp_removed.py:15 (path); tests/unit/test_cli_install.py:133 (ambiguous-path)]
+  dev_record_referrers=3 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/ccsession-tag/ccsession-models.json
+  live_referrers=32 [docs/testing/master-51f0c9a1/post-release-manifest.json:934 (basename); docs/testing/v5.0.0/post-release-manifest.json:496 (basename); docs/testing/v6.0.0/post-release-manifest.json:508 (basename)]
+  dev_record_referrers=396 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/ccsession-tag/ccsession.env.example
+  live_referrers=11 [src/superclaude/cli/install_ccsession.py:18 (basename); src/superclaude/skills/ccsession-tag/install.sh:75 (basename); src/superclaude/skills/ccsession-tag/unseed-env.py:17 (basename)]
+  dev_record_referrers=47 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json
+  live_referrers=4 [tests/identity/test_no_typed_names.py:25 (path); tests/skills/fixtures/issue_create/issue-899.json:7 (path); tests/unit/test_cli_install.py:183 (path)]
+  dev_record_referrers=219 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/data/estimate-table.json
+  live_referrers=10 [src/superclaude/cli/estimate/estimate_table.py:1 (path); tests/estimate/test_estimate_table.py:24 (basename); tests/skills/test_issue_estimate_apply.py:31 (path)]
+  dev_record_referrers=92 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+  live_referrers=3 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py:21 (basename); tests/skills/test_iteration_plan_protocol.py:210 (path); src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:53 (path)]
+  dev_record_referrers=696 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/data/handoff-routes.json
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:22 (basename); src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md:8 (path)]
+  dev_record_referrers=1 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/data/qa-reads.json
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py:16 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qareads.py:1 (path)]
+  dev_record_referrers=81 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/data/release-pieces.json
+  live_referrers=5 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:7 (path); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py:22 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py:23 (basename)]
+  dev_record_referrers=97 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/data/thresholds.json
+  live_referrers=6 [src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json:97 (path); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:29 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:22 (basename)]
+  dev_record_referrers=175 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/tables.py:3 (path); tests/skills/iteration_plan/test_tables.py:1 (path)]
+  dev_record_referrers=167 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/data/vocabulary.json
+  live_referrers=12 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:61 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:5 (path); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:23 (basename)]
+  dev_record_referrers=450 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/team.example.json
+  live_referrers=2 [tests/skills/iteration_plan/test_config.py:66 (basename); docs/user-guide/commands.md:581 (path)]
+  dev_record_referrers=30 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
+  live_referrers=3 [tests/unit/test_cli_install.py:223 (path); docs/designs/sc-release-testing.md:371 (path); src/superclaude/skills/sc-post-release-protocol/SKILL.md:73 (path)]
+  dev_record_referrers=77 flags=shipped-by-installer identical_copy=-
+commands/sc-spec-panel.md
+  live_referrers=1 [docs/designs/spec-panel-review-loop.md:156 (path)]
+  dev_record_referrers=4 flags=- identical_copy=-
+commands/sc-test.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/designs/issue-watcher-live-test.md
+  live_referrers=6 [src/superclaude/cli/issue_watch/launch.py:139 (path); tests/issue_watch/test_auto_retry_gate.py:5 (path); docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1117 (path)]
+  dev_record_referrers=317 flags=- identical_copy=-
+docs/designs/prd-spec-flag.md
+  live_referrers=1 [docs/designs/sc-issue-command.md:452 (path)]
+  dev_record_referrers=14 flags=- identical_copy=-
+docs/designs/sc-release-testing.md
+  live_referrers=8 [docs/testing/v6.4.0/post-release-manifest.json:2914 (basename); tests/skills/test_release_testing_step_files.py:565 (basename); CHANGELOG.md:221 (path)]
+  dev_record_referrers=221 flags=- identical_copy=-
+docs/designs/spec-panel-review-loop.md
+  live_referrers=2 [docs/testing/v6.4.1/post-release-manifest.json:2665 (basename); docs/testing/v6.4.1/post-release-report.md:105 (basename)]
+  dev_record_referrers=47 flags=- identical_copy=-
+docs/designs/spec-panel-stoprule.md
+  live_referrers=2 [docs/designs/spec-panel-review-loop.md:159 (path); docs/user-guide/commands.md:1530 (path)]
+  dev_record_referrers=9 flags=- identical_copy=-
+docs/developer-guide/orca-run-use-test-result.md
+  live_referrers=4 [tests/skills/test_run_use_procedure.py:17 (basename); docs/developer-guide/README.md:64 (basename); docs/developer-guide/documentation-index.md:125 (basename)]
+  dev_record_referrers=33 flags=- identical_copy=-
+docs/developer-guide/orca-run-use-test.md
+  live_referrers=5 [docs/testing/master-51f0c9a1/post-release-manifest.json:2563 (path); tests/skills/test_run_use_procedure.py:16 (basename); docs/developer-guide/README.md:64 (basename)]
+  dev_record_referrers=32 flags=- identical_copy=-
+docs/developer-guide/paid-tests.md
+  live_referrers=7 [docs/testing/master-51f0c9a1/post-release-manifest.json:1392 (path); docs/testing/v6.4.0/post-release-manifest.json:1583 (basename); docs/testing/v6.4.1/post-release-manifest.json:1690 (basename)]
+  dev_record_referrers=26 flags=- identical_copy=-
+docs/developer-guide/test-suite-and-ci.md
+  live_referrers=7 [docs/testing/v6.4.0/post-release-manifest.json:1583 (path); docs/testing/v6.4.1/post-release-manifest.json:1690 (path); tests/docs/test_test_suite_and_ci_page.py:1 (path)]
+  dev_record_referrers=159 flags=- identical_copy=-
+docs/developer-guide/testing-debugging.md
+  live_referrers=6 [.github/workflows/README.md:167 (path); SECURITY.md:776 (basename); docs/developer-guide/README.md:21 (basename)]
+  dev_record_referrers=36 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-fix-flaky-parallel-thread-test.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/README.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/audit.log
+  live_referrers=2 [docs/testing/master-51f0c9a1/README.md:9 (same-folder-name); docs/testing/master-51f0c9a1/post-release-report.md:169 (path)]
+  dev_record_referrers=0 flags=TRACKED-BUT-GITIGNORED identical_copy=-
+docs/testing/master-51f0c9a1/c-e2e-transcript.txt
+  live_referrers=8 [docs/testing/master-51f0c9a1/post-release-manifest.json:47 (path); docs/testing/v6.4.0/post-release-manifest.json:338 (path); docs/testing/v6.4.1/post-release-manifest.json:452 (path)]
+  dev_record_referrers=5 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/post-release-manifest.json
+  live_referrers=6 [docs/testing/v6.4.0/post-release-manifest.json:12 (path); docs/testing/master-51f0c9a1/README.md:8 (same-folder-name); docs/testing/master-51f0c9a1/audit.log:17 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/post-release-report.md
+  live_referrers=6 [docs/testing/master-51f0c9a1/post-release-manifest.json:2545 (same-folder-name); docs/testing/master-51f0c9a1/README.md:7 (same-folder-name); docs/testing/master-51f0c9a1/audit.log:16 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E01-ccsession-tier-policy.md
+  live_referrers=3 [docs/testing/master-51f0c9a1/post-release-manifest.json:2634 (path); docs/testing/v6.4.0/sysop/E01-ccsession-tier-policy.md:5 (path); docs/testing/v5.0.0/README.md:51 (ambiguous-path)]
+  dev_record_referrers=5 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E02-ccsession-model-data-publishing.md
+  live_referrers=3 [docs/testing/master-51f0c9a1/post-release-manifest.json:2635 (path); docs/testing/v6.4.0/sysop/E02-ccsession-model-data-publishing.md:5 (path); docs/testing/v5.0.0/README.md:52 (ambiguous-path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E03-issue-watch.md
+  live_referrers=3 [docs/testing/master-51f0c9a1/post-release-manifest.json:2636 (path); docs/testing/master-51f0c9a1/sysop/E04-issue-pipeline.md:646 (path); docs/testing/v6.4.0/sysop/E03-issue-watch.md:5 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E04-issue-pipeline.md
+  live_referrers=2 [docs/testing/master-51f0c9a1/post-release-manifest.json:2637 (path); docs/testing/v6.4.0/sysop/E04-issue-pipeline.md:5 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E05-sc-issue-claim-create-criteria.md
+  live_referrers=1 [docs/testing/master-51f0c9a1/post-release-manifest.json:2638 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E06-launch-level-guard.md
+  live_referrers=1 [docs/testing/master-51f0c9a1/post-release-manifest.json:2639 (path)]
+  dev_record_referrers=6 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E07-orca-worker-hooks.md
+  live_referrers=1 [docs/testing/master-51f0c9a1/post-release-manifest.json:2640 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/master-51f0c9a1/sysop/E08-observe.md
+  live_referrers=1 [docs/testing/master-51f0c9a1/post-release-manifest.json:2641 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-

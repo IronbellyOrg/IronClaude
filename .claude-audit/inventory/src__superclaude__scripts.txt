@@ -1,0 +1,5 @@
+src/superclaude/scripts/README.md
+src/superclaude/scripts/__init__.py
+src/superclaude/scripts/clean_command_names.py
+src/superclaude/scripts/ic
+src/superclaude/scripts/session-init.sh

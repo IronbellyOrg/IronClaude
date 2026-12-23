@@ -1,0 +1,150 @@
+docs/testing/v6.4.0/user/D07-ccsession.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2964 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D08-hooks-freshness-pragmatic.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2965 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D09-reflect.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2966 (path)]
+  dev_record_referrers=32 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D10-swarm.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2967 (path); docs/testing/v6.4.0/user/D13-cleanup-audit-swarm-wizard.md:7 (same-folder-name)]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D11-eval-harness.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2968 (path)]
+  dev_record_referrers=8 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D12-init-lite-ic.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2969 (path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D13-cleanup-audit-swarm-wizard.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2970 (path); docs/testing/v6.4.0/user/D10-swarm.md:5 (same-folder-name)]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D14-review-cli.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2971 (path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D15-spec-panel-stoprule.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2972 (path)]
+  dev_record_referrers=7 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D16-git-modular-ops.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2973 (path)]
+  dev_record_referrers=4 flags=- identical_copy=-
+docs/testing/v6.4.1/c-e2e-transcript-run1-red.txt
+  live_referrers=2 [docs/testing/v6.4.1/post-release-manifest.json:2711 (basename); docs/testing/v6.4.1/post-release-report.md:10 (basename)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.1/c-e2e-transcript.txt
+  live_referrers=5 [docs/testing/v6.4.1/post-release-manifest.json:2717 (path); docs/getting-started/installation.md:362 (path); docs/getting-started/upgrading.md:42 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.1/post-release-manifest.json
+  live_referrers=3 [docs/testing/v6.5.0/post-release-manifest.json:14 (path); docs/testing/v6.4.1/post-release-report.md:8 (path); docs/testing/v6.5.0/post-release-report.md:19 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.1/post-release-report.md
+  live_referrers=0 [none]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.5.0/post-release-manifest.json
+  live_referrers=1 [docs/testing/v6.5.0/post-release-report.md:8 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.5.0/post-release-report.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+plugins/superclaude/commands/spec-panel-stoprule.md
+  live_referrers=5 [tests/skills/test_spec_panel_stoprule_unattended.py:26 (path); tests/skills/test_spec_panel_stoprule.py:19 (ambiguous-path); docs/developer-guide/agent-dispositions.md:52 (ambiguous-path)]
+  dev_record_referrers=33 flags=plugin-mirror identical_copy=src/superclaude/commands/spec-panel-stoprule.md
+plugins/superclaude/commands/spec-panel.md
+  live_referrers=12 [tests/skills/test_review_brief_placement.py:15 (path); tests/skills/test_review_loop_extension.py:20 (path); tests/skills/test_review_severity_mapping.py:26 (path)]
+  dev_record_referrers=235 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/test.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:41 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:15 (ambiguous-path)]
+  dev_record_referrers=15 flags=plugin-mirror identical_copy=-
+plugins/superclaude/modes/MODE_Introspection.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=plugin-mirror identical_copy=src/superclaude/modes/MODE_Introspection.md
+plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+  live_referrers=4 [tests/skills/test_spec_panel_stoprule_unattended.py:28 (path); docs/developer-guide/agent-dispositions.md:36 (ambiguous-path); docs/testing/release/G05-ideation-panels.md:69 (ambiguous-path)]
+  dev_record_referrers=30 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+  live_referrers=6 [plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1949 (ambiguous-path); src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1949 (ambiguous-path); tests/review/test_review_stoprule_roundtrip.py:45 (ambiguous-path)]
+  dev_record_referrers=43 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+  live_referrers=10 [plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1944 (ambiguous-path); src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1944 (ambiguous-path); tests/review/test_review_stoprule_roundtrip.py:46 (ambiguous-path)]
+  dev_record_referrers=113 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+src/superclaude/cli/observe/fixtures/sweeps/latest.json
+  live_referrers=46 [src/superclaude/cli/observe/collector.py:272 (basename); src/superclaude/cli/observe/commands.py:104 (basename); src/superclaude/cli/observe/sweepfile.py:34 (basename)]
+  dev_record_referrers=406 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/spec-completeness-output.md
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/spec_completeness.py:24 (basename); tests/swarm/test_per_lens_templates.py:79 (basename); tests/unit/test_cli_install.py:90 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+src/superclaude/commands/release-testing.md
+  live_referrers=68 [docs/testing/v6.4.0/post-release-manifest.json:121 (name); docs/testing/v6.4.1/post-release-manifest.json:211 (name); docs/testing/v6.5.0/post-release-manifest.json:140 (name)]
+  dev_record_referrers=466 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/spec-panel-stoprule.md
+  live_referrers=38 [docs/testing/master-51f0c9a1/post-release-manifest.json:307 (name); docs/testing/v6.4.0/post-release-manifest.json:172 (name); docs/testing/v6.4.1/post-release-manifest.json:269 (name)]
+  dev_record_referrers=480 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/spec-panel-stoprule.md
+src/superclaude/commands/spec-panel.md
+  live_referrers=60 [src/superclaude/hooks/scripts/sc-recommend-phase0.sh:99 (name); tests/core/test_how_we_work_routing_table.py:962 (name); tests/issue_pipeline/test_route_floor.py:159 (name)]
+  dev_record_referrers=1069 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/test.md
+  live_referrers=21 [tests/recommend/fixtures/routing_refresh_cases.json:169 (name); tests/skills/test_worker_contract.py:777 (name); docs/designs/sc-release-testing.md:647 (name)]
+  dev_record_referrers=467 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/validate-tests.md
+  live_referrers=18 [src/superclaude/skills/sc-validate-tests-protocol/classification-algorithm.yaml:3 (name); tests/core/test_how_we_work_routing_table.py:301 (name); tests/identity/test_no_typed_names.py:26 (path)]
+  dev_record_referrers=591 flags=shipped-by-installer identical_copy=-
+src/superclaude/examples/release-spec-template.md
+  live_referrers=5 [plugins/superclaude/commands/spec-panel-stoprule.md:229 (path); plugins/superclaude/commands/spec-panel.md:218 (path); src/superclaude/commands/spec-panel-stoprule.md:229 (path)]
+  dev_record_referrers=101 flags=- identical_copy=-
+src/superclaude/modes/MODE_Introspection.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=shipped-by-installer identical_copy=plugins/superclaude/modes/MODE_Introspection.md
+src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md
+  live_referrers=2 [tests/unit/test_cli_install.py:178 (path); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1309 (path)]
+  dev_record_referrers=47 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-brainstorm-protocol/refs/agent-spec-builder.md
+  live_referrers=4 [tests/skills/test_primitive_dual_surface_lookup.py:39 (path); tests/unit/test_cli_install.py:189 (path); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:879 (path)]
+  dev_record_referrers=70 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-reflect-protocol/refs/reviewer-spec.md
+  live_referrers=11 [tests/cli/reflect/test_panel_engine.py:297 (path); tests/cli/reflect/test_reviewer_brief_constraints.py:4 (basename); tests/cli/reflect/test_shadow_skill_contract.py:19 (path)]
+  dev_record_referrers=398 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+  live_referrers=31 [docs/testing/release/e2e-install.sh:19 (name); docs/testing/v6.4.1/post-release-manifest.json:2689 (name); src/superclaude/skills/sc-release-protocol/scripts/release.sh:20 (name)]
+  dev_record_referrers=375 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/refs/fix.md
+  live_referrers=6 [tests/skills/test_release_prep_runs_post_release.py:195 (path); tests/skills/test_release_testing_protocol.py:48 (basename); tests/skills/test_worker_contract.py:5245 (path)]
+  dev_record_referrers=75 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
+  live_referrers=5 [tests/skills/test_release_testing_protocol.py:50 (basename); tests/skills/test_release_testing_step_files.py:29 (basename); docs/testing/release/XC-cross-cutting.md:236 (path)]
+  dev_record_referrers=160 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+  live_referrers=10 [tests/skills/test_release_testing_build_template.py:1770 (path); tests/skills/test_release_testing_protocol.py:46 (basename); tests/skills/test_worker_contract.py:3391 (path)]
+  dev_record_referrers=218 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/refs/record.md
+  live_referrers=4 [src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:22 (path); tests/skills/test_release_testing_protocol.py:1509 (path); src/superclaude/skills/sc-release-testing-protocol/SKILL.md:28 (path)]
+  dev_record_referrers=80 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/refs/result.md
+  live_referrers=11 [tests/skills/test_closeout_protocol.py:4140 (ambiguous-path); tests/skills/test_release_testing_protocol.py:649 (ambiguous-path); docs/designs/issue-closeout-coordinator-route.md:11 (ambiguous-path)]
+  dev_record_referrers=293 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md
+  live_referrers=15 [src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh:21 (path); tests/skills/test_release_testing_protocol.py:9 (path); tests/skills/test_release_testing_record.py:2351 (basename)]
+  dev_record_referrers=293 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
+  live_referrers=15 [src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:253 (path); tests/skills/test_release_testing_coverage.py:3 (path); tests/skills/test_release_testing_file_tests.py:36 (basename)]
+  dev_record_referrers=216 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/templates/evidence.md
+  live_referrers=2 [src/superclaude/skills/sc-release-testing-protocol/SKILL.md:34 (path); src/superclaude/skills/sc-release-testing-protocol/refs/run.md:16 (path)]
+  dev_record_referrers=25 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md
+  live_referrers=8 [src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:28 (path); tests/asks/test_decision_matching.py:1312 (basename); tests/skills/test_release_testing_coverage.py:481 (basename)]
+  dev_record_referrers=165 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/templates/record.md
+  live_referrers=7 [src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:71 (ambiguous-path); tests/skills/test_release_protocol.py:16 (ambiguous-path); tests/skills/test_release_testing_protocol.py:400 (ambiguous-path)]
+  dev_record_referrers=120 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/templates/result.md
+  live_referrers=21 [src/superclaude/skills/sc-release-protocol/scripts/release.sh:26 (ambiguous-path); tests/skills/test_closeout_protocol.py:3921 (ambiguous-path); tests/skills/test_release_prep_runs_post_release.py:224 (ambiguous-path)]
+  dev_record_referrers=297 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/templates/test-body.md
+  live_referrers=8 [src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:86 (path); tests/asks/test_decision_matching.py:1312 (basename); tests/skills/test_release_testing_coverage.py:481 (basename)]
+  dev_record_referrers=105 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/templates/waiver.md
+  live_referrers=3 [tests/skills/test_release_testing_templates.py:205 (basename); src/superclaude/skills/sc-release-testing-protocol/SKILL.md:35 (path); src/superclaude/skills/sc-release-testing-protocol/refs/run.md:51 (path)]
+  dev_record_referrers=30 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+  live_referrers=21 [tests/docs/test_post_release_docs.py:697 (name); tests/skills/test_spec_panel_stoprule.py:270 (name); tests/skills/test_spec_panel_stoprule_unattended.py:25 (path)]
+  dev_record_referrers=581 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md

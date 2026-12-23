@@ -1,0 +1,15 @@
+src/superclaude/mcp/MCP_Airis-Agent.md
+src/superclaude/mcp/MCP_Auggie.md
+src/superclaude/mcp/MCP_Context7.md
+src/superclaude/mcp/MCP_Mindbase.md
+src/superclaude/mcp/MCP_Morphllm.md
+src/superclaude/mcp/MCP_Playwright.md
+src/superclaude/mcp/MCP_Tavily.md
+src/superclaude/mcp/__init__.py
+src/superclaude/mcp/configs/__init__.py
+src/superclaude/mcp/configs/airis-agent.json
+src/superclaude/mcp/configs/auggie.json
+src/superclaude/mcp/configs/context7.json
+src/superclaude/mcp/configs/mindbase.json
+src/superclaude/mcp/configs/morphllm.json
+src/superclaude/mcp/configs/playwright.json

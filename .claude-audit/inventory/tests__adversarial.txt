@@ -1,0 +1,1 @@
+tests/adversarial/test_scoring_contract_376.py

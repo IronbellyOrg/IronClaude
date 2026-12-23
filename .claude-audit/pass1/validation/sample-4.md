@@ -1,0 +1,57 @@
+# Spot-check sample 4 of 6 (55 findings)
+
+- `commands/sc-brainstorm.md` | claimed REVIEW | batch 52 | old copy of `src/superclaude/commands/brainstorm.md`; only `.dev` mentions; plugin may auto-load it.
+- `tests/skills/test_implement_saved_prompt_rule.py` | claimed KEEP | batch 44 | pytest-discovered (pyproject.toml:103); saved reviewer prompt rules
+- `docs/testing/v6.4.1/post-release-report.md` | claimed REVIEW | batch 08 | release record; only `.dev/` and itself mention it by path; likely keep as history.
+- `plugins/superclaude/skills/sc-git-protocol/refs/submodule.md` | claimed KEEP | batch 57 | tests/skills/test_git_protocol.py:325
+- `src/superclaude/hooks/scripts/reject-workspace-writes.sh` | claimed KEEP | batch 02 | .claude/settings.json:10
+- `src/superclaude/skills/sc-release-testing-protocol/SKILL.md` | claimed KEEP | batch 08 | src/superclaude/commands/release-testing.md:90
+- `plugins/superclaude/skills/confidence-check/__init__.py` | claimed KEEP | batch 17 | tests/unit/test_cli_install.py:412
+- `docs/swarm/monitoring-patterns.md` | claimed KEEP | batch 55 | docs/swarm/README.md:29
+- `src/superclaude/cli/review/data/review-default.json` | claimed KEEP | batch 04 | src/superclaude/cli/review/panel.py:449
+- `src/superclaude/mcp/MCP_Auggie.md` | claimed REVIEW | batch 60 | Server guide; no installer or runtime reader found. Only the package file-list test names it.
+- `src/superclaude/skills/sc-iteration-plan-protocol/templates/card-file.md` | claimed KEEP | batch 63 | src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:663
+- `plugins/superclaude/skills/sc-implement-protocol/refs/commit-step.md` | claimed KEEP | batch 57 | tests/commands/test_workflow_command.py:220
+- `agents/sc-deep-research.md` | claimed REVIEW | batch 51 | Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py` | claimed KEEP | batch 26 | src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:35
+- `src/superclaude/cli/asks/commands.py` | claimed KEEP | batch 18 | src/superclaude/cli/asks/__init__.py:3
+- `src/superclaude/cli/audit/duplication.py` | claimed KEEP | batch 18 | tests only: tests/audit/test_duplication.py:5
+- `tests/review/decide/eval/test_case_view.py` | claimed KEEP | batch 41 | pytest-discovered: pyproject.toml:103 (nothing else mentions it)
+- `tests/observe/test_theme.py` | claimed KEEP | batch 39 | pytest discovery (pyproject.toml:103); tests/ci_support/timings.json:1940
+- `tests/troubleshoot/fixtures/assertions/C1/io/neg-boundary.md` | claimed KEEP | batch 15 | tests/troubleshoot/test_calibrator_assertions.py:17 (glob, pytest testpaths pyproject.toml:103)
+- `docs/guides/RELEASE-GUIDE-INSTRUCTIONS.md` | claimed REVIEW | batch 53 | Authoring instructions for release guides; no document, code or test points to it, only a release inventory.
+- `src/superclaude/cli/estimate/survey.py` | claimed KEEP | batch 20 | `src/superclaude/cli/estimate/cli.py:19`
+- `src/superclaude/skills/sc-cleanup-audit-protocol/__init__.py` | claimed KEEP | batch 26 | tests/unit/test_cli_install.py:192
+- `src/superclaude/hooks/scripts/freshness-file-changed.sh` | claimed REVIEW | batch 02 | installed (install_hooks.py:47) but deliberately never registered; kept for a planned v1.5 redesign. Still wanted?
+- `tests/cli/reflect/fixtures/reviewer-personas/reviewer-persona-no-tools.md` | claimed KEEP | batch 09 | tests/cli/reflect/test_reviewer_readonly_tools.py:27
+- `src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md` | claimed KEEP | batch 63 | src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:40
+- `tests/skills/test_issue_estimate_record.py` | claimed KEEP | batch 44 | pytest-discovered (pyproject.toml:103); estimate result record file
+- `docs/docs-product/ops/jev-litellm-gateway-operational-guide.md` | claimed KEEP | batch 53 | `docs/reference/complexity-evaluator-evaluation.md:28`
+- `docs/swarm/observability-procedure.md` | claimed REVIEW | batch 55 | operating procedure; linked only by operator-runbook.md:35 and post-release-metrics.md:173, not the swarm index.
+- `src/superclaude/hooks/scripts/launch-level-pre-push.sh` | claimed KEEP | batch 02 | src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1380
+- `src/superclaude/examples/release-spec-template.md` | claimed KEEP | batch 08 | src/superclaude/commands/spec-panel.md:220
+- `docs/testing/v6.4.0/README.md` | claimed REVIEW | batch 07 | folder index for the 6.4.0 record; no file links to it; recommend keeping
+- `src/superclaude/examples/__init__.py` | claimed KEEP | batch 25 | empty package marker; tests/unit/test_cli_install.py:113
+- `src/superclaude/templates/modularization-template-review/qa-inventory_report_template.md` | claimed REVIEW | batch 66 | inventory report layout; installed (`tests/unit/test_cli_install.py:319`), no reader found.
+- `plugins/superclaude/__init__.py` | claimed KEEP | batch 17 | tests/unit/test_cli_install.py:350 (packaged-file baseline)
+- `src/superclaude/skills/sc-task-protocol/SKILL.md` | claimed KEEP | batch 65 | src/superclaude/commands/task.md:104
+- `src/superclaude/skills/sc-cli-eval-protocol/templates/suite-manifest.yaml` | claimed KEEP | batch 02 | src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md:4
+- `tests/commands/test_coordinator_command.py` | claimed KEEP | batch 33 | pyproject.toml:103; tests/ci_support/timings.json:1044
+- `plugins/superclaude/commands/research.md` | claimed KEEP | batch 56 | built by `scripts/build_superclaude_plugin.py:76`; outdated (`plugin-drift.md:38`).
+- `docs/Templates/__init__.py` | claimed DELETE | batch 17 | empty, outside package and tests, no loader found (grep: 0 references outside `.dev/`, pattern: "docs/Templates|docs\.Templates")
+- `docs/memory/reflect/deviation-patterns-issue-1420.md` | claimed KEEP | batch 54 | run-time path `src/superclaude/skills/sc-reflect-protocol/SKILL.md:601`
+- `docs/developer-guide/documentation-index.md` | claimed KEEP | batch 53 | `docs/developer-guide/README.md:27`
+- `tests/release_prep/conftest.py` | claimed KEEP | batch 41 | imported at tests/release_prep/test_check.py:5
+- `src/superclaude/mcp/configs/auggie.json` | claimed KEEP | batch 05 | tests/unit/test_cli_install.py:132 (file list only; no runtime reader found)
+- `src/superclaude/pm_agent/token_budget.py` | claimed KEEP | batch 25 | src/superclaude/pytest_plugin.py:17
+- `src/superclaude/commands/handoff.md` | claimed KEEP | batch 59 | tests/commands/test_handoff_command.py:11
+- `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py` | claimed KEEP | batch 26 | src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:55
+- `tests/sweep/fixtures/captured-worker-show-1.json` | claimed KEEP | batch 14 | tests/sweep/test_cli_contract.py:1317
+- `src/superclaude/cli/prompt_policy.py` | claimed REVIEW | batch 22 | loads the shell-inspection policy text; only tests/cli/test_bash_inspection_policy.py:8 imports it
+- `src/superclaude/cli/coord_standing/store.py` | claimed KEEP | batch 19 | src/superclaude/cli/coord_standing/commands.py:27
+- `tests/cli/reflect/fixtures/degraded_graph_absent.yaml` | claimed KEEP | batch 03 | tests/cli/reflect/test_verdict_mapping.py:642
+- `src/superclaude/agents/performance-engineer.md` | claimed KEEP | batch 58 | tests/agents/test_agent_frontmatter_policy.py:272
+- `tests/troubleshoot/fixtures/assertions/C7/nonio/neg.md` | claimed KEEP | batch 16 | tests/troubleshoot/test_calibrator_assertions.py:17 (glob)
+- `scripts/githubhttps.sh` | claimed DELETE | batch 01 | one-off debug: rewrites global git config, probes unrelated repo; 5 dynamic checks clear (grep "githubhttps": 0 outside .dev/.claude-audit; .dev history only)
+- `src/superclaude/cli/issue_watch/cycle.py` | claimed KEEP | batch 21 | src/superclaude/cli/issue_watch/cli.py:30
+- `src/superclaude/cli/swarm/transports/stub.py` | claimed KEEP | batch 24 | `src/superclaude/cli/reflect/ensemble.py:61`

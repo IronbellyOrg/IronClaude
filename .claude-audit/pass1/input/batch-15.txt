@@ -1,0 +1,150 @@
+tests/troubleshoot/fixtures/assertions/A4/nonio/neg-na.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A4/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A4/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A5/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A5/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A5/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A5/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A6/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A6/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A6/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A6/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A7/io/neg-empty-producers.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A7/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A7/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_validator_assertions.py:41 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A7/nonio/neg-empty-producers.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A7/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A7/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A8/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A8/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_validator_assertions.py:44 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A8/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A8/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A9/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A9/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A9/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A9/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C1/io/neg-boundary.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C1/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C1/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_calibrator_assertions.py:35 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C1/nonio/neg-boundary.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C1/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C1/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C2/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C2/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_calibrator_assertions.py:42 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C2/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C2/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3b/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3b/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3b/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C3b/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C4/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C4/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C4/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C4/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C5/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C5/io/pos-late.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/C5/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-

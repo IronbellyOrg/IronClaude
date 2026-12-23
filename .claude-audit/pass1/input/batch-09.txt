@@ -1,0 +1,150 @@
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+  live_referrers=6 [plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1949 (ambiguous-path); src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1949 (ambiguous-path); tests/review/test_review_stoprule_roundtrip.py:45 (ambiguous-path)]
+  dev_record_referrers=45 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+  live_referrers=10 [plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1944 (ambiguous-path); src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1944 (ambiguous-path); tests/review/test_review_stoprule_roundtrip.py:46 (ambiguous-path)]
+  dev_record_referrers=115 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+  live_referrers=14 [tests/identity/test_no_typed_names.py:27 (path); tests/unit/test_cli_install.py:286 (path); CHANGELOG.md:443 (name)]
+  dev_record_referrers=597 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/release-spec-template.md
+  live_referrers=7 [tests/unit/test_cli_install.py:303 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:261 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:252 (path)]
+  dev_record_referrers=196 flags=shipped-by-installer identical_copy=-
+tests/audit/fixtures/execution_context/evidence_bound_bare_path.md
+  live_referrers=1 [tests/audit/test_evidence_bound_tb_add_8.py:27 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/audit/fixtures/execution_context/evidence_bound_file_line.md
+  live_referrers=1 [tests/audit/test_evidence_bound_tb_add_8.py:28 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/audit/fixtures/execution_context/evidence_bound_justified_absence.md
+  live_referrers=1 [tests/audit/test_evidence_bound_tb_add_8.py:29 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/audit/fixtures/execution_context/fully_populated.md
+  live_referrers=2 [tests/audit/test_execution_context_full.py:16 (basename); tests/audit/test_execution_context_no_file_paths.py:23 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/audit/fixtures/execution_context/hidden_input_leak.md
+  live_referrers=2 [tests/audit/test_execution_context_no_file_paths.py:25 (basename); tests/audit/test_hidden_input_guard.py:24 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/audit/fixtures/execution_context/minimal_buildrequest.md
+  live_referrers=2 [tests/audit/test_execution_context_minimal_buildrequest.py:18 (basename); tests/audit/test_execution_context_no_file_paths.py:24 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/audit/fixtures/fix-cycles-rule.txt
+  live_referrers=2 [tests/audit/test_dnsp_all_agents_fail_bypass.py:71 (basename); tests/skills/fixtures/review_severity_cap_edits.yaml:444 (path)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/audit/fixtures/hidden_input_guard/header_empty_done.md
+  live_referrers=3 [tests/audit/test_hidden_input_guard.py:16 (basename); tests/audit/fixtures/hidden_input_guard/header_populated_done.md:4 (basename); tests/audit/fixtures/hidden_input_guard/populated_done_inventory.md:40 (basename)]
+  dev_record_referrers=26 flags=test-fixture identical_copy=-
+tests/audit/fixtures/hidden_input_guard/header_populated_done.md
+  live_referrers=3 [tests/audit/test_hidden_input_guard.py:17 (basename); tests/audit/fixtures/hidden_input_guard/header_empty_done.md:4 (basename); tests/audit/fixtures/hidden_input_guard/populated_done_inventory.md:4 (basename)]
+  dev_record_referrers=26 flags=test-fixture identical_copy=-
+tests/audit/fixtures/hidden_input_guard/populated_done_inventory.md
+  live_referrers=1 [tests/audit/test_hidden_input_guard.py:54 (basename)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/audit/fixtures/nfr_conv_6/full_fields.md
+  live_referrers=1 [tests/audit/test_nfr_conv_6_self_contained.py:30 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/audit/fixtures/nfr_conv_6/stripped.md
+  live_referrers=1 [tests/audit/test_nfr_conv_6_self_contained.py:31 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/audit/fixtures/nfr_conv_9/inherited_verdict_no_semantic.md
+  live_referrers=2 [tests/audit/test_nfr_conv_9_zero_trust.py:67 (basename); tests/audit/fixtures/nfr_conv_9/inherited_verdict_with_semantic.md:8 (basename)]
+  dev_record_referrers=21 flags=test-fixture identical_copy=-
+tests/audit/fixtures/nfr_conv_9/inherited_verdict_with_semantic.md
+  live_referrers=1 [tests/audit/test_nfr_conv_9_zero_trust.py:68 (basename)]
+  dev_record_referrers=21 flags=test-fixture identical_copy=-
+tests/audit/fixtures/nfr_conv_9/one_important_finding.md
+  live_referrers=1 [tests/audit/test_nfr_conv_9_zero_trust.py:65 (basename)]
+  dev_record_referrers=24 flags=test-fixture identical_copy=-
+tests/audit/fixtures/nfr_conv_9/one_low_finding.md
+  live_referrers=3 [tests/audit/test_nfr_conv_9_zero_trust.py:64 (basename); tests/audit/fixtures/nfr_conv_9/one_important_finding.md:8 (basename); tests/audit/fixtures/nfr_conv_9/zero_findings_baseline.md:8 (basename)]
+  dev_record_referrers=26 flags=test-fixture identical_copy=-
+tests/audit/fixtures/nfr_conv_9/zero_findings_baseline.md
+  live_referrers=1 [tests/audit/test_nfr_conv_9_zero_trust.py:66 (basename)]
+  dev_record_referrers=27 flags=test-fixture identical_copy=-
+tests/ci_support/timings.json
+  live_referrers=8 [scripts/ci_selection.py:331 (basename); tests/ci_support/lanes.yaml:24 (path); tests/ci_support/record.py:235 (basename)]
+  dev_record_referrers=51 flags=- identical_copy=-
+tests/ci_support/trials/S-01.txt
+  live_referrers=5 [tests/ci_support/test_selection_trials.py:77 (basename); tests/ci_support/test_trial_manifests.py:1 (path); tests/docs/test_test_suite_and_ci_page.py:29 (path)]
+  dev_record_referrers=26 flags=- identical_copy=-
+tests/ci_support/trials/S-02.txt
+  live_referrers=1 [tests/ci_support/test_selection_trials.py:98 (basename)]
+  dev_record_referrers=14 flags=- identical_copy=-
+tests/ci_support/trials/S-03.txt
+  live_referrers=1 [.github/workflows/ci-trial.yml:28 (path)]
+  dev_record_referrers=17 flags=- identical_copy=-
+tests/ci_support/trials/S-04.txt
+  live_referrers=1 [tests/identity/test_ci_trial_workflow.py:181 (path)]
+  dev_record_referrers=14 flags=- identical_copy=-
+tests/ci_support/trials/S-05.txt
+  live_referrers=0 [none]
+  dev_record_referrers=14 flags=- identical_copy=-
+tests/ci_support/trials/S-06.txt
+  live_referrers=0 [none]
+  dev_record_referrers=12 flags=- identical_copy=-
+tests/ci_support/trials/S-07.txt
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=- identical_copy=-
+tests/ci_support/trials/S-08.txt
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=- identical_copy=-
+tests/ci_support/trials/S-09.txt
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=- identical_copy=-
+tests/ci_support/trials/S-10.txt
+  live_referrers=4 [tests/ci_support/test_selection_trials.py:105 (basename); tests/ci_support/test_trial_manifests.py:1 (basename); tests/docs/test_test_suite_and_ci_page.py:30 (path)]
+  dev_record_referrers=25 flags=- identical_copy=-
+tests/cli/eval/fixtures/coverage_gate/settings_complete.json
+  live_referrers=1 [tests/cli/eval/test_coverage_gate_integration.py:22 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/coverage_gate/settings_missing.json
+  live_referrers=1 [tests/cli/eval/test_coverage_gate_integration.py:23 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/summary_schema/invalid_bad_status.json
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/summary_schema/invalid_missing_counts_subfield.json
+  live_referrers=1 [tests/cli/eval/test_summary_schema.py:178 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/summary_schema/invalid_missing_required.json
+  live_referrers=1 [tests/cli/eval/test_summary_schema.py:158 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/summary_schema/valid_full.json
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/summary_schema/valid_minimal.json
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/reviewer-personas/reviewer-persona-no-tools.md
+  live_referrers=1 [tests/cli/reflect/test_reviewer_readonly_tools.py:27 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/stable_contract_1_9_0_block.yaml.txt
+  live_referrers=3 [tests/cli/reflect/test_shadow_skill_contract.py:44 (basename); tests/skills/fixtures/issue_create/issue-899.json:7 (path); docs/developer-guide/agent-dispositions.md:57 (path)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/complexity_facts/rescore_expected/compare-all12.stdout.txt
+  live_referrers=1 [tests/complexity_facts/test_rescore_scripts.py:173 (basename)]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/complexity_facts/rescore_expected/compare.stdout.txt
+  live_referrers=1 [tests/complexity_facts/test_rescore_scripts.py:172 (basename)]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/README.md
+  live_referrers=0 [none]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item1-subagent-ids.json
+  live_referrers=1 [tests/hooks/fixtures/launch_level/ob_h1/README.md:11 (basename)]
+  dev_record_referrers=8 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item2-skill-keys.json
+  live_referrers=2 [tests/hooks/test_launch_level_observations.py:66 (basename); tests/hooks/fixtures/launch_level/ob_h1/README.md:12 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item3-agent-isolation.json
+  live_referrers=1 [tests/hooks/fixtures/launch_level/ob_h1/README.md:13 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item4-typed-implement-prompt.json
+  live_referrers=1 [tests/hooks/fixtures/launch_level/ob_h1/README.md:14 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item5-monitor-approved-line.json
+  live_referrers=2 [tests/hooks/test_launch_level_guard.py:4030 (path); tests/hooks/fixtures/launch_level/ob_h1/README.md:15 (basename)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item6-taskcreate.json
+  live_referrers=1 [tests/hooks/fixtures/launch_level/ob_h1/README.md:16 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-

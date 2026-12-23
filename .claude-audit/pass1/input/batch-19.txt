@@ -1,0 +1,150 @@
+src/superclaude/cli/audit/report_depth.py
+  live_referrers=4 [tests/audit/test_ac_validation.py:370 (dotted); tests/audit/test_benchmark.py:29 (dotted); tests/audit/test_report_depth.py:10 (dotted)]
+  dev_record_referrers=5 flags=- identical_copy=-
+src/superclaude/cli/audit/report_limitations.py
+  live_referrers=2 [tests/audit/test_report_limitations.py:5 (dotted); docs/generated/contributor-knowledge-base/cli-api-inventory.md:119 (basename)]
+  dev_record_referrers=3 flags=- identical_copy=-
+src/superclaude/cli/audit/resume.py
+  live_referrers=4 [tests/audit/test_ac_validation.py:129 (dotted); tests/audit/test_resume.py:13 (dotted); docs/generated/contributor-knowledge-base/cli-api-inventory.md:118 (basename)]
+  dev_record_referrers=25 flags=- identical_copy=-
+src/superclaude/cli/audit/scanner_schema.py
+  live_referrers=4 [src/superclaude/cli/audit/profile_generator.py:28 (import); tests/audit/test_ac_validation.py:391 (dotted); tests/audit/test_profile_generator.py:11 (dotted)]
+  dev_record_referrers=7 flags=- identical_copy=-
+src/superclaude/cli/audit/spot_check.py
+  live_referrers=6 [src/superclaude/cli/audit/artifact_emitter.py:15 (import); src/superclaude/cli/audit/validation_output.py:11 (import); tests/audit/test_ac_validation.py:250 (dotted)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/audit/tiered_keep.py
+  live_referrers=1 [tests/audit/test_tiered_keep.py:11 (dotted)]
+  dev_record_referrers=3 flags=- identical_copy=-
+src/superclaude/cli/audit/tool_orchestrator.py
+  live_referrers=13 [src/superclaude/cli/audit/dead_code.py:17 (import); src/superclaude/cli/audit/dependency_graph.py:24 (import); src/superclaude/cli/audit/duplication.py:17 (import)]
+  dev_record_referrers=34 flags=- identical_copy=-
+src/superclaude/cli/audit/validation.py
+  live_referrers=2 [tests/audit/test_ac_validation.py:236 (dotted); tests/audit/test_validation.py:9 (dotted)]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/audit/validation_output.py
+  live_referrers=3 [src/superclaude/cli/audit/artifact_emitter.py:16 (import); tests/audit/test_validation_output.py:4 (dotted); docs/generated/contributor-knowledge-base/cli-api-inventory.md:119 (basename)]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/audit/wiring_analyzer.py
+  live_referrers=2 [tests/audit/test_wiring_analyzer.py:1 (basename); tests/audit/test_wiring_gate.py:965 (basename)]
+  dev_record_referrers=10 flags=- identical_copy=-
+src/superclaude/cli/audit/wiring_config.py
+  live_referrers=5 [src/superclaude/cli/audit/wiring_gate.py:29 (dotted); tests/audit/test_eval_wiring_multifile.py:18 (dotted); tests/audit/test_wiring_analyzer.py:208 (dotted)]
+  dev_record_referrers=14 flags=- identical_copy=-
+src/superclaude/cli/audit/wiring_gate.py
+  live_referrers=4 [tests/audit/test_eval_wiring_multifile.py:19 (dotted); tests/audit/test_wiring_analyzer.py:209 (dotted); tests/audit/test_wiring_gate.py:23 (dotted)]
+  dev_record_referrers=80 flags=- identical_copy=-
+src/superclaude/cli/branch_roles.py
+  live_referrers=18 [docs/testing/v6.4.0/post-release-manifest.json:264 (dotted); docs/testing/v6.4.1/post-release-manifest.json:371 (dotted); scripts/apply_org_rulesets.py:27 (dotted)]
+  dev_record_referrers=69 flags=- identical_copy=-
+src/superclaude/cli/contract.py
+  live_referrers=10 [src/superclaude/cli/main.py:600 (dotted); src/superclaude/cli/sweep/models.py:51 (path); src/superclaude/cli/sweep/probes.py:971 (path)]
+  dev_record_referrers=66 flags=- identical_copy=-
+src/superclaude/cli/coord_standing/__init__.py
+  live_referrers=14 [src/superclaude/cli/coord_standing/commands.py:25 (import); src/superclaude/cli/coord_standing/decide.py:20 (import); src/superclaude/cli/coord_standing/waiting.py:27 (import)]
+  dev_record_referrers=27 flags=package-marker identical_copy=-
+src/superclaude/cli/coord_standing/commands.py
+  live_referrers=6 [docs/testing/v6.4.1/post-release-manifest.json:103 (path); src/superclaude/cli/coord_standing/__init__.py:3 (import); tests/cli/test_coordinator_standing_commands.py:13 (import)]
+  dev_record_referrers=20 flags=- identical_copy=-
+src/superclaude/cli/coord_standing/decide.py
+  live_referrers=9 [src/superclaude/cli/coord_standing/commands.py:25 (import); src/superclaude/cli/coord_standing/waiting.py:4 (basename); tests/cli/test_coordinator_standing_alert.py:13 (dotted)]
+  dev_record_referrers=41 flags=- identical_copy=-
+src/superclaude/cli/coord_standing/evidence.py
+  live_referrers=4 [src/superclaude/cli/coord_standing/commands.py:28 (import); src/superclaude/cli/coord_standing/decide.py:21 (import); tests/cli/test_coordinator_standing_decide_match.py:10 (dotted)]
+  dev_record_referrers=19 flags=- identical_copy=-
+src/superclaude/cli/coord_standing/owned.py
+  live_referrers=2 [src/superclaude/cli/coord_standing/commands.py:26 (import); tests/cli/test_coordinator_standing_owned.py:14 (import)]
+  dev_record_referrers=44 flags=- identical_copy=-
+src/superclaude/cli/coord_standing/store.py
+  live_referrers=11 [src/superclaude/cli/coord_standing/commands.py:27 (import); src/superclaude/cli/coord_standing/decide.py:20 (import); src/superclaude/cli/coord_standing/evidence.py:28 (import)]
+  dev_record_referrers=5 flags=- identical_copy=-
+src/superclaude/cli/coord_standing/waiting.py
+  live_referrers=3 [src/superclaude/cli/coord_standing/commands.py:27 (import); tests/cli/test_coordinator_standing_alert.py:12 (import); tests/cli/test_coordinator_standing_owned.py:416 (basename)]
+  dev_record_referrers=35 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/__init__.py
+  live_referrers=18 [src/superclaude/cli/coord_watch/module.py:47 (import); src/superclaude/cli/coord_watch/pending.py:33 (import); tests/asks/test_module_relay.py:20 (dotted)]
+  dev_record_referrers=38 flags=package-marker identical_copy=-
+src/superclaude/cli/coord_watch/changes.py
+  live_referrers=12 [src/superclaude/cli/coord_watch/module.py:48 (import); src/superclaude/cli/coord_watch/observation.py:499 (basename); src/superclaude/cli/coord_watch/pending.py:34 (import)]
+  dev_record_referrers=352 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/module.py
+  live_referrers=11 [src/superclaude/cli/engine/registry.py:16 (dotted); tests/asks/test_module_relay.py:525 (dotted); tests/coord_watch/test_module.py:26 (import)]
+  dev_record_referrers=112 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/observation.py
+  live_referrers=11 [src/superclaude/cli/coord_watch/changes.py:39 (import); src/superclaude/cli/coord_watch/module.py:49 (import); src/superclaude/cli/coord_watch/pending.py:41 (import)]
+  dev_record_referrers=293 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/pending.py
+  live_referrers=7 [src/superclaude/cli/coord_watch/changes.py:70 (basename); src/superclaude/cli/coord_watch/module.py:47 (import); src/superclaude/cli/coord_watch/send.py:28 (import)]
+  dev_record_referrers=240 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/policy.py
+  live_referrers=14 [src/superclaude/cli/coord_watch/module.py:6 (same-folder-name); src/superclaude/cli/coord_watch/send.py:29 (import); src/superclaude/cli/coord_watch/target.py:29 (import)]
+  dev_record_referrers=94 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/send.py
+  live_referrers=8 [src/superclaude/cli/coord_watch/module.py:51 (import); src/superclaude/cli/coord_watch/policy.py:27 (basename); tests/coord_watch/test_module.py:203 (import)]
+  dev_record_referrers=36 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/state.py
+  live_referrers=8 [src/superclaude/cli/coord_watch/module.py:5 (same-folder-name); src/superclaude/cli/coord_watch/pending.py:33 (import); tests/coord_watch/test_changes.py:16 (import)]
+  dev_record_referrers=83 flags=- identical_copy=-
+src/superclaude/cli/coord_watch/target.py
+  live_referrers=43 [src/superclaude/cli/asks/module.py:194 (dotted); src/superclaude/cli/coord_watch/module.py:12 (basename); src/superclaude/cli/coord_watch/observation.py:174 (basename)]
+  dev_record_referrers=614 flags=- identical_copy=-
+src/superclaude/cli/doctor.py
+  live_referrers=28 [PROJECT_INDEX.json:93 (basename); docs/testing/master-51f0c9a1/post-release-manifest.json:77 (path); docs/testing/v5.0.0/post-release-manifest.json:98 (basename)]
+  dev_record_referrers=231 flags=- identical_copy=-
+src/superclaude/cli/engine/__init__.py
+  live_referrers=32 [src/superclaude/cli/asks/module.py:48 (dotted); src/superclaude/cli/coord_watch/policy.py:20 (dotted); src/superclaude/cli/coord_watch/send.py:24 (dotted)]
+  dev_record_referrers=48 flags=package-marker identical_copy=-
+src/superclaude/cli/engine/allowlist.py
+  live_referrers=35 [src/superclaude/cli/asks/decision_store.py:30 (dotted); src/superclaude/cli/asks/module.py:49 (dotted); src/superclaude/cli/asks/policy.py:16 (dotted)]
+  dev_record_referrers=109 flags=- identical_copy=-
+src/superclaude/cli/engine/cli.py
+  live_referrers=11 [docs/testing/v6.4.0/post-release-manifest.json:53 (path); docs/testing/v6.4.1/post-release-manifest.json:134 (path); src/superclaude/cli/main.py:612 (dotted)]
+  dev_record_referrers=206 flags=- identical_copy=-
+src/superclaude/cli/engine/clock.py
+  live_referrers=27 [src/superclaude/cli/asks/decide_commands.py:23 (dotted); src/superclaude/cli/asks/decision_commands.py:29 (dotted); src/superclaude/cli/asks/decision_ingest.py:66 (dotted)]
+  dev_record_referrers=71 flags=- identical_copy=-
+src/superclaude/cli/engine/contract.py
+  live_referrers=28 [src/superclaude/cli/asks/module.py:50 (dotted); src/superclaude/cli/coord_watch/module.py:39 (dotted); src/superclaude/cli/coord_watch/send.py:26 (dotted)]
+  dev_record_referrers=117 flags=- identical_copy=-
+src/superclaude/cli/engine/discover.py
+  live_referrers=3 [src/superclaude/cli/engine/cli.py:212 (import); src/superclaude/cli/engine/workspace.py:32 (import); tests/engine/test_discover.py:15 (dotted)]
+  dev_record_referrers=74 flags=- identical_copy=-
+src/superclaude/cli/engine/orca.py
+  live_referrers=23 [src/superclaude/cli/asks/commands.py:14 (dotted); src/superclaude/cli/asks/module.py:48 (import); src/superclaude/cli/asks/relay.py:26 (dotted)]
+  dev_record_referrers=93 flags=- identical_copy=-
+src/superclaude/cli/engine/registry.py
+  live_referrers=25 [docs/testing/v6.4.0/post-release-manifest.json:53 (path); docs/testing/v6.4.1/post-release-manifest.json:134 (path); src/superclaude/cli/engine/cli.py:44 (import)]
+  dev_record_referrers=153 flags=- identical_copy=-
+src/superclaude/cli/engine/schedule.py
+  live_referrers=7 [src/superclaude/cli/engine/worker.py:41 (import); tests/engine/test_cli.py:26 (import); tests/engine/test_schedule.py:14 (import)]
+  dev_record_referrers=73 flags=- identical_copy=-
+src/superclaude/cli/engine/state.py
+  live_referrers=33 [src/superclaude/cli/asks/commands.py:15 (dotted); src/superclaude/cli/asks/decide_commands.py:24 (dotted); src/superclaude/cli/asks/decision_commands.py:30 (dotted)]
+  dev_record_referrers=272 flags=- identical_copy=-
+src/superclaude/cli/engine/worker.py
+  live_referrers=16 [src/superclaude/cli/asks/decision_ingest.py:49 (path); src/superclaude/cli/engine/cli.py:44 (import); src/superclaude/cli/engine/workspace.py:44 (import)]
+  dev_record_referrers=246 flags=- identical_copy=-
+src/superclaude/cli/engine/workspace.py
+  live_referrers=4 [src/superclaude/cli/engine/cli.py:45 (import); tests/engine/test_callsite_inventory.py:444 (basename); tests/engine/test_cli.py:363 (import)]
+  dev_record_referrers=87 flags=- identical_copy=-
+src/superclaude/cli/estimate/__init__.py
+  live_referrers=27 [src/superclaude/cli/estimate/acquire.py:30 (dotted); src/superclaude/cli/estimate/active_time.py:35 (dotted); src/superclaude/cli/estimate/build_dataset.py:18 (dotted)]
+  dev_record_referrers=9 flags=package-marker identical_copy=-
+src/superclaude/cli/estimate/acquire.py
+  live_referrers=11 [src/superclaude/cli/estimate/cli.py:13 (import); src/superclaude/cli/estimate/collect.py:31 (import); src/superclaude/cli/estimate/rebuild.py:21 (import)]
+  dev_record_referrers=46 flags=- identical_copy=-
+src/superclaude/cli/estimate/active_time.py
+  live_referrers=3 [src/superclaude/cli/estimate/build_dataset.py:18 (import); src/superclaude/cli/estimate/table.py:33 (import); tests/estimate/test_active_time.py:5 (import)]
+  dev_record_referrers=29 flags=- identical_copy=-
+src/superclaude/cli/estimate/adapters.py
+  live_referrers=6 [src/superclaude/cli/estimate/active_time.py:35 (import); src/superclaude/cli/estimate/transcripts.py:29 (import); tests/estimate/test_active_time.py:6 (import)]
+  dev_record_referrers=24 flags=- identical_copy=-
+src/superclaude/cli/estimate/build_dataset.py
+  live_referrers=13 [src/superclaude/cli/estimate/cli.py:13 (import); src/superclaude/cli/estimate/estimate_table.py:35 (import); src/superclaude/cli/estimate/rebuild.py:21 (import)]
+  dev_record_referrers=44 flags=- identical_copy=-
+src/superclaude/cli/estimate/classify_paths.py
+  live_referrers=9 [src/superclaude/cli/estimate/rebuild.py:21 (import); src/superclaude/cli/estimate/table.py:17 (basename); tests/estimate/test_build_dataset.py:593 (import)]
+  dev_record_referrers=33 flags=- identical_copy=-
+src/superclaude/cli/estimate/cli.py
+  live_referrers=7 [docs/testing/v6.4.0/post-release-manifest.json:288 (path); docs/testing/v6.4.1/post-release-manifest.json:397 (path); src/superclaude/cli/main.py:625 (dotted)]
+  dev_record_referrers=35 flags=- identical_copy=-

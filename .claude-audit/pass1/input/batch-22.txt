@@ -1,0 +1,150 @@
+src/superclaude/cli/observe/view.py
+  live_referrers=30 [src/superclaude/cli/observe/collector.py:54 (basename); src/superclaude/cli/observe/commands.py:45 (dotted); src/superclaude/cli/observe/export.py:18 (dotted)]
+  dev_record_referrers=546 flags=- identical_copy=-
+src/superclaude/cli/pipeline/__init__.py
+  live_referrers=5 [tests/audit/test_wiring_gate.py:958 (dotted); tests/troubleshoot/backtest/test_backtest_e3.py:46 (dotted); tests/troubleshoot/backtest/test_replay_executor.py:81 (dotted)]
+  dev_record_referrers=37 flags=package-marker identical_copy=-
+src/superclaude/cli/pipeline/combined_m2_pass.py
+  live_referrers=4 [src/superclaude/cli/pipeline/__init__.py:23 (import); tests/pipeline/test_combined_m2_pass.py:13 (dotted); tests/pipeline/test_release_gate_validation.py:14 (dotted)]
+  dev_record_referrers=12 flags=- identical_copy=-
+src/superclaude/cli/pipeline/conflict_detector.py
+  live_referrers=3 [src/superclaude/cli/pipeline/__init__.py:24 (import); src/superclaude/cli/pipeline/dataflow_pass.py:22 (import); tests/pipeline/test_conflict_detector.py:12 (dotted)]
+  dev_record_referrers=12 flags=- identical_copy=-
+src/superclaude/cli/pipeline/conflict_review.py
+  live_referrers=3 [src/superclaude/cli/pipeline/__init__.py:25 (import); tests/pipeline/test_conflict_review.py:1 (path); tests/pipeline/test_full_flow.py:21 (dotted)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/pipeline/contract_extractor.py
+  live_referrers=6 [src/superclaude/cli/pipeline/__init__.py:31 (import); src/superclaude/cli/pipeline/conflict_detector.py:21 (import); src/superclaude/cli/pipeline/dataflow_pass.py:23 (import)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/pipeline/dataflow_graph.py
+  live_referrers=5 [src/superclaude/cli/pipeline/__init__.py:32 (import); src/superclaude/cli/pipeline/contract_extractor.py:21 (import); src/superclaude/cli/pipeline/dataflow_pass.py:27 (import)]
+  dev_record_referrers=11 flags=- identical_copy=-
+src/superclaude/cli/pipeline/dataflow_pass.py
+  live_referrers=2 [src/superclaude/cli/pipeline/__init__.py:39 (import); tests/pipeline/test_dataflow_pass.py:11 (dotted)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/pipeline/deliverables.py
+  live_referrers=6 [src/superclaude/cli/pipeline/__init__.py:40 (import); src/superclaude/cli/pipeline/fmea_domains.py:17 (import); tests/pipeline/test_behavioral.py:5 (dotted)]
+  dev_record_referrers=24 flags=- identical_copy=-
+src/superclaude/cli/pipeline/diagnostic_chain.py
+  live_referrers=4 [src/superclaude/cli/pipeline/__init__.py:41 (import); tests/pipeline/test_diagnostic_chain.py:1 (path); tests/pipeline/test_full_flow.py:25 (dotted)]
+  dev_record_referrers=36 flags=- identical_copy=-
+src/superclaude/cli/pipeline/executor.py
+  live_referrers=19 [repro/boundary_fork_repro.py:11 (basename); src/superclaude/cli/pipeline/__init__.py:47 (import); src/superclaude/cli/recommend/commands.py:13 (basename)]
+  dev_record_referrers=823 flags=- identical_copy=-
+src/superclaude/cli/pipeline/fmea_classifier.py
+  live_referrers=7 [src/superclaude/cli/pipeline/__init__.py:48 (import); src/superclaude/cli/pipeline/combined_m2_pass.py:18 (import); src/superclaude/cli/pipeline/fmea_promotion.py:17 (import)]
+  dev_record_referrers=115 flags=- identical_copy=-
+src/superclaude/cli/pipeline/fmea_domains.py
+  live_referrers=5 [src/superclaude/cli/pipeline/combined_m2_pass.py:23 (import); src/superclaude/cli/pipeline/fmea_classifier.py:22 (import); tests/pipeline/test_fmea_classifier.py:17 (dotted)]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/pipeline/fmea_promotion.py
+  live_referrers=4 [src/superclaude/cli/pipeline/__init__.py:54 (import); src/superclaude/cli/pipeline/combined_m2_pass.py:24 (import); tests/pipeline/test_fmea_promotion.py:20 (dotted)]
+  dev_record_referrers=11 flags=- identical_copy=-
+src/superclaude/cli/pipeline/frontmatter.py
+  live_referrers=3 [src/superclaude/cli/pipeline/gates.py:150 (dotted); src/superclaude/cli/reflect/config.py:25 (dotted); src/superclaude/cli/reflect/runner.py:170 (basename)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/pipeline/gates.py
+  live_referrers=19 [.github/workflows/contract3-generator-constraint-lint.yml:5 (basename); src/superclaude/cli/audit/wiring_gate.py:924 (path); src/superclaude/cli/pipeline/__init__.py:59 (import)]
+  dev_record_referrers=529 flags=- identical_copy=-
+src/superclaude/cli/pipeline/guard_analyzer.py
+  live_referrers=5 [src/superclaude/cli/pipeline/__init__.py:60 (import); src/superclaude/cli/pipeline/guard_pass.py:19 (import); src/superclaude/cli/pipeline/guard_resolution.py:19 (import)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/pipeline/guard_pass.py
+  live_referrers=2 [src/superclaude/cli/pipeline/__init__.py:61 (import); tests/pipeline/test_guard_pass.py:12 (dotted)]
+  dev_record_referrers=11 flags=- identical_copy=-
+src/superclaude/cli/pipeline/guard_resolution.py
+  live_referrers=3 [src/superclaude/cli/pipeline/__init__.py:62 (import); src/superclaude/cli/pipeline/guard_pass.py:20 (import); tests/pipeline/test_guard_resolution.py:17 (dotted)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/pipeline/invariant_pass.py
+  live_referrers=8 [src/superclaude/cli/pipeline/__init__.py:63 (import); src/superclaude/cli/pipeline/combined_m2_pass.py:29 (import); src/superclaude/cli/pipeline/dataflow_pass.py:28 (import)]
+  dev_record_referrers=63 flags=- identical_copy=-
+src/superclaude/cli/pipeline/invariants.py
+  live_referrers=15 [src/superclaude/cli/pipeline/combined_m2_pass.py:30 (import); src/superclaude/cli/pipeline/conflict_detector.py:22 (import); src/superclaude/cli/pipeline/fmea_classifier.py:23 (import)]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/pipeline/models.py
+  live_referrers=52 [src/superclaude/cli/audit/reachability.py:700 (dotted); src/superclaude/cli/audit/wiring_gate.py:1022 (dotted); src/superclaude/cli/pipeline/__init__.py:64 (import)]
+  dev_record_referrers=136 flags=- identical_copy=-
+src/superclaude/cli/pipeline/mutation_inventory.py
+  live_referrers=9 [src/superclaude/cli/pipeline/dataflow_graph.py:24 (import); src/superclaude/cli/pipeline/dataflow_pass.py:30 (import); src/superclaude/cli/pipeline/invariant_pass.py:18 (import)]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/pipeline/process.py
+  live_referrers=30 [repro/boundary_fork_repro.py:4 (path); src/superclaude/cli/eval/claude_process.py:8 (dotted); src/superclaude/cli/pipeline/__init__.py:74 (import)]
+  dev_record_referrers=615 flags=- identical_copy=-
+src/superclaude/cli/pipeline/state_detector.py
+  live_referrers=9 [src/superclaude/cli/pipeline/dataflow_graph.py:25 (import); src/superclaude/cli/pipeline/dataflow_pass.py:31 (import); src/superclaude/cli/pipeline/invariant_pass.py:19 (import)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/pipeline/trailing_gate.py
+  live_referrers=7 [src/superclaude/cli/pipeline/__init__.py:75 (import); src/superclaude/cli/pipeline/executor.py:20 (import); tests/pipeline/test_full_flow.py:34 (dotted)]
+  dev_record_referrers=57 flags=- identical_copy=-
+src/superclaude/cli/pipeline/validation_text.py
+  live_referrers=0 [none]
+  dev_record_referrers=10 flags=- identical_copy=-
+src/superclaude/cli/pipeline/verification_emitter.py
+  live_referrers=3 [src/superclaude/cli/pipeline/invariant_pass.py:20 (import); tests/pipeline/test_verification_emitter.py:17 (dotted); docs/generated/contributor-knowledge-base/cli-api-inventory.md:103 (basename)]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/pragmatic_helper.py
+  live_referrers=15 [Makefile:124 (basename); docs/testing/v6.4.0/post-release-manifest.json:232 (basename); docs/testing/v6.4.1/post-release-manifest.json:336 (basename)]
+  dev_record_referrers=108 flags=- identical_copy=-
+src/superclaude/cli/prompt_policy.py
+  live_referrers=2 [PROJECT_INDEX.json:93 (basename); tests/cli/test_bash_inspection_policy.py:8 (dotted)]
+  dev_record_referrers=5 flags=- identical_copy=-
+src/superclaude/cli/recommend/__init__.py
+  live_referrers=5 [src/superclaude/cli/main.py:576 (dotted); tests/recommend/test_cli_registration.py:48 (dotted); docs/designs/orchestrator-mode.md:29 (path)]
+  dev_record_referrers=82 flags=package-marker identical_copy=-
+src/superclaude/cli/recommend/best_model.py
+  live_referrers=2 [src/superclaude/cli/recommend/eval_pipeline.py:25 (import); tests/recommend/test_best_model.py:10 (dotted)]
+  dev_record_referrers=7 flags=- identical_copy=-
+src/superclaude/cli/recommend/cache.py
+  live_referrers=14 [src/superclaude/cli/recommend/commands.py:66 (import); src/superclaude/cli/recommend/dispatch.py:33 (import); src/superclaude/cli/recommend/eval_pipeline.py:26 (import)]
+  dev_record_referrers=174 flags=- identical_copy=-
+src/superclaude/cli/recommend/commands.py
+  live_referrers=10 [docs/testing/master-51f0c9a1/post-release-manifest.json:677 (path); docs/testing/v5.0.0/post-release-manifest.json:274 (path); docs/testing/v6.0.0/post-release-manifest.json:291 (path)]
+  dev_record_referrers=68 flags=- identical_copy=-
+src/superclaude/cli/recommend/dispatch.py
+  live_referrers=5 [src/superclaude/cli/recommend/commands.py:450 (import); tests/recommend/test_dispatch.py:18 (dotted); docs/testing/master-51f0c9a1/user/D04-routing-help-recommend.md:176 (path)]
+  dev_record_referrers=51 flags=- identical_copy=-
+src/superclaude/cli/recommend/eval_aggregate.py
+  live_referrers=2 [src/superclaude/cli/recommend/eval_pipeline.py:27 (import); tests/recommend/test_eval_pipeline.py:9 (dotted)]
+  dev_record_referrers=10 flags=- identical_copy=-
+src/superclaude/cli/recommend/eval_grader.py
+  live_referrers=2 [src/superclaude/cli/recommend/eval_pipeline.py:28 (import); tests/recommend/test_eval_pipeline.py:14 (dotted)]
+  dev_record_referrers=6 flags=- identical_copy=-
+src/superclaude/cli/recommend/eval_pipeline.py
+  live_referrers=2 [src/superclaude/cli/recommend/commands.py:267 (import); tests/recommend/test_eval_pipeline.py:15 (dotted)]
+  dev_record_referrers=9 flags=- identical_copy=-
+src/superclaude/cli/recommend/models.py
+  live_referrers=0 [none]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/recommend/plugin_eval.py
+  live_referrers=2 [src/superclaude/cli/recommend/commands.py:361 (import); tests/recommend/test_plugin_eval.py:15 (dotted)]
+  dev_record_referrers=8 flags=- identical_copy=-
+src/superclaude/cli/recommend/prompts.py
+  live_referrers=9 [src/superclaude/cli/vocabulary.py:5 (basename); tests/core/test_approved_plan_rule_copies.py:17 (dotted); tests/recommend/test_routing_refresh.py:23 (dotted)]
+  dev_record_referrers=479 flags=- identical_copy=-
+src/superclaude/cli/recommend/telemetry.py
+  live_referrers=5 [src/superclaude/cli/recommend/commands.py:179 (import); tests/recommend/test_telemetry.py:14 (dotted); docs/testing/master-51f0c9a1/user/D04-routing-help-recommend.md:224 (path)]
+  dev_record_referrers=17 flags=- identical_copy=-
+src/superclaude/cli/reflect/__init__.py
+  live_referrers=7 [scripts/reflect_shadow_exit.py:50 (dotted); tests/cli/reflect/test_contract_status_cli.py:49 (dotted); tests/cli/reflect/test_ensemble_fallback_stub.py:20 (dotted)]
+  dev_record_referrers=79 flags=package-marker identical_copy=-
+src/superclaude/cli/reflect/_diversity.py
+  live_referrers=4 [src/superclaude/cli/reflect/ensemble.py:63 (import); src/superclaude/cli/reflect/fallback.py:30 (import); tests/cli/reflect/test_ensemble_fallback_stub.py:328 (dotted)]
+  dev_record_referrers=130 flags=- identical_copy=-
+src/superclaude/cli/reflect/commands.py
+  live_referrers=32 [docs/testing/master-51f0c9a1/post-release-manifest.json:580 (path); docs/testing/v5.0.0/post-release-manifest.json:197 (path); docs/testing/v6.0.0/post-release-manifest.json:208 (path)]
+  dev_record_referrers=341 flags=- identical_copy=-
+src/superclaude/cli/reflect/config.py
+  live_referrers=31 [src/superclaude/cli/reflect/__init__.py:18 (import); src/superclaude/cli/reflect/commands.py:362 (import); src/superclaude/cli/reflect/contract.py:8 (same-folder-name)]
+  dev_record_referrers=281 flags=- identical_copy=-
+src/superclaude/cli/reflect/contract.py
+  live_referrers=24 [scripts/reflect_consumer_inventory.py:35 (path); scripts/reflect_verdict_replay.py:16 (dotted); src/superclaude/cli/reflect/__init__.py:19 (import)]
+  dev_record_referrers=313 flags=- identical_copy=-
+src/superclaude/cli/reflect/ensemble.py
+  live_referrers=18 [scripts/reflect_consumer_inventory.py:32 (path); src/superclaude/cli/reflect/runner.py:36 (import); tests/cli/reflect/test_claudeprocess_reflect_children_restricted.py:27 (dotted)]
+  dev_record_referrers=667 flags=- identical_copy=-
+src/superclaude/cli/reflect/fallback.py
+  live_referrers=8 [src/superclaude/cli/reflect/ensemble.py:68 (import); tests/cli/reflect/test_contract_fallback_metadata.py:8 (dotted); tests/cli/reflect/test_ensemble_fallback_stub.py:28 (dotted)]
+  dev_record_referrers=186 flags=- identical_copy=-
+src/superclaude/cli/reflect/models.py
+  live_referrers=24 [src/superclaude/cli/reflect/__init__.py:20 (import); src/superclaude/cli/reflect/commands.py:445 (import); src/superclaude/cli/reflect/config.py:27 (import)]
+  dev_record_referrers=124 flags=- identical_copy=-

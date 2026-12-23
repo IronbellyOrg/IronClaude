@@ -1,0 +1,49 @@
+# Look at: source-templates (45 files)
+
+A person decides. Not a removal list.
+
+- `src/superclaude/templates/documents/GFxAI_Master_Documentation_Template.md` (batch 65): GFxAI product template; only functional reference found is the install list, tests/unit/test_cli_install.py:299.
+- `src/superclaude/templates/documents/agent_template_analysis.md` (batch 65): Header says no agent follows it; install test (test_cli_install.py:300) and agent-dispositions.md:58 mention it.
+- `src/superclaude/templates/documents/agent_template_worker.md` (batch 65): Header says no agent follows it; install test (test_cli_install.py:301) and agent-dispositions.md:59 mention it.
+- `src/superclaude/templates/documents/prd_template.md` (batch 65): Found no command or skill using it; only other templates link it (tdd_template.md:1299) plus install test.
+- `src/superclaude/templates/documents/readme_template.md` (batch 65): Found no command or skill using it; only the install test (test_cli_install.py:302) pins it.
+- `src/superclaude/templates/documents/release-spec-template.md` (batch 09): only the install test (tests/unit/test_cli_install.py:303) names this path; spec-panel commands read the `examples/` copy instead.
+- `src/superclaude/templates/documents/roadmap_template.md` (batch 65): docs/releases/v6.1.0.md:152 says it still describes the retired task-file flow; install test pins it.
+- `src/superclaude/templates/documents/supplemental-doc-creation-checklist.md` (batch 65): Depends on DOCUMENTATION_CONTENT_SPEC.md, absent from this repo; only the install test pins it.
+- `src/superclaude/templates/documents/supplemental_doc_template.md` (batch 66): supporting-document layout; installed (`tests/unit/test_cli_install.py:305`), no shipped skill or agent names it.
+- `src/superclaude/templates/documents/tdd_template.md` (batch 66): technical design layout; installed (`tests/unit/test_cli_install.py:305`), otherwise named only by `src/superclaude/examples/tdd_template.md:1354`.
+- `src/superclaude/templates/documents/technical_reference_template.md` (batch 66): technical reference layout; installed (`tests/unit/test_cli_install.py:306`), otherwise named only by an example file.
+- `src/superclaude/templates/modularization-template-review/INDEX.md` (batch 66): index of the report layouts; installed (`tests/unit/test_cli_install.py:306`), decide with the set.
+- `src/superclaude/templates/modularization-template-review/analyst-completeness_report_template.md` (batch 66): completeness report layout; installed (`tests/unit/test_cli_install.py:307`), no reader found.
+- `src/superclaude/templates/modularization-template-review/analyst-coverage-matrix_template.md` (batch 66): coverage table layout; installed (`tests/unit/test_cli_install.py:308`), no reader found.
+- `src/superclaude/templates/modularization-template-review/analyst-cross-validation_report_template.md` (batch 66): cross-check report layout; installed (`tests/unit/test_cli_install.py:309`), no reader found.
+- `src/superclaude/templates/modularization-template-review/analyst-gap-analysis_template.md` (batch 66): gap report layout; installed (`tests/unit/test_cli_install.py:310`), no reader found.
+- `src/superclaude/templates/modularization-template-review/analyst-synthesis-review_report_template.md` (batch 66): summary-review layout; installed (`tests/unit/test_cli_install.py:311`), no reader found.
+- `src/superclaude/templates/modularization-template-review/claim-evidence-matrix_template.md` (batch 66): claim-to-evidence table layout; installed (`tests/unit/test_cli_install.py:312`), no reader found.
+- `src/superclaude/templates/modularization-template-review/codebase-research_template.md` (batch 66): code research notes layout; installed (`tests/unit/test_cli_install.py:313`), no reader found.
+- `src/superclaude/templates/modularization-template-review/pipeline-complete_report_template.md` (batch 66): end-of-run report layout; installed (`tests/unit/test_cli_install.py:314`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-acceptance-methodology-audit_template.md` (batch 66): acceptance-method audit layout; installed (`tests/unit/test_cli_install.py:315`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-consolidated-findings_template.md` (batch 66): combined findings layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:145`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-cross-source-contradictions_template.md` (batch 66): contradictions report layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:153`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md` (batch 66): fix summary layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:161`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-inventory_report_template.md` (batch 66): inventory report layout; installed (`tests/unit/test_cli_install.py:319`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-lens_report_template.md` (batch 66): single-viewpoint review layout; installed (`tests/unit/test_cli_install.py:320`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-qualitative-operational_report_template.md` (batch 66): operational review layout; installed (`tests/unit/test_cli_install.py:321`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-qualitative-sufficiency_report_template.md` (batch 66): sufficiency review layout; installed (`tests/unit/test_cli_install.py:322`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-research-depth_report_template.md` (batch 66): research depth review layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:185`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-research-evidence_report_template.md` (batch 66): evidence review layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:193`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-research-gap_report_template.md` (batch 66): research gap review layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:201`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-source-fidelity_template.md` (batch 66): faithfulness-to-source review layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:209`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-task-research-alignment_report_template.md` (batch 66): task-versus-research check layout; installed (`tests/unit/test_cli_install.py:327`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-task-validation-b2_report_template.md` (batch 66): task validation layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:217`), no reader found.
+- `src/superclaude/templates/modularization-template-review/qa-task-validation-structure_report_template.md` (batch 66): task structure check layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:225`), no reader found.
+- `src/superclaude/templates/modularization-template-review/research-notes_template.md` (batch 66): research notes layout; installed (`tests/unit/test_cli_install.py:330`), no reader found.
+- `src/superclaude/templates/modularization-template-review/track-scope-map_template.md` (batch 66): work-stream scope layout; installed (`tests/unit/test_cli_install.py:332`), no reader found.
+- `src/superclaude/templates/modularization-template-review/web-research_template.md` (batch 66): web research notes layout; installed (`tests/unit/test_cli_install.py:333`), no reader found.
+- `src/superclaude/templates/workflow/01_mdtm_template_generic_task__gfdoc.md` (batch 66): variant task-file layout; named by `src/superclaude/rules/core/ib_agent_core.md:464`; no skill or agent found.
+- `src/superclaude/templates/workflow/03_component_authoring_template.md` (batch 66): component layout; cited only by the report layouts above as their format description.
+- `src/superclaude/templates/workflow/03_project_plan_template.md` (batch 66): project plan for a `/rf:project` command not found in this repository.
+- `src/superclaude/templates/workflow/04_feature_brief_template.md` (batch 66): feature brief for the same missing `/rf:project` command; only the installer test lists it.
+- `src/superclaude/templates/workflow/05_prd_template.md` (batch 66): product requirements layout for the same missing `/rf:project` command.
+- `src/superclaude/templates/workflow/06_architecture_proposal_template.md` (batch 66): architecture proposal for the same missing `/rf:project` command.
+- `src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md` (batch 66): superseded-looking "old" task layout; a wording-scan test expects it (`tests/skills/test_issue_worker_agents.py:970`).

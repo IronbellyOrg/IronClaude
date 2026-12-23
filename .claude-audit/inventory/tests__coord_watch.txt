@@ -1,0 +1,9 @@
+tests/coord_watch/__init__.py
+tests/coord_watch/dry_seed.py
+tests/coord_watch/test_changes.py
+tests/coord_watch/test_module.py
+tests/coord_watch/test_observation.py
+tests/coord_watch/test_pending.py
+tests/coord_watch/test_send.py
+tests/coord_watch/test_state.py
+tests/coord_watch/test_target.py

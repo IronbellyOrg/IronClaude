@@ -1,0 +1,150 @@
+src/superclaude/skills/sc-issue-protocol/refs/tiers.md
+  live_referrers=13 [tests/skills/test_issue_estimate_agent.py:27 (path); tests/skills/test_issue_judge_agents.py:33 (path); tests/skills/test_issue_protocol.py:245 (basename)]
+  dev_record_referrers=313 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/accuracy-check-comment.md
+  live_referrers=7 [tests/skills/test_issue_t1_fallback.py:72 (path); docs/designs/sc-issue-command.md:180 (path); src/superclaude/agents/issue-worker-t1.md:21 (basename)]
+  dev_record_referrers=65 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/claim-comment.md
+  live_referrers=11 [tests/issue_watch/test_marker_contract.py:20 (basename); tests/skills/test_issue_protocol.py:878 (basename); tests/skills/test_issue_worker_agents.py:464 (basename)]
+  dev_record_referrers=231 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/create-review-comment.md
+  live_referrers=6 [tests/skills/fixtures/issue_create/issue-438.json:7 (path); tests/skills/test_issue_protocol.py:1475 (basename); tests/skills/test_worker_contract.py:4691 (path)]
+  dev_record_referrers=58 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/description.md
+  live_referrers=19 [src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py:5 (basename); tests/commands/test_issue_command.py:291 (basename); tests/skills/test_issue_create_kinds.py:383 (basename)]
+  dev_record_referrers=167 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/draft-notes.md
+  live_referrers=16 [tests/commands/test_issue_command.py:295 (basename); tests/skills/fixtures/issue_create/issue-834.json:7 (basename); tests/skills/test_issue_create_question_scenarios.py:3 (path)]
+  dev_record_referrers=144 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md
+  live_referrers=7 [tests/commands/test_plain_language_rule.py:45 (path); tests/skills/test_issue_protocol.py:1472 (basename); docs/designs/sc-issue-command.md:211 (path)]
+  dev_record_referrers=75 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md
+  live_referrers=5 [tests/skills/fixtures/issue_create/issue-899.json:7 (basename); tests/skills/test_issue_template_consistency.py:73 (basename); docs/designs/sc-issue-command.md:274 (basename)]
+  dev_record_referrers=173 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md
+  live_referrers=6 [tests/skills/fixtures/issue_create/issue-899.json:7 (path); tests/skills/test_issue_protocol.py:1026 (basename); tests/skills/test_issue_template_consistency.py:72 (basename)]
+  dev_record_referrers=190 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md
+  live_referrers=5 [tests/skills/fixtures/issue_create/issue-899.json:7 (basename); tests/skills/test_issue_template_consistency.py:75 (basename); docs/designs/sc-issue-command.md:274 (basename)]
+  dev_record_referrers=170 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md
+  live_referrers=8 [tests/skills/fixtures/issue_create/issue-899.json:7 (path); tests/skills/test_issue_template_consistency.py:74 (basename); tests/skills/test_release_testing_coverage.py:33 (basename)]
+  dev_record_referrers=215 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md
+  live_referrers=55 [src/superclaude/cli/estimate/records.py:546 (basename); src/superclaude/cli/issue_pipeline/brief.py:11 (basename); src/superclaude/cli/issue_pipeline/cli.py:221 (basename)]
+  dev_record_referrers=2136 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+  live_referrers=31 [src/superclaude/cli/issue_pipeline/brief.py:9 (basename); src/superclaude/cli/issue_pipeline/cli.py:223 (basename); src/superclaude/cli/issue_pipeline/handoff.py:68 (basename)]
+  dev_record_referrers=1075 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/next-steps.md
+  live_referrers=40 [src/superclaude/cli/issue_pipeline/cli.py:214 (basename); src/superclaude/cli/issue_pipeline/discover.py:11 (basename); src/superclaude/cli/issue_pipeline/handoff.py:68 (basename)]
+  dev_record_referrers=1419 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/precedent.md
+  live_referrers=6 [src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:116 (path); tests/skills/test_issue_precedent.py:32 (basename); tests/skills/test_issue_protocol.py:3575 (basename)]
+  dev_record_referrers=58 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/recommend-record.md
+  live_referrers=4 [docs/designs/sc-issue-command.md:268 (basename); src/superclaude/skills/sc-issue-protocol/SKILL.md:56 (path); src/superclaude/skills/sc-issue-protocol/refs/chains.md:65 (path)]
+  dev_record_referrers=53 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/related-comment.md
+  live_referrers=10 [tests/commands/test_issue_command.py:297 (basename); tests/skills/test_issue_create_kinds.py:33 (basename); tests/skills/test_issue_find_comment.py:23 (path)]
+  dev_record_referrers=39 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/related-issues.md
+  live_referrers=29 [src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py:2 (basename); tests/commands/test_issue_command.py:296 (basename); tests/skills/test_issue_build_shortlist.py:5 (basename)]
+  dev_record_referrers=146 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/templates/scout-report.md
+  live_referrers=7 [tests/skills/test_issue_protocol.py:1468 (basename); tests/skills/test_worker_contract.py:4555 (basename); docs/designs/sc-issue-command.md:164 (path)]
+  dev_record_referrers=100 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+  live_referrers=9 [docs/testing/v6.5.0/post-release-manifest.json:24 (name); tests/commands/test_iteration_clickup_command.py:17 (path); tests/skills/test_iteration_clickup_protocol.py:1 (name)]
+  dev_record_referrers=200 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/refs/apply.md
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:18 (ambiguous-path); src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:45 (ambiguous-path)]
+  dev_record_referrers=234 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/refs/texts.md
+  live_referrers=5 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:537 (basename); src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py:208 (basename); tests/skills/iteration_clickup/kit.py:49 (basename)]
+  dev_record_referrers=145 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/close-comment.md
+  live_referrers=4 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:119 (basename); src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py:369 (basename); tests/skills/iteration_clickup/test_items.py:17 (basename)]
+  dev_record_referrers=51 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/item-parent.md
+  live_referrers=4 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:117 (basename); tests/skills/iteration_clickup/test_items.py:15 (basename); tests/skills/iteration_clickup/test_preview_iteration4.py:177 (basename)]
+  dev_record_referrers=64 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/item-subtask.md
+  live_referrers=4 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:118 (basename); tests/skills/iteration_clickup/test_items.py:16 (basename); tests/skills/iteration_clickup/test_preview_iteration4.py:177 (basename)]
+  dev_record_referrers=65 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/parent-close-comment.md
+  live_referrers=4 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:120 (basename); src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py:366 (basename); tests/skills/iteration_clickup/test_items.py:20 (basename)]
+  dev_record_referrers=40 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/preview.md
+  live_referrers=7 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:8 (basename); src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py:1 (basename); tests/skills/iteration_clickup/test_flow.py:53 (basename)]
+  dev_record_referrers=149 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/templates/result.md
+  live_referrers=21 [src/superclaude/skills/sc-release-protocol/scripts/release.sh:26 (ambiguous-path); tests/skills/test_closeout_protocol.py:3921 (ambiguous-path); tests/skills/test_release_prep_runs_post_release.py:224 (ambiguous-path)]
+  dev_record_referrers=299 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+  live_referrers=28 [docs/testing/v6.5.0/post-release-manifest.json:24 (name); tests/commands/test_iteration_plan_command.py:14 (path); tests/skills/iteration_plan/conftest.py:19 (name)]
+  dev_record_referrers=334 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:18 (ambiguous-path); src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:45 (ambiguous-path)]
+  dev_record_referrers=271 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:44 (path); src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md:3 (path)]
+  dev_record_referrers=254 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:40 (path)]
+  dev_record_referrers=127 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+  live_referrers=5 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:36 (path); src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md:3 (path); src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md:6 (path)]
+  dev_record_referrers=201 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:42 (path); src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md:8 (path)]
+  dev_record_referrers=100 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:34 (path)]
+  dev_record_referrers=326 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:38 (path); src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md:8 (path)]
+  dev_record_referrers=144 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:41 (path)]
+  dev_record_referrers=157 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md
+  live_referrers=8 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:474 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py:603 (basename); tests/skills/iteration_plan/test_pull_and_refresh.py:202 (basename)]
+  dev_record_referrers=117 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
+  live_referrers=16 [tests/skills/test_coordinator_return_contract.py:3 (ambiguous-path); tests/skills/test_workflow_remediation.py:1911 (ambiguous-path); docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:700 (ambiguous-path)]
+  dev_record_referrers=547 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+  live_referrers=8 [src/superclaude/cli/eval/suites/workflow_simple_plan_grading.yaml:277 (basename); tests/commands/test_issue_command.py:374 (basename); tests/skills/test_implement_unattended_report.py:465 (basename)]
+  dev_record_referrers=313 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:39 (path)]
+  dev_record_referrers=173 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:35 (path)]
+  dev_record_referrers=99 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:37 (path); src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md:7 (path)]
+  dev_record_referrers=118 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/buckets.md
+  live_referrers=10 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:812 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:397 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py:480 (basename)]
+  dev_record_referrers=89 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/approval-brief.md
+  live_referrers=13 [src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json:153 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1646 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:3 (path)]
+  dev_record_referrers=79 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/overview.md
+  live_referrers=4 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:179 (basename); tests/skills/iteration_plan/test_map.py:501 (basename); tests/skills/iteration_plan/test_render.py:55 (basename)]
+  dev_record_referrers=52 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/plan-record.md
+  live_referrers=4 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1283 (basename); tests/skills/iteration_plan/test_map.py:433 (basename); tests/skills/iteration_plan/test_render.py:55 (basename)]
+  dev_record_referrers=22 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/build/result.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py:161 (path)]
+  dev_record_referrers=126 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/card-file.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:663 (basename)]
+  dev_record_referrers=36 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/feature.md
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:208 (basename)]
+  dev_record_referrers=2 flags=shipped-by-installer identical_copy=-

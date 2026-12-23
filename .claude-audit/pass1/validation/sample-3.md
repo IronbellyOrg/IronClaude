@@ -1,0 +1,57 @@
+# Spot-check sample 3 of 6 (55 findings)
+
+- `tests/swarm/test_imm5_status.py` | claimed KEEP | batch 47 | pyproject.toml:103; checks success, partial and failed status rules
+- `src/superclaude/cli/pipeline/validation_text.py` | claimed DELETE | batch 22 | no callers; v6.0.0 PROCESS-LOG.md:173 calls it dead code (grep: 0 references outside `.dev/`, pattern: "\bvalidation_text\b")
+- `tests/cli/eval/test_describe.py` | claimed KEEP | batch 30 | pyproject.toml:103
+- `tests/engine/test_callsite_inventory.py` | claimed KEEP | batch 34 | pytest-discovered (pyproject.toml:103); imported at tests/engine/test_callsite_static.py:20
+- `docs/testing/v6.5.0/post-release-report.md` | claimed REVIEW | batch 08 | release record; no outside path mention found; status partial; likely keep as history.
+- `src/superclaude/cli/pipeline/combined_m2_pass.py` | claimed REVIEW | batch 22 | planning analysis step; no production caller, only package re-export and tests
+- `tests/skills/iteration_plan/test_blocked_by_read.py` | claimed KEEP | batch 43 | pyproject.toml:103; tests/ci_support/timings.json:2672
+- `src/superclaude/cli/coord_watch/observation.py` | claimed KEEP | batch 19 | src/superclaude/cli/coord_watch/module.py:49
+- `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | claimed KEEP | batch 61 | `tests/unit/test_cli_install.py:180`
+- `plugins/superclaude/mcp/configs/playwright.json` | claimed KEEP | batch 04 | tests/docs/test_chrome_devtools_mcp_removed.py:17
+- `src/superclaude/cli/pipeline/state_detector.py` | claimed REVIEW | batch 22 | finds state variables; imported only by analysis modules with no production caller
+- `docs/memory/reflexion.jsonl.example` | claimed KEEP | batch 66 | sample rows, `docs/user-guide/memory-system.md:60`.
+- `tests/lifecycle/jobs.py` | claimed KEEP | batch 38 | job reader helper, imported at tests/lifecycle/conftest.py:30
+- `src/superclaude/cli/eval/orchestrator.py` | claimed KEEP | batch 20 | `src/superclaude/cli/eval/commands.py:92`
+- `tests/sweep/fixtures/captured-worktree-ps.json` | claimed KEEP | batch 14 | tests/sweep/test_probes_allowlist.py:409
+- `src/superclaude/skills/sc-task-protocol/__init__.py` | claimed KEEP | batch 27 | `tests/unit/test_cli_install.py:267`
+- `src/superclaude/agents/audit-validator.md` | claimed KEEP | batch 58 | tests/agents/test_agent_frontmatter_policy.py:250
+- `src/superclaude/cli/swarm/recipes/bare_review_v1.py` | claimed KEEP | batch 24 | `src/superclaude/cli/swarm/recipes/__init__.py:159`
+- `src/superclaude/skills/sc-iteration-plan-protocol/templates/handoff/feature.md` | claimed KEEP | batch 63 | src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:208
+- `tests/engine/test_registry.py` | claimed KEEP | batch 35 | pytest-discovered (`pyproject.toml:103`); tests module time-budget validation.
+- `src/superclaude/cli/install_ccsession.py` | claimed KEEP | batch 20 | `src/superclaude/cli/main.py:76`
+- `commands/sc-agent.md` | claimed REVIEW | batch 52 | old copy of `src/superclaude/commands/agent.md`; no live references; root plugin may auto-load it.
+- `tests/evidence/test_summarize_review.py` | claimed KEEP | batch 35 | pytest-discovered (`pyproject.toml:103`); tests review summary.
+- `src/superclaude/cli/pipeline/gates.py` | claimed REVIEW | batch 22 | output checker; production importers are only the uncalled step runner and background checker
+- `src/superclaude/skills/sc-release-split-protocol/SKILL.md` | claimed KEEP | batch 65 | src/superclaude/commands/release-split.md:105
+- `tests/review/test_review_cluster.py` | claimed KEEP | batch 42 | pytest-discovered (pyproject.toml:103); cited by src/superclaude/cli/review/findings_v2.py:54
+- `tests/core/test_how_we_work_post_release_route.py` | claimed KEEP | batch 34 | pytest-discovered (pyproject.toml:103); tests/ci_support/timings.json:1192
+- `tests/cli/eval/test_coverage_gate_integration.py` | claimed KEEP | batch 30 | pyproject.toml:103
+- `src/superclaude/skills/ccsession-tag/MODEL-TIERS.md` | claimed KEEP | batch 61 | `tests/unit/test_cli_install.py:170`
+- `tests/troubleshoot/e2e-backtest-scenarios.md` | claimed REVIEW | batch 14 | manual scenarios, replay suite deferred (line 6); no references outside .dev; unchecked whether superseded.
+- `tests/troubleshoot/fixtures/counters/cosmetic-log.txt` | claimed KEEP | batch 16 | tests/troubleshoot/test_cosmetic_counter.py:9
+- `commands/sc-analyze.md` | claimed REVIEW | batch 52 | old copy of `src/superclaude/commands/analyze.md`; heading has broken `/sc:sc:sc:` prefix; plugin may auto-load.
+- `agents/sc-business-panel-experts.md` | claimed REVIEW | batch 51 | Agent removed from product (CHANGELOG.md:355); leftover root copy, possibly auto-loaded by the root plugin manifest.
+- `tests/troubleshoot/fixtures/assertions/C3b/nonio/neg.md` | claimed KEEP | batch 15 | tests/troubleshoot/test_calibrator_assertions.py:17
+- `docs/user-guide/cli-groups.md` | claimed KEEP | batch 55 | README.md:35
+- `docs/swarm/command-reference.md` | claimed KEEP | batch 55 | docs/swarm/README.md:26
+- `tests/review/test_review_cross_caller.py` | claimed KEEP | batch 42 | pytest-discovered (pyproject.toml:103); docs/reference/review-panel-callers.md:5
+- `docs/designs/issue-watcher-status-pipelines.md` | claimed KEEP | batch 52 | `src/superclaude/cli/issue_watch/launch.py:218`.
+- `src/superclaude/modes/MODE_Business_Panel.md` | claimed REVIEW | batch 60 | Mode file, never installed (contributing-code.md:75); package test names it (test_cli_install.py:138).
+- `src/superclaude/templates/documents/supplemental-doc-creation-checklist.md` | claimed REVIEW | batch 65 | Depends on DOCUMENTATION_CONTENT_SPEC.md, absent from this repo; only the install test pins it.
+- `tests/issue_pipeline/test_route_floor_start_rule.py` | claimed KEEP | batch 37 | pyproject.toml:103
+- `src/superclaude/cli/review/data/review-panel.decide-eval-solo-t3.json` | claimed REVIEW | batch 04 | named only by `.dev/decide-eval` study files; `tests/review/decide/eval/test_freeze.py:117` copies it by wildcard.
+- `src/superclaude/commands/workflow.md` | claimed KEEP | batch 60 | tests/commands/test_workflow_command.py:15
+- `agents/sc-root-cause-analyst.md` | claimed REVIEW | batch 52 | old copy of `src/superclaude/agents/root-cause-analyst.md`; no live references; plugin may auto-load it.
+- `tests/pr_submit/fixtures/rereview-then-decline.json` | claimed DELETE | batch 11 | never loaded; scenario tested inline at test_auggie_fallback.py:73; dynamic loads checked (grep outside .dev: 0 references, pattern: "rereview-then-decline\.json")
+- `tests/docs/test_release_procedure.py` | claimed KEEP | batch 34 | pytest-discovered (pyproject.toml:103); docs/developer-guide/release-pipeline.md:149
+- `tests/pr_submit/test_monitor_arm.py` | claimed KEEP | batch 40 | pytest-discovered: pyproject.toml:103; tests/pr_submit/test_contract_setup_pr_submit_integration.py:10
+- `src/superclaude/cli/review/decide/eval/harvest.py` | claimed KEEP | batch 23 | src/superclaude/cli/review/decide/eval/cli.py:38 (loaded by name)
+- `docs/testing/v6.4.1/c-e2e-run.sh` | claimed KEEP | batch 01 | docs/testing/v6.4.1/post-release-manifest.json:2705
+- `tests/observe/golden_progress/80x24-unicode.txt` | claimed KEEP | batch 11 | tests/observe/test_progress_screen.py:152
+- `tests/swarm/fixtures/bare_review_v1/golden/partial-with-timeout/bare-review-01-m.md` | claimed KEEP | batch 13 | tests/swarm/test_bare_review_parity.py:297 (glob); duplicate is an intentional per-scenario copy.
+- `commands/sc-help.md` | claimed REVIEW | batch 52 | old copy of `src/superclaude/commands/help.md`; one design note mentions it (`docs/designs/spec-panel-review-loop.md:38`) as not edited.
+- `tests/skills/test_release_testing_protocol.py` | claimed KEEP | batch 45 | pyproject.toml:103
+- `src/superclaude/cli/audit/env_matrix.py` | claimed KEEP | batch 18 | tests only: tests/audit/test_env_matrix.py:5
+- `tests/cli/reflect/fixtures/__init__.py` | claimed REVIEW | batch 31 | empty package marker; only Python file under `fixtures`; no imports found outside `.dev/` records.

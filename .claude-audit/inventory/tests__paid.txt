@@ -1,0 +1,9 @@
+tests/paid/__init__.py
+tests/paid/budget.py
+tests/paid/harness.py
+tests/paid/overlay.py
+tests/paid/test_budget.py
+tests/paid/test_gate_canary.py
+tests/paid/test_harness.py
+tests/paid/test_terminal_asks_real.py
+tests/paid/timing.py

@@ -1,0 +1,150 @@
+tests/sweep/fixtures/captured-task-list-unknown-run.json
+  live_referrers=2 [tests/sweep/test_cli_contract.py:350 (basename); tests/sweep/fixtures/SOURCES.md:36 (basename)]
+  dev_record_referrers=15 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-task-list.json
+  live_referrers=5 [tests/lifecycle/conftest.py:592 (basename); tests/sweep/test_cli_contract.py:868 (basename); tests/sweep/test_probes_allowlist.py:405 (basename)]
+  dev_record_referrers=54 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-list-concise.json
+  live_referrers=3 [tests/sweep/test_cli_contract.py:2268 (basename); tests/sweep/test_probes_allowlist.py:5021 (basename); tests/sweep/fixtures/SOURCES.md:3 (basename)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-list-unknown-run.json
+  live_referrers=2 [tests/sweep/test_cli_contract.py:349 (basename); tests/sweep/fixtures/SOURCES.md:35 (basename)]
+  dev_record_referrers=16 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-list.json
+  live_referrers=4 [tests/lifecycle/conftest.py:579 (basename); tests/sweep/test_cli_contract.py:844 (basename); tests/sweep/test_probes_allowlist.py:393 (basename)]
+  dev_record_referrers=64 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-show-1.json
+  live_referrers=4 [tests/lifecycle/conftest.py:532 (basename); tests/sweep/test_cli_contract.py:1317 (basename); tests/sweep/test_probes_allowlist.py:2460 (basename)]
+  dev_record_referrers=59 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-show-2.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:22 (basename)]
+  dev_record_referrers=14 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-show-3.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:23 (basename)]
+  dev_record_referrers=32 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-show-4.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:24 (basename)]
+  dev_record_referrers=14 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-show-5.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:25 (basename)]
+  dev_record_referrers=14 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worker-show-running.json
+  live_referrers=3 [tests/sweep/test_cli_contract.py:1287 (basename); tests/sweep/test_probes_allowlist.py:2445 (basename); tests/sweep/fixtures/SOURCES.md:26 (basename)]
+  dev_record_referrers=13 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worktree-current.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:34 (basename)]
+  dev_record_referrers=27 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worktree-list.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:12 (basename)]
+  dev_record_referrers=25 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-worktree-ps.json
+  live_referrers=3 [tests/lifecycle/conftest.py:568 (basename); tests/sweep/test_probes_allowlist.py:409 (basename); tests/sweep/fixtures/SOURCES.md:12 (basename)]
+  dev_record_referrers=38 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/live-20261223/record-times.json
+  live_referrers=2 [tests/sweep/test_live_fixture.py:53 (basename); tests/sweep/fixtures/SOURCES.md:48 (basename)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/live-20261223/worker-shows.json
+  live_referrers=2 [tests/sweep/test_live_fixture.py:52 (basename); tests/sweep/fixtures/SOURCES.md:47 (basename)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/live-worker-list-concise.json
+  live_referrers=2 [tests/sweep/test_probes_allowlist.py:1122 (basename); tests/sweep/fixtures/SOURCES.md:29 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/live-worker-show-concise.json
+  live_referrers=2 [tests/sweep/test_probes_allowlist.py:1143 (basename); tests/sweep/fixtures/SOURCES.md:27 (basename)]
+  dev_record_referrers=8 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/live-worker-show-full.json
+  live_referrers=2 [tests/sweep/test_probes_allowlist.py:1144 (basename); tests/sweep/fixtures/SOURCES.md:28 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/synthetic-ask-c1-marker.jsonl
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:3 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/synthetic-ask-c2-selection.jsonl
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:3 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/synthetic-ask-c3-grey.jsonl
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:3 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/troubleshoot/backtest/fixtures/catch_rate/all_catch_missing_witness.json
+  live_referrers=1 [tests/troubleshoot/backtest/test_catch_rate_schema.py:202 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/backtest/fixtures/catch_rate/invalid_bad_status.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/backtest/fixtures/catch_rate/invalid_bad_verdict.json
+  live_referrers=1 [tests/troubleshoot/backtest/test_catch_rate_schema.py:337 (basename)]
+  dev_record_referrers=20 flags=test-fixture identical_copy=-
+tests/troubleshoot/backtest/fixtures/catch_rate/valid_full.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/backtest/fixtures/catch_rate/valid_minimal.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/troubleshoot/backtest/schemas/catch_rate.schema.json
+  live_referrers=1 [tests/troubleshoot/backtest/schemas/__init__.py:3 (basename)]
+  dev_record_referrers=1 flags=- identical_copy=-
+tests/troubleshoot/e2e-backtest-scenarios.md
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=- identical_copy=-
+tests/troubleshoot/fixtures/assertions/A1/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A1/io/pos.md
+  live_referrers=1 [tests/troubleshoot/test_validator_assertions.py:47 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A1/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A1/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A10/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A10/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A10/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A10/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A2/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A2/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A2/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A2/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A3/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A3/io/pos-late.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A3/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A3/nonio/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A3/nonio/pos-late.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A3/nonio/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A4/io/neg-na.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A4/io/neg.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/troubleshoot/fixtures/assertions/A4/io/pos.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-

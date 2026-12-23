@@ -1,0 +1,150 @@
+src/superclaude/cli/reflect/panel_lint.py
+  live_referrers=4 [scripts/reflect_consumer_inventory.py:390 (path); scripts/reflect_shadow_exit.py:50 (import); tests/cli/reflect/test_panel_contract_lint.py:14 (dotted)]
+  dev_record_referrers=333 flags=- identical_copy=-
+src/superclaude/cli/reflect/runner.py
+  live_referrers=34 [docs/testing/master-51f0c9a1/post-release-manifest.json:580 (path); docs/testing/v5.0.0/post-release-manifest.json:197 (path); docs/testing/v6.0.0/post-release-manifest.json:208 (path)]
+  dev_record_referrers=313 flags=- identical_copy=-
+src/superclaude/cli/review/__init__.py
+  live_referrers=43 [scripts/reflect_cluster_pairs.py:75 (dotted); scripts/reflect_shadow_exit.py:51 (dotted); scripts/reflect_stage0a_replay.py:65 (dotted)]
+  dev_record_referrers=378 flags=package-marker identical_copy=-
+src/superclaude/cli/review/card_convert.py
+  live_referrers=5 [scripts/reflect_cluster_pairs.py:75 (import); scripts/reflect_stage0a_replay.py:65 (import); src/superclaude/cli/review/cluster_cmd.py:24 (import)]
+  dev_record_referrers=296 flags=- identical_copy=-
+src/superclaude/cli/review/cluster.py
+  live_referrers=5 [scripts/reflect_cluster_pairs.py:76 (dotted); scripts/reflect_stage0a_replay.py:66 (dotted); src/superclaude/cli/review/cluster_cmd.py:135 (basename)]
+  dev_record_referrers=347 flags=- identical_copy=-
+src/superclaude/cli/review/cluster_cmd.py
+  live_referrers=5 [src/superclaude/cli/review/findings.py:43 (basename); src/superclaude/cli/review/verify_cmd.py:22 (import); tests/cli/reflect/test_shadow_skill_contract.py:197 (dotted)]
+  dev_record_referrers=196 flags=- identical_copy=-
+src/superclaude/cli/review/decide/__init__.py
+  live_referrers=9 [src/superclaude/cli/review/decide/eval/cases.py:36 (dotted); src/superclaude/cli/review/decide/eval/freeze.py:61 (dotted); src/superclaude/cli/review/decide/eval/runner.py:58 (dotted)]
+  dev_record_referrers=37 flags=package-marker identical_copy=-
+src/superclaude/cli/review/decide/commands.py
+  live_referrers=1 [src/superclaude/cli/review/decide_cmd.py:5 (dotted)]
+  dev_record_referrers=48 flags=- identical_copy=-
+src/superclaude/cli/review/decide/contract.py
+  live_referrers=9 [src/superclaude/cli/review/decide/commands.py:97 (dotted); src/superclaude/cli/review/decide/eval/cases.py:36 (import); src/superclaude/cli/review/decide/eval/runner.py:58 (import)]
+  dev_record_referrers=67 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/__init__.py
+  live_referrers=37 [src/superclaude/cli/review/decide/eval/case_audit.py:69 (dotted); src/superclaude/cli/review/decide/eval/case_view.py:36 (dotted); src/superclaude/cli/review/decide/eval/cases.py:37 (dotted)]
+  dev_record_referrers=54 flags=package-marker identical_copy=-
+src/superclaude/cli/review/decide/eval/_proc.py
+  live_referrers=10 [pyproject.toml:182 (path); src/superclaude/cli/review/decide/eval/cases.py:37 (import); src/superclaude/cli/review/decide/eval/freeze.py:50 (import)]
+  dev_record_referrers=78 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/calls.py
+  live_referrers=14 [src/superclaude/cli/review/decide/eval/case_audit.py:69 (import); src/superclaude/cli/review/decide/eval/evidence.py:45 (import); src/superclaude/cli/review/decide/eval/runner.py:59 (import)]
+  dev_record_referrers=51 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/case_audit.py
+  live_referrers=2 [tests/review/decide/eval/test_case_audit.py:41 (import); tests/skills/test_model_alias_policy.py:114 (path)]
+  dev_record_referrers=37 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/case_view.py
+  live_referrers=2 [src/superclaude/cli/review/decide/eval/runner.py:68 (dotted); tests/review/decide/eval/test_case_view.py:30 (import)]
+  dev_record_referrers=0 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/cases.py
+  live_referrers=25 [pyproject.toml:183 (path); src/superclaude/cli/review/decide/eval/case_audit.py:54 (basename); src/superclaude/cli/review/decide/eval/case_view.py:36 (import)]
+  dev_record_referrers=69 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/cli.py
+  live_referrers=3 [src/superclaude/cli/review/decide/commands.py:19 (dotted); src/superclaude/cli/review/decide/eval/leak.py:393 (same-folder-name); tests/review/decide/eval/test_cli_modes.py:11 (import)]
+  dev_record_referrers=51 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/evidence.py
+  live_referrers=6 [src/superclaude/cli/review/decide/eval/freeze.py:71 (same-folder-name); src/superclaude/cli/review/decide/eval/runner.py:59 (import); src/superclaude/cli/review/decide/eval/runner_env.py:413 (same-folder-name)]
+  dev_record_referrers=33 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/freeze.py
+  live_referrers=8 [src/superclaude/cli/review/decide/eval/case_audit.py:69 (import); src/superclaude/cli/review/decide/eval/runner.py:59 (import); src/superclaude/cli/review/decide/eval/runner_env.py:38 (import)]
+  dev_record_referrers=73 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/harvest.py
+  live_referrers=4 [pyproject.toml:184 (path); src/superclaude/cli/review/decide/eval/cases.py:1105 (import); tests/review/decide/eval/test_cases.py:397 (import)]
+  dev_record_referrers=60 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/judge.py
+  live_referrers=9 [pyproject.toml:185 (path); src/superclaude/cli/review/decide/eval/case_audit.py:69 (import); src/superclaude/cli/review/decide/eval/runner.py:59 (import)]
+  dev_record_referrers=59 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/leak.py
+  live_referrers=13 [pyproject.toml:186 (path); src/superclaude/cli/review/decide/eval/case_audit.py:42 (basename); src/superclaude/cli/review/decide/eval/case_view.py:36 (import)]
+  dev_record_referrers=68 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/probes.py
+  live_referrers=4 [src/superclaude/cli/review/decide/eval/runner_judge.py:32 (import); tests/review/decide/eval/fixtures/runner_fakes.py:24 (import); tests/review/decide/eval/test_probes.py:11 (import)]
+  dev_record_referrers=30 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/proxy.py
+  live_referrers=3 [src/superclaude/cli/review/decide/eval/evidence.py:46 (dotted); src/superclaude/cli/review/decide/eval/runner_env.py:414 (basename); tests/review/decide/eval/test_proxy.py:15 (import)]
+  dev_record_referrers=34 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/report.py
+  live_referrers=1 [tests/review/decide/eval/test_report.py:23 (import)]
+  dev_record_referrers=31 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/runner.py
+  live_referrers=7 [src/superclaude/cli/review/decide/eval/freeze.py:70 (same-folder-name); src/superclaude/cli/review/decide/eval/runner_env.py:3 (same-folder-name); src/superclaude/cli/review/decide/eval/runner_judge.py:3 (same-folder-name)]
+  dev_record_referrers=86 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/runner_env.py
+  live_referrers=10 [src/superclaude/cli/review/decide/eval/case_audit.py:70 (dotted); src/superclaude/cli/review/decide/eval/case_view.py:37 (dotted); src/superclaude/cli/review/decide/eval/freeze.py:73 (basename)]
+  dev_record_referrers=32 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/runner_judge.py
+  live_referrers=4 [src/superclaude/cli/review/decide/eval/freeze.py:75 (basename); src/superclaude/cli/review/decide/eval/runner.py:11 (basename); tests/review/decide/eval/test_freeze.py:853 (basename)]
+  dev_record_referrers=30 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/runner_supervisor.py
+  live_referrers=7 [src/superclaude/cli/review/decide/eval/case_audit.py:79 (dotted); src/superclaude/cli/review/decide/eval/case_view.py:38 (dotted); src/superclaude/cli/review/decide/eval/freeze.py:74 (basename)]
+  dev_record_referrers=35 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/score.py
+  live_referrers=12 [src/superclaude/cli/review/decide/eval/evidence.py:18 (basename); src/superclaude/cli/review/decide/eval/report.py:36 (import); src/superclaude/cli/review/decide/eval/runner_judge.py:14 (basename)]
+  dev_record_referrers=155 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/stats.py
+  live_referrers=7 [pyproject.toml:187 (path); src/superclaude/cli/review/decide/eval/score.py:69 (import); tests/review/decide/eval/test_freeze.py:40 (basename)]
+  dev_record_referrers=53 flags=- identical_copy=-
+src/superclaude/cli/review/decide_cmd.py
+  live_referrers=0 [none]
+  dev_record_referrers=29 flags=- identical_copy=-
+src/superclaude/cli/review/findings.py
+  live_referrers=15 [plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:1318 (dotted); src/superclaude/cli/review/card_convert.py:57 (dotted); src/superclaude/cli/review/cluster.py:64 (dotted)]
+  dev_record_referrers=760 flags=- identical_copy=-
+src/superclaude/cli/review/findings_v2.py
+  live_referrers=10 [src/superclaude/cli/review/card_convert.py:58 (dotted); src/superclaude/cli/review/cluster.py:65 (dotted); src/superclaude/cli/review/cluster_cmd.py:25 (import)]
+  dev_record_referrers=627 flags=- identical_copy=-
+src/superclaude/cli/review/fixcheck.py
+  live_referrers=3 [src/superclaude/cli/review/fixcheck_cmd.py:14 (import); tests/review/test_review_fixcheck.py:8 (import); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=37 flags=- identical_copy=-
+src/superclaude/cli/review/fixcheck_cmd.py
+  live_referrers=2 [docs/reference/review-panel-callers.md:17 (basename); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=11 flags=- identical_copy=-
+src/superclaude/cli/review/ledger.py
+  live_referrers=5 [src/superclaude/cli/review/ledger_cmd.py:11 (import); src/superclaude/cli/review/merge_cmd.py:10 (import); tests/review/test_review_ledger.py:11 (import)]
+  dev_record_referrers=339 flags=- identical_copy=-
+src/superclaude/cli/review/ledger_cmd.py
+  live_referrers=3 [docs/designs/sc-release-testing.md:273 (path); docs/reference/review-panel-callers.md:14 (basename); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=246 flags=- identical_copy=-
+src/superclaude/cli/review/manifest.py
+  live_referrers=6 [scripts/reflect_shadow_exit.py:51 (import); src/superclaude/cli/review/manifest_cmd.py:3 (path); tests/cli/reflect/test_panel_contract_lint.py:433 (import)]
+  dev_record_referrers=397 flags=- identical_copy=-
+src/superclaude/cli/review/manifest_cmd.py
+  live_referrers=2 [docs/reference/review-panel-callers.md:17 (basename); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=161 flags=- identical_copy=-
+src/superclaude/cli/review/merge_cmd.py
+  live_referrers=3 [tests/complexity_facts/test_complexity_facts.py:63 (path); docs/reference/review-panel-callers.md:13 (basename); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=379 flags=- identical_copy=-
+src/superclaude/cli/review/panel.py
+  live_referrers=19 [scripts/reflect_shadow_exit.py:52 (import); src/superclaude/cli/review/decide/eval/freeze.py:51 (dotted); src/superclaude/cli/review/panel_cmd.py:10 (import)]
+  dev_record_referrers=744 flags=- identical_copy=-
+src/superclaude/cli/review/panel_cmd.py
+  live_referrers=3 [tests/review/test_review_panel_reflect_profile.py:20 (import); docs/reference/review-panel-callers.md:12 (basename); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=242 flags=- identical_copy=-
+src/superclaude/cli/review/safety_cmd.py
+  live_referrers=2 [docs/reference/review-panel-callers.md:17 (basename); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=18 flags=- identical_copy=-
+src/superclaude/cli/review/safety_route.py
+  live_referrers=3 [src/superclaude/cli/review/safety_cmd.py:11 (import); tests/review/test_review_safety_route.py:11 (import); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=73 flags=- identical_copy=-
+src/superclaude/cli/review/telemetry.py
+  live_referrers=5 [src/superclaude/cli/review/decide/eval/calls.py:57 (path); src/superclaude/cli/review/telemetry_cmd.py:10 (import); tests/review/decide/eval/test_calls.py:10 (import)]
+  dev_record_referrers=192 flags=- identical_copy=-
+src/superclaude/cli/review/telemetry_cmd.py
+  live_referrers=3 [tests/review/test_review_telemetry.py:14 (import); docs/reference/review-panel-callers.md:17 (basename); docs/testing/v6.4.0/user/D14-review-cli.md:7 (basename)]
+  dev_record_referrers=126 flags=- identical_copy=-
+src/superclaude/cli/review/verify_cmd.py
+  live_referrers=4 [src/superclaude/cli/review/findings.py:43 (basename); tests/review/test_review_verify_citations.py:149 (import); docs/reference/review-panel-callers.md:17 (basename)]
+  dev_record_referrers=313 flags=- identical_copy=-
+src/superclaude/cli/swarm/__init__.py
+  live_referrers=54 [src/superclaude/cli/main.py:572 (dotted); src/superclaude/cli/swarm/commands.py:4 (same-folder-name); src/superclaude/cli/swarm/lenses/_validate.py:227 (dotted)]
+  dev_record_referrers=109 flags=package-marker identical_copy=-
+src/superclaude/cli/swarm/atomic.py
+  live_referrers=14 [src/superclaude/cli/issue_pipeline/approval_record.py:34 (dotted); src/superclaude/cli/issue_watch/record.py:526 (dotted); src/superclaude/cli/swarm/__init__.py:45 (basename)]
+  dev_record_referrers=200 flags=- identical_copy=-
+src/superclaude/cli/swarm/commands.py
+  live_referrers=55 [docs/testing/master-51f0c9a1/post-release-manifest.json:621 (path); docs/testing/v5.0.0/post-release-manifest.json:230 (path); docs/testing/v6.0.0/post-release-manifest.json:243 (path)]
+  dev_record_referrers=358 flags=- identical_copy=-

@@ -1,0 +1,150 @@
+src/superclaude/skills/sc-adversarial-protocol/scripts/validate_scoring.py
+  live_referrers=6 [tests/adversarial/test_scoring_contract_376.py:33 (path); tests/unit/test_cli_install.py:182 (path); docs/developer-guide/test-suite-and-ci.md:13 (path)]
+  dev_record_referrers=86 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-cleanup-audit-protocol/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:192 (path)]
+  dev_record_referrers=2 flags=package-marker,shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-cli-eval-protocol/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:203 (path)]
+  dev_record_referrers=3 flags=package-marker,shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-crash-recovery/scripts/parse_session_log.py
+  live_referrers=2 [tests/unit/test_cli_install.py:213 (path); src/superclaude/skills/sc-crash-recovery/refs/investigators.md:60 (path)]
+  dev_record_referrers=26 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-git-protocol/scripts/vcs.py
+  live_referrers=11 [tests/skills/test_implement_commit_rules.py:71 (path); tests/skills/test_implement_evidence.py:22 (path); docs/testing/v6.4.0/post-release-manifest.json:186 (ambiguous-path)]
+  dev_record_referrers=75 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py
+  live_referrers=3 [src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1059 (same-folder-name); tests/evidence/conftest.py:24 (path); src/superclaude/cli/evidence/cli.py:29 (ambiguous-path)]
+  dev_record_referrers=53 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+  live_referrers=4 [src/superclaude/skills/sc-git-protocol/scripts/vcs.py:121 (import); src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py:88 (import); tests/skills/test_implement_commit_rules.py:72 (path)]
+  dev_record_referrers=125 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py
+  live_referrers=7 [src/superclaude/skills/sc-git-protocol/scripts/vcs.py:132 (import); src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:103 (import); tests/identity/test_github_files_and_floors.py:25 (path)]
+  dev_record_referrers=34 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py
+src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py
+  live_referrers=2 [src/superclaude/skills/sc-git-protocol/scripts/vcs.py:133 (import); tests/vcs/test_submodules.py:26 (path)]
+  dev_record_referrers=16 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py
+src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+  live_referrers=18 [src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:475 (same-folder-name); tests/skills/test_task_workspace_lifecycle.py:19 (path); tests/skills/test_workflow_archive.py:24 (path)]
+  dev_record_referrers=154 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+  live_referrers=12 [docs/testing/v6.4.0/post-release-manifest.json:166 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:262 (ambiguous-path); plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:6 (ambiguous-path)]
+  dev_record_referrers=82 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py
+  live_referrers=9 [src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py:16 (basename); tests/skills/test_issue_build_shortlist.py:1 (path); tests/skills/test_issue_judge_agents.py:291 (basename)]
+  dev_record_referrers=51 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py
+  live_referrers=8 [tests/skills/test_clickup_claim.py:26 (path); tests/skills/test_worker_contract.py:4683 (path); docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1523 (path)]
+  dev_record_referrers=236 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py
+  live_referrers=10 [src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py:53 (basename); src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:39 (basename); tests/skills/test_issue_create_kinds.py:384 (path)]
+  dev_record_referrers=65 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py
+  live_referrers=5 [tests/skills/test_issue_estimate_claim_wiring.py:65 (basename); tests/skills/test_issue_estimate_filter.py:31 (path); .gitignore:276 (basename)]
+  dev_record_referrers=90 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py
+  live_referrers=8 [tests/estimate/test_estimate_table.py:27 (basename); tests/skills/test_issue_estimate_agent.py:30 (path); tests/skills/test_issue_estimate_apply.py:30 (path)]
+  dev_record_referrers=179 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py
+  live_referrers=4 [pyproject.toml:190 (path); tests/skills/test_allowed_files_eval.py:3 (path); tests/skills/test_issue_t1_fallback.py:92 (path)]
+  dev_record_referrers=36 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py
+  live_referrers=16 [src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py:5 (basename); tests/skills/test_issue_build_shortlist.py:49 (basename); tests/skills/test_issue_fetch_candidates.py:1 (path)]
+  dev_record_referrers=85 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/find_related_comment.py
+  live_referrers=5 [tests/skills/test_issue_find_comment.py:1 (path); tests/skills/test_worker_contract.py:4763 (path); docs/designs/sc-issue-command.md:397 (basename)]
+  dev_record_referrers=32 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py
+  live_referrers=6 [pyproject.toml:189 (path); src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:98 (path); tests/skills/test_issue_allowed_files.py:3 (path)]
+  dev_record_referrers=28 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py
+  live_referrers=18 [src/superclaude/cli/issue_pipeline/route_floor.py:55 (path); tests/issue_pipeline/test_route_floor.py:22 (path); tests/issue_pipeline/test_route_floor_start_rule.py:433 (path)]
+  dev_record_referrers=292 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py
+  live_referrers=20 [src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:47 (basename); tests/skills/iteration_plan/test_names_match_watcher.py:22 (basename); tests/skills/release_testing_fakes.py:262 (basename)]
+  dev_record_referrers=195 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py
+  live_referrers=11 [src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py:153 (basename); tests/skills/test_issue_build_shortlist.py:1 (path); tests/skills/test_issue_judge_agents.py:293 (basename)]
+  dev_record_referrers=80 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+  live_referrers=46 [plugins/superclaude/hooks/scripts/launch-level-pre-push.sh:631 (basename); plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh:60 (basename); scripts/worktree_cleanup.py:123 (basename)]
+  dev_record_referrers=1372 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/origin_repo.py
+  live_referrers=17 [src/superclaude/cli/estimate/collect.py:39 (basename); src/superclaude/cli/issue_watch/launch.py:376 (path); tests/estimate/test_collect.py:30 (basename)]
+  dev_record_referrers=323 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py
+  live_referrers=6 [tests/skills/test_issue_precedent.py:1 (path); tests/skills/test_issue_protocol.py:3531 (basename); src/superclaude/skills/sc-issue-protocol/SKILL.md:51 (path)]
+  dev_record_referrers=69 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py
+  live_referrers=13 [src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py:8 (basename); tests/skills/test_issue_judge_agents.py:286 (path); tests/skills/test_issue_post_guards.py:3 (basename)]
+  dev_record_referrers=104 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py
+  live_referrers=3 [CHANGELOG.md:98 (basename); docs/designs/sc-iteration-clickup.md:12 (basename); src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:4 (path)]
+  dev_record_referrers=287 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/__init__.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:30 (import); src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:20 (ambiguous-path)]
+  dev_record_referrers=66 flags=package-marker,shipped-by-installer,EMPTY identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py
+  live_referrers=4 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:14 (path); tests/skills/iteration_clickup/world.py:4 (path); tests/skills/test_iteration_clickup_protocol.py:82 (path)]
+  dev_record_referrers=187 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/config.py
+  live_referrers=4 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:35 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:90 (ambiguous-path); docs/designs/sc-release-testing.md:168 (ambiguous-path)]
+  dev_record_referrers=231 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/gh_read.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:30 (import); src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:20 (path)]
+  dev_record_referrers=78 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/items.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:36 (import); src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:20 (path)]
+  dev_record_referrers=7 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:37 (import); src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:20 (path)]
+  dev_record_referrers=13 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/preview.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:38 (import); src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:20 (path)]
+  dev_record_referrers=48 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/rollover.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:30 (import); src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:20 (path)]
+  dev_record_referrers=75 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+  live_referrers=7 [tests/skills/iteration_plan/test_driver.py:1 (basename); tests/skills/iteration_plan/test_live_smoke.py:26 (basename); tests/skills/iteration_plan/test_shared_code_import.py:14 (basename)]
+  dev_record_referrers=690 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/__init__.py
+  live_referrers=21 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:30 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:15 (import)]
+  dev_record_referrers=23 flags=package-marker,shipped-by-installer,EMPTY identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:30 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py:13 (import)]
+  dev_record_referrers=254 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py
+  live_referrers=3 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py:12 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py:163 (import)]
+  dev_record_referrers=193 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import)]
+  dev_record_referrers=173 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py
+  live_referrers=7 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py:14 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py:12 (import)]
+  dev_record_referrers=211 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import)]
+  dev_record_referrers=283 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py
+  live_referrers=7 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:16 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py:13 (import)]
+  dev_record_referrers=324 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py
+  live_referrers=11 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:55 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:19 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:15 (import)]
+  dev_record_referrers=356 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import)]
+  dev_record_referrers=3 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py
+  live_referrers=3 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); tests/skills/test_worker_contract.py:4853 (path)]
+  dev_record_referrers=310 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/keys.py
+  live_referrers=15 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:56 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:20 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:15 (import)]
+  dev_record_referrers=238 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qareads.py:8 (import)]
+  dev_record_referrers=159 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py
+  live_referrers=5 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:16 (import)]
+  dev_record_referrers=302 flags=shipped-by-installer identical_copy=-

@@ -1,0 +1,150 @@
+docs/reference/decision-ledger.md
+  live_referrers=11 [docs/testing/v6.5.0/post-release-manifest.json:236 (path); src/superclaude/cli/asks/decision_decide.py:4 (path); src/superclaude/cli/asks/decision_fold.py:13 (path)]
+  dev_record_referrers=152 flags=- identical_copy=-
+docs/reference/diagnostic-reference.md
+  live_referrers=4 [docs/reference/README.md:11 (basename); docs/reference/mcp-server-guide.md:565 (basename); docs/user-guide/agents.md:724 (path)]
+  dev_record_referrers=22 flags=- identical_copy=-
+docs/reference/mcp-server-guide.md
+  live_referrers=3 [docs/testing/v5.0.0/post-release-manifest.json:1203 (basename); docs/reference/README.md:12 (basename); docs/testing/v5.0.0/post-release-report.md:117 (path)]
+  dev_record_referrers=53 flags=- identical_copy=-
+docs/reference/model-aliases.md
+  live_referrers=21 [docs/testing/v6.4.0/post-release-manifest.json:2869 (path); docs/testing/v6.4.1/post-release-manifest.json:2666 (path); src/superclaude/cli/reflect/commands.py:34 (path)]
+  dev_record_referrers=386 flags=- identical_copy=-
+docs/reference/pm-agent-autonomous-reflection.md
+  live_referrers=3 [docs/memory/README.md:225 (path); docs/reference/README.md:18 (basename); docs/user-guide/memory-system.md:201 (path)]
+  dev_record_referrers=21 flags=- identical_copy=-
+docs/reference/review-panel-callers.md
+  live_referrers=5 [docs/testing/master-51f0c9a1/post-release-manifest.json:2523 (path); docs/testing/v6.4.0/post-release-manifest.json:1398 (path); docs/testing/v6.4.1/post-release-manifest.json:1528 (path)]
+  dev_record_referrers=124 flags=- identical_copy=-
+docs/reference/review-panel-live7.md
+  live_referrers=4 [docs/testing/v6.4.0/post-release-manifest.json:2851 (path); docs/reference/README.md:25 (basename); docs/reference/complexity-evaluator-evaluation.md:27 (path)]
+  dev_record_referrers=90 flags=- identical_copy=-
+docs/reference/troubleshooting.md
+  live_referrers=15 [docs/testing/master-51f0c9a1/post-release-manifest.json:2524 (path); docs/testing/v6.0.0/post-release-manifest.json:1746 (path); docs/testing/v6.4.0/post-release-manifest.json:2852 (path)]
+  dev_record_referrers=33 flags=- identical_copy=-
+docs/releases/v5.0.0.md
+  live_referrers=16 [docs/testing/v5.0.0/c-e2e-run.sh:61 (path); docs/testing/v5.0.0/post-release-manifest.json:54 (path); CHANGELOG.md:723 (path)]
+  dev_record_referrers=232 flags=- identical_copy=-
+docs/releases/v6.0.0.md
+  live_referrers=8 [docs/testing/v6.0.0/post-release-manifest.json:1753 (path); CHANGELOG.md:474 (path); README.md:75 (path)]
+  dev_record_referrers=36 flags=- identical_copy=-
+docs/releases/v6.1.0.md
+  live_referrers=6 [tests/release_prep/test_check.py:706 (basename); CHANGELOG.md:428 (path); README.md:75 (path)]
+  dev_record_referrers=60 flags=- identical_copy=-
+docs/releases/v6.3.0.md
+  live_referrers=5 [docs/testing/v6.4.0/post-release-manifest.json:2866 (path); docs/testing/v6.4.1/post-release-manifest.json:2663 (path); docs/testing/v6.4.0/audit.log:20 (path)]
+  dev_record_referrers=14 flags=- identical_copy=-
+docs/releases/v6.4.0.md
+  live_referrers=10 [docs/testing/v6.4.0/post-release-manifest.json:2840 (path); docs/testing/v6.4.1/post-release-manifest.json:2663 (path); CHANGELOG.md:203 (path)]
+  dev_record_referrers=16 flags=- identical_copy=-
+docs/releases/v6.4.1.md
+  live_referrers=6 [docs/testing/v6.4.1/post-release-manifest.json:71 (path); CHANGELOG.md:195 (path); README.md:75 (path)]
+  dev_record_referrers=11 flags=- identical_copy=-
+docs/releases/v6.5.0.md
+  live_referrers=6 [docs/testing/v6.5.0/post-release-manifest.json:21 (path); CHANGELOG.md:109 (path); README.md:75 (path)]
+  dev_record_referrers=10 flags=- identical_copy=-
+docs/swarm/README.md
+  live_referrers=5 [docs/testing/master-51f0c9a1/post-release-manifest.json:2525 (path); README.md:228 (path); docs/testing/v6.0.0/audit.log:20 (path)]
+  dev_record_referrers=52 flags=- identical_copy=-
+docs/swarm/command-reference.md
+  live_referrers=11 [docs/testing/master-51f0c9a1/post-release-manifest.json:1255 (path); docs/testing/v6.4.0/post-release-manifest.json:1686 (path); docs/testing/v6.4.1/post-release-manifest.json:1780 (path)]
+  dev_record_referrers=42 flags=- identical_copy=-
+docs/swarm/env-readiness.md
+  live_referrers=3 [scripts/swarm_env_readiness.sh:4 (path); docs/swarm/observability-procedure.md:180 (basename); docs/swarm/operator-runbook.md:34 (basename)]
+  dev_record_referrers=6 flags=- identical_copy=-
+docs/swarm/lens-catalog.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:1255 (basename); docs/testing/v6.4.0/post-release-manifest.json:1686 (basename); docs/testing/v6.4.1/post-release-manifest.json:1780 (basename)]
+  dev_record_referrers=50 flags=- identical_copy=-
+docs/swarm/lens-contribution-policy.md
+  live_referrers=0 [none]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/swarm/monitoring-patterns.md
+  live_referrers=7 [docs/testing/v5.0.0/post-release-manifest.json:1205 (basename); docs/swarm/README.md:29 (basename); docs/swarm/observability-procedure.md:6 (basename)]
+  dev_record_referrers=24 flags=- identical_copy=-
+docs/swarm/observability-procedure.md
+  live_referrers=2 [docs/swarm/operator-runbook.md:35 (basename); docs/swarm/post-release-metrics.md:173 (path)]
+  dev_record_referrers=9 flags=- identical_copy=-
+docs/swarm/operator-runbook.md
+  live_referrers=1 [docs/swarm/post-release-metrics.md:174 (path)]
+  dev_record_referrers=22 flags=- identical_copy=-
+docs/swarm/oq-resolutions.md
+  live_referrers=9 [src/superclaude/cli/swarm/commands.py:359 (path); src/superclaude/cli/swarm/models.py:1678 (path); src/superclaude/cli/swarm/preflight.py:153 (path)]
+  dev_record_referrers=6 flags=- identical_copy=-
+docs/swarm/post-release-metrics.md
+  live_referrers=0 [none]
+  dev_record_referrers=19 flags=- identical_copy=-
+docs/swarm/release-notes-v1.md
+  live_referrers=5 [docs/swarm/README.md:31 (basename); docs/swarm/rollback-procedure.md:5 (basename); docs/swarm/user-guide.md:499 (basename)]
+  dev_record_referrers=31 flags=- identical_copy=-
+docs/swarm/rollback-procedure.md
+  live_referrers=1 [docs/swarm/operator-runbook.md:36 (basename)]
+  dev_record_referrers=17 flags=- identical_copy=-
+docs/swarm/runbook.md
+  live_referrers=11 [src/superclaude/cli/swarm/tmux.py:38 (path); tests/swarm/test_concurrency_python_only.py:104 (path); tests/swarm/test_tmux_fallback.py:16 (path)]
+  dev_record_referrers=31 flags=- identical_copy=-
+docs/swarm/transport-limits.md
+  live_referrers=3 [docs/swarm/README.md:30 (basename); docs/swarm/release-notes-v1.md:313 (basename); docs/swarm/user-guide.md:238 (path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/swarm/user-guide.md
+  live_referrers=12 [tests/swarm/test_e2e_user_guide.py:1 (path); docs/swarm/README.md:24 (basename); docs/swarm/lens-catalog.md:112 (basename)]
+  dev_record_referrers=50 flags=- identical_copy=-
+docs/swarm/wizard-guide.md
+  live_referrers=1 [docs/swarm/README.md:23 (basename)]
+  dev_record_referrers=49 flags=- identical_copy=-
+docs/user-guide/agents.md
+  live_referrers=19 [docs/testing/master-51f0c9a1/post-release-manifest.json:1175 (basename); docs/testing/v6.0.0/post-release-manifest.json:1747 (path); docs/testing/v6.4.0/post-release-manifest.json:1566 (path)]
+  dev_record_referrers=99 flags=- identical_copy=-
+docs/user-guide/brainstorm.md
+  live_referrers=5 [docs/testing/master-51f0c9a1/post-release-manifest.json:2529 (path); CHANGELOG.md:662 (path); docs/user-guide/commands.md:54 (same-folder-name)]
+  dev_record_referrers=51 flags=- identical_copy=-
+docs/user-guide/ccsession.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:1231 (path); docs/testing/v6.4.0/post-release-manifest.json:1526 (path); docs/testing/v6.4.1/post-release-manifest.json:1640 (path)]
+  dev_record_referrers=30 flags=- identical_copy=-
+docs/user-guide/cli-groups.md
+  live_referrers=16 [docs/testing/master-51f0c9a1/post-release-manifest.json:1271 (basename); docs/testing/v6.0.0/post-release-manifest.json:1757 (path); docs/testing/v6.4.0/post-release-manifest.json:1366 (path)]
+  dev_record_referrers=325 flags=- identical_copy=-
+docs/user-guide/codegraph.md
+  live_referrers=28 [docs/testing/master-51f0c9a1/post-release-manifest.json:1199 (path); docs/testing/v5.0.0/post-release-manifest.json:1163 (path); docs/testing/v6.0.0/post-release-manifest.json:1748 (path)]
+  dev_record_referrers=251 flags=- identical_copy=-
+docs/user-guide/commands.md
+  live_referrers=48 [docs/testing/master-51f0c9a1/post-release-manifest.json:1149 (path); docs/testing/v6.0.0/post-release-manifest.json:689 (path); docs/testing/v6.4.0/post-release-manifest.json:1356 (path)]
+  dev_record_referrers=1584 flags=- identical_copy=-
+docs/user-guide/eval-pipeline.md
+  live_referrers=7 [docs/testing/master-51f0c9a1/post-release-manifest.json:1263 (path); docs/testing/v6.4.0/post-release-manifest.json:1694 (path); docs/testing/v6.4.1/post-release-manifest.json:1787 (path)]
+  dev_record_referrers=25 flags=- identical_copy=-
+docs/user-guide/flags.md
+  live_referrers=35 [docs/testing/master-51f0c9a1/post-release-manifest.json:1149 (path); docs/testing/v6.0.0/post-release-manifest.json:689 (path); docs/testing/v6.4.0/post-release-manifest.json:1356 (path)]
+  dev_record_referrers=532 flags=- identical_copy=-
+docs/user-guide/freshness-hooks.md
+  live_referrers=20 [docs/testing/master-51f0c9a1/post-release-manifest.json:1239 (path); docs/testing/v6.0.0/post-release-manifest.json:1749 (path); docs/testing/v6.4.0/post-release-manifest.json:1494 (path)]
+  dev_record_referrers=78 flags=- identical_copy=-
+docs/user-guide/how-we-work.md
+  live_referrers=18 [docs/testing/master-51f0c9a1/post-release-manifest.json:1207 (basename); docs/testing/v6.0.0/post-release-manifest.json:1752 (path); docs/testing/v6.4.0/post-release-manifest.json:1638 (basename)]
+  dev_record_referrers=40 flags=- identical_copy=-
+docs/user-guide/mcp-installation.md
+  live_referrers=14 [docs/testing/v5.0.0/post-release-manifest.json:1221 (path); .secrets.baseline:139 (path); CHANGELOG.md:810 (path)]
+  dev_record_referrers=118 flags=- identical_copy=-
+docs/user-guide/mcp-servers.md
+  live_referrers=14 [docs/testing/master-51f0c9a1/post-release-manifest.json:1191 (path); docs/testing/v6.4.0/post-release-manifest.json:1622 (path); docs/testing/v6.4.1/post-release-manifest.json:1724 (path)]
+  dev_record_referrers=90 flags=- identical_copy=-
+docs/user-guide/memory-system.md
+  live_referrers=10 [tests/skills/test_workflow_archive.py:1160 (path); docs/developer-guide/session-memory.md:5 (path); docs/mcp/mcp-integration-policy.md:49 (path)]
+  dev_record_referrers=39 flags=- identical_copy=-
+docs/user-guide/modes.md
+  live_referrers=8 [docs/testing/v6.0.0/post-release-manifest.json:1750 (path); docs/getting-started/installation.md:870 (path); docs/testing/master-51f0c9a1/audit.log:20 (path)]
+  dev_record_referrers=34 flags=- identical_copy=-
+docs/user-guide/observer.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:1311 (path); docs/testing/v6.4.0/post-release-manifest.json:1374 (basename); docs/testing/v6.4.1/post-release-manifest.json:1507 (basename)]
+  dev_record_referrers=238 flags=- identical_copy=-
+docs/user-guide/orchestrator-mode.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:2538 (path); docs/testing/v6.4.0/post-release-manifest.json:2860 (path); tests/docs/test_post_release_docs.py:113 (path)]
+  dev_record_referrers=300 flags=- identical_copy=-
+docs/user-guide/run-ledger.md
+  live_referrers=16 [docs/testing/master-51f0c9a1/post-release-manifest.json:1303 (basename); docs/testing/v6.4.0/post-release-manifest.json:1366 (basename); docs/testing/v6.4.1/post-release-manifest.json:1500 (basename)]
+  dev_record_referrers=88 flags=- identical_copy=-
+docs/user-guide/session-management.md
+  live_referrers=11 [docs/testing/master-51f0c9a1/post-release-manifest.json:1231 (basename); docs/testing/v6.4.0/post-release-manifest.json:1662 (basename); docs/testing/v6.4.1/post-release-manifest.json:1759 (basename)]
+  dev_record_referrers=60 flags=- identical_copy=-
+plugins/superclaude/agents/backend-architect.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:25 (path); docs/testing/release/plugin-drift.md:17 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=16 flags=plugin-mirror identical_copy=-

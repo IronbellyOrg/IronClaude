@@ -1,0 +1,3 @@
+src/superclaude/__init__.py
+src/superclaude/__version__.py
+src/superclaude/pytest_plugin.py

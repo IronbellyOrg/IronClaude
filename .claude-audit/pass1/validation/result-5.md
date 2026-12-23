@@ -1,0 +1,59 @@
+# Validation sample 5
+- `tests/audit/fixtures/__init__.py` — CONFIRMED
+- `src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py` — CONFIRMED
+- `tests/swarm/fixtures/verdict_only_v1/canonical_yes.raw.txt` — CONFIRMED
+- `tests/cli/test_issue_pipeline_registered.py` — CONFIRMED
+- `tests/commands/test_help_command.py` — CONFIRMED
+- `src/superclaude/pr_submit/__init__.py` — CONFIRMED
+- `src/superclaude/cli/issue_pipeline/templates/worker-brief.txt` — CONFIRMED
+- `src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md` — CONFIRMED
+- `src/superclaude/cli/vocabulary.py` — CONFIRMED
+- `tests/skills/test_issue_estimate_lookup.py` — CONFIRMED
+- `plugins/superclaude/modes/MODE_Introspection.md` — DISCREPANCY (INCOMPLETE): the label and facts hold, but the cited line is off by one. `tests/core/test_codegraph_guide.py:232` lists only folders under `src/superclaude`; the plugin folder is added to the scan at `tests/core/test_codegraph_guide.py:233`.
+- `tests/ci_support/test_lanes.py` — CONFIRMED
+- `src/superclaude/rules/prompts/recruiting_expert_qa_prompt.md` — CONFIRMED
+- `plugins/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md` — CONFIRMED
+- `src/superclaude/cli/observe/fixtures/shared-unmapped.json` — CONFIRMED
+- `plugins/superclaude/skills/sc-closeout-protocol/SKILL.md` — CONFIRMED
+- `src/superclaude/templates/modularization-template-review/qa-task-validation-structure_report_template.md` — CONFIRMED
+- `docs/reference/complexity-evaluator-evaluation.md` — CONFIRMED
+- `plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md` — CONFIRMED
+- `tests/pipeline/test_conflict_review.py` — CONFIRMED
+- `tests/sweep/fixtures/captured-tab-map-2.json` — CONFIRMED
+- `src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md` — CONFIRMED
+- `tests/cli/eval/test_expect_exit_code.py` — CONFIRMED
+- `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py` — CONFIRMED
+- `src/superclaude/skills/sc-release-prep-protocol/SKILL.md` — CONFIRMED
+- `plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh` — DISCREPANCY (INCOMPLETE): keeping it is right, but `plugins/superclaude/hooks/hooks.json:80` runs the installed copy under `~/.claude/hooks/`, not this plugin file. The right line is `tests/cli/test_install_hooks.py:916`, where a test picks up this file and (at line 919) requires it to match the source copy byte for byte.
+- `src/superclaude/templates/documents/supplemental_doc_template.md` — CONFIRMED
+- `src/superclaude/templates/workflow/06_architecture_proposal_template.md` — CONFIRMED
+- `src/superclaude/cli/sweep/module.py` — CONFIRMED
+- `tests/evidence/conftest.py` — CONFIRMED
+- `tests/troubleshoot/fixtures/assertions/A4/nonio/neg-na.md` — CONFIRMED
+- `tests/swarm/test_statuspolicy.py` — CONFIRMED
+- `src/superclaude/cli/eval/run_report.py` — CONFIRMED
+- `tests/observe/test_commands.py` — CONFIRMED
+- `tests/skills/iteration_clickup/test_gh_read.py` — CONFIRMED
+- `src/superclaude/cli/eval/suites/audit_wiring_guard.yaml` — CONFIRMED
+- `tests/skills/fixtures/review_severity_cap_edits.yaml` — CONFIRMED
+- `src/superclaude/cli/__init__.py` — CONFIRMED
+- `src/superclaude/templates/workflow/03_project_plan_template.md` — CONFIRMED
+- `docs/testing/v5.0.0/c-e2e-run.sh` — CONFIRMED
+- `tests/cli/reflect/test_promote_plumbing.py` — CONFIRMED
+- `src/superclaude/cli/review/data/review-panel.decide-eval-small2.json` — DISCREPANCY (FALSE NEGATIVE): "named only by `.dev/decide-eval` study files" is false, because task files under `.dev/tasks/` name it too (for example `.dev/tasks/to-do/TASK-WF-designSpec-20261217-222719/progress.md`). The review label itself still fits. Before anyone removes it: the program can also load it by the name `@decide-eval-small2`, because it builds the filename at `src/superclaude/cli/review/panel.py:435`.
+- `docs/testing/v6.4.0/sysop/E20-post-release-resolve.md` — CONFIRMED
+- `tests/troubleshoot/backtest/fixtures/catch_rate/invalid_bad_status.json` — CONFIRMED
+- `tests/sweep/fixtures/live-worker-show-concise.json` — CONFIRMED
+- `src/superclaude/skills/sc-release-split-protocol/refs/phase-templates.md` — CONFIRMED
+- `tests/observe/test_cancel.py` — CONFIRMED
+- `tests/issue_watch/fixtures/_assumed_shape/gh_issue_list.json` — CONFIRMED
+- `tests/skills/test_implement_commit_rules.py` — CONFIRMED
+- `src/superclaude/skills/sc-sweep-protocol/SKILL.md` — CONFIRMED
+- `plugins/superclaude/commands/business-panel.md` — CONFIRMED
+- `docs/dev/lens-contribution-policy.md` — CONFIRMED
+- `docs/user-guide/flags.md` — CONFIRMED
+- `tests/troubleshoot/test_calibrator_eval_cases.py` — CONFIRMED
+- `tests/skills/test_coordinator_decide_step.py` — CONFIRMED
+
+## Summary
+- checked: 55 | confirmed: 52 | discrepancies: 3 | wrong classification: 1 (the review-panel file, only because the instructions count a false stated fact as wrong; its label would not change)

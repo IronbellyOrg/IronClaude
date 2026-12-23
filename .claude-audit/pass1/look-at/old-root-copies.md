@@ -1,0 +1,43 @@
+# Look at: old-root-copies (39 files)
+
+A person decides. Not a removal list.
+
+- `agents/sc-README.md` (batch 51): Lists only three agents and describes outdated copy steps; no references found outside `.dev/`.
+- `agents/sc-backend-architect.md` (batch 51): Old root copy; newer version in `src/superclaude/agents/`. The repo-root plugin manifest may auto-load it.
+- `agents/sc-business-panel-experts.md` (batch 51): Agent removed from product (CHANGELOG.md:355); leftover root copy, possibly auto-loaded by the root plugin manifest.
+- `agents/sc-deep-research-agent.md` (batch 51): Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `agents/sc-deep-research.md` (batch 51): Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `agents/sc-devops-architect.md` (batch 51): Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `agents/sc-frontend-architect.md` (batch 51): Agent removed from product (CHANGELOG.md:356); leftover root copy, possibly auto-loaded by the root plugin manifest.
+- `agents/sc-learning-guide.md` (batch 51): Agent removed from product (CHANGELOG.md:357); leftover root copy, possibly auto-loaded by the root plugin manifest.
+- `agents/sc-performance-engineer.md` (batch 51): Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `agents/sc-python-expert.md` (batch 51): Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `agents/sc-quality-engineer.md` (batch 51): Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `agents/sc-refactoring-expert.md` (batch 52): old copy of `src/superclaude/agents/refactoring-expert.md`; no live references, but root `.claude-plugin/plugin.json` may auto-load it.
+- `agents/sc-repo-index.md` (batch 52): old copy of `src/superclaude/agents/repo-index.md`; only `.dev` mentions; plugin may auto-load it.
+- `agents/sc-requirements-analyst.md` (batch 52): old copy of `src/superclaude/agents/requirements-analyst.md`; no live references; plugin may auto-load it.
+- `agents/sc-root-cause-analyst.md` (batch 52): old copy of `src/superclaude/agents/root-cause-analyst.md`; no live references; plugin may auto-load it.
+- `agents/sc-security-engineer.md` (batch 52): old copy of `src/superclaude/agents/security-engineer.md`; no live references; plugin may auto-load it.
+- `agents/sc-self-review.md` (batch 52): old copy of `src/superclaude/agents/self-review.md`; only `.dev` mentions; plugin may auto-load it.
+- `agents/sc-socratic-mentor.md` (batch 52): old copy of `src/superclaude/agents/socratic-mentor.md`; no live references; plugin may auto-load it.
+- `agents/sc-system-architect.md` (batch 52): old copy of `src/superclaude/agents/system-architect.md`; no live references; plugin may auto-load it.
+- `agents/sc-technical-writer.md` (batch 52): old copy of `src/superclaude/agents/technical-writer.md`; no live references; plugin may auto-load it.
+- `commands/sc-README.md` (batch 52): outdated folder readme (says to edit `plugins/` first); only `.dev` mentions.
+- `commands/sc-agent.md` (batch 52): old copy of `src/superclaude/commands/agent.md`; no live references; root plugin may auto-load it.
+- `commands/sc-analyze.md` (batch 52): old copy of `src/superclaude/commands/analyze.md`; heading has broken `/sc:sc:sc:` prefix; plugin may auto-load.
+- `commands/sc-brainstorm.md` (batch 52): old copy of `src/superclaude/commands/brainstorm.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-design.md` (batch 52): old copy of `src/superclaude/commands/design.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-document.md` (batch 52): old copy of `src/superclaude/commands/document.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-explain.md` (batch 52): old copy of `src/superclaude/commands/explain.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-help.md` (batch 52): old copy of `src/superclaude/commands/help.md`; one design note mentions it (`docs/designs/spec-panel-review-loop.md:38`) as not edited.
+- `commands/sc-implement.md` (batch 52): old copy of `src/superclaude/commands/implement.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-recommend.md` (batch 52): old copy of `src/superclaude/commands/recommend.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-reflect.md` (batch 52): old copy of `src/superclaude/commands/reflect.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-research.md` (batch 52): old copy of `src/superclaude/commands/research.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-spec-panel.md` (batch 05): Legacy, uninstalled root copy; only a design doc names it. `tests/skills/test_review_severity_rule.py:174` still scans the folder.
+- `commands/sc-task.md` (batch 52): old copy of `src/superclaude/commands/task.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-test.md` (batch 05): Legacy, uninstalled root copy with no live name reference; same folder scan. Decide the whole `commands/` folder together.
+- `commands/sc-troubleshoot.md` (batch 52): old copy of `src/superclaude/commands/troubleshoot.md`; only `.dev` mentions; plugin may auto-load it.
+- `commands/sc-workflow.md` (batch 52): old copy of `src/superclaude/commands/workflow.md`; only `.dev` mentions; plugin may auto-load it.
+- `skills/confidence-check/SKILL.md` (batch 58): old top-level copy, differs from `src/superclaude/skills/` version; not in `pyproject.toml:75-91` builds; `tests/cli/test_install_retired_files.py:89` optionally scans `skills/`.
+- `skills/confidence-check/confidence.ts` (batch 67): old top-level copy; installer searches the packaged copy first (`src/superclaude/cli/install_skill.py:89-95`), so this is only a fallback.

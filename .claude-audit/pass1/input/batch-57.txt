@@ -1,0 +1,150 @@
+plugins/superclaude/modes/MODE_Business_Panel.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:58 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:9 (ambiguous-path)]
+  dev_record_referrers=7 flags=plugin-mirror identical_copy=-
+plugins/superclaude/modes/MODE_DeepResearch.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:30 (path); docs/testing/release/plugin-drift.md:59 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:17 (ambiguous-path)]
+  dev_record_referrers=9 flags=plugin-mirror identical_copy=-
+plugins/superclaude/modes/MODE_Orchestration.md
+  live_referrers=1 [docs/testing/release/plugin-drift.md:60 (path)]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=-
+plugins/superclaude/modes/MODE_Task_Management.md
+  live_referrers=1 [docs/testing/release/plugin-drift.md:61 (path)]
+  dev_record_referrers=16 flags=plugin-mirror identical_copy=-
+plugins/superclaude/modes/MODE_Token_Efficiency.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=plugin-mirror identical_copy=src/superclaude/modes/MODE_Token_Efficiency.md
+plugins/superclaude/rules/prompts/document_review_loop_prompts.md
+  live_referrers=12 [tests/skills/test_spec_panel_review_loop.py:161 (path); src/superclaude/cli/eval/suites/workflow_simple_plan_grading.yaml:287 (ambiguous-path); tests/skills/test_review_brief_placement.py:22 (ambiguous-path)]
+  dev_record_referrers=279 flags=plugin-mirror identical_copy=src/superclaude/rules/prompts/document_review_loop_prompts.md
+plugins/superclaude/skills/confidence-check/SKILL.md
+  live_referrers=5 [tests/unit/test_cli_install.py:175 (ambiguous-path); docs/testing/release/plugin-drift.md:62 (path); docs/developer-guide/agent-dispositions.md:27 (ambiguous-path)]
+  dev_record_referrers=57 flags=plugin-mirror identical_copy=-
+plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
+  live_referrers=2 [tests/identity/test_no_typed_names.py:28 (ambiguous-path); plugins/superclaude/skills/sc-closeout-protocol/SKILL.md:16 (same-folder-name)]
+  dev_record_referrers=34 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md
+plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
+  live_referrers=5 [tests/commands/test_closeout_command.py:74 (ambiguous-path); plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md:18 (same-folder-name); docs/testing/release/G06-pr-git-closeout.md:95 (ambiguous-path)]
+  dev_record_referrers=105 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/SKILL.md
+plugins/superclaude/skills/sc-closeout-protocol/refs/done-check.md
+  live_referrers=6 [tests/skills/test_closeout_protocol.py:4413 (ambiguous-path); docs/designs/sc-closeout.md:135 (ambiguous-path); plugins/superclaude/skills/sc-closeout-protocol/SKILL.md:34 (ambiguous-path)]
+  dev_record_referrers=59 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/refs/done-check.md
+plugins/superclaude/skills/sc-closeout-protocol/refs/result.md
+  live_referrers=11 [tests/skills/test_closeout_protocol.py:4140 (ambiguous-path); tests/skills/test_release_testing_protocol.py:649 (ambiguous-path); docs/designs/issue-closeout-coordinator-route.md:11 (ambiguous-path)]
+  dev_record_referrers=316 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/refs/result.md
+plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md
+  live_referrers=14 [plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:36 (ambiguous-path); src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:36 (ambiguous-path); tests/skills/test_closeout_protocol.py:3911 (ambiguous-path)]
+  dev_record_referrers=335 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+plugins/superclaude/skills/sc-closeout-protocol/scripts/deny-names.txt
+  live_referrers=11 [plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:188 (same-folder-name); src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:82 (ambiguous-path); docs/designs/sc-closeout.md:75 (ambiguous-path)]
+  dev_record_referrers=25 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/scripts/deny-names.txt
+plugins/superclaude/skills/sc-closeout-protocol/templates/closing-note.md
+  live_referrers=3 [docs/designs/sc-closeout.md:134 (ambiguous-path); plugins/superclaude/skills/sc-closeout-protocol/SKILL.md:36 (ambiguous-path); src/superclaude/skills/sc-closeout-protocol/SKILL.md:36 (ambiguous-path)]
+  dev_record_referrers=23 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/templates/closing-note.md
+plugins/superclaude/skills/sc-closeout-protocol/templates/done-verdict.md
+  live_referrers=8 [tests/skills/test_closeout_protocol.py:4414 (ambiguous-path); docs/designs/sc-closeout.md:135 (ambiguous-path); plugins/superclaude/skills/sc-closeout-protocol/SKILL.md:37 (ambiguous-path)]
+  dev_record_referrers=25 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/templates/done-verdict.md
+plugins/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md
+  live_referrers=4 [tests/skills/test_closeout_protocol.py:4415 (ambiguous-path); docs/designs/sc-closeout.md:349 (ambiguous-path); plugins/superclaude/skills/sc-closeout-protocol/SKILL.md:38 (ambiguous-path)]
+  dev_record_referrers=24 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md
+plugins/superclaude/skills/sc-closeout-protocol/templates/precedent-note.md
+  live_referrers=4 [plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md:86 (ambiguous-path); plugins/superclaude/skills/sc-closeout-protocol/SKILL.md:39 (ambiguous-path); src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md:86 (ambiguous-path)]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/templates/precedent-note.md
+plugins/superclaude/skills/sc-closeout-protocol/templates/result.md
+  live_referrers=21 [src/superclaude/skills/sc-release-protocol/scripts/release.sh:26 (ambiguous-path); tests/skills/test_closeout_protocol.py:3921 (ambiguous-path); tests/skills/test_release_prep_runs_post_release.py:224 (ambiguous-path)]
+  dev_record_referrers=305 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-closeout-protocol/templates/result.md
+plugins/superclaude/skills/sc-git-protocol/SKILL.md
+  live_referrers=6 [tests/commands/test_git_command.py:183 (ambiguous-path); tests/skills/test_implement_commit_rules.py:267 (ambiguous-path); docs/testing/release/G06-pr-git-closeout.md:79 (ambiguous-path)]
+  dev_record_referrers=57 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/SKILL.md
+plugins/superclaude/skills/sc-git-protocol/refs/branch.md
+  live_referrers=0 [none]
+  dev_record_referrers=15 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/refs/branch.md
+plugins/superclaude/skills/sc-git-protocol/refs/commit.md
+  live_referrers=1 [plugins/superclaude/skills/sc-git-protocol/refs/safety.md:67 (same-folder-name)]
+  dev_record_referrers=80 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/refs/commit.md
+plugins/superclaude/skills/sc-git-protocol/refs/safety.md
+  live_referrers=6 [plugins/superclaude/skills/sc-git-protocol/refs/branch.md:3 (same-folder-name); plugins/superclaude/skills/sc-git-protocol/refs/commit.md:3 (same-folder-name); plugins/superclaude/skills/sc-git-protocol/refs/status.md:3 (same-folder-name)]
+  dev_record_referrers=39 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/refs/safety.md
+plugins/superclaude/skills/sc-git-protocol/refs/status.md
+  live_referrers=0 [none]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/refs/status.md
+plugins/superclaude/skills/sc-git-protocol/refs/submodule.md
+  live_referrers=1 [plugins/superclaude/skills/sc-git-protocol/refs/safety.md:29 (same-folder-name)]
+  dev_record_referrers=20 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/refs/submodule.md
+plugins/superclaude/skills/sc-implement-protocol/SKILL.md
+  live_referrers=15 [tests/skills/test_implement_unattended.py:826 (path); tests/sweep/fixtures/captured-task-list.json:55 (path); tests/cli/reflect/fixtures/panel_lint_legacy/adversarial/merged-verdict.yaml:14 (ambiguous-path)]
+  dev_record_referrers=503 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/SKILL.md
+plugins/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+  live_referrers=17 [plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:353 (ambiguous-path); src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:353 (ambiguous-path); tests/skills/test_implement_commit_option.py:4 (ambiguous-path)]
+  dev_record_referrers=170 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+plugins/superclaude/skills/sc-implement-protocol/refs/evidence.md
+  live_referrers=11 [tests/skills/test_implement_evidence.py:44 (ambiguous-path); plugins/superclaude/skills/sc-implement-protocol/SKILL.md:17 (ambiguous-path); plugins/superclaude/skills/sc-implement-protocol/refs/commit-step.md:150 (ambiguous-path)]
+  dev_record_referrers=14 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/refs/evidence.md
+plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md
+  live_referrers=32 [tests/skills/test_model_alias_policy.py:375 (path); plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:42 (ambiguous-path); plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:617 (ambiguous-path)]
+  dev_record_referrers=454 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+plugins/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+  live_referrers=30 [plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1564 (ambiguous-path); plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:652 (ambiguous-path); src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1564 (ambiguous-path)]
+  dev_record_referrers=424 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+plugins/superclaude/skills/sc-implement-protocol/refs/qa.md
+  live_referrers=25 [tests/sweep/fixtures/captured-task-list.json:55 (path); src/superclaude/cli/evidence/summarize.py:423 (ambiguous-path); tests/skills/test_implement_commit_rules.py:36 (ambiguous-path)]
+  dev_record_referrers=757 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/refs/qa.md
+plugins/superclaude/skills/sc-implement-protocol/refs/retry.md
+  live_referrers=43 [tests/skills/test_model_alias_policy.py:374 (path); tests/sweep/fixtures/captured-task-list.json:55 (path); plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:290 (ambiguous-path)]
+  dev_record_referrers=407 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/refs/retry.md
+plugins/superclaude/skills/sc-implement-protocol/refs/unattended.md
+  live_referrers=12 [tests/skills/test_implement_unattended.py:4 (ambiguous-path); CHANGELOG.md:301 (ambiguous-path); docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:228 (ambiguous-path)]
+  dev_record_referrers=80 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/refs/unattended.md
+plugins/superclaude/skills/sc-recommend/SKILL.md
+  live_referrers=14 [docs/testing/v6.4.0/post-release-manifest.json:2868 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:2687 (ambiguous-path); src/superclaude/cli/recommend/__init__.py:7 (ambiguous-path)]
+  dev_record_referrers=118 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-recommend/SKILL.md
+plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+  live_referrers=41 [src/superclaude/hooks/scripts/sc-recommend-phase0.sh:49 (path); tests/commands/test_routing_plugin_parity.py:4 (path); tests/commands/test_worktrees_command.py:274 (path)]
+  dev_record_referrers=1078 flags=plugin-mirror identical_copy=src/superclaude/core/HOW-WE-WORK.md
+plugins/superclaude/skills/sc-recommend/refs/delegation-vs-native-heuristics.md
+  live_referrers=5 [tests/core/test_approved_plan_rule_copies.py:24 (ambiguous-path); tests/skills/test_sc_recommend_routing_contract.py:200 (ambiguous-path); tests/unit/test_cli_install.py:244 (ambiguous-path)]
+  dev_record_referrers=63 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-recommend/refs/delegation-vs-native-heuristics.md
+plugins/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md
+  live_referrers=4 [tests/unit/test_cli_install.py:245 (ambiguous-path); docs/developer-guide/agent-dispositions.md:29 (ambiguous-path); plugins/superclaude/skills/sc-recommend/SKILL.md:285 (ambiguous-path)]
+  dev_record_referrers=30 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-recommend/refs/plugin-ecosystem-sources.md
+plugins/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+  live_referrers=4 [tests/skills/test_sc_recommend_routing_contract.py:134 (ambiguous-path); tests/unit/test_cli_install.py:246 (ambiguous-path); plugins/superclaude/skills/sc-recommend/SKILL.md:132 (ambiguous-path)]
+  dev_record_referrers=49 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-recommend/refs/surface-enumeration.md
+plugins/superclaude/skills/sc-workflow-protocol/SKILL.md
+  live_referrers=12 [tests/estimate/test_classify_paths.py:384 (path); tests/sweep/fixtures/captured-task-list.json:72 (path); tests/skills/test_issue_estimate_lookup.py:865 (ambiguous-path)]
+  dev_record_referrers=419 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/SKILL.md
+plugins/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+  live_referrers=4 [tests/unit/test_cli_install.py:289 (ambiguous-path); plugins/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md:18 (same-folder-name); plugins/superclaude/skills/sc-workflow-protocol/SKILL.md:73 (ambiguous-path)]
+  dev_record_referrers=118 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+plugins/superclaude/skills/sc-workflow-protocol/refs/input-parse.md
+  live_referrers=9 [tests/skills/test_workflow_remediation.py:1927 (ambiguous-path); tests/unit/test_cli_install.py:290 (ambiguous-path); docs/designs/surgical-remediation.md:27 (ambiguous-path)]
+  dev_record_referrers=64 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/refs/input-parse.md
+plugins/superclaude/skills/sc-workflow-protocol/refs/overlap-routing.md
+  live_referrers=3 [tests/unit/test_cli_install.py:291 (ambiguous-path); plugins/superclaude/skills/sc-workflow-protocol/SKILL.md:107 (ambiguous-path); src/superclaude/skills/sc-workflow-protocol/SKILL.md:107 (ambiguous-path)]
+  dev_record_referrers=42 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/refs/overlap-routing.md
+plugins/superclaude/skills/sc-workflow-protocol/refs/phase-templates.md
+  live_referrers=4 [tests/unit/test_cli_install.py:292 (ambiguous-path); plugins/superclaude/skills/sc-workflow-protocol/SKILL.md:61 (ambiguous-path); src/superclaude/skills/sc-release-split-protocol/SKILL.md:195 (ambiguous-path)]
+  dev_record_referrers=28 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/refs/phase-templates.md
+plugins/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md
+  live_referrers=8 [tests/cli/reflect/test_remediation_source_template.py:16 (ambiguous-path); tests/skills/test_workflow_remediation.py:4192 (ambiguous-path); tests/unit/test_cli_install.py:293 (ambiguous-path)]
+  dev_record_referrers=159 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md
+plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+  live_referrers=16 [tests/skills/test_issue_worker_agents.py:907 (path); tests/skills/test_launch_prompt_handoff.py:86 (ambiguous-path); tests/skills/test_workflow_remediation.py:2694 (ambiguous-path)]
+  dev_record_referrers=287 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
+  live_referrers=21 [tests/skills/test_coordinator_return_contract.py:3 (ambiguous-path); tests/skills/test_workflow_remediation.py:1911 (ambiguous-path); tests/unit/test_cli_install.py:294 (ambiguous-path)]
+  dev_record_referrers=598 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
+scripts/README.md
+  live_referrers=1 [docs/developer-guide/release-procedure.md:22 (path)]
+  dev_record_referrers=19 flags=- identical_copy=-
+scripts/dependency_baseline.txt
+  live_referrers=3 [.github/workflows/ci-trial.yml:47 (path); .github/workflows/test.yml:80 (path); scripts/verify_deps.py:9 (path)]
+  dev_record_referrers=83 flags=- identical_copy=-
+scripts/merged_pr_log_orca_automation.md
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:778 (basename)]
+  dev_record_referrers=24 flags=- identical_copy=-
+scripts/worktree_cleanup_PROVENANCE.md
+  live_referrers=5 [scripts/worktree_cleanup.py:6 (path); tests/skills/fixtures/issue_create/issue-881.json:7 (path); tests/worktree_cleanup/test_runner.py:1198 (path)]
+  dev_record_referrers=30 flags=- identical_copy=-
+scripts/worktree_cleanup_orca_automation.md
+  live_referrers=4 [tests/worktree_cleanup/test_automation_definition.py:12 (path); CHANGELOG.md:400 (path); docs/designs/issue-closeout-coordinator-route.md:113 (path)]
+  dev_record_referrers=78 flags=- identical_copy=-

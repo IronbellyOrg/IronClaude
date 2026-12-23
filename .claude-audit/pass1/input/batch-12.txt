@@ -1,0 +1,150 @@
+tests/pr_submit/fixtures/review-clean.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:10 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/review-interleaved.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:12 (basename)]
+  dev_record_referrers=8 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/review-non-augment.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:11 (basename)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/review-with-findings.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:11 (basename)]
+  dev_record_referrers=8 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/round-sequence-2.json
+  live_referrers=1 [tests/pr_submit/test_edge_cases.py:135 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/round-sequence-residual-x3.json
+  live_referrers=1 [tests/pr_submit/test_loop_guard.py:49 (basename)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/silence-empty.json
+  live_referrers=1 [tests/pr_submit/test_silence.py:29 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/stale-decline-pre-watermark.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:539 (basename)]
+  dev_record_referrers=13 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/summary-only.json
+  live_referrers=1 [tests/pr_submit/test_silence.py:67 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/recommend/fixtures/routing_refresh_cases.json
+  live_referrers=3 [tests/recommend/test_routing_refresh.py:1 (path); tests/recommend/test_start_rule_scenarios.py:11 (basename); docs/designs/sc-release-testing.md:371 (path)]
+  dev_record_referrers=203 flags=test-fixture identical_copy=-
+tests/review/decide/eval/fixtures/transcript.jsonl
+  live_referrers=3 [tests/review/decide/eval/test_cases.py:70 (basename); tests/run_ledger/fixtures/posttooluse_run_create.json:3 (basename); tests/skills/api_error_fake_worker.py:203 (basename)]
+  dev_record_referrers=28 flags=test-fixture identical_copy=-
+tests/review/decide/eval/fixtures/v0-prompt-synthetic.md
+  live_referrers=2 [tests/review/decide/eval/test_freeze.py:36 (basename); tests/review/decide/eval/test_judge.py:160 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/review/fixtures/clean.md
+  live_referrers=3 [tests/review/test_review_cli.py:439 (basename); tests/review/test_review_ledger.py:15 (basename); tests/review/test_review_telemetry.py:17 (basename)]
+  dev_record_referrers=16 flags=test-fixture identical_copy=-
+tests/review/fixtures/panel-golden-default-live7.json
+  live_referrers=2 [tests/review/test_review_panel_exclusion.py:54 (basename); tests/review/test_review_panel_reflect_profile.py:6 (path)]
+  dev_record_referrers=82 flags=test-fixture identical_copy=-
+tests/review/fixtures/panel-golden-packaged-tiers.json
+  live_referrers=1 [tests/review/test_review_panel_reflect_profile.py:5 (path)]
+  dev_record_referrers=160 flags=test-fixture identical_copy=-
+tests/review/fixtures/reflect_cards/markdown-lines.md
+  live_referrers=1 [tests/review/test_review_card_convert.py:187 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/review/fixtures/reflect_cards/markdown-table.md
+  live_referrers=1 [tests/review/test_review_card_convert.py:164 (basename)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/review/fixtures/review-panel.default.frozen.json
+  live_referrers=1 [tests/review/review_panel_golden.py:5 (path)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/review/fixtures/review-tiers.frozen-1.0.0.json
+  live_referrers=2 [tests/review/test_review_panel_exclusion.py:4 (path); tests/review/test_review_panel_reflect_profile.py:90 (basename)]
+  dev_record_referrers=48 flags=test-fixture identical_copy=-
+tests/review/fixtures/seeded.md
+  live_referrers=4 [tests/review/test_review_cli.py:13 (basename); tests/review/test_review_cross_caller.py:203 (basename); tests/review/test_review_ledger.py:14 (basename)]
+  dev_record_referrers=29 flags=test-fixture identical_copy=-
+tests/review/fixtures/stoprule_roundtrip/scaffold-prior-review2-finals.json
+  live_referrers=1 [tests/review/test_review_stoprule_roundtrip.py:5 (path)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/run_ledger/fixtures/posttooluse_run_create.json
+  live_referrers=1 [tests/run_ledger/test_hook.py:75 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/run_ledger/fixtures/run_create_stdout.json
+  live_referrers=0 [none]
+  dev_record_referrers=8 flags=test-fixture identical_copy=-
+tests/skills/fixtures/api_error_halt/PROVENANCE.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/api_error_halt/failover-5cd44e74-cbae-4b2b-8eec-6f45ab1c640c.jsonl
+  live_referrers=3 [tests/skills/api_error_fake_worker.py:39 (basename); tests/skills/test_api_error_detection_run.py:26 (basename); tests/skills/fixtures/api_error_halt/PROVENANCE.md:13 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/api_error_halt/failover-inflight.pty
+  live_referrers=3 [tests/skills/api_error_fake_worker.py:41 (basename); tests/skills/test_api_error_detection_run.py:29 (basename); tests/skills/fixtures/api_error_halt/PROVENANCE.md:11 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/skills/fixtures/api_error_halt/halt-after.pty
+  live_referrers=2 [tests/skills/test_api_error_detection_run.py:28 (basename); tests/skills/fixtures/api_error_halt/PROVENANCE.md:10 (basename)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/skills/fixtures/api_error_halt/halt-before.pty
+  live_referrers=3 [tests/skills/api_error_fake_worker.py:40 (basename); tests/skills/test_api_error_detection_run.py:27 (basename); tests/skills/fixtures/api_error_halt/PROVENANCE.md:9 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/skills/fixtures/api_error_halt/halt-fd66f37f-c51e-42e8-8da7-2fbadd59f7d8.jsonl
+  live_referrers=3 [tests/skills/api_error_fake_worker.py:38 (basename); tests/skills/test_api_error_detection_run.py:25 (basename); tests/skills/fixtures/api_error_halt/PROVENANCE.md:12 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/coordinator_return/early_stop.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/coordinator_return/normal.md
+  live_referrers=0 [none]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-438.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-702.json
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-721.json
+  live_referrers=1 [docs/developer-guide/agent-dispositions.md:43 (path)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-722.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-723.json
+  live_referrers=0 [none]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-771.json
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-834.json
+  live_referrers=1 [docs/developer-guide/agent-dispositions.md:43 (path)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-848.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-881.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/issue-899.json
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/skills/fixtures/issue_create/new-from-723.md
+  live_referrers=1 [tests/skills/test_issue_create_kinds.py:59 (basename)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/skills/fixtures/iteration_plan_return/early_stop.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/skills/fixtures/iteration_plan_return/normal.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/skills/fixtures/iteration_plan_return/partial.md
+  live_referrers=1 [tests/pipeline/test_gates.py:99 (basename)]
+  dev_record_referrers=56 flags=test-fixture identical_copy=-
+tests/skills/fixtures/precedent/session_cut.jsonl
+  live_referrers=1 [tests/skills/test_issue_precedent.py:2320 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/skills/fixtures/review_brief_t07_original.txt
+  live_referrers=1 [tests/skills/test_review_prompt_overrides.py:8 (basename)]
+  dev_record_referrers=18 flags=test-fixture identical_copy=-
+tests/skills/fixtures/review_brief_t09_original.txt
+  live_referrers=1 [tests/skills/test_review_prompt_overrides.py:9 (basename)]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/skills/fixtures/stoprule/ctl-r1/review3-claims.jsonl
+  live_referrers=2 [tests/review/test_review_stoprule_roundtrip.py:253 (basename); tests/skills/test_stoprule_script.py:2129 (basename)]
+  dev_record_referrers=11 flags=test-fixture identical_copy=-
+tests/skills/fixtures/stoprule/ctl-r1/review3-expected.json
+  live_referrers=1 [tests/skills/test_stoprule_script.py:2148 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-

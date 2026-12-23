@@ -1,0 +1,150 @@
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh
+  live_referrers=41 [docs/testing/v6.4.0/post-release-manifest.json:2917 (basename); docs/testing/v6.4.1/post-release-manifest.json:2683 (basename); src/superclaude/skills/sc-release-protocol/scripts/release.sh:19 (basename)]
+  dev_record_referrers=586 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh
+  live_referrers=10 [docs/testing/release/e2e-install.sh:19 (path); tests/skills/test_release_testing_e2e_install.py:857 (basename); tests/skills/test_release_testing_run_test.py:1 (path)]
+  dev_record_referrers=131 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-validate-tests-protocol/classification-algorithm.yaml
+  live_referrers=2 [tests/unit/test_cli_install.py:287 (path); src/superclaude/commands/validate-tests.md:72 (path)]
+  dev_record_referrers=11 flags=shipped-by-installer identical_copy=-
+tests/ci_support/lanes.yaml
+  live_referrers=13 [.github/workflows/test.yml:18 (path); Makefile:25 (path); scripts/ci_selection.py:8 (path)]
+  dev_record_referrers=226 flags=- identical_copy=-
+tests/ci_support/ledger.yaml
+  live_referrers=6 [scripts/ci_selection.py:154 (basename); tests/ci_support/record.py:236 (basename); tests/ci_support/test_selection_check.py:1230 (basename)]
+  dev_record_referrers=45 flags=- identical_copy=-
+tests/cli/eval/fixtures/coverage_gate/suite.yaml
+  live_referrers=1 [tests/cli/eval/test_coverage_gate_integration.py:21 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/invalid_eval_entry_suite.yaml
+  live_referrers=4 [tests/cli/eval/test_describe.py:392 (basename); tests/cli/eval/test_list.py:233 (basename); tests/cli/eval/test_schema_id_rejection.py:292 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/missing_name_suite.yaml
+  live_referrers=7 [tests/cli/eval/test_describe.py:189 (basename); tests/cli/eval/test_list.py:220 (basename); tests/cli/eval/test_schema_id_rejection.py:133 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/no_parameterize_suite.yaml
+  live_referrers=3 [tests/cli/eval/test_describe.py:72 (basename); tests/cli/eval/test_list.py:54 (basename); tests/cli/eval/test_suite_loader.py:125 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/unknown_top_level_suite.yaml
+  live_referrers=3 [tests/cli/eval/test_schema_id_rejection.py:152 (basename); tests/cli/eval/test_schema_load.py:92 (basename); tests/cli/eval/test_schema_validate.py:108 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/eval/fixtures/valid_suite.yaml
+  live_referrers=6 [tests/cli/eval/test_describe.py:66 (basename); tests/cli/eval/test_list.py:69 (basename); tests/cli/eval/test_schema_id_rejection.py:334 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/autofixable_drift.yaml
+  live_referrers=2 [tests/cli/reflect/conftest.py:148 (basename); tests/cli/reflect/test_fix_loop.py:43 (basename)]
+  dev_record_referrers=11 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/autofixable_drift_both.yaml
+  live_referrers=2 [tests/cli/reflect/test_fix_loop.py:202 (basename); tests/cli/reflect/test_verdict_mapping.py:665 (basename)]
+  dev_record_referrers=13 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/autofixable_drift_no_path.yaml
+  live_referrers=1 [tests/cli/reflect/test_fix_loop.py:97 (basename)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/autofixable_drift_plan.yaml
+  live_referrers=1 [tests/cli/reflect/test_fix_loop.py:178 (basename)]
+  dev_record_referrers=11 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/autofixable_drift_task_only.yaml
+  live_referrers=1 [tests/cli/reflect/test_fix_loop.py:220 (basename)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/blocked_unknown_major.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:160 (basename)]
+  dev_record_referrers=13 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/blocked_with_drift.yaml
+  live_referrers=1 [tests/cli/reflect/test_fix_loop.py:139 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/degraded_graph_absent.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:634 (basename)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/degraded_reviewer_shortfall.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:583 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/degraded_single_vendor.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:108 (basename)]
+  dev_record_referrers=11 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/degraded_tier1.yaml
+  live_referrers=2 [tests/cli/reflect/test_runner_e2e.py:71 (basename); tests/cli/reflect/test_verdict_mapping.py:68 (basename)]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/degraded_with_drift.yaml
+  live_referrers=1 [tests/cli/reflect/test_fix_loop.py:125 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/halted_regression.yaml
+  live_referrers=2 [tests/cli/reflect/test_runner_e2e.py:58 (basename); tests/cli/reflect/test_verdict_mapping.py:84 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/human_required_needs_decision.yaml
+  live_referrers=2 [tests/cli/reflect/test_ensemble_unit.py:380 (basename); tests/cli/reflect/test_fix_loop.py:111 (basename)]
+  dev_record_referrers=8 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/panel_lint_legacy/adversarial/merged-verdict.yaml
+  live_referrers=10 [scripts/reflect_shadow_exit.py:12 (path); scripts/reflect_stage0a_replay.py:15 (path); src/superclaude/cli/reflect/panel_lint.py:6 (path)]
+  dev_record_referrers=661 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/panel_lint_legacy/return-contract.yaml
+  live_referrers=0 [none]
+  dev_record_referrers=16 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/panel_lint_legacy/reviewer-cards/reviewer-1-card.yaml
+  live_referrers=5 [tests/cli/reflect/fixtures/panel_lint_legacy/return-contract.yaml:55 (path); tests/cli/reflect/test_panel_contract_lint.py:347 (basename); tests/review/test_reflect_cluster_pairs.py:66 (basename)]
+  dev_record_referrers=341 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/panel_lint_legacy/reviewer-cards/reviewer-2-card.yaml
+  live_referrers=6 [tests/cli/reflect/fixtures/panel_lint_legacy/return-contract.yaml:56 (path); tests/cli/reflect/test_panel_contract_lint.py:347 (basename); tests/cli/reflect/test_panel_engine.py:261 (path)]
+  dev_record_referrers=316 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/panel_lint_legacy/reviewer-cards/reviewer-3-card.yaml
+  live_referrers=6 [tests/cli/reflect/fixtures/panel_lint_legacy/return-contract.yaml:57 (path); tests/cli/reflect/test_panel_contract_lint.py:347 (basename); tests/cli/reflect/test_panel_engine.py:248 (path)]
+  dev_record_referrers=142 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/pass.yaml
+  live_referrers=9 [tests/cli/reflect/conftest.py:104 (basename); tests/cli/reflect/test_base_precedence.py:282 (basename); tests/cli/reflect/test_claudeprocess_reflect_children_restricted.py:47 (basename)]
+  dev_record_referrers=47 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/pass_no_t2_fallback.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:37 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/pass_with_t2_fallback.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:51 (basename)]
+  dev_record_referrers=18 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/postfix_pass.yaml
+  live_referrers=2 [tests/cli/reflect/conftest.py:150 (basename); tests/cli/reflect/test_fix_loop.py:45 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/reachability_1_7_0_gate_ran.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:310 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/reachability_proxy_oracle_unproven.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:363 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/reachability_semantic_fallback_advisory.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:349 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/reachability_skip_no_reachability.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:321 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/reachability_skip_spec_absent.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:335 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/reachability_unwired_surface_regression.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:382 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/tolerant_unknown_field.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:172 (basename)]
+  dev_record_referrers=11 flags=test-fixture identical_copy=-
+tests/cli/reflect/fixtures/vacuous_no_verify.yaml
+  live_referrers=1 [tests/cli/reflect/test_verdict_mapping.py:599 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch-level-pre-push-v4.sh
+  live_referrers=1 [tests/hooks/test_launch_level_pre_push.py:1329 (path)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch-level-pre-push-v5.sh
+  live_referrers=1 [tests/hooks/test_launch_level_pre_push.py:1332 (path)]
+  dev_record_referrers=16 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/log-only-probe.sh
+  live_referrers=2 [tests/hooks/test_launch_level_observations.py:27 (basename); tests/hooks/fixtures/launch_level/ob_h1/README.md:5 (basename)]
+  dev_record_referrers=26 flags=test-fixture identical_copy=-
+tests/review/fixtures/reflect_cards/synthetic-stoprule.yaml
+  live_referrers=1 [tests/review/test_review_card_convert.py:43 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-
+tests/review/fixtures/reflect_cards/yaml-blocking-minor.yaml
+  live_referrers=1 [tests/review/test_review_card_convert.py:208 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/review/fixtures/reflect_cards/yaml-deviation-class.yaml
+  live_referrers=1 [tests/review/test_review_card_convert.py:210 (basename)]
+  dev_record_referrers=18 flags=test-fixture identical_copy=-
+tests/review/fixtures/reflect_cards/yaml-priority.yaml
+  live_referrers=1 [tests/review/test_review_card_convert.py:153 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/skills/fixtures/review_severity_cap_edits.yaml
+  live_referrers=2 [tests/skills/test_review_severity_rule.py:7 (path); docs/developer-guide/review-severity-rule.md:101 (path)]
+  dev_record_referrers=112 flags=test-fixture identical_copy=-

@@ -1,0 +1,4 @@
+src/superclaude/execution/__init__.py
+src/superclaude/execution/parallel.py
+src/superclaude/execution/reflection.py
+src/superclaude/execution/self_correction.py

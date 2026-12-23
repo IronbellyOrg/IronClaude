@@ -1,0 +1,16 @@
+src/superclaude/core/BASH_INSPECTION_POLICY.md
+src/superclaude/core/BUSINESS_PANEL_EXAMPLES.md
+src/superclaude/core/BUSINESS_SYMBOLS.md
+src/superclaude/core/CLAUDE.md
+src/superclaude/core/CODEGRAPH.md
+src/superclaude/core/HOW-WE-WORK.md
+src/superclaude/core/ISSUE-BACKLOG.md
+src/superclaude/core/ISSUE-FULL.md
+src/superclaude/core/ISSUE-HANDOFF.md
+src/superclaude/core/ISSUE-STANDARD.md
+src/superclaude/core/ISSUE-TIERS.md
+src/superclaude/core/PRINCIPLES.md
+src/superclaude/core/RESEARCH_CONFIG.md
+src/superclaude/core/RULES.md
+src/superclaude/core/WORKER-CONTRACT.md
+src/superclaude/core/__init__.py

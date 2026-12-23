@@ -1,0 +1,4 @@
+src/superclaude/examples/__init__.py
+src/superclaude/examples/deep_research_workflows.md
+src/superclaude/examples/release-spec-template.md
+src/superclaude/examples/tdd_template.md

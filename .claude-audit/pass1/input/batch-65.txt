@@ -1,0 +1,150 @@
+src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md
+  live_referrers=2 [tests/skills/test_release_prep_recovery.py:20 (basename); src/superclaude/skills/sc-release-prep-protocol/SKILL.md:23 (path)]
+  dev_record_referrers=64 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-protocol/SKILL.md
+  live_referrers=12 [docs/testing/v6.4.1/post-release-manifest.json:2689 (name); tests/commands/test_release_command.py:11 (path); tests/skills/test_release_protocol.py:1 (name)]
+  dev_record_referrers=282 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-protocol/templates/result.md
+  live_referrers=21 [src/superclaude/skills/sc-release-protocol/scripts/release.sh:26 (ambiguous-path); tests/skills/test_closeout_protocol.py:3921 (ambiguous-path); tests/skills/test_release_prep_runs_post_release.py:224 (ambiguous-path)]
+  dev_record_referrers=313 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-split-protocol/SKILL.md
+  live_referrers=11 [tests/skills/test_primitive_dual_surface_lookup.py:18 (path); tests/unit/test_cli_install.py:258 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:208 (name)]
+  dev_record_referrers=575 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-split-protocol/refs/adversarial-integration.md
+  live_referrers=3 [src/superclaude/cli/install_retired_data.py:78 (path); tests/unit/test_cli_install.py:260 (path); src/superclaude/skills/sc-release-split-protocol/SKILL.md:195 (path)]
+  dev_record_referrers=60 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-split-protocol/refs/phase-templates.md
+  live_referrers=4 [tests/unit/test_cli_install.py:261 (path); plugins/superclaude/skills/sc-workflow-protocol/SKILL.md:61 (ambiguous-path); src/superclaude/skills/sc-release-split-protocol/SKILL.md:195 (ambiguous-path)]
+  dev_record_referrers=25 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-split-protocol/refs/verification-protocol.md
+  live_referrers=2 [tests/unit/test_cli_install.py:262 (path); src/superclaude/skills/sc-release-split-protocol/SKILL.md:332 (path)]
+  dev_record_referrers=6 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-swarm-wizard-protocol/SKILL.md
+  live_referrers=13 [tests/unit/test_cli_install.py:263 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:210 (name); docs/testing/master-51f0c9a1/user/D13-cleanup-audit-swarm-wizard.md:8 (path)]
+  dev_record_referrers=523 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/cli-contract.md
+  live_referrers=4 [tests/unit/test_cli_install.py:263 (path); docs/testing/master-51f0c9a1/user/D13-cleanup-audit-swarm-wizard.md:46 (path); docs/testing/v6.4.0/user/D13-cleanup-audit-swarm-wizard.md:5 (path)]
+  dev_record_referrers=42 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/interview.md
+  live_referrers=4 [tests/unit/test_cli_install.py:264 (path); docs/testing/master-51f0c9a1/user/D13-cleanup-audit-swarm-wizard.md:432 (path); docs/testing/v6.4.0/user/D13-cleanup-audit-swarm-wizard.md:438 (path)]
+  dev_record_referrers=35 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
+  live_referrers=4 [tests/unit/test_cli_install.py:265 (path); docs/testing/master-51f0c9a1/user/D13-cleanup-audit-swarm-wizard.md:46 (path); docs/testing/v6.4.0/user/D13-cleanup-audit-swarm-wizard.md:5 (path)]
+  dev_record_referrers=22 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-swarm-wizard-protocol/templates/summary.md
+  live_referrers=37 [src/superclaude/cli/eval/artifact_layout.py:7 (basename); src/superclaude/cli/eval/models.py:799 (basename); src/superclaude/cli/eval/reporter.py:8 (basename)]
+  dev_record_referrers=630 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-sweep-protocol/SKILL.md
+  live_referrers=18 [tests/commands/test_sweep_command.py:1 (name); CHANGELOG.md:561 (name); docs/designs/orchestrator-mode-review-1.md:177 (path)]
+  dev_record_referrers=902 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-task-protocol/SKILL.md
+  live_referrers=27 [scripts/reflect_consumer_inventory.py:37 (name); src/superclaude/cli/recommend/prompts.py:14 (name); tests/commands/test_impact_command.py:352 (path)]
+  dev_record_referrers=898 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+  live_referrers=43 [scripts/reflect_consumer_inventory.py:36 (name); tests/commands/test_impact_command.py:350 (path); tests/skills/test_issue_worker_agents.py:892 (path)]
+  dev_record_referrers=1104 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/agent-assertions.md
+  live_referrers=5 [tests/troubleshoot/test_inline_fallback_parity.py:42 (path); tests/unit/test_cli_install.py:268 (path); src/superclaude/agents/confidence-calibrator.md:53 (path)]
+  dev_record_referrers=20 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/calibrator-eval-cases.md
+  live_referrers=4 [tests/troubleshoot/test_calibrator_eval_cases.py:14 (path); tests/unit/test_cli_install.py:269 (path); src/superclaude/skills/confidence-check/SKILL.md:20 (path)]
+  dev_record_referrers=29 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/contract-enumeration.md
+  live_referrers=8 [tests/troubleshoot/backtest/fixtures/catch_rate/all_catch_missing_witness.json:14 (path); tests/troubleshoot/backtest/fixtures/catch_rate/valid_full.json:14 (path); tests/troubleshoot/backtest/test_backtest_e4.py:20 (basename)]
+  dev_record_referrers=27 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md
+  live_referrers=10 [tests/cli/reflect/test_remediation_source_template.py:20 (path); tests/skills/test_issue_worker_agents.py:897 (path); tests/troubleshoot/test_codegraph_grounding.py:20 (basename)]
+  dev_record_referrers=95 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/doc-discovery.md
+  live_referrers=5 [tests/troubleshoot/test_diagnostic_worker_contract.py:242 (basename); tests/unit/test_cli_install.py:272 (path); docs/developer-guide/agent-dispositions.md:72 (path)]
+  dev_record_referrers=48 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/effective-input-proof.md
+  live_referrers=9 [tests/troubleshoot/backtest/fixtures/catch_rate/all_catch_missing_witness.json:15 (path); tests/troubleshoot/backtest/fixtures/catch_rate/valid_full.json:15 (path); tests/troubleshoot/backtest/test_backtest_e5.py:12 (basename)]
+  dev_record_referrers=34 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/environment-deltas.md
+  live_referrers=2 [tests/unit/test_cli_install.py:274 (path); src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:208 (path)]
+  dev_record_referrers=10 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/escalation-rubric.md
+  live_referrers=13 [tests/unit/test_cli_install.py:275 (path); docs/designs/sc-release-testing.md:550 (path); docs/onboarding/ironclaude-onboarding.html:290 (basename)]
+  dev_record_referrers=226 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hardening-output-contract.md
+  live_referrers=14 [tests/troubleshoot/backtest/_impl_guard.py:28 (basename); tests/troubleshoot/backtest/test_waiver_regreen.py:17 (path); tests/troubleshoot/test_hardening_output_contract.py:5 (basename)]
+  dev_record_referrers=31 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
+  live_referrers=4 [tests/skills/test_raw_output_spool_wording.py:209 (path); tests/unit/test_cli_install.py:277 (path); src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:340 (path)]
+  dev_record_referrers=83 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/pipeline-hardening-closure.md
+  live_referrers=4 [tests/troubleshoot/backtest/_impl_guard.py:28 (basename); tests/troubleshoot/test_hardening_h0.py:4 (path); tests/unit/test_cli_install.py:278 (path)]
+  dev_record_referrers=37 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/primitive-differential.md
+  live_referrers=6 [tests/unit/test_cli_install.py:279 (path); src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:287 (path); src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md:334 (path)]
+  dev_record_referrers=12 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/probe-packs/read-parse.md
+  live_referrers=3 [tests/unit/test_cli_install.py:280 (path); CHANGELOG.md:686 (path); src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:708 (path)]
+  dev_record_referrers=28 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md
+  live_referrers=14 [tests/cli/reflect/test_remediation_source_template.py:18 (path); tests/unit/test_cli_install.py:281 (path); tests/troubleshoot/test_diagnostic_worker_contract.py:426 (ambiguous-path)]
+  dev_record_referrers=141 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md
+  live_referrers=8 [tests/commands/test_plain_language_rule.py:47 (path); tests/unit/test_cli_install.py:282 (path); scripts/reflect_consumer_inventory.py:120 (ambiguous-path)]
+  dev_record_referrers=297 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/runtime-entrypoint-verification.md
+  live_referrers=8 [tests/troubleshoot/backtest/fixtures/catch_rate/all_catch_missing_witness.json:11 (path); tests/troubleshoot/backtest/fixtures/catch_rate/valid_full.json:11 (path); tests/troubleshoot/backtest/test_backtest_e1.py:7 (basename)]
+  dev_record_referrers=44 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/triage-checklist.md
+  live_referrers=7 [tests/troubleshoot/test_codegraph_grounding.py:19 (basename); tests/troubleshoot/test_diagnostic_worker_contract.py:244 (basename); tests/unit/test_cli_install.py:284 (path)]
+  dev_record_referrers=68 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-troubleshoot-protocol/refs/unmask-and-sweep.md
+  live_referrers=11 [tests/troubleshoot/backtest/_impl_guard.py:44 (basename); tests/troubleshoot/backtest/fixtures/catch_rate/all_catch_missing_witness.json:12 (path); tests/troubleshoot/backtest/fixtures/catch_rate/valid_full.json:12 (path)]
+  dev_record_referrers=27 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-workflow-protocol/SKILL.md
+  live_referrers=39 [scripts/reflect_consumer_inventory.py:37 (name); tests/commands/test_closeout_command.py:161 (name); tests/commands/test_workflow_command.py:16 (name)]
+  dev_record_referrers=1305 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/SKILL.md
+src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+  live_referrers=4 [tests/unit/test_cli_install.py:289 (ambiguous-path); src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md:18 (same-folder-name); plugins/superclaude/skills/sc-workflow-protocol/SKILL.md:73 (ambiguous-path)]
+  dev_record_referrers=173 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+src/superclaude/skills/sc-workflow-protocol/refs/input-parse.md
+  live_referrers=10 [tests/skills/test_workflow_remediation.py:1927 (ambiguous-path); tests/unit/test_cli_install.py:290 (ambiguous-path); docs/designs/surgical-remediation.md:11 (path)]
+  dev_record_referrers=77 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/input-parse.md
+src/superclaude/skills/sc-workflow-protocol/refs/overlap-routing.md
+  live_referrers=3 [tests/unit/test_cli_install.py:291 (ambiguous-path); plugins/superclaude/skills/sc-workflow-protocol/SKILL.md:107 (ambiguous-path); src/superclaude/skills/sc-workflow-protocol/SKILL.md:107 (ambiguous-path)]
+  dev_record_referrers=48 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/overlap-routing.md
+src/superclaude/skills/sc-workflow-protocol/refs/phase-templates.md
+  live_referrers=4 [tests/unit/test_cli_install.py:292 (ambiguous-path); plugins/superclaude/skills/sc-workflow-protocol/SKILL.md:61 (ambiguous-path); src/superclaude/skills/sc-release-split-protocol/SKILL.md:195 (ambiguous-path)]
+  dev_record_referrers=35 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/phase-templates.md
+src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md
+  live_referrers=8 [tests/cli/reflect/test_remediation_source_template.py:16 (ambiguous-path); tests/skills/test_workflow_remediation.py:4192 (ambiguous-path); tests/unit/test_cli_install.py:293 (ambiguous-path)]
+  dev_record_referrers=281 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md
+src/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+  live_referrers=18 [tests/agents/test_workflow_reviser_readonly.py:10 (path); tests/skills/test_issue_worker_agents.py:899 (path); tests/skills/test_turn_end_marker.py:58 (path)]
+  dev_record_referrers=360 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md
+src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
+  live_referrers=22 [tests/skills/test_worker_contract.py:2667 (path); tests/skills/test_coordinator_return_contract.py:3 (ambiguous-path); tests/skills/test_workflow_remediation.py:1911 (ambiguous-path)]
+  dev_record_referrers=653 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
+src/superclaude/templates/documents/GFxAI_Master_Documentation_Template.md
+  live_referrers=7 [tests/unit/test_cli_install.py:299 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:254 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:245 (path)]
+  dev_record_referrers=138 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/agent_template_analysis.md
+  live_referrers=8 [tests/unit/test_cli_install.py:300 (path); docs/developer-guide/agent-dispositions.md:58 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:255 (path)]
+  dev_record_referrers=204 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/agent_template_qa.md
+  live_referrers=12 [tests/skills/fixtures/review_severity_cap_edits.yaml:113 (path); tests/skills/fixtures/review_severity_sweep_edits.yaml:27 (basename); tests/skills/test_review_prompt_overrides.py:261 (path)]
+  dev_record_referrers=321 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/agent_template_worker.md
+  live_referrers=8 [tests/unit/test_cli_install.py:301 (path); docs/developer-guide/agent-dispositions.md:59 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:257 (path)]
+  dev_record_referrers=118 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/operational_guide_template.md
+  live_referrers=11 [tests/unit/test_cli_install.py:301 (path); docs/docs-product/ops/jev-litellm-gateway-operational-guide.md:17 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:258 (path)]
+  dev_record_referrers=141 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/prd_template.md
+  live_referrers=11 [tests/unit/test_cli_install.py:302 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:259 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:250 (path)]
+  dev_record_referrers=124 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/readme_template.md
+  live_referrers=7 [tests/unit/test_cli_install.py:302 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:260 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:251 (path)]
+  dev_record_referrers=140 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/roadmap_template.md
+  live_referrers=8 [tests/unit/test_cli_install.py:303 (path); docs/releases/v6.1.0.md:152 (basename); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:262 (path)]
+  dev_record_referrers=111 flags=shipped-by-installer identical_copy=-
+src/superclaude/templates/documents/supplemental-doc-creation-checklist.md
+  live_referrers=7 [tests/unit/test_cli_install.py:304 (path); docs/testing/master-51f0c9a1/c-e2e-transcript.txt:264 (path); docs/testing/v5.0.0/c-e2e-transcript.txt:255 (path)]
+  dev_record_referrers=143 flags=shipped-by-installer identical_copy=-

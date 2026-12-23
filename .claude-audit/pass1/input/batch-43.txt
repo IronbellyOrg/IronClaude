@@ -1,0 +1,150 @@
+tests/run_ledger/test_store.py
+  live_referrers=2 [tests/ci_support/timings.json:2624 (path); tests/run_ledger/test_cli.py:16 (dotted)]
+  dev_record_referrers=69 flags=pytest-discovered identical_copy=-
+tests/skills/__init__.py
+  live_referrers=7 [tests/skills/test_api_error_detection_run.py:22 (dotted); tests/skills/test_api_error_recovery_run.py:29 (dotted); tests/skills/test_issue_estimate_agent.py:19 (dotted)]
+  dev_record_referrers=19 flags=package-marker,EMPTY identical_copy=-
+tests/skills/api_error_coordinator_sim.py
+  live_referrers=2 [tests/skills/test_api_error_detection_run.py:22 (import); tests/skills/test_api_error_recovery_run.py:29 (import)]
+  dev_record_referrers=34 flags=- identical_copy=-
+tests/skills/api_error_fake_worker.py
+  live_referrers=1 [tests/skills/test_api_error_recovery_run.py:30 (import)]
+  dev_record_referrers=3 flags=- identical_copy=-
+tests/skills/iteration_clickup/__init__.py
+  live_referrers=5 [tests/skills/iteration_clickup/kit.py:12 (import); tests/skills/iteration_clickup/test_flow.py:7 (import); tests/skills/iteration_clickup/test_items.py:8 (import)]
+  dev_record_referrers=6 flags=package-marker,EMPTY identical_copy=-
+tests/skills/iteration_clickup/conftest.py
+  live_referrers=0 [none]
+  dev_record_referrers=20 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/fake_clickup.py
+  live_referrers=1 [tests/skills/iteration_clickup/test_clickup_api.py:5 (import)]
+  dev_record_referrers=31 flags=- identical_copy=-
+tests/skills/iteration_clickup/kit.py
+  live_referrers=2 [tests/skills/iteration_clickup/test_flow.py:8 (import); tests/skills/iteration_clickup/test_preview_iteration4.py:18 (import)]
+  dev_record_referrers=3 flags=- identical_copy=-
+tests/skills/iteration_clickup/loader.py
+  live_referrers=9 [tests/skills/iteration_clickup/kit.py:13 (import); tests/skills/iteration_clickup/planrun.py:12 (import); tests/skills/iteration_clickup/test_clickup_api.py:6 (import)]
+  dev_record_referrers=28 flags=- identical_copy=-
+tests/skills/iteration_clickup/planrun.py
+  live_referrers=6 [tests/skills/iteration_clickup/fixtures/planning/iteration4-shape.json:1 (basename); tests/skills/iteration_clickup/kit.py:12 (import); tests/skills/iteration_clickup/test_flow.py:7 (import)]
+  dev_record_referrers=62 flags=- identical_copy=-
+tests/skills/iteration_clickup/test_clickup_api.py
+  live_referrers=1 [tests/ci_support/timings.json:2628 (path)]
+  dev_record_referrers=82 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/test_config.py
+  live_referrers=1 [tests/ci_support/timings.json:2632 (path)]
+  dev_record_referrers=99 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/test_flow.py
+  live_referrers=1 [tests/ci_support/timings.json:2636 (path)]
+  dev_record_referrers=15 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/test_gh_read.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/gh_read.py:15 (basename); tests/ci_support/timings.json:2640 (path)]
+  dev_record_referrers=102 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/test_items.py
+  live_referrers=1 [tests/ci_support/timings.json:2644 (path)]
+  dev_record_referrers=14 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/test_plan.py
+  live_referrers=1 [tests/ci_support/timings.json:2648 (path)]
+  dev_record_referrers=19 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/test_preview_iteration4.py
+  live_referrers=1 [tests/ci_support/timings.json:2652 (path)]
+  dev_record_referrers=60 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/test_rollover.py
+  live_referrers=1 [tests/ci_support/timings.json:2656 (path)]
+  dev_record_referrers=14 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_clickup/world.py
+  live_referrers=3 [tests/skills/iteration_clickup/kit.py:12 (import); tests/skills/iteration_clickup/test_flow.py:7 (import); tests/skills/iteration_clickup/test_preview_iteration4.py:17 (import)]
+  dev_record_referrers=3 flags=- identical_copy=-
+tests/skills/iteration_plan/__init__.py
+  live_referrers=3 [tests/skills/iteration_plan/test_replay_fixture.py:20 (import); tests/skills/iteration_plan/test_shared_code_import.py:29 (same-folder-name); tests/skills/iteration_plan/test_untrusted_sites.py:142 (import)]
+  dev_record_referrers=9 flags=package-marker,EMPTY identical_copy=-
+tests/skills/iteration_plan/conftest.py
+  live_referrers=7 [tests/skills/iteration_plan/test_apply.py:26 (import); tests/skills/iteration_plan/test_approved_guard.py:13 (import); tests/skills/iteration_plan/test_blocked_by_read.py:12 (import)]
+  dev_record_referrers=25 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/replay_data.py
+  live_referrers=3 [tests/skills/iteration_plan/fixtures/recorded/iteration4-shape.json:1 (basename); tests/skills/iteration_plan/test_replay_fixture.py:4 (basename); tests/skills/iteration_plan/test_untrusted_sites.py:142 (import)]
+  dev_record_referrers=35 flags=- identical_copy=-
+tests/skills/iteration_plan/snapworld.py
+  live_referrers=14 [tests/skills/iteration_plan/replay_data.py:12 (import); tests/skills/iteration_plan/test_apply.py:27 (import); tests/skills/iteration_plan/test_assign.py:7 (import)]
+  dev_record_referrers=33 flags=- identical_copy=-
+tests/skills/iteration_plan/test_apply.py
+  live_referrers=5 [tests/ci_support/timings.json:2660 (path); tests/skills/iteration_plan/conftest.py:112 (import); tests/skills/iteration_plan/test_never_overwrite.py:14 (import)]
+  dev_record_referrers=72 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_approved_guard.py
+  live_referrers=3 [tests/ci_support/timings.json:2664 (path); tests/skills/iteration_plan/test_gh.py:222 (path); CHANGELOG.md:167 (basename)]
+  dev_record_referrers=131 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_assign.py
+  live_referrers=1 [tests/ci_support/timings.json:2668 (path)]
+  dev_record_referrers=82 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_blocked_by_read.py
+  live_referrers=1 [tests/ci_support/timings.json:2672 (path)]
+  dev_record_referrers=54 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_board_rows.py
+  live_referrers=1 [tests/ci_support/timings.json:2676 (path)]
+  dev_record_referrers=43 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_brief.py
+  live_referrers=2 [tests/ci_support/timings.json:2680 (path); tests/skills/iteration_plan/test_rulings.py:21 (import)]
+  dev_record_referrers=75 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_checks_cards_buckets_links.py
+  live_referrers=2 [tests/ci_support/timings.json:2684 (path); tests/skills/iteration_plan/test_pull_and_refresh.py:21 (import)]
+  dev_record_referrers=67 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_config.py
+  live_referrers=1 [tests/ci_support/timings.json:2688 (path)]
+  dev_record_referrers=62 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_driver.py
+  live_referrers=1 [tests/ci_support/timings.json:2692 (path)]
+  dev_record_referrers=140 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_external_blockers.py
+  live_referrers=1 [tests/ci_support/timings.json:2696 (path)]
+  dev_record_referrers=54 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_gh.py
+  live_referrers=1 [tests/ci_support/timings.json:2700 (path)]
+  dev_record_referrers=81 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_handoffs.py
+  live_referrers=1 [tests/ci_support/timings.json:2704 (path)]
+  dev_record_referrers=15 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_intake.py
+  live_referrers=3 [tests/ci_support/timings.json:2708 (path); tests/skills/iteration_plan/test_replay_fixture.py:24 (import); tests/skills/test_iteration_plan_return_contract.py:5 (path)]
+  dev_record_referrers=66 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_keys.py
+  live_referrers=1 [tests/ci_support/timings.json:2712 (path)]
+  dev_record_referrers=54 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_live_smoke.py
+  live_referrers=1 [tests/ci_support/timings.json:2716 (path)]
+  dev_record_referrers=181 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_map.py
+  live_referrers=3 [tests/ci_support/timings.json:2720 (path); tests/skills/iteration_plan/test_handoffs.py:8 (import); tests/skills/iteration_plan/test_untrusted_names.py:15 (import)]
+  dev_record_referrers=107 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_names_match_watcher.py
+  live_referrers=1 [tests/ci_support/timings.json:2724 (path)]
+  dev_record_referrers=90 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_never_overwrite.py
+  live_referrers=4 [tests/ci_support/timings.json:2728 (path); tests/skills/iteration_plan/test_external_blockers.py:72 (import); tests/skills/iteration_plan/test_release_order.py:36 (import)]
+  dev_record_referrers=167 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_ongoing_live.py
+  live_referrers=8 [tests/ci_support/timings.json:2732 (path); tests/skills/iteration_plan/conftest.py:119 (import); tests/skills/iteration_plan/test_apply.py:28 (import)]
+  dev_record_referrers=133 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_pull_and_refresh.py
+  live_referrers=1 [tests/ci_support/timings.json:2736 (path)]
+  dev_record_referrers=56 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_release_order.py
+  live_referrers=2 [tests/ci_support/timings.json:2740 (path); CHANGELOG.md:167 (basename)]
+  dev_record_referrers=162 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_render.py
+  live_referrers=1 [tests/ci_support/timings.json:2744 (path)]
+  dev_record_referrers=45 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_render_status.py
+  live_referrers=1 [tests/ci_support/timings.json:2748 (path)]
+  dev_record_referrers=77 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_replay_fixture.py
+  live_referrers=4 [tests/ci_support/timings.json:2752 (path); tests/skills/iteration_plan/replay_data.py:1 (basename); tests/skills/iteration_plan/test_untrusted_sites.py:144 (import)]
+  dev_record_referrers=108 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_review_loop.py
+  live_referrers=3 [tests/ci_support/timings.json:2756 (path); tests/skills/iteration_plan/test_brief.py:4 (basename); tests/skills/iteration_plan/test_rulings.py:23 (import)]
+  dev_record_referrers=103 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_rulings.py
+  live_referrers=1 [tests/ci_support/timings.json:2760 (path)]
+  dev_record_referrers=129 flags=pytest-discovered identical_copy=-
+tests/skills/iteration_plan/test_select.py
+  live_referrers=7 [tests/ci_support/timings.json:2764 (path); tests/skills/iteration_plan/test_assign.py:8 (import); tests/skills/iteration_plan/test_brief.py:15 (import)]
+  dev_record_referrers=108 flags=pytest-discovered identical_copy=-

@@ -1,0 +1,150 @@
+tests/hooks/fixtures/launch_level/ob_h1/item7-sendmessage-mcp.json
+  live_referrers=1 [tests/hooks/fixtures/launch_level/ob_h1/README.md:17 (basename)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item8-claude-no-p.json
+  live_referrers=1 [tests/hooks/fixtures/launch_level/ob_h1/README.md:18 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/launch_level/ob_h1/item9-tool-names.json
+  live_referrers=1 [tests/hooks/fixtures/launch_level/ob_h1/README.md:19 (basename)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/worker_stop/README.md
+  live_referrers=1 [src/superclaude/hooks/scripts/worker-stop-guard.sh:143 (path)]
+  dev_record_referrers=16 flags=test-fixture identical_copy=-
+tests/hooks/fixtures/worker_stop/orca-worker-list.json
+  live_referrers=4 [tests/hooks/test_worker_stop_guard_block.py:27 (path); tests/hooks/test_worker_stop_guard_cap.py:24 (path); tests/hooks/test_worker_stop_guard_identity.py:25 (path)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/issue_pipeline/fixtures/recorded/OWNER-INPUT.md
+  live_referrers=1 [tests/issue_pipeline/fixtures/recorded/README.md:3 (basename)]
+  dev_record_referrers=13 flags=test-fixture identical_copy=-
+tests/issue_pipeline/fixtures/recorded/README.md
+  live_referrers=0 [none]
+  dev_record_referrers=14 flags=test-fixture identical_copy=-
+tests/issue_pipeline/fixtures/recorded/comments-page1.json
+  live_referrers=4 [tests/issue_pipeline/test_reads.py:104 (basename); tests/issue_pipeline/test_stage_predicates.py:195 (basename); tests/issue_pipeline/test_stage_status.py:413 (basename)]
+  dev_record_referrers=26 flags=test-fixture identical_copy=-
+tests/issue_pipeline/fixtures/recorded/edits-page1.json
+  live_referrers=4 [tests/issue_pipeline/test_reads.py:332 (basename); tests/issue_pipeline/test_stage_predicates.py:197 (basename); tests/issue_pipeline/test_stage_status.py:415 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/issue_pipeline/fixtures/recorded/events-page1.json
+  live_referrers=4 [tests/issue_pipeline/test_reads.py:309 (basename); tests/issue_pipeline/test_stage_predicates.py:196 (basename); tests/issue_pipeline/test_stage_status.py:414 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_api_user_include.json
+  live_referrers=4 [tests/issue_watch/conftest.py:938 (basename); tests/issue_watch/test_github.py:523 (basename); tests/issue_watch/test_no_text.py:918 (basename)]
+  dev_record_referrers=24 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_api_user_include_429.json
+  live_referrers=3 [tests/issue_watch/conftest.py:943 (basename); tests/issue_watch/test_github.py:111 (basename); docs/designs/issue-watcher-setup.md:939 (basename)]
+  dev_record_referrers=20 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_collaborators_admin.json
+  live_referrers=1 [tests/issue_watch/test_github.py:2794 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_collaborators_maintain_with_admin.json
+  live_referrers=1 [tests/issue_watch/test_github.py:2793 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_graphql_insufficient_scopes.json
+  live_referrers=3 [tests/issue_watch/conftest.py:623 (basename); tests/issue_watch/test_github.py:553 (basename); docs/designs/issue-watcher-setup.md:945 (basename)]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_graphql_rate_limited.json
+  live_referrers=3 [tests/issue_watch/conftest.py:624 (basename); tests/issue_watch/test_github.py:571 (basename); docs/designs/issue-watcher-setup.md:944 (basename)]
+  dev_record_referrers=18 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_issue_list.json
+  live_referrers=3 [tests/issue_watch/conftest.py:963 (basename); tests/issue_watch/test_github.py:1390 (basename); docs/designs/issue-watcher-setup.md:936 (basename)]
+  dev_record_referrers=26 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_issue_reread.json
+  live_referrers=3 [tests/issue_watch/conftest.py:1152 (basename); tests/issue_watch/test_github.py:2089 (basename); docs/designs/issue-watcher-setup.md:937 (basename)]
+  dev_record_referrers=19 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_stderr_auth_401.json
+  live_referrers=3 [tests/issue_watch/conftest.py:616 (basename); tests/issue_watch/test_github.py:539 (basename); docs/designs/issue-watcher-setup.md:946 (basename)]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_stderr_http_403_plain.json
+  live_referrers=2 [tests/issue_watch/test_cli.py:592 (basename); tests/issue_watch/test_github.py:2913 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_stderr_http_404.json
+  live_referrers=1 [tests/issue_watch/test_github.py:2914 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_stderr_http_502.json
+  live_referrers=3 [tests/issue_watch/conftest.py:619 (basename); tests/issue_watch/test_github.py:588 (basename); docs/designs/issue-watcher-setup.md:949 (basename)]
+  dev_record_referrers=18 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_stderr_rate_403.json
+  live_referrers=3 [tests/issue_watch/conftest.py:618 (basename); tests/issue_watch/test_github.py:567 (basename); docs/designs/issue-watcher-setup.md:947 (basename)]
+  dev_record_referrers=16 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_stderr_rate_429.json
+  live_referrers=3 [tests/issue_watch/conftest.py:617 (basename); tests/issue_watch/test_github.py:568 (basename); docs/designs/issue-watcher-setup.md:948 (basename)]
+  dev_record_referrers=15 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/gh_stderr_scope_read_project.json
+  live_referrers=3 [tests/issue_watch/conftest.py:620 (basename); tests/issue_watch/test_github.py:556 (basename); docs/designs/issue-watcher-setup.md:950 (basename)]
+  dev_record_referrers=18 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/graphql_edits.json
+  live_referrers=3 [tests/issue_watch/conftest.py:1098 (basename); tests/issue_watch/test_github.py:1092 (basename); docs/designs/issue-watcher-setup.md:942 (basename)]
+  dev_record_referrers=20 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/graphql_issue_field_events.json
+  live_referrers=1 [tests/issue_watch/test_github.py:1761 (basename)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/graphql_project_items.json
+  live_referrers=3 [tests/issue_watch/conftest.py:1124 (basename); tests/issue_watch/test_github.py:1092 (basename); docs/designs/issue-watcher-setup.md:943 (basename)]
+  dev_record_referrers=34 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/orca_launch_empty_operation_id.json
+  live_referrers=3 [tests/issue_watch/test_cycle.py:4201 (basename); tests/issue_watch/test_launch.py:1090 (basename); docs/designs/issue-watcher-setup.md:954 (basename)]
+  dev_record_referrers=16 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/orca_launch_no_operation_id.json
+  live_referrers=3 [tests/issue_watch/test_cycle.py:4190 (basename); tests/issue_watch/test_launch.py:1072 (basename); docs/designs/issue-watcher-setup.md:953 (basename)]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/orca_launch_replay_refused_locally.json
+  live_referrers=1 [tests/issue_watch/test_cycle.py:10335 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/orca_launch_unknown.json
+  live_referrers=3 [tests/issue_watch/conftest.py:490 (basename); tests/issue_watch/test_launch.py:822 (basename); docs/designs/issue-watcher-setup.md:952 (basename)]
+  dev_record_referrers=20 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/orca_retry_error_envelope.json
+  live_referrers=1 [tests/issue_watch/test_launch.py:1236 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/orca_retry_refused.json
+  live_referrers=1 [tests/issue_watch/test_launch.py:1194 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/rest_comments_marker.json
+  live_referrers=3 [tests/issue_watch/conftest.py:579 (basename); tests/issue_watch/test_github.py:784 (basename); docs/designs/issue-watcher-setup.md:941 (basename)]
+  dev_record_referrers=22 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/_assumed_shape/rest_events_page.json
+  live_referrers=3 [tests/issue_watch/conftest.py:541 (basename); tests/issue_watch/test_github.py:766 (basename); docs/designs/issue-watcher-setup.md:940 (basename)]
+  dev_record_referrers=19 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/captured/orca_launch_success.json
+  live_referrers=13 [src/superclaude/cli/issue_watch/launch.py:120 (path); tests/issue_watch/conftest.py:484 (basename); tests/issue_watch/fixtures/_assumed_shape/orca_launch_empty_operation_id.json:3 (basename)]
+  dev_record_referrers=37 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/captured/orca_retry_conflict.json
+  live_referrers=2 [tests/issue_watch/test_launch.py:1214 (basename); docs/designs/issue-watcher-setup.md:960 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/issue_watch/fixtures/captured/orca_retry_success.json
+  live_referrers=2 [tests/issue_watch/test_launch.py:1191 (basename); docs/designs/issue-watcher-setup.md:960 (basename)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/commits/IronbellyOrg-alpha-103.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:74 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/commits/IronbellyOrg-alpha-104.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:77 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/orgs/IronbellyGroup-repos-run1.json
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/orgs/IronbellyGroup-repos-run2.json
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/orgs/IronbellyOrg-repos-run1.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:64 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/pulls/IronbellyGroup-delta-new.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:83 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/pulls/IronbellyGroup-gamma.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:71 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/pulls/IronbellyOrg-alpha.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:66 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/pulls/IronbellyOrg-beta-private.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:68 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/pulls/IronbellyOrg-quiet.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:70 (path)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/merged_pr_log/fixtures/rate_limit.json
+  live_referrers=1 [tests/merged_pr_log/test_merged_pr_log.py:79 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-

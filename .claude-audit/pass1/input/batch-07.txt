@@ -1,0 +1,150 @@
+docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md
+  live_referrers=7 [docs/testing/master-51f0c9a1/post-release-manifest.json:1581 (path); docs/testing/v5.0.0/post-release-manifest.json:641 (path); docs/testing/v6.0.0/post-release-manifest.json:863 (path)]
+  dev_record_referrers=17 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D04-session-memory.md
+  live_referrers=5 [docs/testing/master-51f0c9a1/post-release-manifest.json:1966 (path); docs/testing/v5.0.0/post-release-manifest.json:935 (path); docs/testing/v6.0.0/post-release-manifest.json:1227 (path)]
+  dev_record_referrers=14 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:1986 (path); docs/testing/v5.0.0/post-release-manifest.json:949 (path); docs/testing/v6.0.0/post-release-manifest.json:1246 (path)]
+  dev_record_referrers=45 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:2066 (path); docs/testing/v5.0.0/post-release-manifest.json:1005 (path); docs/testing/v6.0.0/post-release-manifest.json:1322 (path)]
+  dev_record_referrers=20 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D07-pr-submit.md
+  live_referrers=8 [docs/testing/master-51f0c9a1/post-release-manifest.json:2046 (path); docs/testing/v5.0.0/post-release-manifest.json:991 (path); docs/testing/v6.0.0/post-release-manifest.json:1303 (path)]
+  dev_record_referrers=53 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D08-ccsession.md
+  live_referrers=8 [docs/testing/master-51f0c9a1/post-release-manifest.json:2166 (path); docs/testing/v5.0.0/post-release-manifest.json:1075 (path); docs/testing/v6.0.0/post-release-manifest.json:1417 (path)]
+  dev_record_referrers=70 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:2268 (path); docs/testing/v5.0.0/post-release-manifest.json:1147 (path); docs/testing/v6.0.0/post-release-manifest.json:1514 (path)]
+  dev_record_referrers=38 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D10-sprint.md
+  live_referrers=2 [docs/testing/v5.0.0/post-release-manifest.json:697 (path); docs/testing/v5.0.0/README.md:44 (path)]
+  dev_record_referrers=15 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D11-roadmap-tasklist.md
+  live_referrers=2 [docs/testing/v5.0.0/post-release-manifest.json:739 (path); docs/testing/v5.0.0/README.md:45 (path)]
+  dev_record_referrers=15 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D12-reflect.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:1721 (path); docs/testing/v5.0.0/post-release-manifest.json:753 (path); docs/testing/v6.0.0/post-release-manifest.json:995 (path)]
+  dev_record_referrers=102 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D13-prd-portify-cleanup-audit.md
+  live_referrers=4 [docs/testing/v5.0.0/post-release-manifest.json:767 (path); docs/testing/master-51f0c9a1/user/D13-cleanup-audit-swarm-wizard.md:5 (path); docs/testing/v5.0.0/README.md:47 (path)]
+  dev_record_referrers=14 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D14-swarm.md
+  live_referrers=10 [docs/testing/master-51f0c9a1/post-release-manifest.json:1776 (path); docs/testing/v5.0.0/post-release-manifest.json:795 (path); docs/testing/v6.0.0/post-release-manifest.json:1047 (path)]
+  dev_record_referrers=28 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D15-eval-harness.md
+  live_referrers=7 [docs/testing/master-51f0c9a1/post-release-manifest.json:1756 (path); docs/testing/v5.0.0/post-release-manifest.json:781 (path); docs/testing/v6.0.0/post-release-manifest.json:1028 (path)]
+  dev_record_referrers=34 flags=- identical_copy=-
+docs/testing/v5.0.0/user/D16-init-lite-recommend-ic.md
+  live_referrers=11 [docs/testing/master-51f0c9a1/post-release-manifest.json:1826 (path); docs/testing/v5.0.0/post-release-manifest.json:837 (path); docs/testing/v6.0.0/post-release-manifest.json:1094 (path)]
+  dev_record_referrers=19 flags=- identical_copy=-
+docs/testing/v6.0.0/README.md
+  live_referrers=1 [docs/designs/sc-release-testing.md:235 (path)]
+  dev_record_referrers=8 flags=- identical_copy=-
+docs/testing/v6.0.0/audit.log
+  live_referrers=2 [docs/testing/v6.0.0/README.md:11 (same-folder-name); docs/testing/v6.0.0/post-release-report.md:188 (path)]
+  dev_record_referrers=3 flags=TRACKED-BUT-GITIGNORED identical_copy=-
+docs/testing/v6.0.0/c-e2e-transcript.txt
+  live_referrers=7 [docs/testing/master-51f0c9a1/post-release-manifest.json:361 (path); docs/testing/v6.0.0/post-release-manifest.json:21 (path); docs/testing/v6.4.0/post-release-manifest.json:645 (path)]
+  dev_record_referrers=10 flags=- identical_copy=-
+docs/testing/v6.0.0/post-release-manifest.json
+  live_referrers=6 [docs/testing/master-51f0c9a1/post-release-manifest.json:13 (path); docs/testing/master-51f0c9a1/post-release-report.md:17 (path); docs/testing/v6.0.0/README.md:10 (same-folder-name)]
+  dev_record_referrers=6 flags=- identical_copy=-
+docs/testing/v6.0.0/post-release-report.md
+  live_referrers=4 [docs/testing/v6.0.0/post-release-manifest.json:1766 (same-folder-name); docs/getting-started/upgrading.md:40 (path); docs/testing/v6.0.0/README.md:9 (same-folder-name)]
+  dev_record_referrers=56 flags=- identical_copy=-
+docs/testing/v6.4.0/README.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/audit.log
+  live_referrers=2 [docs/testing/v6.4.0/README.md:11 (same-folder-name); docs/testing/v6.4.0/post-release-report.md:154 (path)]
+  dev_record_referrers=1 flags=TRACKED-BUT-GITIGNORED identical_copy=-
+docs/testing/v6.4.0/c-e2e-transcript.txt
+  live_referrers=13 [docs/testing/v6.4.0/post-release-manifest.json:247 (path); docs/testing/v6.4.1/post-release-manifest.json:352 (path); docs/getting-started/installation.md:362 (path)]
+  dev_record_referrers=7 flags=- identical_copy=-
+docs/testing/v6.4.0/post-release-manifest.json
+  live_referrers=5 [docs/testing/v6.4.1/post-release-manifest.json:12 (path); docs/testing/v6.4.0/README.md:10 (same-folder-name); docs/testing/v6.4.0/audit.log:17 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/post-release-report.md
+  live_referrers=2 [docs/testing/v6.4.0/README.md:9 (same-folder-name); docs/testing/v6.4.0/audit.log:16 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E01-ccsession-tier-policy.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2987 (path); docs/testing/v5.0.0/README.md:51 (ambiguous-path)]
+  dev_record_referrers=6 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E02-ccsession-model-data-publishing.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2988 (path); docs/testing/v5.0.0/README.md:52 (ambiguous-path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E03-issue-watch.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2989 (path); docs/testing/v6.4.0/sysop/E04-issue-pipeline.md:646 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E04-issue-pipeline.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2990 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E05-sc-issue-claim-create-criteria.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2991 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E06-launch-level-guard.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2992 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E07-orca-worker-hooks.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2993 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E08-observe.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2994 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E09-sweep-asks-contract.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2995 (path); docs/testing/v6.4.0/sysop/E13-engine-coord-watch.md:229 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E10-coordinator-worker-contract-closeout.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2996 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E11-worktree-cleanup.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2997 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E12-org-rulesets-script.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2998 (path)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E13-engine-coord-watch.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2999 (path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E14-estimate.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:3000 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E15-release-prep.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:3001 (path)]
+  dev_record_referrers=7 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E16-release-testing.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:3002 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E17-release.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:3003 (path)]
+  dev_record_referrers=5 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E18-staging-parity.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:3004 (path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E19-implement-unattended.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:3005 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/sysop/E20-post-release-resolve.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:3006 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D01-install-upgrade-doctor.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2958 (path); docs/testing/v5.0.0/README.md:35 (ambiguous-path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D02-mcp-servers.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2959 (path); docs/testing/v5.0.0/README.md:36 (ambiguous-path)]
+  dev_record_referrers=4 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D03-codegraph-graph-impact.md
+  live_referrers=2 [docs/testing/v6.4.0/post-release-manifest.json:2960 (path); docs/testing/v5.0.0/README.md:37 (ambiguous-path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D04-routing-help-recommend.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2961 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D05-plan-implement-troubleshoot.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2962 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/testing/v6.4.0/user/D06-pr-submit.md
+  live_referrers=1 [docs/testing/v6.4.0/post-release-manifest.json:2963 (path)]
+  dev_record_referrers=3 flags=- identical_copy=-

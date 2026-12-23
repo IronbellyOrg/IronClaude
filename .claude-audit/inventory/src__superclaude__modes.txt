@@ -1,0 +1,8 @@
+src/superclaude/modes/MODE_Brainstorming.md
+src/superclaude/modes/MODE_Business_Panel.md
+src/superclaude/modes/MODE_DeepResearch.md
+src/superclaude/modes/MODE_Introspection.md
+src/superclaude/modes/MODE_Orchestration.md
+src/superclaude/modes/MODE_Task_Management.md
+src/superclaude/modes/MODE_Token_Efficiency.md
+src/superclaude/modes/__init__.py

@@ -1,0 +1,58 @@
+# Spot-check sample 1 of 6 (56 findings)
+
+- `src/superclaude/agents/troubleshoot-analyst.md` | claimed KEEP | batch 58 | tests/agents/test_agent_frontmatter_policy.py:298
+- `tests/swarm/test_workerspec.py` | claimed KEEP | batch 48 | pytest-discovered (pyproject.toml:103-104): worker settings record tests
+- `tests/troubleshoot/fixtures/assertions/A3/nonio/pos-late.md` | claimed KEEP | batch 14 | tests/troubleshoot/test_validator_assertions.py:19 (glob)
+- `tests/cli/test_install_hooks.py` | claimed KEEP | batch 33 | pyproject.toml:103; tests/ci_support/timings.json:972
+- `src/superclaude/cli/review/telemetry_cmd.py` | claimed KEEP | batch 23 | src/superclaude/cli/review/__init__.py:23 (loaded by name)
+- `tests/cli/eval/test_perf_home_setup.py` | claimed KEEP | batch 31 | pyproject.toml:103
+- `tests/identity/test_roles_file.py` | claimed KEEP | batch 36 | pytest collects it: pyproject.toml:103
+- `src/superclaude/cli/observe/fixtures/golden-missing.json` | claimed KEEP | batch 04 | tests/observe/test_golden_contract.py:22
+- `src/superclaude/cli/eval/suites/eval_cli_doc_parity.yaml` | claimed KEEP | batch 01 | tests/unit/test_cli_install.py:77
+- `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py` | claimed KEEP | batch 27 | `src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:52`
+- `tests/worktree_cleanup/fixtures/README.md` | claimed KEEP | batch 17 | tests/worktree_cleanup/test_git_facts.py:5
+- `plugins/superclaude/core/BUSINESS_PANEL_EXAMPLES.md` | claimed REVIEW | batch 56 | panel usage examples; not built; outdated copy on drift list (line 43), so removal needs list update.
+- `src/superclaude/skills/sc-crash-recovery/SKILL.md` | claimed KEEP | batch 62 | tests/skills/test_issue_worker_agents.py:891
+- `src/superclaude/templates/modularization-template-review/pipeline-complete_report_template.md` | claimed REVIEW | batch 66 | end-of-run report layout; installed (`tests/unit/test_cli_install.py:314`), no reader found.
+- `tests/audit/test_wiring_analyzer.py` | claimed KEEP | batch 29 | pytest-discovered (pyproject.toml:103); imports `superclaude.cli.audit.wiring_analyzer`
+- `README.md` | claimed KEEP | batch 51 | tests/identity/test_no_typed_names.py:121
+- `tests/skills/test_spec_panel_stoprule_unattended.py` | claimed KEEP | batch 46 | pyproject.toml:103; tests/ci_support/timings.json:3168
+- `tests/troubleshoot/fixtures/assertions/C2/nonio/pos.md` | claimed KEEP | batch 15 | tests/troubleshoot/test_calibrator_assertions.py:17
+- `tests/swarm/test_run_tui_integration.py` | claimed KEEP | batch 48 | pytest-discovered (pyproject.toml:103-104): terminal dashboard wiring tests
+- `docs/designs/issue-pipeline-guard-g2-no-to.md` | claimed REVIEW | batch 52 | design record for a worker message-guard change; only `.dev` mentions.
+- `src/superclaude/scripts/session-init.sh` | claimed KEEP | batch 02 | src/superclaude/hooks/hooks.json:8
+- `docs/testing/v6.4.0/user/D11-eval-harness.md` | claimed KEEP | batch 08 | docs/testing/v6.4.0/post-release-manifest.json:2968
+- `src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md` | claimed KEEP | batch 09 | src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:25
+- `src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py` | claimed KEEP | batch 26 | src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:102
+- `tests/audit/fixtures/fix-cycles-rule.txt` | claimed KEEP | batch 09 | tests/audit/test_dnsp_all_agents_fail_bypass.py:71
+- `src/superclaude/rules/core/DIRECTORY_STRUCTURE.md` | claimed REVIEW | batch 60 | Referenced (ib_agent_core.md:977), but describes another project's ("Rigorflow") layout and wrongly claims automatic loading.
+- `POST-REFLECT-TASK.md` | claimed REVIEW | batch 51 | Root task record, status Blocked, dated June. Only reference is a sample string (tests/review/test_review_card_convert.py:338).
+- `agents/sc-self-review.md` | claimed REVIEW | batch 52 | old copy of `src/superclaude/agents/self-review.md`; only `.dev` mentions; plugin may auto-load it.
+- `docs/designs/orchestrator-mode-review-2.md` | claimed KEEP | batch 52 | `docs/designs/orchestrator-mode.md:1036`.
+- `tests/cli/eval/test_expect_jsonl.py` | claimed KEEP | batch 30 | pyproject.toml:103
+- `tests/observe/golden_progress/80x14-ascii.txt` | claimed KEEP | batch 11 | tests/observe/test_progress_screen.py:152
+- `tests/swarm/fixtures/verdict_only_v1/feasibility_probe.raw.txt` | claimed KEEP | batch 13 | tests/swarm/test_recipe_verdict_only.py:116
+- `tests/cli/test_update_command.py` | claimed KEEP | batch 33 | pyproject.toml:103; tests/ci_support/timings.json:1024
+- `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` | claimed KEEP | batch 25 | src/superclaude/skills/ccsession-tag/ccsession:177
+- `src/superclaude/cli/coord_standing/decide.py` | claimed KEEP | batch 19 | src/superclaude/cli/coord_standing/commands.py:25
+- `docs/testing/v5.0.0/user/D04-session-memory.md` | claimed REVIEW | batch 07 | tests `/sc:save` and `/sc:load`, whose command files are gone; historical record, listed at v5.0.0/README.md:38
+- `tests/troubleshoot/backtest/schemas/__init__.py` | claimed KEEP | batch 49 | tests/troubleshoot/backtest/test_catch_rate_schema.py:32
+- `docs/testing/v5.0.0/README.md` | claimed KEEP | batch 06 | docs/testing/v5.0.0/post-release-manifest.json:1267
+- `tests/skills/test_issue_t1_fallback.py` | claimed KEEP | batch 45 | pyproject.toml:103
+- `src/superclaude/cli/swarm/lenses/feasibility_probe.py` | claimed KEEP | batch 24 | `src/superclaude/cli/swarm/lenses/__init__.py:57`
+- `src/superclaude/templates/modularization-template-review/qa-task-validation-b2_report_template.md` | claimed REVIEW | batch 66 | task validation layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:217`), no reader found.
+- `src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md` | claimed KEEP | batch 63 | src/superclaude/skills/sc-issue-protocol/SKILL.md:65
+- `src/superclaude/commands/__init__.py` | claimed REVIEW | batch 24 | Empty Python package marker in the installed commands folder; no references found, but packaging may rely on it.
+- `tests/review/test_review_fixcheck.py` | claimed KEEP | batch 42 | pytest-discovered (pyproject.toml:103); tests/ci_support/timings.json:2540
+- `tests/sweep/fixtures/captured-tab-map-3.json` | claimed REVIEW | batch 13 | capture evidence; no test loads it, only `tests/sweep/fixtures/SOURCES.md:39` names it.
+- `src/superclaude/templates/modularization-template-review/qa-task-research-alignment_report_template.md` | claimed REVIEW | batch 66 | task-versus-research check layout; installed (`tests/unit/test_cli_install.py:327`), no reader found.
+- `tests/troubleshoot/fixtures/assertions/A9/io/pos.md` | claimed KEEP | batch 15 | tests/troubleshoot/test_validator_assertions.py:19
+- `src/superclaude/templates/documents/readme_template.md` | claimed REVIEW | batch 65 | Found no command or skill using it; only the install test (test_cli_install.py:302) pins it.
+- `docs/memory/reflect/deviation-patterns-issue-1273.md` | claimed KEEP | batch 54 | run-time path `src/superclaude/skills/sc-reflect-protocol/SKILL.md:601`
+- `src/superclaude/core/ISSUE-FULL.md` | claimed KEEP | batch 60 | src/superclaude/core/CLAUDE.md:43
+- `agents/sc-learning-guide.md` | claimed REVIEW | batch 51 | Agent removed from product (CHANGELOG.md:357); leftover root copy, possibly auto-loaded by the root plugin manifest.
+- `tests/skills/iteration_plan/test_rulings.py` | claimed KEEP | batch 43 | pyproject.toml:103; tests/ci_support/timings.json:2760
+- `docs/designs/peer-coordinator-reply-wakeup-check.md` | claimed KEEP | batch 52 | `docs/designs/peer-coordinator-checks.md:3`.
+- `src/superclaude/cli/reflect/runner.py` | claimed KEEP | batch 23 | src/superclaude/cli/reflect/commands.py:363
+- `tests/pr_submit/fixtures/merge_tree_conflict.z` | claimed KEEP | batch 11 | tests/pr_submit/test_conflicts_core.py:67 (binary, not read)
+- `src/superclaude/cli/pipeline/conflict_detector.py` | claimed REVIEW | batch 22 | writer/reader mismatch detector; reached only through analysis steps with no production caller

@@ -1,0 +1,8 @@
+tests/lifecycle/__init__.py
+tests/lifecycle/conftest.py
+tests/lifecycle/fake_orca.py
+tests/lifecycle/jobs.py
+tests/lifecycle/launch_superclaude.py
+tests/lifecycle/test_fake_orca.py
+tests/lifecycle/test_jobs.py
+tests/lifecycle/test_launch_paths.py

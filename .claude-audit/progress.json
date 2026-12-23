@@ -1,0 +1,25 @@
+{
+  "run_date": "2026-12-23",
+  "commit": "7e11ea76a",
+  "branch": "ironbelly/cleanup-audit",
+  "pass1": {
+    "status": "complete",
+    "files_in_scope": 3310,
+    "files_audited": 3310,
+    "batches_total": 67,
+    "batches_complete": 67,
+    "spot_check": {
+      "checked": 331,
+      "confirmed": 323,
+      "discrepancies": 8,
+      "wrong_label": 1,
+      "status": "PASS"
+    }
+  },
+  "pass2": {
+    "status": "not run"
+  },
+  "pass3": {
+    "status": "not run"
+  }
+}

@@ -1,0 +1,150 @@
+tests/skills/fixtures/stoprule/ctl-r1/spec-v2.md
+  live_referrers=3 [tests/review/test_review_stoprule_roundtrip.py:231 (basename); tests/skills/fixtures/stoprule/ctl-r1/review3-expected.json:5 (basename); tests/skills/test_stoprule_script.py:2061 (basename)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/skills/fixtures/stoprule/ctl-r1/spec-v3.md
+  live_referrers=3 [tests/review/test_review_stoprule_roundtrip.py:232 (basename); tests/skills/fixtures/stoprule/ctl-r1/review3-expected.json:5 (basename); tests/skills/test_stoprule_script.py:2107 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/skills/fixtures/stoprule/spec-panel-armb-base.md
+  live_referrers=2 [tests/skills/test_spec_panel_stoprule.py:24 (path); docs/designs/spec-panel-stoprule.md:62 (path)]
+  dev_record_referrers=19 flags=test-fixture identical_copy=-
+tests/skills/iteration_clickup/fixtures/config/team-example.json
+  live_referrers=3 [tests/skills/iteration_clickup/kit.py:40 (basename); tests/skills/iteration_clickup/test_config.py:10 (basename); tests/skills/iteration_clickup/test_items.py:33 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/skills/iteration_clickup/fixtures/handoff/iteration-4/stories.json
+  live_referrers=9 [src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/plan.py:4 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1373 (basename); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:219 (basename)]
+  dev_record_referrers=166 flags=test-fixture identical_copy=-
+tests/skills/iteration_clickup/fixtures/planning/iteration4-shape.json
+  live_referrers=1 [tests/skills/iteration_clickup/planrun.py:5 (path)]
+  dev_record_referrers=48 flags=test-fixture identical_copy=-
+tests/skills/iteration_clickup/fixtures/preview/iteration4-items-golden.json
+  live_referrers=1 [tests/skills/iteration_clickup/test_preview_iteration4.py:32 (basename)]
+  dev_record_referrers=27 flags=test-fixture identical_copy=-
+tests/skills/iteration_clickup/fixtures/preview/iteration4-preview-scrubbed.json
+  live_referrers=1 [tests/skills/iteration_clickup/test_preview_iteration4.py:25 (basename)]
+  dev_record_referrers=32 flags=test-fixture identical_copy=-
+tests/skills/iteration_clickup/fixtures/preview/iteration4-preview-scrubbed.md
+  live_referrers=1 [tests/skills/iteration_clickup/test_preview_iteration4.py:28 (basename)]
+  dev_record_referrers=29 flags=test-fixture identical_copy=-
+tests/skills/iteration_plan/fixtures/recorded/issue-web-12.json
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/skills/iteration_plan/fixtures/recorded/iteration4-shape.json
+  live_referrers=1 [tests/skills/iteration_plan/replay_data.py:4 (path)]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/skills/iteration_plan/fixtures/recorded/repo-web.json
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/skills/iteration_plan/fixtures/team-sample.json
+  live_referrers=8 [tests/skills/iteration_plan/conftest.py:134 (basename); tests/skills/iteration_plan/snapworld.py:22 (basename); tests/skills/iteration_plan/test_config.py:21 (basename)]
+  dev_record_referrers=17 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/basic_findings.raw.txt
+  live_referrers=3 [tests/swarm/test_bare_review_golden_regen.py:98 (basename); tests/swarm/test_bare_review_parity.py:163 (basename); tests/swarm/test_recipe_bare_review.py:56 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/freeform_fallback.raw.txt
+  live_referrers=1 [tests/swarm/test_recipe_bare_review.py:59 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/golden/README.md
+  live_referrers=2 [tests/swarm/fixtures/bare_review_v1/golden/_review_target.py:5 (path); tests/swarm/test_bare_review_golden_regen.py:32 (path)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/golden/all-success/bare-review-01-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/all-success/return-contract.yaml:9 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=tests/swarm/fixtures/bare_review_v1/golden/partial-with-timeout/bare-review-01-m.md
+tests/swarm/fixtures/bare_review_v1/golden/all-success/bare-review-02-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/all-success/return-contract.yaml:15 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=tests/swarm/fixtures/bare_review_v1/golden/partial-with-timeout/bare-review-02-m.md
+tests/swarm/fixtures/bare_review_v1/golden/all-success/bare-review-03-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/all-success/return-contract.yaml:21 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/golden/partial-with-timeout/bare-review-01-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/partial-with-timeout/return-contract.yaml:9 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=tests/swarm/fixtures/bare_review_v1/golden/all-success/bare-review-01-m.md
+tests/swarm/fixtures/bare_review_v1/golden/partial-with-timeout/bare-review-02-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/partial-with-timeout/return-contract.yaml:15 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=tests/swarm/fixtures/bare_review_v1/golden/all-success/bare-review-02-m.md
+tests/swarm/fixtures/bare_review_v1/golden/salvage-promoted/bare-review-01-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/salvage-promoted/return-contract.yaml:9 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=tests/swarm/fixtures/bare_review_v1/golden/all-success/bare-review-01-m.md
+tests/swarm/fixtures/bare_review_v1/golden/salvage-promoted/bare-review-02-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/salvage-promoted/return-contract.yaml:15 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=tests/swarm/fixtures/bare_review_v1/golden/all-success/bare-review-02-m.md
+tests/swarm/fixtures/bare_review_v1/golden/salvage-promoted/bare-review-03-m.md
+  live_referrers=1 [tests/swarm/fixtures/bare_review_v1/golden/salvage-promoted/return-contract.yaml:21 (same-folder-name)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/odd_cites.raw.txt
+  live_referrers=3 [tests/swarm/test_bare_review_golden_regen.py:100 (basename); tests/swarm/test_bare_review_parity.py:166 (basename); tests/swarm/test_recipe_bare_review.py:60 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/salvage.raw.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/bare_review_v1/verdict_only.raw.txt
+  live_referrers=3 [tests/swarm/test_bare_review_golden_regen.py:99 (basename); tests/swarm/test_bare_review_parity.py:164 (basename); tests/swarm/test_recipe_bare_review.py:58 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/findings_table_v1/doc_completeness.raw.txt
+  live_referrers=3 [tests/swarm/test_per_lens_templates.py:68 (basename); tests/swarm/test_recipe_findings_table.py:92 (basename); src/superclaude/cli/swarm/lenses/templates/doc-completeness-output.md:128 (path)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/findings_table_v1/edge_case_hunt.raw.txt
+  live_referrers=3 [tests/swarm/test_per_lens_templates.py:61 (basename); tests/swarm/test_recipe_findings_table.py:91 (basename); src/superclaude/cli/swarm/lenses/templates/edge-case-hunt-output.md:128 (path)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/findings_table_v1/notes_only.raw.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/findings_table_v1/refactor_find.raw.txt
+  live_referrers=3 [tests/swarm/test_per_lens_templates.py:54 (basename); tests/swarm/test_recipe_findings_table.py:90 (basename); src/superclaude/cli/swarm/lenses/templates/refactor-find-output.md:124 (path)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/findings_table_v1/salvage.raw.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/hypothesis_table_v1/minimal_four_col.raw.txt
+  live_referrers=1 [tests/swarm/test_recipe_hypothesis_table.py:123 (basename)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/hypothesis_table_v1/notes_only.raw.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/hypothesis_table_v1/salvage.raw.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/hypothesis_table_v1/troubleshoot_hypothesis.raw.txt
+  live_referrers=3 [tests/swarm/test_per_lens_templates.py:75 (basename); tests/swarm/test_recipe_hypothesis_table.py:96 (basename); src/superclaude/cli/swarm/lenses/templates/troubleshoot-hypothesis-output.md:131 (path)]
+  dev_record_referrers=24 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/verdict_only_v1/canonical_yes.raw.txt
+  live_referrers=1 [tests/swarm/test_recipe_verdict_only.py:136 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/verdict_only_v1/feasibility_probe.raw.txt
+  live_referrers=3 [tests/swarm/test_per_lens_templates.py:89 (basename); tests/swarm/test_recipe_verdict_only.py:116 (basename); src/superclaude/cli/swarm/lenses/templates/feasibility-probe-output.md:138 (path)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/verdict_only_v1/notes_only.raw.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/verdict_only_v1/salvage.raw.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/swarm/fixtures/verdict_only_v1/spec_completeness.raw.txt
+  live_referrers=3 [tests/swarm/test_per_lens_templates.py:82 (basename); tests/swarm/test_recipe_verdict_only.py:94 (basename); src/superclaude/cli/swarm/lenses/templates/spec-completeness-output.md:137 (path)]
+  dev_record_referrers=23 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/SOURCES.md
+  live_referrers=2 [tests/sweep/test_live_fixture.py:4 (path); tests/sweep/test_terminal_ask.py:8 (path)]
+  dev_record_referrers=147 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/ask-format-coverage.jsonl
+  live_referrers=2 [tests/sweep/test_asks.py:2496 (basename); tests/sweep/fixtures/SOURCES.md:52 (basename)]
+  dev_record_referrers=36 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-run-current.json
+  live_referrers=5 [tests/lifecycle/conftest.py:52 (basename); tests/lifecycle/test_launch_paths.py:204 (basename); tests/sweep/test_cli_contract.py:491 (basename)]
+  dev_record_referrers=36 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-tab-map-1.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:37 (basename)]
+  dev_record_referrers=19 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-tab-map-2.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:38 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-tab-map-3.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:39 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-tab-map-4.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:40 (basename)]
+  dev_record_referrers=13 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-tab-map-5.json
+  live_referrers=1 [tests/sweep/fixtures/SOURCES.md:41 (basename)]
+  dev_record_referrers=13 flags=test-fixture identical_copy=-
+tests/sweep/fixtures/captured-task-list-ready.json
+  live_referrers=4 [tests/lifecycle/conftest.py:589 (basename); tests/sweep/test_cli_contract.py:865 (basename); tests/sweep/test_probes_allowlist.py:403 (basename)]
+  dev_record_referrers=22 flags=test-fixture identical_copy=-

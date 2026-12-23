@@ -1,0 +1,150 @@
+tests/worktree_cleanup/fixtures/README.md
+  live_referrers=1 [tests/worktree_cleanup/test_git_facts.py:5 (path)]
+  dev_record_referrers=6 flags=test-fixture identical_copy=-
+tests/worktree_cleanup/fixtures/gh_issue_view.json
+  live_referrers=2 [tests/worktree_cleanup/test_git_facts.py:25 (basename); tests/worktree_cleanup/fixtures/README.md:11 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/worktree_cleanup/fixtures/gh_pr_list.json
+  live_referrers=2 [tests/worktree_cleanup/test_git_facts.py:23 (basename); tests/worktree_cleanup/fixtures/README.md:9 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/worktree_cleanup/fixtures/gh_pr_view.json
+  live_referrers=2 [tests/worktree_cleanup/test_git_facts.py:24 (basename); tests/worktree_cleanup/fixtures/README.md:10 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/worktree_cleanup/fixtures/orca_reference_list.json
+  live_referrers=3 [tests/worktree_cleanup/test_facts.py:54 (basename); tests/worktree_cleanup/test_git_facts.py:28 (basename); tests/worktree_cleanup/fixtures/README.md:17 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/worktree_cleanup/fixtures/orca_repo_list.json
+  live_referrers=3 [tests/worktree_cleanup/test_facts.py:26 (basename); tests/worktree_cleanup/test_git_facts.py:26 (basename); tests/worktree_cleanup/fixtures/README.md:12 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/worktree_cleanup/fixtures/orca_terminal_list.json
+  live_referrers=3 [tests/worktree_cleanup/test_facts.py:56 (basename); tests/worktree_cleanup/test_git_facts.py:29 (basename); tests/worktree_cleanup/fixtures/README.md:18 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/worktree_cleanup/fixtures/orca_worktree_ps.json
+  live_referrers=4 [tests/worktree_cleanup/test_facts.py:36 (basename); tests/worktree_cleanup/test_git_facts.py:27 (basename); tests/worktree_cleanup/test_rules.py:878 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+docs/Templates/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=package-marker,EMPTY identical_copy=-
+plugins/superclaude/__init__.py
+  live_referrers=3 [tests/review/decide/eval/test_freeze.py:259 (ambiguous-path); tests/unit/test_cli_install.py:453 (ambiguous-path); docs/testing/release/plugin-drift.md:16 (path)]
+  dev_record_referrers=11 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/agents/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/commands/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/core/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/examples/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/hooks/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/mcp/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/mcp/configs/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:131 (ambiguous-path)]
+  dev_record_referrers=1 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/modes/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/scripts/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/scripts/clean_command_names.py
+  live_referrers=1 [src/superclaude/scripts/clean_command_names.py:10 (ambiguous-path)]
+  dev_record_referrers=0 flags=plugin-mirror identical_copy=src/superclaude/scripts/clean_command_names.py
+plugins/superclaude/skills/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/skills/confidence-check/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:176 (ambiguous-path)]
+  dev_record_referrers=0 flags=package-marker,plugin-mirror,EMPTY identical_copy=-
+plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py
+  live_referrers=10 [tests/skills/test_implement_commit_rules.py:73 (path); docs/testing/v6.4.0/post-release-manifest.json:186 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:284 (ambiguous-path)]
+  dev_record_referrers=51 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/scripts/vcs.py
+plugins/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py
+  live_referrers=3 [plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1059 (same-folder-name); tests/vcs/test_evidence_policy.py:16 (path); src/superclaude/cli/evidence/cli.py:29 (ambiguous-path)]
+  dev_record_referrers=49 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py
+plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+  live_referrers=3 [plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py:121 (import); plugins/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py:88 (import); tests/skills/test_implement_commit_rules.py:74 (path)]
+  dev_record_referrers=30 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+plugins/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py
+  live_referrers=4 [plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py:132 (import); plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:103 (import); plugins/superclaude/skills/sc-git-protocol/refs/safety.md:3 (ambiguous-path)]
+  dev_record_referrers=18 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py
+plugins/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py
+  live_referrers=1 [plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py:133 (import)]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-git-protocol/scripts/vcs_submodules.py
+plugins/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+  live_referrers=16 [plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:475 (same-folder-name); tests/skills/test_implement_saved_prompt_rule.py:99 (ambiguous-path); tests/skills/test_implement_severity_static.py:16 (ambiguous-path)]
+  dev_record_referrers=97 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+  live_referrers=12 [docs/testing/v6.4.0/post-release-manifest.json:166 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:262 (ambiguous-path); src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:6 (ambiguous-path)]
+  dev_record_referrers=63 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+  live_referrers=16 [docs/testing/v6.4.0/post-release-manifest.json:176 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:273 (ambiguous-path); plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:304 (ambiguous-path)]
+  dev_record_referrers=103 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+  live_referrers=17 [tests/skills/test_workflow_remediation.py:3153 (path); docs/testing/v6.4.0/post-release-manifest.json:196 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:295 (ambiguous-path)]
+  dev_record_referrers=231 flags=plugin-mirror identical_copy=src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+repro/boundary_fork_repro.py
+  live_referrers=0 [none]
+  dev_record_referrers=53 flags=- identical_copy=-
+scripts/ab_test_workflows.py
+  live_referrers=3 [docs/memory/WORKFLOW_METRICS_SCHEMA.md:7 (path); docs/memory/last_session.md:106 (path); docs/memory/next_actions.md:131 (path)]
+  dev_record_referrers=15 flags=- identical_copy=-
+scripts/analyze_workflow_metrics.py
+  live_referrers=3 [docs/memory/WORKFLOW_METRICS_SCHEMA.md:7 (path); docs/memory/last_session.md:87 (path); docs/memory/next_actions.md:92 (path)]
+  dev_record_referrers=3 flags=- identical_copy=-
+scripts/apply_org_rulesets.py
+  live_referrers=18 [docs/testing/master-51f0c9a1/post-release-manifest.json:327 (path); docs/testing/v6.4.0/post-release-manifest.json:268 (path); docs/testing/v6.4.1/post-release-manifest.json:375 (path)]
+  dev_record_referrers=78 flags=- identical_copy=-
+scripts/build_superclaude_plugin.py
+  live_referrers=15 [Makefile:86 (path); docs/testing/v6.0.0/post-release-manifest.json:1792 (path); docs/testing/v6.4.0/post-release-manifest.json:2919 (path)]
+  dev_record_referrers=175 flags=- identical_copy=-
+scripts/ci_selection.py
+  live_referrers=17 [.github/workflows/test.yml:48 (path); Makefile:21 (path); tests/ci_support/conftest.py:12 (basename)]
+  dev_record_referrers=170 flags=- identical_copy=-
+scripts/complexity_facts.py
+  live_referrers=5 [tests/complexity_facts/__init__.py:1 (path); tests/complexity_facts/test_complexity_facts.py:1 (path); docs/reference/complexity-evaluator-evaluation.md:13 (path)]
+  dev_record_referrers=63 flags=- identical_copy=-
+scripts/gen_retired_install_data.py
+  live_referrers=18 [docs/testing/master-51f0c9a1/post-release-manifest.json:965 (path); docs/testing/v6.0.0/post-release-manifest.json:535 (path); docs/testing/v6.4.0/post-release-manifest.json:1208 (path)]
+  dev_record_referrers=115 flags=- identical_copy=-
+scripts/merged_pr_log.py
+  live_referrers=4 [tests/complexity_facts/test_complexity_facts.py:43 (path); tests/merged_pr_log/__init__.py:1 (path); tests/merged_pr_log/test_merged_pr_log.py:1 (path)]
+  dev_record_referrers=58 flags=- identical_copy=-
+scripts/reflect_cluster_pairs.py
+  live_referrers=1 [tests/review/test_reflect_cluster_pairs.py:1 (path)]
+  dev_record_referrers=60 flags=- identical_copy=-
+scripts/reflect_consumer_inventory.py
+  live_referrers=1 [tests/review/test_reflect_consumer_inventory.py:1 (path)]
+  dev_record_referrers=72 flags=- identical_copy=-
+scripts/reflect_shadow_exit.py
+  live_referrers=1 [tests/cli/reflect/test_shadow_exit_script.py:1 (path)]
+  dev_record_referrers=363 flags=- identical_copy=-
+scripts/reflect_stage0a_replay.py
+  live_referrers=2 [scripts/reflect_cluster_pairs.py:8 (path); tests/review/test_reflect_stage0a_replay.py:1 (path)]
+  dev_record_referrers=60 flags=- identical_copy=-
+scripts/reflect_verdict_replay.py
+  live_referrers=2 [scripts/reflect_shadow_exit.py:10 (path); tests/cli/reflect/test_verdict_replay_script.py:1 (path)]
+  dev_record_referrers=127 flags=- identical_copy=-
+scripts/release_prep.py
+  live_referrers=32 [docs/testing/v6.4.0/post-release-manifest.json:111 (path); docs/testing/v6.4.1/post-release-manifest.json:199 (path); scripts/release_prep_write.py:11 (basename)]
+  dev_record_referrers=434 flags=- identical_copy=-
+scripts/release_prep_write.py
+  live_referrers=6 [tests/release_prep/conftest.py:32 (basename); tests/release_prep/test_check.py:761 (path); tests/skills/test_release_prep_runs_post_release.py:142 (path)]
+  dev_record_referrers=27 flags=- identical_copy=-
+scripts/staging_parity.py
+  live_referrers=10 [docs/testing/v6.4.0/post-release-manifest.json:274 (path); docs/testing/v6.4.1/post-release-manifest.json:61 (path); tests/identity/conftest.py:236 (path)]
+  dev_record_referrers=180 flags=- identical_copy=-
+scripts/verify_deps.py
+  live_referrers=1 [Makefile:410 (path)]
+  dev_record_referrers=39 flags=- identical_copy=-
+scripts/worktree_cleanup.py
+  live_referrers=28 [src/superclaude/cli/asks/decision_commands.py:3 (path); src/superclaude/cli/asks/decision_store.py:11 (path); src/superclaude/cli/evidence/secrets.py:38 (path)]
+  dev_record_referrers=643 flags=- identical_copy=-

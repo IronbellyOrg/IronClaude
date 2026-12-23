@@ -1,0 +1,150 @@
+src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
+  live_referrers=3 [src/superclaude/cli/issue_pipeline/brief.py:41 (path); tests/issue_pipeline/test_brief.py:15 (path); docs/designs/issue-watcher-status-pipelines.md:81 (path)]
+  dev_record_referrers=514 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/data/chair-prompt.md
+  live_referrers=5 [src/superclaude/cli/review/decide/eval/freeze.py:68 (basename); src/superclaude/cli/review/decide/eval/judge.py:23 (basename); tests/review/decide/eval/test_freeze.py:293 (basename)]
+  dev_record_referrers=27 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/data/judge-prompt.md
+  live_referrers=4 [src/superclaude/cli/review/decide/eval/judge.py:23 (basename); tests/review/decide/eval/test_freeze.py:290 (path); tests/review/decide/eval/test_judge.py:26 (basename)]
+  dev_record_referrers=45 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/data/leak-audit-prompt.md
+  live_referrers=3 [src/superclaude/cli/review/decide/eval/case_audit.py:471 (basename); src/superclaude/cli/review/decide/eval/judge.py:23 (basename); tests/review/decide/eval/test_judge.py:28 (basename)]
+  dev_record_referrers=43 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/data/limits-text-n15.md
+  live_referrers=1 [tests/review/decide/eval/test_report.py:340 (basename)]
+  dev_record_referrers=13 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/data/limits-text-n16.md
+  live_referrers=1 [tests/review/decide/eval/test_report.py:252 (basename)]
+  dev_record_referrers=14 flags=- identical_copy=-
+src/superclaude/cli/review/decide/eval/data/limits-text.md
+  live_referrers=2 [src/superclaude/cli/review/decide/eval/report.py:18 (path); tests/review/decide/eval/test_report.py:250 (basename)]
+  dev_record_referrers=21 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/bare-review-output.md
+  live_referrers=1 [tests/unit/test_cli_install.py:84 (path)]
+  dev_record_referrers=64 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/doc-completeness-output.md
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/doc_completeness.py:24 (basename); tests/swarm/test_per_lens_templates.py:65 (basename); tests/unit/test_cli_install.py:85 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/edge-case-hunt-output.md
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/edge_case_hunt.py:25 (basename); tests/swarm/test_per_lens_templates.py:58 (basename); tests/unit/test_cli_install.py:86 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/feasibility-probe-output.md
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/feasibility_probe.py:24 (basename); tests/swarm/test_per_lens_templates.py:86 (basename); tests/unit/test_cli_install.py:87 (path)]
+  dev_record_referrers=12 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/refactor-find-output.md
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/refactor_find.py:25 (basename); tests/swarm/test_per_lens_templates.py:51 (basename); tests/unit/test_cli_install.py:88 (path)]
+  dev_record_referrers=2 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/reflect-review-output.md
+  live_referrers=2 [src/superclaude/cli/swarm/lenses/reflect_review.py:29 (basename); tests/unit/test_cli_install.py:89 (path)]
+  dev_record_referrers=30 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/templates/troubleshoot-hypothesis-output.md
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/troubleshoot_hypothesis.py:27 (basename); tests/swarm/test_per_lens_templates.py:72 (basename); tests/unit/test_cli_install.py:91 (path)]
+  dev_record_referrers=1 flags=- identical_copy=-
+src/superclaude/commands/README.md
+  live_referrers=19 [docs/testing/master-51f0c9a1/post-release-manifest.json:776 (name); docs/testing/v5.0.0/post-release-manifest.json:363 (name); docs/testing/v6.0.0/post-release-manifest.json:374 (name)]
+  dev_record_referrers=206 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/adversarial.md
+  live_referrers=115 [.github/workflows/boundary-guard.yml:97 (name); src/superclaude/cli/eval/suites/adversarial_merge_consistency.yaml:4 (name); src/superclaude/cli/eval/suites/frontier_vs_cheap_combo.yaml:6 (name)]
+  dev_record_referrers=2512 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/agent.md
+  live_referrers=25 [tests/core/test_how_we_work_routing_table.py:41 (name); tests/docs/test_post_release_docs.py:539 (name); tests/recommend/fixtures/routing_refresh_cases.json:338 (name)]
+  dev_record_referrers=672 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/agent.md
+src/superclaude/commands/analyze.md
+  live_referrers=73 [tests/issue_pipeline/test_route_floor.py:159 (name); tests/recommend/fixtures/routing_refresh_cases.json:153 (name); tests/review/fixtures/reflect_cards/yaml-priority.yaml:15 (name)]
+  dev_record_referrers=1383 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/auggie-review.md
+  live_referrers=38 [src/superclaude/pr_submit/fsm.py:957 (name); src/superclaude/pr_submit/models.py:237 (name); src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json:7 (name)]
+  dev_record_referrers=1035 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/brainstorm.md
+  live_referrers=69 [src/superclaude/cli/issue_pipeline/route_floor.py:39 (name); src/superclaude/cli/issue_pipeline/stage_steps.py:38 (name); tests/issue_pipeline/fixtures/recorded/comments-page1.json:51 (name)]
+  dev_record_referrers=1533 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/business-panel.md
+  live_referrers=18 [tests/commands/test_help_text_fixes.py:15 (path); CHANGELOG.md:510 (name); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:419 (path)]
+  dev_record_referrers=441 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/cleanup-audit.md
+  live_referrers=39 [docs/testing/master-51f0c9a1/post-release-manifest.json:195 (name); docs/testing/release/e2e-install.sh:369 (basename); docs/testing/v6.0.0/post-release-manifest.json:272 (name)]
+  dev_record_referrers=781 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/cleanup.md
+  live_referrers=34 [plugins/superclaude/hooks/scripts/launch-level-guard.sh:44 (name); src/superclaude/hooks/scripts/launch-level-guard.sh:44 (name); tests/commands/test_help_text_fixes.py:39 (path)]
+  dev_record_referrers=513 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/cli-eval.md
+  live_referrers=27 [src/superclaude/cli/eval/suites/cli_eval_skill_contract.yaml:3 (name); tests/core/test_how_we_work_routing_table.py:298 (name); tests/recommend/fixtures/routing_refresh_cases.json:161 (name)]
+  dev_record_referrers=600 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/closeout.md
+  live_referrers=63 [docs/testing/master-51f0c9a1/post-release-manifest.json:287 (name); docs/testing/v6.4.0/post-release-manifest.json:202 (name); docs/testing/v6.4.1/post-release-manifest.json:303 (name)]
+  dev_record_referrers=1377 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/closeout.md
+src/superclaude/commands/coordinator.md
+  live_referrers=33 [docs/testing/master-51f0c9a1/post-release-manifest.json:277 (name); docs/testing/v6.4.0/post-release-manifest.json:557 (name); docs/testing/v6.4.1/post-release-manifest.json:671 (name)]
+  dev_record_referrers=612 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/decide.md
+  live_referrers=9 [src/superclaude/cli/review/decide/eval/freeze.py:480 (basename); src/superclaude/cli/review/decide/eval/harvest.py:232 (name); tests/recommend/test_routing_refresh.py:37 (name)]
+  dev_record_referrers=219 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/design.md
+  live_referrers=73 [src/superclaude/cli/issue_pipeline/route_floor.py:40 (name); src/superclaude/cli/issue_pipeline/stage_steps.py:38 (name); tests/commands/test_auggie_review_remediation_chain.py:6 (name)]
+  dev_record_referrers=1535 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/document.md
+  live_referrers=27 [src/superclaude/cli/swarm/lenses/doc_completeness.py:52 (name); tests/core/test_how_we_work_routing_table.py:775 (name); tests/recommend/fixtures/routing_refresh_cases.json:238 (name)]
+  dev_record_referrers=419 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/explain.md
+  live_referrers=24 [docs/testing/master-51f0c9a1/post-release-manifest.json:736 (name); docs/testing/v5.0.0/post-release-manifest.json:330 (name); docs/testing/v6.0.0/post-release-manifest.json:340 (name)]
+  dev_record_referrers=486 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/git.md
+  live_referrers=64 [docs/testing/master-51f0c9a1/post-release-manifest.json:317 (name); docs/testing/v6.4.0/post-release-manifest.json:182 (name); docs/testing/v6.4.1/post-release-manifest.json:280 (name)]
+  dev_record_referrers=798 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/git.md
+src/superclaude/commands/graph.md
+  live_referrers=47 [docs/testing/master-51f0c9a1/post-release-manifest.json:93 (name); docs/testing/v5.0.0/post-release-manifest.json:292 (name); docs/testing/v6.0.0/post-release-manifest.json:309 (name)]
+  dev_record_referrers=758 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/handoff.md
+  live_referrers=13 [docs/testing/v6.4.1/post-release-manifest.json:31 (path); tests/cli/test_coordinator_standing_interface_doc.py:108 (name); tests/commands/test_handoff_command.py:1 (name)]
+  dev_record_referrers=84 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/help.md
+  live_referrers=56 [.github/ISSUE_TEMPLATE/feature_request.yml:55 (name); docs/testing/master-51f0c9a1/post-release-manifest.json:103 (name); docs/testing/v5.0.0/post-release-manifest.json:352 (name)]
+  dev_record_referrers=698 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/help.md
+src/superclaude/commands/impact.md
+  live_referrers=39 [docs/testing/master-51f0c9a1/post-release-manifest.json:93 (name); docs/testing/v5.0.0/post-release-manifest.json:303 (name); docs/testing/v6.0.0/post-release-manifest.json:319 (name)]
+  dev_record_referrers=826 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/implement.md
+  live_referrers=256 [docs/testing/master-51f0c9a1/post-release-manifest.json:113 (name); docs/testing/v5.0.0/post-release-manifest.json:193 (name); docs/testing/v6.0.0/post-release-manifest.json:204 (name)]
+  dev_record_referrers=8439 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/implement.md
+src/superclaude/commands/init-lite.md
+  live_referrers=17 [tests/core/test_how_we_work_routing_table.py:299 (name); tests/recommend/fixtures/routing_refresh_cases.json:138 (name); tests/skills/test_worker_contract.py:2555 (basename)]
+  dev_record_referrers=616 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/issue.md
+  live_referrers=171 [docs/testing/master-51f0c9a1/post-release-manifest.json:266 (name); docs/testing/v6.0.0/post-release-manifest.json:452 (name); docs/testing/v6.4.0/post-release-manifest.json:545 (name)]
+  dev_record_referrers=4040 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/iteration-clickup.md
+  live_referrers=25 [docs/testing/v6.5.0/post-release-manifest.json:24 (basename); src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:2 (name); tests/commands/test_iteration_clickup_command.py:1 (name)]
+  dev_record_referrers=326 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/iteration-plan.md
+  live_referrers=26 [docs/testing/v6.5.0/post-release-manifest.json:24 (path); tests/commands/test_iteration_plan_command.py:1 (name); tests/core/test_how_we_work_routing_table.py:35 (name)]
+  dev_record_referrers=562 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/pm.md
+  live_referrers=47 [docs/testing/master-51f0c9a1/post-release-manifest.json:749 (name); docs/testing/v5.0.0/post-release-manifest.json:341 (name); docs/testing/v6.0.0/post-release-manifest.json:351 (name)]
+  dev_record_referrers=639 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/pm.md
+src/superclaude/commands/post-release.md
+  live_referrers=67 [docs/testing/master-51f0c9a1/c-e2e-run.sh:2 (name); docs/testing/v5.0.0/c-e2e-run.sh:2 (name); docs/testing/v6.0.0/c-e2e-run.sh:2 (name)]
+  dev_record_referrers=918 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/pr-submit.md
+  live_referrers=189 [docs/testing/master-51f0c9a1/post-release-manifest.json:123 (name); docs/testing/v5.0.0/post-release-manifest.json:385 (name); docs/testing/v6.0.0/post-release-manifest.json:397 (name)]
+  dev_record_referrers=4648 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/recommend.md
+  live_referrers=80 [.github/ISSUE_TEMPLATE/feature_request.yml:47 (name); docs/testing/master-51f0c9a1/post-release-manifest.json:103 (name); docs/testing/v5.0.0/post-release-manifest.json:352 (name)]
+  dev_record_referrers=1256 flags=shipped-by-installer identical_copy=plugins/superclaude/commands/recommend.md
+src/superclaude/commands/reflect.md
+  live_referrers=155 [docs/testing/master-51f0c9a1/post-release-manifest.json:829 (name); docs/testing/v5.0.0/post-release-manifest.json:407 (name); docs/testing/v6.0.0/post-release-manifest.json:419 (name)]
+  dev_record_referrers=2230 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/release-pipeline.md
+  live_referrers=9 [CHANGELOG.md:39 (name); CLAUDE.md:153 (name); docs/developer-guide/release-procedure.md:3 (name)]
+  dev_record_referrers=58 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/release-prep.md
+  live_referrers=68 [docs/testing/v6.4.0/post-release-manifest.json:111 (name); docs/testing/v6.4.1/post-release-manifest.json:199 (name); docs/testing/v6.5.0/post-release-manifest.json:120 (name)]
+  dev_record_referrers=465 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/release-split.md
+  live_referrers=18 [src/superclaude/contracts/__init__.py:90 (name); tests/commands/test_release_prep_command.py:98 (name); tests/core/test_how_we_work_routing_table.py:614 (name)]
+  dev_record_referrers=673 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/release.md
+  live_referrers=52 [docs/testing/v6.4.0/post-release-manifest.json:131 (name); docs/testing/v6.4.1/post-release-manifest.json:223 (name); scripts/release_prep.py:665 (name)]
+  dev_record_referrers=392 flags=shipped-by-installer identical_copy=-
+src/superclaude/commands/research.md
+  live_referrers=63 [src/superclaude/cli/issue_pipeline/stage_steps.py:44 (name); src/superclaude/cli/swarm/lenses/feasibility_probe.py:52 (name); tests/commands/test_research_command.py:1 (name)]
+  dev_record_referrers=668 flags=shipped-by-installer identical_copy=-

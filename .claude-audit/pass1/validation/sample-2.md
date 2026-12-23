@@ -1,0 +1,57 @@
+# Spot-check sample 2 of 6 (55 findings)
+
+- `tests/issue_pipeline/fixtures/recorded/OWNER-INPUT.md` | claimed KEEP | batch 10 | tests/issue_pipeline/fixtures/recorded/README.md:3 (provenance note; no code reads it)
+- `src/superclaude/mcp/MCP_Airis-Agent.md` | claimed REVIEW | batch 60 | Server guide; no installer or runtime reader found. Named by package test and technical-architecture.md:493.
+- `src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md` | claimed KEEP | batch 61 | `tests/unit/test_cli_install.py:192`
+- `docs/memory/reflect/deviation-patterns-WorkerContractFollowups.md` | claimed KEEP | batch 54 | run-time path `src/superclaude/skills/sc-reflect-protocol/SKILL.md:601`
+- `src/superclaude/cli/pipeline/fmea_domains.py` | claimed REVIEW | batch 22 | edge-case input lister; used only by the uncalled failure analysis and tests
+- `agents/sc-repo-index.md` | claimed REVIEW | batch 52 | old copy of `src/superclaude/agents/repo-index.md`; only `.dev` mentions; plugin may auto-load it.
+- `src/superclaude/cli/install_keep.py` | claimed KEEP | batch 20 | `src/superclaude/cli/install_agents.py:11`
+- `plugins/superclaude/hooks/scripts/freshness-pre-edit.sh` | claimed KEEP | batch 01 | plugins/superclaude/hooks/hooks.json:60 (stale mirror)
+- `tests/skills/test_launch_prompt_handoff.py` | claimed KEEP | batch 45 | pyproject.toml:103
+- `tests/troubleshoot/fixtures/assertions/A2/io/pos.md` | claimed KEEP | batch 14 | tests/troubleshoot/test_validator_assertions.py:19 (glob)
+- `src/superclaude/skills/sc-pr-submit-protocol/refs/loop-guard.md` | claimed KEEP | batch 64 | src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:340
+- `tests/review/test_review_cli.py` | claimed KEEP | batch 42 | pytest-discovered (pyproject.toml:103); imported by tests/review/test_review_cluster.py:15
+- `docs/designs/spec-panel-review-loop.md` | claimed REVIEW | batch 05 | Design record; outside itself, only generated post-release records under `docs/testing/` mention it.
+- `tests/swarm/test_dual_log_emission.py` | claimed KEEP | batch 46 | pyproject.toml:103; tests/swarm/test_three_layer_artifacts.py:94
+- `src/superclaude/cli/issue_pipeline/reads.py` | claimed KEEP | batch 21 | src/superclaude/cli/issue_pipeline/cli.py:31
+- `package.json` | claimed REVIEW | batch 04 | old npm wrapper (4.1.7, upstream name); its postinstall runs `bin/install.js`, and `bin/` is missing.
+- `tests/run_ledger/fixtures/run_create_stdout.json` | claimed DELETE | batch 12 | payload duplicated inside posttooluse_run_create.json; grep "run_create_stdout": 0 matches outside .dev; five dynamic patterns: none.
+- `tests/pr_submit/test_validation_gate.py` | claimed KEEP | batch 41 | pytest-discovered: pyproject.toml:103
+- `docs/testing/release/G01-routing-help.md` | claimed KEEP | batch 06 | src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:5
+- `tests/audit/test_env_matrix.py` | claimed KEEP | batch 29 | pytest-discovered (pyproject.toml:103); imports `superclaude.cli.audit.env_matrix`
+- `tests/cli/reflect/fixtures/reachability_unwired_surface_regression.yaml` | claimed KEEP | batch 03 | tests/cli/reflect/test_verdict_mapping.py:382
+- `tests/coord_watch/test_changes.py` | claimed KEEP | batch 34 | pytest-discovered (pyproject.toml:103); tests/ci_support/timings.json:1144
+- `tests/hooks/git_mode.py` | claimed KEEP | batch 36 | imported at tests/hooks/test_ask_format_check.py:19
+- `tests/audit/test_sequencing_PR06_before_PR04.py` | claimed KEEP | batch 29 | pytest-discovered (pyproject.toml:103); checks `rf-qa.md` rule-list handling
+- `src/superclaude/pr_submit/recovery.py` | claimed KEEP | batch 25 | tests/pr_submit/test_crash_recovery.py:29
+- `CONTRIBUTING.md` | claimed KEEP | batch 51 | PROJECT_INDEX.md:87; standard GitHub contributor file
+- `tests/core/test_research_routing_rule.py` | claimed KEEP | batch 34 | pytest-discovered (pyproject.toml:103); tests/ci_support/timings.json:1224
+- `tests/pr_submit/test_marker_malformed.py` | claimed KEEP | batch 40 | pytest-discovered: pyproject.toml:103; tests/ci_support/timings.json:2236
+- `tests/observe/test_sweep_join.py` | claimed KEEP | batch 39 | tests/observe/test_sweep_group_render.py:23
+- `docs/reference/complexity-rescore-evidence.md` | claimed KEEP | batch 54 | `tests/complexity_facts/test_rescore_scripts.py:5`
+- `src/superclaude/cli/pipeline/mutation_inventory.py` | claimed REVIEW | batch 22 | lists state writes; imported only by analysis modules with no production caller
+- `tests/cli/eval/fixtures/__init__.py` | claimed REVIEW | batch 30 | Docstring-only package marker; no import of this package found. Harmless, but need unproven.
+- `src/superclaude/templates/modularization-template-review/analyst-synthesis-review_report_template.md` | claimed REVIEW | batch 66 | summary-review layout; installed (`tests/unit/test_cli_install.py:311`), no reader found.
+- `tests/cli/reflect/fixtures/panel_lint_legacy/reviewer-cards/reviewer-3-card.yaml` | claimed KEEP | batch 03 | tests/cli/reflect/test_panel_engine.py:248
+- `tests/skills/iteration_plan/test_untrusted_sites.py` | claimed KEEP | batch 44 | pytest-discovered (pyproject.toml:103); every insertion point of GitHub text
+- `src/superclaude/pr_submit/contract_setup/writer.py` | claimed KEEP | batch 25 | src/superclaude/pr_submit/contract_setup/__init__.py:80
+- `tests/ci_support/test_selection_report.py` | claimed KEEP | batch 30 | pyproject.toml:103
+- `src/superclaude/cli/observe/collector.py` | claimed KEEP | batch 21 | src/superclaude/cli/observe/commands.py:28
+- `src/superclaude/mcp/configs/mindbase.json` | claimed KEEP | batch 05 | tests/unit/test_cli_install.py:133 (file list only; no runtime reader found)
+- `tests/audit/fixtures/nfr_conv_6/full_fields.md` | claimed KEEP | batch 09 | tests/audit/test_nfr_conv_6_self_contained.py:30
+- `src/superclaude/cli/review/manifest_cmd.py` | claimed KEEP | batch 23 | src/superclaude/cli/review/__init__.py:28 (loaded by name)
+- `tests/pr_submit/test_timeout.py` | claimed KEEP | batch 41 | pytest-discovered: pyproject.toml:103
+- `tests/release_prep/test_nul_decode.py` | claimed KEEP | batch 41 | pytest-discovered: pyproject.toml:103
+- `tests/sweep/fixtures/live-20261223/record-times.json` | claimed KEEP | batch 14 | tests/sweep/test_live_fixture.py:53
+- `tests/review/test_reflect_consumer_inventory.py` | claimed KEEP | batch 42 | pytest-discovered (pyproject.toml:103); tests/ci_support/timings.json:2500
+- `src/superclaude/cli/install_retired_files.py` | claimed KEEP | batch 20 | `src/superclaude/cli/main.py:288`
+- `src/superclaude/cli/eval/suites/workflow_simple_plan_grading.yaml` | claimed KEEP | batch 02 | src/superclaude/cli/eval/suites/README.md:23; found by glob (commands.py:684); manual replay only
+- `tests/troubleshoot/backtest/test_catch_rate_schema.py` | claimed KEEP | batch 49 | pytest-discovered, pyproject.toml:103
+- `tests/skills/test_implement_severity_static.py` | claimed KEEP | batch 44 | pytest-discovered (pyproject.toml:103); severity rule text
+- `agents/sc-devops-architect.md` | claimed REVIEW | batch 51 | Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `tests/core/test_research_config.py` | claimed KEEP | batch 34 | pytest-discovered (pyproject.toml:103); tests/ci_support/timings.json:1220
+- `docs/reference/model-aliases.md` | claimed KEEP | batch 55 | tests/skills/test_model_alias_policy.py:395
+- `src/superclaude/__version__.py` | claimed DELETE | batch 18 | stale 0.4.0, superseded by __init__.py:8 (grep: 0 references outside .dev, pattern: "from superclaude\.__version__|__version__\.py"); dynamic loading checked
+- `src/superclaude/skills/sc-cli-eval-protocol/refs/integration-map.md` | claimed KEEP | batch 61 | `src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:71`
+- `src/superclaude/cli/install_skill.py` | claimed KEEP | batch 21 | src/superclaude/cli/main.py:497

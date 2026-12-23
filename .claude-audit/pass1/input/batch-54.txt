@@ -1,0 +1,150 @@
+docs/guides/reflect-cli-tools-guide.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:1247 (path); docs/testing/v6.4.0/post-release-manifest.json:1678 (path); docs/testing/v6.4.1/post-release-manifest.json:1773 (path)]
+  dev_record_referrers=127 flags=- identical_copy=-
+docs/guides/suites-guide.md
+  live_referrers=8 [src/superclaude/cli/eval/suites/eval_cli_doc_parity.yaml:8 (path); docs/guides/RELEASE-GUIDE-INSTRUCTIONS.md:32 (basename); docs/testing/v5.0.0/post-release-report.md:112 (path)]
+  dev_record_referrers=31 flags=- identical_copy=-
+docs/mcp/mcp-integration-policy.md
+  live_referrers=0 [none]
+  dev_record_referrers=36 flags=- identical_copy=-
+docs/mcp/mcp-optional-design.md
+  live_referrers=0 [none]
+  dev_record_referrers=31 flags=- identical_copy=-
+docs/memory/README.md
+  live_referrers=3 [tests/skills/test_workflow_archive.py:1161 (path); plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md:184 (path); src/superclaude/skills/sc-implement-protocol/refs/ledger.md:184 (path)]
+  dev_record_referrers=17 flags=- identical_copy=-
+docs/memory/WORKFLOW_METRICS_SCHEMA.md
+  live_referrers=5 [docs/memory/README.md:66 (basename); docs/memory/last_session.md:56 (path); docs/memory/next_actions.md:258 (path)]
+  dev_record_referrers=5 flags=- identical_copy=-
+docs/memory/last_session.md
+  live_referrers=15 [src/superclaude/pytest_plugin.py:124 (path); tests/conftest.py:294 (basename); agents/sc-pm-agent.md:33 (path)]
+  dev_record_referrers=32 flags=- identical_copy=-
+docs/memory/next_actions.md
+  live_referrers=15 [src/superclaude/pytest_plugin.py:125 (path); tests/conftest.py:295 (basename); agents/sc-pm-agent.md:34 (path)]
+  dev_record_referrers=19 flags=- identical_copy=-
+docs/memory/pm_context.md
+  live_referrers=15 [src/superclaude/pytest_plugin.py:123 (path); tests/conftest.py:293 (basename); agents/sc-pm-agent.md:31 (path)]
+  dev_record_referrers=28 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-Coordinator.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-IronClaude.md
+  live_referrers=0 [none]
+  dev_record_referrers=44 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-OrcaCLICommandRefactor-P1.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-OrcaCLICommandRefactor-P2.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-OrcaCLICommandRefactor-Specs.md
+  live_referrers=0 [none]
+  dev_record_referrers=6 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-WorkerContractFollowups.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-brainstorm-reflect-panel.md
+  live_referrers=0 [none]
+  dev_record_referrers=39 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1062.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1078-fu.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1099.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1105.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1273.md
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1319.md
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1347-2.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1420.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-1479.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-305-pr-submit-conflicts.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-315-ccsession-name-prompt.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-326-git-pm-workflows.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-331-github-issue-watcher.md
+  live_referrers=0 [none]
+  dev_record_referrers=14 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-339-orchestrator-mode.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-394-launch-level-hook.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-438.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-610.md
+  live_referrers=0 [none]
+  dev_record_referrers=32 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-618.md
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-774.md
+  live_referrers=0 [none]
+  dev_record_referrers=2 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-900.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-922.md
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-925.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-926.md
+  live_referrers=0 [none]
+  dev_record_referrers=3 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-issue-954.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-orca-default-worktree-paths.md
+  live_referrers=0 [none]
+  dev_record_referrers=4 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-post-release-v5.0.0.md
+  live_referrers=1 [docs/testing/v5.0.0/post-release-report.md:152 (path)]
+  dev_record_referrers=9 flags=- identical_copy=-
+docs/memory/reflect/deviation-patterns-sc-issue-claim-pipeline-flag.md
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/memory/token_efficiency_validation.md
+  live_referrers=1 [docs/memory/README.md:86 (basename)]
+  dev_record_referrers=0 flags=- identical_copy=-
+docs/reference/README.md
+  live_referrers=3 [docs/testing/master-51f0c9a1/post-release-manifest.json:2520 (path); tests/complexity_facts/test_complexity_facts.py:41 (path); README.md:227 (path)]
+  dev_record_referrers=46 flags=- identical_copy=-
+docs/reference/claude-code-history-management.md
+  live_referrers=1 [docs/reference/README.md:19 (basename)]
+  dev_record_referrers=8 flags=- identical_copy=-
+docs/reference/common-issues.md
+  live_referrers=13 [docs/testing/master-51f0c9a1/post-release-manifest.json:2521 (path); docs/testing/v6.0.0/post-release-manifest.json:1745 (path); docs/testing/v6.4.0/post-release-manifest.json:2848 (path)]
+  dev_record_referrers=29 flags=- identical_copy=-
+docs/reference/complexity-evaluator-evaluation.md
+  live_referrers=3 [docs/reference/README.md:22 (basename); docs/reference/complexity-framework.md:5 (basename); docs/reference/complexity-rescore-evidence.md:3 (basename)]
+  dev_record_referrers=38 flags=- identical_copy=-
+docs/reference/complexity-framework.md
+  live_referrers=11 [docs/testing/master-51f0c9a1/post-release-manifest.json:1207 (basename); docs/testing/v6.4.0/post-release-manifest.json:1638 (basename); docs/testing/v6.4.1/post-release-manifest.json:1738 (basename)]
+  dev_record_referrers=73 flags=- identical_copy=-
+docs/reference/complexity-rescore-evidence.md
+  live_referrers=4 [tests/complexity_facts/test_rescore_scripts.py:5 (path); docs/reference/README.md:23 (basename); docs/reference/complexity-evaluator-evaluation.md:106 (basename)]
+  dev_record_referrers=11 flags=- identical_copy=-

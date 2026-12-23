@@ -1,0 +1,150 @@
+tests/observe/golden_progress/116x12-ascii.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/116x12-unicode.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/116x24-ascii.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/116x24-unicode.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/160x12-ascii.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/160x12-unicode.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/160x40-ascii.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/160x40-unicode.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/80x10-ascii.txt
+  live_referrers=0 [none]
+  dev_record_referrers=1 flags=- identical_copy=-
+tests/observe/golden_progress/80x10-unicode.txt
+  live_referrers=0 [none]
+  dev_record_referrers=2 flags=- identical_copy=-
+tests/observe/golden_progress/80x14-ascii.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/80x14-unicode.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/80x24-ascii.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_progress/80x24-unicode.txt
+  live_referrers=0 [none]
+  dev_record_referrers=0 flags=- identical_copy=-
+tests/observe/golden_questions_linkoff.json
+  live_referrers=2 [tests/observe/test_linkoff_screen_reference.py:5 (basename); tests/observe/test_render.py:650 (basename)]
+  dev_record_referrers=58 flags=- identical_copy=-
+tests/observe/golden_release1_records.json
+  live_referrers=1 [tests/observe/test_render.py:658 (basename)]
+  dev_record_referrers=44 flags=- identical_copy=-
+tests/observe/golden_release1_surface.json
+  live_referrers=2 [tests/observe/release1_surface.py:3 (basename); tests/observe/test_render.py:650 (basename)]
+  dev_record_referrers=123 flags=- identical_copy=-
+tests/pr_submit/fixtures/auggie-fallback-findings.json
+  live_referrers=1 [tests/pr_submit/test_auggie_fallback.py:151 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/behavioral-drift.json
+  live_referrers=1 [tests/pr_submit/test_validated_not_verified.py:19 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/checks-fail.json
+  live_referrers=1 [tests/pr_submit/test_ci_classify.py:56 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/checks-pass.json
+  live_referrers=1 [tests/pr_submit/test_ci_classify.py:36 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/checks-pending.json
+  live_referrers=1 [tests/pr_submit/test_ci_classify.py:24 (basename)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/codex-clean-pr334.json
+  live_referrers=1 [tests/pr_submit/test_codex_reviews.py:4 (basename)]
+  dev_record_referrers=2 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/codex-findings-pr336.json
+  live_referrers=1 [tests/pr_submit/test_codex_reviews.py:4 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/cosmos-pr266.json
+  live_referrers=5 [tests/pr_submit/test_codex_reviews.py:544 (basename); tests/pr_submit/test_cosmos_poll.py:254 (basename); tests/pr_submit/test_cosmos_protocol.py:52 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/cosmos-pr337.json
+  live_referrers=1 [tests/pr_submit/test_cosmos_review.py:480 (basename)]
+  dev_record_referrers=11 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/cosmos-pr377-late-comment.json
+  live_referrers=2 [tests/pr_submit/test_late_inline_comment.py:4 (path); tests/pr_submit/test_marker_malformed.py:162 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/cosmos-pr377-malformed-marker.json
+  live_referrers=1 [tests/pr_submit/test_marker_malformed.py:5 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/cosmos-pr455-malformed-marker.json
+  live_referrers=1 [tests/pr_submit/test_marker_malformed.py:6 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/cosmos-pr455-malformed-then-good.json
+  live_referrers=1 [tests/pr_submit/test_marker_malformed.py:7 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/crash-after-push-before-completed.json
+  live_referrers=1 [tests/pr_submit/test_crash_recovery.py:220 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/decline-backtick.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:379 (basename)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/decline-comment.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:357 (basename)]
+  dev_record_referrers=15 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/decline-initial-poll.json
+  live_referrers=1 [tests/pr_submit/test_detection_contract.py:367 (basename)]
+  dev_record_referrers=14 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/decline-twice.json
+  live_referrers=1 [tests/pr_submit/test_idempotency.py:107 (basename)]
+  dev_record_referrers=14 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/fail-soft-empty.json
+  live_referrers=1 [tests/pr_submit/test_silence.py:36 (basename)]
+  dev_record_referrers=0 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-duplicate.json
+  live_referrers=1 [tests/pr_submit/test_reply_resolve.py:151 (basename)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-empty.json
+  live_referrers=1 [tests/pr_submit/test_edge_cases.py:61 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-fresh-comment-id.json
+  live_referrers=1 [tests/pr_submit/test_reply_resolve.py:150 (basename)]
+  dev_record_referrers=3 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-high.json
+  live_referrers=1 [tests/pr_submit/test_severity_router.py:74 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-malformed.json
+  live_referrers=1 [tests/pr_submit/test_edge_cases.py:170 (basename)]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-max.json
+  live_referrers=1 [tests/pr_submit/test_edge_cases.py:77 (basename)]
+  dev_record_referrers=12 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-medium-high.json
+  live_referrers=2 [tests/pr_submit/conftest.py:80 (basename); tests/pr_submit/test_autonomy_gates.py:115 (basename)]
+  dev_record_referrers=5 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-medium.json
+  live_referrers=1 [tests/pr_submit/test_severity_router.py:73 (basename)]
+  dev_record_referrers=4 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-needs-human.json
+  live_referrers=1 [tests/pr_submit/test_edge_cases.py:124 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/finding-ungroundable.json
+  live_referrers=2 [tests/pr_submit/test_autonomy_gates.py:152 (basename); tests/pr_submit/test_loop_guard.py:281 (basename)]
+  dev_record_referrers=7 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/merge_tree_conflict.z
+  live_referrers=1 [tests/pr_submit/test_conflicts_core.py:1 (path)]
+  dev_record_referrers=11 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/opt-in-241.json
+  live_referrers=2 [tests/pr_submit/test_detection_contract.py:427 (basename); tests/pr_submit/test_silence.py:61 (basename)]
+  dev_record_referrers=1 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/rereview-attributed.json
+  live_referrers=1 [tests/pr_submit/test_review_retrigger.py:60 (basename)]
+  dev_record_referrers=10 flags=test-fixture identical_copy=-
+tests/pr_submit/fixtures/rereview-then-decline.json
+  live_referrers=0 [none]
+  dev_record_referrers=9 flags=test-fixture identical_copy=-

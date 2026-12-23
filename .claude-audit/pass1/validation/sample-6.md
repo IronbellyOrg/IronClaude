@@ -1,0 +1,57 @@
+# Spot-check sample 6 of 6 (55 findings)
+
+- `tests/estimate/__init__.py` | claimed KEEP | batch 35 | empty package marker; needed by the import at `tests/estimate/test_acquire.py:11`.
+- `src/superclaude/templates/modularization-template-review/qa-cross-source-contradictions_template.md` | claimed REVIEW | batch 66 | contradictions report layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:153`), no reader found.
+- `tests/hooks/fixtures/launch_level/ob_h1/item3-agent-isolation.json` | claimed KEEP | batch 09 | tests/hooks/test_launch_level_observations.py:53 (glob)
+- `src/superclaude/cli/contract.py` | claimed KEEP | batch 19 | src/superclaude/cli/main.py:600
+- `tests/agents/test_workflow_reviser_readonly.py` | claimed KEEP | batch 27 | `pyproject.toml:103`
+- `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py` | claimed KEEP | batch 27 | `src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:45`
+- `tests/audit/test_dnsp_twice_exhaust.py` | claimed KEEP | batch 28 | pytest-discovered: pyproject.toml:103; tests/audit/test_dnsp_dedup_collapse.py:60
+- `tests/troubleshoot/fixtures/procedures/tasklist/source-only-read.md` | claimed KEEP | batch 16 | tests/troubleshoot/test_hardstop_verdicts.py:21
+- `tests/pr_submit/test_reply_resolve.py` | claimed KEEP | batch 41 | pytest-discovered: pyproject.toml:103
+- `src/superclaude/cli/observe/fixtures/sweeps/latest.json` | claimed KEEP | batch 08 | src/superclaude/cli/observe/collector.py:41; tests/observe/test_sweepfile.py:577
+- `src/superclaude/templates/modularization-template-review/analyst-completeness_report_template.md` | claimed REVIEW | batch 66 | completeness report layout; installed (`tests/unit/test_cli_install.py:307`), no reader found.
+- `src/superclaude/skills/ccsession-tag/models.py` | claimed KEEP | batch 25 | src/superclaude/skills/ccsession-tag/ccsession:192
+- `tests/issue_watch/test_module_boundaries.py` | claimed KEEP | batch 37 | pyproject.toml:103
+- `src/superclaude/templates/documents/agent_template_worker.md` | claimed REVIEW | batch 65 | Header says no agent follows it; install test (test_cli_install.py:301) and agent-dispositions.md:59 mention it.
+- `tests/pr_submit/test_static_grep.py` | claimed KEEP | batch 41 | imported by tests/pr_submit/test_pr_open_check.py:18; pytest-discovered: pyproject.toml:103
+- `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/__init__.py` | claimed KEEP | batch 26 | src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:30
+- `src/superclaude/execution/reflection.py` | claimed KEEP | batch 25 | src/superclaude/execution/__init__.py:23; no outside caller of its functions found
+- `tests/sweep/fixtures/synthetic-ask-c1-marker.jsonl` | claimed KEEP | batch 14 | tests/sweep/test_asks.py:798
+- `tests/cli/test_coordinator_standing_owned.py` | claimed KEEP | batch 32 | pyproject.toml:103; worktree ownership report
+- `docs/swarm/operator-runbook.md` | claimed REVIEW | batch 55 | workflow runbook; only referrer is post-release-metrics.md:174, itself unlinked.
+- `src/superclaude/cli/observe/__init__.py` | claimed KEEP | batch 21 | package marker; src/superclaude/cli/main.py:621
+- `tests/pipeline/test_decompose.py` | claimed KEEP | batch 39 | pytest discovery (pyproject.toml:103); tests/ci_support/timings.json:2016
+- `tests/pr_submit/test_set_draft_state.py` | claimed KEEP | batch 41 | pytest-discovered: pyproject.toml:103
+- `plugins/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md` | claimed KEEP | batch 57 | tests/commands/test_workflow_command.py:220
+- `tests/worktree_cleanup/fixtures/orca_repo_list.json` | claimed KEEP | batch 17 | tests/worktree_cleanup/test_facts.py:26
+- `docs/testing/v6.4.0/user/D08-hooks-freshness-pragmatic.md` | claimed KEEP | batch 08 | docs/testing/v6.4.0/post-release-manifest.json:2965
+- `src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/qa-checks/plan.txt` | claimed KEEP | batch 64 | src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py:201
+- `src/superclaude/commands/swarm-wizard.md` | claimed KEEP | batch 60 | tests/unit/test_cli_install.py:101 (pytest collects `tests/`, pyproject.toml:103)
+- `tests/cli/test_verify_sync_hooks.py` | claimed KEEP | batch 33 | tests/ci_support/lanes.yaml:16 (serial-only run); pyproject.toml:103
+- `src/superclaude/commands/iteration-plan.md` | claimed KEEP | batch 59 | tests/commands/test_iteration_plan_command.py:13
+- `tests/troubleshoot/fixtures/procedures/discriminator/nonio.md` | claimed KEEP | batch 16 | tests/troubleshoot/test_discriminator_form.py:17 (read at :24)
+- `docs/testing/v6.4.0/audit.log` | claimed KEEP | batch 07 | v6.4.0/README.md:11; tracked although .gitignore:86 ignores `*.log`
+- `src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md` | claimed KEEP | batch 65 | src/superclaude/skills/sc-workflow-protocol/SKILL.md:107
+- `tests/troubleshoot/fixtures/assertions/C3b/nonio/pos.md` | claimed KEEP | batch 15 | tests/troubleshoot/test_calibrator_assertions.py:17
+- `tests/troubleshoot/test_hc_rename_guard.py` | claimed KEEP | batch 50 | pyproject.toml:103; tests/ci_support/timings.json:3900
+- `src/superclaude/cli/review/data/review-panel.reflect-enterprise.json` | claimed REVIEW | batch 04 | only `tests/review/test_review_reflect_templates.py:17` names it; no skill or code selecting it found.
+- `tests/audit/fixtures/execution_context/__init__.py` | claimed REVIEW | batch 28 | Empty marker in a folder of Markdown samples read by file path; no import found.
+- `src/superclaude/cli/install_agents.py` | claimed KEEP | batch 20 | `src/superclaude/cli/main.py:380`
+- `docs/testing/v6.4.0/sysop/E19-implement-unattended.md` | claimed KEEP | batch 07 | docs/testing/v6.4.0/post-release-manifest.json:3005
+- `tests/pr_submit/test_conflicts_core.py` | claimed KEEP | batch 40 | pytest-discovered: pyproject.toml:103; tests/ci_support/timings.json:2160
+- `src/superclaude/cli/recommend/models.py` | claimed DELETE | batch 22 | unused settings class; recommend/commands.py:25-26,307 defines its own paths (grep: 0 outside references, pattern: "RecommendConfig")
+- `src/superclaude/skills/ccsession-tag/ccsession.env.example` | claimed KEEP | batch 05 | src/superclaude/cli/install_ccsession.py:18
+- `src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md` | claimed KEEP | batch 63 | src/superclaude/skills/sc-issue-protocol/SKILL.md:55
+- `docs/swarm/lens-contribution-policy.md` | claimed DELETE | batch 55 | pointer only; successor `docs/dev/lens-contribution-policy.md`; no dynamic loading (all 5 patterns) (grep: 0 references outside .dev and docs/testing, pattern: "swarm/lens-contribution-policy")
+- `src/superclaude/cli/evidence/secrets.py` | claimed KEEP | batch 20 | `src/superclaude/cli/evidence/cli.py:25`
+- `src/superclaude/skills/sc-release-testing-protocol/refs/result.md` | claimed KEEP | batch 08 | src/superclaude/skills/sc-release-testing-protocol/SKILL.md:27
+- `tests/skills/test_spec_panel_diffgate_fold.py` | claimed KEEP | batch 46 | pyproject.toml:103; tests/ci_support/timings.json:3156
+- `tests/swarm/fixtures/verdict_only_v1/spec_completeness.raw.txt` | claimed KEEP | batch 13 | tests/swarm/test_recipe_verdict_only.py:94
+- `src/superclaude/cli/asks/decision_view.py` | claimed KEEP | batch 18 | src/superclaude/cli/asks/decide_commands.py:28
+- `tests/sweep/fixtures/captured-tab-map-1.json` | claimed REVIEW | batch 13 | capture evidence; no test loads it, only `tests/sweep/fixtures/SOURCES.md:37` names it.
+- `src/superclaude/templates/modularization-template-review/qa-research-evidence_report_template.md` | claimed REVIEW | batch 66 | evidence review layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:193`), no reader found.
+- `src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md` | claimed KEEP | batch 62 | tests/commands/test_plain_language_rule.py:49
+- `agents/sc-performance-engineer.md` | claimed REVIEW | batch 51 | Old root copy; same-named source agent exists. Possibly auto-loaded through `.claude-plugin/plugin.json`.
+- `plugins/superclaude/mcp/configs/context7.json` | claimed REVIEW | batch 04 | identical to the `src/` copy; plugin build skips `mcp/`; no test reads this copy.
+- `src/superclaude/skills/sc-issue-protocol/refs/estimate.md` | claimed KEEP | batch 62 | src/superclaude/skills/sc-issue-protocol/SKILL.md:34

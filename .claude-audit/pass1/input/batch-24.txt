@@ -1,0 +1,150 @@
+src/superclaude/cli/swarm/config.py
+  live_referrers=11 [src/superclaude/cli/reflect/ensemble.py:42 (dotted); src/superclaude/cli/swarm/__init__.py:11 (same-folder-name); src/superclaude/cli/swarm/commands.py:725 (dotted)]
+  dev_record_referrers=123 flags=- identical_copy=-
+src/superclaude/cli/swarm/dispatch.py
+  live_referrers=25 [src/superclaude/cli/reflect/ensemble.py:43 (dotted); src/superclaude/cli/reflect/fallback.py:16 (dotted); src/superclaude/cli/swarm/__init__.py:21 (same-folder-name)]
+  dev_record_referrers=84 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/__init__.py
+  live_referrers=21 [src/superclaude/cli/swarm/commands.py:47 (dotted); src/superclaude/cli/swarm/lenses/_validate.py:6 (dotted); src/superclaude/cli/swarm/preflight.py:21 (dotted)]
+  dev_record_referrers=78 flags=package-marker identical_copy=-
+src/superclaude/cli/swarm/lenses/_validate.py
+  live_referrers=20 [src/superclaude/cli/swarm/commands.py:23 (path); src/superclaude/cli/swarm/recipes/__init__.py:57 (dotted); src/superclaude/cli/swarm/recipes/custom.py:39 (dotted)]
+  dev_record_referrers=79 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/bare_review.py
+  live_referrers=4 [src/superclaude/cli/swarm/lenses/__init__.py:50 (dotted); tests/swarm/test_bundled_lenses.py:55 (dotted); docs/swarm/release-notes-v1.md:22 (path)]
+  dev_record_referrers=82 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/doc_completeness.py
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/__init__.py:51 (dotted); tests/swarm/test_bundled_lenses.py:64 (dotted); src/superclaude/cli/swarm/lenses/templates/doc-completeness-output.md:5 (path)]
+  dev_record_referrers=34 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/edge_case_hunt.py
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/__init__.py:54 (dotted); tests/swarm/test_bundled_lenses.py:57 (dotted); src/superclaude/cli/swarm/lenses/templates/edge-case-hunt-output.md:5 (path)]
+  dev_record_referrers=34 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/feasibility_probe.py
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/__init__.py:57 (dotted); tests/swarm/test_bundled_lenses.py:59 (dotted); src/superclaude/cli/swarm/lenses/templates/feasibility-probe-output.md:5 (path)]
+  dev_record_referrers=34 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/refactor_find.py
+  live_referrers=4 [src/superclaude/cli/swarm/lenses/__init__.py:60 (dotted); tests/swarm/test_bundled_lenses.py:56 (dotted); docs/testing/v5.0.0/impact-validation/william.md:50 (path)]
+  dev_record_referrers=112 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/reflect_review.py
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:621 (path); docs/testing/v5.0.0/post-release-manifest.json:230 (path); docs/testing/v6.0.0/post-release-manifest.json:243 (path)]
+  dev_record_referrers=107 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/spec_completeness.py
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/__init__.py:64 (dotted); tests/swarm/test_bundled_lenses.py:58 (dotted); src/superclaude/cli/swarm/lenses/templates/spec-completeness-output.md:5 (path)]
+  dev_record_referrers=34 flags=- identical_copy=-
+src/superclaude/cli/swarm/lenses/troubleshoot_hypothesis.py
+  live_referrers=3 [src/superclaude/cli/swarm/lenses/__init__.py:67 (dotted); tests/swarm/test_bundled_lenses.py:61 (dotted); src/superclaude/cli/swarm/lenses/templates/troubleshoot-hypothesis-output.md:5 (path)]
+  dev_record_referrers=29 flags=- identical_copy=-
+src/superclaude/cli/swarm/logging_.py
+  live_referrers=25 [docs/testing/master-51f0c9a1/post-release-manifest.json:550 (basename); docs/testing/v5.0.0/post-release-manifest.json:175 (basename); docs/testing/v6.0.0/post-release-manifest.json:182 (basename)]
+  dev_record_referrers=174 flags=- identical_copy=-
+src/superclaude/cli/swarm/merge.py
+  live_referrers=14 [.github/workflows/boundary-guard.yml:7 (path); src/superclaude/cli/reflect/ensemble.py:524 (path); src/superclaude/cli/swarm/__init__.py:37 (basename)]
+  dev_record_referrers=100 flags=- identical_copy=-
+src/superclaude/cli/swarm/models.py
+  live_referrers=127 [src/superclaude/cli/reflect/_diversity.py:5 (dotted); src/superclaude/cli/reflect/ensemble.py:47 (dotted); src/superclaude/cli/reflect/fallback.py:17 (dotted)]
+  dev_record_referrers=174 flags=- identical_copy=-
+src/superclaude/cli/swarm/normalize.py
+  live_referrers=30 [src/superclaude/cli/reflect/ensemble.py:56 (dotted); src/superclaude/cli/reflect/fallback.py:25 (dotted); src/superclaude/cli/swarm/__init__.py:25 (basename)]
+  dev_record_referrers=65 flags=- identical_copy=-
+src/superclaude/cli/swarm/preflight.py
+  live_referrers=55 [src/superclaude/cli/reflect/ensemble.py:57 (dotted); src/superclaude/cli/reflect/fallback.py:26 (dotted); src/superclaude/cli/swarm/__init__.py:14 (basename)]
+  dev_record_referrers=147 flags=- identical_copy=-
+src/superclaude/cli/swarm/recipes/__init__.py
+  live_referrers=25 [src/superclaude/cli/swarm/lenses/__init__.py:5 (path); src/superclaude/cli/swarm/lenses/_validate.py:14 (dotted); src/superclaude/cli/swarm/normalize.py:19 (dotted)]
+  dev_record_referrers=51 flags=package-marker identical_copy=-
+src/superclaude/cli/swarm/recipes/_primitives.py
+  live_referrers=4 [src/superclaude/cli/swarm/recipes/bare_review_v1.py:69 (dotted); src/superclaude/cli/swarm/recipes/findings_table_v1.py:83 (dotted); src/superclaude/cli/swarm/recipes/hypothesis_table_v1.py:112 (dotted)]
+  dev_record_referrers=38 flags=- identical_copy=-
+src/superclaude/cli/swarm/recipes/bare_review_v1.py
+  live_referrers=11 [src/superclaude/cli/swarm/commands.py:1857 (path); src/superclaude/cli/swarm/recipes/__init__.py:159 (dotted); src/superclaude/cli/swarm/recipes/findings_table_v1.py:131 (basename)]
+  dev_record_referrers=53 flags=- identical_copy=-
+src/superclaude/cli/swarm/recipes/custom.py
+  live_referrers=2 [src/superclaude/cli/swarm/recipes/__init__.py:47 (dotted); tests/swarm/test_recipe_custom_py.py:3 (dotted)]
+  dev_record_referrers=38 flags=- identical_copy=-
+src/superclaude/cli/swarm/recipes/findings_table_v1.py
+  live_referrers=6 [src/superclaude/cli/swarm/recipes/__init__.py:168 (dotted); tests/swarm/test_recipe_findings_table.py:31 (dotted); tests/swarm/test_recipe_no_judging.py:75 (dotted)]
+  dev_record_referrers=33 flags=- identical_copy=-
+src/superclaude/cli/swarm/recipes/hypothesis_table_v1.py
+  live_referrers=4 [src/superclaude/cli/swarm/recipes/__init__.py:173 (dotted); tests/swarm/test_recipe_hypothesis_table.py:41 (dotted); tests/swarm/test_recipe_no_judging.py:76 (dotted)]
+  dev_record_referrers=33 flags=- identical_copy=-
+src/superclaude/cli/swarm/recipes/passthrough.py
+  live_referrers=4 [src/superclaude/cli/swarm/normalize.py:23 (dotted); src/superclaude/cli/swarm/recipes/__init__.py:178 (dotted); tests/swarm/test_recipe_no_judging.py:77 (dotted)]
+  dev_record_referrers=33 flags=- identical_copy=-
+src/superclaude/cli/swarm/recipes/verdict_only_v1.py
+  live_referrers=5 [src/superclaude/cli/swarm/recipes/__init__.py:181 (dotted); tests/swarm/test_recipe_no_judging.py:78 (dotted); tests/swarm/test_recipe_verdict_only.py:38 (dotted)]
+  dev_record_referrers=34 flags=- identical_copy=-
+src/superclaude/cli/swarm/reduce.py
+  live_referrers=29 [src/superclaude/cli/reflect/ensemble.py:58 (dotted); src/superclaude/cli/swarm/__init__.py:30 (basename); src/superclaude/cli/swarm/commands.py:2150 (basename)]
+  dev_record_referrers=201 flags=- identical_copy=-
+src/superclaude/cli/swarm/schema.py
+  live_referrers=49 [src/superclaude/cli/swarm/__init__.py:19 (basename); src/superclaude/cli/swarm/commands.py:16 (path); src/superclaude/cli/swarm/lenses/_validate.py:70 (dotted)]
+  dev_record_referrers=144 flags=- identical_copy=-
+src/superclaude/cli/swarm/state.py
+  live_referrers=18 [src/superclaude/cli/swarm/__init__.py:17 (same-folder-name); src/superclaude/cli/swarm/commands.py:87 (same-folder-name); src/superclaude/cli/swarm/logging_.py:60 (dotted)]
+  dev_record_referrers=84 flags=- identical_copy=-
+src/superclaude/cli/swarm/tmux.py
+  live_referrers=22 [docs/testing/master-51f0c9a1/post-release-manifest.json:550 (basename); docs/testing/v5.0.0/post-release-manifest.json:175 (basename); docs/testing/v6.0.0/post-release-manifest.json:182 (basename)]
+  dev_record_referrers=131 flags=- identical_copy=-
+src/superclaude/cli/swarm/transports/__init__.py
+  live_referrers=7 [src/superclaude/cli/reflect/ensemble.py:59 (dotted); src/superclaude/cli/reflect/fallback.py:27 (dotted); src/superclaude/cli/swarm/dispatch.py:115 (dotted)]
+  dev_record_referrers=41 flags=package-marker identical_copy=-
+src/superclaude/cli/swarm/transports/openai_compat.py
+  live_referrers=24 [src/superclaude/cli/reflect/commands.py:473 (dotted); src/superclaude/cli/reflect/ensemble.py:60 (dotted); src/superclaude/cli/reflect/fallback.py:28 (dotted)]
+  dev_record_referrers=223 flags=- identical_copy=-
+src/superclaude/cli/swarm/transports/stub.py
+  live_referrers=12 [src/superclaude/cli/reflect/ensemble.py:61 (dotted); src/superclaude/cli/swarm/commands.py:596 (dotted); src/superclaude/cli/swarm/transports/__init__.py:15 (basename)]
+  dev_record_referrers=72 flags=- identical_copy=-
+src/superclaude/cli/swarm/tui.py
+  live_referrers=14 [repro/boundary_fork_repro.py:8 (basename); src/superclaude/cli/swarm/__init__.py:12 (basename); src/superclaude/cli/swarm/commands.py:2004 (dotted)]
+  dev_record_referrers=159 flags=- identical_copy=-
+src/superclaude/cli/sweep/__init__.py
+  live_referrers=78 [src/superclaude/cli/asks/commands.py:16 (dotted); src/superclaude/cli/asks/decision_commands.py:39 (dotted); src/superclaude/cli/asks/module.py:59 (dotted)]
+  dev_record_referrers=310 flags=package-marker identical_copy=-
+src/superclaude/cli/sweep/ask_format.py
+  live_referrers=13 [docs/testing/v6.5.0/post-release-manifest.json:39 (path); src/superclaude/cli/asks/commands.py:16 (import); src/superclaude/cli/asks/decision_decide.py:16 (dotted)]
+  dev_record_referrers=215 flags=- identical_copy=-
+src/superclaude/cli/sweep/asks.py
+  live_referrers=16 [src/superclaude/cli/asks/decision_commands.py:40 (dotted); src/superclaude/cli/asks/decision_ingest.py:37 (path); src/superclaude/cli/asks/decision_match.py:24 (dotted)]
+  dev_record_referrers=585 flags=- identical_copy=-
+src/superclaude/cli/sweep/classify.py
+  live_referrers=22 [src/superclaude/cli/asks/decision_ingest.py:15 (basename); src/superclaude/cli/coord_watch/observation.py:30 (dotted); src/superclaude/cli/observe/sweepfile.py:45 (dotted)]
+  dev_record_referrers=1438 flags=- identical_copy=-
+src/superclaude/cli/sweep/commands.py
+  live_referrers=24 [docs/testing/v6.4.0/post-release-manifest.json:63 (path); docs/testing/v6.4.1/post-release-manifest.json:145 (path); src/superclaude/cli/contract.py:26 (dotted)]
+  dev_record_referrers=729 flags=- identical_copy=-
+src/superclaude/cli/sweep/contract.py
+  live_referrers=9 [src/superclaude/cli/asks/decision_ingest.py:14 (path); src/superclaude/cli/asks/relay.py:31 (dotted); src/superclaude/cli/coord_watch/observation.py:37 (dotted)]
+  dev_record_referrers=210 flags=- identical_copy=-
+src/superclaude/cli/sweep/inbox_source.py
+  live_referrers=4 [src/superclaude/cli/sweep/module.py:44 (import); tests/engine/test_callsite_static.py:253 (basename); tests/sweep/test_inbox_source.py:27 (import)]
+  dev_record_referrers=50 flags=- identical_copy=-
+src/superclaude/cli/sweep/ledger.py
+  live_referrers=43 [src/superclaude/cli/asks/commands.py:17 (import); src/superclaude/cli/asks/decision_commands.py:39 (import); src/superclaude/cli/asks/module.py:59 (import)]
+  dev_record_referrers=389 flags=- identical_copy=-
+src/superclaude/cli/sweep/models.py
+  live_referrers=32 [src/superclaude/cli/contract.py:27 (dotted); src/superclaude/cli/coord_watch/observation.py:38 (dotted); src/superclaude/cli/sweep/asks.py:40 (import)]
+  dev_record_referrers=587 flags=- identical_copy=-
+src/superclaude/cli/sweep/module.py
+  live_referrers=21 [docs/testing/v6.4.0/post-release-manifest.json:63 (path); docs/testing/v6.4.1/post-release-manifest.json:145 (path); src/superclaude/cli/engine/registry.py:14 (dotted)]
+  dev_record_referrers=329 flags=- identical_copy=-
+src/superclaude/cli/sweep/pr_source.py
+  live_referrers=4 [src/superclaude/cli/sweep/module.py:44 (import); tests/engine/test_callsite_static.py:162 (basename); tests/sweep/test_pr_source.py:25 (import)]
+  dev_record_referrers=49 flags=- identical_copy=-
+src/superclaude/cli/sweep/probes.py
+  live_referrers=57 [src/superclaude/cli/asks/commands.py:16 (import); src/superclaude/cli/asks/decision_ingest.py:43 (path); src/superclaude/cli/contract.py:25 (import)]
+  dev_record_referrers=1340 flags=- identical_copy=-
+src/superclaude/cli/sweep/report.py
+  live_referrers=24 [docs/testing/v6.4.0/post-release-manifest.json:63 (path); docs/testing/v6.4.1/post-release-manifest.json:26 (path); src/superclaude/cli/asks/decision_ingest.py:11 (path)]
+  dev_record_referrers=785 flags=- identical_copy=-
+src/superclaude/cli/sweep/scope.py
+  live_referrers=12 [src/superclaude/cli/asks/relay.py:32 (dotted); src/superclaude/cli/observe/sweepfile.py:139 (dotted); src/superclaude/cli/sweep/commands.py:38 (import)]
+  dev_record_referrers=180 flags=- identical_copy=-
+src/superclaude/cli/vocabulary.py
+  live_referrers=1 [PROJECT_INDEX.json:93 (basename)]
+  dev_record_referrers=22 flags=- identical_copy=-
+src/superclaude/commands/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=package-marker,shipped-by-installer,EMPTY identical_copy=-
+src/superclaude/contracts/__init__.py
+  live_referrers=13 [Makefile:521 (path); src/superclaude/cli/observe/sweepfile.py:21 (dotted); src/superclaude/cli/sweep/models.py:6 (dotted)]
+  dev_record_referrers=194 flags=package-marker identical_copy=-

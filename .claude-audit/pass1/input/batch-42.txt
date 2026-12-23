@@ -1,0 +1,150 @@
+tests/review/decide/eval/test_judge.py
+  live_referrers=1 [tests/ci_support/timings.json:2436 (path)]
+  dev_record_referrers=50 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_leak.py
+  live_referrers=2 [tests/ci_support/timings.json:2440 (path); tests/review/decide/eval/test_case_audit.py:39 (import)]
+  dev_record_referrers=46 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_probes.py
+  live_referrers=1 [tests/ci_support/timings.json:2444 (path)]
+  dev_record_referrers=48 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_proxy.py
+  live_referrers=1 [tests/ci_support/timings.json:2448 (path)]
+  dev_record_referrers=26 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_report.py
+  live_referrers=1 [tests/ci_support/timings.json:2452 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_runner.py
+  live_referrers=3 [tests/ci_support/timings.json:2456 (path); tests/review/decide/eval/test_case_view.py:27 (import); tests/review/decide/eval/test_runner_judge.py:29 (import)]
+  dev_record_referrers=44 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_runner_judge.py
+  live_referrers=2 [tests/ci_support/timings.json:2460 (path); tests/review/decide/eval/test_case_view.py:28 (import)]
+  dev_record_referrers=29 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_score.py
+  live_referrers=1 [tests/ci_support/timings.json:2464 (path)]
+  dev_record_referrers=30 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_score_guards.py
+  live_referrers=1 [tests/ci_support/timings.json:2468 (path)]
+  dev_record_referrers=29 flags=pytest-discovered identical_copy=-
+tests/review/decide/eval/test_stats.py
+  live_referrers=1 [tests/ci_support/timings.json:2472 (path)]
+  dev_record_referrers=31 flags=pytest-discovered identical_copy=-
+tests/review/decide/test_contract.py
+  live_referrers=1 [tests/ci_support/timings.json:2476 (path)]
+  dev_record_referrers=36 flags=pytest-discovered identical_copy=-
+tests/review/decide/test_eval_templates.py
+  live_referrers=1 [tests/ci_support/timings.json:2480 (path)]
+  dev_record_referrers=28 flags=pytest-discovered identical_copy=-
+tests/review/decide/test_finalize.py
+  live_referrers=1 [tests/ci_support/timings.json:2484 (path)]
+  dev_record_referrers=40 flags=pytest-discovered identical_copy=-
+tests/review/decide/test_intake.py
+  live_referrers=1 [tests/ci_support/timings.json:2488 (path)]
+  dev_record_referrers=38 flags=pytest-discovered identical_copy=-
+tests/review/decide/test_layers.py
+  live_referrers=2 [tests/ci_support/timings.json:2492 (path); tests/review/decide/eval/test_case_audit.py:31 (import)]
+  dev_record_referrers=93 flags=pytest-discovered identical_copy=-
+tests/review/review_panel_golden.py
+  live_referrers=2 [tests/review/test_review_panel_exclusion.py:14 (import); tests/review/test_review_panel_reflect_profile.py:17 (import)]
+  dev_record_referrers=10 flags=- identical_copy=-
+tests/review/test_reflect_cluster_pairs.py
+  live_referrers=1 [tests/ci_support/timings.json:2496 (path)]
+  dev_record_referrers=97 flags=pytest-discovered identical_copy=-
+tests/review/test_reflect_consumer_inventory.py
+  live_referrers=1 [tests/ci_support/timings.json:2500 (path)]
+  dev_record_referrers=108 flags=pytest-discovered identical_copy=-
+tests/review/test_reflect_stage0a_replay.py
+  live_referrers=1 [tests/ci_support/timings.json:2504 (path)]
+  dev_record_referrers=81 flags=pytest-discovered identical_copy=-
+tests/review/test_review_card_convert.py
+  live_referrers=1 [tests/ci_support/timings.json:2508 (path)]
+  dev_record_referrers=126 flags=pytest-discovered identical_copy=-
+tests/review/test_review_cli.py
+  live_referrers=3 [tests/ci_support/timings.json:2512 (path); tests/review/test_review_cluster.py:15 (import); tests/review/test_review_loop_end_to_end.py:33 (basename)]
+  dev_record_referrers=337 flags=pytest-discovered identical_copy=-
+tests/review/test_review_cluster.py
+  live_referrers=2 [src/superclaude/cli/review/findings_v2.py:54 (path); tests/ci_support/timings.json:2516 (path)]
+  dev_record_referrers=181 flags=pytest-discovered identical_copy=-
+tests/review/test_review_cluster_cmd.py
+  live_referrers=1 [tests/ci_support/timings.json:2520 (path)]
+  dev_record_referrers=84 flags=pytest-discovered identical_copy=-
+tests/review/test_review_cross_caller.py
+  live_referrers=2 [tests/ci_support/timings.json:2524 (path); docs/reference/review-panel-callers.md:5 (path)]
+  dev_record_referrers=103 flags=pytest-discovered identical_copy=-
+tests/review/test_review_default_template.py
+  live_referrers=1 [tests/ci_support/timings.json:2528 (path)]
+  dev_record_referrers=156 flags=pytest-discovered identical_copy=-
+tests/review/test_review_findings.py
+  live_referrers=2 [tests/ci_support/timings.json:2532 (path); tests/review/test_review_findings_v2.py:28 (basename)]
+  dev_record_referrers=210 flags=pytest-discovered identical_copy=-
+tests/review/test_review_findings_v2.py
+  live_referrers=1 [tests/ci_support/timings.json:2536 (path)]
+  dev_record_referrers=187 flags=pytest-discovered identical_copy=-
+tests/review/test_review_fixcheck.py
+  live_referrers=1 [tests/ci_support/timings.json:2540 (path)]
+  dev_record_referrers=80 flags=pytest-discovered identical_copy=-
+tests/review/test_review_ledger.py
+  live_referrers=2 [tests/ci_support/timings.json:2544 (path); tests/review/test_review_loop_end_to_end.py:34 (basename)]
+  dev_record_referrers=351 flags=pytest-discovered identical_copy=-
+tests/review/test_review_loop_end_to_end.py
+  live_referrers=1 [tests/ci_support/timings.json:2548 (path)]
+  dev_record_referrers=78 flags=pytest-discovered identical_copy=-
+tests/review/test_review_manifest.py
+  live_referrers=2 [tests/ci_support/timings.json:2552 (path); docs/testing/v6.4.0/user/D14-review-cli.md:581 (path)]
+  dev_record_referrers=212 flags=pytest-discovered identical_copy=-
+tests/review/test_review_panel.py
+  live_referrers=1 [tests/ci_support/timings.json:2556 (path)]
+  dev_record_referrers=250 flags=pytest-discovered identical_copy=-
+tests/review/test_review_panel_exclusion.py
+  live_referrers=1 [tests/ci_support/timings.json:2560 (path)]
+  dev_record_referrers=200 flags=pytest-discovered identical_copy=-
+tests/review/test_review_panel_live7.py
+  live_referrers=1 [tests/ci_support/timings.json:2564 (path)]
+  dev_record_referrers=214 flags=pytest-discovered identical_copy=-
+tests/review/test_review_panel_reflect_profile.py
+  live_referrers=1 [tests/ci_support/timings.json:2568 (path)]
+  dev_record_referrers=226 flags=pytest-discovered identical_copy=-
+tests/review/test_review_reflect_templates.py
+  live_referrers=1 [tests/ci_support/timings.json:2572 (path)]
+  dev_record_referrers=122 flags=pytest-discovered identical_copy=-
+tests/review/test_review_rules_text.py
+  live_referrers=2 [tests/ci_support/timings.json:2576 (path); tests/review/test_review_findings_v2.py:16 (path)]
+  dev_record_referrers=224 flags=pytest-discovered identical_copy=-
+tests/review/test_review_safety_cmd.py
+  live_referrers=1 [tests/ci_support/timings.json:2580 (path)]
+  dev_record_referrers=65 flags=pytest-discovered identical_copy=-
+tests/review/test_review_safety_route.py
+  live_referrers=1 [tests/ci_support/timings.json:2584 (path)]
+  dev_record_referrers=76 flags=pytest-discovered identical_copy=-
+tests/review/test_review_stoprule_roundtrip.py
+  live_referrers=2 [tests/ci_support/timings.json:2588 (path); tests/review/test_review_ledger.py:451 (basename)]
+  dev_record_referrers=83 flags=pytest-discovered identical_copy=-
+tests/review/test_review_telemetry.py
+  live_referrers=2 [tests/ci_support/timings.json:2592 (path); docs/testing/v6.4.0/user/D14-review-cli.md:580 (path)]
+  dev_record_referrers=195 flags=pytest-discovered identical_copy=-
+tests/review/test_review_verify_citations.py
+  live_referrers=1 [tests/ci_support/timings.json:2596 (path)]
+  dev_record_referrers=161 flags=pytest-discovered identical_copy=-
+tests/run_ledger/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=5 flags=package-marker,EMPTY identical_copy=-
+tests/run_ledger/conftest.py
+  live_referrers=1 [tests/run_ledger/test_hook.py:3 (same-folder-name)]
+  dev_record_referrers=5 flags=pytest-discovered identical_copy=-
+tests/run_ledger/test_build.py
+  live_referrers=3 [tests/ci_support/timings.json:2600 (path); tests/review/test_reflect_consumer_inventory.py:166 (basename); tests/run_ledger/test_cli.py:15 (dotted)]
+  dev_record_referrers=70 flags=pytest-discovered identical_copy=-
+tests/run_ledger/test_cli.py
+  live_referrers=1 [tests/ci_support/timings.json:2604 (path)]
+  dev_record_referrers=47 flags=pytest-discovered identical_copy=-
+tests/run_ledger/test_hook.py
+  live_referrers=2 [tests/ci_support/timings.json:2608 (path); docs/testing/release/G16-guard-hooks.md:146 (path)]
+  dev_record_referrers=51 flags=pytest-discovered identical_copy=-
+tests/run_ledger/test_imports.py
+  live_referrers=3 [src/superclaude/cli/sweep/ledger.py:279 (path); tests/ci_support/timings.json:2612 (path); tests/sweep/test_ledger_input.py:250 (path)]
+  dev_record_referrers=54 flags=pytest-discovered identical_copy=-
+tests/run_ledger/test_recent.py
+  live_referrers=1 [tests/ci_support/timings.json:2616 (path)]
+  dev_record_referrers=15 flags=pytest-discovered identical_copy=-
+tests/run_ledger/test_rules.py
+  live_referrers=1 [tests/ci_support/timings.json:2620 (path)]
+  dev_record_referrers=52 flags=pytest-discovered identical_copy=-

@@ -1,0 +1,150 @@
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py
+  live_referrers=2 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:16 (import)]
+  dev_record_referrers=214 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py
+  live_referrers=4 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:16 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:16 (import)]
+  dev_record_referrers=165 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py
+  live_referrers=4 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py:13 (import)]
+  dev_record_referrers=267 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qareads.py
+  live_referrers=1 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py:12 (import)]
+  dev_record_referrers=1 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/render.py
+  live_referrers=15 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:16 (import)]
+  dev_record_referrers=148 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/rulings.py
+  live_referrers=5 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py:16 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py:15 (import)]
+  dev_record_referrers=305 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py
+  live_referrers=9 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:16 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py:16 (import)]
+  dev_record_referrers=284 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/snapshot.py
+  live_referrers=6 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/keys.py:52 (basename)]
+  dev_record_referrers=159 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
+  live_referrers=15 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:16 (import)]
+  dev_record_referrers=536 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/tables.py
+  live_referrers=14 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:16 (import)]
+  dev_record_referrers=278 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/themes.py
+  live_referrers=6 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:16 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py:14 (import)]
+  dev_record_referrers=134 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py
+  live_referrers=6 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:17 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/links.py:14 (import)]
+  dev_record_referrers=291 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py
+  live_referrers=5 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/handoffs.py:18 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py:16 (import)]
+  dev_record_referrers=267 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py
+  live_referrers=4 [src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:31 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:16 (import); src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py:12 (import)]
+  dev_record_referrers=240 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py
+  live_referrers=21 [docs/testing/v6.4.0/post-release-manifest.json:14 (path); docs/testing/v6.4.1/post-release-manifest.json:5 (basename); docs/testing/v6.5.0/post-release-manifest.json:5 (basename)]
+  dev_record_referrers=141 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-reflect-protocol/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:247 (path)]
+  dev_record_referrers=2 flags=package-marker,shipped-by-installer,EMPTY identical_copy=-
+src/superclaude/skills/sc-release-split-protocol/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:259 (path)]
+  dev_record_referrers=2 flags=package-marker,shipped-by-installer,EMPTY identical_copy=-
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+  live_referrers=17 [tests/skills/test_implement_unattended_report.py:435 (path); docs/testing/v6.4.0/post-release-manifest.json:176 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:273 (ambiguous-path)]
+  dev_record_referrers=155 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+src/superclaude/skills/sc-task-protocol/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:267 (path)]
+  dev_record_referrers=15 flags=package-marker,shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-validate-tests-protocol/__init__.py
+  live_referrers=1 [tests/unit/test_cli_install.py:286 (path)]
+  dev_record_referrers=2 flags=package-marker,shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+  live_referrers=20 [tests/skills/test_plan_gate.py:19 (path); tests/skills/test_plan_gate_head.py:18 (path); tests/skills/test_plan_gate_record_schema.py:22 (path)]
+  dev_record_referrers=353 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+src/superclaude/tools/__init__.py
+  live_referrers=0 [none]
+  dev_record_referrers=16 flags=package-marker identical_copy=-
+src/superclaude/tools/arch_lint.py
+  live_referrers=6 [Makefile:520 (dotted); PROJECT_INDEX.json:103 (basename); src/superclaude/contracts/__init__.py:6 (dotted)]
+  dev_record_referrers=51 flags=- identical_copy=-
+tests/__init__.py
+  live_referrers=2 [tests/ci_support/test_lanes.py:218 (import); tests/paid/test_budget.py:10 (import)]
+  dev_record_referrers=37 flags=package-marker identical_copy=-
+tests/adversarial/test_scoring_contract_376.py
+  live_referrers=2 [tests/ci_support/timings.json:4 (path); docs/developer-guide/test-suite-and-ci.md:13 (path)]
+  dev_record_referrers=57 flags=pytest-discovered identical_copy=-
+tests/agents/test_agent_frontmatter_policy.py
+  live_referrers=7 [tests/ci_support/timings.json:8 (path); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:296 (path); docs/developer-guide/agent-dispositions.md:19 (path)]
+  dev_record_referrers=270 flags=pytest-discovered identical_copy=-
+tests/agents/test_codegraph_rosters.py
+  live_referrers=2 [tests/ci_support/timings.json:12 (path); docs/developer-guide/agent-dispositions.md:24 (path)]
+  dev_record_referrers=79 flags=pytest-discovered identical_copy=-
+tests/agents/test_tavily_tool_parity.py
+  live_referrers=4 [tests/ci_support/timings.json:16 (path); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1081 (path); docs/testing/release/G13-research.md:5 (path)]
+  dev_record_referrers=138 flags=pytest-discovered identical_copy=-
+tests/agents/test_workflow_reviser_readonly.py
+  live_referrers=2 [tests/ci_support/timings.json:20 (path); docs/testing/release/G02-plan-implement.md:7 (path)]
+  dev_record_referrers=191 flags=pytest-discovered identical_copy=-
+tests/asks/__init__.py
+  live_referrers=5 [tests/asks/test_decision_authority.py:51 (dotted); tests/asks/test_decision_cursor.py:49 (dotted); tests/asks/test_decision_decide_commands.py:20 (dotted)]
+  dev_record_referrers=23 flags=package-marker,EMPTY identical_copy=-
+tests/asks/conftest.py
+  live_referrers=1 [tests/asks/test_decision_matching.py:326 (path)]
+  dev_record_referrers=31 flags=pytest-discovered identical_copy=-
+tests/asks/test_asks.py
+  live_referrers=7 [src/superclaude/cli/asks/store.py:217 (path); tests/asks/test_module_relay.py:32 (import); tests/asks/test_run_discovery.py:21 (dotted)]
+  dev_record_referrers=611 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_append.py
+  live_referrers=7 [tests/asks/test_decision_classified.py:23 (dotted); tests/asks/test_decision_cursor.py:50 (dotted); tests/asks/test_decision_decide_reply.py:16 (dotted)]
+  dev_record_referrers=74 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_authority.py
+  live_referrers=3 [src/superclaude/cli/asks/decision_commands.py:904 (path); tests/asks/test_decision_matching.py:325 (basename); tests/ci_support/timings.json:32 (path)]
+  dev_record_referrers=141 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_classified.py
+  live_referrers=0 [none]
+  dev_record_referrers=13 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_consumers.py
+  live_referrers=3 [tests/asks/test_decision_decide_commands.py:20 (import); tests/asks/test_decision_decide_record.py:16 (dotted); tests/ci_support/timings.json:36 (path)]
+  dev_record_referrers=55 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_cursor.py
+  live_referrers=2 [tests/asks/test_decision_classified.py:24 (dotted); tests/ci_support/timings.json:40 (path)]
+  dev_record_referrers=122 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_decide_build.py
+  live_referrers=0 [none]
+  dev_record_referrers=13 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_decide_commands.py
+  live_referrers=0 [none]
+  dev_record_referrers=13 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_decide_docs.py
+  live_referrers=0 [none]
+  dev_record_referrers=16 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_decide_record.py
+  live_referrers=0 [none]
+  dev_record_referrers=13 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_decide_reply.py
+  live_referrers=0 [none]
+  dev_record_referrers=14 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_decide_route.py
+  live_referrers=0 [none]
+  dev_record_referrers=14 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_limits.py
+  live_referrers=1 [tests/ci_support/timings.json:44 (path)]
+  dev_record_referrers=58 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_matching.py
+  live_referrers=7 [tests/asks/test_decision_authority.py:15 (basename); tests/asks/test_decision_consumers.py:30 (dotted); tests/asks/test_decision_cursor.py:49 (import)]
+  dev_record_referrers=173 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_rollup.py
+  live_referrers=8 [tests/asks/test_decision_consumers.py:36 (dotted); tests/asks/test_decision_cursor.py:51 (dotted); tests/asks/test_decision_decide_commands.py:22 (dotted)]
+  dev_record_referrers=125 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_store.py
+  live_referrers=6 [tests/asks/test_decision_authority.py:53 (dotted); tests/asks/test_decision_decide_commands.py:23 (dotted); tests/asks/test_decision_matching.py:39 (dotted)]
+  dev_record_referrers=116 flags=pytest-discovered identical_copy=-
+tests/asks/test_decision_view.py
+  live_referrers=3 [tests/asks/test_decision_consumers.py:37 (dotted); tests/ci_support/timings.json:60 (path); tests/observe/test_decision_adapter.py:25 (dotted)]
+  dev_record_referrers=96 flags=pytest-discovered identical_copy=-
+tests/asks/test_failclosed_sentinels.py
+  live_referrers=2 [tests/ci_support/timings.json:64 (path); docs/developer-guide/sweep-engine.md:120 (path)]
+  dev_record_referrers=64 flags=pytest-discovered identical_copy=-
+tests/asks/test_module_check.py
+  live_referrers=2 [tests/ci_support/timings.json:68 (path); docs/developer-guide/sweep-engine.md:184 (path)]
+  dev_record_referrers=57 flags=pytest-discovered identical_copy=-

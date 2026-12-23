@@ -1,0 +1,150 @@
+src/superclaude/cli/eval/suites/task_classification_contract.yaml
+  live_referrers=2 [tests/unit/test_cli_install.py:83 (path); docs/guides/suites-guide.md:205 (basename)]
+  dev_record_referrers=12 flags=- identical_copy=-
+src/superclaude/cli/eval/suites/workflow_after_merge_rule.yaml
+  live_referrers=1 [src/superclaude/cli/eval/suites/README.md:24 (basename)]
+  dev_record_referrers=3 flags=- identical_copy=-
+src/superclaude/cli/eval/suites/workflow_simple_plan_grading.yaml
+  live_referrers=1 [src/superclaude/cli/eval/suites/README.md:23 (basename)]
+  dev_record_referrers=2 flags=- identical_copy=-
+src/superclaude/hooks/scripts/ask-format-check.sh
+  live_referrers=14 [docs/testing/v6.5.0/post-release-manifest.json:44 (path); src/superclaude/cli/install_hooks.py:102 (basename); src/superclaude/hooks/hooks.json:130 (basename)]
+  dev_record_referrers=104 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/auggie-flag-clear.sh
+  live_referrers=5 [Makefile:387 (path); src/superclaude/cli/eval/suites/real.yaml:91 (ambiguous-path); tests/unit/test_cli_install.py:119 (ambiguous-path)]
+  dev_record_referrers=26 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/auggie-flag-clear.sh
+src/superclaude/hooks/scripts/block-bare-python.sh
+  live_referrers=11 [docs/testing/master-51f0c9a1/post-release-manifest.json:1087 (path); docs/testing/v6.0.0/post-release-manifest.json:637 (path); docs/testing/v6.4.0/post-release-manifest.json:1294 (path)]
+  dev_record_referrers=97 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/block-bare-python.sh
+src/superclaude/hooks/scripts/block-detached-background.sh
+  live_referrers=8 [src/superclaude/cli/install_hooks.py:83 (basename); src/superclaude/hooks/hooks.json:120 (basename); tests/cli/test_install_hooks.py:104 (basename)]
+  dev_record_referrers=32 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/codegraph-session-start.sh
+  live_referrers=17 [tests/cli/test_codegraph_session_start_hook.py:18 (path); tests/cli/test_install_hooks.py:734 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:727 (ambiguous-path)]
+  dev_record_referrers=49 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/codegraph-session-start.sh
+src/superclaude/hooks/scripts/estimate-agent-guard.sh
+  live_referrers=22 [src/superclaude/cli/install_hooks.py:97 (basename); src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py:1846 (basename); tests/cli/test_install_hooks.py:109 (basename)]
+  dev_record_referrers=154 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/freshness-file-changed.sh
+  live_referrers=2 [tests/unit/test_cli_install.py:120 (ambiguous-path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:19 (ambiguous-path)]
+  dev_record_referrers=7 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/freshness-post-read.sh
+  live_referrers=5 [src/superclaude/cli/eval/suites/real.yaml:630 (path); src/superclaude/hooks/scripts/freshness-session-start.sh:29 (same-folder-name); tests/unit/test_cli_install.py:121 (ambiguous-path)]
+  dev_record_referrers=12 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/freshness-pre-edit.sh
+  live_referrers=16 [src/superclaude/cli/eval/suites/freshness_blocks_unread_edit.yaml:5 (path); src/superclaude/cli/eval/suites/real.yaml:430 (path); src/superclaude/hooks/scripts/block-bare-python.sh:9 (same-folder-name)]
+  dev_record_referrers=47 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/freshness-session-start.sh
+  live_referrers=17 [tests/unit/test_cli_install.py:122 (ambiguous-path); docs/developer-guide/session-memory.md:95 (path); docs/testing/v5.0.0/README.md:59 (path)]
+  dev_record_referrers=39 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/freshness-subagent-start.sh
+  live_referrers=5 [src/superclaude/cli/eval/suites/real.yaml:726 (path); tests/hooks/test_freshness_subagent_start_policy.py:15 (path); tests/unit/test_cli_install.py:122 (ambiguous-path)]
+  dev_record_referrers=31 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/freshness-subagent-stop.sh
+  live_referrers=3 [src/superclaude/cli/eval/suites/real.yaml:855 (path); tests/unit/test_cli_install.py:123 (ambiguous-path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:19 (ambiguous-path)]
+  dev_record_referrers=7 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/freshness-subagent-stop.sh
+src/superclaude/hooks/scripts/freshness-user-prompt.sh
+  live_referrers=3 [tests/unit/test_cli_install.py:123 (ambiguous-path); docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md:5 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:19 (ambiguous-path)]
+  dev_record_referrers=18 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/launch-job-identity.sh
+  live_referrers=9 [tests/cli/test_install_hooks.py:1034 (path); tests/hooks/test_launch_job_identity.py:16 (path); tests/hooks/test_launch_level_guard_with_identity.py:4 (path)]
+  dev_record_referrers=165 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/launch-job-identity.sh
+src/superclaude/hooks/scripts/launch-level-guard.sh
+  live_referrers=24 [docs/testing/v6.4.0/post-release-manifest.json:226 (path); docs/testing/v6.4.1/post-release-manifest.json:329 (path); scripts/staging_parity.py:53 (path)]
+  dev_record_referrers=703 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/launch-level-guard.sh
+src/superclaude/hooks/scripts/launch-level-pre-push.sh
+  live_referrers=15 [scripts/staging_parity.py:54 (path); tests/cli/test_install_hooks.py:1218 (path); tests/core/test_default_branch_agreement.py:32 (path)]
+  dev_record_referrers=219 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/launch-level-pre-push.sh
+src/superclaude/hooks/scripts/reject-workspace-writes.sh
+  live_referrers=17 [.claude/settings.json:10 (basename); src/superclaude/cli/install_hooks.py:56 (basename); tests/cli/test_install_hooks.py:98 (basename)]
+  dev_record_referrers=189 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+  live_referrers=12 [docs/testing/master-51f0c9a1/post-release-manifest.json:1099 (path); docs/testing/v6.0.0/post-release-manifest.json:647 (path); docs/testing/v6.4.0/post-release-manifest.json:1306 (path)]
+  dev_record_referrers=105 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+src/superclaude/hooks/scripts/run-ledger-record.sh
+  live_referrers=3 [tests/cli/test_install_hooks.py:926 (path); tests/run_ledger/test_hook.py:18 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:20 (ambiguous-path)]
+  dev_record_referrers=26 flags=shipped-by-installer identical_copy=plugins/superclaude/hooks/scripts/run-ledger-record.sh
+src/superclaude/hooks/scripts/sc-recommend-phase0.sh
+  live_referrers=18 [src/superclaude/cli/install_hooks.py:70 (basename); src/superclaude/hooks/hooks.json:140 (basename); tests/cli/test_install_hooks.py:99 (basename)]
+  dev_record_referrers=233 flags=shipped-by-installer identical_copy=-
+src/superclaude/hooks/scripts/worker-stop-guard.sh
+  live_referrers=28 [docs/testing/master-51f0c9a1/post-release-manifest.json:144 (basename); docs/testing/v6.4.0/post-release-manifest.json:212 (basename); docs/testing/v6.4.1/post-release-manifest.json:314 (basename)]
+  dev_record_referrers=222 flags=shipped-by-installer identical_copy=-
+src/superclaude/scripts/session-init.sh
+  live_referrers=9 [Makefile:160 (path); CHANGELOG.md:1126 (path); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1597 (path)]
+  dev_record_referrers=25 flags=shipped-by-installer identical_copy=plugins/superclaude/scripts/session-init.sh
+src/superclaude/skills/ccsession-tag/hooks/session-name.sh
+  live_referrers=24 [src/superclaude/cli/doctor.py:72 (path); src/superclaude/cli/install_ccsession.py:46 (basename); src/superclaude/hooks/hooks.json:58 (path)]
+  dev_record_referrers=155 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/ccsession-tag/hooks/session-start.sh
+  live_referrers=23 [src/superclaude/cli/doctor.py:71 (path); src/superclaude/cli/install_ccsession.py:17 (basename); src/superclaude/cli/install_hooks.py:129 (basename)]
+  dev_record_referrers=74 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/ccsession-tag/install.sh
+  live_referrers=20 [docs/testing/v5.0.0/post-release-manifest.json:1217 (basename); src/superclaude/cli/install_codegraph.py:297 (basename); src/superclaude/cli/install_hooks.py:115 (basename)]
+  dev_record_referrers=180 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-cleanup-audit-protocol/scripts/repo-inventory.sh
+  live_referrers=11 [tests/skills/test_repo_inventory_nongit.py:1 (basename); tests/unit/test_cli_install.py:198 (path); CHANGELOG.md:1064 (path)]
+  dev_record_referrers=20 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-cli-eval-protocol/templates/suite-manifest.yaml
+  live_referrers=2 [tests/unit/test_cli_install.py:209 (path); src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md:4 (path)]
+  dev_record_referrers=7 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
+  live_referrers=30 [src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:4 (same-folder-name); tests/skills/test_worker_contract.py:3350 (path); plugins/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:2 (ambiguous-path)]
+  dev_record_referrers=208 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
+src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+  live_referrers=20 [tests/skills/test_worker_contract.py:3352 (path); docs/testing/v6.4.0/post-release-manifest.json:206 (ambiguous-path); docs/testing/v6.4.1/post-release-manifest.json:307 (ambiguous-path)]
+  dev_record_referrers=428 flags=shipped-by-installer identical_copy=plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+src/superclaude/skills/sc-coordinator-protocol/scripts/load-guide.sh
+  live_referrers=9 [tests/skills/test_coordinator_guide_load.py:1 (path); tests/skills/test_coordinator_protocol.py:180 (path); tests/skills/test_coordinator_startup_contract.py:72 (basename)]
+  dev_record_referrers=46 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh
+  live_referrers=4 [tests/unit/test_cli_install.py:212 (path); tests/unit/test_crash_recovery_bootstrap.py:21 (basename); docs/developer-guide/session-memory.md:80 (path)]
+  dev_record_referrers=77 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/collect-conflict-evidence.sh
+  live_referrers=9 [tests/pr_submit/test_conflict_scripts.py:5 (path); tests/pr_submit/test_conflict_sync_protocol.py:32 (basename); tests/pr_submit/test_worktree_protocol.py:20 (basename)]
+  dev_record_referrers=79 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/finish-merge.sh
+  live_referrers=12 [tests/pr_submit/test_conflict_scripts.py:4 (path); tests/pr_submit/test_conflict_sync_protocol.py:31 (basename); tests/pr_submit/test_worktree_protocol.py:20 (basename)]
+  dev_record_referrers=136 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-augment-review.sh
+  live_referrers=15 [src/superclaude/pr_submit/detection.py:9 (path); tests/pr_submit/test_cosmos_poll.py:174 (basename); tests/pr_submit/test_edge_cases.py:256 (path)]
+  dev_record_referrers=218 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh
+  live_referrers=25 [src/superclaude/skills/sc-release-protocol/scripts/release.sh:668 (basename); src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:49 (basename); tests/cli/reflect/fixtures/panel_lint_legacy/adversarial/merged-verdict.yaml:98 (path)]
+  dev_record_referrers=267 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/probe-merge.sh
+  live_referrers=12 [tests/pr_submit/test_conflict_scripts.py:3 (path); tests/pr_submit/test_conflict_sync_protocol.py:30 (basename); tests/pr_submit/test_worktree_protocol.py:20 (basename)]
+  dev_record_referrers=107 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh
+  live_referrers=12 [tests/pr_submit/test_codex_reviews.py:774 (basename); tests/pr_submit/test_cosmos_poll.py:174 (basename); tests/pr_submit/test_static_grep.py:485 (basename)]
+  dev_record_referrers=140 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/retrigger-review.sh
+  live_referrers=16 [tests/pr_submit/test_codex_reviews.py:803 (basename); tests/pr_submit/test_review_retrigger.py:134 (path); tests/pr_submit/test_static_grep.py:43 (basename)]
+  dev_record_referrers=204 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh
+  live_referrers=11 [src/superclaude/pr_submit/merge_guard.py:11 (path); tests/pr_submit/test_merge_guard_protocol.py:53 (basename); tests/pr_submit/test_merge_guard_scenarios.py:4 (path)]
+  dev_record_referrers=173 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-reflect-protocol/refs/cost-profile.yaml
+  live_referrers=6 [Makefile:574 (path); tests/skills/test_codegraph_adoption.py:134 (basename); tests/unit/test_cli_install.py:247 (path)]
+  dev_record_referrers=103 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-protocol/scripts/release.sh
+  live_referrers=20 [docs/testing/v6.4.0/post-release-manifest.json:131 (basename); docs/testing/v6.4.1/post-release-manifest.json:223 (basename); tests/release_prep/test_parity.py:9 (basename)]
+  dev_record_referrers=424 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh
+  live_referrers=11 [docs/testing/v6.5.0/post-release-manifest.json:34 (basename); tests/commands/test_release_testing_command.py:257 (path); tests/skills/test_release_testing_build_template.py:1 (path)]
+  dev_record_referrers=199 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+  live_referrers=19 [src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh:39 (basename); src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:33 (basename); src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:22 (basename)]
+  dev_record_referrers=402 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh
+  live_referrers=27 [src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:19 (basename); src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:48 (basename); tests/commands/test_release_testing_command.py:138 (basename)]
+  dev_record_referrers=423 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh
+  live_referrers=10 [tests/skills/test_release_testing_e2e_install.py:853 (basename); tests/skills/test_release_testing_live_session.py:1 (path); CHANGELOG.md:26 (path)]
+  dev_record_referrers=251 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh
+  live_referrers=17 [src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:9 (basename); tests/commands/test_release_testing_command.py:257 (path); tests/skills/release_testing_fakes.py:302 (basename)]
+  dev_record_referrers=77 flags=shipped-by-installer identical_copy=-
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh
+  live_referrers=30 [src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh:37 (basename); src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:23 (basename); src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:602 (basename)]
+  dev_record_referrers=460 flags=shipped-by-installer identical_copy=-

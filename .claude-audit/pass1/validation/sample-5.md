@@ -1,0 +1,57 @@
+# Spot-check sample 5 of 6 (55 findings)
+
+- `tests/audit/fixtures/__init__.py` | claimed REVIEW | batch 28 | Package marker; only dependent found is the relative import in `consumer.py`, itself unused.
+- `src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py` | claimed KEEP | batch 26 | src/superclaude/skills/sc-issue-protocol/SKILL.md:41
+- `tests/swarm/fixtures/verdict_only_v1/canonical_yes.raw.txt` | claimed KEEP | batch 13 | tests/swarm/test_recipe_verdict_only.py:136
+- `tests/cli/test_issue_pipeline_registered.py` | claimed KEEP | batch 33 | pyproject.toml:103; tests/ci_support/timings.json:1008
+- `tests/commands/test_help_command.py` | claimed KEEP | batch 33 | pyproject.toml:103; tests/ci_support/timings.json:1064
+- `src/superclaude/pr_submit/__init__.py` | claimed KEEP | batch 25 | tests/pr_submit/test_loop_guard.py:14
+- `src/superclaude/cli/issue_pipeline/templates/worker-brief.txt` | claimed KEEP | batch 59 | src/superclaude/cli/issue_pipeline/brief.py:41
+- `src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md` | claimed KEEP | batch 64 | src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:332
+- `src/superclaude/cli/vocabulary.py` | claimed DELETE | batch 24 | Word lists for a removed scanner; 0 imports (pattern `(from|import)\s+[\w.]*\bvocabulary\b`), no dynamic loading; `PROJECT_INDEX.json:93` lists it.
+- `tests/skills/test_issue_estimate_lookup.py` | claimed KEEP | batch 44 | pytest-discovered (pyproject.toml:103); estimate lookup script
+- `plugins/superclaude/modes/MODE_Introspection.md` | claimed REVIEW | batch 08 | identical to source twin; plugin build skips modes; test globs (`test_codegraph_guide.py:232`) still scan the folder.
+- `tests/ci_support/test_lanes.py` | claimed KEEP | batch 29 | pytest-discovered (pyproject.toml:103); also referenced at tests/ci_support/test_record.py:330
+- `src/superclaude/rules/prompts/recruiting_expert_qa_prompt.md` | claimed KEEP | batch 61 | `tests/skills/test_review_severity_rule.py:190`
+- `plugins/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md` | claimed KEEP | batch 57 | tests/commands/test_closeout_command.py:171
+- `src/superclaude/cli/observe/fixtures/shared-unmapped.json` | claimed KEEP | batch 04 | src/superclaude/cli/observe/parse.py:753
+- `plugins/superclaude/skills/sc-closeout-protocol/SKILL.md` | claimed KEEP | batch 57 | tests/commands/test_closeout_command.py:171
+- `src/superclaude/templates/modularization-template-review/qa-task-validation-structure_report_template.md` | claimed REVIEW | batch 66 | task structure check layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:225`), no reader found.
+- `docs/reference/complexity-evaluator-evaluation.md` | claimed KEEP | batch 54 | `docs/reference/README.md:22`
+- `plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md` | claimed KEEP | batch 57 | tests/commands/test_workflow_command.py:98
+- `tests/pipeline/test_conflict_review.py` | claimed KEEP | batch 39 | pytest discovery (pyproject.toml:103); tests/ci_support/timings.json:2000
+- `tests/sweep/fixtures/captured-tab-map-2.json` | claimed REVIEW | batch 13 | capture evidence; no test loads it, only `tests/sweep/fixtures/SOURCES.md:38` names it.
+- `src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md` | claimed REVIEW | batch 66 | fix summary layout; wording tested (`tests/skills/fixtures/review_severity_cap_edits.yaml:161`), no reader found.
+- `tests/cli/eval/test_expect_exit_code.py` | claimed KEEP | batch 30 | pyproject.toml:103
+- `src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py` | claimed KEEP | batch 27 | `src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:53`
+- `src/superclaude/skills/sc-release-prep-protocol/SKILL.md` | claimed KEEP | batch 64 | src/superclaude/commands/release-prep.md:79
+- `plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh` | claimed KEEP | batch 01 | plugins/superclaude/hooks/hooks.json:80
+- `src/superclaude/templates/documents/supplemental_doc_template.md` | claimed REVIEW | batch 66 | supporting-document layout; installed (`tests/unit/test_cli_install.py:305`), no shipped skill or agent names it.
+- `src/superclaude/templates/workflow/06_architecture_proposal_template.md` | claimed REVIEW | batch 66 | architecture proposal for the same missing `/rf:project` command.
+- `src/superclaude/cli/sweep/module.py` | claimed KEEP | batch 24 | `src/superclaude/cli/engine/registry.py:14`
+- `tests/evidence/conftest.py` | claimed KEEP | batch 35 | shared fixtures, imported at `tests/evidence/test_summarize_inputs.py:9`.
+- `tests/troubleshoot/fixtures/assertions/A4/nonio/neg-na.md` | claimed KEEP | batch 15 | tests/troubleshoot/test_validator_assertions.py:19 (glob, pytest testpaths pyproject.toml:103)
+- `tests/swarm/test_statuspolicy.py` | claimed KEEP | batch 48 | pytest-discovered (pyproject.toml:103-104): success and failure threshold settings
+- `src/superclaude/cli/eval/run_report.py` | claimed KEEP | batch 20 | `src/superclaude/cli/eval/__init__.py:100`
+- `tests/observe/test_commands.py` | claimed KEEP | batch 38 | pytest-discovered test, pyproject.toml:103
+- `tests/skills/iteration_clickup/test_gh_read.py` | claimed KEEP | batch 43 | pyproject.toml:103; tests/ci_support/timings.json:2640
+- `src/superclaude/cli/eval/suites/audit_wiring_guard.yaml` | claimed KEEP | batch 01 | tests/unit/test_cli_install.py:76
+- `tests/skills/fixtures/review_severity_cap_edits.yaml` | claimed KEEP | batch 03 | tests/skills/test_review_severity_rule.py:263
+- `src/superclaude/cli/__init__.py` | claimed KEEP | batch 18 | pyproject.toml:66
+- `src/superclaude/templates/workflow/03_project_plan_template.md` | claimed REVIEW | batch 66 | project plan for a `/rf:project` command not found in this repository.
+- `docs/testing/v5.0.0/c-e2e-run.sh` | claimed KEEP | batch 01 | docs/testing/v5.0.0/README.md:66
+- `tests/cli/reflect/test_promote_plumbing.py` | claimed KEEP | batch 32 | pyproject.toml:103; no-promote flag handling
+- `src/superclaude/cli/review/data/review-panel.decide-eval-small2.json` | claimed REVIEW | batch 04 | named only by `.dev/decide-eval` study files; `tests/review/decide/eval/test_freeze.py:117` copies it by wildcard.
+- `docs/testing/v6.4.0/sysop/E20-post-release-resolve.md` | claimed KEEP | batch 07 | docs/testing/v6.4.0/post-release-manifest.json:3006
+- `tests/troubleshoot/backtest/fixtures/catch_rate/invalid_bad_status.json` | claimed KEEP | batch 14 | tests/troubleshoot/backtest/test_catch_rate_schema.py:337
+- `tests/sweep/fixtures/live-worker-show-concise.json` | claimed KEEP | batch 14 | tests/sweep/test_probes_allowlist.py:1143
+- `src/superclaude/skills/sc-release-split-protocol/refs/phase-templates.md` | claimed KEEP | batch 65 | src/superclaude/skills/sc-release-split-protocol/SKILL.md:195
+- `tests/observe/test_cancel.py` | claimed KEEP | batch 38 | pytest-discovered test, pyproject.toml:103
+- `tests/issue_watch/fixtures/_assumed_shape/gh_issue_list.json` | claimed KEEP | batch 10 | tests/issue_watch/conftest.py:963
+- `tests/skills/test_implement_commit_rules.py` | claimed KEEP | batch 44 | pytest-discovered (pyproject.toml:103); commit rules
+- `src/superclaude/skills/sc-sweep-protocol/SKILL.md` | claimed KEEP | batch 65 | src/superclaude/commands/sweep.md:51
+- `plugins/superclaude/commands/business-panel.md` | claimed KEEP | batch 56 | `tests/commands/test_help_text_fixes.py:16`
+- `docs/dev/lens-contribution-policy.md` | claimed KEEP | batch 53 | `src/superclaude/cli/swarm/lenses/__init__.py:89`
+- `docs/user-guide/flags.md` | claimed KEEP | batch 55 | docs/developer-guide/pr-submit-merge-guard.md:3
+- `tests/troubleshoot/test_calibrator_eval_cases.py` | claimed KEEP | batch 49 | pytest-discovered, pyproject.toml:103
+- `tests/skills/test_coordinator_decide_step.py` | claimed KEEP | batch 44 | pytest-discovered (pyproject.toml:103); coordinator decide step wording

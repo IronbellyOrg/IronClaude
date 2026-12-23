@@ -1,0 +1,2 @@
+tests/contracts/__init__.py
+tests/contracts/test_arch_lint.py

@@ -1,0 +1,2 @@
+skills/confidence-check/SKILL.md
+skills/confidence-check/confidence.ts

@@ -1,0 +1,150 @@
+tests/skills/test_issue_handoff_agreement.py
+  live_referrers=1 [tests/ci_support/timings.json:2940 (path)]
+  dev_record_referrers=127 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_judge_agents.py
+  live_referrers=6 [tests/ci_support/timings.json:2944 (path); tests/skills/test_issue_worker_agents.py:566 (path); docs/designs/sc-release-testing.md:230 (basename)]
+  dev_record_referrers=115 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_l2_install.py
+  live_referrers=2 [tests/ci_support/timings.json:2948 (path); docs/designs/sc-issue-launch-level-hook.md:583 (path)]
+  dev_record_referrers=152 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_orca_worktree.py
+  live_referrers=11 [tests/ci_support/timings.json:2952 (path); tests/hooks/test_launch_level_guard_worker.py:448 (dotted); tests/skills/test_issue_l2_install.py:589 (import)]
+  dev_record_referrers=920 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_post_guards.py
+  live_referrers=1 [tests/ci_support/timings.json:2956 (path)]
+  dev_record_referrers=77 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_precedent.py
+  live_referrers=1 [tests/skills/test_issue_protocol.py:3527 (path)]
+  dev_record_referrers=40 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_prepare.py
+  live_referrers=2 [tests/ci_support/timings.json:2960 (path); docs/designs/sc-release-testing.md:153 (path)]
+  dev_record_referrers=165 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_protocol.py
+  live_referrers=22 [tests/ci_support/timings.json:2964 (path); tests/estimate/test_classify_paths.py:383 (path); tests/review/fixtures/reflect_cards/yaml-blocking-minor.yaml:23 (path)]
+  dev_record_referrers=1308 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_repo_resolution.py
+  live_referrers=5 [tests/ci_support/timings.json:2968 (path); tests/skills/test_issue_estimate_filter.py:4 (basename); tests/skills/test_issue_estimate_lookup.py:6 (basename)]
+  dev_record_referrers=99 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_research_runner.py
+  live_referrers=0 [none]
+  dev_record_referrers=136 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_t1_fallback.py
+  live_referrers=1 [tests/ci_support/timings.json:2972 (path)]
+  dev_record_referrers=92 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_template_consistency.py
+  live_referrers=1 [tests/ci_support/timings.json:2976 (path)]
+  dev_record_referrers=69 flags=pytest-discovered identical_copy=-
+tests/skills/test_issue_worker_agents.py
+  live_referrers=13 [tests/ci_support/timings.json:2980 (path); tests/skills/fixtures/issue_create/issue-834.json:7 (path); tests/skills/fixtures/issue_create/issue-899.json:7 (path)]
+  dev_record_referrers=410 flags=pytest-discovered identical_copy=-
+tests/skills/test_iteration_clickup_protocol.py
+  live_referrers=3 [tests/ci_support/timings.json:2984 (path); CHANGELOG.md:181 (path); docs/testing/release/G07-issue-pipeline.md:7 (path)]
+  dev_record_referrers=199 flags=pytest-discovered identical_copy=-
+tests/skills/test_iteration_plan_protocol.py
+  live_referrers=5 [tests/ci_support/timings.json:2988 (path); tests/commands/test_iteration_plan_command.py:10 (dotted); CHANGELOG.md:174 (path)]
+  dev_record_referrers=530 flags=pytest-discovered identical_copy=-
+tests/skills/test_iteration_plan_return_contract.py
+  live_referrers=5 [tests/ci_support/timings.json:2992 (path); tests/skills/iteration_plan/test_replay_fixture.py:18 (dotted); CHANGELOG.md:174 (path)]
+  dev_record_referrers=216 flags=pytest-discovered identical_copy=-
+tests/skills/test_launch_prompt_handoff.py
+  live_referrers=2 [tests/ci_support/timings.json:2996 (path); tests/skills/test_worker_contract.py:8592 (path)]
+  dev_record_referrers=253 flags=pytest-discovered identical_copy=-
+tests/skills/test_mcp_proxy_names.py
+  live_referrers=2 [tests/ci_support/timings.json:3000 (path); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1080 (path)]
+  dev_record_referrers=65 flags=pytest-discovered identical_copy=-
+tests/skills/test_model_alias_policy.py
+  live_referrers=12 [tests/ci_support/timings.json:3004 (path); tests/skills/test_decide_v0_primitive.py:11 (import); tests/skills/test_implement_launch_alias.py:29 (basename)]
+  dev_record_referrers=828 flags=pytest-discovered identical_copy=-
+tests/skills/test_plan_gate.py
+  live_referrers=1 [tests/ci_support/timings.json:3008 (path)]
+  dev_record_referrers=166 flags=pytest-discovered identical_copy=-
+tests/skills/test_plan_gate_head.py
+  live_referrers=1 [tests/ci_support/timings.json:3012 (path)]
+  dev_record_referrers=52 flags=pytest-discovered identical_copy=-
+tests/skills/test_plan_gate_record_schema.py
+  live_referrers=3 [plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:2069 (path); src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:2069 (path); tests/ci_support/timings.json:3016 (path)]
+  dev_record_referrers=59 flags=pytest-discovered identical_copy=-
+tests/skills/test_post_release_anchor.py
+  live_referrers=1 [tests/ci_support/timings.json:3020 (path)]
+  dev_record_referrers=65 flags=pytest-discovered identical_copy=-
+tests/skills/test_post_release_base_branch.py
+  live_referrers=2 [tests/ci_support/timings.json:3024 (path); docs/testing/release/G06-pr-git-closeout.md:7 (path)]
+  dev_record_referrers=159 flags=pytest-discovered identical_copy=-
+tests/skills/test_post_release_contract.py
+  live_referrers=1 [tests/ci_support/timings.json:3028 (path)]
+  dev_record_referrers=88 flags=pytest-discovered identical_copy=-
+tests/skills/test_post_release_manifest.py
+  live_referrers=2 [tests/ci_support/timings.json:3032 (path); tests/skills/test_post_release_contract.py:4 (basename)]
+  dev_record_referrers=98 flags=pytest-discovered identical_copy=-
+tests/skills/test_post_release_resolve.py
+  live_referrers=3 [tests/ci_support/timings.json:3036 (path); tests/skills/test_post_release_base_branch.py:7 (basename); tests/skills/test_post_release_contract.py:3 (basename)]
+  dev_record_referrers=119 flags=pytest-discovered identical_copy=-
+tests/skills/test_primitive_dual_surface_lookup.py
+  live_referrers=4 [tests/ci_support/timings.json:3040 (path); CLAUDE.md:98 (path); docs/designs/spec-panel-review-loop.md:29 (path)]
+  dev_record_referrers=265 flags=pytest-discovered identical_copy=-
+tests/skills/test_raw_output_spool_wording.py
+  live_referrers=0 [none]
+  dev_record_referrers=19 flags=pytest-discovered identical_copy=-
+tests/skills/test_reflect_coverage_parsing.py
+  live_referrers=3 [tests/ci_support/timings.json:3044 (path); tests/skills/fixtures/issue_create/issue-899.json:7 (path); docs/testing/release/G03-review-reflect.md:9 (path)]
+  dev_record_referrers=51 flags=pytest-discovered identical_copy=-
+tests/skills/test_reflect_input_snapshot.py
+  live_referrers=2 [tests/ci_support/timings.json:3048 (path); docs/testing/release/G03-review-reflect.md:9 (path)]
+  dev_record_referrers=97 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_prep_ends_at_open_pr.py
+  live_referrers=1 [tests/ci_support/timings.json:3052 (path)]
+  dev_record_referrers=65 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_prep_protocol.py
+  live_referrers=4 [tests/ci_support/timings.json:3056 (path); tests/release_prep/test_parity.py:18 (dotted); tests/skills/test_release_testing_protocol.py:255 (path)]
+  dev_record_referrers=212 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_prep_recovery.py
+  live_referrers=1 [tests/ci_support/timings.json:3060 (path)]
+  dev_record_referrers=123 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_prep_runs_post_release.py
+  live_referrers=2 [tests/ci_support/timings.json:3064 (path); docs/developer-guide/release-pipeline.md:146 (path)]
+  dev_record_referrers=116 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_protocol.py
+  live_referrers=3 [tests/ci_support/timings.json:3068 (path); tests/commands/test_release_command.py:23 (path); tests/ci_support/trials/S-08.txt:4 (path)]
+  dev_record_referrers=303 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_baselines.py
+  live_referrers=8 [tests/ci_support/timings.json:3072 (path); tests/skills/test_release_testing_build_template.py:1616 (dotted); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1082 (path)]
+  dev_record_referrers=136 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_build_template.py
+  live_referrers=3 [tests/ci_support/timings.json:3076 (path); docs/memory/reflect/deviation-patterns-issue-1479.md:12 (basename); tests/ci_support/trials/S-02.txt:4 (path)]
+  dev_record_referrers=229 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_coverage.py
+  live_referrers=4 [tests/asks/test_decision_matching.py:1321 (basename); tests/ci_support/timings.json:3080 (path); tests/skills/test_release_testing_step_files.py:3 (basename)]
+  dev_record_referrers=177 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_e2e_install.py
+  live_referrers=3 [tests/ci_support/timings.json:3084 (path); docs/memory/reflect/deviation-patterns-issue-1479.md:6 (basename); tests/ci_support/trials/S-01.txt:7 (path)]
+  dev_record_referrers=225 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_file_tests.py
+  live_referrers=4 [tests/ci_support/timings.json:3088 (path); tests/skills/test_release_testing_protocol.py:20 (basename); docs/testing/release/G01-routing-help.md:73 (path)]
+  dev_record_referrers=288 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_live_session.py
+  live_referrers=1 [tests/ci_support/timings.json:3092 (path)]
+  dev_record_referrers=46 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_promote.py
+  live_referrers=5 [tests/ci_support/timings.json:3096 (path); tests/skills/test_release_testing_build_template.py:1636 (import); tests/skills/test_release_testing_protocol.py:19 (basename)]
+  dev_record_referrers=188 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_protocol.py
+  live_referrers=3 [tests/ci_support/timings.json:3100 (path); docs/memory/reflect/deviation-patterns-issue-1479.md:5 (basename); docs/testing/release/G01-routing-help.md:73 (path)]
+  dev_record_referrers=447 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_record.py
+  live_referrers=7 [tests/ci_support/timings.json:3104 (path); tests/skills/test_release_testing_protocol.py:20 (basename); tests/skills/test_release_testing_run_test.py:25 (dotted)]
+  dev_record_referrers=305 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_run_test.py
+  live_referrers=1 [tests/ci_support/timings.json:3108 (path)]
+  dev_record_referrers=40 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_step_files.py
+  live_referrers=1 [tests/ci_support/timings.json:3112 (path)]
+  dev_record_referrers=192 flags=pytest-discovered identical_copy=-
+tests/skills/test_release_testing_templates.py
+  live_referrers=4 [tests/ci_support/timings.json:3116 (path); tests/skills/test_release_testing_protocol.py:21 (basename); docs/developer-guide/release-pipeline.md:147 (path)]
+  dev_record_referrers=173 flags=pytest-discovered identical_copy=-
+tests/skills/test_repo_inventory_nongit.py
+  live_referrers=1 [tests/ci_support/timings.json:3120 (path)]
+  dev_record_referrers=67 flags=pytest-discovered identical_copy=-
+tests/skills/test_review_brief_placement.py
+  live_referrers=2 [tests/ci_support/timings.json:3124 (path); docs/testing/release/G03-review-reflect.md:9 (path)]
+  dev_record_referrers=178 flags=pytest-discovered identical_copy=-

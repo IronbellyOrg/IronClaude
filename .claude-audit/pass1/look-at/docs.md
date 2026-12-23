@@ -1,0 +1,41 @@
+# Look at: docs (37 files)
+
+A person decides. Not a removal list.
+
+- `docs/agents/pm-agent-guide.md` (batch 52): detail guide for the project-manager agent; zero references; points to outdated path `superclaude/agents/pm-agent.md`.
+- `docs/designs/issue-881-run-evidence-handover/README-paragraph.md` (batch 52): paragraph on saving worktrees; only `.dev` mentions, though the neighbouring script is tested.
+- `docs/designs/issue-pipeline-guard-g2-no-to.md` (batch 52): design record for a worker message-guard change; only `.dev` mentions.
+- `docs/designs/issue-watcher-chain-map.md` (batch 52): map from issue filing to merge; mentioned only by itself and generated release-test records.
+- `docs/designs/orchestrator-mode-review-3.md` (batch 52): third design review, verdict FAIL; no live references; keep-or-archive as design history.
+- `docs/designs/spec-panel-review-loop.md` (batch 05): Design record; outside itself, only generated post-release records under `docs/testing/` mention it.
+- `docs/designs/surgical-remediation.md` (batch 53): Says "planning only, no code", but `remediate.py` now exists; only release records mention it.
+- `docs/generated/contributor-knowledge-base/README.md` (batch 53): Stale bundle entry page (overview says version 4.2.0, project is 6.5.0); no outside links. Decide bundle together.
+- `docs/generated/contributor-knowledge-base/architecture-guide.md` (batch 53): Linked only inside the stale generated bundle (`README.md:10`); earlier cleanups still edited it.
+- `docs/generated/contributor-knowledge-base/cli-api-inventory.md` (batch 53): Dated 2026-03-09; only linked from `visual-architecture-summary.md:462`.
+- `docs/generated/contributor-knowledge-base/components-guide.md` (batch 53): Linked only inside the stale generated bundle (`README.md:11`).
+- `docs/generated/contributor-knowledge-base/contributor-workflow.md` (batch 53): Linked only inside the stale generated bundle (`README.md:12`).
+- `docs/generated/contributor-knowledge-base/repository-overview.md` (batch 53): States version 4.2.0; linked only inside the bundle (`README.md:9`).
+- `docs/generated/contributor-knowledge-base/visual-architecture-summary.md` (batch 53): No document links to it; only a release inventory lists it. Strongest removal candidate.
+- `docs/guides/RELEASE-GUIDE-INSTRUCTIONS.md` (batch 53): Authoring instructions for release guides; no document, code or test points to it, only a release inventory.
+- `docs/guides/RELEASE-GUIDE-TEMPLATE.md` (batch 53): Template referenced only by the instructions file above (line 34); keep or remove both together.
+- `docs/mcp/mcp-integration-policy.md` (batch 54): MCP server policy with current codegraph content; only `.dev/` records mention it.
+- `docs/mcp/mcp-optional-design.md` (batch 54): Design note on optional MCP use, partly Japanese; only `.dev/` records mention it.
+- `docs/memory/last_session.md` (batch 54): Session notes dated 2025-10-17; listed at `docs/memory/README.md:90`; the PM agent uses `.superclaude/memory/` instead.
+- `docs/memory/next_actions.md` (batch 54): Old to-do list dated 2025-10-17; listed at `docs/memory/README.md:94`; test fixture only creates empty namesakes.
+- `docs/memory/pm_context.md` (batch 54): Calls itself historical, partly superseded 2025-10-17 design notes; still listed at `docs/memory/README.md:82`.
+- `docs/memory/token_efficiency_validation.md` (batch 54): Calls itself a historical, unmeasured 2025-10-17 record; listed at `docs/memory/README.md:86`.
+- `docs/reference/pm-agent-autonomous-reflection.md` (batch 55): calls itself a historical 2025 design, not current behavior; still linked (docs/memory/README.md:225). Keep in reference?
+- `docs/releases/v6.3.0.md` (batch 55): published notes tell users to install a v6.3.0 tag never made (upgrading.md:10); tests glob it (test_check.py:721).
+- `docs/swarm/observability-procedure.md` (batch 55): operating procedure; linked only by operator-runbook.md:35 and post-release-metrics.md:173, not the swarm index.
+- `docs/swarm/operator-runbook.md` (batch 55): workflow runbook; only referrer is post-release-metrics.md:174, itself unlinked.
+- `docs/swarm/post-release-metrics.md` (batch 55): metrics review framework from a past project phase; no live referrers, only .dev records.
+- `docs/swarm/rollback-procedure.md` (batch 55): rollback steps for a past migration; only referrer is operator-runbook.md:36.
+- `docs/testing/v5.0.0/impact-validation/leandro.md` (batch 06): one-person instructions for issue 354; only `.dev/` records mention it; issue state not checked.
+- `docs/testing/v5.0.0/impact-validation/william.md` (batch 06): same kind of one-off instructions; only outside mention is captured comment data in a test fixture (line 31).
+- `docs/testing/v5.0.0/user/D04-session-memory.md` (batch 07): tests `/sc:save` and `/sc:load`, whose command files are gone; historical record, listed at v5.0.0/README.md:38
+- `docs/testing/v5.0.0/user/D10-sprint.md` (batch 07): tests the removed `superclaude sprint` commands; historical record, listed at v5.0.0/README.md:44
+- `docs/testing/v5.0.0/user/D11-roadmap-tasklist.md` (batch 07): tests removed roadmap and tasklist commands; historical record, listed at v5.0.0/README.md:45
+- `docs/testing/v5.0.0/user/D13-prd-portify-cleanup-audit.md` (batch 07): tests removed command-line pipelines; still cited by v6.4.0/user/D13-cleanup-audit-swarm-wizard.md:7
+- `docs/testing/v6.4.0/README.md` (batch 07): folder index for the 6.4.0 record; no file links to it; recommend keeping
+- `docs/testing/v6.4.1/post-release-report.md` (batch 08): release record; only `.dev/` and itself mention it by path; likely keep as history.
+- `docs/testing/v6.5.0/post-release-report.md` (batch 08): release record; no outside path mention found; status partial; likely keep as history.

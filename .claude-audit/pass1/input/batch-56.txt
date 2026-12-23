@@ -1,0 +1,150 @@
+plugins/superclaude/agents/deep-research-agent.md
+  live_referrers=4 [docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1264 (path); docs/developer-guide/agent-dispositions.md:29 (path); docs/testing/release/plugin-drift.md:18 (path)]
+  dev_record_referrers=36 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/deep-research.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:29 (path); docs/testing/release/plugin-drift.md:19 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:17 (ambiguous-path)]
+  dev_record_referrers=29 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/devops-architect.md
+  live_referrers=2 [docs/developer-guide/agent-dispositions.md:31 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=src/superclaude/agents/devops-architect.md
+plugins/superclaude/agents/finding-grader.md
+  live_referrers=6 [tests/skills/test_spec_panel_stoprule_unattended.py:191 (path); tests/skills/test_spec_panel_stoprule.py:23 (ambiguous-path); docs/developer-guide/agent-dispositions.md:36 (path)]
+  dev_record_referrers=101 flags=plugin-mirror identical_copy=src/superclaude/agents/finding-grader.md
+plugins/superclaude/agents/implement-retry-adviser.md
+  live_referrers=4 [tests/skills/test_task_workspace_lifecycle.py:928 (path); docs/developer-guide/agent-dispositions.md:38 (path); docs/testing/release/G02-plan-implement.md:40 (ambiguous-path)]
+  dev_record_referrers=21 flags=plugin-mirror identical_copy=src/superclaude/agents/implement-retry-adviser.md
+plugins/superclaude/agents/performance-engineer.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:49 (path); docs/testing/release/plugin-drift.md:20 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=18 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/pm-agent.md
+  live_referrers=16 [tests/commands/test_help_text_fixes.py:91 (path); tests/skills/fixtures/review_severity_sweep_edits.yaml:22 (path); tests/skills/test_issue_worker_agents.py:966 (path)]
+  dev_record_referrers=75 flags=plugin-mirror identical_copy=src/superclaude/agents/pm-agent.md
+plugins/superclaude/agents/python-expert.md
+  live_referrers=6 [docs/developer-guide/agent-dispositions.md:51 (path); docs/testing/release/plugin-drift.md:21 (path); docs/developer-guide/README.md:129 (ambiguous-path)]
+  dev_record_referrers=16 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/quality-engineer.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:52 (path); docs/testing/release/plugin-drift.md:22 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=23 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/refactoring-expert.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:53 (path); docs/testing/release/plugin-drift.md:23 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=29 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/repo-index.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:55 (path); docs/testing/release/G12-graph-context.md:196 (ambiguous-path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:16 (ambiguous-path)]
+  dev_record_referrers=12 flags=plugin-mirror identical_copy=src/superclaude/agents/repo-index.md
+plugins/superclaude/agents/requirements-analyst.md
+  live_referrers=2 [docs/developer-guide/agent-dispositions.md:56 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=11 flags=plugin-mirror identical_copy=src/superclaude/agents/requirements-analyst.md
+plugins/superclaude/agents/root-cause-analyst.md
+  live_referrers=4 [docs/developer-guide/agent-dispositions.md:66 (path); docs/testing/release/plugin-drift.md:24 (path); docs/testing/release/G04-troubleshoot-analyze.md:189 (ambiguous-path)]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/security-engineer.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:67 (path); docs/testing/release/plugin-drift.md:25 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/self-review.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:68 (path); docs/testing/release/plugin-drift.md:26 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=21 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/socratic-mentor.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:69 (path); docs/testing/release/plugin-drift.md:27 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=12 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/system-architect.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:70 (path); docs/testing/release/plugin-drift.md:28 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=18 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/technical-writer.md
+  live_referrers=3 [docs/developer-guide/agent-dispositions.md:71 (path); docs/testing/release/plugin-drift.md:29 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:18 (ambiguous-path)]
+  dev_record_referrers=11 flags=plugin-mirror identical_copy=-
+plugins/superclaude/agents/workflow-reviser.md
+  live_referrers=6 [tests/agents/test_workflow_reviser_readonly.py:53 (path); docs/developer-guide/agent-dispositions.md:73 (path); docs/testing/release/G02-plan-implement.md:161 (ambiguous-path)]
+  dev_record_referrers=117 flags=plugin-mirror identical_copy=src/superclaude/agents/workflow-reviser.md
+plugins/superclaude/commands/agent.md
+  live_referrers=2 [docs/developer-guide/agent-dispositions.md:29 (ambiguous-path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:12 (ambiguous-path)]
+  dev_record_referrers=9 flags=plugin-mirror identical_copy=src/superclaude/commands/agent.md
+plugins/superclaude/commands/analyze.md
+  live_referrers=3 [tests/unit/test_cli_install.py:673 (ambiguous-path); docs/testing/release/plugin-drift.md:30 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:8 (ambiguous-path)]
+  dev_record_referrers=14 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/brainstorm.md
+  live_referrers=3 [tests/review/fixtures/reflect_cards/yaml-priority.yaml:30 (ambiguous-path); docs/testing/release/plugin-drift.md:31 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:9 (ambiguous-path)]
+  dev_record_referrers=108 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/business-panel.md
+  live_referrers=3 [tests/commands/test_help_text_fixes.py:16 (path); docs/testing/release/plugin-drift.md:32 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:9 (ambiguous-path)]
+  dev_record_referrers=43 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/cleanup.md
+  live_referrers=3 [tests/commands/test_help_text_fixes.py:40 (path); docs/testing/release/plugin-drift.md:33 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:15 (ambiguous-path)]
+  dev_record_referrers=34 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/closeout.md
+  live_referrers=4 [tests/commands/test_closeout_command.py:73 (ambiguous-path); docs/designs/sc-closeout.md:455 (ambiguous-path); docs/designs/sc-release-testing.md:3 (ambiguous-path)]
+  dev_record_referrers=237 flags=plugin-mirror identical_copy=src/superclaude/commands/closeout.md
+plugins/superclaude/commands/design.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:34 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:9 (ambiguous-path)]
+  dev_record_referrers=80 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/document.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:35 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:15 (ambiguous-path)]
+  dev_record_referrers=11 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/explain.md
+  live_referrers=7 [docs/testing/master-51f0c9a1/post-release-manifest.json:740 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:334 (ambiguous-path); docs/testing/v6.0.0/post-release-manifest.json:344 (ambiguous-path)]
+  dev_record_referrers=27 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/git.md
+  live_referrers=3 [tests/skills/test_implement_commit_rules.py:266 (ambiguous-path); docs/testing/v6.4.0/user/D16-git-modular-ops.md:7 (ambiguous-path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:10 (ambiguous-path)]
+  dev_record_referrers=52 flags=plugin-mirror identical_copy=src/superclaude/commands/git.md
+plugins/superclaude/commands/help.md
+  live_referrers=7 [docs/testing/master-51f0c9a1/post-release-manifest.json:767 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:356 (ambiguous-path); docs/testing/v6.0.0/post-release-manifest.json:367 (ambiguous-path)]
+  dev_record_referrers=28 flags=plugin-mirror identical_copy=src/superclaude/commands/help.md
+plugins/superclaude/commands/implement.md
+  live_referrers=14 [tests/sweep/fixtures/captured-task-list.json:55 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:846 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:422 (ambiguous-path)]
+  dev_record_referrers=150 flags=plugin-mirror identical_copy=src/superclaude/commands/implement.md
+plugins/superclaude/commands/pm.md
+  live_referrers=12 [tests/commands/test_help_text_fixes.py:90 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:753 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:345 (ambiguous-path)]
+  dev_record_referrers=46 flags=plugin-mirror identical_copy=src/superclaude/commands/pm.md
+plugins/superclaude/commands/recommend.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:767 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:356 (ambiguous-path); docs/testing/v6.0.0/post-release-manifest.json:367 (ambiguous-path)]
+  dev_record_referrers=55 flags=plugin-mirror identical_copy=src/superclaude/commands/recommend.md
+plugins/superclaude/commands/reflect.md
+  live_referrers=16 [docs/testing/master-51f0c9a1/post-release-manifest.json:859 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:433 (ambiguous-path); docs/testing/v6.0.0/post-release-manifest.json:445 (ambiguous-path)]
+  dev_record_referrers=197 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/research.md
+  live_referrers=3 [docs/testing/release/plugin-drift.md:38 (path); docs/developer-guide/agent-dispositions.md:29 (ambiguous-path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:17 (ambiguous-path)]
+  dev_record_referrers=27 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/task.md
+  live_referrers=7 [src/superclaude/cli/recommend/prompts.py:16 (ambiguous-path); tests/skills/test_implement_commit_rules.py:265 (ambiguous-path); docs/testing/release/plugin-drift.md:40 (path)]
+  dev_record_referrers=102 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/troubleshoot.md
+  live_referrers=10 [docs/testing/master-51f0c9a1/post-release-manifest.json:833 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:411 (ambiguous-path); docs/testing/v6.0.0/post-release-manifest.json:423 (ambiguous-path)]
+  dev_record_referrers=106 flags=plugin-mirror identical_copy=-
+plugins/superclaude/commands/workflow.md
+  live_referrers=10 [tests/sweep/fixtures/captured-task-list.json:72 (path); docs/testing/master-51f0c9a1/post-release-manifest.json:846 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:422 (ambiguous-path)]
+  dev_record_referrers=171 flags=plugin-mirror identical_copy=src/superclaude/commands/workflow.md
+plugins/superclaude/core/BUSINESS_PANEL_EXAMPLES.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:43 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:9 (ambiguous-path)]
+  dev_record_referrers=13 flags=plugin-mirror identical_copy=-
+plugins/superclaude/core/BUSINESS_SYMBOLS.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:44 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:9 (ambiguous-path)]
+  dev_record_referrers=9 flags=plugin-mirror identical_copy=-
+plugins/superclaude/core/CODEGRAPH.md
+  live_referrers=9 [docs/testing/master-51f0c9a1/post-release-manifest.json:740 (ambiguous-path); docs/testing/v5.0.0/post-release-manifest.json:334 (ambiguous-path); docs/testing/v6.0.0/post-release-manifest.json:344 (ambiguous-path)]
+  dev_record_referrers=32 flags=plugin-mirror identical_copy=src/superclaude/core/CODEGRAPH.md
+plugins/superclaude/core/PRINCIPLES.md
+  live_referrers=1 [src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:22 (ambiguous-path)]
+  dev_record_referrers=6 flags=plugin-mirror identical_copy=src/superclaude/core/PRINCIPLES.md
+plugins/superclaude/core/RESEARCH_CONFIG.md
+  live_referrers=4 [.secrets.baseline:178 (path); docs/designs/peer-coordinator-checks.md:184 (path); docs/testing/release/plugin-drift.md:45 (path)]
+  dev_record_referrers=27 flags=plugin-mirror identical_copy=-
+plugins/superclaude/core/RULES.md
+  live_referrers=2 [docs/developer-guide/agent-dispositions.md:25 (ambiguous-path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:22 (ambiguous-path)]
+  dev_record_referrers=52 flags=plugin-mirror identical_copy=src/superclaude/core/RULES.md
+plugins/superclaude/examples/deep_research_workflows.md
+  live_referrers=1 [docs/testing/release/plugin-drift.md:46 (path)]
+  dev_record_referrers=4 flags=plugin-mirror identical_copy=-
+plugins/superclaude/mcp/MCP_Context7.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:54 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:17 (ambiguous-path)]
+  dev_record_referrers=6 flags=plugin-mirror identical_copy=-
+plugins/superclaude/mcp/MCP_Morphllm.md
+  live_referrers=1 [docs/testing/release/plugin-drift.md:55 (path)]
+  dev_record_referrers=8 flags=plugin-mirror identical_copy=-
+plugins/superclaude/mcp/MCP_Playwright.md
+  live_referrers=2 [tests/docs/test_chrome_devtools_mcp_removed.py:16 (path); docs/testing/release/plugin-drift.md:56 (path)]
+  dev_record_referrers=0 flags=plugin-mirror identical_copy=-
+plugins/superclaude/mcp/MCP_Tavily.md
+  live_referrers=2 [docs/testing/release/plugin-drift.md:57 (path); src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:17 (ambiguous-path)]
+  dev_record_referrers=14 flags=plugin-mirror identical_copy=-
+plugins/superclaude/modes/MODE_Brainstorming.md
+  live_referrers=1 [src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:9 (ambiguous-path)]
+  dev_record_referrers=6 flags=plugin-mirror identical_copy=src/superclaude/modes/MODE_Brainstorming.md
