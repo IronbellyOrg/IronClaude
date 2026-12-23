@@ -747,7 +747,7 @@ DESIGN_CALL = (
     "--output <run>/design/<x>-spec.md --unattended --report-dir <run>/design/"
 )
 WORKFLOW_CALL = (
-    'Skill sc:workflow-protocol "<run>/design/<x>-spec.md" --depth <d4> '
+    'Skill sc:workflow-protocol "<spec>" --depth <d4> '
     "--handoff none --unattended --report-dir <run>/workflow/"
 )
 IMPLEMENT_CALL = 'Skill sc:implement-protocol "<plan path>"'

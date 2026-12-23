@@ -1266,12 +1266,13 @@ latest_files() {
     ' <<<"$TASKS_TSV"
 }
 
-# files_name <table> <path> [<only task>] [<except task>]: success when a files= entry, or a
-# folder entry above the path, names it.
+# files_name <table> <path> [<only tasks>] [<except tasks>]: success when a files= entry, or a
+# folder entry above the path, names it. A task list is comma-ended ids ("1,2,"): implement
+# starts every task of a parallel batch before any of them edits.
 files_name() {
     awk -F'\t' -v p="$2" -v only="${3:-}" -v ex="${4:-}" '
-        only != "" && $1 != only { next }
-        ex != "" && $1 == ex { next }
+        only != "" && !index("," only, "," $1 ",") { next }
+        ex != "" && index("," ex, "," $1 ",") { next }
         { e = $2; sub(/\/+$/, "", e); if (e != "" && (e == p || index(p, e "/") == 1)) f = 1 }
         END { exit f ? 0 : 1 }
     ' <<<"$1"
@@ -1288,15 +1289,15 @@ between_stretch() {
     if files_name "$FILES_ANY" "$1" && ! files_exact "$1"; then printf unexplained; else printf between_attempts; fi
 }
 
-# explained <task> <path>: the task is a real task and its latest record names the path.
+# explained <tasks> <path>: there is an open task and one of their latest records names the path.
 explained() {
     [ -n "$1" ] && [ "$1" != "?" ] && files_name "$FILES_ANY" "$2" "$1"
 }
 
-# attempt_trees <n>: "<id><TAB><tree>" for each task start record written after the ledger
-# mark of the attempt's start record, in order, and no later than the attempt's end record (or,
-# for a cut-off attempt, the start record of the next one): the start trees of a later attempt
-# belong to that attempt.
+# attempt_trees <n>: "<open tasks><TAB><tree>" for each task start record written after the
+# ledger mark of the attempt's start record, in order, and no later than the attempt's end
+# record (or, for a cut-off attempt, the start record of the next one): the start trees of a
+# later attempt belong to that attempt. The open tasks are those started and not yet complete.
 attempt_trees() {
     local hi=999999999
     if [ -f "$(rec_end "$1")" ]; then
@@ -1304,16 +1305,23 @@ attempt_trees() {
     elif [ -f "$(rec_start $(($1 + 1)))" ]; then
         hi=$(rec_ledger_lines "$(rec_start $(($1 + 1)))")
     fi
-    awk -F'\t' -v m="$(rec_ledger_lines "$(rec_start "$1")")" -v h="$hi" '$2 == "start" && $1 + 0 > m && $1 + 0 <= h {print $3 "\t" $4}' <<<"$TASKS_TSV"
+    awk -F'\t' -v m="$(rec_ledger_lines "$(rec_start "$1")")" -v h="$hi" '
+        $1 + 0 > h + 0 { exit }
+        $2 == "complete" { delete open[$3] }
+        $2 == "start" {
+            open[$3] = 1
+            if ($1 + 0 > m + 0) { s = ""; for (i in open) s = s i ","; print s "\t" $4 }
+        }
+    ' <<<"$TASKS_TSV"
 }
 
-# resumed_task <n>: the task that was started, and not completed, before attempt <n> began.
+# resumed_task <n>: the tasks that were started, and not completed, before attempt <n> began.
 resumed_task() {
     awk -F'\t' -v m="$(rec_ledger_lines "$(rec_start "$1")")" '
-        $1 + 0 > m { exit }
-        $2 == "start" { open[$3] = 1; last = $3; next }
+        $1 + 0 > m + 0 { exit }
+        $2 == "start" { open[$3] = 1 }
         $2 == "complete" { delete open[$3] }
-        END { if (last != "" && (last in open)) print last }
+        END { s = ""; for (i in open) s = s i ","; print s }
     ' <<<"$TASKS_TSV"
 }
 

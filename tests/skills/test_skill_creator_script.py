@@ -764,6 +764,7 @@ class Rehearsal:
         hooks: dict[str, Callable[[], None]] | None = None,
         extra: tuple[str, ...] = (),
         claims: tuple[str, ...] = (),
+        batch: bool = False,
         evidence: Callable[[], str] | None = None,
     ) -> None:
         """The implement stand-in: per task a start record with a real whole-tree snapshot,
@@ -778,6 +779,12 @@ class Rehearsal:
         text of the final evidence file in the package's ``artifacts/`` folder."""
         self.called("build")
         built: list[str] = []
+        # implement writes every batch member's start record before any member edits
+        if batch:
+            led = self.read(f"{self.pkg_dir()}/progress.md")
+            for i in range(1, tasks + 1):
+                if f"T{i}: start sha=" not in led:
+                    self.ledger(f"T{i}: start sha={self.tree()}")
         for i in range(1, tasks + 1):
             task = str(i)
             files = [*self.task_map[task], *(extra if i == tasks else ())]
@@ -785,7 +792,7 @@ class Rehearsal:
             led = self.read(f"{self.pkg_dir()}/progress.md")
             if f"T{task}: complete" in led:
                 continue
-            if f"T{task}: start sha=" not in led:
+            if not batch and f"T{task}: start sha=" not in led:
                 self.ledger(f"T{task}: start sha={self.tree()}")
             if start_only and i == tasks:
                 break
@@ -2236,6 +2243,16 @@ def finish(rep: Rehearsal) -> None:
     for wave in (6, 7):
         assert rep.do_wave(wave) is None
     assert rep.say("next").line == "next: 8 -"
+
+
+@pytest.mark.parametrize("how", ["one-run", "stopped"])
+def test_parallel_batch_build_publishes(make, how):
+    rep = make(wave=5)
+    if how == "stopped":  # implement stopped with one member unfinished, then resumed
+        rep.attempt(batch=True, tasks=3, blocked_last=True, final=None, archive=None)
+    assert rep.do_wave(5, batch=True, tasks=3) is None
+    assert rep.do_wave(6) is None
+    assert committed(rep) == sorted([*ALL_TASK_FILES, *package_files(rep)])
 
 
 def test_new_unrelated_file_mid_run_is_left_out(make):
