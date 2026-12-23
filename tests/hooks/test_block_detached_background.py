@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.hooks.git_mode import assert_git_executable
+
 HOOK = (
     Path(__file__).resolve().parents[2]
     / "src"
@@ -275,4 +277,4 @@ def test_the_script_is_in_freshness_scripts_once():
 
 def test_the_script_is_a_file_with_mode_755():
     assert HOOK.is_file()
-    assert stat.S_IMODE(HOOK.stat().st_mode) == 0o755
+    assert_git_executable(HOOK)
