@@ -989,6 +989,30 @@ def _merge_group_outcomes(
     return merged, sorted(twice)
 
 
+def _extra_group_records(
+    members: list[dict], base_dirs: list[Path], candidate_dir: Path
+) -> list[str]:
+    """Record folders that look like the group's lane artifacts (same name with another number) but are
+    not named by any lane of the table, in the given baseline folders and in the candidate folder."""
+    named = {m["artifact"] for m in members}
+    prefixes = {re.sub(r"\d+$", "", artifact) for artifact in named}
+    if len(prefixes) != 1 or "" in prefixes or prefixes == named:
+        return []
+    pattern = re.compile(rf"^{re.escape(prefixes.pop())}\d+$")
+    found: list[str] = []
+    for root in (*base_dirs, candidate_dir):
+        if not root.is_dir():
+            continue
+        found += [
+            f"{root.name}/{folder.name}"
+            for folder in sorted(root.iterdir())
+            if folder.is_dir()
+            and pattern.match(folder.name)
+            and folder.name not in named
+        ]
+    return found
+
+
 def check_compare(
     baseline_dir: Path,
     candidate_dir: Path,
@@ -1017,10 +1041,25 @@ def check_compare(
         label = f"lane group {unit}" if grouped else f"lane {unit}"
         cand_folders = [(m["name"], candidate_dir / m["artifact"]) for m in members]
         single = baseline_dir / f"ci-record-{unit}"
-        if grouped and (single / "record.json").is_file():
+        single_baseline = grouped and (single / "record.json").is_file()
+        if single_baseline:
             base_folders = [(unit, single)]
         else:
             base_folders = [(m["name"], baseline_dir / m["artifact"]) for m in members]
+        # a record folder of the group that the table does not name (an eight-shard baseline against a
+        # seven-shard table) would be ignored and its tests could vanish unnoticed
+        extra = (
+            _extra_group_records(
+                members, [] if single_baseline else [baseline_dir], candidate_dir
+            )
+            if grouped
+            else []
+        )
+        if extra:
+            problems.append(
+                f"{label}: record folders that the lane table does not name (a different shard count?): {_listed(extra)}"
+            )
+            continue
         absent = [
             f"{folder.name}/record.json"
             for _, folder in (*base_folders, *cand_folders)

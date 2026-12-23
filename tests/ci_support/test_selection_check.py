@@ -970,6 +970,53 @@ def test_an_id_in_two_shard_records_and_a_missing_shard_record_are_problems(
     assert all("lane group big" in p for p in problems if "missing" in p)
 
 
+def _shard_folders(root: Path, name: str, count: int, outcomes: dict[str, str]):
+    names = sorted(outcomes)
+    for i in range(count):
+        _outcome_folder(
+            root, name, {n: outcomes[n] for n in names[i::count]}, lane=f"shard-{i}"
+        )
+    _outcome_folder(root, name, SERIAL_BEFORE, lane="lint-serial")
+
+
+def _three_shard_table(table):
+    sharded = with_shard_lanes(table, 3)
+    keep = [
+        lane
+        for lane in sharded["lanes"]
+        if lane["name"].startswith("shard-") or lane["name"] == "lint-serial"
+    ]
+    return {**sharded, "lanes": keep}
+
+
+def test_a_baseline_with_more_shard_records_than_the_table_names_is_rejected(
+    cli, table, tmp_path
+):
+    """An eight-shard baseline against a table of fewer shards must not ignore the extra record."""
+    sharded = _three_shard_table(table)
+    _shard_folders(tmp_path, "base", 4, BEFORE)
+    _shard_folders(tmp_path, "cand", 3, BEFORE)
+    problems, _ = cli.check_compare(tmp_path / "base", tmp_path / "cand", sharded, [])
+    assert len(problems) == 1
+    assert "lane group big" in problems[0] and "ci-record-shard-3" in problems[0]
+    # the same sets with matching counts compare clean
+    second = tmp_path / "second"
+    second.mkdir()
+    _shard_folders(second, "base", 3, BEFORE)
+    _shard_folders(second, "cand", 3, BEFORE)
+    assert cli.check_compare(second / "base", second / "cand", sharded, []) == ([], [])
+
+
+def test_a_candidate_with_more_shard_records_than_the_table_names_is_rejected(
+    cli, table, tmp_path
+):
+    sharded = _three_shard_table(table)
+    _shard_folders(tmp_path, "base", 3, BEFORE)
+    _shard_folders(tmp_path, "cand", 4, BEFORE)
+    problems, _ = cli.check_compare(tmp_path / "base", tmp_path / "cand", sharded, [])
+    assert len(problems) == 1 and "ci-record-shard-3" in problems[0]
+
+
 def test_an_id_only_in_the_baseline_whose_file_is_expected_passes_with_a_note(
     cli, table, tmp_path
 ):
