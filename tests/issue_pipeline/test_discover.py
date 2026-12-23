@@ -423,6 +423,29 @@ def test_rule_d1_pairs_both_claim_files_from_the_one_folder_it_opened(
     assert state["swapped"]
 
 
+def test_touching_the_claim_files_does_not_reset_the_round_count(world):
+    # rule D1 still lists the issue again (it reads file times only to list), but the
+    # count of rounds is read from the adoption records, so adopt-create refuses at the limit
+    claim = _claim(world)
+    for n in range(1, approval_record.MAX_ROUNDS + 1):
+        approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+        approval_record.adopt_mark(
+            world.approvals, 9, "plan", "started", f"d-{n}", ROW_TIME
+        )
+        approval_record.adopt_mark(
+            world.approvals, 9, "plan", "settled", f"d-{n}", ROW_TIME
+        )
+    before = sorted(p.name for p in world.approvals.iterdir())
+    for extra in (2, 3600, 10**6):
+        newer = (_epoch(ROW_TIME) + extra) * 10**9
+        _stamp_claim_files(world, 9, newer, newer)  # touched again and again
+        assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
+        with pytest.raises(approval_record.ApprovalError) as refused:
+            approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+        assert refused.value.reason == "round-limit"
+    assert sorted(p.name for p in world.approvals.iterdir()) == before
+
+
 def test_an_unparseable_created_at_leaves_the_claim_adopted(world):
     claim = _claim(world)
     row = {

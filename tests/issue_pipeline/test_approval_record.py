@@ -1131,6 +1131,97 @@ def test_a_round_1_only_folder_creates_and_shows_as_today(adir: Path) -> None:
     assert ar.adopt_show(adir, 5, "plan")["state"] == "reserved"
 
 
+# --- issue 1626: the round limit of a default adopt-create ------------------------------------
+
+
+def _settled_rounds(d: Path, issue: int, stage: str, count: int) -> None:
+    """Rounds 1 to ``count`` of (issue, stage), all of them ``settled``."""
+    for n in range(1, count + 1):
+        _put_adoption_row(d, issue, stage, "settled", rnd=n, dispatch_id=f"ctx_{n}")
+
+
+def test_the_round_limit_is_one_named_constant_of_three() -> None:
+    assert ar.MAX_ROUNDS == 3
+
+
+def test_round_3_is_created_after_two_settled_rounds_and_round_4_is_refused(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", 2)
+    made = ar.adopt_create(adir, 5, "plan", T)
+    assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS)
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_3", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_3", T)
+    before = sorted(os.listdir(adir))
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    assert sorted(os.listdir(adir)) == before  # nothing is written by the refusal
+    assert not (adir / "adoption-5-plan.r4.json").exists()
+    assert ar.adopt_show(adir, 5, "plan")["round"] == 3
+
+
+def test_a_round_that_is_not_settled_is_refused_by_its_state_not_by_the_limit(
+    adir: Path,
+) -> None:
+    _history(adir, 5, "plan", 3)  # round 3 reserved
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_3", T)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "already-started"
+
+
+def test_the_count_comes_from_the_adoption_records_only(adir: Path) -> None:
+    # nothing but the records decides: with 3 settled rounds the next default call is
+    # refused however often it is asked, and with 2 it is allowed, whatever else changes
+    _settled_rounds(adir, 5, "plan", 3)
+    for _ in range(3):
+        assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    other = adir.parent / "other-approvals"
+    ar.init_dir(other)
+    _settled_rounds(other, 5, "plan", 2)
+    assert ar.adopt_create(other, 5, "plan", T)["round"] == 3
+
+
+def test_another_stage_and_another_issue_are_not_affected_by_the_limit(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    assert ar.adopt_create(adir, 5, "spec", T)["round"] == 1
+    assert ar.adopt_create(adir, 6, "plan", T)["round"] == 1
+
+
+def test_a_person_opens_a_round_beyond_the_limit_with_an_explicit_round(
+    adir: Path,
+) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    made = ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1)
+    assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS + 1)
+    # the explicit round is the only route: the next default call is refused again
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    # and an explicit round still obeys the other rules
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=9)) == "bad-round"
+
+
+def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
+    _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
+    refused = _cli("adopt-create", str(adir), "--issue", "5")
+    assert refused.exit_code != 0
+    lines = refused.output.splitlines()
+    assert lines[0] == "refused:round-limit"
+    assert "a person must decide" in refused.output
+    assert "--round 4" in refused.output
+    # the route it names works, once, and prints the round
+    opened = _cli_json("adopt-create", str(adir), "--issue", "5", "--round", "4")
+    assert (opened["result"], opened["round"]) == ("created", 4)
+    # after round 4 is settled too, the text names the next round (5), not always 4
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
+    ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
+    again = _cli("adopt-create", str(adir), "--issue", "5")
+    assert again.output.splitlines()[0] == "refused:round-limit"
+    assert "--round 5" in again.output and "--round 4" not in again.output
+
+
 # --- issue 1626 Task 5: --round and the settled choice on the adopt verbs ----------------------
 
 

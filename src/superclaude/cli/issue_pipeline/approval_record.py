@@ -43,6 +43,9 @@ _ID = re.compile(r"[0-9A-Za-z_:.=-]{1,80}")
 _TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 CHANNELS = ("label", "comment", "reply")
 ADOPTION_STATES = ("reserved", "started", "uncertain", "settled")
+# The most rounds of one (issue, stage) that a default ``adopt_create`` opens; the next one
+# is refused as ``round-limit`` and a person decides (an explicit ``round`` still opens it).
+MAX_ROUNDS = 3
 APPROVAL_STATES = ("recorded", "instructed", "acked", "revoked")
 _FORWARD = {"recorded": "instructed", "instructed": "acked"}
 
@@ -53,6 +56,7 @@ class ApprovalError(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.next_round: int | None = None  # only ``round-limit`` sets it
 
 
 def _now() -> str:
@@ -298,6 +302,13 @@ def adopt_create(
     ``round-unsettled``; otherwise round N is created. ``bad-round`` and
     ``round-unsettled`` are refusal words of this module only. The result carries the
     round under ``round``.
+
+    A default call opens at most ``MAX_ROUNDS`` rounds of one issue and stage: when the
+    latest round is ``settled`` and is already round ``MAX_ROUNDS`` or more, it refuses
+    ``round-limit`` and writes nothing, so a person decides. The count is the number of
+    adoption rows only, never a file time or a claim file. A person opens a further round
+    on purpose with the explicit ``round`` (latest + 1), which the limit does not refuse;
+    the coordinator never passes it.
     """
     d = Path(directory)
     _adoption_path(d, issue, stage)  # issue and stage are checked before anything else
@@ -309,6 +320,12 @@ def adopt_create(
         if round is None:
             if rows and rows[latest]["state"] != "settled":
                 raise _refused_by(rows[latest])
+            if latest >= MAX_ROUNDS:
+                limit = ApprovalError("round-limit")
+                limit.next_round = (
+                    latest + 1
+                )  # what a person types as the explicit round
+                raise limit
             n = latest + 1
         elif round in rows:
             raise _refused_by(rows[round])

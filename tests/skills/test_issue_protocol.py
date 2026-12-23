@@ -1542,7 +1542,8 @@ def test_the_coordinator_handoff_paragraph_states(needle):
 HANDOFF_ROUND_SENTENCE = (
     "A later claim of the same issue and stage, after the earlier round is `settled`, "
     "writes new claim files (level `none`) or a new handoff record (the other levels), "
-    "and the coordinator's `adopt-create` opens the next round; "
+    "and the coordinator's `adopt-create` opens the next round (at most 3 rounds of one "
+    "issue and stage; beyond that a person decides); "
     "the claim itself runs no `adopt-create`."
 )
 

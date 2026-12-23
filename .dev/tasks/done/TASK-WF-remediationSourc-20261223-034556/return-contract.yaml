@@ -1,0 +1,14 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261223-034556
+reviewed_plan_sha256: a3fe84847d5f1518c1105f091d4dbbef3cdbbd7a58abfc2a2b374e4ee2fb6179
+plan_path: ./TASK-WF-remediationSourc-20261223-034556.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/test-flaky-standing-decide-20261223033547/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1626/.dev/reflect/pre-remediationsourc-20261223034808/REPORT.md
+unresolved: []

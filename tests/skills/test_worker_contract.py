@@ -8297,6 +8297,12 @@ _ROUND_RULE_PHRASES = {
         "reported to a person, start nothing and leave the handoff unchanged",
         "`adopt-create` runs only for a claim `pending-list` lists as `unadopted` with "
         "`ready` true in this wake, or for a handoff that is not `settled`",
+        "opens at most 3 rounds of one issue and stage: the fourth is refused as `round-limit`",
+        "so touching the claim files resets nothing",
+        "it starts nothing, leaves the handoff unchanged and is reported to a person once, who decides",
+        "A person opens a further round on purpose by typing `adopt-create --round <n>` by hand "
+        "(n is the latest round plus 1, as the refusal text names it)",
+        "the coordinator never passes `--round`",
         "settle the row (the `adopt-mark --state settled` command of H10",
         "and retry `adopt-create` once",
         "Case 1: the earlier round's row is still `started`",

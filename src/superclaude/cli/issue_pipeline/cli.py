@@ -50,6 +50,12 @@ def _run_record(action: Callable[[], dict[str, Any]]) -> None:
             click.echo("lock-held, retry")
             raise SystemExit(_EXIT_LOCK_HELD) from None
         click.echo(f"refused:{exc.reason}")
+        if exc.reason == "round-limit" and exc.next_round is not None:
+            click.echo(
+                f"a person must decide: {approval_record.MAX_ROUNDS} rounds of this issue and "
+                f"stage are used; to open round {exc.next_round} on purpose, "
+                f"run adopt-create again with --round {exc.next_round}"
+            )
         raise SystemExit(_EXIT_REFUSED) from None
     click.echo(json.dumps(result, sort_keys=True))
 
@@ -119,7 +125,11 @@ _ROUND = click.option(
     "round_number",
     type=click.IntRange(min=1),
     default=None,
-    help="The round to name; with none, the latest round (adopt-mark) or the next one (adopt-create).",
+    help=(
+        "The round to name; with none, the latest round (adopt-mark) or the next one "
+        "(adopt-create, refused as round-limit after 3 rounds). A person types --round "
+        "to open a round beyond that limit on purpose; the coordinator never passes it."
+    ),
 )
 
 
