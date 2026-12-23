@@ -1,0 +1,31 @@
+# gates re-run after the rebase; base 12aa419d3; tree 9e83f5dba plus uncommitted fixes if any
+make sync-dev | exit=0
+#      Commands:  47 files
+#      Hooks:     22 files
+#      Templates: 51 files
+#      Output styles: 2 files
+make verify-sync | exit=0
+#   === Hooks Cross-Consistency ===
+#     ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+#   
+#   ✅ All components in sync.
+make lint | exit=0
+#     ✅ PASS — architecture policy compliant (5 warning(s))
+#   Running linter...
+#   scripts/ruff.sh check .
+#   All checks passed!
+scripts/ruff.sh check src/ tests/ | exit=0
+#   All checks passed!
+scripts/ruff.sh format --check src/ tests/ | exit=0
+#   2267 files already formatted
+make ci-check | exit=0
+#   uv run python scripts/ci_selection.py check --phase plan
+#   pending: 191 keep row(s) still wait for their approver
+#   check plan: ok
+#   elapsed: 0.26 s
+uv run pytest tests/skills/test_skill_creator_protocol.py tests/skills/test_skill_creator_script.py tests/skills/test_release_testing_coverage.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_step_files.py tests/skills/test_turn_end_marker.py tests/skills/test_review_severity_rule.py tests/agents/test_tavily_tool_parity.py tests/recommend/test_routing_refresh.py tests/core/test_how_we_work_routing_table.py tests/commands/test_routing_plugin_parity.py tests/commands/test_frontmatter_delimiters.py tests/skills/test_worker_contract.py tests/docs/test_post_release_docs.py tests/identity/test_no_typed_names.py tests/identity/test_roles_file.py tests/skills/test_primitive_dual_surface_lookup.py tests/skills/test_mcp_proxy_names.py tests/skills/test_model_alias_policy.py tests/cli/test_install_retired_files.py tests/cli/test_issue_body_templates.py -v -p no:cacheprovider tests/cli/eval/test_panel_slots.py | exit=0
+#       return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+#   
+#   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+#   ================= 2885 passed, 1 warning in 447.60s (0:07:27) ==================
+# done
