@@ -65,11 +65,13 @@ def test_skill_changes_are_confined_to_the_allowed_sections():
 
     # 9.1 holds the 1.9.0 heading, finding_counts and the version sentence; 17.6 holds the grader row;
     # issue 1361: 4.5 holds the draft-and-publish step (5.1) and the 9. intro holds the report_path wording
+    # issue 1591: 6.1.1 holds where the verification stdout and stderr files go
     allowed = (
         "### 3.1 ",
         "### 4.3a ",
         "### 4.5 ",
         "### 5.4 ",
+        "### 6.1.1 ",
         "## 9. ",
         "### 9.1 ",
         "### 9.2 ",

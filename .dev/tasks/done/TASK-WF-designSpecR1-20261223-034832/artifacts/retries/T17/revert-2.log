@@ -1,0 +1,12 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261223-034832/retry/T17/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/agents/evidence-validator.md
+RESTORED src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+RESTORED src/superclaude/skills/sc-post-release-protocol/SKILL.md
+RESTORED src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+RESTORED src/superclaude/skills/sc-reflect-protocol/SKILL.md
+RESTORED src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+RESTORED src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
+RESTORED tests/cli/reflect/test_shadow_skill_contract.py
+DELETED tests/skills/test_raw_output_spool_wording.py
+DONE

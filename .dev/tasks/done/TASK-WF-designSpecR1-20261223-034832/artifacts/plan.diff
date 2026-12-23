@@ -1,0 +1,48 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpecR1-20261223-033855
++slug: TASK-WF-designSpecR1-20261223-034832
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -40,16 +40,16 @@
+ 
+ ## Task 1: Define the limit and the generated kinds
+ 
+-Create `src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py` (standard library only, no file or process access) and the byte-identical copy `plugins/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py`. It holds `LINE_LIMIT = 1000`, `BYTE_LIMIT = 200000`, the planning-document list, the generated-artifact list, and a function that says whether a path (with the first lines of its content) is a generated artifact. Add the test `tests/vcs/test_evidence_kinds.py`. Only a path under `.dev/` can be a generated artifact; code and everything outside `.dev/` is never checked.
++Create `src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py` (standard library only, no file or process access) and the byte-identical copy `plugins/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py`. It holds `LINE_LIMIT = 1000`, `BYTE_LIMIT = 200000`, the planning-document list, the generated-artifact list, and a function that says whether a path (with the whole content of the file, all its lines) is a generated artifact. Add the test `tests/vcs/test_evidence_kinds.py`. Only a path under `.dev/` can be a generated artifact; code and everything outside `.dev/` is never checked.
+ 
+-Planning documents are checked first and win over every generated pattern: anything under `.dev/brainstorms/`, `.dev/design/` or `.dev/research/`; and these basenames anywhere under `.dev/`: `source.md`, `old-plan.md`, `plan.md`, `plan.diff`, `prior-findings.md`, `progress.md`, `merged-requirements.md`, `spec.md`, `design.md`, `TASK-*.md`, `*_brief-*.md`, `*-brief*.md`, `*-spec*.md`.
++Planning documents are checked first and win over every generated pattern: documents under `.dev/brainstorms/`, `.dev/design/` or `.dev/research/` (never `*.log` or `*.jsonl` files, which stay generated logs there too); and these basenames anywhere under `.dev/`: `source.md`, `*plan*.md`, `plan.diff`, `prior-findings.md`, `progress.md`, `merged-requirements.md`, `spec.md`, `*design*.md`, `TASK-*.md`, `*_brief-*.md`, `*-brief*.md`, `*-spec*.md`.
+ 
+-Generated artifacts are only these: logs (`*.log`, `*.jsonl`); test output (basename `gate-*` or `t*-lc*`, or a file holding pytest result lines, `::` followed by PASSED, FAILED, ERROR or SKIPPED); transcripts (basename containing `transcript`); saved prompts (`prompt-*`, `*-prompt-*`, `review-input-*`); raw captures (basename `extras-*` or `attempt-*`; any `*.diff` or `*.tsv`; a file whose first line starts `diff --git `; and under an `artifacts/` or `retries/` folder also `*.txt`, `*.out`, `*.json`, `*.tar`, `*.tgz`, `*.gz`, `*.zip`). Everything else (a review report, a repair file, a notes file, any unknown kind) is not a generated artifact.
++Generated artifacts are only these: logs (`*.log`, `*.jsonl`); test output (basename `gate-*` or `t*-lc*`, or a file holding pytest result lines, `::` followed by PASSED, FAILED, ERROR or SKIPPED); transcripts (basename containing `transcript`); saved prompts (`prompt-*`, `*-prompt-*`, `review-input-*`); raw captures (basename `extras-*` or `attempt-*`; any `*.diff` or `*.tsv`; a file whose first line starts `diff --git `; and under an `artifacts/` or `retries/` folder also `*.txt`, `*.out`, `*.json`, `*.tar`, `*.tgz`, `*.gz`, `*.zip`). Everything else (a review report, a repair file, a notes file, any unknown kind) is not a generated artifact. Source files (`*.py`, `*.sh`, `*.js`, `*.ts`, `*.yaml`, `*.yml`, `*.toml`) are never generated artifacts, whatever their name or content.
+ 
+ Covers: REQ-1591003
+ 
+ Acceptance criteria:
+-- `tests/vcs/test_evidence_kinds.py` passes; it is table-driven over every pattern of both lists and shows that a planning document wins over a generated pattern and that an unknown kind is not generated.
++- `tests/vcs/test_evidence_kinds.py` passes; it is table-driven over every pattern of both lists and shows that a planning document wins over a generated pattern, that a source file such as `transcripts.py` is not generated and that an unknown kind is not generated; a long file with an ordinary name whose pytest result lines start after a heading is classed as generated.
+ - Both module copies are byte-identical and `make verify-sync` passes.
+ 
+ ## Phase 2: Pure evidence policy
+@@ -226,13 +226,13 @@
+ 
+ Depends on: Task 12
+ 
+-In `src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py` import the policy beside `vcs_rules` and add a check over the assembled `commit_paths` in `plan_stage`, right after `commit_paths = sorted(set(kept) | extra)` (line 1312) and before the pathless list cap (line 1317). It is a new check, not an entry in `REFUSING_WHYS`, because the refusal filter at line 1305 only tests skipped paths. Byte source per mode: path and ledger modes commit with `commit --only`, so size and line count come from the work-tree file; the pathless commit uses the index, so size comes from the index blob. A path of `commit_paths` that is absent or a directory is skipped by this check (other rules own it). A hit returns `_empty_plan("refused", "bulky-evidence", detail, head, skipped_list)` with one refusal line per hit, at most `LIST_CAP` lines. In `plan_ledger` with `candidate=True` run the same check over the blobs of the candidate tree built by `_tree_with` (around line 1855). Add the new reason text beside `_REFUSAL_TEXT`, and copy the changed files byte-identically to `plugins/superclaude/skills/sc-git-protocol/scripts/`. `vcs_rules.py` needs no change (`cat-file` already allows `-s` and `--batch-check`). The command stays read-only. Add one sentence naming the `bulky-evidence` reason to `src/superclaude/skills/sc-git-protocol/refs/commit.md` and `src/superclaude/skills/sc-git-protocol/SKILL.md`, copy both byte-identically to their tracked mirrors under `plugins/superclaude/skills/sc-git-protocol/`, and update the wording tests that pin those files.
++In `src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py` import the policy beside `vcs_rules` and add a check over the assembled `commit_paths` in `plan_stage`, right after `commit_paths = sorted(set(kept) | extra)` (line 1312) and before the pathless list cap (line 1317). It is a new check, not an entry in `REFUSING_WHYS`, because the refusal filter at line 1305 only tests skipped paths. Byte source per mode: path and ledger modes commit with `commit --only`, so size and line count come from the work-tree file; the pathless commit uses the index, so size, line count and content come from the index blob (`cat-file -p`, already allowed), and the planned-commit candidate check below takes all three from its blob too. A path of `commit_paths` that is absent or a directory is skipped by this check (other rules own it). A hit returns `_empty_plan("refused", "bulky-evidence", detail, head, skipped_list)` with one refusal line per hit, at most `LIST_CAP` lines. In `plan_ledger` with `candidate=True` run the same check over the blobs of the candidate tree built by `_tree_with` (around line 1855). Add the new reason text beside `_REFUSAL_TEXT`, and copy the changed files byte-identically to `plugins/superclaude/skills/sc-git-protocol/scripts/`. `vcs_rules.py` needs no change (`cat-file` already allows `-s` and `--batch-check`). The command stays read-only. Add one sentence naming the `bulky-evidence` reason to `src/superclaude/skills/sc-git-protocol/refs/commit.md` and `src/superclaude/skills/sc-git-protocol/SKILL.md`, copy both byte-identically to their tracked mirrors under `plugins/superclaude/skills/sc-git-protocol/`, and update the wording tests that pin those files.
+ 
+ Covers: REQ-1591003
+ 
+ Acceptance criteria:
+ - `tests/vcs/test_stage_plan_bulky_evidence.py`, written in Task 2, loses its strict expected-failure mark in this task: in a temporary repository it stages a 400 KiB raw task log and a full retry prompt copy, each over 1000 lines and below 1000 KB, and runs the real `vcs stage-plan`; after the change it returns `refused` with reason `bulky-evidence` and the test passes without the mark; a compliant summary and an elided prompt return `ok`.
+-- Tests cover a file that grows after the first plan in pathless and `--only` modes, a candidate-tree case, a deleted path in `commit_paths` (skipped, no error) and more than `LIST_CAP` hits (detail capped at `LIST_CAP` lines).
++- Tests cover a file that grows after the first plan in pathless and `--only` modes, a candidate-tree case, a deleted path in `commit_paths` (skipped, no error) and more than `LIST_CAP` hits (detail capped at `LIST_CAP` lines), and a staged 1,001-line generated log of small byte size that is refused in pathless mode.
+ - A pathless commit over the list cap that holds a bulky file reports `bulky-evidence`, not `too-many-paths`.
+ - A wording test shows both git skill files name the `bulky-evidence` reason and the mirrors are byte-identical.
+ - A mechanical guard catches prohibited bulky evidence at the commit planner while `git add .dev/tasks` still stages the packages as before.

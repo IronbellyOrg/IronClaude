@@ -22,7 +22,7 @@ ci-check:
 	uv run python scripts/ci_selection.py ledger --validate
 	uv run python scripts/ci_selection.py check --phase plan
 
-# Run one lane of tests/ci_support/lanes.yaml: make ci-lane LANE=swarm-imm [ARGS="--collect-only -qq"]
+# Run one lane of tests/ci_support/lanes.yaml: make ci-lane LANE=swarm-imm [ARGS="--collect-only -q"]
 ci-lane:
 	@test -n "$(LANE)" || { echo "usage: make ci-lane LANE=<name> [ARGS=<more pytest arguments>]"; exit 2; }
 	@words="$$(uv run python scripts/ci_selection.py lane --name "$(LANE)")" || exit $$?; \

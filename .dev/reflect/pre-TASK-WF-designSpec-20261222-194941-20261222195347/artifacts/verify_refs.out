@@ -1,0 +1,442 @@
+=== file existence
+ok      scripts/worktree_cleanup.py
+ok      scripts/ci_selection.py
+ok      scripts/precommit_block_claude_mirrors.sh
+ok      pyproject.toml
+ok      Makefile
+ok      .gitignore
+ok      .pre-commit-config.yaml
+ok      .github/workflows/test.yml
+ok      tests/ci_support/test_serial_guard.py
+ok      tests/ci_support/test_selection_trials.py
+ok      tests/worktree_cleanup/test_save_limit.py
+ok      tests/vcs/test_stage_plan.py
+ok      tests/vcs/conftest.py
+ok      tests/commands/test_workflow_command.py
+ok      tests/skills/test_workflow_launch_context.py
+ok      tests/skills/test_workflow_remediation.py
+ok      tests/skills/test_task_workspace_lifecycle.py
+ok      tests/skills/test_implement_commit_rules.py
+ok      tests/skills/test_workflow_archive.py
+ok      tests/skills/test_implement_saved_prompt_rule.py
+ok      tests/skills/test_implement_retry_revert.py
+ok      src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py
+ok      src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py
+ok      src/superclaude/skills/sc-git-protocol/scripts/vcs.py
+ok      src/superclaude/skills/sc-git-protocol/refs/commit.md
+ok      src/superclaude/skills/sc-git-protocol/SKILL.md
+ok      src/superclaude/skills/sc-implement-protocol/SKILL.md
+ok      src/superclaude/skills/sc-implement-protocol/refs/commit-step.md
+ok      src/superclaude/skills/sc-implement-protocol/refs/retry.md
+ok      src/superclaude/skills/sc-implement-protocol/refs/qa.md
+ok      src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+ok      src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+ok      src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+ok      src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md
+ok      src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+ok      src/superclaude/skills/sc-reflect-protocol/SKILL.md
+ok      src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md
+ok      src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
+ok      src/superclaude/skills/sc-auggie-review-protocol/SKILL.md
+ok      src/superclaude/skills/sc-post-release-protocol/SKILL.md
+ok      src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+ok      src/superclaude/skills/sc-brainstorm-protocol/SKILL.md
+ok      src/superclaude/skills/sc-cli-eval-protocol/SKILL.md
+ok      src/superclaude/cli/swarm/logging_.py
+ok      src/superclaude/cli/swarm/config.py
+ok      src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+ok      src/superclaude/core/WORKER-CONTRACT.md
+ok      src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md
+ok      src/superclaude/cli/eval/artifact_layout.py
+=== plugin mirrors tracked
+tracked skills/sc-git-protocol/scripts/vcs_plan.py
+tracked skills/sc-git-protocol/scripts/vcs_rules.py
+tracked skills/sc-git-protocol/refs/commit.md
+tracked skills/sc-git-protocol/SKILL.md
+tracked skills/sc-implement-protocol/SKILL.md
+tracked skills/sc-implement-protocol/refs/commit-step.md
+tracked skills/sc-implement-protocol/refs/retry.md
+tracked skills/sc-implement-protocol/refs/qa.md
+tracked skills/sc-implement-protocol/refs/managed-workspace.md
+tracked skills/sc-implement-protocol/refs/ledger.md
+tracked skills/sc-workflow-protocol/refs/quality-gates.md
+tracked skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
+NOT-TRACKED-IN-PLUGINS skills/sc-pr-submit-protocol/SKILL.md
+NOT-TRACKED-IN-PLUGINS skills/sc-reflect-protocol/SKILL.md
+NOT-TRACKED-IN-PLUGINS skills/sc-troubleshoot-protocol/SKILL.md
+NOT-TRACKED-IN-PLUGINS skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md
+NOT-TRACKED-IN-PLUGINS skills/sc-auggie-review-protocol/SKILL.md
+NOT-TRACKED-IN-PLUGINS skills/sc-post-release-protocol/SKILL.md
+=== cited lines
+--- pyproject.toml:105-112
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-v",
+    "--strict-markers",
+    "--tb=short",
+]
+markers = [
+--- scripts/ci_selection.py:1137-1142
+
+def _collect(paths: list[str]) -> tuple[int, list[str], list[str]]:
+    """Run ``uv run pytest --collect-only -qq`` on paths: exit code, the node-id lines, the last output lines."""
+    command = ["uv", "run", "pytest", "--collect-only", "-qq", *paths]
+    try:
+        done = subprocess.run(
+--- tests/ci_support/test_serial_guard.py:28-34
+            sys.executable,
+            "-m",
+            "pytest",
+            "--collect-only",
+            "-qq",
+            "-p",
+            "no:cacheprovider",
+--- Makefile:23-27
+	uv run python scripts/ci_selection.py check --phase plan
+
+# Run one lane of tests/ci_support/lanes.yaml: make ci-lane LANE=swarm-imm [ARGS="--collect-only -qq"]
+ci-lane:
+	@test -n "$(LANE)" || { echo "usage: make ci-lane LANE=<name> [ARGS=<more pytest arguments>]"; exit 2; }
+--- .gitignore:83-94
+
+# Logs
+logs/
+*.log
+# Canonical evidence-pack fixtures asserted by tests/audit/*CanonicalFixtureParity*.
+# The blanket *.log rule above otherwise leaves them untracked -> clean CI checkouts fail.
+!.dev/releases/**/artifacts/**/fixture-*.log
+# .dev/tasks/ is always staged (owner rule): the log rules above must not hide package evidence.
+!.dev/tasks/**/logs/
+!.dev/tasks/**/*.log
+npm-debug.log*
+yarn-debug.log*
+--- .pre-commit-config.yaml:138-148
+  # remains available via `make verify-sync`, but pre-commit must not require
+  # staging generated mirrors when this repository edits its own src/ sources.
+  - repo: local
+    hooks:
+      - id: block-claude-generated-mirrors
+        name: Block generated .claude mirror commits (AC11)
+        entry: scripts/precommit_block_claude_mirrors.sh
+        language: script
+        pass_filenames: false
+        files: '^\.claude/(skills|agents|commands|hooks|templates)/'
+
+--- src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1303-1327
+    if not pathful:
+        refusing = (*refusing, *PATHLESS_REFUSING_WHYS)
+    hits = [(p, w) for p, w in skipped_list if w in refusing]
+    if hits:
+        path, why = hits[0]
+        return _empty_plan(
+            "refused", why, f"{path}: {_REFUSAL_TEXT[why]}", head, skipped_list
+        )
+    extra = {p for p in extra_paths if not any(_under(p, link) for link in gitlinks)}
+    commit_paths = sorted(set(kept) | extra)
+    if not commit_paths:
+        return _empty_plan("nothing", "empty", None, head, skipped_list)
+    if pathful and not (set(commit_paths) & _changed_in_work_tree(git)):
+        return _empty_plan("nothing", "no-change", None, head, skipped_list)
+    if not pathful and len(commit_paths) > LIST_CAP:
+        return _empty_plan(
+            "refused",
+            TOO_MANY_PATHS,
+            f"{len(commit_paths)} staged paths: a commit with no path can name at most "
+            f"{LIST_CAP}; name the paths to commit, or commit them in parts",
+            head,
+            skipped_list,
+        )
+
+    temp = os.path.realpath(tempfile.gettempdir())
+--- src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1852-1858
+    plan["tasks"] = members
+    result = _ledger_result(plan, **common, product_paths=product)
+    if candidate:
+        tree = _tree_with(git, head, plan["commit_paths"])
+        rc, out = _read(
+            git, ["rev-parse", "--verify", "--quiet", boundary_ref], ok=(0, 1)
+        )
+--- src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:2347-2352
+
+
+def _retry_decision(
+    ctx: _Ctx,
+    boundary: Boundary,
+    last: Optional[Attempt],
+--- scripts/worktree_cleanup.py:75-80
+ARCHIVE_PART_BYTES = 85 * 1024 * 1024
+
+# A save never writes more than this many files per package (issue 1342, item 6). A module
+# constant so a test can lower it.
+SAVE_MAX_FILES = 200
+
+--- scripts/worktree_cleanup.py:2964-2992
+
+
+def split_for_limit(units: Sequence[SaveUnit], limit: int) -> SplitResult:
+    """Keep at most ``limit`` files, critical evidence and summaries first.
+
+    Order: class (small summaries first), shallower, smaller, name; a unit that does not fit
+    is dropped whole and the next one is tried. Units outside ``.dev`` and ``.superclaude``
+    are always kept and use up the limit first; if they alone exceed it nothing is dropped
+    and ``overflow`` says how many files they hold. A pure function of its arguments.
+    """
+    fixed: list[SaveUnit] = []
+    free: list[SaveUnit] = []
+    for u in units:
+        top = PurePosixPath(u.path).parts[0]
+        (free if top in _DROPPABLE_TOPS else fixed).append(u)
+    used = sum(u.files for u in fixed)
+    if used > limit:
+        return SplitResult(sorted(units, key=lambda u: u.path), [], used)
+    kept, dropped = list(fixed), []
+    for u in sorted(free, key=_rank):
+        if used + u.files <= limit:
+            kept.append(u)
+            used += u.files
+        else:
+            dropped.append(u)
+    return SplitResult(
+        sorted(kept, key=lambda u: u.path), sorted(dropped, key=lambda u: u.path)
+    )
+
+--- scripts/worktree_cleanup.py:4318-4326
+            )
+    # (4) the limit, by unit; a folder that cannot be listed counts as one file and ranks last
+    split = split_for_limit([u for u in units if not listed[u.path][2]], SAVE_MAX_FILES)
+    if split.overflow:
+        return _fail(
+            f"{split.overflow} files outside .dev exceed the limit of {SAVE_MAX_FILES}; "
+            "a person passes --skip for the ones to leave out"
+        )
+    kept, limit_drops = list(split.kept), list(split.dropped)
+--- scripts/worktree_cleanup.py:2615-2636
+
+# Names that look like secrets; matched on the saved path, never on the content.
+SECRET_NAME_RE = re.compile(
+    r"(^|/)(\.env(\..*)?|\.netrc|id_(rsa|dsa|ecdsa|ed25519)|credentials(\.json)?"
+    r"|secrets?(\.(json|ya?ml|env|txt))?|.*\.(pem|key|p12|pfx|keystore))$",
+    re.IGNORECASE,
+)
+# Token-shaped content. Only the file name is ever reported, never the matched text.
+SECRET_CONTENT_RES = tuple(
+    re.compile(p)
+    for p in (
+        rb"(?<![A-Za-z0-9_-])gh[pousr]_[A-Za-z0-9]{20,}",
+        rb"(?<![A-Za-z0-9_-])github_pat_[A-Za-z0-9_]{20,}",
+        rb"(?<![A-Za-z0-9_-])sk-(?:ant-)?[A-Za-z0-9_-]{20,}",
+        rb"(?<![A-Za-z0-9_-])AKIA[0-9A-Z]{16}",
+        rb"xox[abprs]-[A-Za-z0-9-]{10,}",
+        rb"AIza[0-9A-Za-z_-]{35}",
+        rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        rb"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
+    )
+)
+_AUTH_FAILURE_WORDS = (
+--- src/superclaude/skills/sc-implement-protocol/refs/commit-step.md:143-153
+**Skipped settlement.** `stage-plan` says `nothing` with `reason=empty` (no path remains in S), or `mixed-authorization` (a batch with a member outside an `on` segment; r
+
+**Refusal before the commit** (a `refused` stage-plan, a second `message` refusal, `snapshot-failed`, `snapshot-unsupported`): make no commit. When the JSON carries `key`
+
+## Reading the verify result
+
+- `committed`: terminal line `T<ids>: commit sha=<sha> key=<key> attempt=<n>`; the pin release, the final summary and the rest of part one follow.
+- Hook classes (`HOOK_CLASSES`): `blocked-by-host` (a host hook refused the call; HEAD and index unchanged), `hook-failed` (exit 1, S unchanged, or a file over the size l
+- For a class the executor writes the line from the `verify` result: `T<ids>: commit refused key=<key> attempt=<n> reason=<class>`, plus ` rewritten=<rewritten_ref>` for 
+- A later flagged run retries only when reconcile names `retry` (FR-065): after `hook-rewrite-evidence` with evidence rebuilt and no product re-review; after `hook-rewrit
+- `uncertain` (`reason` names the missing proof): append `T<ids>: commit uncertain key=<key> attempt=<n> reason=<that reason>`, STOP `E-COMMIT-REFUSED reason=uncertain`, 
+--- src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md:18-30
+No separate "verify X" tasks; put the check in that task's acceptance criteria. Final whole-plan verification and archiving are executor-owned: no status field, checkbox,
+When the Source holds a `## Launch contexts` block, give each `LC-` row that is not withdrawn exactly one bullet in the `Acceptance criteria:` of the task that delivers i
+An evidence file `./artifacts/t<N>-lc<n>[-<slug>].(log|md)` (`<N>` is the owning task) has this shape. Line 1: `LC-<n> result: works|not run|not applicable`. Line 2: `arg
+Worked example (taken from a different plan, shown for the shape only; its paths and command are not real targets). A row of that plan's Source:
+| LC-2 | `pre-dispatch.sh` hook | worker-start | fresh | no Dispatch bound | Dispatch id | `cmd: orchestration worker-list --json (src/jobs/dispatch.py:44)` | project | n
+Task 4 of that plan edits `src/superclaude/hooks/scripts/pre-dispatch.sh`. Its `Acceptance criteria:` hold exactly one bullet for LC-2, written on one line:
+- Start state: LC-2 worker-start, fresh, no Dispatch bound; id: Dispatch id from `cmd: orchestration worker-list --json (src/jobs/dispatch.py:44)`; lookups: 1; expected: 
+The evidence name carries the task number and the row number (`t4-lc2`). The id `LC-2` is written on this bullet and on no other line of the plan.
+Wrong shape, seen in real answers to this gate: an extra acceptance bullet that talks about a row in prose,
+- LC-2 has Session `fresh`, so its evidence is `not run` or `not applicable`, never `works`.
+It carries an `LC-` id on a line that is not a `Start state:` bullet, and the gate stops on it. Leave such a remark out, or write it without any `LC-` id.
+Delivery files (code, tests, docs) use repo-relative paths and stay canonical in the repo. Evidence or generated output a task owns goes under ./artifacts/ in this packag
+No bulk tasks ("update all handlers"); name each file or component.
+--- src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md:16-23
+Field rules (outside the machine example; write values bare, never with trailing `#` comments): `source` is the package-relative snapshot, never the original absolute pat
+
+Body = `00_mdtm_template_simple_task.md` shape: `# <title>`, `Source: ./source.md`, `Goal:`, optional `## Constraints`, `## Phase N:` group headings, `## Task N:` items w
+
+Operational lookup fields and links are package-relative (`./…`) or repo-relative; none may embed an absolute path or an old `.dev/tasks/to-do/` prefix (the package lat
+
+Delivery files named by tasks are repo-relative and canonical (`src/…`, `tests/…`). Task-owned evidence and generated outputs are written under `./artifacts/…` insi
+
+--- src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md:31-38
+- Ledger is always `<pkg>/progress.md`. Any `--ledger` naming another path → STOP `E-LEDGER-PATH`. Header source token is `./<slug>.md`.
+- Q0 git pins use the stable id: `refs/superclaude/implement/<slug>/T<id>`. No lookup hashes a plan path (the package moves).
+- Task-owned evidence and delegate output live under `<pkg>/artifacts/` and are cited as `./artifacts/<file>:<line>` in `evidence=`. Delivery paths in `files=` and `evide
+- Optional delegates (e.g. `sc:adversarial`, `sc:reflect`) get an explicit root below `<pkg>/artifacts/<name>/`; consume only returned paths whose realpath is inside `<pk
+- Run task checks so they leave no stray byproducts (e.g. `PYTHONDONTWRITEBYTECODE=1`); remove caches/temp files a check created before Q2, because Q0 snapshots sweep all
+- `.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its `progress.md` ledger and `artifacts/` included. Never gitignore it, never leave it untracked, an
+- A defective saved prompt moved by the saved-prompt recovery (`refs/qa.md`, "Defective saved prompt (recovery)") lives at `<pkg>/artifacts/superseded-prompts/` with its 
+- At ledger creation append, right after the header:
+--- src/superclaude/skills/sc-implement-protocol/refs/ledger.md:257-261
+PLAN: sha256=0000000000000000000000000000000000000000000000000000000000000000 source_sha256=1111111111111111111111111111111111111111111111111111111111111111
+T1: start sha=0123456789abcdef0123456789abcdef01234567
+T1: complete verdict=compliant ac=T1.AC1 evidence=src/foo.py:12,T1.AC1@./artifacts/t1-test.log:3 extras=lint:skip,typecheck:skip,test:pass files=src/foo.py
+FINAL: pass evidence=src/foo.py:12 state=2222222222222222222222222222222222222222222222222222222222222222
+ARCHIVE: start id=TASK-WF-authLogin-20261001-063000 token=0123456789abcdef
+--- src/superclaude/skills/sc-implement-protocol/SKILL.md:138-158
+           Read Ti text + AC ids + global constraints.
+Q1a CONTEXT Before the first edit, load context for up to 5 symbols the task names or touches. Run state `index_state: fresh` and `access: mcp` (Wave 0 step 9): `codegrap
+Q1 EXEC    Implement only that task. Touched files = paths this task created or modified via Write, Edit, or Bash (product paths, not the ledger).
+           A drive-by file not implied by the AC is blocking only when a confirmed `quoted-constraint-breach` or `harmful-effect` applies; otherwise it is a minor that st
+           Rename, delete or signature-change task: before the first edit, for each symbol it renames, deletes or re-signs, invoke
+             > Skill sc:impact-protocol
+           with `<symbol> --depth 1 --limit 10 --output-dir <ledger dir>/impact/<task-id> --caller sc-implement-protocol` (`<ledger dir>` = the package folder, or `.dev/i
+Q2 DIFF    `git diff "$start"` (tree-ish vs worktree — not `..WORKTREE`, which is not a Git revision).
+           Scope to Ti touched files when possible. This is the increment since Q0, including uncommitted prior-task files only if they were edited again.
+           Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-fi
+Q2b DEPENDENTS For up to 5 symbols whose definition, signature or behaviour the diff changed, list the dependents whose file is not in the task's touched set. Run state f
+Q3 REVIEW  Load refs/qa.md. Reviewer (not the implementer voice) fills:
+             - For each Ti.ACk: met | unmet + citation
+             - finding lines with the four checklist answers and one anchor per `yes` (`refs/qa.md`)
+           Do not trust the implementer's report.
+Q4 VERDICT The parent derives each finding's severity (anchor Read-back, origin, inherited cap) and applies the `refs/qa.md` order over confirmed blocking findings only. 
+Q5 FIX     If Q4 is not compliant: because `minor` and `note` findings never change the verdict, only a confirmed `blocking` finding or a non-finding `cannot-verify` step
+Q6 EXTRAS  Detect and run lint/typecheck/tests if present. Record extras. Never overwrite Q4.
+           Advisory test list (optional extra): invoke `> Skill sc:impact-protocol` with `--diff HEAD --tests --output-dir <ledger dir>/impact/<task-id>-tests --caller sc
+Q7 GATE    Apply the Halt table in refs/qa.md and the ladder in refs/retry.md. User acceptance (Ruling): `refs/qa.md` Halt table. Write ledger line(s). Flush before the n
+Q8a COMMIT Flag on, no task open, a boundary due: `refs/commit-step.md`; settle it before Q8.
+--- src/superclaude/skills/sc-implement-protocol/refs/retry.md:24-28
+- Checkpoint ref: `refs/superclaude/implement/<slug>/retry/T<rid>/a<k>`. Sweep ref: `refs/superclaude/implement/<slug>/retry/T<rid>/sweep-<k>-<seq>`. `<rid>` is the task 
+- Brief path as written in the ledger: legacy repo-relative, `.dev/implement/<slug>/retries/T<id>_brief-<n>.md`; managed package-relative, `./artifacts/retries/T<id>_brie
+- `.dev/` is not git-ignored, so Q0 and every snapshot include the ledger, the retry files and the source file; the revert therefore excludes them explicitly (The revert)
+- Baseline and worktree: `$start` is always the 40-hex of the task's latest `T<id>: start sha=` ledger line, and `$top` is the worktree that holds the ledger (`git -C <le
+- Q0 HEAD file: `<retries>/T<id>/q0-head` holds the 40-hex commit HEAD pointed to at Q0. It is written at Q0, only when the Q0 snapshot is a tree, after the snapshot and 
+--- src/superclaude/skills/sc-implement-protocol/refs/retry.md:56-75
+Procedure step 0 runs after every failed attempt from A2 to A5 (for A5, see Escalation 3); procedure steps 1-7 run only after A2, A3 or A4 fails and the ladder runs (When
+
+0. **Procedure step 0, record the failure.** Run Q6 extras. Write, in `<retries>/T<id>/`, `review-<k>.md`, `approach-<k>.md` and `extras-<k>.log`:
+   - `review-<k>.md`: written when the review returned (`refs/qa.md`, review file format); write it now only if it does not already hold the current `start` and this atte
+   - `approach-<k>.md`: at most 10 lines from the executor covering what it built, why it chose that approach, and which AC it believed it met where. Labeled as implement
+   - `extras-<k>.log`: the raw Q6 output, when extras ran. The ledger keeps only `test:fail`, and the adviser cannot run tests.
+
+   Then append the existing `blocked` verdict line for attempt k at Q7, exactly as a halt does today, but continue instead of halting. The order is evidence, then `blocke
+
+1. **Procedure step 1, checkpoint.** From `$top` (Names), snapshot the worktree with the Q0 temp-index sequence (Q0 in `SKILL.md`) into tree `c`. Append `T<id>: retry n=<
+
+   The checkpoint ref only pins the failed attempt's tree for recovery and for `attempt-<k>.diff`; it never drives the revert. On any resume into this escalation, re-run 
+
+2. **Procedure step 2, the diff.** Write `attempt-<k>.diff` = `git -C "$top" diff --no-renames "$start" <checkpoint tree> -- <every path of the checkpoint tree's revert d
+
+3. **Advisers.** Spawn **before** reverting so they can read the live failed tree (model choice: Model ladder). Spawn both in one message and save both answers only after
+   - `outcome: ready | dispute`. `dispute` when the AC is contradictory or infeasible, or a review finding is not supported by its own citations. A `dispute` counts as on
+   - For `ready`: one row per original `Ti.ACk`: why earlier attempts missed it, and the change to make. Every citation points to a file that survives the revert: `attemp
+   - `differs-by:` the single decision that differs from every earlier approach.
+   - Numbered steps, which become `T<id>_brief-<n>.md`. The adviser never copies or restates the AC; the parent adds the verbatim AC block (procedure step 6), and the rev
+--- src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:326-330
+
+```text
+Wave 0: Open PR + verify target   ← (no ref; gh pr create --repo, pre-PR checks)
+Wave 0c: (L1+) conflict check + report      ← loads refs/conflict-mechanical.md ONLY when the probe runs
+Wave 0d: (all ordinals) guard resume + off notice ← loads refs/merge-guard.md ONLY on --resume or when the run log holds guard events
+--- src/superclaude/skills/sc-reflect-protocol/SKILL.md:579-585
+- **(c) Structural metacharacter rejection (the load-bearing C1 control).** Reject outright with `verify_blocked: true` + `verify_blocked_reason: "metachar-denied"` any c
+- **(d) Per-call timeout.** Wrap every command as `timeout <N> <cmd>` with default **120s, max 600s** (the Bash tool's own timeout is not relied on, so the wrap is consum
+- **(e) Output cap.** Record and surface at most 51200 characters (50 KB) of captured stdout/stderr per invocation, tail-truncated by the orchestrator after the call retu
+- **(f) `cwd` scoping.** Scope `cwd` to the affected subtree (blast-radius reduction).
+- **(g) Per-invocation audit artifact (M-ARC1).** Each invocation is appended to `<output>/verify-logs/invocations.yaml` as an array entry `{cmd, exit_code, duration_ms, 
+- **(h) `--no-verify`.** Disables the verification run globally (`verification_skip_reason: --no-verify`).
+- **(i) Wrapper-marker strip (verification subprocess only).** After the base verification command passes controls (a)–(c) and the no-mutation gate, every step-5 and st
+--- src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:208-212
+     - `SAME-ENV ≠ yes` ⇒ read the optional ref `refs/environment-deltas.md` (a generic per-delta prompt table); deltas the model cannot prove identical are candidate
+     - **Execution gate (all repros, discriminator rows, and brackets)**: `OBSERVE-VIA` describes read access, not permission or an execution transport. Closed table for 
+     - **Verdict source**: only when the failing arm is an identified CI job, fetch the failing arm's job log to `<output-dir>/job-<id>.log` *before* reading any verdict;
+     - A passing arm may be cited as a control only with `CONTROL-PROOF: yes: <file:line>`; otherwise Symptom coverage ≤ 0.5, Notes `control_unproven` (calibrator C3).
+     - Probe packs: if `refs/probe-packs/<kind>.md` exists for any primitive kind listed for a surviving producer, load it at S1.6.4 — the load set is kind-based, never
+--- src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:178-182
+       --model "${AUGGIE_MODEL:-prism-b}" \
+       --instruction-file <output-dir>/auggie-prompt-<chunk>.txt \
+       > <output-dir>/auggie-raw-<chunk>.json 2>> <output-dir>/auggie-stderr.log
+```
+
+--- src/superclaude/skills/sc-post-release-protocol/SKILL.md:251-255
+### Workstream C e2e — run to green
+
+Run the install path to green on the classified target (from Wave 2); capture the transcript. Honestly report a red result — a real install failure with the failure poi
+
+### Workstream C on the anchor route
+=== qa.md saved prompt lines
+181:- Every `review-*.md`, `repair-*.md`, `probe-*.md`, `prompt-*.md` and notes file holds the task's `start` sha on its first line; a file holding any other value counts
+205:**Notes keep every minor of the final chain (deliberate SPEC correction of FR-020).** Every review that fails appends its `minor` and `note` findings to the notes fil
+207:**Token rule.** A notes file holding any line after line 1 gets a `notes@<path>:1-<m>` token in `evidence=` on the `complete` line; a file holding only `superseded ` 
+296:- History: a blocking line of a `review-*.md` that a later status line or a later repair file marks `resolved`, and a notes line prefixed `superseded `, is history, a
+297:- Saved prompts: line 1 of every saved prompt `prompt-<k>-<j>.md` is the task's start sha, and FINAL compares the lines after the start-sha header and outside the slo
+298:- Superseded prompts: FINAL returns `issues` (managed) or records it in `FINAL:` evidence (legacy) when a superseded prompt's task has no later saved prompt (a higher
+311:Same isolation as above: `Do not trust the implementer's report.` One fresh subagent per archive attempt (never inline, even N=1; never reused from an earlier attempt
+317:An inline review may complete a task only with zero findings and only when the task's notes file holds no line after line 1 (earlier failing reviews append their mino
+361:- Codegraph context. When Q2b (`SKILL.md`) produced rows, or the Wave 0 run state is not fresh, the `{diff}` slot content is the Q3 diff followed by a `Codegraph cont
+367:- The orchestrator saves the exact prompt of review `r<k>-<j>` as `<retries>/T<id>/prompt-<k>-<j>.md`, line 1 the `start` sha, so no saved prompt is overwritten. The 
+374:- Re-review. Re-run that task's review with a template-exact prompt saved as the next unused `j` of the same `k` (`prompt-<k>-<j>.md`), that is one more than the high
+375:- Basis. The delta-diff, earlier-findings and re-check slots of that prompt are empty. The reviewed diff is `git diff <the task's start sha from its ledger start line
+379:- Move. The defective prompt is then moved unchanged, never edited or deleted, with a file move that never replaces an existing file (check first that the destination
+=== main.py registrations tail
+
+from superclaude.cli.observe.commands import observe_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular impor
+
+main.add_command(observe_group, name="observe")
+
+from superclaude.cli.estimate.cli import estimate_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(estimate_group, name="estimate")
+
+if __name__ == "__main__":
+    main()
+=== existing tests mentioning old wording
+tests/skills/test_implement_retry_revert.py
+tests/skills/test_workflow_archive.py
+tests/skills/test_implement_commit_rules.py
+tests/skills/test_task_workspace_smoke.py
+tests/skills/test_implement_unattended_report.py
+tests/skills/test_stoprule_script.py
+tests/skills/test_implement_severity_static.py
+tests/skills/test_implement_severity_replay.py
+tests/skills/test_release_testing_record.py
+=== retry names in tests
+tests/skills/test_task_workspace_lifecycle.py:565:    for name in ("`review-<k>.md`", "`approach-<k>.md`", "`extras-<k>.log`"):
+tests/skills/test_implement_unattended_report.py:1797:    ("partial-extras-cut-by-the-cap", False, _TWO, dict(final="skipped", unresolved=_C
+=== test ids named in Task 8
+211:def test_the_real_collection_returns_one_id_per_line(cli):
+54:def test_collection_succeeds_without_the_worker_variable_and_lists_every_test():
+=== test.yml jobs and triggers
+name: Tests
+
+on:
+  push:
+    branches: [master, integration, staging]
+  pull_request:
+    branches: [master, integration, staging]
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: "Baseline run: record what every lane collected, but do not evaluate the completeness checks"
+        type: boolean
+4:  push:
+16:  test:
+71:  swarm-marker-matrix:
+120:  lint:
+199:  doctor-check:
+246:  test-summary:
+=== consumers of per-test lines (grep PASSED|-v) in scripts/Makefile/.github
+scripts/run_swarm_real_e2e.sh:73:exec uv run pytest tests/swarm/test_e2e_real_proxy.py -v "$@"
+scripts/swarm_env_readiness.sh:48:  if command -v "$cand" >/dev/null 2>&1; then
+scripts/swarm_env_readiness.sh:66:if command -v uv >/dev/null 2>&1; then
+scripts/swarm_env_readiness.sh:79:  if command -v uv >/dev/null 2>&1; then
+scripts/swarm_env_readiness.sh:97:if command -v tmux >/dev/null 2>&1; then
+scripts/ruff.sh:34:if ! command -v uvx >/dev/null 2>&1; then
+.github/workflows/ci-trial.yml:75:          grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$MANIFEST" | grep -v -F 'tests/cli/test_verify_sync_hooks
+.github/workflows/ci-trial.yml:80:          pytest -v --tb=short --color=yes -n auto --durations=0 --ignore=tests/cli/test_verify_sync_hooks.py --ci-r
+.github/workflows/README.md:72:uv run superclaude doctor --verbose
+.github/workflows/test.yml:55:          pytest -v --tb=short --color=yes -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record 
+.github/workflows/test.yml:104:          pytest tests/swarm/ -m ${{ matrix.marker }} -v --tb=short --color=yes --ci-record "$RUNNER_TEMP/ci-record"
+.github/workflows/test.yml:183:          pytest -v --tb=short --color=yes tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record-seri
+.github/workflows/test.yml:244:          superclaude doctor --verbose

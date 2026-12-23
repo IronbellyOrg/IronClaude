@@ -19,7 +19,7 @@ Body = `00_mdtm_template_simple_task.md` shape: `# <title>`, `Source: ./source.m
 
 Operational lookup fields and links are package-relative (`./…`) or repo-relative; none may embed an absolute path or an old `.dev/tasks/to-do/` prefix (the package later moves to `done/`). Quoting source text or forensic paths in prose is fine.
 
-Delivery files named by tasks are repo-relative and canonical (`src/…`, `tests/…`). Task-owned evidence and generated outputs are written under `./artifacts/…` inside the package. Final verification belongs to the executor: no status field, no checkbox, no verification-only task. One exception, a final task that runs the shipped command unchanged in a named start state and changes no file outside `./artifacts/`, is delivery evidence; it is defined in the task template's authoring comment.
+Delivery files named by tasks are repo-relative and canonical (`src/…`, `tests/…`). Task-owned evidence and generated outputs are written under `./artifacts/…` inside the package. Task-owned evidence, launch evidence included, is a Markdown summary, so an acceptance criterion names it with a `.md` ending (e.g. `./artifacts/t2-test.md`); the summary of a command's output is written by `superclaude evidence capture`, and raw output (full logs, transcripts) is never placed under `./artifacts/`. Final verification belongs to the executor: no status field, no checkbox, no verification-only task. One exception, a final task that runs the shipped command unchanged in a named start state and changes no file outside `./artifacts/`, is delivery evidence; it is defined in the task template's authoring comment.
 
 ## Schema-min (quick)
 

@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-designSpecR1-20261222-204658-20261222205009/adversarial/merged-output.md"
+  convergence_score: 0.952
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-designSpecR1-20261222-204658-20261222205009/adversarial/adversarial"
+  status: "success"            # steps 1-5 completed; invariant probe found no unaddressed HIGH item
+  base_variant: "haiku:analyzer"
+  unresolved_conflicts: 1      # M-16 grade (advocate A Blocking, ruling Medium)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

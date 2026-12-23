@@ -1,0 +1,14 @@
+MOVED ./artifacts/t5-memory.md -> .dev/tasks/to-do/TASK-WF-designSpecR1-20261223-034832/artifacts/retries/T5/artifacts-2/t5-memory.md
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261223-034832/retry/T5/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED src/superclaude/cli/evidence/summarize.py
+DELETED tests/evidence/conftest.py
+DELETED tests/evidence/test_summarize_command.py
+DELETED tests/evidence/test_summarize_diff.py
+DELETED tests/evidence/test_summarize_lint.py
+DELETED tests/evidence/test_summarize_never_pass.py
+DELETED tests/evidence/test_summarize_prompt.py
+DELETED tests/evidence/test_summarize_pytest.py
+DELETED tests/evidence/test_summarize_review.py
+DELETED tests/evidence/test_summarize_transcript.py
+DONE

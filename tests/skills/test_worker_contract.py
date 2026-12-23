@@ -3878,7 +3878,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git update-ref",
-        "The checkpoint ref only pins the failed attempt's tree for recovery and for `attempt-<k>.diff`; it never drives the revert. On any resume into this escalation, re-run `git update-ref <checkpoint ref> <recorded sha>`. Every `r<k>-<j>` ref of the task is also re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`). If the ref held another value (another linked worktree with the same slug), print `checkpoint ref moved; re-pinned to the recorded tree <sha>` and continue. If `update-ref` fails, STOP `E-RESUME-NEEDED reason=ref-failed` with no ledger line; the `step=open` record already exists, so resume retries. Halt messages print the recorded sha, not only the ref name (Halts and transient stops).",
+        "The checkpoint ref only pins the failed attempt's tree for recovery and for `attempt-<k>.md`; it never drives the revert. On any resume into this escalation, re-run `git update-ref <checkpoint ref> <recorded sha>`. Every `r<k>-<j>` ref of the task is also re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`). If the ref held another value (another linked worktree with the same slug), print `checkpoint ref moved; re-pinned to the recorded tree <sha>` and continue. If `update-ref` fails, STOP `E-RESUME-NEEDED reason=ref-failed` with no ledger line; the `step=open` record already exists, so resume retries. Halt messages print the recorded sha, not only the ref name (Halts and transient stops).",
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
@@ -8592,3 +8592,28 @@ def test_wc_22_does_not_repeat_the_marker_sentence_of_wc_20():
     # tests/skills/test_launch_prompt_handoff.py requires that sentence to occur exactly once
     wc22 = _contract().split("- **WC-22.", 1)[1].split("\n- **WC-15.", 1)[0]
     assert not re.search(r"end that message with an ask block .*? the options\.", wc22)
+
+
+# --- Spool backup state in the worker report and the Handoff duty (issue 1591) ---
+
+
+def test_worker_report_and_coordinator_record_the_spool_backup__i1591():
+    contract = _contract()
+    wc14 = next(ln for ln in contract.splitlines() if ln.startswith("- **WC-14."))
+    assert (
+        "`spool backup: <local-only|pending|failed|verified> owner=<owner-id>`" in wc14
+    )
+    assert "`worker_done` body" in wc14
+    step = next(ln for ln in _duties().splitlines() if "**Spool backup record.**" in ln)
+    for phrase in (
+        "`handoff-mark --set cleanup.backup=<verified|pending|failed|local-only>`",
+        "an absent `backup` means `pending`",
+        "It tells the person about a `pending` or `failed` archive",
+        "only after the archive verifies",
+        "A pending or failed backup blocks retire",
+        "runs only while the record reads `verified`",
+        "ever blocks the commit of a valid summary",
+        "is read as `unavailable`",
+        "never as a pass",
+    ):
+        assert phrase in step, phrase

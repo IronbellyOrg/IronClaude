@@ -1,0 +1,7 @@
+input_tree_sha256: cc1b06deee63ffbee54db5a891e15d618829c71c8f138a07affda164f4a9b9a5
+file_list:
+  - path: TASK-WF-designSpecR1-20261222-204658/TASK-WF-designSpecR1-20261222-204658.md
+    sha256: 243a97848277498f451c02371fd12cbe0908f71e28151c5bff90e1b614c169bb
+  - path: TASK-WF-designSpecR1-20261222-204658/source.md
+    sha256: df9256a1c9e00f33154e35a9cbdd5b2b5b6240e2dc9896f98ed03102194e5794
+file_count: 2

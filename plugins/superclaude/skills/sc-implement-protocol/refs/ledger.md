@@ -256,7 +256,7 @@ Managed ledgers (`<package>/progress.md`) reuse every record above unchanged and
 # implement ledger — source: ./TASK-WF-authLogin-20261001-063000.md — created: 2026-10-01T06:30:00Z
 PLAN: sha256=0000000000000000000000000000000000000000000000000000000000000000 source_sha256=1111111111111111111111111111111111111111111111111111111111111111
 T1: start sha=0123456789abcdef0123456789abcdef01234567
-T1: complete verdict=compliant ac=T1.AC1 evidence=src/foo.py:12,T1.AC1@./artifacts/t1-test.log:3 extras=lint:skip,typecheck:skip,test:pass files=src/foo.py
+T1: complete verdict=compliant ac=T1.AC1 evidence=src/foo.py:12,T1.AC1@./artifacts/t1-test-1.md:9 extras=lint:skip,typecheck:skip,test:pass files=src/foo.py
 FINAL: pass evidence=src/foo.py:12 state=2222222222222222222222222222222222222222222222222222222222222222
 ARCHIVE: start id=TASK-WF-authLogin-20261001-063000 token=0123456789abcdef
 ```

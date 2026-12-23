@@ -29,7 +29,7 @@ def _collect(worker: str | None) -> subprocess.CompletedProcess:
             "-m",
             "pytest",
             "--collect-only",
-            "-qq",
+            "-q",
             "-p",
             "no:cacheprovider",
             SERIAL_FILE,

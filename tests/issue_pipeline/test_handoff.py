@@ -493,6 +493,27 @@ def test_bad_moves_and_keys_are_refused(tmp_path: Path) -> None:
     assert path.read_bytes() == before
 
 
+def test_cleanup_backup_is_an_optional_fifth_key(tmp_path: Path) -> None:
+    hid, path = made(tmp_path)
+    (old,) = ho.read_all(tmp_path)  # a four-key record is still read and validated
+    assert set(old["cleanup"]) == {"claim", "reason", "by", "at"}
+    before = path.read_bytes()
+    assert refused_mark(tmp_path, hid, 1, None, {"cleanup.bogus": "x"}) == (
+        "bad-set-key"
+    )
+    assert refused_mark(tmp_path, hid, 1, None, {"cleanup.backup": "done"}) == (
+        "bad-cleanup"
+    )
+    assert path.read_bytes() == before
+    for rev, state in enumerate(ho.CLEANUP_BACKUPS, start=1):
+        ho.mark(tmp_path, hid, rev, None, {"cleanup.backup": state})
+        (rec,) = ho.read_all(tmp_path)
+        assert rec["cleanup"]["backup"] == state
+    # a later write of another key keeps it
+    ho.mark(tmp_path, hid, 5, None, CLOSE)
+    assert ho.read_all(tmp_path)[0]["cleanup"]["backup"] == "local-only"
+
+
 def test_a_backward_move_is_refused(tmp_path: Path) -> None:
     hid, _ = made(tmp_path)
     ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())

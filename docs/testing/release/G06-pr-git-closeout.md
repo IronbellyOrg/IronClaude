@@ -1,10 +1,10 @@
 # PR, git, worktrees, closeout, post-release
 
-covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release-pipeline, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-pipeline-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol
+covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release-pipeline, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-pipeline-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol, cli:evidence
 
 This file checks the commands and skills listed above. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below stops before it reaches GitHub, or reaches only a stand-in `gh` that answers from a local scratch repository.
 
-Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/pr_submit/`, `tests/vcs/`, `tests/merged_pr_log/`, `tests/worktree_cleanup/`, `tests/skills/test_git_protocol.py`, `tests/skills/test_closeout_protocol.py`, `tests/skills/test_post_release_base_branch.py`, `tests/release_prep/`, `tests/skills/test_release_prep_protocol.py`, `tests/commands/test_release_prep_command.py`, `tests/commands/test_git_command.py`, `tests/commands/test_worktrees_command.py`, `tests/commands/test_closeout_command.py`.
+Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/evidence/`, `tests/pr_submit/`, `tests/vcs/`, `tests/merged_pr_log/`, `tests/worktree_cleanup/`, `tests/skills/test_git_protocol.py`, `tests/skills/test_closeout_protocol.py`, `tests/skills/test_post_release_base_branch.py`, `tests/release_prep/`, `tests/skills/test_release_prep_protocol.py`, `tests/commands/test_release_prep_command.py`, `tests/commands/test_git_command.py`, `tests/commands/test_worktrees_command.py`, `tests/commands/test_closeout_command.py`.
 
 Not run here: the field scans of RB2 of the 5.0.0 runbook (every pull request of a window, for its target repository and its push size). They need weeks of real use of a candidate, so they are not candidate tests.
 
@@ -163,6 +163,23 @@ test -s ~/.claude/skills/sc-release-pipeline-protocol/templates/result.md; echo 
 ```
 
 **Expected result:** `exit=0` twice.
+
+**Result:** (the runner fills this in)
+
+#### cli: evidence
+
+The command that keeps bulky output out of commits. These steps write nothing.
+
+**Do:**
+
+```bash
+superclaude evidence --help; echo "exit=$?"
+cd /tmp
+superclaude evidence capture --kind nosuch --out x.md --owner rt -- true; echo "exit=$?"
+superclaude evidence check; echo "exit=$?"
+```
+
+**Expected result:** the help lists `capture` and `check`, then `exit=0`; `E-EVIDENCE-CAPTURE unknown kind nosuch` with `exit=2`; `E-EVIDENCE-CHECK give one of --staged, --range A...B or --files PATH...` with `exit=2`.
 
 **Result:** (the runner fills this in)
 

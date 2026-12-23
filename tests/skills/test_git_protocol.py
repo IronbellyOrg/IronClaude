@@ -299,6 +299,16 @@ def test_size_limits():
         assert len(_text(ref).splitlines()) <= 250, ref.name
 
 
+# --- the bulky-evidence refusal of the planner --------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "path", [SKILL_MD, REFS_DIR / "commit.md"], ids=lambda p: p.name
+)
+def test_the_skill_files_name_the_bulky_evidence_refusal(path):
+    assert "`bulky-evidence`" in _text(path)
+
+
 # --- plugin mirror (FR-014) ------------------------------------------------------------
 
 

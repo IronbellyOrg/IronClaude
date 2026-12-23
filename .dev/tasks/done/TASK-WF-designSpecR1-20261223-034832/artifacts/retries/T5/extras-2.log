@@ -1,0 +1,20 @@
+$ uv run ruff check src/superclaude/cli/evidence tests/evidence
+All checks passed!
+exit=0
+$ uv run pytest tests/evidence -q -p no:cacheprovider
+tests/evidence/test_summarize_lint.py .......                            [ 46%]
+tests/evidence/test_summarize_never_pass.py ............................ [ 60%]
+............................................                             [ 83%]
+tests/evidence/test_summarize_prompt.py .....                            [ 86%]
+tests/evidence/test_summarize_pytest.py ......................           [ 97%]
+tests/evidence/test_summarize_review.py ...                              [ 98%]
+tests/evidence/test_summarize_transcript.py ..                           [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1591/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1591/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1591
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 194 passed, 1 warning in 31.48s ========================
+exit=0

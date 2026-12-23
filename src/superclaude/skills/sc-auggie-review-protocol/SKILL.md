@@ -1,7 +1,7 @@
 ---
 name: sc:auggie-review-protocol
 description: "Auggie-powered code review protocol for PRs, local diffs, and file snapshots — orchestrates Auggie's deep retrieval pass, validates findings against real files, posts to PR, and offers a remediation handoff chain"
-allowed-tools: Read, Grep, Glob, Bash(auggie *), Bash(gh *), Bash(git *), Bash(jq *), Bash(wc *), Bash(find *), Bash(mkdir *), Bash(cat *), Bash(mv *), Bash(cp *), Bash(date *), TodoWrite, Task, Write, Edit, Skill, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers
+allowed-tools: Read, Grep, Glob, Bash(auggie *), Bash(gh *), Bash(git *), Bash(jq *), Bash(wc *), Bash(find *), Bash(mkdir *), Bash(cat *), Bash(mv *), Bash(cp *), Bash(date *), Bash(superclaude evidence capture * -- auggie *), TodoWrite, Task, Write, Edit, Skill, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers
 ---
 
 <!-- Extended metadata (for documentation, not parsed):
@@ -35,6 +35,7 @@ The skill receives one of three target modes from `/sc:auggie-review`:
 
 - Target cannot be resolved (PR not found, ref doesn't exist, path missing)
 - `auggie` is not on PATH (`command -v auggie` fails)
+- `superclaude` is not on PATH (`command -v superclaude` fails)
 - For PR mode, `gh auth status` reports unauthed
 - `--depth deep` requested but the diff exceeds 5000 lines without `--force` (too large to be useful)
 - `--revagent` value missing or unsupported (see Wave 0 step 1)
@@ -53,7 +54,7 @@ The skill returns:
 |-------|------|-------------|
 | `status` | string | `success`, `partial` (some findings dropped for hallucination), `failed` |
 | `report_path` | string | Absolute path to the markdown report |
-| `audit_log_path` | string | Absolute path to the audit log (auggie raw JSON, validation results, decisions) |
+| `audit_log_path` | string | Absolute path to the audit log (paths of the auggie raw JSON, validation results, decisions) |
 | `pr_review_url` | string | URL of the posted `gh pr review` comment (empty if `--no-post-pr` or non-PR target) |
 | `findings_count` | object | `{critical: N, high: N, medium: N, low: N, nit: N}` |
 | `dropped_count` | int | Findings dropped because file:line could not be validated |
@@ -91,6 +92,7 @@ Wave 4: Post & Handoff       ← loads refs/remediation-handoff.md
 2. Classify target mode (`pr`, `diff`, `snapshot`).
 3. Validate environment:
    - `command -v auggie` (STOP if missing)
+   - `command -v superclaude` (STOP if missing: Wave 2 runs Auggie through `superclaude evidence capture`)
    - `git rev-parse --is-inside-work-tree` (STOP if not in repo)
    - For PR mode: `gh auth status` (STOP if unauthed)
 4. Resolve target details:
@@ -168,17 +170,22 @@ The `--ask` flag restricts Auggie to retrieval/non-editing tools — exactly wha
    - Snapshot: `snapshot-review-prompt` template (interpolate file list, focus areas)
 3. Invoke Auggie (one call per chunk if chunking). **Use this exact invocation pattern** — common mistakes are called out below.
 
+Raw JSON and stderr are raw output: they go to the ignored spool `.dev/evidence/<run>/`, never into a commit. `superclaude evidence capture` runs Auggie as its child process and saves stdout and stderr together, with recognised secrets removed, as one file in that folder. Nothing unredacted is written to `<output-dir>`: it gets only the summary made from that redacted copy. The redaction knows common token shapes only, so another secret can still be in both. `<run>` is the basename of `<output-dir>` with every character except letters, digits, `.`, `_` and `-` turned into `-`, any leading `.`, `_` or `-` dropped, cut to 64 characters. Give every call its own `<chunk>` name (add the persona on a deep pass), because `capture` replaces `--out`. A retry reuses its `<chunk>` name and replaces that summary; the earlier call's raw copy stays in the spool.
+
 ```bash
-auggie --print \
+superclaude evidence capture --kind command \
+       --out "<output-dir>/auggie-raw-<chunk>.md" --owner "<run>" \
+       -- auggie --print \
        --output-format json \
        --ask \
        --wait-for-indexing \
        --workspace-root <repo-root> \
        --max-turns <8 quick | 16 standard | 24 deep> \
        --model "${AUGGIE_MODEL:-prism-b}" \
-       --instruction-file <output-dir>/auggie-prompt-<chunk>.txt \
-       > <output-dir>/auggie-raw-<chunk>.json 2>> <output-dir>/auggie-stderr.log
+       --instruction-file <output-dir>/auggie-prompt-<chunk>.txt
 ```
+
+The command exits with Auggie's exit code, the same number as the summary's `exit code:` line (a signal shows there as a negative number). Record it in the audit log. Ignore the summary's `result:` line, because words quoted in a review can turn it to `fail`. The reply is the file named on the `raw:` line; record that path in the audit log. With an `E-EVIDENCE-CAPTURE` line, the status belongs to the capture, not to Auggie, and a summary already at that name may be an earlier call's: treat the call as a failed chunk under the existing retry row. The exception is a message that names a spool copy: read that redacted copy instead of retrying, and record its path. A call interrupted while Auggie runs keeps no raw copy. A forced kill (`SIGKILL`) can leave a private unredacted file in `.dev/evidence/<run>/.staging/`, which git ignores.
 
 > **Common pitfalls (read before invoking)**:
 >
@@ -186,19 +193,19 @@ auggie --print \
 > - **JSON unwrapping (full pipeline)**: even with `--output-format json`, Auggie wraps its response in an outer envelope (`{"type":"result","result":"<fenced-json-string>",...}`), prepends a `--max-turns` preamble line when `--max-turns N` is passed (`Applying --max-turns override: N over agentMaxIterations=500`), and the inner `.result` string is itself wrapped in a ```json ...``` markdown fence. The complete unwrap pipeline is:
 >
 >   ```bash
->   tail -n +2 auggie-raw.json | jq -r '.result' | sed -n '/^```json$/,/^```$/p' | sed '1d;$d' | jq '.'
+>   jq -Rr 'sub("^[^{]+"; "") | fromjson? | objects | select(.type == "result") | .result' "<raw copy>" | sed -n '/^```json$/,/^```$/p' | sed '1d;$d' | jq '.'
 >   ```
 >
->   Steps: `tail -n +2` strips the `--max-turns` preamble line; `jq -r '.result'` unwraps the outer envelope; `sed -n '/^```json$/,/^```$/p'` extracts the fenced inner block; `sed '1d;$d'` drops the opening and closing fence markers; final `jq '.'` validates and pretty-prints. If `jq` parse fails, save the raw response and downgrade status to `partial`.
+>   Steps: the raw copy also holds the preamble and stderr lines, so `jq -R` reads it line by line; `sub(...)` drops what stands before the first `{` of a line and `fromjson?` skips every line that is not JSON; `.result` unwraps the outer envelope; `sed -n '/^```json$/,/^```$/p'` extracts the fenced inner block; `sed '1d;$d'` drops the opening and closing fence markers; final `jq '.'` validates and pretty-prints. If it prints nothing, Read the raw copy, parse what is possible and mark `partial`.
 > - **`--instruction-file` requires a real path**: `mkdir -p <output-dir>` before writing the prompt file. Auggie reads the file from disk, not stdin.
 > - **`--workspace-root` matters**: must point to the repo root (`git rev-parse --show-toplevel`), not the diff path or PR subtree. Auggie's index is scoped to this directory.
 > - **`--wait-for-indexing` is mandatory, not optional**: it blocks codebase retrieval until the (server-side) workspace index finishes absorbing the current tree. Without it, a PR that **adds new files** races the async index — retrieval runs before the new files are indexed, and Auggie *fabricates their contents* (plausible signatures/fields that do not exist) and grades them with high confidence. This is the most dangerous Auggie failure mode because the hallucinated findings look real. There is no CLI index-status probe (`auggie context` only reports per-session token stats) and no `index`/`sync` subcommand, so this flag is the only proactive control. It costs latency (the first index of a cold repo can be slow) but that is strictly cheaper than a chunk of fabricated "critical" findings. Observed in TUIBBS PR #32 (2026-06-09): the entire all-new `internal/modules/health/*` chunk was hallucinated; the pre-existing-file chunks grounded correctly. The Wave-3 file:line grounding pass is the backstop, but `--wait-for-indexing` is the prevention.
-> - **Indexer cold-start**: if `auggie-stderr.log` still mentions "indexing" or "not ready" despite `--wait-for-indexing`, retry once before treating as a failure.
+> - **Indexer cold-start**: if Auggie's own messages in the raw copy (outside the JSON envelope) still mention "indexing" or "not ready" despite `--wait-for-indexing`, retry once before treating as a failure.
 
 4. For `--depth deep`, after the initial pass spawn one **per-persona Auggie call** for each focus area not adequately covered (security, architecture, performance), reusing the same diff but a persona-specialized prompt. Aggregate the per-persona JSON outputs alongside the main pass.
 5. For `--depth deep` **only**, additionally spawn the `auggie-reviewer` agent via the `Task` tool to run an independent Claude-side review pass that does not see Auggie's findings yet — this provides a cross-check used in Wave 3. The brief passes the Wave 1 codegraph run state: `index_state`, `checked_at`, `worktree_root` and the `projectPath` the agent passes on every codegraph call (the agent uses its codegraph tools only when `index_state: fresh`). Model selection: when `revagent` is set, pass `model: <revagent>` on this `Task` spawn (it overrides the agent's frontmatter `model`); when `revagent = default`, pass no `model` argument, so the frontmatter default applies. Any re-spawn of a reviewer agent in the same run (retry, or re-run after a failed or invalid output) reuses the same `model` argument. `--revagent` is never passed to the `auggie` CLI and never to the step 4 per-persona Auggie calls.
 
-**Exit criteria**: One or more `auggie-raw-*.json` files under `<output-dir>/`, all containing structured findings. Audit log notes any non-zero exit codes, retries, or chunk failures.
+**Exit criteria**: One `auggie-raw-<chunk>.md` summary per call in `<output-dir>`, each naming a raw copy that contains structured findings. Audit log notes any non-zero exit codes, retries, or chunk failures.
 
 **Failure handling**:
 
@@ -218,7 +225,7 @@ auggie --print \
 **Steps**:
 
 1. Read `refs/severity-rubric.md`.
-2. Parse all `auggie-raw-*.json` files. Each finding from Auggie should carry at least: `title`, `file`, `line` (or `line_range`), `severity`, `category`, `evidence`, `recommendation`. Findings missing `file` and `line` go to a `needs-grounding` bucket (not auto-dropped — see step 4).
+2. Parse every raw JSON copy named by the `auggie-raw-*.md` summaries, and any copy a capture message named instead. Each finding from Auggie should carry at least: `title`, `file`, `line` (or `line_range`), `severity`, `category`, `evidence`, `recommendation`. Findings missing `file` and `line` go to a `needs-grounding` bucket (not auto-dropped — see step 4).
 3. **File:line validation pass** (non-negotiable):
    - For each finding, `Read` the cited file at the cited line range. Confirm the line exists and (where possible) confirm the cited snippet actually appears on that line.
    - For PR/diff mode, additionally confirm the line is within the diff hunks (a finding citing a line nowhere near the changes is downgraded to "context" or dropped, depending on severity).
@@ -363,7 +370,7 @@ duration_sec: <N>
 - Post the markdown report to the PR automatically (per the user's stated default — they opted in by running the command on a PR)
 - Attach inline comments for Critical/High findings, anchored to real lines in the diff
 - Offer a deterministic remediation chain (`/sc:design` → `sc:workflow` → `/sc:reflect`-pre → user-run `/sc:implement` → `/sc:reflect`-post) and wait for explicit user acceptance before starting
-- Persist the full audit (raw Auggie JSON, validation results, dedupe decisions, severity remaps) for traceability
+- Persist the full audit (raw Auggie JSON in the spool, validation results, dedupe decisions, severity remaps) for traceability
 
 ## Will Not Do
 
@@ -381,6 +388,7 @@ duration_sec: <N>
 | Scenario | Behavior | Fallback |
 |----------|----------|----------|
 | `auggie` missing | STOP at Wave 0 with install hint | None |
+| `superclaude` missing | STOP at Wave 0 with install hint; never call `auggie` without the capture | None |
 | `gh` unauthed for PR mode | STOP at Wave 0 with `gh auth login` hint | None |
 | `--revagent` given with no value | STOP at Wave 0 with `--revagent requires a value: one of opus, sonnet, haiku, fable.` | None |
 | `--revagent` given an unsupported value (e.g. `connect`) | STOP at Wave 0 with `--revagent: unsupported value '<v>'. Supported: opus, sonnet, haiku, fable (native Agent tool model aliases). Full model IDs and backend/gateway aliases are not accepted; map them to a backend model via your Claude Code / gateway alias configuration instead.` | None |

@@ -46,6 +46,8 @@ List 1–4 evidence items. **Each item must be either a `file:line` citation wit
 - `path/to/test_file.py:88` — the failing test that exercises this code path
 - behaviour-definition: row 1 — required when the mechanism sentence asserts what a primitive does (shared procedure in Wave 3 step 1 accepts a producer assertion or received card; write the row to `<output-dir>/behaviour-definitions.md` before fetching, reuse a matching row, and bind its citation after card receipt but before calibration in either tier); a missing row or empty Status caps calibrated confidence at 0.5 (`behaviour-cite: missing`, C8)
 
+A CI job log is never pasted whole: embed the lines of its summary (`<output-dir>/job-<id>.md`) that support the claim, together with that summary's `raw:` line, the pointer to the full log. A supporting line the summary left out is quoted from the file `raw:` names. With no summary, the supporting lines are quoted from the job log itself.
+
 ## Proposed Fix
 
 Describe the change in one paragraph. Then list the files that would change:

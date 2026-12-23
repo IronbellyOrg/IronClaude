@@ -1,0 +1,418 @@
+diff --git a/plugins/superclaude/skills/sc-implement-protocol/SKILL.md b/plugins/superclaude/skills/sc-implement-protocol/SKILL.md
+index 9ad141e17..6f82b54dd 100644
+--- a/plugins/superclaude/skills/sc-implement-protocol/SKILL.md
++++ b/plugins/superclaude/skills/sc-implement-protocol/SKILL.md
+@@ -14,7 +14,7 @@ Middleweight executor. Source is a spec/PRD/tasklist path, an informal notes fil
+ 
+ Codegraph usage rules (readiness check, closed `graph:*` token list, call-site procedure) are in `~/.claude/CODEGRAPH.md`; read it once per run.
+ 
+-Load `refs/qa.md` for Q3–Q5. Load `refs/ledger.md` for ledger I/O and resume. Also load `refs/retry.md` when A2 (the Q5 fix pass) still fails review, or when resume finds a `retry` or `halt` record in the ledger. Do not load reflect-protocol. Do not invoke `/sc:task` or `sc:task-protocol`.
++Load `refs/qa.md` for Q3–Q5. Load `refs/ledger.md` for ledger I/O and resume. Load `refs/evidence.md` for Q1b, Q6 and Q6b. Also load `refs/retry.md` when A2 (the Q5 fix pass) still fails review, or when resume finds a `retry` or `halt` record in the ledger. Do not load reflect-protocol. Do not invoke `/sc:task` or `sc:task-protocol`.
+ Also load `refs/commit-step.md` when `--commit-tasks` is present or a `commits.md` exists in the ledger directory (legacy `<run-dir>/`, managed `<pkg-dir>/artifacts/`); otherwise never.
+ 
+ **Unattended runs.** If the invocation carries `--unattended`, also load `refs/unattended.md`: it replaces the clauses it names for that run only. Every other run never loads it.
+@@ -142,6 +142,7 @@ Q1 EXEC    Implement only that task. Touched files = paths this task created or
+            Rename, delete or signature-change task: before the first edit, for each symbol it renames, deletes or re-signs, invoke
+              > Skill sc:impact-protocol
+            with `<symbol> --depth 1 --limit 10 --output-dir <ledger dir>/impact/<task-id> --caller sc-implement-protocol` (`<ledger dir>` = the package folder, or `.dev/implement/<slug>/`). Read only its `return-contract.yaml` (`status`, `degraded`, `readiness.index_state`, `readiness.checked_at`, `symbols[].prod`, `symbols[].test`, `report_path`): print one warning line with the production and test dependent counts, pass `report_path` to the Q3 package as context, and note `index_state`, `checked_at` and the `degraded` tokens in the task's notes. `status: blocked|failed` counts as `graph:absent`. This is a warning only: it never widens the edits beyond the AC, never adds a touched file and never changes the verdict.
++Q1b CHECK  After Q1 and each later fix, repair or retry write, before its Q2: `superclaude evidence check --files <every file the task wrote>`; repair a refusal at once with `superclaude evidence capture --from`, only for a file this task created (`refs/evidence.md`).
+ Q2 DIFF    `git diff "$start"` (tree-ish vs worktree — not `..WORKTREE`, which is not a Git revision).
+            Scope to Ti touched files when possible. This is the increment since Q0, including uncommitted prior-task files only if they were edited again.
+            Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`). An empty `git diff` with new untracked writes is not `cannot-verify`.
+@@ -152,8 +153,9 @@ Q3 REVIEW  Load refs/qa.md. Reviewer (not the implementer voice) fills:
+            Do not trust the implementer's report.
+ Q4 VERDICT The parent derives each finding's severity (anchor Read-back, origin, inherited cap) and applies the `refs/qa.md` order over confirmed blocking findings only. Closed enum only.
+ Q5 FIX     If Q4 is not compliant: because `minor` and `note` findings never change the verdict, only a confirmed `blocking` finding or a non-finding `cannot-verify` step reaches this fix pass, and a `cannot-verify` with no blocker keeps this same route. The fixer first writes the family probe (`refs/qa.md`, Family probe), then exactly one fix pass, re-run Q2–Q4 once. If still not compliant, the Repair round (confirmed blockers only) and then the retry ladder in refs/retry.md take over.
+-Q6 EXTRAS  Detect and run lint/typecheck/tests if present. Record extras. Never overwrite Q4.
++Q6 EXTRAS  Detect and run lint/typecheck/tests if present, each through `superclaude evidence capture` (`refs/evidence.md`). Record extras. Never overwrite Q4.
+            Advisory test list (optional extra): invoke `> Skill sc:impact-protocol` with `--diff HEAD --tests --output-dir <ledger dir>/impact/<task-id>-tests --caller sc-implement-protocol` and read only `status`, `degraded`, `tests[]` and `selection_source` from its `return-contract.yaml`; copy the `degraded` tokens into the task's notes. Its tests may be added to the extras run, never removed from it; `status: blocked|failed` counts as `graph:absent` and the extras run as before.
++Q6b CHECK  After Q6, before any verdict line: `superclaude evidence check --files <files>` over every file the task wrote and every file the line will cite; repair with `capture --from` (only files this task created), so no `evidence=` or `notes@` token names a refused file. A cited summary whose raw bytes are gone is `unavailable`, never a pass.
+ Q7 GATE    Apply the Halt table in refs/qa.md and the ladder in refs/retry.md. User acceptance (Ruling): `refs/qa.md` Halt table. Write ledger line(s). Flush before the next task.
+ Q8a COMMIT Flag on, no task open, a boundary due: `refs/commit-step.md`; settle it before Q8.
+ Q8 NEXT    Only if complete (compliant, or non-compliant plus operator Ruling). Else STOP.
+diff --git a/plugins/superclaude/skills/sc-implement-protocol/refs/evidence.md b/plugins/superclaude/skills/sc-implement-protocol/refs/evidence.md
+new file mode 100644
+index 000000000..44068b5e7
+--- /dev/null
++++ b/plugins/superclaude/skills/sc-implement-protocol/refs/evidence.md
+@@ -0,0 +1,37 @@
++# Evidence: capture, check, repair
++
++Loaded for Q1b, Q6 and Q6b of the loop in `SKILL.md`.
++
++Run these commands from the repository root with repo-relative paths. `<owner>` is the name of the folder that holds the ledger (managed: the package id). `--owner` must start with a letter or digit, so drop any leading `-` or `_`; `--from` then does not see that folder's citations: Grep it for the file name first and treat a hit like `cited-evidence` (below). The evidence folder is `<pkg>/artifacts/` (managed) or `.dev/implement/<slug>/` (legacy). Every `<out.md>` is a new name in it, such as `t<id>-test-<n>.md` with the next unused `<n>`: never write over a summary.
++
++**Extras (Q6).** Run each lint, typecheck and test command as:
++
++```
++superclaude evidence capture --kind <k> --out <out.md> --owner <owner> -- <command>
++```
++
++`<k>` is `pytest` for a pytest run, `lint` for a linter that prints a result line (ruff, mypy), else `command`. `<command>` runs without a shell: set variables before `superclaude`, and use `bash -c '...'` for `&&` or a pipe. `capture` exits with the command's exit code. Record `pass` only when it exits 0 and the summary says `result: pass`, `skip` when it says `result: not-run`, else `fail` (or `unrelated-red`, per `SKILL.md`, Extras). An `E-EVIDENCE-CAPTURE` line, or no `superclaude` command, is a failed capture, not a test result: run the command directly, record from that run, and save and cite none of its output.
++
++**Check (Q1b, Q6b).**
++
++```
++superclaude evidence check --files <path>...
++```
++
++"The files the task wrote" are the Q1 `Touched files =` paths and the evidence files and delegate reports it saved; a file in `<retries>` is listed only when a verdict line will name it. List those that exist now, or that git tracks and the task deleted. Leave out `.dev/evidence/` (the ignored spool, never committed or cited). With nothing to list, skip the check. It reads the work tree, so nothing has to be staged for it: the executor stages nothing before Q7 and adds nothing to the user index for the Q2 snapshot. Exit 0 allows. Each refused file gets one `EVIDENCE-<rule>: <path> ...` line (exit 1). Only spool files and generated artifacts over the limit under `.dev/` (logs, test output, transcripts, saved prompts, raw captures) are refused, never code, files outside `.dev/` or planning documents. Exit 2 means it could not decide about something, and it may still print refusal lines, which are repaired the same way: take a `no such file` path off the list and run it again; for any other cause, or no `superclaude` command, print the line and continue (no stop code).
++
++**Repair.** Move only a refused file that this task created, meaning one the start snapshot does not hold (`git cat-file -e "$start:<file>"` fails; with `$start` not a tree, one that git does not track and this task wrote). Move it into the spool and write its summary:
++
++```
++superclaude evidence capture --kind <k> --from <file> --out <out.md> --owner <owner>
++```
++
++`<k>` is `pytest`, `lint`, `diff`, `prompt` (a saved reviewer prompt), `review` or `transcript` when the file is one, else `command`. A refused file that was there before the task started, whether the task cites it or edited it, stays where it is and is never moved: take it off the check list, name it in no `evidence=` or `notes@` token and, if the task needs it as evidence, cite a summary made from a copy of it:
++
++```
++superclaude evidence capture --kind <k> --out <out.md> --owner <owner> -- cat <file>
++```
++
++From then on name the summary instead of the file, in the check list, `files=` (a moved file that `$start` did not hold drops out) and `evidence=`; then check again. `--from` refuses a file that a record already cites (`E-EVIDENCE-CAPTURE cited-evidence: ...`) and can fail for other reasons; the file stays where it was (a message that names a spool copy means it is there instead). Then print that line, never name the file in an `evidence=` or `notes@` token, never edit the citing record to get round it, do not try the move again, and if the task needs that evidence, produce it again through `capture` and cite that summary.
++
++**Reading a cited summary.** Its `raw:` line names the full copy in the spool. When that file is gone the evidence is `unavailable`, and when its SHA-256 differs it is `mismatch`; neither is ever read as a pass, whatever the `result:` line says.
+diff --git a/plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md b/plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md
+index 850803458..5556fff8a 100644
+--- a/plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md
++++ b/plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md
+@@ -256,7 +256,7 @@ Managed ledgers (`<package>/progress.md`) reuse every record above unchanged and
+ # implement ledger — source: ./TASK-WF-authLogin-20261001-063000.md — created: 2026-10-01T06:30:00Z
+ PLAN: sha256=0000000000000000000000000000000000000000000000000000000000000000 source_sha256=1111111111111111111111111111111111111111111111111111111111111111
+ T1: start sha=0123456789abcdef0123456789abcdef01234567
+-T1: complete verdict=compliant ac=T1.AC1 evidence=src/foo.py:12,T1.AC1@./artifacts/t1-test.log:3 extras=lint:skip,typecheck:skip,test:pass files=src/foo.py
++T1: complete verdict=compliant ac=T1.AC1 evidence=src/foo.py:12,T1.AC1@./artifacts/t1-test-1.md:9 extras=lint:skip,typecheck:skip,test:pass files=src/foo.py
+ FINAL: pass evidence=src/foo.py:12 state=2222222222222222222222222222222222222222222222222222222222222222
+ ARCHIVE: start id=TASK-WF-authLogin-20261001-063000 token=0123456789abcdef
+ ```
+diff --git a/plugins/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md b/plugins/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+index dde3e52bb..3793a9155 100644
+--- a/plugins/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
++++ b/plugins/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+@@ -30,8 +30,8 @@ This runs **before** the missing-file check on the invoked path (SKILL.md "Manag
+ 
+ - Ledger is always `<pkg>/progress.md`. Any `--ledger` naming another path → STOP `E-LEDGER-PATH`. Header source token is `./<slug>.md`.
+ - Q0 git pins use the stable id: `refs/superclaude/implement/<slug>/T<id>`. No lookup hashes a plan path (the package moves).
+-- Task-owned evidence and delegate output live under `<pkg>/artifacts/` and are cited as `./artifacts/<file>:<line>` in `evidence=`. Delivery paths in `files=` and `evidence=` are repo-relative and canonical. The retry ladder (`refs/retry.md`) keeps its files under `<pkg>/artifacts/retries/`: briefs flat as `T<id>_brief-<n>.md` and every other retry file in a per-task `T<id>/` folder. A failed attempt's cited artifacts are moved, never deleted, to `<pkg>/artifacts/retries/T<id>/artifacts-<k>/`.
+-- Optional delegates (e.g. `sc:adversarial`, `sc:reflect`) get an explicit root below `<pkg>/artifacts/<name>/`; consume only returned paths whose realpath is inside `<pkg>/artifacts/`, else treat them as missing. `sc:adversarial` writes its own `<root>/adversarial/` child (use its returned `artifacts_dir`). Invoke `sc:reflect` only with `--no-promote`: `/sc:implement` is the sole mover. Give `sc:reflect` a fresh dedicated per-run `--output` directory, e.g. `<pkg>/artifacts/reflect/<mode>-<runid>/`: never `<pkg>`, `<pkg>/artifacts`, or a directory holding a report you pass as input (a prior run's folder). Reflect's own input-snapshot exclusion and overlap guard (sc-reflect-protocol `SKILL.md` §4.0 Step 0.4 `REFLECT_OUTPUT_ROOT`) govern; do not restate or reimplement them here. No mandatory heavy review.
++- Task-owned evidence and delegate reports live under `<pkg>/artifacts/` and are cited as `./artifacts/<file>:<line>` in `evidence=`. Evidence files there are Markdown summaries (`superclaude evidence capture`, `refs/evidence.md`), never raw output; the retry ladder's own files follow `refs/retry.md`. Delivery paths in `files=` and `evidence=` are repo-relative and canonical. The retry ladder (`refs/retry.md`) keeps its files under `<pkg>/artifacts/retries/`: briefs flat as `T<id>_brief-<n>.md` and every other retry file in a per-task `T<id>/` folder. A failed attempt's cited artifacts are moved, never deleted, to `<pkg>/artifacts/retries/T<id>/artifacts-<k>/`.
++- Optional delegates (e.g. `sc:adversarial`, `sc:reflect`) get an explicit root below `<pkg>/artifacts/<name>/`; consume only returned paths whose realpath is inside `<pkg>/artifacts/`, else treat them as missing. `sc:adversarial` writes its own `<root>/adversarial/` child (use its returned `artifacts_dir`). Invoke `sc:reflect` only with `--no-promote`: `/sc:implement` is the sole mover. Give `sc:reflect` a fresh dedicated per-run `--output` directory, e.g. `<pkg>/artifacts/reflect/<mode>-<runid>/`: never `<pkg>`, `<pkg>/artifacts`, or a directory holding a report you pass as input (a prior run's folder). Reflect's own input-snapshot exclusion and overlap guard (sc-reflect-protocol `SKILL.md` §4.0 Step 0.4 `REFLECT_OUTPUT_ROOT`) govern; do not restate or reimplement them here. No mandatory heavy review. A delegate's raw output (logs, transcripts, saved prompts, raw captures) goes to `.dev/evidence/<slug>/`: after the delegate returns, move each such file it left under `artifacts/` with `superclaude evidence capture --kind <k> --from <file> --out <out.md> --owner <slug>` (kinds and a refused move: `refs/evidence.md`). Only the delegate's report or contract, and the summaries those moves write, stay in `<pkg>/artifacts/<name>/`.
+ - Run task checks so they leave no stray byproducts (e.g. `PYTHONDONTWRITEBYTECODE=1`); remove caches/temp files a check created before Q2, because Q0 snapshots sweep all non-ignored untracked files.
+ - `.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its `progress.md` ledger and `artifacts/` included. Never gitignore it, never leave it untracked, and never write "do not stage" about it in a ledger note or report. Staging is not committing. After the helper moves a package to `done/`, the new path needs `git add .dev/tasks` again.
+ - A defective saved prompt moved by the saved-prompt recovery (`refs/qa.md`, "Defective saved prompt (recovery)") lives at `<pkg>/artifacts/superseded-prompts/` with its `README.md`. It is moved with a file move that never replaces an existing file (the helper rule below covers packages only) and is never deleted. Like `artifacts/retries/`, the folder must be a real directory: the helper refuses a symlink there (`E-ARCHIVE-PACKAGE`).
+diff --git a/src/superclaude/skills/sc-implement-protocol/SKILL.md b/src/superclaude/skills/sc-implement-protocol/SKILL.md
+index 9ad141e17..6f82b54dd 100644
+--- a/src/superclaude/skills/sc-implement-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-implement-protocol/SKILL.md
+@@ -14,7 +14,7 @@ Middleweight executor. Source is a spec/PRD/tasklist path, an informal notes fil
+ 
+ Codegraph usage rules (readiness check, closed `graph:*` token list, call-site procedure) are in `~/.claude/CODEGRAPH.md`; read it once per run.
+ 
+-Load `refs/qa.md` for Q3–Q5. Load `refs/ledger.md` for ledger I/O and resume. Also load `refs/retry.md` when A2 (the Q5 fix pass) still fails review, or when resume finds a `retry` or `halt` record in the ledger. Do not load reflect-protocol. Do not invoke `/sc:task` or `sc:task-protocol`.
++Load `refs/qa.md` for Q3–Q5. Load `refs/ledger.md` for ledger I/O and resume. Load `refs/evidence.md` for Q1b, Q6 and Q6b. Also load `refs/retry.md` when A2 (the Q5 fix pass) still fails review, or when resume finds a `retry` or `halt` record in the ledger. Do not load reflect-protocol. Do not invoke `/sc:task` or `sc:task-protocol`.
+ Also load `refs/commit-step.md` when `--commit-tasks` is present or a `commits.md` exists in the ledger directory (legacy `<run-dir>/`, managed `<pkg-dir>/artifacts/`); otherwise never.
+ 
+ **Unattended runs.** If the invocation carries `--unattended`, also load `refs/unattended.md`: it replaces the clauses it names for that run only. Every other run never loads it.
+@@ -142,6 +142,7 @@ Q1 EXEC    Implement only that task. Touched files = paths this task created or
+            Rename, delete or signature-change task: before the first edit, for each symbol it renames, deletes or re-signs, invoke
+              > Skill sc:impact-protocol
+            with `<symbol> --depth 1 --limit 10 --output-dir <ledger dir>/impact/<task-id> --caller sc-implement-protocol` (`<ledger dir>` = the package folder, or `.dev/implement/<slug>/`). Read only its `return-contract.yaml` (`status`, `degraded`, `readiness.index_state`, `readiness.checked_at`, `symbols[].prod`, `symbols[].test`, `report_path`): print one warning line with the production and test dependent counts, pass `report_path` to the Q3 package as context, and note `index_state`, `checked_at` and the `degraded` tokens in the task's notes. `status: blocked|failed` counts as `graph:absent`. This is a warning only: it never widens the edits beyond the AC, never adds a touched file and never changes the verdict.
++Q1b CHECK  After Q1 and each later fix, repair or retry write, before its Q2: `superclaude evidence check --files <every file the task wrote>`; repair a refusal at once with `superclaude evidence capture --from`, only for a file this task created (`refs/evidence.md`).
+ Q2 DIFF    `git diff "$start"` (tree-ish vs worktree — not `..WORKTREE`, which is not a Git revision).
+            Scope to Ti touched files when possible. This is the increment since Q0, including uncommitted prior-task files only if they were edited again.
+            Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`). An empty `git diff` with new untracked writes is not `cannot-verify`.
+@@ -152,8 +153,9 @@ Q3 REVIEW  Load refs/qa.md. Reviewer (not the implementer voice) fills:
+            Do not trust the implementer's report.
+ Q4 VERDICT The parent derives each finding's severity (anchor Read-back, origin, inherited cap) and applies the `refs/qa.md` order over confirmed blocking findings only. Closed enum only.
+ Q5 FIX     If Q4 is not compliant: because `minor` and `note` findings never change the verdict, only a confirmed `blocking` finding or a non-finding `cannot-verify` step reaches this fix pass, and a `cannot-verify` with no blocker keeps this same route. The fixer first writes the family probe (`refs/qa.md`, Family probe), then exactly one fix pass, re-run Q2–Q4 once. If still not compliant, the Repair round (confirmed blockers only) and then the retry ladder in refs/retry.md take over.
+-Q6 EXTRAS  Detect and run lint/typecheck/tests if present. Record extras. Never overwrite Q4.
++Q6 EXTRAS  Detect and run lint/typecheck/tests if present, each through `superclaude evidence capture` (`refs/evidence.md`). Record extras. Never overwrite Q4.
+            Advisory test list (optional extra): invoke `> Skill sc:impact-protocol` with `--diff HEAD --tests --output-dir <ledger dir>/impact/<task-id>-tests --caller sc-implement-protocol` and read only `status`, `degraded`, `tests[]` and `selection_source` from its `return-contract.yaml`; copy the `degraded` tokens into the task's notes. Its tests may be added to the extras run, never removed from it; `status: blocked|failed` counts as `graph:absent` and the extras run as before.
++Q6b CHECK  After Q6, before any verdict line: `superclaude evidence check --files <files>` over every file the task wrote and every file the line will cite; repair with `capture --from` (only files this task created), so no `evidence=` or `notes@` token names a refused file. A cited summary whose raw bytes are gone is `unavailable`, never a pass.
+ Q7 GATE    Apply the Halt table in refs/qa.md and the ladder in refs/retry.md. User acceptance (Ruling): `refs/qa.md` Halt table. Write ledger line(s). Flush before the next task.
+ Q8a COMMIT Flag on, no task open, a boundary due: `refs/commit-step.md`; settle it before Q8.
+ Q8 NEXT    Only if complete (compliant, or non-compliant plus operator Ruling). Else STOP.
+diff --git a/src/superclaude/skills/sc-implement-protocol/refs/evidence.md b/src/superclaude/skills/sc-implement-protocol/refs/evidence.md
+new file mode 100644
+index 000000000..44068b5e7
+--- /dev/null
++++ b/src/superclaude/skills/sc-implement-protocol/refs/evidence.md
+@@ -0,0 +1,37 @@
++# Evidence: capture, check, repair
++
++Loaded for Q1b, Q6 and Q6b of the loop in `SKILL.md`.
++
++Run these commands from the repository root with repo-relative paths. `<owner>` is the name of the folder that holds the ledger (managed: the package id). `--owner` must start with a letter or digit, so drop any leading `-` or `_`; `--from` then does not see that folder's citations: Grep it for the file name first and treat a hit like `cited-evidence` (below). The evidence folder is `<pkg>/artifacts/` (managed) or `.dev/implement/<slug>/` (legacy). Every `<out.md>` is a new name in it, such as `t<id>-test-<n>.md` with the next unused `<n>`: never write over a summary.
++
++**Extras (Q6).** Run each lint, typecheck and test command as:
++
++```
++superclaude evidence capture --kind <k> --out <out.md> --owner <owner> -- <command>
++```
++
++`<k>` is `pytest` for a pytest run, `lint` for a linter that prints a result line (ruff, mypy), else `command`. `<command>` runs without a shell: set variables before `superclaude`, and use `bash -c '...'` for `&&` or a pipe. `capture` exits with the command's exit code. Record `pass` only when it exits 0 and the summary says `result: pass`, `skip` when it says `result: not-run`, else `fail` (or `unrelated-red`, per `SKILL.md`, Extras). An `E-EVIDENCE-CAPTURE` line, or no `superclaude` command, is a failed capture, not a test result: run the command directly, record from that run, and save and cite none of its output.
++
++**Check (Q1b, Q6b).**
++
++```
++superclaude evidence check --files <path>...
++```
++
++"The files the task wrote" are the Q1 `Touched files =` paths and the evidence files and delegate reports it saved; a file in `<retries>` is listed only when a verdict line will name it. List those that exist now, or that git tracks and the task deleted. Leave out `.dev/evidence/` (the ignored spool, never committed or cited). With nothing to list, skip the check. It reads the work tree, so nothing has to be staged for it: the executor stages nothing before Q7 and adds nothing to the user index for the Q2 snapshot. Exit 0 allows. Each refused file gets one `EVIDENCE-<rule>: <path> ...` line (exit 1). Only spool files and generated artifacts over the limit under `.dev/` (logs, test output, transcripts, saved prompts, raw captures) are refused, never code, files outside `.dev/` or planning documents. Exit 2 means it could not decide about something, and it may still print refusal lines, which are repaired the same way: take a `no such file` path off the list and run it again; for any other cause, or no `superclaude` command, print the line and continue (no stop code).
++
++**Repair.** Move only a refused file that this task created, meaning one the start snapshot does not hold (`git cat-file -e "$start:<file>"` fails; with `$start` not a tree, one that git does not track and this task wrote). Move it into the spool and write its summary:
++
++```
++superclaude evidence capture --kind <k> --from <file> --out <out.md> --owner <owner>
++```
++
++`<k>` is `pytest`, `lint`, `diff`, `prompt` (a saved reviewer prompt), `review` or `transcript` when the file is one, else `command`. A refused file that was there before the task started, whether the task cites it or edited it, stays where it is and is never moved: take it off the check list, name it in no `evidence=` or `notes@` token and, if the task needs it as evidence, cite a summary made from a copy of it:
++
++```
++superclaude evidence capture --kind <k> --out <out.md> --owner <owner> -- cat <file>
++```
++
++From then on name the summary instead of the file, in the check list, `files=` (a moved file that `$start` did not hold drops out) and `evidence=`; then check again. `--from` refuses a file that a record already cites (`E-EVIDENCE-CAPTURE cited-evidence: ...`) and can fail for other reasons; the file stays where it was (a message that names a spool copy means it is there instead). Then print that line, never name the file in an `evidence=` or `notes@` token, never edit the citing record to get round it, do not try the move again, and if the task needs that evidence, produce it again through `capture` and cite that summary.
++
++**Reading a cited summary.** Its `raw:` line names the full copy in the spool. When that file is gone the evidence is `unavailable`, and when its SHA-256 differs it is `mismatch`; neither is ever read as a pass, whatever the `result:` line says.
+diff --git a/src/superclaude/skills/sc-implement-protocol/refs/ledger.md b/src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+index 850803458..5556fff8a 100644
+--- a/src/superclaude/skills/sc-implement-protocol/refs/ledger.md
++++ b/src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+@@ -256,7 +256,7 @@ Managed ledgers (`<package>/progress.md`) reuse every record above unchanged and
+ # implement ledger — source: ./TASK-WF-authLogin-20261001-063000.md — created: 2026-10-01T06:30:00Z
+ PLAN: sha256=0000000000000000000000000000000000000000000000000000000000000000 source_sha256=1111111111111111111111111111111111111111111111111111111111111111
+ T1: start sha=0123456789abcdef0123456789abcdef01234567
+-T1: complete verdict=compliant ac=T1.AC1 evidence=src/foo.py:12,T1.AC1@./artifacts/t1-test.log:3 extras=lint:skip,typecheck:skip,test:pass files=src/foo.py
++T1: complete verdict=compliant ac=T1.AC1 evidence=src/foo.py:12,T1.AC1@./artifacts/t1-test-1.md:9 extras=lint:skip,typecheck:skip,test:pass files=src/foo.py
+ FINAL: pass evidence=src/foo.py:12 state=2222222222222222222222222222222222222222222222222222222222222222
+ ARCHIVE: start id=TASK-WF-authLogin-20261001-063000 token=0123456789abcdef
+ ```
+diff --git a/src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md b/src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+index dde3e52bb..3793a9155 100644
+--- a/src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
++++ b/src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+@@ -30,8 +30,8 @@ This runs **before** the missing-file check on the invoked path (SKILL.md "Manag
+ 
+ - Ledger is always `<pkg>/progress.md`. Any `--ledger` naming another path → STOP `E-LEDGER-PATH`. Header source token is `./<slug>.md`.
+ - Q0 git pins use the stable id: `refs/superclaude/implement/<slug>/T<id>`. No lookup hashes a plan path (the package moves).
+-- Task-owned evidence and delegate output live under `<pkg>/artifacts/` and are cited as `./artifacts/<file>:<line>` in `evidence=`. Delivery paths in `files=` and `evidence=` are repo-relative and canonical. The retry ladder (`refs/retry.md`) keeps its files under `<pkg>/artifacts/retries/`: briefs flat as `T<id>_brief-<n>.md` and every other retry file in a per-task `T<id>/` folder. A failed attempt's cited artifacts are moved, never deleted, to `<pkg>/artifacts/retries/T<id>/artifacts-<k>/`.
+-- Optional delegates (e.g. `sc:adversarial`, `sc:reflect`) get an explicit root below `<pkg>/artifacts/<name>/`; consume only returned paths whose realpath is inside `<pkg>/artifacts/`, else treat them as missing. `sc:adversarial` writes its own `<root>/adversarial/` child (use its returned `artifacts_dir`). Invoke `sc:reflect` only with `--no-promote`: `/sc:implement` is the sole mover. Give `sc:reflect` a fresh dedicated per-run `--output` directory, e.g. `<pkg>/artifacts/reflect/<mode>-<runid>/`: never `<pkg>`, `<pkg>/artifacts`, or a directory holding a report you pass as input (a prior run's folder). Reflect's own input-snapshot exclusion and overlap guard (sc-reflect-protocol `SKILL.md` §4.0 Step 0.4 `REFLECT_OUTPUT_ROOT`) govern; do not restate or reimplement them here. No mandatory heavy review.
++- Task-owned evidence and delegate reports live under `<pkg>/artifacts/` and are cited as `./artifacts/<file>:<line>` in `evidence=`. Evidence files there are Markdown summaries (`superclaude evidence capture`, `refs/evidence.md`), never raw output; the retry ladder's own files follow `refs/retry.md`. Delivery paths in `files=` and `evidence=` are repo-relative and canonical. The retry ladder (`refs/retry.md`) keeps its files under `<pkg>/artifacts/retries/`: briefs flat as `T<id>_brief-<n>.md` and every other retry file in a per-task `T<id>/` folder. A failed attempt's cited artifacts are moved, never deleted, to `<pkg>/artifacts/retries/T<id>/artifacts-<k>/`.
++- Optional delegates (e.g. `sc:adversarial`, `sc:reflect`) get an explicit root below `<pkg>/artifacts/<name>/`; consume only returned paths whose realpath is inside `<pkg>/artifacts/`, else treat them as missing. `sc:adversarial` writes its own `<root>/adversarial/` child (use its returned `artifacts_dir`). Invoke `sc:reflect` only with `--no-promote`: `/sc:implement` is the sole mover. Give `sc:reflect` a fresh dedicated per-run `--output` directory, e.g. `<pkg>/artifacts/reflect/<mode>-<runid>/`: never `<pkg>`, `<pkg>/artifacts`, or a directory holding a report you pass as input (a prior run's folder). Reflect's own input-snapshot exclusion and overlap guard (sc-reflect-protocol `SKILL.md` §4.0 Step 0.4 `REFLECT_OUTPUT_ROOT`) govern; do not restate or reimplement them here. No mandatory heavy review. A delegate's raw output (logs, transcripts, saved prompts, raw captures) goes to `.dev/evidence/<slug>/`: after the delegate returns, move each such file it left under `artifacts/` with `superclaude evidence capture --kind <k> --from <file> --out <out.md> --owner <slug>` (kinds and a refused move: `refs/evidence.md`). Only the delegate's report or contract, and the summaries those moves write, stay in `<pkg>/artifacts/<name>/`.
+ - Run task checks so they leave no stray byproducts (e.g. `PYTHONDONTWRITEBYTECODE=1`); remove caches/temp files a check created before Q2, because Q0 snapshots sweep all non-ignored untracked files.
+ - `.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its `progress.md` ledger and `artifacts/` included. Never gitignore it, never leave it untracked, and never write "do not stage" about it in a ledger note or report. Staging is not committing. After the helper moves a package to `done/`, the new path needs `git add .dev/tasks` again.
+ - A defective saved prompt moved by the saved-prompt recovery (`refs/qa.md`, "Defective saved prompt (recovery)") lives at `<pkg>/artifacts/superseded-prompts/` with its `README.md`. It is moved with a file move that never replaces an existing file (the helper rule below covers packages only) and is never deleted. Like `artifacts/retries/`, the folder must be a real directory: the helper refuses a symlink there (`E-ARCHIVE-PACKAGE`).
+diff --git a/tests/skills/test_implement_evidence.py b/tests/skills/test_implement_evidence.py
+new file mode 100644
+index 000000000..6a4b4c91b
+--- /dev/null
++++ b/tests/skills/test_implement_evidence.py
+@@ -0,0 +1,206 @@
++"""``/sc:implement`` captures evidence and checks it before the ledger cites it.
++
++STATIC tests read the protocol; the managed-run tests run the commands exactly as the
++skill words them, against a throwaway repository and the real ``vcs stage-plan``.
++"""
++
++from __future__ import annotations
++
++import json
++import re
++import subprocess
++import sys
++
++from tests.evidence.cli_repo import ROOT, repo_fixture  # noqa: F401  (``repo``)
++
++PROTOCOL = ROOT / "src/superclaude/skills/sc-implement-protocol"
++MIRROR = ROOT / "plugins/superclaude/skills/sc-implement-protocol"
++VCS = ROOT / "src/superclaude/skills/sc-git-protocol/scripts/vcs.py"
++SLUG = "TASK-WF-evidence-20261001-063000"
++PKG = f".dev/tasks/to-do/{SLUG}"
++
++# A pytest run of 5,000 passing tests, as the task's Q6 test command.
++BIG_PYTEST = (
++    "print('=' * 10 + ' test session starts ' + '=' * 10)\n"
++    "print('collected 5000 items')\n"
++    "for n in range(5000): print(f'tests/test_a.py::test_{n} PASSED')\n"
++    "print('=' * 10 + ' 5000 passed in 1.00s ' + '=' * 10)\n"
++)
++
++
++def _read(name: str) -> str:
++    return (PROTOCOL / name).read_text(encoding="utf-8")
++
++
++def _worded(start: str, **values: str | list[str]) -> list[str]:
++    """The arguments of the one worded command that holds ``start``, filled in."""
++    (line,) = [
++        line
++        for line in re.findall(
++            r"```\n(superclaude evidence [^\n]+)\n```", _read("refs/evidence.md")
++        )
++        if start in line
++    ]
++    words = []
++    for word in line.split()[2:]:
++        value = values.get(word.strip("<>.").replace(".md", ""), word)
++        words += value if isinstance(value, list) else [value]
++    assert not [w for w in words if w.startswith("<")], words
++    return words
++
++
++def _check(repo, *paths: str):
++    return repo.run(*_worded("check --files", path=list(paths)))
++
++
++def _extras(repo, out: str, command: list[str]):
++    return repo.run(
++        *_worded("-- <command>", k="pytest", out=out, owner=SLUG, command=command)
++    )
++
++
++def _repair(repo, source: str, out: str):
++    return repo.run(*_worded("--from", k="command", file=source, out=out, owner=SLUG))
++
++
++def _package(repo) -> None:
++    repo.write(f"{PKG}/{SLUG}.md", "## Task 1: add a\n")
++    repo.write(f"{PKG}/source.md", "source\n")
++    repo.write(
++        f"{PKG}/progress.md",
++        f"# implement ledger — source: ./{SLUG}.md — created: 2026-10-01T06:30:00Z\n"
++        f"T1: start sha={'0' * 40}\n",
++    )
++    repo.commit()
++    repo.write("src/a.py", "A = 1\n")
++
++
++def _stage_plan(repo, *paths: str) -> dict:
++    repo.git("add", *paths)
++    done = subprocess.run(
++        [sys.executable, str(VCS), "stage-plan", "--cwd", str(repo.path)]
++        + ["--path", *paths],
++        capture_output=True,
++        text=True,
++        check=True,
++    )
++    return json.loads(done.stdout)
++
++
++def test_the_loop_checks_after_q1_and_after_q6():  # STATIC
++    skill = _read("SKILL.md")
++    loop = skill.split("## Loop (Q0–Q8)", 1)[1].split("### ", 1)[0]
++    after_q1 = loop.split("\nQ1 EXEC", 1)[1].split("\nQ2 DIFF", 1)[0]
++    after_q6 = loop.split("\nQ6 EXTRAS", 1)[1].split("\nQ7 GATE", 1)[0]
++    assert (
++        "\nQ1b CHECK" in after_q1 and "superclaude evidence check --files" in after_q1
++    )
++    assert (
++        "\nQ6b CHECK" in after_q6 and "superclaude evidence check --files" in after_q6
++    )
++    assert "through `superclaude evidence capture`" in after_q6
++    assert "`superclaude evidence capture --from`" in after_q1
++    assert "repair with `capture --from`" in after_q6
++    assert "`unavailable`, never a pass" in after_q6
++    assert "Load `refs/evidence.md`" in skill
++    assert "`evidence=` or `notes@`" in after_q6
++    section = _read("refs/evidence.md")
++    assert "**Repair.**" in section and "--from <file>" in section
++    assert "`E-EVIDENCE-CAPTURE cited-evidence: ...`" in section
++    assert "`unavailable`" in section and "neither is ever read as a pass" in section
++    managed = _read("refs/managed-workspace.md")
++    assert "Evidence files there are Markdown summaries" in managed
++    assert "goes to `.dev/evidence/<slug>/`" in managed
++    for name in (
++        "SKILL.md",
++        "refs/evidence.md",
++        "refs/managed-workspace.md",
++        "refs/ledger.md",
++    ):
++        assert (MIRROR / name).read_bytes() == (PROTOCOL / name).read_bytes(), name
++
++
++def test_managed_run_cites_the_summary_of_a_big_test_log(repo):  # noqa: F811
++    _package(repo)
++    assert _check(repo, "src/a.py").exit_code == 0
++
++    summary = f"{PKG}/artifacts/t1-test-1.md"
++    done = _extras(repo, summary, [sys.executable, "-c", BIG_PYTEST])
++    assert done.exit_code == 0, done.output
++    lines = repo.path.joinpath(summary).read_text().splitlines()
++    assert "result: pass" in lines and len(lines) <= 1000
++    (raw,) = repo.spooled()
++    raw_lines = raw.read_text().splitlines()
++    assert len(raw_lines) == 5003
++
++    # The cited line is the raw line that its block range names.
++    at = next(
++        i
++        for i, line in enumerate(lines)
++        if line.startswith("=") and "5000 passed" in line
++    )
++    head = next(i for i in range(at, -1, -1) if lines[i].startswith("@@ raw "))
++    first = int(re.match(r"@@ raw (\d+)-", lines[head])[1])
++    assert lines[at] == raw_lines[first + at - head - 2]
++
++    ledger = repo.path / PKG / "progress.md"
++    assert _check(repo, "src/a.py", summary, f"{PKG}/progress.md").exit_code == 0
++    with ledger.open("a") as handle:
++        handle.write(
++            "T1: complete verdict=compliant ac=T1.AC1 "
++            f"evidence=T1.AC1@./artifacts/t1-test-1.md:{at + 1} "
++            "extras=lint:skip,typecheck:skip,test:pass files=src/a.py\n"
++        )
++
++    before = repo.path.joinpath(summary).read_bytes()
++    moved = _repair(repo, summary, f"{PKG}/artifacts/t1-test-2.md")
++    assert moved.exit_code != 0 and "cited-evidence" in moved.output
++    assert repo.path.joinpath(summary).read_bytes() == before
++    assert not repo.path.joinpath(f"{PKG}/artifacts/t1-test-2.md").exists()
++
++    planned = _stage_plan(repo, PKG, "src/a.py")
++    assert planned["status"] == "ok", planned
++
++
++def test_a_refused_log_is_moved_out_and_a_cited_one_stays(repo):  # noqa: F811
++    _package(repo)
++    log, kept = f"{PKG}/artifacts/t1-run.log", f"{PKG}/artifacts/t1-old.log"
++    for path in (log, kept):
++        repo.write(path, "a line of output\n" * 5000)
++    repo.write(f"{PKG}/artifacts/retries/T1/notes.md", "see ./artifacts/t1-old.log:3\n")
++
++    refused = _check(repo, "src/a.py", log, kept)
++    assert refused.exit_code == 1
++    assert f"EVIDENCE-E1: {log} " in refused.output
++
++    summary = f"{PKG}/artifacts/t1-run-1.md"
++    assert _repair(repo, log, summary).exit_code == 0
++    assert not repo.path.joinpath(log).exists()
++    assert _check(repo, "src/a.py", summary).exit_code == 0
++    gone = _check(repo, log)
++    assert gone.exit_code == 2 and "no such file" in gone.output
++
++    stays = _repair(repo, kept, f"{PKG}/artifacts/t1-old-1.md")
++    assert stays.exit_code != 0 and "cited-evidence" in stays.output
++    assert repo.path.joinpath(kept).read_text() == "a line of output\n" * 5000
++
++
++def test_a_file_from_before_the_task_is_summarized_from_a_copy_and_stays(repo):
++    text = "".join(f"line {n}\n" for n in range(2000))
++    repo.write(".dev/analysis/old.log", text)
++    _package(repo)
++    section = _read("refs/evidence.md")
++    assert "Move only a refused file that this task created" in section
++    assert "stays where it is and is never moved" in section
++    done = repo.run(
++        *_worded(
++            "-- cat",
++            k="command",
++            out=f"{PKG}/artifacts/t1-old.md",
++            owner=SLUG,
++            file=".dev/analysis/old.log",
++        )
++    )
++    assert done.exit_code == 0, done.output
++    assert (repo.path / ".dev/analysis/old.log").read_text() == text
++    assert _check(repo, f"{PKG}/artifacts/t1-old.md").exit_code == 0
