@@ -463,11 +463,13 @@ def test_jev_sends_only_over_https_or_to_this_machine(
     [
         ("https://gw.example.invalid", None, True),
         ("http://127.0.0.1:4000", None, True),
+        ("http://10.0.0.5:4000", None, True),
+        ("http://8.8.8.8:4000", None, False),
         ("http://gw.example.invalid", None, False),
         ("https://gw.example.invalid", "http://gw.example.invalid", False),
     ],
 )
-def test_a_model_call_starts_only_over_https_or_to_this_machine(
+def test_a_model_call_starts_only_over_https_or_to_our_own_networks(
     ctx, fake, monkeypatch, inherited, in_settings, sent
 ):
     monkeypatch.setenv("ANTHROPIC_BASE_URL", inherited)

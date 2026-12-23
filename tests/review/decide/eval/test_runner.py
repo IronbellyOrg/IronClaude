@@ -259,15 +259,18 @@ def test_resolve_upstream_order_ends_with_the_ccsession_gateway_variable(tmp_pat
     "url",
     [
         "http://gw.test/cli",
-        "http://10.0.0.5:8080",
+        "http://8.8.8.8:8080",
+        "http://172.32.0.1/cli",
+        "http://100.128.0.1/cli",
         "http://[2001:db8::1]/x",
         "http://127.0.0.1.evil.test/",
+        "http://10.0.0.5.evil.test/",
     ],
 )
 def test_resolve_upstream_refuses_cleartext_remote_addresses_without_echoing_them(
     tmp_path, url
 ):
-    """Credentials and prompts never cross the network unencrypted: `http` is for loopback only."""
+    """Credentials and prompts never cross a public network unencrypted."""
     with pytest.raises(runner_env.RunnerError) as caught:
         runner_env.resolve_upstream(url, {}, tmp_path / "none.json")
     assert caught.value.code == "E-UPSTREAM-CLEARTEXT" and url not in str(caught.value)
@@ -285,10 +288,15 @@ def test_resolve_upstream_refuses_cleartext_remote_addresses_without_echoing_the
         "http://127.0.0.1:9000",
         "http://localhost/x",
         "http://[::1]:80/",
+        "http://10.0.0.5:8080",
+        "http://172.16.0.9/cli",
+        "http://192.168.1.2/cli",
+        "http://100.100.1.2:4000/cli",
+        "http://[fd7a:115c:a1e0::1]/cli",
         "https://gw.test/cli",
     ],
 )
-def test_resolve_upstream_accepts_loopback_http_and_any_https(tmp_path, url):
+def test_resolve_upstream_accepts_http_to_our_own_networks_and_any_https(tmp_path, url):
     assert runner_env.resolve_upstream(url, {}, tmp_path / "none.json") == url
 
 
