@@ -1,0 +1,8 @@
+== before the harness change
+    assert len(sent) == 2
+E   AssertionError: assert 3 == 2
+================= 1 failed, 128 deselected, 1 warning in 3.00s =================
+== after the harness change
+================= 3 passed, 126 deselected, 1 warning in 1.47s =================
+== all of tests/paid, paid cases skipped (not live proof)
+================== 165 passed, 8 skipped, 1 warning in 3.46s ===================

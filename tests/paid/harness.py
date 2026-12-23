@@ -461,7 +461,9 @@ class Suite:
             time.sleep(6)
             # Claude Code replaces its own binary while it self-updates, and for a moment the
             # launcher finds none ("exec: .../claude: not found"): wait and start it again.
-            seen = self.screen(session.handle)
+            # the screen keeps earlier attempts: judge only what follows the newest typed line,
+            # which holds the session id (lines joined, because a terminal wraps it)
+            seen = "".join(self.screen(session.handle).splitlines()).rpartition(sid)[2]
             # only the launcher's exec failure counts: the harmless wrapper warning
             # "ccsession-orca not found" also contains the words "not found"
             if not LAUNCH_FAILED.search(seen) or attempt == 2:

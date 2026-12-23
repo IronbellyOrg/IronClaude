@@ -1,0 +1,31 @@
+mode: pre
+tier: 1
+subject: plan TASK-WF-harnessFixBrief-20261223-034129 against its source.md
+coverage_degraded: parsed-sparse   # source has no requirement ids; explicit --depth quick overrides the tier-2 pre-filter
+parsed_requirements: 0
+inferred_requirements:
+  - {id: INF-001, cite: "source.md:20", quote: "judge each attempt only by what the screen shows after that attempt's own typed command", covered_by: Task 1}
+  - {id: INF-002, cite: "source.md:21", quote: "A free test in `tests/paid/test_harness.py` with a fake terminal that keeps earlier lines", covered_by: Task 1}
+  - {id: INF-003, cite: "source.md:22", quote: "must still pass unchanged (1, 2 and 3 sends)", covered_by: Task 1}
+  - {id: INF-004, cite: "source.md:23", quote: "No change to the pass rule (received message plus ledger record)", covered_by: Constraints}
+  - {id: INF-005, cite: "source.md:27", quote: "from a checkout equal to origin/integration after the merge", covered_by: Task 2}
+  - {id: INF-006, cite: "source.md:28", quote: "cost cap 60 USD; call cap 1440", covered_by: Task 2}
+  - {id: INF-007, cite: "source.md:29", quote: "Failed-case limit stays at the default 2", covered_by: Task 2}
+  - {id: INF-008, cite: "source.md:30", quote: "A new, empty, git-ignored evidence folder, not the old one", covered_by: Task 2}
+  - {id: INF-009, cite: "source.md:31", quote: "so the total for all cases is not measured", covered_by: Task 2}
+  - {id: INF-010, cite: "source.md:35", quote: "No paid run by the worker. No merge. The pull request says `Refs`, not `Fixes`.", covered_by: Constraints}
+coverage_pct_union: 1.0
+grounding:
+  - {claim: "the retry loop reads the whole screen on every attempt", cite: "tests/paid/harness.py:457-469"}
+  - {claim: "every typed launch line holds the session id", cite: "tests/paid/harness.py:290"}
+  - {claim: "the existing retry test replaces the screen text per read and counts sends 1, 2, 3", cite: "tests/paid/test_harness.py:389-428"}
+  - {claim: "admission refuses when spend plus expected exceeds the admit limit or calls reach it", cite: "tests/paid/budget.py:187-199"}
+  - {claim: "the C4 case types its worker launch once with no retry", cite: "tests/paid/test_terminal_asks_real.py:491-494"}
+findings:
+  - id: F1
+    grade: "Medium:"
+    text: "The C4 case types its worker launch once with no retry, so a Claude Code self-update at that moment would fail C4 in the paid rerun. Outside the named defect (double start); follow-up candidate."
+  - id: F2
+    grade: "Note:"
+    text: "The cause rests on timing in the saved evidence; the exec failure line itself was not saved. source.md says so."
+verdict: PASS
