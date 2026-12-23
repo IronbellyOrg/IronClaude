@@ -25,6 +25,7 @@ from superclaude.cli.coord_watch.observation import (
 from superclaude.cli.sweep import probes
 from superclaude.cli.sweep.classify import (
     NOTE_CONTRACT_UNREADABLE,
+    NOTE_EXITED_CONTRADICTED,
     NOTE_EXITED_UNREADABLE,
     NOTE_INCONSISTENT,
     NOTE_ORCA_NOT_OBSERVED,
@@ -365,6 +366,45 @@ def test_a_settled_terminal_ask_row_with_the_exit_note_is_read_and_is_not_a_deci
     assert unread_ids(obs) == []
     assert obs.complete is True
     assert [r.row_id for r in obs.rows.values() if r.decision] == []
+
+
+def test_the_contradicted_exit_note_is_not_an_unread_note(tmp_path):
+    # issue 1620: a display note must neither create a trigger nor block the first seeding (issue 1443).
+    # It fails if the note were changed to start with an ``UNREAD_NOTES`` string.
+    assert not NOTE_EXITED_CONTRADICTED.startswith(observation.UNREAD_NOTES)
+    rows = [
+        row("orca:d1", notes=[NOTE_EXITED_CONTRADICTED]),
+        settled("orca:d2", notes=[NOTE_EXITED_UNREADABLE, NOTE_EXITED_CONTRADICTED]),
+    ]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_gaining_the_contradicted_exit_note_alone_is_not_a_change(tmp_path):
+    # the note is not in the fingerprint: the detector sees the same row before and after
+    before = observe(
+        payload(tmp_path, rows=[settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE])]),
+        tmp_path,
+    ).rows["orca:d1"]
+    after = observe(
+        payload(
+            tmp_path,
+            rows=[
+                settled(
+                    "orca:d1", notes=[NOTE_EXITED_UNREADABLE, NOTE_EXITED_CONTRADICTED]
+                )
+            ],
+        ),
+        tmp_path,
+    ).rows["orca:d1"]
+
+    record = fold(None, before, T0)
+
+    assert NOTE_EXITED_CONTRADICTED in after.notes
+    assert diff_fields(record, after) == []
 
 
 def live_shaped(tmp_path):

@@ -1,0 +1,7 @@
+full suite (make test), tree of the T9 review, 2026-12-22:
+FAILED tests/engine/test_worker.py::test_a_kill_during_a_latest_json_rewrite_gives_unavailable_data_and_no_new_stamps
+FAILED tests/engine/test_worker.py::test_a_kill_before_the_final_state_commit_is_interrupted_on_the_next_tick
+= 2 failed, 46784 passed, 93 skipped, 8 xfailed, 16 warnings in 4321.66s (1:12:01) =
+no failure in tests/skills, tests/sweep, tests/coord_watch or tests/issue_pipeline; the two failed tests are in tests/engine/test_worker.py
+tests/engine/test_worker.py rerun alone:
+================== 102 passed, 1 warning in 158.82s (0:02:38) ==================

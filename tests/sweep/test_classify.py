@@ -855,6 +855,198 @@ def test_settled_orca_row_without_a_contract_names_the_missing_contract(now):
         assert N_NO_CONTRACT in again.notes, outcome
 
 
+# --- A contradicted exit is only noted (issue 1620) ----------------------------------------
+N_CONTRADICTED = "exit contradicted: transcript has records after the Dispatch closed"
+N_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
+
+
+def contradiction_row(
+    last: datetime | None = at(11),
+    *,
+    ended: datetime | None = at(10),
+    readable: bool | None = True,
+    verdict: str = "exited",
+    **kw,
+) -> SessionRow:
+    """An Orca row closed at 10:00 whose joined transcript last wrote at ``last``."""
+    kw.setdefault("worker_done_seen", False)
+    kw.setdefault("fenced_evidence", "absent")
+    observed = orca(liveness_verdict=verdict, dispatch_ended=ended, **kw)
+    return row(orca=observed, transcript_readable=readable, last_activity=last)
+
+
+def test_exit_contradicted_note_text_is_literal_and_not_an_unread_note():
+    from superclaude.cli.coord_watch.observation import UNREAD_NOTES
+
+    assert classify_module.NOTE_EXITED_CONTRADICTED == N_CONTRADICTED
+    # issue 1443: a note that starts with an unread note would block watcher seeding
+    assert not N_CONTRADICTED.startswith(UNREAD_NOTES)
+
+
+def test_a_later_record_gives_the_note_and_keeps_the_unreadable_note_and_fallback(now):
+    c = classify(
+        contradiction_row(at(10, 5), fenced_evidence="unreadable"), make_ctx(now)
+    )
+    assert (c.class_name, c.rule) == (UNKNOWN, "fallback")
+    assert N_EXITED in c.notes
+    assert N_CONTRADICTED in c.notes
+
+
+@pytest.mark.parametrize(
+    "seconds, flagged",
+    [
+        pytest.param(60, False, id="exactly-60-seconds"),
+        pytest.param(61, True, id="61-seconds"),
+    ],
+)
+def test_exit_contradiction_margin_bounds(now, seconds, flagged):
+    last = at(10) + timedelta(seconds=seconds)
+    c = classify(contradiction_row(last), make_ctx(now))
+    assert (N_CONTRADICTED in c.notes) is flagged
+
+
+def test_a_genuine_exit_gets_no_note_and_stays_stalled(now):
+    c = classify(contradiction_row(at(9, 59)), make_ctx(now))
+    assert N_CONTRADICTED not in c.notes
+    assert (c.class_name, c.rule) == (STALLED, "orca_exit_proof")
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        pytest.param(dict(ended=None), id="no-close-time"),
+        pytest.param(dict(last=None), id="no-last-record"),
+        pytest.param(dict(readable=False), id="transcript-unreadable"),
+        pytest.param(dict(readable=None), id="no-transcript-joined"),
+        pytest.param(dict(verdict="live"), id="verdict-not-exited"),
+    ],
+)
+def test_no_contradiction_without_the_evidence(now, kw):
+    c = classify(contradiction_row(**kw), make_ctx(now))
+    assert N_CONTRADICTED not in c.notes
+
+
+def test_rule_2_declines_stalled_when_later_records_exist(now):
+    c = classify(contradiction_row(at(11)), make_ctx(now))
+    assert c.rule != "orca_exit_proof"
+    assert c.class_name != STALLED
+    assert N_CONTRADICTED in c.notes
+
+
+def test_an_exit_with_no_record_after_the_close_stays_unconfirmed(now):
+    c = classify(contradiction_row(at(10)), make_ctx(now))  # last record == close time
+    assert N_CONTRADICTED not in c.notes
+    assert (c.class_name, c.rule) == (STALLED, "orca_exit_proof")
+
+
+def test_the_note_survives_the_forced_could_not_determine_path(now):
+    settled = orca(
+        liveness_verdict="exited",
+        dispatch_ended=at(10),
+        status="completed",
+        outcome="failed",
+        worker_done_seen=False,
+        fenced_evidence="unreadable",
+    )
+    kept = contract("succeeded", kept_dispatch="D1")  # disagrees with outcome failed
+    c = classify(
+        row(
+            orca=settled, contract=kept, transcript_readable=True, last_activity=at(11)
+        ),
+        make_ctx(now),
+    )
+    assert (c.class_name, c.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in c.notes
+    assert N_CONTRADICTED in c.notes
+
+
+def test_the_note_changes_nothing_but_the_notes(now):
+    flagged = classify(
+        contradiction_row(at(11), fenced_evidence="unreadable"), make_ctx(now)
+    )
+    control = classify(
+        contradiction_row(at(9, 59), fenced_evidence="unreadable"), make_ctx(now)
+    )
+    assert N_CONTRADICTED in flagged.notes
+    assert N_CONTRADICTED not in control.notes
+    assert replace(flagged, notes=()) == replace(control, notes=())
+
+
+def exited_pane_row():
+    """A path B row closed at 10:30 that Orca calls exited, with no worker_done seen."""
+    return pane_row(
+        "D1",
+        at(10),
+        at(10, 30),
+        "completed",
+        liveness_verdict="exited",
+        worker_done_seen=False,
+        fenced_evidence="absent",
+    )
+
+
+def test_classify_all_replay_a_session_that_kept_writing_is_flagged(path_b):
+    # The positive replay (pipeline hardening check HC1): this test fails when
+    # ``_exit_contradicted`` is reverted to always false, because the note is gone and
+    # rule 2 stalls the row again. The control below passes either way.
+    result = b_result([exited_pane_row()], [tail("S", **S_TAIL, first=at(10, 5))])
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_readable is True
+    assert c.row.last_activity == at(11, 30)
+    assert N_CONTRADICTED in c.classification.notes
+    assert c.classification.rule != "orca_exit_proof"
+    assert c.classification.class_name == UNKNOWN
+
+
+def test_classify_all_control_a_session_that_stopped_at_the_close_has_no_note(path_b):
+    # A control only: it also passes with an always-false detector.
+    result = b_result(
+        [exited_pane_row()], [tail("S", last=at(10, 20), first=at(10, 5))]
+    )
+    c = by_id(result)["orca:D1"]
+    assert N_CONTRADICTED not in c.classification.notes
+    assert (c.classification.class_name, c.classification.rule) == (
+        STALLED,
+        "orca_exit_proof",
+    )
+
+
+def test_a_path_b_old_session_is_flagged_and_a_replacement_session_is_not_counted(
+    path_b,
+):
+    old = tail("S", **S_TAIL, first=at(10, 5))
+    # the replacement started after the 10:30 close
+    replacement = tail("R", last=at(11, 45), first=at(10, 45))
+    result = b_result([exited_pane_row()], [old, replacement])
+    c = by_id(result)["orca:D1"]
+    assert c.row.last_activity == at(11, 30)  # the old session, not the replacement
+    assert N_CONTRADICTED in c.classification.notes
+
+
+def test_a_replacement_session_alone_does_not_contradict_the_exit(path_b):
+    replacement = tail("R", last=at(11, 45), first=at(10, 45))  # after the 10:30 close
+    result = b_result([exited_pane_row()], [replacement], (entry("R"),))
+    c = by_id(result)["orca:D1"]
+    assert N_CONTRADICTED not in c.classification.notes
+    assert N_MOVED in c.classification.notes
+
+
+def test_a_later_queue_operation_record_alone_still_gives_the_note(path_b):
+    # Known limit (probes.py transcript tail): last_activity counts every timestamped record,
+    # so a queued input after the close flags the row though no assistant record follows.
+    data = (
+        b'{"type":"assistant","timestamp":"2026-11-08T10:05:00Z","sessionId":"S"}\n'
+        b'{"type":"queue-operation","timestamp":"2026-11-08T11:30:00Z","sessionId":"S"}\n'
+    )
+    read = probes._tail_from_bytes(
+        Path("/home/u/.claude/projects/key/S.jsonl"), data, True, at(11, 30)
+    )
+    assert read.last_record_ts == at(11, 30)
+    result = b_result([exited_pane_row()], [read])
+    c = by_id(result)["orca:D1"]
+    assert N_CONTRADICTED in c.classification.notes
+
+
 @pytest.mark.parametrize(
     "case_row",
     [
