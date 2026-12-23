@@ -1,0 +1,218 @@
+{
+  "id": "b690fdd6-af9a-4bcf-89a2-f5364846dd48",
+  "ok": true,
+  "result": {
+    "dispatch": {
+      "id": "ctx_ba5b603a7377",
+      "runId": "run_194a4f5c4a71",
+      "taskId": "task_3333563ea01c",
+      "task_id": "task_3333563ea01c",
+      "contractVersion": 1,
+      "assigneeHandle": "term_f3206d04-08ef-43ad-a1c5-ac23fbf1fc73",
+      "assigneePaneKey": "aa17222f-fc37-4dc0-9b23-14694a4bbf27:bc19ede3-fde6-4192-a568-194643103d33",
+      "processIncarnation": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099@@5035447f:add1aede-fc42-4a02-a8e0-4a5b1fc1630c",
+      "capabilityRevokedAt": null,
+      "retryOfDispatchId": null,
+      "creatorDispatchId": null,
+      "followUpOf": null,
+      "hostScope": {
+        "kind": "local",
+        "hostId": "local"
+      },
+      "status": "dispatched",
+      "failureCount": 0,
+      "lastFailure": null,
+      "terminationReason": null,
+      "depth": 1,
+      "dispatchedAt": "2026-12-22 20:20:40",
+      "completedAt": null,
+      "createdAt": "2026-12-22 20:20:40",
+      "lastHeartbeatAt": null,
+      "progressNote": null,
+      "progressUpdatedAt": null
+    },
+    "worker": {
+      "dispatchId": "ctx_ba5b603a7377",
+      "runtimeEpoch": "e234012a-10a4-463c-90d1-fe49e1fe1e59",
+      "state": "ready",
+      "stage": "input_accepted",
+      "worktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099",
+      "agentTerminalHandle": "term_f3206d04-08ef-43ad-a1c5-ac23fbf1fc73",
+      "setupState": "not_applicable",
+      "effects": [
+        {
+          "kind": "worktree",
+          "action": "reused",
+          "id": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099"
+        },
+        {
+          "kind": "setup",
+          "action": "not_applicable",
+          "state": "not_applicable"
+        },
+        {
+          "kind": "terminal",
+          "role": "agent",
+          "action": "created",
+          "id": "term_f3206d04-08ef-43ad-a1c5-ac23fbf1fc73",
+          "surface": "background"
+        },
+        {
+          "kind": "dispatch_input",
+          "role": "agent",
+          "id": "term_f3206d04-08ef-43ad-a1c5-ac23fbf1fc73",
+          "state": "accepted"
+        }
+      ],
+      "residualResources": [
+        {
+          "kind": "terminal",
+          "role": "agent",
+          "action": "created",
+          "id": "term_f3206d04-08ef-43ad-a1c5-ac23fbf1fc73",
+          "surface": "background"
+        }
+      ],
+      "startOptions": {
+        "worktree": "path:/home/coder/workspaces/worktrees/IronClaude/issue-1099",
+        "mode": {
+          "mode": "terminal",
+          "preferred": "terminal",
+          "reason": "user_default",
+          "detail": "Started a terminal agent worker, the default for new agent tabs in your settings."
+        },
+        "resolvedWorktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099",
+        "name": null,
+        "repo": null,
+        "baseBranch": null,
+        "terminal": null,
+        "agent": "claude",
+        "launch": {
+          "requested": {
+            "agent": "claude",
+            "model": null,
+            "effort": null
+          },
+          "effective": {
+            "agent": "claude",
+            "model": null,
+            "effort": null
+          }
+        },
+        "timeoutMs": 60000,
+        "setup": "not_applicable",
+        "setupSource": "existing_worktree"
+      },
+      "lastError": null,
+      "createdAt": "2026-12-22 20:20:40",
+      "updatedAt": "2026-12-22T20:21:28.920Z"
+    },
+    "projection": {
+      "id": "ctx_ba5b603a7377",
+      "dispatchId": "ctx_ba5b603a7377",
+      "taskId": "task_3333563ea01c",
+      "runId": "run_194a4f5c4a71",
+      "role": "worker",
+      "parent": null,
+      "provider": {
+        "id": "claude",
+        "model": "claude-sonnet-5-5"
+      },
+      "host": {
+        "kind": "local",
+        "id": "local"
+      },
+      "workspace": {
+        "id": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099",
+        "kind": "folder_or_worktree"
+      },
+      "stage": {
+        "worker": "ready",
+        "dispatch": "dispatched",
+        "detail": "input_accepted",
+        "activity": "working"
+      },
+      "outcome": "in_progress",
+      "liveness": {
+        "verdict": "live",
+        "observedAt": 1797992664478,
+        "source": "agent_status"
+      },
+      "evidence": {
+        "durable": true,
+        "liveStatus": "fresh",
+        "lastObservedAt": 1797992664478
+      },
+      "resource": {
+        "state": "owned",
+        "id": "wtr_0003f4c7a81f",
+        "ownerDispatchId": "ctx_ba5b603a7377",
+        "releaseState": "retained",
+        "terminalState": "retained"
+      },
+      "nextAction": {
+        "kind": "none",
+        "argv": []
+      },
+      "attention": {
+        "categories": [],
+        "requiresAction": false
+      }
+    },
+    "handedOnTo": null,
+    "terminalResource": {
+      "id": "wtr_0003f4c7a81f",
+      "ownershipState": "owned",
+      "releaseState": "retained",
+      "retainedReason": "user_requested",
+      "terminalHandle": "term_f3206d04-08ef-43ad-a1c5-ac23fbf1fc73",
+      "worktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099",
+      "endpointId": "e234012a-10a4-463c-90d1-fe49e1fe1e59",
+      "endpointIncarnation": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099@@5035447f:add1aede-fc42-4a02-a8e0-4a5b1fc1630c",
+      "originDispatchId": "ctx_ba5b603a7377",
+      "ownerDispatchId": "ctx_ba5b603a7377",
+      "priorOwnerDispatchIds": [],
+      "releaseRequestedAt": null,
+      "releaseCompletedAt": null,
+      "releaseError": null,
+      "recoveryAttemptCount": 0,
+      "lastRecoveryAt": null,
+      "autoReleaseAt": null,
+      "archive": {
+        "source": null,
+        "status": null
+      }
+    },
+    "terminal": {
+      "handle": "term_f3206d04-08ef-43ad-a1c5-ac23fbf1fc73",
+      "ptyId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099@@5035447f",
+      "incarnationId": "add1aede-fc42-4a02-a8e0-4a5b1fc1630c",
+      "orphaned": false,
+      "worktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-1099",
+      "worktreePath": "/home/coder/workspaces/worktrees/IronClaude/issue-1099",
+      "branch": "refs/heads/ironbelly/issue-1099",
+      "tabId": "aa17222f-fc37-4dc0-9b23-14694a4bbf27",
+      "leafId": "bc19ede3-fde6-4192-a568-194643103d33",
+      "title": "worker-task_3333563ea01c",
+      "connected": true,
+      "writable": true,
+      "lastOutputAt": 1797992683288,
+      "preview": "preview removed",
+      "executionHostId": "local",
+      "agentIdentity": "claude",
+      "paneRuntimeId": -1,
+      "rendererGraphEpoch": 0,
+      "agentWait": null
+    },
+    "observation": {
+      "status": "live",
+      "exactWorker": true,
+      "agentWait": null
+    },
+    "autoReleaseAt": null,
+    "coordinatedFrom": null
+  },
+  "_meta": {
+    "runtimeId": "e234012a-10a4-463c-90d1-fe49e1fe1e59"
+  }
+}

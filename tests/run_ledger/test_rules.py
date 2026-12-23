@@ -54,6 +54,15 @@ def test_live_worktree_run_in():
     assert counts["live_worktree"] == 1
 
 
+def test_live_worktree_of_a_concise_worker_row():
+    # Orca 1.4.295: a concise row has no ``resource``; its worktree is in ``workspace``.
+    row = {"dispatchId": "ctx_000000000001", "workspace": WT_FEATURE["id"]}
+    entry, counts = decide_one(run(), workers=[row])
+    assert entry["reasons"] == ["live_worktree"]
+    assert entry["live_worktree_ids"] == [WT_FEATURE["id"]]
+    assert counts["live_worktree"] == 1
+
+
 def test_deleted_worktrees_only_run_out():
     entry, _ = decide_one(
         run(),

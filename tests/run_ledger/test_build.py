@@ -102,6 +102,60 @@ def test_worker_list_pagination():
     assert data["runs"][0]["reasons"] == ["live_worktree"]
 
 
+class ConciseFakeOrca(FakeOrca):
+    """Orca 1.4.295 answers ``worker-list`` with ``{workers, nextCursor}`` and no ``page`` (issue 1599)."""
+
+    def __call__(self, args):
+        code, text = super().__call__(args)
+        if len(args) < 2 or args[1] != "worker-list":
+            return code, text
+        result = json.loads(text)["result"]
+        concise = {"workers": result["workers"]}
+        if "nextCursor" in result["page"]:
+            concise["nextCursor"] = result["page"]["nextCursor"]
+        return ok(concise)
+
+
+def test_worker_list_pagination_of_a_concise_reply():
+    # one listed worktree per page, so each page's row shows up in the build
+    trees = [dict(WT, id=f"repoA::/home/u/page{n}") for n in (1, 2, 3)]
+    ids = [tree["id"] for tree in trees]
+    fake = ConciseFakeOrca(
+        [run(1)], worktrees=trees, workers={rid(1): [[worker(i)] for i in ids]}
+    )
+    data = build_ledger(fake, None, fixed_now)
+    pages = [c for c in fake.calls if c[1] == "worker-list"]
+    assert len(pages) == 3
+    assert "--cursor" not in pages[0]
+    assert pages[1][-2:] == ["--cursor", "c1"]
+    assert pages[2][-2:] == ["--cursor", "c2"]
+    assert data["runs"][0]["live_worktree_ids"] == ids
+
+
+class LoopingConciseCursor(FakeOrca):
+    def __init__(self, runs, cursors):
+        super().__init__(runs)
+        self.cursors = iter(cursors)
+
+    def __call__(self, args):
+        if len(args) > 1 and args[1] == "worker-list":
+            self.calls.append(list(args))
+            return ok({"workers": [], "nextCursor": next(self.cursors)})
+        return super().__call__(args)
+
+
+def test_repeated_cursor_of_a_concise_reply_fails():
+    fake = LoopingConciseCursor([run(1)], ["same", "same"])
+    with pytest.raises(OrcaFailure, match="^orca-failure:.*repeated or lost"):
+        build_ledger(fake, None, fixed_now)
+
+
+def test_page_cap_of_a_concise_reply_fails():
+    fake = LoopingConciseCursor([run(1)], (f"c{i}" for i in range(1000)))
+    with pytest.raises(OrcaFailure, match="^orca-failure:.*more than 50 pages"):
+        build_ledger(fake, None, fixed_now)
+
+
 class LoopingCursor(FakeOrca):
     def __init__(self, runs, cursors):
         super().__init__(runs)
