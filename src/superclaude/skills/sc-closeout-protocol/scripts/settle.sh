@@ -1170,6 +1170,8 @@ cmd_precedent() {
         what="$PR_FILES files changed."
     fi
     summary=$(printf '%s' "$what" | awk '{n = (NF > 25) ? 25 : NF; out = $1; for (i = 2; i <= n; i++) out = out " " $i; print out}')
+    # The reader refuses a summary over 500 characters, so the writer keeps to the same limit.
+    [ "${#summary}" -le 500 ] || summary="$PR_FILES files changed."
     closed=${proof_at%%T*}
     [[ "$closed" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || closed=$(jq -r '(.mergedAt // "") | split("T")[0]' <<<"$PRJ")
     base=$(jq -r '.baseRefName // ""' <<<"$fj")

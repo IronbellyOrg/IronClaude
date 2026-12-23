@@ -6498,6 +6498,24 @@ def test_precedent_cuts_a_long_sentence_and_refuses_the_marker_text(
     assert prec_entries(scratch)[0]["summary"] == " ".join(f"w{i}" for i in range(25))
 
 
+def test_precedent_summary_of_25_long_words_falls_back_to_the_reader_limit(
+    scratch: Scratch,
+) -> None:
+    """25 words of 30 characters pass the word cut but not the reader's 500 characters."""
+    prec_world(scratch)
+    words = " ".join(f"{'x' * 29}{chr(97 + i)}" for i in range(25))
+    assert len(words.split()) == 25 and len(words) > 500
+    expect_prec(
+        scratch,
+        prec_done(scratch, what=words),
+        "recorded",
+        "how",
+        "posted",
+        posted=1,
+    )
+    assert prec_entries(scratch)[0]["summary"] == "2 files changed."
+
+
 def test_precedent_sentence_with_the_marker_text_falls_back(scratch: Scratch) -> None:
     prec_world(scratch)
     res = prec_done(scratch, what="see sc:precedent for details")

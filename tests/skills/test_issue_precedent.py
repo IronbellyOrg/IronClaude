@@ -1370,6 +1370,49 @@ def test_a_revert_found_for_one_pr_is_kept_when_the_search_for_another_fails(tre
     assert found.revert_check == "unavailable"
 
 
+def test_a_revert_of_a_lower_ranked_issue_keeps_the_first_choice_usable(tree):
+    repo, merge = tree
+    fake = FakeGh()
+    fake.reverts[40] = [60]
+    first = entry_for(12, 34, files=["src/a.py"], tests=[], merge_commit=merge)
+    lower = entry_for(13, 40, files=["src/changed.py"], tests=[], merge_commit=merge)
+    found = pl.assess(repo, "HEAD", [first, lower], fake_reader(fake), 12)
+    assert found.unusable == "" and found.reverted == [40]
+    assert [e["pr"] for e in found.entries] == [34]
+    assert [i["path"] for i in found.kept] == ["src/a.py"]
+
+
+def test_a_revert_of_the_first_choice_is_unusable_even_with_a_valid_lower_issue(tree):
+    repo, merge = tree
+    fake = FakeGh()
+    fake.reverts[34] = [60]
+    first = entry_for(12, 34, files=["src/a.py"], tests=[], merge_commit=merge)
+    lower = entry_for(13, 40, files=["src/changed.py"], tests=[], merge_commit=merge)
+    found = pl.assess(repo, "HEAD", [first, lower], fake_reader(fake), 12)
+    assert found.unusable == "reverted" and found.reverted == [34]
+
+
+def test_find_keeps_the_first_choice_files_when_a_lower_ranked_issue_was_reverted(
+    tree, tmp_path, capsys
+):
+    repo, merge = tree
+    fake = FakeGh()
+    fake.closed = {12, 13}
+    fake.merged.update({34: True, 40: True})
+    fake.reverts[40] = [60]
+    fake.add(entry_for(12, 34, files=["src/a.py"], tests=[], merge_commit=merge), pr=34)
+    fake.add(
+        entry_for(13, 40, files=["src/changed.py"], tests=[], merge_commit=merge),
+        pr=40,
+        issue=13,
+    )
+    reader = fake_reader(fake)
+    result = pl.scan(reader)
+    choice = pl.Choice("kind", "matched", result.entries, 12)
+    found = pl.assess(repo, "HEAD", choice.entries, reader, choice.issue)
+    assert found.unusable == "" and [e["issue"] for e in found.entries] == [12]
+
+
 @pytest.mark.skipif(shutil.which("jq") is None, reason="jq is needed for this check")
 def test_the_revert_filter_does_not_match_a_longer_pull_request_number():
     body = {"items": [{"body": "Reverts acme/widgets#34 and more", "number": 9}]}

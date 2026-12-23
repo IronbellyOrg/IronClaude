@@ -1051,6 +1051,8 @@ class Assessment:
         self.reverted: list[int] = []
         self.unusable = ""  # "", no_files or reverted
         self.warnings: list[str] = []
+        # The entries that stay after a revert of a lower-ranked issue (None: all of them).
+        self.entries: list[dict] | None = None
 
 
 def _tree_modes(root: Path, ref: str, paths: list[str]) -> dict[str, tuple[str, str]]:
@@ -1091,9 +1093,18 @@ def revert_search(reader: Reader, pr: int) -> bool:
 
 
 def assess(
-    root: Path, ref: str, entries: list[dict], reader: Reader | None = None
+    root: Path,
+    ref: str,
+    entries: list[dict],
+    reader: Reader | None = None,
+    issue: int | None = None,
 ) -> Assessment:
     """Check each path of the entries against the current tree and look for a revert.
+
+    ``issue`` is the first-choice issue. A revert of one of its pull requests makes the
+    precedent unusable; a revert of a lower-ranked issue only drops that issue's entries
+    and files (``Assessment.entries`` then lists the entries that stay). With ``issue``
+    None every entry counts as first choice.
 
     A path is kept only when it passes the safe-path rule, ``git ls-tree <ref>`` shows a
     regular blob (100644 or 100755, never a symlink), and the local path and each parent
@@ -1166,7 +1177,17 @@ def assess(
         except Unavailable:
             result.revert_check = "unavailable"
         if result.reverted:
-            result.unusable = "reverted"
+            first = [e for e in entries if issue is None or e["issue"] == issue]
+            if any(e["pr"] in result.reverted for e in first):
+                result.unusable = "reverted"
+            else:
+                gone = {e["issue"] for e in entries if e["pr"] in result.reverted}
+                stay = [e for e in entries if e["issue"] not in gone]
+                again = assess(root, ref, stay, None, issue)  # no second search
+                again.reverted = result.reverted
+                again.revert_check = result.revert_check
+                again.entries = stay
+                return again
         elif (
             result.revert_check == "unavailable"
             and result.changed_check == "ok"
@@ -1265,7 +1286,9 @@ def cmd_find(args: argparse.Namespace) -> int:
         text = _request_text(reader, args)
         choice, result = find_precedent(reader, text, args.named)
         if choice.match in ("named", "kind", "derived"):
-            found = assess(root, args.ref, choice.entries, reader)
+            found = assess(root, args.ref, choice.entries, reader, choice.issue)
+            if found.entries is not None:
+                choice.entries = found.entries  # a lower-ranked issue was reverted
             if found.unusable:
                 choice = Choice(
                     "unusable", "unusable", choice.entries, choice.issue, found.unusable
