@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: failed
+slug: TASK-WF-issue489UpdateEv-20261222-191158
+plan_path: null
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: null
+unresolved:
+  - "Execution stopped after the launch-level guard refused the version-matched orchestration guide command. No alternative execution route was attempted."
+  - "The plan is a draft, not approved or executable. The review merge, final evidence gate and bounded workflow remediation remain unfinished."
+  - "The analytical review of refactor-plan.md returned FAIL: distinguish an existing weak optional-tier check from absent behavioral tests before merging reviewer findings."
+  - "Independent reviewers identified policy tests that exercise a test-local validator rather than production behavior, missing above-ceiling coverage, and a stale GLM 5.3 statement in the planned spec prose."
+  - "WC-17 approval has not been requested or granted. No implementation, regression gate, commit, push or pull request occurred."
+  - "SUPERSEDED by TASK-WF-issue489UpdateEv-20261222-195052: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issue489UpdateEv-20261222-195052
