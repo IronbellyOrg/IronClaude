@@ -1,0 +1,89 @@
+{
+ "observed_at": "2026-12-23T05:32:38Z",
+ "seconds_relative_to_observed_at": [
+  {
+   "row": "ctx_619c7b4324b1",
+   "session": "00000000-0000-4000-8000-000000000204",
+   "first_record_s": -37917.5,
+   "last_record_s": 45.6,
+   "last_assistant_s": 45.5
+  },
+  {
+   "row": "ctx_ba5b603a7377",
+   "session": "00000000-0000-4000-8000-000000000208",
+   "first_record_s": -33068.6,
+   "last_record_s": -25.0,
+   "last_assistant_s": -25.2
+  },
+  {
+   "row": "ctx_fbc54b16e216",
+   "session": "00000000-0000-4000-8000-000000000212",
+   "first_record_s": -32444.8,
+   "last_record_s": 18.5,
+   "last_assistant_s": 17.8
+  },
+  {
+   "row": "ctx_932c0a5c01b3",
+   "session": "00000000-0000-4000-8000-000000000216",
+   "first_record_s": -40995.0,
+   "last_record_s": -286.7,
+   "last_assistant_s": -287.9
+  },
+  {
+   "row": "ctx_85a9c198ade7",
+   "session": "00000000-0000-4000-8000-000000000220",
+   "first_record_s": -38831.5,
+   "last_record_s": -146.4,
+   "last_assistant_s": -146.6
+  },
+  {
+   "row": "coordinator",
+   "session": "00000000-0000-4000-8000-000000000221",
+   "first_record_s": -201301.4,
+   "last_record_s": -323.9,
+   "last_assistant_s": -324.2
+  },
+  {
+   "row": "ctx_addfe297e8ef",
+   "session": "00000000-0000-4000-8000-000000000225",
+   "first_record_s": -35419.4,
+   "last_record_s": -8.3,
+   "last_assistant_s": -8.5
+  },
+  {
+   "row": "ctx_d13c6c957047",
+   "session": "00000000-0000-4000-8000-000000000229",
+   "first_record_s": -40381.0,
+   "last_record_s": -33.8,
+   "last_assistant_s": -34.4
+  },
+  {
+   "row": "ctx_5030c27893af",
+   "session": "00000000-0000-4000-8000-000000000233",
+   "first_record_s": -125668.9,
+   "last_record_s": -14.4,
+   "last_assistant_s": -14.6
+  },
+  {
+   "row": "ctx_eb2b6f03ca61",
+   "session": "00000000-0000-4000-8000-000000000237",
+   "first_record_s": -33665.6,
+   "last_record_s": -210.3,
+   "last_assistant_s": -210.5
+  },
+  {
+   "row": "pane-moved",
+   "session": "00000000-0000-4000-8000-000000000238",
+   "first_record_s": -17838.0,
+   "last_record_s": -11.8,
+   "last_assistant_s": -12.3
+  },
+  {
+   "row": "ctx_1a34e02ad310",
+   "session": "00000000-0000-4000-8000-000000000242",
+   "first_record_s": -84633.5,
+   "last_record_s": 40.7,
+   "last_assistant_s": 40.4
+  }
+ ]
+}

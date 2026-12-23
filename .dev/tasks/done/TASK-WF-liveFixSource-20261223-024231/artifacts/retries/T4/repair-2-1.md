@@ -1,0 +1,4 @@
+fd29f252075375a9c817605957d8858d861a3f69
+reviewed=e6a02ee984b052d2fa340886beb8bc8b5710ff04 ref=r2-1
+F2.1 sev=blocking trigger=B2 ac=T4.AC1 at=.dev/tasks/to-do/TASK-WF-liveFixSource-20261223-024231/artifacts/t4-fails-without.md:9 anchor=tests/run_ledger/test_build.py:124 chk=n,y,n,n family=stale-failure-record fix=re-run the concise tests against the unchanged `_fetch_workers` with the current test and rewrite line 9 from that run, dropping "and the `live_worktree` reason is not set" covers="the failure is recorded in `./artifacts/t4-fails-without.md`" first=A1 origin=late: The failure record still describes the paging test as it was before the repair; the current test puts page 1's worker on a listed worktree, so the old code would set the live_worktree reason.
+applied tree=591241d3a482370f90aa176353757d4c013a0b8d

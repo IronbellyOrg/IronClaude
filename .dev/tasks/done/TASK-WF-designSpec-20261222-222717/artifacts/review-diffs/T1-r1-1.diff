@@ -1,0 +1,203 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+new file mode 100644
+index 000000000..1f5acd567
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -0,0 +1,20 @@
++# Guide evidence (issue 1582)
++
++Counting rule: README.md and `__init__.py` are excluded from every file count, and a skill is a folder that holds a SKILL.md.
++
++This file is never linked from the guide. Claim classes: A counts and value sets, B rules a test pins, C Claude Code behaviour, D repository paths, E commands and make targets, F worker-contract rules. Result is `OK`, `FIXED` or `REMOVED`.
++
++## Part 1: Claim ledger
++
++| Guide heading | Short quote | Class | Evidence | Verifier | Result |
++|---|---|---|---|---|---|
++
++## Part 2: Corrections table
++
++(columns: number, old guide lines, old sentence, correct statement, evidence file and line, replacement heading, status VERIFIED or LEAD)
++
++## Part 3: Run log
++
++- Task 1: `git rev-parse HEAD` = 7959bdb7adda115c5ca85c070387ddb54ad5e8ff
++- Task 1: the old guide (`git show HEAD:docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md`) is saved under /tmp/ic1582-oldguide.csVU6YMq/docs/developer-guide/ ; `POST_RELEASE_DOCS_ROOT=/tmp/ic1582-oldguide.csVU6YMq` points the block at it.
++- Task 1: `uv run pytest tests/docs/test_post_release_docs.py -q` after adding the helpers and `test_guide_example_extraction_handles_boundaries`: 19 passed (18 existing plus the new boundary test); `uv run ruff check tests/docs/test_post_release_docs.py`: All checks passed!; `git diff --numstat` of that file: 162 lines added, 0 deleted.
+diff --git a/tests/docs/test_post_release_docs.py b/tests/docs/test_post_release_docs.py
+index ef36629bd..5629f9041 100644
+--- a/tests/docs/test_post_release_docs.py
++++ b/tests/docs/test_post_release_docs.py
+@@ -8,6 +8,8 @@ import os
+ import re
+ from pathlib import Path
+ 
++import yaml
++
+ ROOT = Path(
+     os.environ.get("POST_RELEASE_DOCS_ROOT", Path(__file__).resolve().parents[2])
+ )
+@@ -266,3 +268,163 @@ def test_the_changelog_entry_names_the_right_owner_of_the_stop_codes():
+         "`scripts/release_prep.py` gains `check --docs`, the state `synced` and the `protect:` line"
+         in entry
+     )
++
++
++# --- the developer guide block (issue 1582) -----------------------------------------------------
++# Every function below is named test_guide_*, so `-k test_guide_` selects exactly this block. The guide is
++# read through ROOT (so POST_RELEASE_DOCS_ROOT can point at a saved copy of the old guide); source files
++# the block checks are read through REPO and never through ROOT.
++
++REPO = Path(__file__).resolve().parents[2]
++GUIDE = "docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md"
++
++
++def _guide_text() -> str:
++    """The guide text; reads the module global ROOT at call time (a test replaces ROOT with monkeypatch)."""
++    return (ROOT / GUIDE).read_text(encoding="utf-8")
++
++
++def _scan(text):
++    """One pass over the Markdown: (line number, line, heading, role, fence info) for every line.
++
++    role is "text" outside fences and "open", "body" or "close" for a fence. The heading is the nearest
++    heading of level 1 to 3 outside any fence; a heading-like line inside a fence is never a heading. A
++    fence opens with three or more backticks and closes with a bare run of at least as many, so a
++    three-backtick block inside a four-backtick block stays inside it.
++    """
++    rows, heading, opener, info = [], "", 0, ""
++    for n, line in enumerate(text.splitlines(), 1):
++        if opener:
++            if re.fullmatch(r"\s{0,3}`{%d,}\s*" % opener, line):
++                rows.append((n, line, heading, "close", info))
++                opener = 0
++            else:
++                rows.append((n, line, heading, "body", info))
++            continue
++        fence = re.match(r"\s{0,3}(`{3,})([^`]*)$", line)
++        if fence:
++            opener, info = len(fence.group(1)), fence.group(2).strip()
++            rows.append((n, line, heading, "open", info))
++            continue
++        if re.match(r"#{1,3}\s+\S", line):
++            heading = line.strip()
++        rows.append((n, line, heading, "text", ""))
++    return rows
++
++
++def _fenced_blocks(text, require=None):
++    """Each fenced block: language word, label word, body, start line and the heading it sits under.
++
++    With require=<label> the call fails (AssertionError) when no block carries that label, so a test that
++    needs examples of a kind cannot pass on zero examples.
++    """
++    blocks, current = [], None
++    for n, line, heading, role, info in _scan(text):
++        if role == "open":
++            words = info.split()
++            current = {
++                "lang": words[0] if words else "",
++                "label": words[1] if len(words) > 1 else "",
++                "info": info,
++                "start": n,
++                "heading": heading,
++                "lines": [],
++            }
++            blocks.append(current)
++        elif role == "body":
++            current["lines"].append(line)
++        elif role == "close":
++            current = None
++    for block in blocks:
++        block["body"] = "\n".join(block.pop("lines"))
++    if require is not None:
++        assert any(b["label"] == require for b in blocks), (
++            f"no fenced example labelled {require!r} was found"
++        )
++    return blocks
++
++
++def _frontmatter(body):
++    """The mapping between the first two `---` lines of a block body; raises on malformed input.
++
++    Each `<placeholder>` token is replaced by a plain string before yaml.safe_load, because a template
++    shows names such as `<name>` that are not YAML.
++    """
++    lines = body.split("\n")
++    if not lines or lines[0].strip() != "---":
++        raise ValueError("the block does not start with ---")
++    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
++    if end is None:
++        raise ValueError("the frontmatter has no closing ---")
++    data = yaml.safe_load(re.sub(r"<[^<>\n]+>", "x", "\n".join(lines[1:end])))
++    return {} if data is None else data
++
++
++def _prose_lines(text):
++    """(line number, heading, text) of every line outside fences."""
++    return [
++        (n, heading, line)
++        for n, line, heading, role, _ in _scan(text)
++        if role == "text"
++    ]
++
++
++def _hits_message(hits):
++    """A failure message that names the heading, the line number and the matched text of each hit."""
++    return "\n".join(
++        f"  line {n} under {heading or '(no heading)'}: {' '.join(str(text).split())[:160]}"
++        for n, heading, text in hits
++    )
++
++
++def test_guide_example_extraction_handles_boundaries():
++    # no example: a required kind fails
++    try:
++        _fenced_blocks("# T\n\nplain prose\n", require="command")
++    except AssertionError:
++        pass
++    else:
++        raise AssertionError("zero examples of a required kind must fail")
++
++    # one example: it is found with its language, label, start line and heading, and it parses
++    one = "## S\n\n```markdown command\n---\nname: <thing>\n---\nbody\n```\n"
++    blocks = _fenced_blocks(one, require="command")
++    assert len(blocks) == 1
++    assert (
++        blocks[0]["lang"],
++        blocks[0]["label"],
++        blocks[0]["start"],
++        blocks[0]["heading"],
++    ) == (
++        "markdown",
++        "command",
++        3,
++        "## S",
++    )
++    assert _frontmatter(blocks[0]["body"]) == {"name": "x"}
++
++    # an empty frontmatter map, and a missing closing ---
++    assert _frontmatter("---\n---\nbody") == {}
++    try:
++        _frontmatter("---\nname: x\nbody")
++    except ValueError:
++        pass
++    else:
++        raise AssertionError("a missing closing --- must raise")
++
++    # a three-backtick block inside a four-backtick block stays inside it (one block)
++    nested = "## N\n\n````markdown command\n```bash\nls\n```\ntext\n````\nafter\n"
++    blocks = _fenced_blocks(nested)
++    assert (
++        len(blocks) == 1
++        and "```bash" in blocks[0]["body"]
++        and blocks[0]["body"].endswith("text")
++    )
++    assert _prose_lines(nested)[-1] == (9, "## N", "after")
++
++    # a heading-like line inside a fence is never a heading: the prose after the fence keeps the real one
++    fenced = "## Real\n\n```bash\n## Fake\n# also fake\n```\nprose line\n"
++    assert _prose_lines(fenced)[-1] == (7, "## Real", "prose line")
++    assert "line 7 under ## Real: prose line" in _hits_message(
++        [_prose_lines(fenced)[-1]]
++    )

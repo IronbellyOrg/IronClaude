@@ -1,0 +1,2 @@
+af36a3df9942a89126c0c683a316110280058199
+A1 r1-1 F2.1 minor src/superclaude/cli/sweep/report.py:359 ac=scope n,n,n,n The report, outside classify_all, still compares record times with the start time: a question to a person stamped during collection shows an unknown age and sorts after the dated ones (report.py:211 behaves the same). Unchanged behaviour, outside this task's limit to classify_all; follow-up candidate.

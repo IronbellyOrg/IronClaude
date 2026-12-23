@@ -1,0 +1,24 @@
+# ruff: not run (the task changes only the guide and the evidence file)
+# pytest -k test_guide_
+FAILED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_line_matches_the_contract
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_drifting_counts_or_tag_fact_base
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_typical_size_ranges
+FAILED tests/docs/test_post_release_docs.py::test_guide_old_wrong_sentences_are_gone
+FAILED tests/docs/test_post_release_docs.py::test_guide_allowed_tools_is_described_as_preapproval
+FAILED tests/docs/test_post_release_docs.py::test_guide_examples_are_labelled
+FAILED tests/docs/test_post_release_docs.py::test_guide_section_10_copies_no_frontmatter
+FAILED tests/docs/test_post_release_docs.py::test_guide_inline_repo_paths_exist
+PASSED tests/docs/test_post_release_docs.py::test_guide_example_extraction_handles_boundaries
+PASSED tests/docs/test_post_release_docs.py::test_guide_inbound_anchors_still_resolve
+PASSED tests/docs/test_post_release_docs.py::test_guide_toc_targets_exist
+PASSED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_phrase_rules_hold
+PASSED tests/docs/test_post_release_docs.py::test_guide_installed_primitive_examples_use_installed_paths
+PASSED tests/docs/test_post_release_docs.py::test_guide_agent_examples_state_a_model
+PASSED tests/docs/test_post_release_docs.py::test_guide_command_templates_carry_activation
+PASSED tests/docs/test_post_release_docs.py::test_guide_backed_templates_invoke_their_skill
+PASSED tests/docs/test_post_release_docs.py::test_guide_example_frontmatter_parses
+PASSED tests/docs/test_post_release_docs.py::test_guide_skill_examples_use_the_repo_naming_form
+PASSED tests/docs/test_post_release_docs.py::test_guide_example_values_exist_in_real_commands
+============ 8 failed, 11 passed, 18 deselected, 1 warning in 2.91s ============
+# pinned tests
+========================= 2 passed, 1 warning in 0.55s =========================

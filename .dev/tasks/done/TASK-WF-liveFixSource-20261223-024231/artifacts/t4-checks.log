@@ -1,0 +1,4 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/run_ledger/test_build.py -k concise -q
+================= 3 passed, 19 deselected, 1 warning in 0.70s ==================
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/run_ledger tests/sweep/test_ledger_input.py -q
+======================== 125 passed, 1 warning in 2.57s ========================

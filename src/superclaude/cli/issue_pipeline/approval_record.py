@@ -3,11 +3,12 @@
 Two kinds of row live in an approvals directory of their own, never inside the
 watcher's state directory and never touching ``dispatch.json``:
 
-* An **adoption row** is keyed (issue, stage). It is created before any plan
+* An **adoption row** is keyed (issue, stage, round). It is created before any plan
   exists, so it needs no plan hash. It is the per-issue reservation that stops a
   second start: state ``reserved``, then ``started`` (with the Dispatch id) or
-  ``uncertain`` when ``worker-start`` did not report ready. An ``uncertain`` row is
-  settled by a person or by reading ``worker-list``, never by starting again.
+  ``uncertain`` when ``worker-start`` did not report ready, and ``settled`` once the
+  worker's run is over (a ``settled`` row keeps its Dispatch id). An ``uncertain`` row
+  is resolved by a person or by reading ``worker-list``, never by starting again.
 * An **approval row** is keyed (issue, stage, plan hash) and hangs under the
   adoption row. States: ``recorded``, ``instructed``, ``acked``, ``revoked``.
 
@@ -41,7 +42,10 @@ _HASH = re.compile(r"[0-9a-f]{64}")
 _ID = re.compile(r"[0-9A-Za-z_:.=-]{1,80}")
 _TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 CHANNELS = ("label", "comment", "reply")
-ADOPTION_STATES = ("reserved", "started", "uncertain")
+ADOPTION_STATES = ("reserved", "started", "uncertain", "settled")
+# The most rounds of one (issue, stage) that a default ``adopt_create`` opens; the next one
+# is refused as ``round-limit`` and a person decides (an explicit ``round`` still opens it).
+MAX_ROUNDS = 3
 APPROVAL_STATES = ("recorded", "instructed", "acked", "revoked")
 _FORWARD = {"recorded": "instructed", "instructed": "acked"}
 
@@ -52,6 +56,7 @@ class ApprovalError(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.next_round: int | None = None  # only ``round-limit`` sets it
 
 
 def _now() -> str:
@@ -129,6 +134,12 @@ def _adoption_path(directory: Path, issue: int, stage: str) -> Path:
     )
 
 
+def _round_path(directory: Path, issue: int, stage: str, n: int) -> Path:
+    """The file of round ``n``: the legacy name for round 1, ``.r<n>.json`` after it."""
+    base = _adoption_path(directory, issue, stage)
+    return base if n == 1 else base.with_name(f"{base.stem}.r{n}.json")
+
+
 def _approval_path(directory: Path, issue: int, stage: str, plan_hash: str) -> Path:
     name = f"approval-{_issue(issue)}-{_need(_STAGE, stage, 'bad-stage')}-{_need(_HASH, plan_hash, 'bad-hash')}.json"
     return directory / name
@@ -175,13 +186,30 @@ def _valid_evidence(entries: object) -> bool:
 
 
 def _row_is_valid(
-    row: object, kind: str, issue: int, stage: str, plan_hash: str | None
+    row: object,
+    kind: str,
+    issue: int,
+    stage: str,
+    plan_hash: str | None,
+    *,
+    round: int | None = None,
 ) -> bool:
-    """Structural check: exact keys, fixed patterns, and the row names its own file's key."""
+    """Structural check: exact keys, fixed patterns, and the row names its own file's key.
+
+    ``round`` is the round of an adoption row's file: ``None`` (or 1) for the legacy
+    round-1 file, whose keys are exactly ``_ADOPTION_KEYS`` (a ``round`` key there is
+    not valid), and N of 2 or more for a ``.rN`` file, which also holds an int ``round``
+    equal to N. It has no meaning for an approval row and is ignored there.
+    """
     if not isinstance(row, dict):
         return False
     keys = _ADOPTION_KEYS if kind == "adoption" else _APPROVAL_KEYS
+    later_round = kind == "adoption" and round is not None and round > 1
+    if later_round:
+        keys = _ADOPTION_KEYS | {"round"}
     if set(row) != keys or row["kind"] != kind:
+        return False
+    if later_round and (type(row["round"]) is not int or row["round"] != round):
         return False
     if row["issue"] != issue or type(row["issue"]) is not int or row["stage"] != stage:
         return False
@@ -193,7 +221,9 @@ def _row_is_valid(
             return False
         if dispatch is not None and not _matches(_ID, dispatch):
             return False
-        return (state == "started") == (dispatch is not None) or state == "uncertain"
+        return (state in ("started", "settled")) == (
+            dispatch is not None
+        ) or state == "uncertain"
     return (
         row["state"] in APPROVAL_STATES
         and plan_hash is not None
@@ -204,9 +234,18 @@ def _row_is_valid(
 
 
 def _read_row(
-    path: Path, kind: str, issue: int, stage: str, plan_hash: str | None = None
+    path: Path,
+    kind: str,
+    issue: int,
+    stage: str,
+    plan_hash: str | None = None,
+    *,
+    round: int | None = None,
 ) -> dict[str, Any] | None:
-    """Read one row; a row that is not exactly the expected shape is ``row-invalid``."""
+    """Read one row; a row that is not exactly the expected shape is ``row-invalid``.
+
+    ``round`` is the round of the adoption file being read (see ``_row_is_valid``).
+    """
     try:
         st = os.lstat(path)
     except FileNotFoundError:
@@ -217,7 +256,7 @@ def _read_row(
         row = json.loads(path.read_bytes())
     except (OSError, ValueError):
         raise ApprovalError("row-invalid") from None
-    if not _row_is_valid(row, kind, issue, stage, plan_hash):
+    if not _row_is_valid(row, kind, issue, stage, plan_hash, round=round):
         raise ApprovalError("row-invalid")
     return row
 
@@ -232,27 +271,72 @@ def _write_row(path: Path, row: dict[str, Any]) -> None:
 # --- adoption rows ------------------------------------------------------------
 
 
-def adopt_create(
-    directory: str | Path, issue: int, stage: str, now: str | None = None
-) -> dict[str, Any]:
-    """Reserve (issue, stage). Only the caller that gets ``created`` may start a worker.
+def _refused_by(row: dict[str, Any]) -> ApprovalError:
+    """The refusal for a second reservation of a round that already has this row."""
+    return ApprovalError(
+        "already-started"
+        if row["state"] in ("started", "settled")
+        else "uncertain-launch"
+    )
 
-    An existing ``reserved`` or ``uncertain`` row refuses with ``uncertain-launch``
-    (a start may or may not have happened; never start again), a ``started`` row
-    with ``already-started``.
+
+def adopt_create(
+    directory: str | Path,
+    issue: int,
+    stage: str,
+    now: str | None = None,
+    *,
+    round: int | None = None,
+) -> dict[str, Any]:
+    """Reserve a round of (issue, stage). Only the caller that gets ``created`` may start a worker.
+
+    The reservation is per issue, stage and round. A default call (no ``round``) creates
+    round 1 when there is no row, and the next round when the latest round is ``settled``;
+    a latest round that is not ``settled`` refuses as before: ``reserved`` or ``uncertain``
+    with ``uncertain-launch`` (a start may or may not have happened; never start again),
+    ``started`` with ``already-started``. An explicit ``round`` N must be an int
+    (``bad-round`` otherwise): a round that exists is refused by its state (``settled`` and
+    ``started`` give ``already-started``, ``reserved`` and ``uncertain`` give
+    ``uncertain-launch``); N below 1 or above latest + 1 is ``bad-round`` (with no row at
+    all, anything but 1); otherwise a latest round that is not ``settled`` is
+    ``round-unsettled``; otherwise round N is created. ``bad-round`` and
+    ``round-unsettled`` are refusal words of this module only. The result carries the
+    round under ``round``.
+
+    A default call opens at most ``MAX_ROUNDS`` rounds of one issue and stage: when the
+    latest round is ``settled`` and is already round ``MAX_ROUNDS`` or more, it refuses
+    ``round-limit`` and writes nothing, so a person decides. The count is the number of
+    adoption rows only, never a file time or a claim file. The explicit ``round``
+    (latest + 1) is not refused by the limit: the coordinator passes it only after a
+    person said yes to that one round (WORKER-CONTRACT H6).
     """
     d = Path(directory)
-    path = _adoption_path(d, issue, stage)
+    _adoption_path(d, issue, stage)  # issue and stage are checked before anything else
+    if round is not None and type(round) is not int:
+        raise ApprovalError("bad-round")
     with _Guard(d):
-        existing = _read_row(path, "adoption", issue, stage)
-        if existing is not None:
-            raise ApprovalError(
-                "already-started"
-                if existing["state"] == "started"
-                else "uncertain-launch"
-            )
+        rows = _rounds(d, issue, stage)
+        latest = max(rows) if rows else 0
+        if round is None:
+            if rows and rows[latest]["state"] != "settled":
+                raise _refused_by(rows[latest])
+            if latest >= MAX_ROUNDS:
+                limit = ApprovalError("round-limit")
+                limit.next_round = (
+                    latest + 1
+                )  # what a person types as the explicit round
+                raise limit
+            n = latest + 1
+        elif round in rows:
+            raise _refused_by(rows[round])
+        elif round < 1 or round > latest + 1:
+            raise ApprovalError("bad-round")
+        elif rows and rows[latest]["state"] != "settled":
+            raise ApprovalError("round-unsettled")
+        else:
+            n = round
         stamp = _need(_TIME, now or _now(), "bad-time")
-        row = {
+        row: dict[str, Any] = {
             "kind": "adoption",
             "issue": issue,
             "stage": stage,
@@ -261,8 +345,10 @@ def adopt_create(
             "created_at": stamp,
             "updated_at": stamp,
         }
-        _write_row(path, row)
-        return {"result": "created", "row": row}
+        if n > 1:
+            row["round"] = n
+        _write_row(_round_path(d, issue, stage, n), row)
+        return {"result": "created", "row": row, "round": n}
 
 
 def adopt_mark(
@@ -272,19 +358,46 @@ def adopt_mark(
     state: str,
     dispatch_id: str | None = None,
     now: str | None = None,
+    *,
+    round: int | None = None,
 ) -> dict[str, Any]:
-    """``reserved`` to ``started`` (needs a Dispatch id) or ``uncertain``; ``uncertain`` to ``started``."""
+    """Move a row: ``reserved`` to ``started`` (needs a Dispatch id) or ``uncertain``;
+    ``uncertain`` to ``started``; ``started`` to ``settled`` (the same Dispatch id).
+
+    The row marked is the latest round's unless ``round`` names one. The result carries
+    the round it names under ``round``. A settle of a row already ``settled`` with the
+    same id is ``already`` and writes nothing. Checks run in this order: the state value
+    (``bad-move``), the Dispatch id shape for ``started`` and ``settled``
+    (``bad-dispatch-id``, before any row is read), an explicit ``round`` that is not an
+    int of 1 or more (``bad-round``), no row at all (``no-row``), an explicit round above
+    the latest (``bad-round``), then the row's own rules (``bad-move``, ``bad-dispatch-id``).
+    """
     d = Path(directory)
-    path = _adoption_path(d, issue, stage)
-    if state not in ("started", "uncertain"):
+    _adoption_path(d, issue, stage)  # issue and stage are checked before anything else
+    if state not in ("started", "uncertain", "settled"):
         raise ApprovalError("bad-move")
-    if state == "started":
+    if state in ("started", "settled"):
         _need(_ID, dispatch_id or "", "bad-dispatch-id")
+    if round is not None and (type(round) is not int or round < 1):
+        raise ApprovalError("bad-round")
     with _Guard(d):
-        row = _read_row(path, "adoption", issue, stage)
-        if row is None:
+        rows = _rounds(d, issue, stage)
+        if not rows:
             raise ApprovalError("no-row")
-        if (row["state"], state) not in (
+        latest = max(rows)
+        if round is not None and round > latest:
+            raise ApprovalError("bad-round")
+        n = latest if round is None else round
+        row = rows[n]
+        path = _round_path(d, issue, stage, n)
+        if state == "settled":
+            if row["state"] not in ("started", "settled"):
+                raise ApprovalError("bad-move")
+            if row["dispatch_id"] != dispatch_id:
+                raise ApprovalError("bad-dispatch-id")
+            if row["state"] == "settled":
+                return {"result": "already", "row": row, "round": n}
+        elif (row["state"], state) not in (
             ("reserved", "started"),
             ("reserved", "uncertain"),
             ("uncertain", "started"),
@@ -295,16 +408,71 @@ def adopt_mark(
             row["dispatch_id"] = dispatch_id
         row["updated_at"] = _need(_TIME, now or _now(), "bad-time")
         _write_row(path, row)
-        return {"result": "marked", "row": row}
+        return {"result": "marked", "row": row, "round": n}
+
+
+def _rounds(directory: Path, issue: int, stage: str) -> dict[int, dict[str, Any]]:
+    """Every adoption row of (issue, stage), by round: ``{1: row, 2: row, ...}``; ``{}`` when none.
+
+    Round 1 is the legacy file ``adoption-<issue>-<stage>.json``; round N of 2 or more is
+    ``adoption-<issue>-<stage>.r<N>.json``. One ``os.scandir`` of the folder finds the
+    round files (names ending ``.tmp``, ``.r1``, ``.r02`` and ``.bak`` variants do not
+    match and are ignored). The history must be round 1 plus exactly the rounds 2 to the
+    highest, checked by count and minimum, so a number of any size works and a range is
+    never built. Anything else is ``row-invalid``: a gap, an orphan (a ``.rN`` file with
+    no ``.r<N-1>`` or no round-1 file), a symlink, a directory or a malformed file in a
+    round file's place, a file that vanishes between the scan and its read, an ``OSError``
+    from the scan. A missing folder is no row, as before. Read-only: call it under the
+    lock or from a reader.
+    """
+    round_1 = _adoption_path(directory, issue, stage)  # also checks issue and stage
+    pattern = re.compile(
+        rf"adoption-{issue}-{re.escape(stage)}\.r((?:[2-9]|[1-9][0-9]+))\.json"
+    )
+    try:
+        with os.scandir(directory) as entries:
+            found = {
+                int(m.group(1)): e.name
+                for e in entries
+                if (m := pattern.fullmatch(e.name))
+            }
+    except FileNotFoundError:
+        found = {}
+    except OSError:
+        raise ApprovalError("row-invalid") from None
+    later = sorted(found)
+    if later and (later[0] != 2 or len(later) != later[-1] - 1):
+        raise ApprovalError("row-invalid")
+
+    def read(path: Path, **kwargs: Any) -> dict[str, Any] | None:
+        try:
+            return _read_row(path, "adoption", issue, stage, **kwargs)
+        except ApprovalError:
+            raise
+        except OSError:
+            # an lstat that is not "no such file" (permission, not a directory)
+            raise ApprovalError("row-invalid") from None
+
+    first = read(round_1)
+    if first is None:
+        if later:  # a .rN file with no round-1 file
+            raise ApprovalError("row-invalid")
+        return {}
+    rows = {1: first}
+    for n in later:
+        row = read(directory / found[n], round=n)
+        if row is None:  # the file vanished between the scan and the read
+            raise ApprovalError("row-invalid")
+        rows[n] = row
+    return rows
 
 
 def adopt_show(directory: str | Path, issue: int, stage: str) -> dict[str, Any]:
-    row = _read_row(
-        _adoption_path(Path(directory), issue, stage), "adoption", issue, stage
-    )
-    if row is None:
+    """The row of the latest round of (issue, stage)."""
+    rows = _rounds(Path(directory), issue, stage)
+    if not rows:
         raise ApprovalError("no-row")
-    return row
+    return rows[max(rows)]
 
 
 # --- approval rows ------------------------------------------------------------

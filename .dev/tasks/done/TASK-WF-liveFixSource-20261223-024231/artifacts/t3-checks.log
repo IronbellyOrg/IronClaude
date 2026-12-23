@@ -1,0 +1,4 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/sweep/test_probes_allowlist.py -k concise_worker_list -q
+================= 2 passed, 521 deselected, 1 warning in 1.97s =================
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/sweep -q
+======================= 1642 passed, 1 warning in 19.32s =======================

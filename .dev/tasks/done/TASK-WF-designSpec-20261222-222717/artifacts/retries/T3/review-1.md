@@ -1,0 +1,5 @@
+b6bffbe0f97cf82cfd7f33a8395037c286aa52b7 tree=d56a0dc083a5febe1b846492d6c487e6d3c6598f
+T3.AC1 met T3.AC1@tests/docs/test_post_release_docs.py:604
+T3.AC2 met T3.AC2@./artifacts/guide-evidence.md:23
+T3.AC3 met T3.AC3@./artifacts/guide-evidence.md:24
+F1.1 sev=blocking trigger=B4 ac=scope at=tests/docs/test_post_release_docs.py:570 anchor="it allows only the quoted forms of the Constraints (a rule id with its section heading, or the 500-line advice with its link)" chk=n,n,n,y family=drift-allowlist-too-broad fix=narrow DRIFT_ALLOWED so a line is exempt only when it holds a WC rule id together with its section heading, or the 500-line advice together with the skills-page link, not when it holds any one of the three tokens alone first=A1 origin=new: DRIFT_ALLOWED skips the whole line when any one token appears, so a line such as "the 13 phase 1 commands (WC-2)" or "25 converted commands, see https://code.claude.com/docs/en/skills" passes the drift test although it carries a forbidden count; the code comment says the rule id must be cited with its section heading but the code does not check it.

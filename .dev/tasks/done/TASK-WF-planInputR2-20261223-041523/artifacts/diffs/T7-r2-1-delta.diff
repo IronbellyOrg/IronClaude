@@ -1,0 +1,108 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 0ebcaaf93..744137489 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -454,17 +454,21 @@ def call_jev(conf: dict, state, questions: dict) -> Call:
+         return Call("infra", type(error).__name__, seconds=time.monotonic() - started)
+     call = Call("ok", seconds=time.monotonic() - started)
+     shape = reply if isinstance(reply, dict) else {}
+-    usage, answers = shape.get("usage") or {}, shape.get("answers") or {}
+-    if not (shape and isinstance(usage, dict) and isinstance(answers, dict)) or any(
+-        not isinstance(answer, dict) for answer in answers.values()
+-    ):
+-        call.status, call.reason = "invalid", "the reply has the wrong shape"
+-        return call
++    usage = shape.get("usage") if isinstance(shape.get("usage"), dict) else {}
+     call.tokens = {
+         name: usage[f"{name}_tokens"]
+         for name in ("input", "output")
+         if type(usage.get(f"{name}_tokens")) is int
+     }
++    if shape and len(call.tokens) != 2:  # without counts the request cannot be measured
++        call.status, call.reason = "unavailable", "a usage count is missing"
++        return call
++    answers = shape.get("answers") or {}
++    if not (shape and isinstance(answers, dict)) or any(
++        not isinstance(answer, dict) for answer in answers.values()
++    ):
++        call.status, call.reason = "invalid", "the reply has the wrong shape"
++        return call
+     call.served = [reply["model"]] if reply.get("model") else []
+     for qid in questions:
+         value = (answers.get(qid) or {}).get("noul")
+@@ -477,8 +481,6 @@ def call_jev(conf: dict, state, questions: dict) -> Call:
+         call.answers[qid] = float(value)
+     if reply.get("model") != model:
+         call.status, call.reason = "unavailable", "the returned model differs"
+-    elif len(call.tokens) != 2:
+-        call.status, call.reason = "unavailable", "a usage count is missing"
+     return call
+ 
+ 
+@@ -537,11 +539,15 @@ def cmd_probe(ctx: Ctx, args) -> int:
+             call.status, call.reason = "invalid", "the supplied agent text did not run"
+         results[model] = call
+         served[model] = call.served[0] if len(call.served) == 1 else None
+-    jev = call_jev(
+-        conf,
+-        {"text": "The sky is blue."},
+-        {"q": {"type": "noul", "instructions": "Is the sky described as blue?"}},
+-    )
++    state = {"text": "The sky is blue."}
++    question = {"q": {"type": "noul", "instructions": "Is the sky described as blue?"}}
++    # The probe's Jev request counts toward the spend limit like every other one.
++    if not all(os.environ.get(name) for name in JEV_VARS):
++        jev = call_jev(conf, state, question)  # sends nothing
++    elif reserve_spend(ctx, conf, [(state, question)]):
++        jev = call_jev(conf, state, question)
++    else:
++        jev = Call("unavailable", "the Jev spend limit is reached")
+ 
+     def arm(*problems: str) -> dict:
+         found = [p for p in problems if p]
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index ee9ad085c..26ea1700d 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -241,6 +241,7 @@ print(json.dumps({{"type": "result", "subtype": "success", "is_error": False,
+ """
+ 
+ KEY = "sk-test-DO-NOT-PRINT-0123456789"
++USAGE = {"input_tokens": 1, "output_tokens": 1}
+ 
+ 
+ @pytest.fixture
+@@ -389,9 +390,13 @@ def test_probe_fails_an_arm_without_usage_or_served_model(ctx, fake, change):
+         ({"drop_usage": True}, 1, "unavailable"),
+         ({"timeout": True}, 1, "infra"),
+         ({"cut_off": True}, 1, "infra"),
+-        ({"body": {"answers": {"q0": 0.5}}}, 1, "invalid"),
+-        ({"body": {"answers": [], "usage": [1]}}, 1, "invalid"),
++        ({"body": {"answers": {"q0": 0.5}, "usage": USAGE}}, 1, "invalid"),
++        ({"body": {"answers": [1], "usage": USAGE}}, 1, "invalid"),
+         ({"body": [1]}, 1, "invalid"),
++        # without usage figures a reply is unavailable, whatever else is wrong with it
++        ({"body": {"answers": {"q0": 0.5}}}, 1, "unavailable"),
++        ({"body": {"answers": [], "usage": [1]}}, 1, "unavailable"),
++        ({"probability": 1.5, "drop_usage": True}, 1, "unavailable"),
+     ],
+ )
+ def test_jev_failures_are_recorded(ctx, fake, setup, questions, status):
+@@ -403,6 +408,17 @@ def test_jev_failures_are_recorded(ctx, fake, setup, questions, status):
+         assert fake.posts == []
+ 
+ 
++def test_the_probe_question_counts_toward_the_spend_limit(ctx, fake):
++    probe(ctx)
++    spent = runner.read_json(ctx.data / "jev-spend.json")["usd"]
++    assert spent > 0 and len(fake.posts) == 1
++    conf = runner.manifest(ctx)
++    conf["settings"]["jev_spend_limit_usd"] = spent
++    runner.save_manifest(ctx, conf)
++    _, result = probe(ctx)
++    assert "spend limit" in result["arms"]["jev"]["reason"] and len(fake.posts) == 1
++
++
+ def test_missing_variables_are_named_and_no_key_is_kept(ctx, fake, monkeypatch, capsys):
+     probe(ctx)
+     monkeypatch.delenv("JEV_API_URL")

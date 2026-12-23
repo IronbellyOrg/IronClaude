@@ -1,0 +1,199 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 2235 items / 2214 deselected / 21 selected
+
+tests/issue_pipeline/test_approval_record.py FFFFFF.FFFFFFFFFFFFF.       [100%]
+
+=================================== FAILURES ===================================
+________ test_round_2_is_created_after_round_1_is_started_then_settled _________
+tests/issue_pipeline/test_approval_record.py:987: in test_round_2_is_created_after_round_1_is_started_then_settled
+    made = ar.adopt_create(adir, 5, "plan", T)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/issue_pipeline/approval_record.py:284: in adopt_create
+    raise ApprovalError(
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: uncertain-launch
+_____________ test_the_first_create_is_round_1_with_the_legacy_row _____________
+tests/issue_pipeline/test_approval_record.py:1000: in test_the_first_create_is_round_1_with_the_legacy_row
+    assert made["round"] == 1 and "round" not in made["row"]
+           ^^^^^^^^^^^^^
+E   KeyError: 'round'
+______________ test_the_same_round_twice_is_refused_by_its_state _______________
+tests/issue_pipeline/test_approval_record.py:1006: in test_the_same_round_twice_is_refused_by_its_state
+    ar.adopt_create(adir, 5, "plan", T)  # round 2, reserved
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/issue_pipeline/approval_record.py:284: in adopt_create
+    raise ApprovalError(
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: uncertain-launch
+_ test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled[reserved] _
+tests/issue_pipeline/test_approval_record.py:1028: in test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1028: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled[uncertain] _
+tests/issue_pipeline/test_approval_record.py:1028: in test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1028: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled[started] _
+tests/issue_pipeline/test_approval_record.py:1028: in test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1028: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[0] _
+tests/issue_pipeline/test_approval_record.py:1051: in test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1051: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[-1] _
+tests/issue_pipeline/test_approval_record.py:1051: in test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1051: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[True] _
+tests/issue_pipeline/test_approval_record.py:1051: in test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1051: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2] _
+tests/issue_pipeline/test_approval_record.py:1051: in test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1051: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2.0] _
+tests/issue_pipeline/test_approval_record.py:1051: in test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1051: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+________ test_an_explicit_round_with_a_gap_or_with_no_row_is_bad_round _________
+tests/issue_pipeline/test_approval_record.py:1058: in test_an_explicit_round_with_a_gap_or_with_no_row_is_bad_round
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == "bad-round"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1058: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == "bad-round"
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_ test_an_explicit_round_naming_a_settled_round_is_already_started_and_writes_nothing _
+tests/issue_pipeline/test_approval_record.py:1075: in test_an_explicit_round_naming_a_settled_round_is_already_started_and_writes_nothing
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=1)) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:805: in _reason
+    call()
+tests/issue_pipeline/test_approval_record.py:1075: in <lambda>
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=1)) == (
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+________ test_an_explicit_round_2_on_a_settled_round_1_creates_round_2 _________
+tests/issue_pipeline/test_approval_record.py:1094: in test_an_explicit_round_2_on_a_settled_round_1_creates_round_2
+    made = ar.adopt_create(adir, 5, "plan", T, round=2)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: adopt_create() got an unexpected keyword argument 'round'
+_____ test_repeated_default_creates_on_a_settled_pair_open_the_next_round ______
+tests/issue_pipeline/test_approval_record.py:1102: in test_repeated_default_creates_on_a_settled_pair_open_the_next_round
+    assert ar.adopt_create(adir, 5, "plan", T)["round"] == 2
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/issue_pipeline/approval_record.py:284: in adopt_create
+    raise ApprovalError(
+E   superclaude.cli.issue_pipeline.approval_record.ApprovalError: uncertain-launch
+__ test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_gap] __
+tests/issue_pipeline/test_approval_record.py:1121: in test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "row-invalid"
+E   AssertionError: assert 'uncertain-launch' == 'row-invalid'
+E     
+E     - row-invalid
+E     + uncertain-launch
+_ test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_orphan_r3] _
+tests/issue_pipeline/test_approval_record.py:1121: in test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "row-invalid"
+E   AssertionError: assert 'uncertain-launch' == 'row-invalid'
+E     
+E     - row-invalid
+E     + uncertain-launch
+_ test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_r2_without_round_1] _
+tests/issue_pipeline/test_approval_record.py:1121: in test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "row-invalid"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/issue_pipeline/test_approval_record.py:804: in _reason
+    with pytest.raises(ar.ApprovalError) as err:
+E   Failed: DID NOT RAISE ApprovalError
+_ test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_damaged_round_file] _
+tests/issue_pipeline/test_approval_record.py:1121: in test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing
+    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "row-invalid"
+E   AssertionError: assert 'uncertain-launch' == 'row-invalid'
+E     
+E     - row-invalid
+E     + uncertain-launch
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/issue_pipeline/test_approval_record.py::test_round_2_is_created_after_round_1_is_started_then_settled
+FAILED tests/issue_pipeline/test_approval_record.py::test_the_first_create_is_round_1_with_the_legacy_row
+FAILED tests/issue_pipeline/test_approval_record.py::test_the_same_round_twice_is_refused_by_its_state
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled[reserved]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled[uncertain]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled[started]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[0]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[-1]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[True]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round[2.0]
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_with_a_gap_or_with_no_row_is_bad_round
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_naming_a_settled_round_is_already_started_and_writes_nothing
+FAILED tests/issue_pipeline/test_approval_record.py::test_an_explicit_round_2_on_a_settled_round_1_creates_round_2
+FAILED tests/issue_pipeline/test_approval_record.py::test_repeated_default_creates_on_a_settled_pair_open_the_next_round
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_gap]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_orphan_r3]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_r2_without_round_1]
+FAILED tests/issue_pipeline/test_approval_record.py::test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing[_damaged_round_file]
+=========== 19 failed, 2 passed, 2214 deselected, 1 warning in 1.62s ===========
+rc=1

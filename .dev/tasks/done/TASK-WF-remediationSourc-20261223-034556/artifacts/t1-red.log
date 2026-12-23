@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 20 items
+
+tests/cli/test_coordinator_standing_owned.py .................F..        [100%]
+
+=================================== FAILURES ===================================
+__________ test_the_saved_conversation_of_the_cases_has_a_fixed_time ___________
+tests/cli/test_coordinator_standing_owned.py:408: in test_the_saved_conversation_of_the_cases_has_a_fixed_time
+    assert saved.stat().st_mtime_ns == 1_700_000_000 * 10**9
+E   AssertionError: assert 1797998336126418071 == (1700000000 * (10 ** 9))
+E    +  where 1797998336126418071 = os.stat_result(st_mode=33188, st_ino=88605263, st_dev=88, st_nlink=1, st_uid=1000, st_gid=1000, st_size=2, st_atime=1797998336, st_mtime=1797998336, st_ctime=1797998336).st_mtime_ns
+E    +    where os.stat_result(st_mode=33188, st_ino=88605263, st_dev=88, st_nlink=1, st_uid=1000, st_gid=1000, st_size=2, st_atime=1797998336, st_mtime=1797998336, st_ctime=1797998336) = stat()
+E    +      where stat = PosixPath('/tmp/pytest-of-coder/pytest-3440/test_the_saved_conversation_of0/one/ambiguous/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/old.jsonl').stat
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/test_coordinator_standing_owned.py::test_the_saved_conversation_of_the_cases_has_a_fixed_time
+============= 1 failed, 19 passed, 1 warning in 124.81s (0:02:04) ==============

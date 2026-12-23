@@ -1,0 +1,72 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 0297c3e04..8aa596903 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -11,6 +11,7 @@ from __future__ import annotations
+ 
+ import argparse
+ import hashlib
++import http.client
+ import importlib.util
+ import json
+ import os
+@@ -440,19 +441,28 @@ def call_jev(conf: dict, state, questions: dict) -> Call:
+         reply = json.loads(raw)
+     except urllib.error.HTTPError as error:  # the body may echo the request: drop it
+         return Call("infra", f"HTTP {error.code}", seconds=time.monotonic() - started)
+-    except (urllib.error.URLError, socket.timeout, OSError, ValueError) as error:
++    except (
++        urllib.error.URLError,
++        http.client.HTTPException,  # a cut-off body or a broken status line
++        socket.timeout,
++        OSError,
++        ValueError,
++    ) as error:
+         return Call("infra", type(error).__name__, seconds=time.monotonic() - started)
+     call = Call("ok", seconds=time.monotonic() - started)
+-    if not isinstance(reply, dict):
+-        return Call("invalid", "the reply is not an object", seconds=call.seconds)
+-    usage = reply.get("usage") or {}
++    shape = reply if isinstance(reply, dict) else {}
++    usage, answers = shape.get("usage") or {}, shape.get("answers") or {}
++    if not (shape and isinstance(usage, dict) and isinstance(answers, dict)) or any(
++        not isinstance(answer, dict) for answer in answers.values()
++    ):
++        call.status, call.reason = "invalid", "the reply has the wrong shape"
++        return call
+     call.tokens = {
+         name: usage[f"{name}_tokens"]
+         for name in ("input", "output")
+         if type(usage.get(f"{name}_tokens")) is int
+     }
+     call.served = [reply["model"]] if reply.get("model") else []
+-    answers = reply.get("answers") or {}
+     for qid in questions:
+         value = (answers.get(qid) or {}).get("noul")
+         if type(value) not in (int, float) or not 0 <= value <= 1:
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 10acf8e44..c7294ac53 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -264,6 +264,10 @@ def fake(tmp_path, monkeypatch):
+         state.posts.append(body)
+         if state.jev.get("timeout"):
+             raise TimeoutError
++        if state.jev.get("cut_off"):
++            raise runner.http.client.IncompleteRead(b"half")
++        if "body" in state.jev:
++            return json.dumps(state.jev["body"]).encode()
+         value = state.jev.get("probability", 0.9)
+         answers = {qid: {"noul": value} for qid in body["questions"]}
+         reply = {"model": state.jev.get("model", body["model"]), "answers": answers}
+@@ -383,6 +387,10 @@ def test_probe_fails_an_arm_without_usage_or_served_model(ctx, fake, change):
+         ({"model": "jev-1.13.0"}, 1, "unavailable"),
+         ({"drop_usage": True}, 1, "unavailable"),
+         ({"timeout": True}, 1, "infra"),
++        ({"cut_off": True}, 1, "infra"),
++        ({"body": {"answers": {"q0": 0.5}}}, 1, "invalid"),
++        ({"body": {"answers": [], "usage": [1]}}, 1, "invalid"),
++        ({"body": [1]}, 1, "invalid"),
+     ],
+ )
+ def test_jev_failures_are_recorded(ctx, fake, setup, questions, status):

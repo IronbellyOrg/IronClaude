@@ -68,7 +68,7 @@ def _task_list(run: str) -> tuple[str, ...]:
 
 
 def _worker_show(dispatch: str) -> tuple[str, ...]:
-    return ("orchestration", "worker-show", "--dispatch", dispatch, "--json")
+    return ("orchestration", "worker-show", "--dispatch", dispatch, "--json", "--full")
 
 
 def _captured(name: str) -> dict:
@@ -1197,7 +1197,7 @@ def test_zero_counts_are_present_for_every_class(env):
 
     assert payload["rows"] == []
     counts = payload["summary"]["counts"]
-    assert list(counts) == list(CLASSES)  # all eight classes, in CLASSES order
+    assert list(counts) == list(CLASSES)  # all nine classes, in CLASSES order
     assert set(counts.values()) == {0}
     assert payload["summary"]["bound_reached"] == 0
     assert (payload["summary"]["visible"], payload["summary"]["total"]) == (0, 0)

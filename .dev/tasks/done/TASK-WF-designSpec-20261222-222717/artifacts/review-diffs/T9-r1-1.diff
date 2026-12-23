@@ -1,0 +1,525 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index dbedf8d1c..aa78ee436 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -289,6 +289,90 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R08.93 4.4 Agent Activation Methods | "so a dev copy made by `make sync-dev` is used before the installed one" | C | https://code.claude.com/docs/en/sub-agents: priority list puts the project agents folder (3, current project) above the user agents folder (4, all your projects), "uses the one from the higher-priority location" (fetched 2026-12-23); Makefile sync-dev copies agents into the project agents folder (rows R05.30 and R06.33) | reader-T8: OK | OK |
+ | R08.94 4.2 Agent Patterns | "fills only the stub files its prompt names" | B | src/superclaude/agents/iterplan-worker.md:3 (description: "Fills one stub file the driver wrote ... it edits only its own stub"); :16 ("The driver wrote one or more stub files for you ... You fill the stub with `Edit` and nothing else"); :26 (reads only the stub files "your prompt names") (read 2026-12-23) | reader-T8: OK | OK |
+ | R08.95 4.1 Anatomy of an Agent File | "The unique identifier." | C | https://code.claude.com/docs/en/sub-agents frontmatter table, `name` row: "Unique identifier of at most 256 characters ... The filename doesn't have to match." (fetched 2026-12-23) | reader-T8: OK | OK |
++| R09.01 5.1 Anatomy and Naming of a Skill | "A skill is a folder that holds a `SKILL.md` file." | A | guide-evidence.md line 3 (counting rule: a skill is a folder that holds a SKILL.md); loop over src/superclaude/skills/*/ printed no folder without SKILL.md (2026-12-22) | reader-T9: OK | OK |
++| R09.02 5.1 Anatomy and Naming of a Skill | "`rules/` rule files (only some skills have them)" | D | `ls -d src/superclaude/skills/*/rules` prints only src/superclaude/skills/sc-cleanup-audit-protocol/rules | reader-T9: OK | OK |
++| R09.03 5.1 Anatomy and Naming of a Skill | "`refs/` detail the protocol loads when a step needs it" | D | `ls -d src/superclaude/skills/*/refs` lists the refs folders (for example sc-decide-protocol/refs); `ls -d` of scripts and templates folders lists sc-adversarial-protocol/scripts, sc-cli-eval-protocol/templates and others (run 2026-12-22) | reader-T9: OK | OK |
++| R09.04 5.1 Anatomy and Naming of a Skill | "the command `<name>` activates the skill with the line" | D | src/superclaude/commands/cleanup-audit.md:84-85 (`> Skill sc:cleanup-audit-protocol`); src/superclaude/commands/brainstorm.md:143-144 | reader-T9: OK | OK |
++| R09.05 5.1 Anatomy and Naming of a Skill | "the folder `sc-cleanup-audit-protocol` has `name: sc:cleanup-audit-protocol`" | D | src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:2 | reader-T9: OK | OK |
++| R09.06 5.1 Anatomy and Naming of a Skill | "Write every new skill in this form." | B | tests/docs/test_post_release_docs.py:813-836 (test_guide_skill_examples_use_the_repo_naming_form needs sc:<name>-protocol) and :691-698 (SKILL_NAME_EXCEPTIONS); check run 2026-12-22: 32 folders end in -protocol, 31 have name sc:<folder minus sc->, the one mismatch is sc-spec-panel-stoprule-protocol | reader-T9: OK | OK |
++| R09.07 5.1 Anatomy and Naming of a Skill | "Six skills do not follow it." | A | tests/docs/test_post_release_docs.py:691-698 lists six names (ccsession-tag, Confidence Check, sc-bare-review, sc-crash-recovery, sc-recommend, sc-spec-panel-stoprule-protocol); `ls -d src/superclaude/skills/*/` shows five folders without the -protocol ending (ccsession-tag, confidence-check, sc-bare-review, sc-crash-recovery, sc-recommend) plus the stoprule name mismatch | reader-T9: OK | OK |
++| R09.08 5.1 Anatomy and Naming of a Skill | "Retired. Its frontmatter sets `user-invocable: false`" | D | src/superclaude/skills/ccsession-tag/SKILL.md:2-5 (description "Retired:", user-invocable: false, disable-model-invocation: true); :13 "Nobody can run it, and Claude never loads it on its own" | reader-T9: OK | OK |
++| R09.09 5.1 Anatomy and Naming of a Skill | "`confidence-check` ... `Confidence Check` ... capital letters and a space" | D | src/superclaude/skills/confidence-check/SKILL.md:2 (`name: Confidence Check`); :3 description "Use before starting any implementation" | reader-T9: OK | OK |
++| R09.10 5.1 Anatomy and Naming of a Skill | "Delegate-only, with no slash command." | D | src/superclaude/skills/sc-bare-review/SKILL.md:2-3 (name sc-bare-review; description ends "Delegate-only - no slash command") | reader-T9: OK | OK |
++| R09.11 5.1 Anatomy and Naming of a Skill | "A stand-alone skill that Claude picks from its description." | D | src/superclaude/skills/sc-crash-recovery/SKILL.md:2-3 (name sc-crash-recovery; description "Use this skill whenever the user mentions a server crash") | reader-T9: OK | OK |
++| R09.12 5.1 Anatomy and Naming of a Skill | "activates it with `> Skill sc-recommend`, which matches the `name`" | D | src/superclaude/commands/recommend.md:60 (`> Skill sc-recommend`); src/superclaude/skills/sc-recommend/SKILL.md:2 (`name: sc-recommend`) | reader-T9: OK | OK |
++| R09.13 5.1 Anatomy and Naming of a Skill | "reads `> Skill sc:spec-panel-stoprule-protocol`, which is not this `name`" | D | src/superclaude/commands/spec-panel-stoprule.md:14 (`> Skill sc:spec-panel-stoprule-protocol`); src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md:2 (`name: sc-spec-panel-stoprule-protocol`); followup written | reader-T9: OK | OK |
++| R09.14 5.1 Anatomy and Naming of a Skill | "It removes only the `sc-` prefix, never a `-protocol` ending" | E | src/superclaude/cli/install_skills.py:47-54 (strips only the "sc-" prefix; "Do NOT add -protocol stripping here") | reader-T9: OK | OK |
++| R09.15 5.1 Anatomy and Naming of a Skill | "not installed when the command `<name>.md` exists and does not activate it" | E | src/superclaude/cli/install_skills.py:30-37 (activation regex), :40-59 (_has_corresponding_command), :88-98 (skipped and stale copy removed) | reader-T9: OK | OK |
++| R09.16 5.1 Anatomy and Naming of a Skill | "The installed copy lives in `~/.claude/skills/<name>/`." | D | src/superclaude/cli/install_skills.py:75-76 (default target Path.home() / ".claude" / "skills") | reader-T9: OK | OK |
++| R09.17 5.2 SKILL.md Frontmatter | "only when the opening `---` is the first line" | C | https://code.claude.com/docs/en/skills: "Claude Code reads the frontmatter only when the opening `---` is the file's first line." (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.18 5.2 SKILL.md Frontmatter | "the skill still loads with no fields set" | C | https://code.claude.com/docs/en/skills: "If the YAML between the markers doesn't parse, the skill still loads with no fields set" (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.19 5.2 SKILL.md Frontmatter | "ignores a field it doesn't recognize without reporting an error" | C | https://code.claude.com/docs/en/skills: "Claude Code ignores a field it doesn't recognize without reporting an error." (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.20 5.2 SKILL.md Frontmatter | "fullest frontmatter ... `sc-cleanup-audit-protocol`" and the whole yaml block | D | src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:1-10, copied line for line (name sc:cleanup-audit-protocol, description, category, complexity, mcp-servers, personas, allowed-tools, argument-hint). It is the only skill with all four repository-only keys: key holders in frontmatter are sc-cleanup-audit-protocol (all four), sc-swarm-wizard-protocol (category, complexity, personas), sc-recommend (category) | reader-T9: OK | FIXED |
++| R09.21 5.2 SKILL.md Frontmatter | "has `name`, `description` and `allowed-tools` only" | D | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md section 2.2 example (lines 218-223 of the current guide: name sc:hello-protocol, description, allowed-tools: Read, Glob) | reader-T9: OK | OK |
++| R09.22 5.2 SKILL.md Frontmatter | "The command name shown in the `/` menu. It defaults to the directory name." | C | https://code.claude.com/docs/en/skills frontmatter table, name row: "Command name shown in the `/` menu. Defaults to the directory name." (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.23 5.2 SKILL.md Frontmatter | "Claude uses it to decide when to apply the skill." | C | https://code.claude.com/docs/en/skills, description row: "Claude uses this to decide when to apply the skill." (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.24 5.2 SKILL.md Frontmatter | "Every skill except `ccsession-tag` and `confidence-check`" | A | `grep -L '^allowed-tools:' src/superclaude/skills/*/SKILL.md` prints src/superclaude/skills/ccsession-tag/SKILL.md and src/superclaude/skills/confidence-check/SKILL.md only (2026-12-22) | reader-T9: OK | OK |
++| R09.25 5.2 SKILL.md Frontmatter | "A hint shown during autocomplete for the expected arguments." | C | https://code.claude.com/docs/en/skills, argument-hint row: "Hint shown during autocomplete to indicate expected arguments." (fetched 2026-12-22); src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:9 | reader-T9: OK | OK |
++| R09.26 5.2 SKILL.md Frontmatter | "When `true`, Claude does not load the skill on its own." | C | https://code.claude.com/docs/en/skills, disable-model-invocation row: "Set to `true` to prevent Claude from automatically loading this skill." (fetched 2026-12-22); src/superclaude/skills/ccsession-tag/SKILL.md:5 | reader-T9: OK | OK |
++| R09.27 5.2 SKILL.md Frontmatter | "only Claude can invoke the skill and the `/` menu hides it" | C | https://code.claude.com/docs/en/skills, user-invocable row: "Set to `false` when only Claude should invoke the skill: Claude Code hides it from the `/` menu" (fetched 2026-12-22); src/superclaude/skills/ccsession-tag/SKILL.md:4 | reader-T9: OK | OK |
++| R09.28 5.2 SKILL.md Frontmatter | "The model for the turn when you run the skill with `/name`." | C | https://code.claude.com/docs/en/skills, model row: "Model for the turn when you run this skill with `/name`." (fetched 2026-12-22); src/superclaude/skills/sc-bare-review/SKILL.md:5 (`model: sonnet`) | reader-T9: OK | OK |
++| R09.29 5.2 SKILL.md Frontmatter | "A free-form map for your own tooling." | C | https://code.claude.com/docs/en/skills, metadata row: "Free-form YAML map for your own key-value data ... Claude Code doesn't act on its contents" (fetched 2026-12-22); src/superclaude/skills/sc-crash-recovery/SKILL.md:5-6 (`metadata:` with `type: workflow`) | reader-T9: OK | OK |
++| R09.30 5.2 SKILL.md Frontmatter | "Claude Code has more keys than these" | C | https://code.claude.com/docs/en/skills frontmatter table also lists disallowed-tools, when_to_use, context, hooks and paths (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.31 5.2 SKILL.md Frontmatter | "None of these is in the Claude Code table" | C | the table (fetched 2026-12-22) has name, description, when_to_use, argument-hint, arguments, disable-model-invocation, user-invocable, allowed-tools, disallowed-tools, model, effort, context, agent, background, hooks, paths, shell, metadata, license, compatibility; category, complexity, mcp-servers, personas and version are not in it. Keys found in skill frontmatter, 2026-12-22: allowed-tools argument-hint category complexity description disable-model-invocation mcp-servers metadata model name personas user-invocable version | reader-T9: OK | OK |
++| R09.32 5.2 SKILL.md Frontmatter | "`version: 1.0.0` in `sc-reflect-protocol`" | D | src/superclaude/skills/sc-reflect-protocol/SKILL.md:4 (`version: 1.0.0` inside the frontmatter) | reader-T9: OK | OK |
++| R09.33 5.2 SKILL.md Frontmatter | "This guide does not name any program that reads them" | B | the ledger holds no source for a program that reads these keys: a search of the Python, shell and test files for mcp-servers, personas, category and complexity showed hits that are other data (for example src/superclaude/cli/asks/decision_view.py:162), and only the first 15 hits were read; so the guide makes no claim about a reader, as the task requires | reader-T9: OK | OK |
++| R09.34 5.2 SKILL.md Frontmatter | "`Extended metadata (for documentation, not parsed)` and lists `category`, `complexity` and `mcp-servers`" | D | src/superclaude/skills/sc-sweep-protocol/SKILL.md:7-11 (comment with category: utility, complexity: basic, mcp-servers: []) | reader-T9: OK | OK |
++| R09.35 5.3 Pre-approving and Blocking Tools | "Tools Claude can temporarily use without asking permission once this skill is invoked" | C | https://code.claude.com/docs/en/skills, allowed-tools row: "Tools Claude can temporarily use without asking permission once this skill is invoked." (fetched 2026-12-22) | reader-T9: OK | FIXED |
++| R09.36 5.3 Pre-approving and Blocking Tools | "Claude can still call tools that aren't listed, under your permission settings." | C | https://code.claude.com/docs/en/skills, "Unlisted tools: Claude can still call tools that aren't listed, under your permission settings." (fetched 2026-12-22) | reader-T9: OK | FIXED |
++| R09.37 5.3 Pre-approving and Blocking Tools | "In the main conversation it clears when you send a message" | C | https://code.claude.com/docs/en/skills, "Duration: in the main conversation, the grant clears when you send a message after the turn that invokes the skill ends." (fetched 2026-12-22); same page: auto mode "the classifier can block a Bash or PowerShell command listed in `allowed-tools`"; `allowManagedPermissionRulesOnly`: "Claude Code ignores `allowed-tools` in project and personal skills" | reader-T9: OK | OK |
++| R09.38 5.3 Pre-approving and Blocking Tools | "Tools whose calls Claude Code denies while this skill is active." | C | https://code.claude.com/docs/en/skills, disallowed-tools row: "Tools whose calls Claude Code denies while this skill is active"; "Without `context: fork`, the restriction applies to calls Claude makes after you or Claude invoke the skill, for the rest of that turn"; "To block tools across all skills and prompts, add deny rules in your permission settings" (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.39 5.3 Pre-approving and Blocking Tools | "No skill in this repository sets `disallowed-tools` in its frontmatter" | A | `grep -rl 'disallowed-tools' src/superclaude/skills` prints only src/superclaude/skills/ccsession-tag/ccsession-orca (a shell script, not a SKILL.md); the frontmatter key list in R09.31 has no disallowed-tools | reader-T9: OK | OK |
++| R09.40 5.3 Pre-approving and Blocking Tools | "`Bash(git *)` and `Bash(wc *)` in `sc-cleanup-audit-protocol`" | D | src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:8 (allowed-tools line holds Bash(git *), Bash(wc *), Bash(find *), Bash(du *)) | reader-T9: OK | OK |
++| R09.41 5.3 Pre-approving and Blocking Tools | "`mcp__codegraph__codegraph_callers` in ... `sc-task-protocol`" | D | src/superclaude/skills/sc-task-protocol/SKILL.md:4 (allowed-tools holds mcp__codegraph__codegraph_callers) | reader-T9: OK | OK |
++| R09.42 5.3 Pre-approving and Blocking Tools | "`ccsession-tag` and `confidence-check` have no `allowed-tools` line at all" | A | same grep as R09.24 | reader-T9: OK | OK |
++| R09.43 5.3 Pre-approving and Blocking Tools | "applies a project skill's `allowed-tools` even in a `-p` run" | C | https://code.claude.com/docs/en/skills: "Claude Code applies a project skill's `allowed-tools` even in a `-p` run in a folder you've never trusted." (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.44 5.3 Pre-approving and Blocking Tools | (removed) "primary safety boundary ... restricts which tools Claude Code can use" | C | old guide lines 568 and 592; replaced by R09.35 and R09.36 | reader-T9: OK | REMOVED |
++| R09.45 5.4 Size and the refs/ Pattern | "enters the conversation as a single message and stays there" | C | https://code.claude.com/docs/en/skills: "the rendered `SKILL.md` content enters the conversation as a single message and stays there across later turns." (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.46 5.4 Size and the refs/ Pattern | "caps the combined `description` and `when_to_use` text at 1,536 characters" | C | https://code.claude.com/docs/en/skills, description row: "the combined `description` and `when_to_use` text is truncated at 1,536 characters in the skill listing" (fetched 2026-12-22); a loop over every SKILL.md description line printed no file over 1536 characters (2026-12-22) | reader-T9: OK | OK |
++| R09.47 5.4 Size and the refs/ Pattern | "Keep `SKILL.md` under 500 lines. Move detailed reference material" | C | https://code.claude.com/docs/en/skills: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.48 5.4 Size and the refs/ Pattern | "`sc-adversarial-protocol`, `sc-reflect-protocol` and `sc-troubleshoot-protocol` are the long ones" | A | `wc -l src/superclaude/skills/*/SKILL.md` (2026-12-22): sc-adversarial-protocol 2963, sc-reflect-protocol 2026, sc-troubleshoot-protocol 711; no other SKILL.md is over 500 lines (awk filter over the same output printed only these three) | reader-T9: OK | FIXED |
++| R09.49 5.4 Size and the refs/ Pattern | "wc -l src/superclaude/skills/*/SKILL.md, sorted" | E | read-only command; output is the sorted line-count table, last rows 2026 (sc-reflect-protocol), 2963 (sc-adversarial-protocol) before the total | reader-T9: OK | OK |
++| R09.50 5.4 Size and the refs/ Pattern | "Reference supporting files from `SKILL.md` so Claude knows what each file contains" | C | https://code.claude.com/docs/en/skills: "Reference supporting files from `SKILL.md` so Claude knows what each file contains and when to load it" (fetched 2026-12-22) | reader-T9: OK | OK |
++| R09.51 5.4 Size and the refs/ Pattern | "Refs are loaded **per-wave**, never pre-loaded." | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:65 | reader-T9: OK | OK |
++| R09.52 5.4 Size and the refs/ Pattern | the two-line example block (`refs/ledger.md`, `refs/retry.md`, `refs/commit-step.md`) | D | src/superclaude/skills/sc-implement-protocol/SKILL.md:17-18, quoted in part (the clause about refs/qa.md with a dash character is left out) | reader-T9: OK | OK |
++| R09.53 5.4 Size and the refs/ Pattern | "`~/.claude/skills/<skill-name>/refs/<file>.md`" | D | src/superclaude/core/WORKER-CONTRACT.md:46 names `~/.claude/skills/sc-implement-protocol/refs/managed-workspace.md`; guide section 1.5 gives the installed-path rule | reader-T9: OK | OK |
++| R09.54 5.4 Size and the refs/ Pattern | "`confidence-check` ... one `SKILL.md` and a small script, with no `refs/` folder" | D | `ls src/superclaude/skills/confidence-check` prints SKILL.md, __init__.py, confidence.ts | reader-T9: OK | FIXED |
++| R09.55 5.4 Size and the refs/ Pattern | (removed) "~100 lines" for confidence-check, "~400 lines" for sc-task-protocol, "max ~400-500 lines", "at most 2-3 refs", the token table | A | old guide lines 618, 638, 686, 688, 697-703; `wc -l` gives 150 lines for confidence-check and 416 for sc-task-protocol; no source backs the 2-3 refs rule or the token figures | reader-T9: OK | REMOVED |
++| R09.56 5.5 Input and Return Contracts | "Real skills use `## Required Input (STOP if missing)`, `## Input Contract`, `## Return Contract` and `## Output Contract`" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:24 and :48; src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:35; src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:335 | reader-T9: OK | OK |
++| R09.57 5.5 Input and Return Contracts | "a table of target modes, a STOP list and a WARN list" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:24-46 (mode table, STOP if, WARN (proceed) if); :48-61 (Output Contract table starting status, report_path) | reader-T9: OK | OK |
++| R09.58 5.5 Input and Return Contracts | "`sc-brainstorm-protocol` writes its contract to `return-contract.yaml` and adds `dry-run`" | D | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:337 and :343 (status: success, partial, failed, dry-run) | reader-T9: OK | OK |
++| R09.59 5.5 Input and Return Contracts | "It is rule WC-4 in the section "Command-side rules" of `~/.claude/WORKER-CONTRACT.md`" | F | src/superclaude/core/WORKER-CONTRACT.md:28 (`## 2. Command-side rules`) and :33 (WC-4) | reader-T9: OK | OK |
++| R09.60 5.5 Input and Return Contracts | "`worker_status`, with the values `succeeded`, `partial`, `failed` and `blocked`" | F | src/superclaude/core/WORKER-CONTRACT.md:34 (worker_status one of succeeded, partial, failed, blocked) and :37 (named worker_status, not status, because existing contracts use status) | reader-T9: OK | OK |
++| R09.61 5.5 Input and Return Contracts | "keeps its fields and adds the worker fields beside them" | F | src/superclaude/core/WORKER-CONTRACT.md:37 (two-case rule: own contract in the report directory keeps every field; elsewhere the worker contract lists it in artifacts) | reader-T9: OK | OK |
++| R09.62 5.5 Input and Return Contracts | "A skill's own `success` maps to `succeeded`." | F | src/superclaude/core/WORKER-CONTRACT.md:38 | reader-T9: OK | OK |
++| R09.63 5.5 Input and Return Contracts | "every FULL STOP resolves as blocked, with the question in `blocked_question`" | F | src/superclaude/skills/sc-task-protocol/SKILL.md:223 | reader-T9: OK | OK |
++| R09.64 5.5 Input and Return Contracts | "The skill follows the `## Unattended mode` section of its command" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("Each changed command adds a short `## Unattended mode` section"); src/superclaude/commands/adversarial.md:153-155 | reader-T9: OK | OK |
++| R09.65 5.6 Skill-Authoring Checklist | "the command's `> Skill sc:<name>-protocol` line equals that `name` exactly" | B | guide section 2.2 bullet (current guide line 246); src/superclaude/cli/install_skills.py:30-37 (activation matched by exact name) | reader-T9: OK | OK |
++| R09.66 5.6 Skill-Authoring Checklist | "(`Task`, or `Agent` in some skills)" | D | src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:8 (Task); src/superclaude/skills/sc-recommend/SKILL.md:4 (Agent, Task); src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md:4 (Agent) | reader-T9: OK | OK |
++| R09.67 5.6 Skill-Authoring Checklist | "many skills here use other headings" | A | `grep -L '^## .*Will Not Do' src/superclaude/skills/*/SKILL.md` lists most skills (for example sc-task-protocol, sc-adversarial-protocol); `grep -L '^## .*Purpose'` lists many too (2026-12-22) | reader-T9: OK | FIXED |
++| R09.68 5.6 Skill-Authoring Checklist | "A routing row exists in `src/superclaude/core/HOW-WE-WORK.md`" | D | src/superclaude/core/HOW-WE-WORK.md exists (`ls`); repository CLAUDE.md "Key Documentation Files": it is the routing guide | reader-T9: OK | OK |
++| R09.69 5.6 Skill-Authoring Checklist | "(WC-2)" a step that waits for a person has a default, a flag or a blocked outcome | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2: three ways to resolve a gate: default, caller flag, blocked) | reader-T9: OK | OK |
++| R09.70 5.6 Skill-Authoring Checklist | "never calls `worker-start`, `dispatch` or `task-create` (WC-8)" | F | src/superclaude/core/WORKER-CONTRACT.md:42 | reader-T9: OK | OK |
++| R09.71 5.6 Skill-Authoring Checklist | "Outward actions are off under `--unattended`, and so are ... `.dev/tasks` staging (WC-9)" | F | src/superclaude/core/WORKER-CONTRACT.md:43 (outward defaults off), :45 ("A command's own commit step stays off under `--unattended`"), :46 (skills defer .dev/tasks staging under --unattended) | reader-T9: OK | OK |
++| R09.72 5.6 Skill-Authoring Checklist | "longer than 4 minutes (WC-10, section "Command-side rules")" | F | src/superclaude/core/WORKER-CONTRACT.md:49 ("longer than 4 minutes ... split into waits of at most 4 minutes"), under the heading at :28 | reader-T9: OK | OK |
++| R09.73 5.6 Skill-Authoring Checklist | "carry a timestamp or the caller's slug ... (WC-11)" | F | src/superclaude/core/WORKER-CONTRACT.md:50 | reader-T9: OK | OK |
++| R09.74 5.6 Skill-Authoring Checklist | "passes `--unattended` and its own report directory under `<report-dir>/nested/`" | F | src/superclaude/core/WORKER-CONTRACT.md:25 (nested propagation rule: report directory `<caller report-dir>/nested/<command>-<n>/`) | reader-T9: OK | OK |
++| R09.75 5.6 Skill-Authoring Checklist | (removed) "under 500 lines" as a checklist rule, "~80-150 lines" for a command, "Thin command layer exists" as required | B | old guide lines 786, 788; section 1.2 of the new guide says a skill needs no command; src/superclaude/skills/sc-crash-recovery/SKILL.md and confidence-check have none (loop in R05.16 of guide-evidence.md) | reader-T9: OK | FIXED |
++| R09.76 5.x (old 5.3, 5.5, 5.7 and 5.8) | (removed) Extended Metadata Comment heading, Skill Complexity Tiers, sc- Prefix Convention, Machine-Readable Headers | D | merged into 5.1, 5.2 and 5.4 or dropped; the iteration-clickup paragraph of old 5.7 (old line 712) was long, detailed and not about skills in general; the old machine-header example (old lines 723-729) is still checked by an eval suite (src/superclaude/cli/eval/suites/task_classification_contract.yaml:9-11), so it was dropped for scope, not for being wrong | reader-T9: OK | REMOVED |
++| R09.77 5.2 SKILL.md Frontmatter | "Claude Code makes every key optional and recommends `description`." | C | https://code.claude.com/docs/en/skills: "All fields are optional. Only `description` is recommended so Claude knows when to use the skill." (fetched 2026-12-22) | reader-T9: OK | FIXED |
++| R09.78 5.1 Anatomy and Naming of a Skill | "has `> Skill sc:cleanup-audit-protocol` in its Activation section" | D | src/superclaude/commands/cleanup-audit.md:82-85 (`## Activation` heading, then the line `> Skill sc:cleanup-audit-protocol`); the guide no longer says the line ends the section, because lines 87-88 hold two more sentences (2026-12-23) | reader-T9: OK | FIXED |
++| R09.79 5.2 SKILL.md Frontmatter | "Skills whose command takes arguments, such as `sc-cleanup-audit-protocol`" | D | `grep -l '^argument-hint:' src/superclaude/skills/*/SKILL.md` lists sc-brainstorm-protocol, sc-cleanup-audit-protocol, sc-cli-eval-protocol, sc-init-lite-protocol, sc-post-release-protocol, sc-recommend, sc-release-split-protocol, sc-swarm-wizard-protocol, sc-workflow-protocol; a loop over them found src/superclaude/commands/<name>.md for each, and each argument-hint value lists arguments or flags (for example src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:9) (2026-12-23) | reader-T9: OK | FIXED |
++| R09.80 5.2 SKILL.md Frontmatter | "Many skills put the same notes in an HTML comment under the frontmatter" | A | `grep -l 'Extended metadata (for documentation, not parsed)' src/superclaude/skills/*/SKILL.md` lists 22 SKILL.md files (2026-12-23); one example is src/superclaude/skills/sc-sweep-protocol/SKILL.md:7-11 (R09.34) | reader-T9: OK | OK |
++| R09.81 5.3 Pre-approving and Blocking Tools | "because every tool listed is pre-approved, so Claude can use it without asking you while the grant lasts" | C | https://code.claude.com/docs/en/skills, Pre-approve tools for a skill: "its `allowed-tools` field lets Claude use the listed tools without prompting you for approval" with the limits on duration, unlisted tools and auto mode, which the guide states in the paragraph before (fetched 2026-12-23) | reader-T9: OK | FIXED |
++| R09.82 5.4 Size and the refs/ Pattern | "In a regular session the description is loaded earlier, so Claude knows the skill exists" | C | https://code.claude.com/docs/en/skills, Control who invokes a skill: "In a regular session, skill descriptions are loaded into context so Claude knows what's available, but full skill content only loads when invoked"; the table row for `disable-model-invocation: true` says the description is not in context, hence the words "In a regular session" (fetched 2026-12-23) | reader-T9: OK | FIXED |
++| R09.83 5.2 SKILL.md Frontmatter | "`sc-bare-review` (`model: sonnet`)" | D | src/superclaude/skills/sc-bare-review/SKILL.md:5 (`model: sonnet`) | reader-T9: OK (parent check of the mini reader's unrowed line) | OK |
++| R09.84 5.2 SKILL.md Frontmatter | "`sc-crash-recovery` (`type: workflow`)" | D | src/superclaude/skills/sc-crash-recovery/SKILL.md:5-6 (`metadata:` then `  type: workflow`) | reader-T9: OK (parent check of the mini reader's unrowed line) | OK |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -333,6 +417,16 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | 35 | 476 | "`.superclaude/memory/` files for session persistence, PDCA self-evaluation, mandatory session start activation" | `pm-agent` is started by an explicit `/sc:pm` run; nothing starts it or loads its memory at session start. | src/superclaude/agents/pm-agent.md:13 and 21-23 | 4.2 Agent Patterns | VERIFIED |
+ | 36 | 513 | "**Skill delegation** ... Task tool in SKILL.md ... Skill protocol delegates to agent" (a row of the activation table) | The tool is now called the Agent tool, and skills here start an agent with `subagent_type: <name>` and no `model` parameter when the agent file pins a model. Some older repository lines still say Task. | https://code.claude.com/docs/en/sub-agents: "In version 2.1.63, the Task tool was renamed to Agent." (fetched 2026-12-22); src/superclaude/skills/sc-issue-protocol/SKILL.md:70 | 4.4 Agent Activation Methods | VERIFIED |
+ | 37 | 514 | "there is no keyword or file-type scoring in code" | Removed: no file or documentation sentence backs the absence of scoring code across the repository. The row now states what the sub-agents page says: Claude delegates by the agent's `description` and the context of the request. | https://code.claude.com/docs/en/sub-agents: "Claude automatically delegates tasks based on the task description in your request, the `description` field in subagent configurations, and current context." (fetched 2026-12-22) | 4.4 Agent Activation Methods | VERIFIED |
++| 38 | 568 | "`allowed-tools` ... Tool allowlist ... Primary safety boundary for the skill" | `allowed-tools` pre-approves the listed tools. Claude can still call unlisted tools under the permission settings. | https://code.claude.com/docs/en/skills: "Claude can still call tools that aren't listed, under your permission settings." (fetched 2026-12-22) | 5.3 Pre-approving and Blocking Tools | VERIFIED |
++| 39 | 592 | "It restricts which tools Claude Code can use when executing the skill." | The field lists tools Claude can use without asking permission; `disallowed-tools` is the field that blocks tools. | https://code.claude.com/docs/en/skills, allowed-tools and disallowed-tools rows (fetched 2026-12-22) | 5.3 Pre-approving and Blocking Tools | VERIFIED |
++| 40 | 596-604 | "Omit `Edit`: Prevent file modification" and "`Bash(git *)`: Bash restricted to git commands only" | A Bash pattern or a missing `Edit` only decides what is pre-approved. It blocks nothing. | https://code.claude.com/docs/en/skills (fetched 2026-12-22); src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:8 | 5.3 Pre-approving and Blocking Tools | VERIFIED |
++| 41 | 686 and 788 | "max ~400-500 lines" and "under 500 lines" (checklist rule) | 500 lines is Claude Code's advice, not a repository rule. Three skills are far over it and are named as exceptions, not models. | https://code.claude.com/docs/en/skills: "Keep `SKILL.md` under 500 lines." (fetched 2026-12-22); `wc -l src/superclaude/skills/*/SKILL.md` gives 2963, 2026 and 711 for sc-adversarial-protocol, sc-reflect-protocol and sc-troubleshoot-protocol | 5.4 Size and the refs/ Pattern | VERIFIED |
++| 42 | 786 | "Thin command layer exists ... (~80-150 lines) ... The command contains zero protocol logic" (checklist item every skill must meet) | A command is not required: confidence-check, sc-crash-recovery and sc-bare-review have none, and the "~80-150 lines" figure has no source. | guide-evidence.md R05.16 (loop output: the retired skill, confidence-check, sc-bare-review, sc-crash-recovery); src/superclaude/skills/sc-bare-review/SKILL.md:3 | 5.6 Skill-Authoring Checklist | VERIFIED |
++| 43 | 618 | "SKILL.md              # ~100 lines, no refs/ or rules/" | The file has 150 lines today and the number is dropped; the guide says only that confidence-check has no refs/ folder. | `wc -l src/superclaude/skills/confidence-check/SKILL.md` prints 150; `ls src/superclaude/skills/confidence-check` prints SKILL.md, __init__.py, confidence.ts | 5.4 Size and the refs/ Pattern | VERIFIED |
++| 44 | 638 and 661 against 686 | "~400 lines" for sc-task-protocol, "~3,000 lines" for sc-adversarial-protocol, and "max ~400-500 lines" in the next subsection | The tier sizes contradicted the size rule. The tiers and their sizes are removed; sizes are read with wc -l. | `wc -l`: sc-task-protocol 416, sc-adversarial-protocol 2963 (2026-12-22) | 5.4 Size and the refs/ Pattern | VERIFIED |
++| 45 | 551-557 | "name: sc-cleanup-audit ... mcp-servers: [context7]" (the "Full field set" example) | The real frontmatter has `name: sc:cleanup-audit-protocol`, `mcp-servers: [litellm, codegraph, context7]` and a longer `allowed-tools` line. | src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:1-10 | 5.2 SKILL.md Frontmatter | VERIFIED |
++| 46 | 566 | "Skills prefixed `sc-` map to `/sc:<name>` commands" | The form is folder `sc-<name>-protocol`, `name: sc:<name>-protocol`, activated by the command's `> Skill` line; six skills differ. | src/superclaude/commands/cleanup-audit.md:84-85; tests/docs/test_post_release_docs.py:691-698 | 5.1 Anatomy and Naming of a Skill | VERIFIED |
++| 47 | 537-545 and 567 | "Minimum required fields" (name, description, allowed-tools) and "Loaded at session start (~50 tokens)" | Claude Code makes every key optional and recommends description; the token figure has no source and is dropped. | https://code.claude.com/docs/en/skills: "All fields are optional. Only `description` is recommended" (fetched 2026-12-22) | 5.2 SKILL.md Frontmatter | VERIFIED |
+ 
+ ## Part 3: Run log
+ 
+@@ -348,3 +442,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 6: after the splice of section 2 (attempt 4), `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q` passes the installed-path, agent-model, Activation, skill-link, frontmatter-parse, naming, value, anchor, TOC and phrase-rule tests; the label, drift, size-range, wrong-sentence, pre-approval, section 10, inline-path and contract-line tests fail on hits under later headings only (checked 2026-12-23); the two pinned tests pass.
+ - Task 7: after the splice of section 3 and two fix rounds on the reader's findings, the anchor, example-value, installed-path, frontmatter, naming, Activation and skill-link tests pass; the drift, wrong-sentence, label, inline-path and size tests name hits under later headings only (checked 2026-12-23); the two pinned tests pass.
+ - Task 8: after the splice of section 4 and one fix round on the reader's findings, the agent-model, anchor, installed-path, frontmatter, naming and Activation tests pass; the drift, label, wrong-sentence, size and inline-path tests name hits under later headings only (checked 2026-12-23); the two pinned tests pass. The sub-agents page was fetched 2026-12-22 (the text after character 100000 was not read).
++- Task 9: after the splice of section 5 and one fix round, the pre-approval, naming, installed-path, frontmatter and anchor tests pass; the wrong-sentence, size-range and drift tests name hits under later headings only (checked 2026-12-23); the two pinned tests pass. The skills page was fetched 2026-12-22 (the text after character 100000 was not read).
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index dbaa363e5..48fc315c0 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -611,295 +611,168 @@ To make Claude delegate on its own more often, write a clear `description`. The
+ 
+ ## 5. Skills Deep Dive
+ 
+-### 5.1 Anatomy of a Skill
++### 5.1 Anatomy and Naming of a Skill
+ 
+-A skill is a **directory** containing a `SKILL.md` manifest and optional subdirectories:
++A skill is a folder that holds a `SKILL.md` file. The file is the protocol: the steps, the rules and the return contract. A command (see [section 3](#3-commands-deep-dive)) hands work over to a skill, and [section 1.2](#12-command-skill-and-agent) shows how command, skill and agent fit together. Only some skills have the extra subfolders below, and which ones a skill needs is up to its author.
+ 
+-```text
+-src/superclaude/skills/<skill-name>/
+-  SKILL.md              # Manifest (required) -- behavioral intent
+-  refs/                 # Reference files (optional) -- algorithms, formulas, templates
+-    scoring-protocol.md
+-    agent-specs.md
+-  rules/                # Rule files (optional) -- validation rules
+-  templates/            # Template files (optional) -- output templates
+-  scripts/              # Script files (optional) -- shell preprocessing
++```text plain
++src/superclaude/skills/sc-<name>-protocol/
++  SKILL.md        the protocol
++  refs/           detail the protocol loads when a step needs it
++  rules/          rule files (only some skills have them)
++  scripts/        helper scripts the skill runs
++  templates/      output templates
+ ```
+ 
+-### 5.2 SKILL.md Frontmatter
++Most skills follow one naming form. The folder is `sc-<name>-protocol`, the frontmatter `name` is `sc:<name>-protocol`, and the command `<name>` activates the skill with the line `> Skill sc:<name>-protocol`. A real pair: the folder `sc-cleanup-audit-protocol` has `name: sc:cleanup-audit-protocol`, and `src/superclaude/commands/cleanup-audit.md` has `> Skill sc:cleanup-audit-protocol` in its Activation section. The name in that line must equal the skill's `name` exactly. Write every new skill in this form.
+ 
+-**Minimum required fields**:
++Six skills do not follow it. They are listed here so you do not copy them by accident.
+ 
+-```yaml
+----
+-name: <skill-name>
+-description: "<what this skill does>"
+-allowed-tools: Read, Glob, Grep
+----
+-```
++| Folder | Frontmatter `name` | What differs |
++|--------|--------------------|--------------|
++| `ccsession-tag` | `ccsession-tag` | Retired. Its frontmatter sets `user-invocable: false` and `disable-model-invocation: true`, so nobody can start it. |
++| `confidence-check` | `Confidence Check` | A stand-alone check that Claude picks from its description. The name has capital letters and a space. |
++| `sc-bare-review` | `sc-bare-review` | Delegate-only, with no slash command. The name has no colon and no `-protocol` ending. |
++| `sc-crash-recovery` | `sc-crash-recovery` | A stand-alone skill that Claude picks from its description. No colon, no `-protocol` ending. |
++| `sc-recommend` | `sc-recommend` | No colon and no `-protocol` ending. Its command `recommend` activates it with `> Skill sc-recommend`, which matches the `name`. |
++| `sc-spec-panel-stoprule-protocol` | `sc-spec-panel-stoprule-protocol` | The folder has the protocol form but the `name` uses a hyphen where the form uses a colon. The command's Activation line reads `> Skill sc:spec-panel-stoprule-protocol`, which is not this `name`. |
++
++The installer decides by the folder name. It removes only the `sc-` prefix, never a `-protocol` ending, so a skill whose folder ends in `-protocol` is always installed. A skill named `sc-<name>` is not installed when the command `<name>.md` exists and does not activate it by name (`src/superclaude/cli/install_skills.py`). The installed copy lives in `~/.claude/skills/<name>/`.
++
++### 5.2 SKILL.md Frontmatter
++
++Claude Code reads the frontmatter only when the opening `---` is the first line of the file. If the YAML between the two `---` lines does not parse, the skill still loads with no fields set. Claude Code also "ignores a field it doesn't recognize without reporting an error" (https://code.claude.com/docs/en/skills, fetched 2026-12-22), so a misspelled key fails silently. Write each key exactly as the table shows it, hyphens included.
+ 
+-**Full field set** (for complex skills):
++The skill with the fullest frontmatter in this repository is `sc-cleanup-audit-protocol`. Its first lines are the real form to copy from. The block shows only the frontmatter, not the whole file.
+ 
+-```yaml
++```yaml plain
+ ---
+-name: sc-cleanup-audit
++name: sc:cleanup-audit-protocol
+ description: "Multi-pass read-only repository audit producing evidence-backed cleanup recommendations"
+ category: utility
+ complexity: high
+-mcp-servers: [context7]
++mcp-servers: [litellm, codegraph, context7]
+ personas: [analyzer, architect, devops, qa, refactorer]
+-allowed-tools: Read, Grep, Glob, Bash(git *), Bash(wc *), Bash(find *), Bash(du *), TodoWrite, Task, Write
++allowed-tools: Read, Grep, Glob, Bash(git *), Bash(wc *), Bash(find *), Bash(du *), TodoWrite, Task, Write, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_callers, mcp__codegraph__codegraph_files
+ argument-hint: "[target-path] [--pass surface|structural|cross-cutting|all] [--batch-size N] [--focus infrastructure|frontend|backend|all]"
+ ---
+ ```
+ 
+-**Key fields explained**:
+-
+-| Field | Purpose | Notes |
+-|-------|---------|-------|
+-| `name` | Skill identifier | Skills prefixed `sc-` map to `/sc:<name>` commands |
+-| `description` | User-facing summary | Loaded at session start (~50 tokens) |
+-| `allowed-tools` | Tool allowlist | Primary safety boundary for the skill |
+-| `category` | Functional grouping | Optional, aids discoverability |
+-| `complexity` | Complexity level | Optional, affects resource allocation |
+-| `mcp-servers` | MCP server declarations | Optional, documents orchestration intent |
+-| `personas` | Persona activations | Optional, documents persona involvement |
+-| `argument-hint` | CLI usage hint | Optional, improves invocation ergonomics |
+-
+-### 5.3 Extended Metadata Comment
+-
+-For documentation purposes, skills can include an unparsed HTML comment with additional metadata:
+-
+-```markdown
+-<!-- Extended metadata (for documentation, not parsed):
+-category: analysis
+-complexity: advanced
+-mcp-servers: [context7]
+-personas: [architect, analyzer, scribe]
+--->
+-```
+-
+-This is NOT parsed by the framework but helps developers and documentation tools understand the skill's orchestration context.
+-
+-### 5.4 Tool Allowlisting
+-
+-The `allowed-tools` field is the **primary safety boundary** for skills. It restricts which tools Claude Code can use when executing the skill.
+-
+-**Patterns**:
+-
+-| Pattern | Meaning | Example |
+-|---------|---------|---------|
+-| `Read, Glob, Grep` | Standard read-only tools | Analysis skills |
+-| `Bash(git *)` | Bash restricted to git commands only | Audit skills |
+-| `Bash(wc *), Bash(find *)` | Bash restricted to specific command families | Report skills |
+-| Omit `Edit` | Prevent file modification | Read-only skills |
+-| Full tool list | All tools available | Implementation skills |
+-
+-**Safety principle**: For audit or report-only skills, omit `Edit` and scope `Write` output to a dedicated directory. For safety-critical skills, restrict Bash to specific command families.
+-
+-### 5.5 Skill Complexity Tiers
+-
+-Skills fall into three complexity tiers:
+-
+-#### Tier 1: Simple (SKILL.md only)
+-
+-A single `SKILL.md` file with no subdirectories. Suitable for lightweight checks, assessments, or simple protocols.
+-
+-**Example**: `confidence-check`
+-
+-```text
+-src/superclaude/skills/confidence-check/
+-  SKILL.md              # ~100 lines, no refs/ or rules/
+-```
+-
+-```yaml
+----
+-name: Confidence Check
+-description: Pre-implementation confidence assessment (>=90% required).
+----
+-```
++A smaller skill needs far less. Claude Code makes every key optional and recommends `description`. The minimal skill in [section 2.2](#22-create-a-minimal-skill) has `name`, `description` and `allowed-tools` only. The keys fall into two groups, and the Authority column says who defines each one.
+ 
+-The skill defines a scoring rubric (5 checks), a threshold (>= 90% to proceed), and explicit action ranges (70-89% present alternatives, < 70% ask questions). No external references needed.
++**Keys that Claude Code defines.** These are the ones the skills here use. Claude Code has more keys than these (for example `disallowed-tools`, `when_to_use`, `context`, `hooks` and `paths`); the skills page lists them all.
+ 
+-#### Tier 2: Medium (SKILL.md + allowed-tools + compliance logic)
++| Key | What Claude Code does with it | Used here by | Authority |
++|-----|-------------------------------|--------------|-----------|
++| `name` | The command name shown in the `/` menu. It defaults to the directory name. | Every skill | Claude Code skills page |
++| `description` | What the skill does and when to use it. Claude uses it to decide when to apply the skill. | Every skill | Claude Code skills page |
++| `allowed-tools` | Tools Claude can use without asking permission once the skill is invoked (see section 5.3). | Every skill except `ccsession-tag` and `confidence-check` | Claude Code skills page |
++| `argument-hint` | A hint shown during autocomplete for the expected arguments. | Skills whose command takes arguments, such as `sc-cleanup-audit-protocol` | Claude Code skills page |
++| `disable-model-invocation` | When `true`, Claude does not load the skill on its own. | `ccsession-tag` | Claude Code skills page |
++| `user-invocable` | When `false`, only Claude can invoke the skill and the `/` menu hides it. | `ccsession-tag` | Claude Code skills page |
++| `model` | The model for the turn when you run the skill with `/name`. | `sc-bare-review` (`model: sonnet`) | Claude Code skills page |
++| `metadata` | A free-form map for your own tooling. Claude Code does not act on its contents. | `sc-crash-recovery` (`type: workflow`) | Claude Code skills page |
+ 
+-A `SKILL.md` with tool allowlisting and structured execution flows. May include tiered compliance or delegation.
++**Keys that only this repository uses.** None of these is in the Claude Code table, so Claude Code ignores them. They are notes for the people who write and read the skill. This guide does not name any program that reads them; search the code before you rely on one doing so.
+ 
+-**Example**: `sc-task-protocol` (backs `/sc:task`)
++| Key | What it records | Example | Authority |
++|-----|-----------------|---------|-----------|
++| `category` | A functional group | `category: utility` in `sc-cleanup-audit-protocol` | This repository's own convention |
++| `complexity` | A size label | `complexity: high` in `sc-cleanup-audit-protocol` | This repository's own convention |
++| `mcp-servers` | The MCP servers the skill expects to use | `[litellm, codegraph, context7]` in `sc-cleanup-audit-protocol` | This repository's own convention |
++| `personas` | The personas involved | `[analyzer, architect, devops, qa, refactorer]` in `sc-cleanup-audit-protocol` | This repository's own convention |
++| `version` | A version label of the skill | `version: 1.0.0` in `sc-reflect-protocol` | This repository's own convention |
+ 
+-```text
+-src/superclaude/skills/sc-task-protocol/
+-  SKILL.md              # ~400 lines: execution flow for STANDARD and STRICT tiers
+-```
++Many skills put the same notes in an HTML comment under the frontmatter instead. `src/superclaude/skills/sc-sweep-protocol/SKILL.md` has one that opens with `Extended metadata (for documentation, not parsed)` and lists `category`, `complexity` and `mcp-servers`. Both forms are only notes.
+ 
+-```yaml
+----
+-name: sc:task-protocol
+-description: Unified task execution with intelligent workflow management,
+-  MCP compliance enforcement, and multi-agent delegation.
+-allowed-tools: Read, Glob, Grep, Edit, Write, Bash, TodoWrite, Task, Skill,
+-  mcp__codegraph__codegraph_callers, mcp__codegraph__codegraph_impact
+----
+-```
++### 5.3 Pre-approving and Blocking Tools
+ 
+-Key features: Four compliance tiers (STRICT/STANDARD/LIGHT/EXEMPT). The `/sc:task` command file classifies the tier (keyword and compound-phrase rules) and emits the machine-readable header; the skill then runs the execution flow for STANDARD and STRICT tasks.
++`allowed-tools` pre-approves tools. It does not restrict them. The Claude Code skills page (https://code.claude.com/docs/en/skills, fetched 2026-12-22) says the field lists "Tools Claude can temporarily use without asking permission once this skill is invoked", and that "Claude can still call tools that aren't listed, under your permission settings." A tool missing from `allowed-tools` is not blocked. It goes through your normal permission settings, as it would without the skill.
+ 
+-#### Tier 3: Complex (SKILL.md + refs/ + agents + multi-phase)
++The grant has limits that the page states. In the main conversation it clears when you send a message after the turn that invoked the skill ends. In auto mode the classifier can still block a Bash command that the list names. An organization that sets `allowManagedPermissionRulesOnly` makes Claude Code ignore `allowed-tools` in project and personal skills.
+ 
+-A full skill directory with reference files, agent delegation, and multi-phase protocols.
++To block a tool while a skill is active, use `disallowed-tools`. The page describes it as "Tools whose calls Claude Code denies while this skill is active." Without `context: fork` the block holds for the rest of the turn in which the skill was invoked. To block tools for every skill and prompt, add deny rules to your permission settings instead. No skill in this repository sets `disallowed-tools` in its frontmatter, so a skill here that must never write relies on its own instructions and on your permission settings.
+ 
+-**Example**: `sc-adversarial-protocol` (backs `/sc:adversarial`)
++Entries in the list take three forms.
+ 
+-```text
+-src/superclaude/skills/sc-adversarial-protocol/
+-  SKILL.md                # ~3,000 lines, behavioral protocol
+-  refs/
+-    scoring-protocol.md   # Hybrid scoring algorithm details
+-    agent-specs.md        # Agent specification format and templates
+-    debate-protocol.md    # The 5-step debate protocol
+-    artifact-templates.md # Output artifact templates
+-```
++| Form | What it names | Real example |
++|------|---------------|--------------|
++| A tool name | One Claude Code tool | `Read, Grep, Glob` |
++| A Bash pattern | Bash commands that match the pattern | `Bash(git *)` and `Bash(wc *)` in `sc-cleanup-audit-protocol` |
++| An MCP tool name | One tool of an MCP server, by its full name | `mcp__codegraph__codegraph_callers` in `src/superclaude/skills/sc-task-protocol/SKILL.md` |
+ 
+-```yaml
+----
+-name: sc:adversarial-protocol
+-description: Structured adversarial debate, comparison, and merge pipeline
+-  for 2-10 artifacts
+-allowed-tools: Read, Glob, Grep, Edit, Write, Bash, TodoWrite, Task, Skill
+----
+-```
++Two habits follow from this. List only the tools the skill needs, because every tool listed is pre-approved, so Claude can use it without asking you while the grant lasts. And do not call a short list a safety limit: a skill that must not modify files says so in its instructions and in your permission settings, since leaving `Edit` out of `allowed-tools` only means `Edit` is not pre-approved. `ccsession-tag` and `confidence-check` have no `allowed-tools` line at all, so they pre-approve nothing.
+ 
+-Key features: Dual input modes, 5-step adversarial protocol, hybrid scoring with position-bias mitigation, dynamic agent instantiation, return contracts, error handling matrix, 6 output artifacts.
++The page warns that Claude Code applies a project skill's `allowed-tools` even in a `-p` run in a folder you have never trusted, so read the list of any skill that a repository ships before you run Claude Code there.
+ 
+-### 5.6 The refs/ Pattern (Lazy Loading)
++### 5.4 Size and the refs/ Pattern
+ 
+-The `refs/` directory contains detailed reference material that is loaded **on demand per wave**, not pre-loaded at session start. This is critical for token efficiency.
++Size matters because of how a skill is loaded. The page says that when a skill is invoked, "the rendered `SKILL.md` content enters the conversation as a single message and stays there across later turns." Every line of `SKILL.md` therefore costs context for the rest of the conversation. In a regular session the description is loaded earlier, so Claude knows the skill exists, and the page caps the combined `description` and `when_to_use` text at 1,536 characters in the skill listing.
+ 
+-**Design rules**:
++Claude Code gives this advice: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (https://code.claude.com/docs/en/skills, fetched 2026-12-22). It is advice. Aim for it in new work.
+ 
+-- `SKILL.md` contains behavioral intent (WHAT and WHEN) -- max ~400-500 lines
+-- `refs/` contains algorithms, formulas, prompts, templates (HOW) -- loaded per wave
+-- At any point, a skill should have at most 2-3 refs loaded
+-- The SKILL.md explicitly declares when to load each ref:
++Some skills here are much longer. `sc-adversarial-protocol`, `sc-reflect-protocol` and `sc-troubleshoot-protocol` are the long ones. Treat them as exceptions, not as models. To see current sizes, run this from the repository root.
+ 
+-```markdown
+-## Wave 2: Analysis
+-Load `refs/scoring-protocol.md` before executing scoring.
+-Do NOT pre-load refs from later waves.
++```bash plain
++wc -l src/superclaude/skills/*/SKILL.md | sort -n
+ ```
+ 
+-**Token budget**:
+-
+-| Component | Tokens | When Loaded |
+-|-----------|--------|-------------|
+-| Skill name + description | ~50 | Session start |
+-| Full SKILL.md | ~2000 | On invocation |
+-| Each ref file | ~500-1500 | Per wave, on demand |
+-
+-### 5.7 The sc- Prefix Convention
+-
+-Skills prefixed with `sc-` have a special relationship with commands:
+-
+-- `sc-adversarial-protocol` skill backs the `/sc:adversarial` command
+-- `sc-task-protocol` skill backs the `/sc:task` command
+-- `sc-cleanup-audit-protocol` skill backs the `/sc:cleanup-audit` command
+-- `sc-iteration-clickup-protocol` skill backs the `/sc:iteration-clickup` command. It is a `SKILL.md` with two refs for the steps the session performs itself (the item text and the approval line), one driver script (`scripts/iterclick.py`) over its own `scripts/lib/` package and a few templates; the driver does every mechanical step and the session only runs its verbs. It reads an approved plan and writes a preview, and on the approver's exact line creates the ClickUp items and settles old ones: the design is `docs/designs/sc-iteration-clickup.md`, and its tests are `tests/commands/test_iteration_clickup_command.py`, `tests/skills/test_iteration_clickup_protocol.py` and `tests/skills/iteration_clickup/`. Its `lib` package and the planning skill's are both called `lib`, so `tests/skills/iteration_clickup/loader.py` keeps them apart (it swaps this skill's `lib` modules into `sys.modules` only while it loads one, then puts the others back) and the two test folders can run in one pytest call.
+-
+-These protocol skills are installed to `~/.claude/skills/` like any other skill; the command activates its skill by name (`Skill sc:<command>-protocol`). The installer skips only a bare `sc-<name>` skill whose `commands/<name>.md` exists; it does not strip the `-protocol` suffix, so protocol skills are never skipped (`src/superclaude/cli/install_skills.py`).
+-
+-Skills without the `sc-` prefix (like `confidence-check`) are standalone utilities invocable by any command or agent.
+-
+-### 5.8 Machine-Readable Headers
++The refs/ pattern is how a skill stays short. The main file holds what to do and when. A `refs/` file holds one body of detail, such as a scoring method, a ledger format or a retry procedure. The main file names each ref and says when to load it, so the ref is read only when a step needs it. The page gives the same advice: "Reference supporting files from `SKILL.md` so Claude knows what each file contains and when to load it". Two real examples show the shape. `sc-auggie-review-protocol` states "Refs are loaded **per-wave**, never pre-loaded." (its `SKILL.md`, in the wave section). `sc-implement-protocol` says it in two lines near the top of its `SKILL.md` (shortened here).
+ 
+-Complex skills require machine-readable output headers for telemetry and automation. These are HTML comment blocks emitted as the first output:
+-
+-```markdown
+-<!-- SC:TASK-UNIFIED:CLASSIFICATION
+-tier: STRICT
+-confidence: 0.92
+-keyword_matches: ["refactor", "database"]
+-context_boosters: ["security_path:+0.4"]
+-override: none
+--->
++```markdown plain
++Load `refs/ledger.md` for ledger I/O and resume. Also load `refs/retry.md` when A2 (the Q5 fix pass) still fails review, or when resume finds a `retry` or `halt` record in the ledger.
++Also load `refs/commit-step.md` when `--commit-tasks` is present or a `commits.md` exists in the ledger directory; otherwise never.
+ ```
+ 
+-**Why**: Enables automated testing, telemetry dashboards, and inter-command composition.
+-
+-### 5.9 Input and Output Contracts
++A ref is read from the installed copy, so inside a skill name it as `~/.claude/skills/<skill-name>/refs/<file>.md`, and accept the project copy under `.claude/skills/` too (see [section 1.5](#15-path-rules-for-primitives)). `confidence-check` is the plainest skill: one `SKILL.md` and a small script, with no `refs/` folder.
+ 
+-#### Input Contracts
++### 5.5 Input and Return Contracts
+ 
+-Skills define mandatory input validation with STOP/WARN rules:
++A skill that a command hands work to says what it needs and what it gives back. There is no fixed heading for either. Real skills use `## Required Input (STOP if missing)`, `## Input Contract`, `## Return Contract` and `## Output Contract`, so search for the words rather than one heading. The shape is the same in each. This skeleton shows it; it is not a copy of any one skill.
+ 
+-```markdown
++```markdown plain
+ ## Required Input (STOP if missing)
+ 
+-### Mode A: Compare existing artifacts
+-- `--compare file1,file2[,...,fileN]`: 2-10 existing file paths
+-
+-### Mode B: Generate variants from source
+-- `--source <file>`: Source file path (STOP if not found)
+-- `--generate <type>`: Artifact type to generate
+-- `--agents <spec>[,...]`: Agent specifications
+-
+-**STOP**: If neither mode's required inputs are provided.
+-**WARN**: If file count < 2 or > 10 in Mode A.
+-```
+-
+-#### Output / Return Contracts
++- `<flag or argument>`: what it is, and what happens when it is missing
+ 
+-Skills return structured data for inter-command composition:
++**STOP** if: <conditions that end the run before any work>
++**WARN (proceed)** if: <conditions that only get a notice>
+ 
+-```markdown
+ ## Return Contract
+ 
+-The skill returns these fields to the calling command:
+-
+ | Field | Type | Description |
+ |-------|------|-------------|
+ | `status` | string | `success`, `partial`, `failed` |
+-| `merged_output_path` | string | Path to merged artifact |
+-| `convergence_score` | float | 0.0-1.0 agreement level |
+-| `artifacts_dir` | string | Path to artifacts directory |
+-| `unresolved_conflicts` | list | Items that could not be resolved |
++| `report_path` | string | Where the main deliverable is |
+ ```
+ 
+-#### Worker contract (under `--unattended`)
+-
+-Under `--unattended` the worker contract file is `<report-dir>/return-contract.yaml`. Its status field is `worker_status`, not `status`, because existing skills' contracts already use `status` with other values (WC-4). The WC-4 two-case rule decides where the worker fields go:
+-
+-- A command that already writes `return-contract.yaml` in the report directory itself keeps every existing field, including its own `status`, and adds the worker fields beside them.
+-- A command whose own contract lives elsewhere leaves that file unchanged, and the worker contract at `<report-dir>/return-contract.yaml` lists it in `artifacts`.
+-
+-For example, a skill's own `success` becomes `succeeded`. The full mapping is WC-4 in `~/.claude/WORKER-CONTRACT.md`; see [section 7.7](#77-orca-orchestration-commands-as-workers).
+-
+-### 5.10 Skill-Authoring Checklist
+-
+-Use this checklist when creating or refactoring a skill:
+-
+-- [ ] **Thin command layer exists** — a command file at `src/superclaude/commands/<name>.md` (~80-150 lines) with flags, usage, examples, boundaries, and an `## Activation` section that invokes `Skill <skill-name>`. The command contains zero protocol logic.
+-- [ ] SKILL.md has YAML frontmatter with `name`, `description`, `allowed-tools`
+-- [ ] SKILL.md contains only behavioral protocol (WHAT/WHEN) — under 500 lines
+-- [ ] `allowed-tools` is scoped to minimum required (no unnecessary `Edit` or `Bash`)
+-- [ ] Purpose section clearly states what the skill does and does not do
+-- [ ] Will Do / Will Not Do boundaries are explicit
+-- [ ] If complex: refs/ directory contains algorithm and template details (HOW content)
+-- [ ] SKILL.md declares when each ref should be loaded (per-wave)
+-- [ ] Input contract defines STOP/WARN conditions for missing inputs
+-- [ ] Output contract defines return fields for composability
+-- [ ] If the skill uses agents: agent delegation is explicit with Task tool
+-- [ ] Routing row added to the guide (`src/superclaude/core/HOW-WE-WORK.md`)
+-- [ ] **No hardcoded `src/superclaude/...` paths** in SKILL.md, refs/ or scripts that tell an agent to read or verify another primitive; use the installed `~/.claude/...` path and accept the project `.claude/` copy too (see "Path rules for primitives")
+-- [ ] **Worker eligibility decided**: the command is either worker-capable or a never-as-worker command ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-- [ ] **Every blocking step has an unattended resolution**: each step that waits for a human has a default, a caller flag or a blocked outcome listed in the command's `## Unattended mode` section, which the skill follows as this guide's convention (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers))
+-- [ ] **Worker contract on every outcome**: the worker contract is written on every outcome, and the skill's own contract file follows the WC-4 two-case rule as this guide's convention ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-- [ ] **No Orca dispatch**: no call to `worker-start`, `dispatch` or `task-create` in the skill, its refs or scripts (WC-8, [section 7.7](#77-orca-orchestration-commands-as-workers)), and, per the rollout plan (SA-2), no `orca` or `orca-ide` command at all
+-- [ ] **Outward defaults off**: outward defaults and the skill's own commit or `.dev/tasks` staging step are off under `--unattended` (WC-9, [section 7.7](#77-orca-orchestration-commands-as-workers))
+-- [ ] **Short blocking waits**: no single blocking Bash wait exceeds the WC-10 limit ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-- [ ] **Parallel-safe writes**: default write paths carry a timestamp or the caller's slug, and no single-owner shared file is written under `--unattended` (WC-11, [section 7.7](#77-orca-orchestration-commands-as-workers))
+-- [ ] **Nested invocations propagate**: nested `/sc:` invocations follow the nested propagation rule ([section 7.7](#77-orca-orchestration-commands-as-workers))
+-
+----
++`sc-auggie-review-protocol` is a real instance. Its `## Required Input (STOP if missing)` has a table of target modes, a STOP list and a WARN list, and its `## Output Contract` is a field table that starts with `status` and `report_path`. The status values differ between skills: `sc-brainstorm-protocol` writes its contract to `return-contract.yaml` and adds `dry-run`. Read the skill you integrate with instead of assuming the set.
++
++Under `--unattended` a second contract applies, the worker contract. It is rule WC-4 in the section "Command-side rules" of `~/.claude/WORKER-CONTRACT.md` (the repository copy is `src/superclaude/core/WORKER-CONTRACT.md`). The command writes `<report-dir>/return-contract.yaml` on every outcome. Its status key is `worker_status`, with the values `succeeded`, `partial`, `failed` and `blocked`. The key is not `status`, because existing skill contracts already use `status` with other values. A command whose own contract is already `return-contract.yaml` in that directory keeps its fields and adds the worker fields beside them. Where its own contract lives elsewhere, the worker contract lists that file in `artifacts`. A skill's own `success` maps to `succeeded`. The skill follows the `## Unattended mode` section of its command, and states its own unattended outcome beside the step it changes: `sc-task-protocol` says that under `--unattended` every FULL STOP resolves as blocked, with the question in `blocked_question`. [Section 7.7](#77-orca-orchestration-commands-as-workers) explains the worker rules.
++
++### 5.6 Skill-Authoring Checklist
++
++Use this list when you create or change a skill.
++
++- [ ] The folder is `sc-<name>-protocol` and the frontmatter `name` is `sc:<name>-protocol`. If the skill backs a command, the command's `> Skill sc:<name>-protocol` line equals that `name` exactly.
++- [ ] The frontmatter starts on line 1 and parses, and the keys are spelled as in section 5.2.
++- [ ] `description` says what the skill does and when to use it, because Claude uses it to decide when to apply the skill.
++- [ ] `allowed-tools` lists only the tools the skill needs, as a pre-approval (section 5.3). If a tool must be blocked, use `disallowed-tools` or a permission rule.
++- [ ] A skill that starts subagents lists the tool that does so (`Task`, or `Agent` in some skills) and names the agent it delegates to.
++- [ ] The skill says what it does and what it will not do. The minimal skill in [section 2.2](#22-create-a-minimal-skill) uses `## Purpose`, `## Will Do` and `## Will Not Do`; many skills here use other headings, so the content matters more than the headings.
++- [ ] `SKILL.md` holds the protocol and aims for Claude Code's advice of 500 lines (section 5.4). Detail goes to `refs/`, and `SKILL.md` says when each ref is loaded.
++- [ ] The input contract has STOP and WARN conditions, and the return contract lists its fields (section 5.5).
++- [ ] No hardcoded `src/superclaude/...` path tells an agent to read or verify another primitive. Use the installed `~/.claude/...` path and accept the project `.claude/` copy too ([section 1.5](#15-path-rules-for-primitives)).
++- [ ] The command in front of the skill, if there is one, holds the interface only. A skill may also exist with no command ([section 1.2](#12-command-skill-and-agent)).
++- [ ] A routing row exists in `src/superclaude/core/HOW-WE-WORK.md` when people should find the work through the routing guide.
++- [ ] Worker eligibility is decided: the command either runs as a worker or is on the list of commands that never run as workers ([section 7.7](#77-orca-orchestration-commands-as-workers)).
++- [ ] Every step that waits for a person has an unattended resolution: a default, a caller flag, or a blocked outcome, listed in the command's `## Unattended mode` section (WC-2).
++- [ ] The worker contract is written on every outcome, and the skill's own contract file follows the WC-4 two-case rule (section 5.5).
++- [ ] The skill never calls `worker-start`, `dispatch` or `task-create` (WC-8).
++- [ ] Outward actions are off under `--unattended`, and so are the skill's own commit step and its `.dev/tasks` staging step (WC-9).
++- [ ] No single blocking Bash wait is longer than 4 minutes (WC-10, section "Command-side rules" of `~/.claude/WORKER-CONTRACT.md`).
++- [ ] Default write paths carry a timestamp or the caller's slug, and no single-owner shared file is written under `--unattended` (WC-11).
++- [ ] A nested `/sc:` call under `--unattended` follows the nested propagation rule of the worker contract: it passes `--unattended` and its own report directory under `<report-dir>/nested/`.
+ 
+ ## 6. Multi-Phase Architecture
+ 

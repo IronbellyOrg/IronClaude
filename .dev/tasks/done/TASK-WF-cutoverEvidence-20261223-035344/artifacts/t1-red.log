@@ -1,0 +1,8 @@
+FAILED tests/engine/test_runbook.py::test_each_cutover_gate_and_the_x006_answer_has_exactly_one_row
+FAILED tests/engine/test_runbook.py::test_every_cutover_row_says_its_date_its_source_and_its_status
+FAILED tests/engine/test_runbook.py::test_the_cutover_live_row_keeps_what_was_read_apart_from_what_was_reported
+FAILED tests/engine/test_runbook.py::test_the_lc4_row_adds_the_later_wakes_and_their_limits
+FAILED tests/engine/test_runbook.py::test_the_lc8_row_names_the_session_cron_that_was_deleted
+FAILED tests/engine/test_runbook.py::test_the_stage_two_line_form_row_holds_a_reading_and_no_longer_a_default
+FAILED tests/engine/test_runbook.py::test_the_inbox_source_row_says_it_is_unscanned_and_what_stops_with_it
+=================== 7 failed, 24 passed, 1 warning in 1.58s ====================

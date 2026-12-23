@@ -1,0 +1,2 @@
+77c686446e47e926328a3bc42fd92452e3c66cee
+A2 r2-1 F2.1 minor src/superclaude/cli/coord_watch/changes.py:436 ac=scope n,n,n,n A change recorded without a wake carries no marker that pending._accept keeps, so accepting an older unsent message can put the old stored row back; a worker silent, replying and silent again in that moment is not announced twice. Found by reading, not reproduced; goes into the pull request limits.

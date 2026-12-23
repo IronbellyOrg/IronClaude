@@ -448,6 +448,153 @@ def test_a_failed_bash_ask_result_does_not_settle_it(tmp_path):
     assert _tail(tmp_path, [ask, answered]).asks == ()
 
 
+# ------------------------------------------- what answers a Bash ask (issue 1332, paid run 2)
+
+CHECK = "orca-ide orchestration check --wait --timeout-ms 500000"
+BACKGROUND = (
+    "Command running in background with ID: bfdjzbixq. "
+    "Output is being written to: /tmp/x.output."
+)
+MOVED = (
+    "Command was moved to the background (ID: bx1) so that a message that arrived "
+    "while it was running can reach you."
+)
+RECEIPT = "Question msg_1cebaa22ba17 sent.\nNext: End your turn; Orca wakes you with the answer."
+RECEIPT_JSON = '{"ok":true,"result":{"messageId":"msg_1cebaa22ba17","pending":true}}'
+REPLY = "msg_1 status from run:run_1\n  Re: Question\n  Use A."
+GAVE_UP = (
+    "msg_2 status from run:run_1\n  Re: Question\n  Your coordinator stopped without "
+    "answering (stopped). Decide it yourself and say what you chose."
+)
+
+
+def _says(tid: str, content: str, **extra) -> dict:
+    block = {"type": "tool_result", "tool_use_id": tid, "content": content, **extra}
+    return _rec("user", [block], "2026-12-02T10:01:00.000Z")
+
+
+def _checked(tid: str, content: str, command: str = CHECK) -> list[dict]:
+    return [_bash(tid, command), _says(tid, content)]
+
+
+def _sent(tid: str = "toolu_X") -> list[dict]:
+    return [_bash(tid, ORCA_ASK), _says(tid, RECEIPT)]
+
+
+def _json_check(*bodies: tuple[str, str]) -> str:
+    """A ``check --json`` result: a keep-alive line, then compact JSON."""
+    messages = [
+        {"id": mid, "type": "status", "subject": "Re: Question", "body": body}
+        for mid, body in bodies
+    ]
+    payload = {"ok": True, "result": {"messages": messages, "count": len(messages)}}
+    return '{"_keepalive":true}\n' + json.dumps(payload, separators=(",", ":"))
+
+
+def _open(tmp_path: Path, records: list[dict]) -> list[str]:
+    return [a.tool_use_id for a in _tail(tmp_path, records).asks]
+
+
+@pytest.mark.parametrize("result", [BACKGROUND, MOVED, RECEIPT, RECEIPT_JSON])
+@pytest.mark.parametrize(
+    "command",
+    [
+        ORCA_ASK,
+        ORCA_ASK + " --wait",
+        _ask_command("DECISION NEEDED: drop --wait?"),
+    ],
+)
+def test_a_send_receipt_or_background_notice_is_not_an_answer(
+    tmp_path, command, result
+):
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+        "toolu_X"
+    ]
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        REPLY,
+        GAVE_UP + "\n" + REPLY,
+        _json_check(("msg_1", "Use A.")),
+        _json_check(
+            ("msg_2", "Decide it yourself and say what you chose."), ("msg_1", "A")
+        ),
+        "msg_1 status from run:run_1\n  Re: Question\n  Use A, the timeout is fine.",
+    ],
+)
+def test_a_later_reply_answers_a_sent_ask(tmp_path, result):
+    assert _open(tmp_path, _sent()) == ["toolu_X"]
+    assert _open(tmp_path, [*_sent(), *_checked("toolu_C", result)]) == []
+
+
+@pytest.mark.parametrize(
+    "notice",
+    [
+        "Decide it yourself and say what you chose.",
+        "Your question there may already be answered. Check the replies in this thread.",
+        "Your question there will not be answered. Decide without it, or ask again.",
+    ],
+)
+def test_orcas_own_notice_is_not_an_answer(tmp_path, notice):
+    plain = f"msg_2 status from run:run_1\n  Re: Question\n  {notice}"
+    for result in (plain, _json_check(("msg_2", notice))):
+        assert _open(tmp_path, [*_sent(), *_checked("toolu_C", result)]) == ["toolu_X"]
+
+
+def test_only_an_ordinary_check_after_the_ask_brings_its_reply(tmp_path):
+    for command in (CHECK + " --all", CHECK + " --peek"):
+        records = [*_sent(), *_checked("toolu_C", REPLY, command)]
+        assert _open(tmp_path, records) == ["toolu_X"]
+    assert _open(tmp_path, [*_checked("toolu_C", REPLY), *_sent()]) == ["toolu_X"]
+
+
+def test_one_reply_answers_the_latest_waiting_ask_only_once(tmp_path):
+    asks = [*_sent("toolu_1"), *_sent("toolu_2")]
+    once = _checked("toolu_C", REPLY)
+    again = _checked("toolu_D", REPLY)
+    assert _open(tmp_path, [*asks, *once, *again]) == ["toolu_1"]
+
+
+def test_a_refused_later_ask_takes_no_reply(tmp_path):
+    refused = [
+        _bash("toolu_2", ORCA_ASK),
+        _says("toolu_2", '{"ok":false,"error":{"code":"dispatch_inactive"}}'),
+    ]
+    records = [*_sent("toolu_1"), *refused]
+    assert _open(tmp_path, records) == ["toolu_1", "toolu_2"]
+    records += _checked("toolu_C", REPLY)
+    assert _open(tmp_path, records) == ["toolu_2"]
+
+
+@pytest.mark.parametrize("first", [CHECK, CHECK + " --peek", CHECK + " --all"])
+def test_a_reply_seen_before_the_ask_never_answers_it(tmp_path, first):
+    records = [*_checked("toolu_A", REPLY, first), *_sent()]
+    records += _checked("toolu_C", REPLY)
+    assert _open(tmp_path, records) == ["toolu_X"]
+    new = "msg_3 status from run:run_1\n  Re: Question\n  Use B."
+    records += _checked("toolu_D", f"{REPLY}\n{new}")
+    assert _open(tmp_path, records) == []
+
+
+def test_a_reply_seen_between_two_asks_answers_only_the_first(tmp_path):
+    records = [*_sent("toolu_1"), *_checked("toolu_A", REPLY, CHECK + " --peek")]
+    records += _sent("toolu_2")
+    assert _open(tmp_path, records) == ["toolu_1", "toolu_2"]
+    records += _checked("toolu_C", REPLY)
+    assert _open(tmp_path, records) == ["toolu_2"]
+
+
+def test_one_command_that_checks_and_asks_reads_the_reply_in_order(tmp_path):
+    def run(command: str, result: str) -> list[str]:
+        return _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)])
+
+    assert run(f"{CHECK} && {ORCA_ASK}", f"{REPLY}\n{RECEIPT}") == ["toolu_X"]
+    assert run(f"{ORCA_ASK} && {CHECK}", RECEIPT) == ["toolu_X"]
+    assert run(f"{ORCA_ASK} && {CHECK}", f"{RECEIPT}\n{REPLY}") == []
+
+
 def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path, small_limits):
     """The worker's own later messages settle no ask, so an older ask may hide before the cut."""
     busy = [_text("assistant", f"working {i}") for i in range(40)]
@@ -629,6 +776,17 @@ def test_a_later_independent_marker_with_the_same_words_is_still_an_ask(tmp_path
     assert tail.asks[0].ask_id.startswith(
         f"ask1:{SID}:rec:"
     )  # the new marker, not the old copy
+
+
+def test_a_background_task_notice_does_not_split_a_question_in_two(tmp_path):
+    """Issue 1332: a finished background command is a user record, not a person's reply."""
+    notice = _text("user", "<task-notification>\n<status>completed</status>")
+    said = _text("assistant", "DECISION NEEDED: use A or B?")
+    assert [a.tool_use_id for a in _tail(tmp_path, [*_sent(), notice, said]).asks] == [
+        "toolu_X"
+    ]
+    person = _text("user", "Ask me again.")
+    assert len(_tail(tmp_path, [*_sent(), notice, person, said]).asks) == 2
 
 
 # --- golden baseline of `detect_asks` (issue 1298, Task 15) ------------------------------------------

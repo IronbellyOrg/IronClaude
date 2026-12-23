@@ -1,0 +1,9 @@
+e78875d0c98263179b93376619589441a166c27f tree=0c5093829429d193a2a67250c3175e197576f863
+T9.AC1 met T9.AC1@docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:612
+T9.AC2 met T9.AC2@tests/docs/test_post_release_docs.py:679
+T9.AC3 met T9.AC3@.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:326
+T9.AC4 unmet T9.AC4@.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:374
+F1.1 sev=blocking trigger=B1 ac=T9.AC4 at=.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:374 anchor="recorded OK or a mismatch note for each row before the next task starts" chk=y,n,n,n family=independent-reader-coverage fix=have the independent reader re-read rows R09.83 and R09.84 and record the result in its own name, replacing the wording parent check covers="recorded OK or a mismatch note for each row" first=A1 origin=new: rows R09.83 and R09.84 were added after the reader pass and their verifier cell says the parent checked them, so no independent re-read is recorded.
+F1.2 sev=note ac=scope at=.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:372 anchor=.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:445 chk=n,n,n,n family=fetch-date-consistency fix=align the fetch dates first=A1 origin=new: rows R09.81 and R09.82 say the skills page was fetched 2026-12-23 while the run log and the other rows say 2026-12-22.
+F1.3 sev=note ac=scope at=src/superclaude/cli/install_skills.py:57 anchor=src/superclaude/cli/install_skills.py:57 chk=n,n,n,n family=evidence-precision fix=cite the skills page for the exact-name rule first=A1 origin=new: row R09.65 backs the exact-name rule with install_skills.py, which compares the activation target with the folder name.
+F1.1 resolved

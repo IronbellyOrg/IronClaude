@@ -1,0 +1,2 @@
+0eea34ccc71e8aadadb83085ca9b9ba7638fa97b
+A1 r1-1 F4.1 note src/superclaude/cli/sweep/models.py:329 ac=scope n,y,n,n Comment on SessionRow.progress (and models.py:22-23) still says progress is set only for a running Orca row from any activity; progress_of now also marks settled and transcript rows and measures from the last reply. Inherited text (present at the task start), capped at note; corrected under Task 5.

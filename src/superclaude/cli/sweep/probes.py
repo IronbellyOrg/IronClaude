@@ -82,7 +82,9 @@ ALLOWED_ORCA: tuple[tuple[str, ...], ...] = (
         "--cursor",
         "<cursor>",
     ),
-    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json"),
+    # ``--full``: since Orca 1.4.295 a plain show answers a concise record the sweep cannot read
+    # (issue 1599, live check of 2026-12-23); only the full reply has the nested fields.
+    ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json", "--full"),
     ("orchestration", "task-list", "--ready", "--run", "<run>", "--json"),
     ("orchestration", "task-list", "--run", "<run>", "--json"),
     ("worktree", "ps", "--json"),
@@ -1079,6 +1081,7 @@ def _tail_from_bytes(
     parsed: list[object] = []
     session_id: str | None = None
     last_ts: datetime | None = None
+    reply_ts: datetime | None = None
     for line in data.decode("utf-8", "replace").splitlines():
         if not line.strip():
             continue
@@ -1094,6 +1097,8 @@ def _tail_from_bytes(
             session_id = sid  # a complete record: both fields
             last_ts = ts  # only a complete record sets the last time (a trailing
             # record without a timestamp must not blank it)
+            if record.get("type") == "assistant":
+                reply_ts = ts
     readable = session_id is not None
     # Open asks (issue 980): read from the records already parsed above, no extra read.
     asks = detect_asks(parsed, path.stem, parse_time) if readable else ()
@@ -1113,6 +1118,7 @@ def _tail_from_bytes(
         asks=asks,
         ask_coverage_unknown=readable and not complete and not saw_reply,
         start_ts=start_ts if readable and not complete else None,
+        last_reply_ts=reply_ts,
     )
 
 
@@ -1162,6 +1168,29 @@ def _read_backward(
         if has_human_reply(records):
             break
     return b"".join(reversed(wholes)), False
+
+
+def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
+    """Newest modification time of the session's helper logs, or None (issue 1599).
+
+    A session waiting on its helpers writes nothing to its own transcript. The logs are only
+    ``stat``ed, never opened, and no symlink is followed.
+    """
+    session = path.parent / path.stem
+    folder = session / "subagents"
+    try:
+        if session.is_symlink() or folder.is_symlink():
+            return None
+        _check_inside(folder, root)
+        with os.scandir(folder) as scan:
+            times = [
+                e.stat(follow_symlinks=False).st_mtime
+                for e in scan
+                if e.name.endswith(".jsonl") and e.is_file(follow_symlinks=False)
+            ]
+        return datetime.fromtimestamp(max(times), timezone.utc) if times else None
+    except (ReadFailed, OSError, ValueError, OverflowError):
+        return None
 
 
 def _transcript(
@@ -1215,7 +1244,8 @@ def _transcript(
     except OSError:
         return unreadable(mtime, "transcript not readable")
     data, complete, start_ts = result  # type: ignore[misc]
-    return _tail_from_bytes(path, data, complete, mtime, start_ts), reason
+    tail = _tail_from_bytes(path, data, complete, mtime, start_ts)
+    return replace(tail, helper_ts=_helper_mtime(path, root)), reason
 
 
 def read_transcript_tail(path: Path, root: Path | None = None) -> TranscriptTail:
@@ -1583,6 +1613,20 @@ def _distinct_workers(workers: list[dict]) -> int:
     )
 
 
+def _more_pages(data: object) -> tuple[bool, object | None]:
+    """(more pages follow, the cursor to follow) for one ``worker-list`` reply.
+
+    A reply with a ``page`` object says so in ``page.hasMore`` and ``page.nextCursor``. The
+    concise reply of Orca 1.4.295 has no ``page`` object: a non-empty ``result.nextCursor``
+    string then means more pages (issue 1599; it answered 100 of 128 Dispatches this way).
+    """
+    page = _get(data, "page")
+    if page is not None:
+        return _get(page, "hasMore") is True, _get(page, "nextCursor")
+    cursor = _get(data, "nextCursor")
+    return isinstance(cursor, str) and bool(cursor), cursor
+
+
 def _all_worker_pages(
     run: str,
     first: object,
@@ -1592,7 +1636,8 @@ def _all_worker_pages(
 ) -> list[dict]:
     """Every worker row of a Run: the first page plus each page its cursor leads to.
 
-    Pages are followed only while ``page.hasMore`` is true, at most ``WORKER_LIST_MAX_PAGES``
+    Pages are followed only while the reply says more follow (``page.hasMore``, or a
+    ``result.nextCursor`` when there is no ``page`` object), at most ``WORKER_LIST_MAX_PAGES``
     in all, each through the budgeted, allowlisted call. Anything that leaves a worker
     unread (a missing, repeated or refused cursor, a failed or budget-cut call, a page cap,
     an entry that is not an object, or a ``page.total`` above the rows read) adds one
@@ -1607,10 +1652,10 @@ def _all_worker_pages(
     seen: set[str] = set()
     number = 1
     gap: tuple[str, str] | None = None
-    while gap is None and _get(page, "hasMore") is True:
+    more, cursor = _more_pages(first)
+    while gap is None and more:
         number += 1
         name = f"orca worker-list {run} page {number}"
-        cursor = _get(page, "nextCursor")
         if number > WORKER_LIST_MAX_PAGES:
             gap = (name, f"more than {WORKER_LIST_MAX_PAGES} pages")
         elif not isinstance(cursor, str) or not cursor:
@@ -1645,6 +1690,7 @@ def _all_worker_pages(
             entries_read += entries
             sources.append(SourceCoverage(name, "read", None, None))
             page = _get(result.data, "page")
+            more, cursor = _more_pages(result.data)
     if gap is None:
         total = _get(page, "total")
         dropped = entries_read - len(workers)
@@ -1943,7 +1989,13 @@ def _show_call(dispatch: str, budget: Budget, state: _OrcaState) -> ShowRead:
     if not state.available:  # an outage seen by an earlier show stops the later ones
         return None, SourceCoverage(name, "unscanned", None, "orca unavailable")
     result = _call(
-        budget, "orchestration", "worker-show", "--dispatch", dispatch, "--json"
+        budget,
+        "orchestration",
+        "worker-show",
+        "--dispatch",
+        dispatch,
+        "--json",
+        "--full",
     )
     if result.kind == "ok":
         return result.data, SourceCoverage(name, "read", None, None)

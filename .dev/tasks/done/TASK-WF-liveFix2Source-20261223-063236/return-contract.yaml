@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-liveFix2Source-20261223-061610
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 4, "note": 1}
+regenerations: 1
+status: success
+slug: TASK-WF-liveFix2Source-20261223-063236
+plan_path: ./TASK-WF-liveFix2Source-20261223-063236.md
+source_path: ./source.md
+source_origin: .dev/issues/1599/live-fix2-source.md
+strategy: systematic
+depth: standard
+reflect_status: "success: scoped re-review 3 of 4 (changed lines and prior blockers), PASS"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1599/.dev/reflect/pre-liveFix2Source-20261223061610/rereview-3.md
+handoff_requested: none
+unresolved:
+  - "medium findings not repaired: the review reports carry no findings block the medium pass can read (/home/coder/workspaces/worktrees/IronClaude/issue-1599/.dev/reflect/pre-liveFix2Source-20261223061610/REPORT.md): F-04, F-05, F-06, INV-002"
+fix_cycles: 2
+reviewed_plan_sha256: 47bf0442755e082985debc724ff727ac635a9bcd5eb0afac4edf3919c8482bc3

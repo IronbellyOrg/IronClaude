@@ -1,0 +1,7 @@
+results 9 unparsed 0 rejected 0
+C4 question seen: True
+C5 plain relay seen: True
+worker records[:31] open: ['dispatch']
+worker records[:32] open: ['dispatch']
+worker records[:33] open: ['dispatch']
+worker records[:78] open: ['dispatch']

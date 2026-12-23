@@ -1,0 +1,271 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index d6628363b..04d5ea0d9 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -1423,6 +1423,157 @@ def arm_jev(ctx: Ctx, run: Run, set_name: str, case: dict, records: dict) -> dic
+ ARMS["jev"] = arm_jev
+ 
+ 
++# ------------------------------------------------------------------- Review Panel
++
++_STRONGEST = ("Duplicate", "Overlap", "Blocked by", "Blocks", "Related", "None")
++_ROW_LINE = re.compile(r"^\|\s*#(\d+)\s*\|.*$", re.M)
++
++
++def panel_kind(kinds: list[str]) -> str:
++    """The kind at least two seats gave, else the strongest one given."""
++    counts = Counter(kinds)
++    agreed = [k for k in _STRONGEST if counts[k] >= 2]
++    return agreed[0] if agreed else min(kinds, key=_STRONGEST.index)
++
++
++def combined_replies(work: Path, seat_rows: list[dict], kinds: list[dict]) -> list:
++    """One reply per group, each ruling row copied from a seat that gave the kept kind."""
++    paths = []
++    for g in range(1, len(list(work.glob("group-*.json"))) + 1):
++        rows = []
++        for record in read_json(work / f"group-{g}.json"):
++            number = record["number"]
++            kept = panel_kind([k[number] for k in kinds])
++            rows.append(
++                next(r[number] for r, k in zip(seat_rows, kinds) if k[number] == kept)
++            )
++        path = work / f"combined-{g}.md"
++        path.write_text(
++            "# Related issues\n\n## Rulings\n\n"
++            "| Issue | Kind | Why | Evidence in the new description "
++            "| Evidence in the existing issue |\n|---|---|---|---|---|\n"
++            + "\n".join(rows)
++            + "\n\n## Recommendation\n\nNone\n\n## Dependencies\n\nNone\n",
++            encoding="utf-8",
++        )
++        paths.append(path)
++    return paths
++
++
++def panel_check(
++    ctx: Ctx, run: Run, attempt: dict, seats: list, records: list[dict], case: dict
++) -> None:
++    """Every seat screens; every seat judges the union; the rulings are combined."""
++    description_text = case["description"]
++    for seat in seats:
++        if not run.probe["served"].get(seat["request"]):
++            raise Unfinished(
++                "unavailable", f"{seat['model']}: probe recorded no served model"
++            )
++
++    def as_seat(seat: dict, call):
++        try:
++            return call()
++        except Unfinished as error:
++            status, reason = error.args
++            attempt["infra_failure"] = status == "infra"
++            raise Unfinished("unavailable", f"{seat['model']}: {reason}") from None
++
++    def screen() -> None:
++        for seat in seats:
++            sub = seat["attempt"]
++            work = new_work(ctx, records, description_text)
++            seat["flagged"] = as_seat(
++                seat,
++                lambda: timed(
++                    sub,
++                    "screen",
++                    lambda: screen_stage(ctx, run, sub, work, seat["request"]),
++                ),
++            )
++
++    timed(attempt, "screen", screen)
++    union = {n for seat in seats for n in seat["flagged"]}
++    work = new_work(ctx, records, description_text)
++    write_screen_replies(work, union)
++    if build_shortlist(ctx, work)[0] != 0:
++        raise Refused("the screen replies were refused")
++    attempt["flagged"] = read_shortlist(work)
++    seat_rows, kinds = [], []
++
++    def judge() -> None:
++        for i, seat in enumerate(seats, 1):
++            sub = seat["attempt"]
++            replies = as_seat(
++                seat,
++                lambda: timed(
++                    sub,
++                    "judge",
++                    lambda: judge_stage(
++                        ctx, run, sub, work, seat["request"], prefix=f"seat{i}"
++                    ),
++                ),
++            )
++            kinds.append(merge_stage(ctx, work, replies))
++            joined = (work / "related-issues.md").read_text(encoding="utf-8")
++            seat_rows.append({int(m[1]): m[0] for m in _ROW_LINE.finditer(joined)})
++
++    timed(attempt, "judge", judge)
++    attempt["rulings"] = merge_stage(
++        ctx, work, combined_replies(work, seat_rows, kinds)
++    )
++    target = case["existing"]
++    for seat, ruled in zip(seats, kinds):
++        sub = seat["attempt"]
++        attempt["seats"].append(
++            {
++                "model": seat["model"],
++                "request": seat["request"],
++                "flagged": seat["flagged"],
++                "rulings": ruled,
++                # this seat alone: its own screen and its own ruling
++                "found": target in seat["flagged"]
++                and ruled.get(target, "None") != "None",
++                "tokens": sub["tokens"],
++                "calls": sub["calls"],
++                "retries": sub["retries"],
++                "seconds": sub["seconds"],
++            }
++        )
++
++
++def arm_panel(ctx: Ctx, run: Run, set_name: str, case: dict, records: dict) -> dict:
++    attempt = new_attempt()
++    attempt["seats"] = []
++    pool = [records[n] for n in case["numbers"]]
++
++    def steps() -> None:
++        resolution = read_json(ctx.data / "panel-resolution.json")
++        seats = [
++            {"model": r["model"], "request": seat_request(ctx, r["model"]),
++             "attempt": new_attempt()}
++            for r in resolution["reviewers"]
++        ]  # fmt: skip
++        if not seats:
++            raise Unfinished("unavailable", "the saved panel resolution has no seats")
++        try:
++            panel_check(ctx, run, attempt, seats, pool, case)
++        finally:  # every reported count is kept, also for a pair left unfinished
++            for sub in (seat["attempt"] for seat in seats):
++                for name, value in sub["tokens"].items():
++                    attempt["tokens"][name] += value
++                attempt["calls"] += sub["calls"]
++                attempt["retries"] += sub["retries"]
++                attempt["served"] += [
++                    m for m in sub["served"] if m not in attempt["served"]
++                ]
++
++    return finish_attempt(attempt, case["existing"], steps)
++
++
++ARMS["panel"] = arm_panel
++
++
+ def cmd_measure(ctx: Ctx, args) -> int:
+     freeze = check_freeze(ctx)
+     if args.arm in freeze["blocked"]:
+@@ -1441,7 +1592,8 @@ def cmd_measure(ctx: Ctx, args) -> int:
+         case = read_json(folder / "case.json")
+         case["description"] = (folder / "description.md").read_text(encoding="utf-8")
+         attempt = ARMS[args.arm](ctx, run, args.set, case, records)
+-        attempt["infra_failure"] = attempt["status"] == "infra"
++        # the panel arm says so itself: it records an infra failure as unavailable
++        attempt.setdefault("infra_failure", attempt["status"] == "infra")
+         record["attempts"].append(attempt)
+         record.update(
+             {
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index d448186c0..3bc673faf 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -770,9 +770,13 @@ def judge_reply(group_text: str, description: str, kinds: dict) -> str:
+ def model(monkeypatch):
+     """A scripted screen and judge behind `call_claude`; the check scripts are real."""
+     script = SimpleNamespace(flag={}, kinds={}, bad_screens=0, bad_judges=0, asked=[])
++    script.down, script.expected = {}, {}  # by model
+ 
+     def reply(ctx, conf, prompt, files, model, agent, expected=None):
+         script.asked.append((model, prompt, sorted(files), files))
++        script.expected[model] = expected
++        if model in script.down:
++            return runner.Call(script.down[model], "no service")
+         if "judgement" in prompt:
+             group = next(v for k, v in files.items() if k.startswith("group-"))
+             if script.bad_judges:
+@@ -1090,3 +1094,80 @@ def test_jev_on_ten_thousand_screens_only(ready, model, jev):
+     result = measured(ready, arm="jev", set_name="s10k")["attempts"][0]
+     assert result["flagged"] == [10] and result["target_flagged"] is True
+     assert result["found"] is None and model.asked == []
++
++
++SEATS = {  # model field of the resolution -> id requested for it
++    "muse-wonder-1.0": "claude-gw-muse-wonder-1.0",
++    "gpt-6.1-sol": "claude-gw-gpt-6.1-sol",
++    "claude-sonnet-5-6": "claude-sonnet-5-6",
++}
++SEAT_A, SEAT_B, SEAT_C = SEATS.values()
++
++
++@pytest.fixture
++def panel(ready):
++    """Three seats in the saved resolution, each with the id probe saw served."""
++    reviewers = [{"reviewer_id": f"r{i}", "model": m} for i, m in enumerate(SEATS)]
++    runner.write_json(ready.data / "panel-resolution.json", {"reviewers": reviewers})
++    saved = runner.read_json(runner.probe_path(ready))
++    saved["served"] = {request: request for request in SEATS.values()}
++    runner.write_json(runner.probe_path(ready), saved)
++    return ready
++
++
++def test_the_panel_judges_the_union_and_combines_the_kinds(panel, model):
++    model.flag = {SEAT_A: {10}, SEAT_B: {11}, SEAT_C: set()}
++    model.kinds = {
++        SEAT_A: {10: "Duplicate", 11: "None"},
++        SEAT_B: {10: "Related", 11: "Overlap"},
++        SEAT_C: {10: "Related", 11: "Blocked by"},
++    }
++    freeze(panel)
++    record_ = measured(panel, arm="panel")
++    result = record_["attempts"][0]
++    assert record_["status"] == "ok" and result["flagged"] == [10, 11]
++    # two seats beat the stronger single one; three different kinds keep the strongest
++    assert result["rulings"] == {"10": "Related", "11": "Overlap"}
++    assert result["found"] is True and result["target_kind"] == "Related"
++    judged = [(m, f["group-1.md"]) for m, _, _, f in model.asked if "group-1.md" in f]
++    assert [m for m, _ in judged] == list(SEATS.values()) * 2  # two pairs in the set
++    for _, group in judged[:3]:  # the first pair
++        assert re.findall(r"(?m)^=+ issue #(\d+) ", group) == ["10", "11"]
++    assert model.expected == {request: request for request in SEATS.values()}
++    seats = result["seats"]
++    assert [s["request"] for s in seats] == list(SEATS.values())
++    assert [s["found"] for s in seats] == [True, False, False]
++    assert [s["flagged"] for s in seats] == [[10], [11], []]
++    assert seats[0]["rulings"] == {"10": "Duplicate", "11": "None"}
++    assert result["calls"] == 6 and result["served"] == list(SEATS.values())
++    assert result["tokens"]["input"] == 60 and result["input_total"] == 90
++
++
++@pytest.mark.parametrize("status", ["infra", "unavailable"])
++def test_one_unavailable_seat_leaves_the_pair_unavailable(panel, model, status):
++    model.down = {SEAT_C: status}
++    freeze(panel)
++    record_ = measured(panel, arm="panel")
++    result = record_["attempts"][0]
++    assert record_["status"] == "unavailable" and "claude-sonnet" in result["reason"]
++    assert result["infra_failure"] is (status == "infra")
++    assert result["found"] is None and result["input_total"] is None
++    assert result["seats"] == [] and result["rulings"] == {}
++    assert result["calls"] == 3 and result["tokens"]["input"] == 20  # what arrived
++    model.down = {}
++    again = measured(panel, arm="panel")
++    assert again["status"] == "ok" and len(again["attempts"]) == 2
++
++
++@pytest.mark.parametrize("gap", ["no_served_model", "no_seats"])
++def test_the_panel_asks_nothing_when_a_seat_cannot_be_checked(panel, model, gap):
++    if gap == "no_seats":
++        runner.write_json(panel.data / "panel-resolution.json", {"reviewers": []})
++    else:
++        saved = runner.read_json(runner.probe_path(panel))
++        saved["served"][SEAT_B] = None
++        runner.write_json(runner.probe_path(panel), saved)
++    freeze(panel)
++    record_ = measured(panel, arm="panel")
++    assert record_["status"] == "unavailable" and model.asked == []
++    assert record_["attempts"][0]["input_total"] is None

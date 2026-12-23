@@ -1,0 +1,3 @@
+cad049706c6301255c75aa0c78353fe98564c25d
+A1 r1-1 F1.1 minor tests/docs/test_post_release_docs.py:769 ac=scope n,n,n,n The skill-link test compares a command block's target with the names of all skill blocks in the guide and accepts the folder form anywhere in the guide, so a command example passes when a skill of that name sits anywhere else; "shown with it" has no boundary in the test. The Quick Start pair of the section 2 task is the one concrete pair to keep matched by hand.
+A1 r1-1 F1.2 note tests/docs/test_post_release_docs.py:752 ac=scope n,n,n,n The Activation test checks every block labelled command, not only those that name a backing skill; a self-contained command example must be labelled plain (the plan's rule), or it fails.

@@ -50,6 +50,13 @@ def _run_record(action: Callable[[], dict[str, Any]]) -> None:
             click.echo("lock-held, retry")
             raise SystemExit(_EXIT_LOCK_HELD) from None
         click.echo(f"refused:{exc.reason}")
+        if exc.reason == "round-limit" and exc.next_round is not None:
+            click.echo(
+                f"a person must decide: {exc.next_round - 1} rounds of this issue and stage are "
+                f"used; round {exc.next_round} opens only after a person says yes to the "
+                f"coordinator, which records the words, runs adopt-create with --round "
+                f"{exc.next_round} and starts the worker"
+            )
         raise SystemExit(_EXIT_REFUSED) from None
     click.echo(json.dumps(result, sort_keys=True))
 
@@ -114,28 +121,58 @@ def init_command(approvals_dir: str) -> None:
     click.echo("ok")
 
 
+_ROUND = click.option(
+    "--round",
+    "round_number",
+    type=click.IntRange(min=1),
+    default=None,
+    help=(
+        "The round to name; with none, the latest round (adopt-mark) or the next one "
+        "(adopt-create, refused as round-limit after 3 rounds). The coordinator passes "
+        "--round to adopt-create only for a round that a person approved in their own words."
+    ),
+)
+
+
 @issue_pipeline_group.command("adopt-create")
 @_DIR
 @_ISSUE
 @_STAGE
-def adopt_create_command(approvals_dir: str, issue: int, stage: str) -> None:
-    """Reserve (issue, stage); only a `created` result may start a worker."""
-    _run_record(lambda: approval_record.adopt_create(approvals_dir, issue, stage))
+@_ROUND
+def adopt_create_command(
+    approvals_dir: str, issue: int, stage: str, round_number: int | None
+) -> None:
+    """Reserve a round of (issue, stage); only a `created` result may start a worker."""
+    _run_record(
+        lambda: approval_record.adopt_create(
+            approvals_dir, issue, stage, round=round_number
+        )
+    )
 
 
 @issue_pipeline_group.command("adopt-mark")
 @_DIR
 @_ISSUE
 @_STAGE
-@click.option("--state", type=click.Choice(["started", "uncertain"]), required=True)
-@click.option("--dispatch-id", default=None, help="Required for `started`.")
+@click.option(
+    "--state", type=click.Choice(["started", "uncertain", "settled"]), required=True
+)
+@click.option(
+    "--dispatch-id", default=None, help="Required for `started` and `settled`."
+)
+@_ROUND
 def adopt_mark_command(
-    approvals_dir: str, issue: int, stage: str, state: str, dispatch_id: str | None
+    approvals_dir: str,
+    issue: int,
+    stage: str,
+    state: str,
+    dispatch_id: str | None,
+    round_number: int | None,
 ) -> None:
-    """Mark the adoption row `started` (with the Dispatch id) or `uncertain`."""
+    """Mark the adoption row `started` (with the Dispatch id), `uncertain` or `settled` (with the same Dispatch id)."""
     _run_record(
         lambda: approval_record.adopt_mark(
-            approvals_dir, issue, stage, state, dispatch_id
+            approvals_dir, issue, stage, state, dispatch_id, round=round_number
         )
     )
 

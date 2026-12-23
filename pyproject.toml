@@ -185,6 +185,9 @@ exclude = [
     "src/superclaude/cli/review/decide/eval/judge.py",
     "src/superclaude/cli/review/decide/eval/leak.py",
     "src/superclaude/cli/review/decide/eval/stats.py",
+    # the allowed-files eval of issue 1616 hashes these two scripts at its freeze
+    "src/superclaude/skills/sc-issue-protocol/scripts/issue_allowed_files.py",
+    "src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py",
 ]
 
 [tool.ruff.lint]

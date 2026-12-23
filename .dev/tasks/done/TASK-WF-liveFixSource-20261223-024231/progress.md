@@ -1,0 +1,14 @@
+# implement ledger — source: ./TASK-WF-liveFixSource-20261223-024231.md — created: 2026-12-23T03:13:00Z
+PLAN: sha256=d91762783e929a27deebb1fcaede63b6be3af14c519d030056803aaadd8e0205 source_sha256=86b7ac130a701e5ccd63f347b2ee029af192610ad938614c05d36bcbb0950590
+T1: start sha=67b2aa2925fad05ce99037dbbffac0dc785b1181
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@tests/sweep/fixtures/SOURCES.md:27,T1.AC2@tests/sweep/test_probes_allowlist.py:1152,T1.AC3@tests/sweep/test_probes_allowlist.py:1163,T1.AC4@./artifacts/t1-ruff.log:2 extras=lint:pass,typecheck:skip,test:fail files=tests/sweep/fixtures/live-worker-show-concise.json,tests/sweep/fixtures/live-worker-show-full.json,tests/sweep/fixtures/live-worker-list-concise.json,tests/sweep/fixtures/SOURCES.md,tests/sweep/test_probes_allowlist.py
+T2: start sha=d0445383b400887aeac7ab2728c46a14ccdffa6e
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@tests/sweep/test_probes_allowlist.py:1142,T2.AC2@src/superclaude/cli/sweep/probes.py:87,T2.AC3@./artifacts/t2-checks.log:8,T2.AC4@src/superclaude/cli/sweep/module.py:375 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/probes.py,tests/sweep/test_probes_allowlist.py,tests/sweep/test_cli_contract.py,tests/sweep/test_readonly.py,tests/lifecycle/fake_orca.py,tests/lifecycle/conftest.py,tests/paid/test_harness.py
+T3: start sha=376dd9b3b178e880c67d0145109fe092e0243ce3
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@tests/sweep/test_probes_allowlist.py:1847,T3.AC2@tests/sweep/test_probes_allowlist.py:1872,T3.AC3@./artifacts/t3-checks.log:4,T3.AC4@./artifacts/t3-open-items.md:5 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/probes.py,tests/sweep/test_probes_allowlist.py
+T4: start sha=fd29f252075375a9c817605957d8858d861a3f69
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@tests/run_ledger/test_build.py:119,T4.AC2@tests/run_ledger/test_build.py:182,T4.AC3@./artifacts/t4-checks.log:4 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/ledger.py,tests/run_ledger/test_build.py
+T5: start sha=a2c0041c1d1384a834cb1ce15e32ef64b810a9dd
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3 evidence=T5.AC1@tests/run_ledger/test_rules.py:57,T5.AC2@tests/run_ledger/test_rules.py:50,T5.AC3@./artifacts/t5-checks.log:2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/ledger.py,tests/run_ledger/test_rules.py
+FINAL: pass evidence=tests/sweep/test_probes_allowlist.py:1134,src/superclaude/cli/sweep/probes.py:87,src/superclaude/cli/sweep/probes.py:1588,src/superclaude/cli/sweep/ledger.py:304,src/superclaude/cli/sweep/ledger.py:87,tests/run_ledger/test_rules.py:57,./artifacts/t5-checks.log:2 state=c6a3dd055a3e8c1f73903f7f2b7da330cbfd4e63c47c6014d8af828a21c67763
+ARCHIVE: start id=TASK-WF-liveFixSource-20261223-024231 token=47d77fd28fd1f547

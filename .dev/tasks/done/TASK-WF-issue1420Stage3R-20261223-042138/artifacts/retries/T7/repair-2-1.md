@@ -1,0 +1,5 @@
+5d9ec2f8bd4eaa1634a08393b21dd82c4cd272d0
+reviewed=4dc2ceb51ebc7860cc4c523928fd6634c3f5b753 ref=r2-1
+F2.1 sev=blocking trigger=B2 ac=T7.AC1 at=./artifacts/trials/S-03-check.txt:1 anchor=.venv/lib/python3.10/site-packages/_pytest/mark/expression.py:172 chk=n,y,n,n family=unrunnable-recorded-command fix=record the exact uv run pytest command that selected the 8 cases first=A1 origin=late: the recorded command pytest -k 'large commands and slow control' is rejected by pytest, so it cannot have produced the result beside it.
+F2.2 sev=blocking trigger=B2 ac=T7.AC1 at=./artifacts/trials/S-03.patch:12 anchor=tests/hooks/test_launch_level_guard.py:1308 chk=n,y,n,n family=patch-comment-overclaim fix=say the time limit is checked on the slowest run only and the 1MB-big case also checks the exit code, then save the patch again and repeat the check first=A1 origin=late: the patch comment says T-SPD-5 asserts on the slowest run only, but the same test asserts the exit codes of the 1MB-big case.
+applied tree=ef65ad1ccd4f7b203d642feab48e75c7f115218f

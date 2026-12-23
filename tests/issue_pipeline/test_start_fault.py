@@ -14,13 +14,16 @@ test-side code: no shipped routine reads that folder.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
+from click.testing import CliRunner
 
 from superclaude.cli.issue_pipeline import approval_record as ar
 from superclaude.cli.issue_pipeline import handoff as ho
+from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
 
 ISSUE = 788
 STAGE = "implement"
@@ -175,5 +178,109 @@ def test_recovery_after_a_lost_reply_finds_the_dispatch_and_starts_nothing(
     assert len(_intents(issue_dir)) == 1
     assert sorted(p.name for p in approvals.iterdir()) == [
         f"adoption-{ISSUE}-{STAGE}.json",
+        "lock",
+    ]
+
+
+# --- issue 1626 Task 9: a second round after the first is settled (green-only) ------------------
+
+
+def _settle_first_round(issue_dir: Path, approvals: Path, hid: str) -> None:
+    """Walk the first record H7 to H10: start-reserved, started, cleaned-up, settled."""
+    dispatch = "ctx_788"
+    ho.mark(issue_dir, hid, 1, "start-reserved", RESERVE)
+    ar.adopt_mark(approvals, ISSUE, STAGE, "started", dispatch, T)
+    ho.mark(
+        issue_dir,
+        hid,
+        2,
+        "coordinator-agent-started",
+        {"execution.dispatch_id": dispatch, "execution.run_id": "run_788"},
+    )
+    ho.mark(issue_dir, hid, 3, "cleaned-up")
+    # H10: the adoption row first, then the handoff
+    done = ar.adopt_mark(approvals, ISSUE, STAGE, "settled", dispatch, T)
+    assert (done["result"], done["round"]) == ("marked", 1)
+    final = ho.mark(issue_dir, hid, 4, "settled")
+    assert (final["status"], final["state"]) == ("written", "settled")
+
+
+def test_a_second_handoff_after_a_settled_first_one_reserves_round_2(
+    tmp_path: Path,
+) -> None:
+    issue_dir = tmp_path / "788"
+    approvals = tmp_path / "approvals"
+    ar.init_dir(approvals)
+    first = ho.create(issue_dir, _fields())
+    assert first["status"] == "written"
+    hid = first["handoff_id"]
+    assert ar.adopt_create(approvals, ISSUE, STAGE, T)["round"] == 1
+    _settle_first_round(issue_dir, approvals, hid)
+
+    # a later claim of the same issue and stage: a different claim.started_at gives a
+    # different handoff id (the id hashes it), and a record is only created once the
+    # earlier one is settled
+    later = _fields()
+    later["claim"]["started_at"] = "2026-12-02T10:00:00Z"
+    second = ho.create(issue_dir, later)
+    assert second["status"] == "written" and second["handoff_id"] != hid
+
+    made = ar.adopt_create(approvals, ISSUE, STAGE, T)
+    assert (made["result"], made["round"], made["row"]["round"]) == ("created", 2, 2)
+    assert sorted(p.name for p in approvals.iterdir()) == [
+        f"adoption-{ISSUE}-{STAGE}.json",
+        f"adoption-{ISSUE}-{STAGE}.r2.json",
+        "lock",
+    ]
+    assert ar.adopt_show(approvals, ISSUE, STAGE)["state"] == "reserved"
+
+
+def test_the_adopt_create_verb_opens_round_2_and_still_refuses_the_same_round(
+    tmp_path: Path,
+) -> None:
+    approvals = tmp_path / "approvals"
+    ar.init_dir(approvals)
+    runner = CliRunner()
+    base = [str(approvals), "--issue", str(ISSUE), "--stage", STAGE]
+
+    def run(*args: str):
+        return runner.invoke(issue_pipeline_group, list(args))
+
+    assert json.loads(run("adopt-create", *base).output)["round"] == 1
+    assert (
+        run(
+            "adopt-mark", *base, "--state", "started", "--dispatch-id", "ctx_1"
+        ).exit_code
+        == 0
+    )
+    assert (
+        run(
+            "adopt-mark", *base, "--state", "settled", "--dispatch-id", "ctx_1"
+        ).exit_code
+        == 0
+    )
+
+    second = run("adopt-create", *base)
+    assert second.exit_code == 0
+    assert (
+        json.loads(second.output)["result"],
+        json.loads(second.output)["round"],
+    ) == (
+        "created",
+        2,
+    )
+    again = run("adopt-create", *base)  # round 2 is only reserved
+    assert (again.exit_code, again.output.strip()) == (1, "refused:uncertain-launch")
+    assert (
+        run(
+            "adopt-mark", *base, "--state", "started", "--dispatch-id", "ctx_2"
+        ).exit_code
+        == 0
+    )
+    later = run("adopt-create", *base)  # round 2 is now started
+    assert (later.exit_code, later.output.strip()) == (1, "refused:already-started")
+    assert sorted(p.name for p in approvals.iterdir()) == [
+        f"adoption-{ISSUE}-{STAGE}.json",
+        f"adoption-{ISSUE}-{STAGE}.r2.json",
         "lock",
     ]

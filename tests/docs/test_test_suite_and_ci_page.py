@@ -97,17 +97,19 @@ def test_the_section_describes_the_job_graph_and_the_one_place_of_the_shard_coun
         assert name in SECTION, name
 
 
-def test_the_section_quotes_the_owners_answer_and_names_the_three_open_decisions():
-    assert (
-        '"9) yes - we also have the capacity to spin up more runners if needed"'
-        in SECTION
-    )
-    for decision in (
-        "the sample rule for the baseline and final runs",
-        "who approves ledger actions",
-        "whether tests may move to a later lane",
+def test_the_section_quotes_the_owners_answers_and_states_the_four_rules():
+    for quote in (
+        '"9) yes - we also have the capacity to spin up more runners if needed"',
+        '"everything approved except 10 - hold until 80%"',
     ):
-        assert decision in SECTION, decision
+        assert quote in SECTION, quote
+    for rule in (
+        "at least three runs before and at least three after",
+        "The total wait until every required result is in is also part",
+        "only the owner approves a row that drops, merges, moves or reduces a test",
+        "No test moves to a later lane without the owner's own yes",
+    ):
+        assert rule in SECTION, rule
     assert "five times target is not claimed as a result" in SECTION
 
 

@@ -1,0 +1,4 @@
+    return lanes.load_lanes()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 425 passed, 3 skipped, 9 warnings in 210.07s (0:03:30) ============

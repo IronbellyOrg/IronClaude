@@ -1,0 +1,6 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/run_ledger tests/sweep -q
+======================= 1748 passed, 1 warning in 22.71s =======================
+$ uv run ruff check src tests
+All checks passed!
+$ uv run ruff format --check src tests
+2249 files already formatted

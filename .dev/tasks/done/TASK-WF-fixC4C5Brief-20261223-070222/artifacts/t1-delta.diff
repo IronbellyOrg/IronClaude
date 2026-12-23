@@ -1,0 +1,20 @@
+diff --git a/src/superclaude/cli/sweep/asks.py b/src/superclaude/cli/sweep/asks.py
+index e736e6ac5..fd4b02d77 100644
+--- a/src/superclaude/cli/sweep/asks.py
++++ b/src/superclaude/cli/sweep/asks.py
+@@ -18,10 +18,11 @@ are read, so a copy can neither mint an ask nor settle one.
+ What settles an ask: a selection, only its own ``tool_result``; a marker ask, a later human
+ user record (not a tool result, not an injected system record, not a bare nudge); a Bash ask,
+ its own ``tool_result``, unless that reports a failure or only says the question is still out
+-(a send receipt, a background notice, a timeout). A question that is out is also answered by a
+-``Re: Question`` reply in a later ordinary ``check`` result, once, and only if it was already
+-out when that reply's id was first seen; a failed one never is. Elapsed time and a later
+-assistant record settle nothing; a later assistant record only sets ``moved_on``.
++(a send receipt, a background notice, a timeout). A ``Re: Question`` reply in a later ordinary
++``check`` result answers the latest question that was out when the reply's id was first seen
++and is still open, once. Orca's own notices under that subject answer nothing, and a refused
++question gets no reply. Elapsed time and a later assistant record settle nothing; a later
++assistant record only sets ``moved_on``.
+ The injected-prefix list is UNVERIFIED against a live capture (decision record, step C1b).
+ """
+ 

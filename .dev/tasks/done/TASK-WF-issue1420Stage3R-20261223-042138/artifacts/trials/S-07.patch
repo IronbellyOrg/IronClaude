@@ -1,0 +1,53 @@
+diff --git a/tests/skills/test_release_testing_file_tests.py b/tests/skills/test_release_testing_file_tests.py
+index bb92d6f64..24963061e 100644
+--- a/tests/skills/test_release_testing_file_tests.py
++++ b/tests/skills/test_release_testing_file_tests.py
+@@ -140,7 +140,7 @@ def test_an_origin_that_is_the_upstream_project_is_refused(
+ 
+ 
+ def test_usage_errors_for_the_dispatcher_and_unknown_flags(repo: ScratchRepo) -> None:
+-    for args in ([], ["frobnicate"], ["propose"], ["open", "--nope", "x"]):
++    for args in ([], ["frobnicate"], ["open", "--nope", "x"]):
+         res = repo.run(FILE_TESTS, *args)
+         assert res.code == 2 and res.stdout == "", args
+         assert "usage: file-tests.sh" in res.stderr
+@@ -694,24 +694,15 @@ def test_a_body_with_windows_line_endings_is_accepted(
+     assert run_open(repo).code == 0
+ 
+ 
+-def test_a_parent_without_a_type_is_unset_type(
++def test_a_parent_without_a_type_or_of_another_type_is_unset_type(
+     repo: ScratchRepo, prep: FakePrepare
+ ) -> None:
+-    arm(repo, view=view_json(created_body(repo, repo.x), type_name=None))
+-    res = run_open(repo)
+-    assert res.code == 1
+-    (line,) = unset_lines(res)
+-    assert line.startswith("UNSET parent type: ")
+-
+-
+-def test_a_parent_of_another_type_is_unset_type(
+-    repo: ScratchRepo, prep: FakePrepare
+-) -> None:
+-    arm(repo, view=view_json(created_body(repo, repo.x), type_name="Bug"))
+-    res = run_open(repo)
+-    assert res.code == 1
+-    (line,) = unset_lines(res)
+-    assert line.startswith("UNSET parent type: ")
++    for type_name in (None, "Bug"):
++        arm(repo, view=view_json(created_body(repo, repo.x), type_name=type_name))
++        res = run_open(repo)
++        assert res.code == 1, type_name
++        (line,) = unset_lines(res)
++        assert line.startswith("UNSET parent type: "), type_name
+ 
+ 
+ def test_a_parent_without_the_label_is_unset_label(
+@@ -831,6 +822,7 @@ def test_the_assignment_flags_and_propose_are_gone(repo: ScratchRepo) -> None:
+             assert res.code == 2 and res.stdout == "", (sub, flag)
+     res = repo.run(FILE_TESTS, "propose", "--commit", repo.x, *repo.roles.args())
+     assert res.code == 2 and "unknown subcommand: propose" in res.stderr
++    assert res.stdout == "" and "usage: file-tests.sh" in res.stderr
+ 
+ 
+ def test_the_script_names_the_trigger_label_once_and_runs_the_helper_through_uv() -> (

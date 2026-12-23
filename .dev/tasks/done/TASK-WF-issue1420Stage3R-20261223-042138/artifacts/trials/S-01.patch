@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci-trial.yml b/.github/workflows/ci-trial.yml
+index 52f03108d..aeb1c0603 100644
+--- a/.github/workflows/ci-trial.yml
++++ b/.github/workflows/ci-trial.yml
+@@ -77,7 +77,7 @@ jobs:
+             echo "the manifest lists no test: $MANIFEST"
+             exit 1
+           fi
+-          pytest -v --tb=short --color=yes -n auto --durations=0 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record" "@$RUNNER_TEMP/trial-args.txt"
++          pytest -v --tb=short --color=yes -n auto --dist worksteal --durations=0 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record" "@$RUNNER_TEMP/trial-args.txt"
+ 
+       - name: Upload the record of this trial
+         if: ${{ !cancelled() }}

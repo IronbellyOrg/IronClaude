@@ -1,0 +1,146 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 46fd1e7be..275360ea9 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -20,3 +20,5 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 1: `uv run pytest tests/docs/test_post_release_docs.py -q` after adding the helpers and `test_guide_example_extraction_handles_boundaries`: 19 passed (18 existing plus the new boundary test); `uv run ruff check tests/docs/test_post_release_docs.py`: All checks passed!; `git diff --numstat` of that file: 162 lines added, 0 deleted.
+ - Task 2: run against the current (old) guide, `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q`: `test_guide_inbound_anchors_still_resolve` passed, `test_guide_never_as_worker_phrase_rules_hold` passed, `test_guide_never_as_worker_line_matches_the_contract` failed (line 992 of the guide lacks `/sc:iteration-plan`), `test_guide_toc_targets_exist` failed (appendices A to E have no table-of-contents entry). No test was changed to force an outcome.
+ - Task 2: the two pinned tests (`test_developer_guide_never_as_worker_list_names_post_release`, `test_developer_guide_names_closeout_on_the_never_as_worker_list`) pass: 2 passed.
++- Task 3: run against the current (old) guide, `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q` fails these functions (re-run after attempt 3 of the task, same hits) (their messages name heading, line and text): `test_guide_has_no_drifting_counts_or_tag_fact_base` (prose lines 415, 419, 981, 986, 987, 1000, 1002, 1154; line 278 sits inside a fence and is not read), `test_guide_has_no_typical_size_ranges` (lines 53 to 55, 786, 1212, 1240, 1287), `test_guide_old_wrong_sentences_are_gone` (lines 59, 75, 307, 370, 592, 1215), `test_guide_allowed_tools_is_described_as_preapproval` (section 5 names neither `disallowed-tools` nor the skills page URL). Together with Task 2 the run shows 6 failed, 3 passed (anchors, phrase rules, boundaries).
++- Task 3: the two pinned tests still pass (2 passed).
+diff --git a/tests/docs/test_post_release_docs.py b/tests/docs/test_post_release_docs.py
+index 2b6554f86..3c8079ee5 100644
+--- a/tests/docs/test_post_release_docs.py
++++ b/tests/docs/test_post_release_docs.py
+@@ -556,3 +556,131 @@ def test_guide_never_as_worker_phrase_rules_hold():
+         "another line names the never-as-worker list with /sc:agent but without /sc:closeout:\n"
+         + _hits_message(others)
+     )
++
++
++DRIFT_PATTERNS = (
++    re.compile(
++        r"\b\d+\s+(?:commands|skills|agents|converted|templates|functions|hook scripts)\b"
++    ),
++    re.compile(r"\bphase \d+ commands\b", re.IGNORECASE),
++    re.compile(r"\bat tag `?v\d"),
++)
++# The quoted forms the Constraints allow, and only these. A rule of the worker contract: the line holds the
++# rule id, the file name WORKER-CONTRACT.md and a heading title of that rule, read from the contract itself
++# (the guide's own "[section 7.7](#...)" links carry no heading title). The 500-line advice: the line holds
++# "500 lines" and the link to the Claude Code skills page.
++DRIFT_ADVICE_OK = re.compile(
++    r"(?=.*\b500 lines\b)(?=.*code\.claude\.com/docs/en/skills)"
++)
++WC_CONTRACT = "src/superclaude/core/WORKER-CONTRACT.md"
++OLD_SIZE_CLAIMS = re.compile(r"~\s?(?:80-150|200-500|40-120)\s+lines")
++OLD_WRONG_SENTENCES = (
++    "Every skill MUST have a command",
++    "primary safety boundary",
++    "which no command does at P0",
++    "Each command declares a performance profile",
++    "the skill never contains usage examples or flag definitions",
++)
++SKILLS_PAGE = "https://code.claude.com/docs/en/skills"
++
++
++def _contract_rule_headings():
++    """Rule id -> titles of the headings WORKER-CONTRACT.md defines it under (outside fences).
++
++    A rule is defined by a `### WC-N.` heading or by a `- **WC-N` bullet; its titles are that
++    heading's title and the titles of the `##` and `###` headings above it.
++    """
++    titles, top, sub = {}, "", ""
++    for _, line, _, role, _ in _scan((REPO / WC_CONTRACT).read_text()):
++        if role != "text":
++            continue
++        h2 = re.match(r"## (?:\d+\. )?(.+)", line)
++        h3 = re.match(r"### (?:(WC-\d+)\. )?(.+)", line)
++        bullet = re.match(r"- \*\*(WC-\d+)\b", line)
++        if h2:
++            top, sub = h2.group(1), ""
++        elif h3:
++            sub = h3.group(2)
++            if h3.group(1):
++                titles.setdefault(h3.group(1), set()).update((top, sub))
++        elif bullet:
++            titles.setdefault(bullet.group(1), set()).update(t for t in (top, sub) if t)
++    return titles
++
++
++def _drift_allowed(line, rules):
++    if DRIFT_ADVICE_OK.search(line):
++        return True
++    return "WORKER-CONTRACT.md" in line and any(
++        title in line
++        for rule_id in re.findall(r"\bWC-\d+\b", line)
++        for title in rules.get(rule_id, ())
++    )
++
++
++def _section_lines(text, heading):
++    """(line number, heading, line) of every line of a section, fenced lines included.
++
++    The section starts at the line equal to `heading` outside fences and ends before the next heading of
++    the same or a higher level outside fences.
++    """
++    level = len(heading) - len(heading.lstrip("#"))
++    rows, inside = [], False
++    for n, line, under, role, _ in _scan(text):
++        if role == "text":
++            found = re.match(r"(#{1,6})\s+\S", line)
++            if found and line.strip() == heading:
++                inside = True
++                rows.append((n, under, line))
++                continue
++            if inside and found and len(found.group(1)) <= level:
++                break
++        if inside:
++            rows.append((n, under, line))
++    return rows
++
++
++def test_guide_has_no_drifting_counts_or_tag_fact_base():
++    rules = _contract_rule_headings()
++    assert rules, f"{WC_CONTRACT} defines no WC rule heading: moved or renamed?"
++    # the allow-list checks a real heading title, not the word "section" of the guide's own links
++    linked = "the 13 phase 1 commands by default (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers))"
++    quoted = "13 phase 1 commands (WC-2, WORKER-CONTRACT.md, Command-side rules)"
++    assert not _drift_allowed(linked, rules) and _drift_allowed(quoted, rules)
++    hits = [
++        (n, heading, line)
++        for n, heading, line in _prose_lines(_guide_text())
++        if any(p.search(line) for p in DRIFT_PATTERNS)
++        and not _drift_allowed(line, rules)
++    ]
++    assert not hits, (
++        "counts of source files or tag facts in running text:\n" + _hits_message(hits)
++    )
++
++
++def test_guide_has_no_typical_size_ranges():
++    hits = [
++        (n, heading, line)
++        for n, line, heading, _, _ in _scan(_guide_text())
++        if OLD_SIZE_CLAIMS.search(line)
++    ]
++    assert not hits, "old size-range claims:\n" + _hits_message(hits)
++
++
++def test_guide_old_wrong_sentences_are_gone():
++    hits = [
++        (n, heading, line)
++        for n, line, heading, _, _ in _scan(_guide_text())
++        if any(phrase in line for phrase in OLD_WRONG_SENTENCES)
++    ]
++    assert not hits, "old wrong sentences:\n" + _hits_message(hits)
++
++
++def test_guide_allowed_tools_is_described_as_preapproval():
++    section = _section_lines(_guide_text(), "## 5. Skills Deep Dive")
++    assert section, "the guide has no '## 5. Skills Deep Dive' heading"
++    body = "\n".join(line for _, _, line in section)
++    missing = [
++        needle for needle in ("disallowed-tools", SKILLS_PAGE) if needle not in body
++    ]
++    assert not missing, f"section 5 does not name {missing}"

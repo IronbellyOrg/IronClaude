@@ -24,6 +24,9 @@ All files here were copied from the step 1.0a read-only capture (item 7.16) and 
 | `captured-worker-show-4.json` | 4 | `orca-ide orchestration worker-show --dispatch ctx_9a3728b21883 --json` | 0 | Same. |
 | `captured-worker-show-5.json` | 4 | `orca-ide orchestration worker-show --dispatch ctx_dad78c5c1332 --json` | 0 | Same. |
 | `captured-worker-show-running.json` | not in the step 1.0a probe | `orca-ide orchestration worker-show --dispatch ctx_6c922cf310da --json` (second Q24 read-only capture, 2026-11-16; a worker that was running: `dispatch.status` `dispatched`, `projection.outcome` `in_progress`, `projection.liveness.verdict` `live`, `agentWait` null on both `terminal` and `observation`) | 0 | Rules 1 to 3 and 5 (the `title` and `preview` text was already omitted in the source capture and reads `<text removed>`); the 7 UUIDs are numbered 55 to 61, after the highest number used above. Only a null `agentWait` was seen; a non-null value was never captured (UNVERIFIED). |
+| `live-worker-show-concise.json` | not in the step 1.0a probe | `orca-ide orchestration worker-show --dispatch ctx_ba5b603a7377 --json` (live capture of 2026-12-23 on Orca `1.4.295-aidev02.0e2feed56eb0`, kept in `.dev/issues/1599/live/worker-show-1099.json`; the concise reply: `result.{dispatchId, taskId, runId, state, stage, liveness, activity, lastActivity, terminal, terminalState, workspace}`, with `liveness` a string and `workspace` as `<id>::<path>`) | 0 | A byte copy of the capture. Not sanitized by rules 1 to 3: it keeps the capture machine's worktree path and UUIDs; read for secrets on 2026-12-23, none (ids, a path, state words). |
+| `live-worker-show-full.json` | not in the step 1.0a probe | `orca-ide orchestration worker-show --dispatch ctx_ba5b603a7377 --json --full` (the same Dispatch, from `.dev/issues/1599/live/worker-show-1099-full.json`; the nested shape with `dispatch`, `worker`, `projection`, `terminal` and `observation`) | 0 | Only `result.terminal.preview` is replaced by `preview removed`; every other byte equals the capture. Same note on paths, UUIDs and the secret read as the concise show row. |
+| `live-worker-list-concise.json` | not in the step 1.0a probe | `orca-ide orchestration worker-list --run run_194a4f5c4a71 --json` (live capture of 2026-12-23, `.dev/issues/1599/live/worker-list.json`; 100 rows of 128 Dispatches) | 0 | Cut to 3 rows (`ctx_ba5b603a7377`, then the first two other rows in file order); `ok`, `result.scope`, `result.warnings` and `result.nextCursor` are as captured. The real concise reply has no `result.page` object, which the hand-shaped `captured-worker-list-concise.json` has; both files are kept, because two tests read the hand-shaped one. Same note on paths, UUIDs and the secret read as the concise show row. |
 | `captured-task-list-ready.json` | 5 | `orca-ide orchestration task-list --ready --run run_a4723d345399 --json` | 0 | None. Empty `tasks` list. |
 | `captured-task-list.json` | 5 | `orca-ide orchestration task-list --run run_a4723d345399 --json` | 0 | Rule 5 (`spec` and long `result` text removed). 5 tasks. |
 | `captured-worktree-ps.json` | 6 | `orca-ide worktree ps --json` | 0 | Rules 5 and 6 (3 of 28 worktrees kept). |
@@ -36,6 +39,13 @@ All files here were copied from the step 1.0a read-only capture (item 7.16) and 
 | `captured-tab-map-3.json` | 13 | same folder (worker `ctx_7c86fffa9716`, file `00000000-0000-4000-8000-000000000023+00000000-0000-4000-8000-000000000024`) | n/a | Same wrapper. |
 | `captured-tab-map-4.json` | 13 | same folder (worker `ctx_9a3728b21883`, file `00000000-0000-4000-8000-000000000027+00000000-0000-4000-8000-000000000028`) | n/a | Same wrapper. |
 | `captured-tab-map-5.json` | 13 | same folder (worker `ctx_dad78c5c1332`, file `00000000-0000-4000-8000-000000000031+00000000-0000-4000-8000-000000000032`) | n/a | Same wrapper. |
+
+## Live rows of 2026-12-23 (`live-20261223/`, issue 1599)
+
+| File | Source | Holds | Rules |
+|---|---|---|---|
+| `worker-shows.json` | `orca orchestration worker-show --dispatch <id> --json --full` for the ten Dispatches whose sessions were writing at the sweep of 2026-12-23T05:32:38Z, captured by the coordinator at about 06:43Z | only the fields `parse_worker_show` reads | rules 1 to 3 (fake UUIDs from number 200). The replies are later than the sweep, so `liveness.verdict`, `outcome` and `dispatch.status` hold the values of that sweep's report, `agentWait` is null and the one then-unsettled Dispatch has no close time |
+| `record-times.json` | the transcripts of those ten sessions and of two sessions with no Orca row (the coordinator's own and one whose pane had moved on) | times only, in seconds relative to the sweep's `observed_at`; no record text | session ids are fake UUIDs |
 
 ## Notes
 

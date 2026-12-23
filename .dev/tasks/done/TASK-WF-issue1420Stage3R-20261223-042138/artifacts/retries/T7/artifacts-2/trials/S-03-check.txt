@@ -1,0 +1,6 @@
+$ (patch applied) uv run pytest tests/hooks/test_launch_level_guard.py -k "test_speed_large_commands or test_speed_large_limit_catches" -q --durations=0 -p no:cacheprovider: 8 passed in 64.97s (the same command before the change: 8 passed in 329.33s)
+$ (patch removed, from the checkout root) git apply --check --verbose .dev/tasks/to-do/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-03.patch
+Checking patch tests/hooks/test_launch_level_guard.py...
+exit 0
+$ git status --short -- tests/hooks/test_launch_level_guard.py
+clean

@@ -1,0 +1,73 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 3dffc939c..cae77651b 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -1809,9 +1809,9 @@ def arm_sentence(results: dict, arm: str) -> str:
+     if not finished:
+         parts = ["no record finished"]
+     elif not have["answered"]:
+-        parts = ["no pair answered"]
++        parts = ["no pair run answered"]
+     else:
+-        parts = [f"found {have['found']} of {have['answered']} answered pairs"]
++        parts = [f"found {have['found']} of {have['answered']} answered pair runs"]
+     if finished - have["answered"]:
+         parts.append(f"{finished - have['answered']} still invalid after the retry")
+     if left:
+@@ -1892,7 +1892,7 @@ def _winner_answer(results: dict) -> tuple[list[str], str]:
+     share = round(100 * mine["input_total"] / base["input_total"])
+     lead = [
+         f"{ARM_TITLES[winner]} passed: on s0, holdout and s1k it found every target "
+-        f"the current check found ({found} against "
++        f"the current check found ({found} found pair runs against "
+         f"{results['standing']['baseline']['found']}), with {mine['input_total']:,} "
+         f"input tokens against {base['input_total']:,} ({share}%) and "
+         f"{mine['seconds']:.0f} s against {base['seconds']:.0f} s of measured time."
+@@ -1949,6 +1949,9 @@ def recommendation(results: dict) -> list[str]:
+     return [
+         *lead,
+         "",
++        "A pair run is one pair on one of s0, holdout and s1k. s1k repeats the s0 "
++        "pairs, so these counts are larger than the number of different pairs.",
++        "",
+         *(f"- {arm_sentence(results, arm)}" for arm in ARM_TITLES),
+         "",
+         then,
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index f1b4d017a..04a8b3a78 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -1461,21 +1461,21 @@ def test_the_report_has_every_section_and_keeps_projections_apart(tmp_path):
+         ),
+         (
+             "missing",
+-            "found 28 of 28 answered pairs, 1 of 29 records not finished, 280 input "
+-            "tokens over the 28 finished records.",
++            "found 28 of 28 answered pair runs, 1 of 29 records not finished, 280 "
++            "input tokens over the 28 finished records.",
+             "arm has missing or unfinished records on s0",
+             "Word ranking",
+         ),
+         (
+             "one_invalid",
+-            "found 28 of 28 answered pairs, 1 still invalid after the retry, 290 "
++            "found 28 of 28 answered pair runs, 1 still invalid after the retry, 290 "
+             "input tokens (11% of the current check).",
+             None,
+             "Jev screen",
+         ),
+         (
+             "invalid",
+-            "no pair answered, 29 still invalid after the retry, 290 input tokens "
++            "no pair run answered, 29 still invalid after the retry, 290 input tokens "
+             "(11% of the current check).",
+             None,
+             "Word ranking",
+@@ -1503,6 +1503,7 @@ def test_the_report_says_only_what_the_records_show(
+         put(tmp_path, "jev", "s0", first, made(status="invalid", tokens=10))
+     text = runner.render_report(scorer.score(conf, freeze_, tmp_path), conf)
+     assert f"- Jev screen: {line}" in answer_of(text)
++    assert "s1k repeats the s0 pairs" in answer_of(text)
+     assert f"Next experiment: {closest} came closest" in answer_of(text)
+     blockers = [s for s in text.splitlines() if s.startswith("Blocker:")]
+     if blocker:

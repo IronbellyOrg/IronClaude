@@ -16,9 +16,9 @@ The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generat
 - **shard** ("Test shard N of K", one job per index, `fail-fast: false`): run the test files of one shard on Python 3.10, except `tests/cli/test_verify_sync_hooks.py`
   - Set up uv and Python 3.10, install dependencies, sync `src/superclaude/` → `.claude/` mirrors
   - Recompute the shard's files with `partition --index` and fail when the assignment hash differs from the planner's or the list is empty
-  - Run the files in parallel (`-n auto`), stopping after 3 failures, reading them through a pytest argument file (`@file`, pytest 8.2 or later); `tests/cli/test_verify_sync_hooks.py` is excluded because it rewrites hook files in place, and runs serially in the lint job
+  - Run the files in parallel (`-n auto --dist worksteal`: an idle worker takes pending tests), stopping after 3 failures, reading them through a pytest argument file (`@file`, pytest 8.2 or later); `tests/cli/test_verify_sync_hooks.py` is excluded because it rewrites hook files in place, and runs serially in the lint job
   - Lane `shard-<i>` (one lane per shard, `shard-0` to `shard-<K-1>`, lane group `big`): the run writes its record with `--ci-record`, uploads it as the artifact `ci-record-shard-<i>` and ends with `scripts/ci_selection.py check --phase job`
-- **test** (the gate, still named "Test on Python 3.10"): needs `plan` and `shard`; downloads the shard records, requires one `record.json` per expected shard and fails unless every needed job succeeded (a failed, cancelled or skipped job fails it)
+- **test** (the gate, still named "Test on Python 3.10"): needs `plan` and `shard`; checks out nothing, downloads the shard records, requires one `record.json` per expected shard and fails unless every needed job succeeded (a failed, cancelled or skipped job fails it)
 - **swarm-marker-matrix**: Run the swarm `imm` and `inv` acceptance lanes
   - Lanes `swarm-imm` and `swarm-inv`: each leg records, uploads `ci-record-swarm-<marker>` and runs the job check
 - **lint**: Lint, plugin, sync and dependency checks in one job
@@ -31,8 +31,8 @@ The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generat
   - Lane `lint-serial`: that serial step records, then the job uploads `ci-record-lint-serial` and runs the job check
 - **doctor-check**: Run `superclaude install` and `superclaude doctor` health check
 - **evidence-guard** ("Evidence guard"): on a pull request, `superclaude evidence check` refuses bulky evidence in any of its commits. The check step is skipped, and the job ends green, only when the head branch is in this repository (not a fork) and is one of the protected branches that the target branch's `.github/branch-roles.conf` names, as for a release or a merge-back
-- **test-summary**: Aggregate check ("Test Summary") that fails unless every job above succeeded: a failed, cancelled or skipped job fails it
-  - Needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint`, `doctor-check` and `evidence-guard`; downloads the records of every lane (the shard lanes, `swarm-imm`, `swarm-inv` and `lint-serial`; `actions/download-artifact`, no merging) and runs `scripts/ci_selection.py check --phase summary`, which needs a current record for every lane
+- **test-summary**: Aggregate check ("Test Summary") that fails unless every job it needs succeeded: a failed, cancelled or skipped job fails it
+  - Needs `plan`, `shard`, `swarm-marker-matrix`, `lint`, `doctor-check` and `evidence-guard`; it does not need the gate `test`, which runs beside it and has no need the summary lacks. It checks out only `tests` and `scripts` (as `plan` does); downloads the records of every lane (the shard lanes, `swarm-imm`, `swarm-inv` and `lint-serial`; `actions/download-artifact`, no merging) and runs `scripts/ci_selection.py check --phase summary`, which needs a current record for every lane
   - Every upload step sets `overwrite: true`, so a re-run of a failed job can upload the same artifact name again; the lane table is `tests/ci_support/lanes.yaml`
 
 **Status Badge**:
@@ -98,6 +98,7 @@ uv run superclaude doctor --verbose
     │   deps, sync, arch,        │
     │   hook tests)              │
     │ • doctor-check             │
+    │ • evidence-guard           │
     │ • test-summary             │
     └────────────────────────────┘
 ```

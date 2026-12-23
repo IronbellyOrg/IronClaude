@@ -233,8 +233,9 @@ def test_reference_slug_never_leaves_the_issues_directory(description):
 
 
 def test_all_five_refs_exist():
-    """The name stays; the skill now has seven refs (estimate.md joined in issue 721, prepare.md in issue 773)."""
+    """The name stays; the skill now has eight refs (estimate.md joined in issue 721, prepare.md in issue 773, allowed-files.md in issue 1616)."""
     assert sorted(p.name for p in REFS.glob("*.md")) == [
+        "allowed-files.md",
         "chains.md",
         "claim.md",
         "create.md",
@@ -259,7 +260,7 @@ def test_st5_orca_script_is_named_in_the_files_table_and_exists():
     rows = [ln for ln in _text(SKILL).splitlines() if ln.startswith("| `scripts/")]
     assert any(ln.startswith("| `scripts/orca_worktree.py` |") for ln in rows)
     assert (SKILL_DIR / "scripts/orca_worktree.py").is_file()
-    assert len(list(REFS.glob("*.md"))) == 7
+    assert len(list(REFS.glob("*.md"))) == 8
 
 
 def test_st6_preflight_is_in_wave_0_and_worktree_is_wave_7_after_the_posts():
@@ -303,7 +304,7 @@ def test_st5_launch_prompt_template_is_in_the_files_table_and_exists():
     rows = [ln for ln in _text(SKILL).splitlines() if ln.startswith("| `templates/")]
     assert any(ln.startswith("| `templates/launch-prompt.md` |") for ln in rows)
     assert LAUNCH_TEMPLATE.is_file()
-    assert len(list(REFS.glob("*.md"))) == 7
+    assert len(list(REFS.glob("*.md"))) == 8
 
 
 LAUNCH_BLOCKS = [
@@ -1030,6 +1031,40 @@ def test_plan_block_check_fails_when_one_template_drifts():
     assert _shared_plan_lines(drifted) != _shared_plan_lines(bug)
 
 
+# --- filing writes no binding allowed-files list (issue 1616) ------------------------
+
+_ALLOWED_FILES_RULE = re.compile(
+    r"allowed files|stop and ask first|stop-and-ask", re.IGNORECASE
+)
+_OLD_ALLOWED_FILES_SENTENCE = (
+    "Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> "
+    "changed lines (an estimate). Stop and ask first if a change would leave the allowed "
+    "files, needs a GitHub write, or breaks a test that pins existing wording."
+)
+
+
+def allowed_files_rule_hits(text: str) -> list[str]:
+    """Every phrase of the old filing-time allowed-files rule that ``text`` still holds."""
+    return [m.group(0) for m in _ALLOWED_FILES_RULE.finditer(text)]
+
+
+@pytest.mark.parametrize(
+    "relative",
+    ["refs/create.md", *(f"templates/{stem}.md" for stem in sorted(ISSUE_TEMPLATES))],
+)
+def test_filing_text_holds_no_allowed_files_rule(relative):
+    assert allowed_files_rule_hits(_text(SKILL_DIR / relative)) == []
+
+
+def test_allowed_files_check_reports_the_old_template_sentence():
+    text = _text(TEMPLATES / "issue-bug-simple.md")
+    anchor = "Repo: <owner/repo>. Base branch: <branch>.\n"
+    assert anchor in text
+    restored = text.replace(anchor, f"{anchor}\n{_OLD_ALLOWED_FILES_SENTENCE}\n", 1)
+    assert allowed_files_rule_hits(text) == []
+    assert allowed_files_rule_hits(restored)
+
+
 @pytest.mark.parametrize("stem", _BUG_STEMS)
 def test_bug_fix_approach_starts_with_troubleshoot_and_uses_real_flags(stem):
     line = next(
@@ -1541,6 +1576,26 @@ def test_the_coordinator_handoff_is_the_same_paragraph_in_all_three_files():
 )
 def test_the_coordinator_handoff_paragraph_states(needle):
     assert needle in _handoff_paragraph(COMMANDS / "issue.md")
+
+
+HANDOFF_ROUND_SENTENCE = (
+    "A later claim of the same issue and stage, after the earlier round is `settled`, "
+    "writes new claim files (level `none`) or a new handoff record (the other levels), "
+    "and the coordinator's `adopt-create` opens the next round (at most 3 rounds of one "
+    "issue and stage; beyond that a person decides); "
+    "the claim itself runs no `adopt-create`."
+)
+
+
+@pytest.mark.parametrize("path", HANDOFF_FILES, ids=lambda p: p.name)
+def test_the_handoff_paragraph_ends_with_the_next_round_sentence_once(path):
+    paragraph = _handoff_paragraph(path)
+    assert paragraph.count(HANDOFF_ROUND_SENTENCE) == 1
+    assert paragraph.rstrip().endswith(HANDOFF_ROUND_SENTENCE)
+    # it follows the pinned sentence about the empty worktree, it does not replace it
+    assert paragraph.index("settles the row as `started`") < paragraph.index(
+        HANDOFF_ROUND_SENTENCE
+    )
 
 
 def test_the_claim_still_writes_no_worktree_record_for_pipeline_none():
@@ -3836,3 +3891,125 @@ def test_a_claim_without_a_usable_precedent_leaves_the_summary_unchanged(
         out = json.loads(capsys.readouterr().out)
         assert (code, out["status"]) == (0, "none")
         assert summary.read_bytes() == before
+
+
+# --- the claim-time allowed-files finder (issue 1616) --------------------------------
+
+FINDER = ROOT / "src/superclaude/agents/issue-allowed-files.md"
+FINDER_NAME = "issue-allowed-files"
+_FINDER_SPAWN = (
+    "In the same turn that spawns the accuracy worker, also spawn "
+    "`issue-allowed-files` with `subagent_type: issue-allowed-files` and never pass "
+    "the `model` parameter."
+)
+_FINDER_CHECK = 'issue_allowed_files.py" check --list "<D>/allowed-files.md" --root "<repository root>"'
+_FINDER_APPEND = 'issue_allowed_files.py" append --list "<D>/allowed-files.md" --to "<D>/issue-summary.md"'
+_FINDER_WARNING = "`allowed files unchecked: <reason>`"
+
+
+def claim_finder_problems(text: str) -> list[str]:
+    """What Wave 4 of a ``refs/claim.md`` text is missing about the finder."""
+    wave4 = _wave(text, 4)
+    problems = []
+    if _FINDER_SPAWN not in wave4:
+        problems.append("no finder spawn beside the accuracy worker")
+    check, append = wave4.find(_FINDER_CHECK), wave4.find(_FINDER_APPEND)
+    if check < 0:
+        problems.append("no check command")
+    if append < 0:
+        problems.append("no append command")
+    if 0 <= append < check:
+        problems.append("append comes before check")
+    warnings = [ln for ln in wave4.splitlines() if _FINDER_WARNING in ln]
+    if len(warnings) < 2 or not all("never a STOP" in ln for ln in warnings):
+        problems.append("a finder or append failure is not a warning without a STOP")
+    return problems
+
+
+def test_claim_wave_4_spawns_checks_and_appends_the_finder_list():
+    text = _text(REFS / "claim.md")
+    assert claim_finder_problems(text) == []
+    wave4 = _wave(text, 4)
+    assert wave4.index(_FINDER_SPAWN) < wave4.index("Spawn `issue-worker-t2`")
+    criteria = wave4.index('issue_criteria.py" append --criteria')
+    assert criteria < wave4.index(_FINDER_APPEND)
+
+
+@pytest.mark.parametrize(
+    "removed",
+    [_FINDER_SPAWN, _FINDER_CHECK, _FINDER_APPEND, "never a STOP"],
+    ids=["spawn", "check", "append", "warning-rule"],
+)
+def test_claim_finder_check_fails_when_a_part_is_removed(removed):
+    text = _text(REFS / "claim.md")
+    assert removed in text
+    assert claim_finder_problems(text.replace(removed, ""))
+
+
+def test_claim_final_output_prints_the_finder_warning():
+    text = _text(REFS / "claim.md")
+    assert "also print the held `allowed files unchecked: <reason>` line" in text
+
+
+def test_finder_ref_names_the_five_categories_and_requires_a_reason():
+    text = _text(REFS / "allowed-files.md")
+    script = _text(SKILL_DIR / "scripts" / "issue_allowed_files.py")
+    for category in (
+        "touched",
+        "copy",
+        "byte-copy-pin",
+        "wording-pin-test",
+        "wording-pin-doc",
+    ):
+        assert f"- `{category}`:" in text, category
+        assert f'"{category}"' in script, category
+    assert "A row without a reason is not accepted." in text
+
+
+def test_finder_exception_rule_reaches_the_summary_block():
+    ref = _text(REFS / "allowed-files.md")
+    path = SKILL_DIR / "scripts" / "issue_allowed_files.py"
+    spec = importlib.util.spec_from_file_location("issue_allowed_files_proto", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.modules.pop(spec.name, None)
+    for needle in ("not a boundary", "records the file and the reason in one line"):
+        assert needle in ref, needle
+        assert needle in module.SCOPE_NOTE, needle
+
+
+def test_tiers_and_skill_tables_list_the_finder_with_its_pin():
+    pin = re.search(r"^model: (\S+)$", _text(FINDER), re.M).group(1)
+    for path in (SKILL, REFS / "tiers.md"):
+        rows = [
+            ln
+            for ln in _text(path).splitlines()
+            if ln.startswith("|") and f"`{FINDER_NAME}`" in ln
+        ]
+        assert any(f"`{pin}`" in ln for ln in rows), path.name
+
+
+def test_general_worker_rules_name_the_finder_as_their_exception():
+    lines = [
+        ln
+        for ln in _text(SKILL).splitlines()
+        if ln.startswith("The claim-time finder `issue-allowed-files`")
+    ]
+    assert len(lines) == 1
+    for needle in (
+        "unavailable model",
+        "writing their own files",
+        "text return",
+        "allowed files unchecked: <reason>",
+        "STOP",
+    ):
+        assert needle in lines[0], needle
+
+
+def test_summary_template_leaves_the_block_to_the_claim():
+    text = _text(TEMPLATES / "issue-summary.md")
+    assert "The claim appends the allowed-files block" in text
+    assert "the worker must not write it" in text

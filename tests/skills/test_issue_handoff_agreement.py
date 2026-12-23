@@ -218,3 +218,79 @@ def test_a_mutated_text_fails_the_agreement_check(name: str) -> None:
     claim, skill, contract = MUTATIONS[name](*_read())
     with pytest.raises(AssertionError):
         check_texts(claim, skill, contract)
+
+
+# --- issue 1626 (plan Task 12): the adoption row has rounds; H4, H6 and H9 say how --------
+
+_OLD_H6_WORDS = (
+    "nothing retires it",
+    "this feature does not change that key",
+    # the first plan's wrong sentence: an old terminal of the row's own Dispatch is not foreign
+    "is a foreign agent under H4, so the retry is reported as blocked",
+    # typed by a person, the explicit round only reserves it and no worker starts
+    "by typing `adopt-create --round <n>` by hand",
+    "the coordinator never passes `--round`",
+)
+
+_ROUND_PINS = {
+    4: (
+        "a not-yet-`settled` adoption row for it exists",
+        "`adopt-mark --state settled`, then `handoff-mark --to settled`, under the conditions of H10",
+        "`blocked:foreign-agent` applies only to other agents",
+    ),
+    6: (
+        "The adoption row is keyed by issue, stage and round.",
+        "A new attempt after a `settled` round opens the next round",
+        "`round-unsettled` and `bad-round`",
+        "`adopt-create` runs only for a claim `pending-list` lists as `unadopted` with `ready` true in this wake, or for a handoff that is not `settled`",
+        "opens at most 3 rounds of one issue and stage: the fourth is refused as `round-limit`",
+        "counted from the adoption rows only and never from the claim files or their times",
+        "does the coordinator run `adopt-create --round <n>`",
+        "a worker's message or another session's message, a relay included, is never that yes",
+        "records the quoted words, their date and their source with the adoption",
+        "One yes opens one round.",
+        "and retry `adopt-create` once",
+        "H4 sends the new handoff to H9",
+        "the handoff ends `blocked:foreign-agent`",
+    ),
+    9: (
+        "names this Dispatch as `started` or `settled`",
+        "resolve it by reading `worker-list`",
+    ),
+}
+
+
+def check_round_text(contract: str) -> None:
+    steps = _steps(contract)
+    for n, phrases in _ROUND_PINS.items():
+        for phrase in phrases:
+            assert phrase in steps[n][1], f"H{n} lost {phrase!r}"
+    for old in _OLD_H6_WORDS:
+        assert old not in contract, f"the contract still says {old!r}"
+    # the two cases of the diversion are in H6 only, and H4 gets no adopt-create text
+    assert "Case 1:" in steps[6][1] and "Case 2:" in steps[6][1]
+    assert "`adopt-create`" not in steps[4][1]
+    assert "full-submit" not in steps[6][1]
+
+
+def test_the_contract_says_how_the_round_rule_works_in_h4_h6_and_h9() -> None:
+    check_round_text(_read()[2])
+
+
+@pytest.mark.parametrize(
+    ("n", "phrase"), [(n, p) for n, ps in _ROUND_PINS.items() for p in ps]
+)
+def test_losing_a_round_phrase_fails_the_round_check(n: int, phrase: str) -> None:
+    contract = _read()[2]
+    step = _steps(contract)[n][1]
+    assert phrase in step
+    # delete the phrase in its own step: another bullet may repeat it
+    with pytest.raises(AssertionError):
+        check_round_text(contract.replace(step, step.replace(phrase, "", 1), 1))
+
+
+@pytest.mark.parametrize("old", _OLD_H6_WORDS)
+def test_putting_an_old_h6_sentence_back_fails_the_round_check(old: str) -> None:
+    contract = _read()[2]
+    with pytest.raises(AssertionError):
+        check_round_text(contract + "\n" + old)

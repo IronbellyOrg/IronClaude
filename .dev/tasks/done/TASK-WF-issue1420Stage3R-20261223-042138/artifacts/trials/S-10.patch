@@ -1,0 +1,39 @@
+diff --git a/tests/unit/test_ccsession_tiers.py b/tests/unit/test_ccsession_tiers.py
+index bc270b33f..ede6aa930 100644
+--- a/tests/unit/test_ccsession_tiers.py
++++ b/tests/unit/test_ccsession_tiers.py
+@@ -857,6 +857,8 @@ class StandInGateway:
+     def __init__(self):
+         self.script: dict[str, list] = {}
+         self.calls: list[tuple[str, dict]] = []
++        # set once a paused reply has sent its headers and first event
++        self.paused = threading.Event()
+         gateway = self
+ 
+         class Handler(http.server.BaseHTTPRequestHandler):
+@@ -901,6 +903,7 @@ class StandInGateway:
+                     first, rest = (OK_SSE % req["model"].encode()).split(b"\n\n", 1)
+                     self.wfile.write(first + b"\n\n")
+                     self.wfile.flush()
++                    gateway.paused.set()
+                     time.sleep(step[1])
+                     if step[0] == "pause-stream":
+                         self.wfile.write(rest)
+@@ -2310,7 +2313,7 @@ def test_a_busy_shim_is_never_stopped_by_a_new_launch(tmp_path: Path) -> None:
+             )
+         )
+         streaming.start()
+-        time.sleep(1)  # the reply has started and is paused
++        assert gateway.paused.wait(30)  # the reply has started and is paused
+         out, url2 = _real_launch(
+             tmp_path, port, upstream=gateway.url, CCSESSION_SHOW_ALL_MODELS="1"
+         )
+@@ -2430,7 +2433,7 @@ def test_shim_outlives_the_terminal_that_started_it(tmp_path: Path) -> None:
+ 
+         streaming = threading.Thread(target=ask, daemon=True)
+         streaming.start()
+-        time.sleep(1)  # the reply has started and is paused
++        assert gateway.paused.wait(30)  # the reply has started and is paused
+ 
+         # Close the terminal the way Orca does.
+         under_terminal = _descendants(terminal.pid)

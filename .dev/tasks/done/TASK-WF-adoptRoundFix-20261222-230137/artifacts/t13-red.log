@@ -1,0 +1,160 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1626
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 1689 items / 1661 deselected / 28 selected
+
+tests/skills/test_worker_contract.py .FFFFFFFFFFFFFFFFFFFFFFF.FFF        [100%]
+
+=================================== FAILURES ===================================
+__ test_the_settle_step_is_in_reserve_h10_completion_closeout_and_settlement ___
+tests/skills/test_worker_contract.py:8420: in test_the_settle_step_is_in_reserve_h10_completion_closeout_and_settlement
+    assert _settle_problems(_duties()) == []
+E   AssertionError: assert ['- **Reserve... second', ...] == []
+E     
+E     Left contains 23 more items, first extra item: '- **Reserve before starting.**: The row is per issue, stage and round'
+E     Use -v to get more diff
+_ test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-The row is per issue, stage and round] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'The row is per issue, stage and round' in '- **Reserve before starting.** Create the adoption row (`adopt-create`) before `worker-start`; only a `created` resul...ready, and `uncertain` when it does not. Never start again for an `uncertain` row: settle it by reading `worker-list`.'
+_ test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-a new round opens only after the earlier round is `settled`] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'a new round opens only after the earlier round is `settled`' in '- **Reserve before starting.** Create the adoption row (`adopt-create`) before `worker-start`; only a `created` resul...ready, and `uncertain` when it does not. Never start again for an `uncertain` row: settle it by reading `worker-list`.'
+_ test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-phrase2] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert '`adopt-create` runs only for a claim `pending-list` lists as `unadopted` with `ready` true in this wake, or for a handoff that is not `settled`' in '- **Reserve before starting.** Create the adoption row (`adopt-create`) before `worker-start`; only a `created` resul...ready, and `uncertain` when it does not. Never start again for an `uncertain` row: settle it by reading `worker-list`.'
+_ test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-phrase3] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert "A new round at level `none` needs no live agent in the issue's worktree, and when the old agent is still alive the existing continuation path is used" in '- **Reserve before starting.** Create the adoption row (`adopt-create`) before `worker-start`; only a `created` resul...ready, and `uncertain` when it does not. Never start again for an `uncertain` row: settle it by reading `worker-list`.'
+_ test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-resolve it by reading `worker-list`] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'resolve it by reading `worker-list`' in '- **Reserve before starting.** Create the adoption row (`adopt-create`) before `worker-start`; only a `created` resul...ready, and `uncertain` when it does not. Never start again for an `uncertain` row: settle it by reading `worker-list`.'
+____ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase5] ____
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert "run `adopt-mark --state settled --dispatch-id <the row's Dispatch id> [--round <n>]` first and `handoff-mark --to settled` second" in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-`marked` or `already` is done] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert '`marked` or `already` is done' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-`bad-move` or `bad-dispatch-id` is reported to a person] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert '`bad-move` or `bad-dispatch-id` is reported to a person' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-settle with the id the row holds] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'settle with the id the row holds' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+____ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase9] ____
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'stays unsettled until a person decides, except when the worktree is gone and `worker-list` no longer lists the Dispatch' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-settling must not wait (H2)] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'settling must not wait (H2)' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-report the adoption row as left `started`] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'report the adoption row as left `started`' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-a later attempt then stops at H6 with `already-started` and a person decides] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'a later attempt then stops at H6 with `already-started` and a person decides' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-after a restart the coordinator reads the Dispatch id from the run note, else] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'after a restart the coordinator reads the Dispatch id from the run note, else' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+___ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase14] ____
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert "the earlier handoff record's `execution.dispatch_id`, read with `handoff-show <the issue folder> --issue <N>`" in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+___ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase15] ____
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert "at level `none` no handoff record and no `by-dispatch` pointer exist and no verb prints the row's Dispatch id" in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-that the adoption row is still `started`, that rule D1 will not fire for it] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'that the adoption row is still `started`, that rule D1 will not fire for it' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_ test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-`no-row` means] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert '`no-row` means' in "  10. **H10 Verify.** Count again as in H4 (the handoff's own Dispatch is the expected agent, not a foreign one): gov...one, `handoff-mark --to settled`. A count of 2 is reported with the terminal handles; nothing is closed automatically."
+_____ test_settle_phrase_deletion_is_detected[- **Completion.**-phrase18] ______
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'after a `worker-list` read shows the Dispatch finished, for every outcome and without a grant row, the coordinator runs the settle command of H10' in "- **Completion.** After the coordinator has read a level-`none` worker's `worker_done` contract, or a launched agent'...hand-back round: the Not-done result duty below handles it as the `replan_failed` stop, and no `complete` runs for it."
+_ test_settle_phrase_deletion_is_detected[- **Completion.**-the settle never runs from the `worker-list` state alone] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'the settle never runs from the `worker-list` state alone' in "- **Completion.** After the coordinator has read a level-`none` worker's `worker_done` contract, or a launched agent'...hand-back round: the Not-done result duty below handles it as the `replan_failed` stop, and no `complete` runs for it."
+_ test_settle_phrase_deletion_is_detected[- **Closeout.**-After round 2 starts, the Dispatch id of round 1 is the one in the run note] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   AssertionError: assert 'After round 2 starts, the Dispatch id of round 1 is the one in the run note' in '- **Closeout.** The Dispatch id the coordinator records in `handoff.execution` and in the adoption row is the id it p...ator ever acted on has no Task; closeout then ends the task item as `not_reached`, which is stated and is not a fault.'
+_ test_settle_phrase_deletion_is_detected[  - **Terminal settlement.**-After round 2 starts, the Dispatch id of round 1 is the one in the run note] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'After round 2 starts, the Dispatch id of round 1 is the one in the run note' in "  - **Terminal settlement.** Under the owner's standing order of 2026-12-04 `/sc:closeout` releases, on the done path...hat arrives after the worktree was deleted releases only when the row is still found by Dispatch id and is releasable."
+_ test_settle_phrase_deletion_is_detected[- **Restart close clause.**-resolves the uncertain start by reading `worker-list` as H9 does] _
+tests/skills/test_worker_contract.py:8429: in test_settle_phrase_deletion_is_detected
+    assert phrase in line
+E   assert 'resolves the uncertain start by reading `worker-list` as H9 does' in '- **Restart close clause.** The owner\'s order (2026-12-15), quoted: "yes the coordinator close a still-running old a...he O9 order and the Terminal settlement keep governing it), or any terminal that is not in the exact worktree\'s list.'
+______ test_the_settle_runs_adoption_row_first_and_handoff_second_in_h10 _______
+tests/skills/test_worker_contract.py:8435: in test_the_settle_runs_adoption_row_first_and_handoff_second_in_h10
+    assert h10.index("`adopt-mark --state settled") < h10.index(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: substring not found
+_________ test_the_contract_names_no_checkout_path_in_the_settle_text __________
+tests/skills/test_worker_contract.py:8443: in test_the_contract_names_no_checkout_path_in_the_settle_text
+    assert "settle it by reading `worker-list`" not in _contract()
+E   AssertionError: assert 'settle it b...worker-list`' not in '# Worker co... retired |\n'
+E     
+E     'settle it by reading `worker-list`' is contained here:
+E       ain` row: settle it by reading `worker-list`.
+E       - **Worktree, then worker.** Run the existing worktree step of the installed `sc-issue-protocol` skill (the script orca_worktree.py, subcommand worktree, with `--repo <R> --number <N> --base origin/<B> --source <the claim's issue folder>`), which creates or reuses the worktree without launching an agent of its own (it must copy the claim's issue folder in first), then run `worker-start --worktree path:<exact path it printed> --agent claude --spec <the worker brief for...
+E     
+E     ...Full output truncated, use '-vv' to show
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1626/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1626
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_worker_contract.py::test_the_settle_step_is_in_reserve_h10_completion_closeout_and_settlement
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-The row is per issue, stage and round]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-a new round opens only after the earlier round is `settled`]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-phrase2]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-phrase3]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Reserve before starting.**-resolve it by reading `worker-list`]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase5]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-`marked` or `already` is done]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-`bad-move` or `bad-dispatch-id` is reported to a person]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-settle with the id the row holds]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase9]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-settling must not wait (H2)]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-report the adoption row as left `started`]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-a later attempt then stops at H6 with `already-started` and a person decides]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-after a restart the coordinator reads the Dispatch id from the run note, else]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase14]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-phrase15]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-that the adoption row is still `started`, that rule D1 will not fire for it]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  10. **H10 Verify.**-`no-row` means]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Completion.**-phrase18]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Completion.**-the settle never runs from the `worker-list` state alone]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Closeout.**-After round 2 starts, the Dispatch id of round 1 is the one in the run note]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[  - **Terminal settlement.**-After round 2 starts, the Dispatch id of round 1 is the one in the run note]
+FAILED tests/skills/test_worker_contract.py::test_settle_phrase_deletion_is_detected[- **Restart close clause.**-resolves the uncertain start by reading `worker-list` as H9 does]
+FAILED tests/skills/test_worker_contract.py::test_the_settle_runs_adoption_row_first_and_handoff_second_in_h10
+FAILED tests/skills/test_worker_contract.py::test_the_contract_names_no_checkout_path_in_the_settle_text
+=========== 26 failed, 2 passed, 1661 deselected, 1 warning in 2.82s ===========

@@ -305,7 +305,7 @@ A missing or malformed version (a leading `v` included), an unknown or repeated 
 | `--root` | The checkout root; it also decides which project is read | Folder holding `.git` (default: found by walking up from the current folder) |
 | `--output` | The report folder | `<root>/.dev/sweeps/` or a folder below it (the default) |
 
-It only reads. The report has 13 sections and puts every session in one of 8 classes; see [the commands reference](commands.md#scsweep---read-only-run-worktree-and-session-report). It is for a coordinator or a person, never a dispatched worker.
+It only reads. The report has 13 sections and puts every session in one of 9 classes; see [the commands reference](commands.md#scsweep---read-only-run-worktree-and-session-report). It is for a coordinator or a person, never a dispatched worker.
 
 ### Worktrees Command Flags (`/sc:worktrees`)
 

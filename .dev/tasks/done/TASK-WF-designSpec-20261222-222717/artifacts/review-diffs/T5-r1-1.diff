@@ -1,0 +1,287 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 9ae1aac7e..3f511dfd1 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -8,11 +8,66 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ 
+ | Guide heading | Short quote | Class | Evidence | Verifier | Result |
+ |---|---|---|---|---|---|
++| R05.01 Header | "the day this guide was last checked in full against the source" | A | Last Updated value 2026-12-22 = day of this task's full check; date from the session context and the run log of guide-evidence.md | reader-T5: OK | OK |
++| R05.02 Header | "Where this guide and a source file disagree, the source file wins" | B | plan Constraints, bullet Authority (.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/TASK-WF-designSpec-20261222-222717.md) | reader-T5: OK | OK |
++| R05.03 Header | "The guide names no release tag and no version." | B | tests/docs/test_post_release_docs.py:561-567 (DRIFT_PATTERNS, the tag pattern); spliced run of test_guide_has_no_drifting_counts_or_tag_fact_base names no hit above line 440 | reader-T5: OK | FIXED |
++| R05.04 Header | "assume a checkout close to the revision of this guide" | B | plan Task 5 header rule (TASK-WF-designSpec-20261222-222717.md, Task 5 text); section 10 heading exists, old guide line 1306 | reader-T5: OK | OK |
++| R05.05 Table of Contents | "Appendix A: SKILL.md Skeleton Template" | B | tests/docs/test_post_release_docs.py:456-489 (test_guide_toc_targets_exist); spliced run passes; appendix headings at old guide lines 2000, 2072, 2140, 2185, 2199; slug of `SKILL.md` is `skillmd` per _github_slug at line 443 | reader-T5: OK | FIXED |
++| R05.06 1.1 What SuperClaude Is | "Those files are read, not run" | D | docs/developer-guide/technical-architecture.md:7 ("Most of SuperClaude is `.md` instruction files ... Two parts do run code") | reader-T5: OK | OK |
++| R05.07 1.1 What SuperClaude Is | "see What Runs Code" | D | docs/developer-guide/technical-architecture.md:341 (heading `### What Runs Code`) | reader-T5: OK | OK |
++| R05.08 1.1 What SuperClaude Is | "can list the personas it uses in a `personas:` frontmatter line" | E | `grep -L '^personas:' src/superclaude/commands/*.md` lists five files without the line (business-panel.md, handoff.md, implement.md, release-pipeline.md, workflow.md), so the guide says "can"; src/superclaude/commands/analyze.md has the line | reader-T5: OK after fix (the reader found the first wording wider than its evidence; the guide sentence and this row were corrected, then re-checked against the cited file) | FIXED |
++| R05.09 1.1 What SuperClaude Is | "MCP integration that connects Claude Code to external tools" | D | src/superclaude/core/CLAUDE.md:16-24 (MCP Servers table) | reader-T5: OK | OK |
++| R05.10 1.2 Command, Skill, and Agent | "`src/superclaude/commands/<name>.md`" | D | `ls src/superclaude/commands` lists adversarial.md, brainstorm.md and others; `ls src/superclaude/skills/sc-brainstorm-protocol` prints SKILL.md and refs; `ls src/superclaude/agents` lists merge-executor.md | reader-T5: OK | OK |
++| R05.11 1.2 Command, Skill, and Agent | "A command holds the interface only" | D | src/superclaude/commands/adversarial.md:145-157 (Activation section, then Unattended mode section); src/superclaude/commands/brainstorm.md:141-146 | reader-T5: OK | OK |
++| R05.12 1.2 Command, Skill, and Agent | "carries an `## Unattended mode` section that lists what that command resolves for itself" | F | src/superclaude/commands/adversarial.md:153-155; src/superclaude/core/WORKER-CONTRACT.md:3 ("Each changed command adds a short `## Unattended mode` section") | reader-T5: OK | OK |
++| R05.13 1.2 Command, Skill, and Agent | "Keep `SKILL.md` under 500 lines. Move detailed reference material" | C | https://code.claude.com/docs/en/skills: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (fetched 2026-12-22) | reader-T5: OK | OK |
++| R05.14 1.2 Command, Skill, and Agent | "Some skills in this repository are longer than that" | A | `wc -l src/superclaude/skills/*/SKILL.md` (sorted) tops at 2963 for sc-adversarial-protocol, 2026 for sc-reflect-protocol, 711 for sc-troubleshoot-protocol | reader-T5: OK | OK |
++| R05.15 1.2 Command, Skill, and Agent | "delegates work to agents such as `debate-orchestrator` and `merge-executor`" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:127 and 313 (Delegation lines); src/superclaude/agents/debate-orchestrator.md and merge-executor.md exist | reader-T5: OK | OK |
++| R05.16 1.2 Command, Skill, and Agent | "The loop below lists every skill folder whose command is missing." | E | the loop shown in the guide (for each skills folder, strip `sc-` and `-protocol`, test that src/superclaude/commands/<name>.md exists, echo the folder name when it does not) printed exactly ccsession-tag, confidence-check, sc-bare-review, sc-crash-recovery (run 2026-12-22) | reader-T5: OK | FIXED |
++| R05.17 1.2 Command, Skill, and Agent | "chosen by Claude from their descriptions" | C | src/superclaude/skills/confidence-check/SKILL.md:3 ("Use before starting any implementation"); src/superclaude/skills/sc-crash-recovery/SKILL.md:3 ("Use this skill whenever the user mentions a server crash"); https://code.claude.com/docs/en/skills: "skill descriptions are loaded into context so Claude knows what's available" (fetched 2026-12-22) | reader-T5: OK | OK |
++| R05.18 1.2 Command, Skill, and Agent | "delegate-only and has no slash command" | D | src/superclaude/skills/sc-bare-review/SKILL.md:3 ("Delegate-only - no slash command") | reader-T5: OK | OK |
++| R05.19 1.2 Command, Skill, and Agent | "`ccsession-tag` is retired" | D | src/superclaude/skills/ccsession-tag/SKILL.md:3-5 (description "Retired", `user-invocable: false`, `disable-model-invocation: true`); https://code.claude.com/docs/en/skills: "`user-invocable: false`: Only Claude can invoke the skill" and "`disable-model-invocation: true`: Claude can't invoke the skill on its own" (fetched 2026-12-22) | reader-T5: OK | OK |
++| R05.20 1.2 Command, Skill, and Agent | "`ccsession-tag` is retired ... Do not use it as a model" | D | src/superclaude/skills/ccsession-tag/SKILL.md:11-12 (retired; the old sentence about the installer is removed because src/superclaude/cli/install_skill.py:104-117 accepts more than a SKILL.md) | reader-T5: OK after fix (the reader found the first wording wider than its evidence; the guide sentence and this row were corrected, then re-checked against the cited file) | FIXED |
++| R05.21 1.2 Command, Skill, and Agent | "A command with no `## Activation` section has no skill behind it" | D | `grep -L '^## Activation'` over src/superclaude/commands/ includes analyze.md; src/superclaude/commands/analyze.md:28 (`## Behavioral Flow`) and :106 (`## Unattended mode`); no skills folder named sc-analyze-protocol | reader-T5: OK | OK |
++| R05.22 1.2 Command, Skill, and Agent | "a skill does not need a command in front of it" | B | replaces old guide line 59 "Every skill MUST have a command in front of it"; tests/docs/test_post_release_docs.py:577-583 (OLD_WRONG_SENTENCES); loop output of R05.16 shows four skills without a command | reader-T5: OK | FIXED |
++| R05.23 1.3 The Activation Pattern | "**MANDATORY**: Before executing any protocol steps, invoke:" | D | src/superclaude/commands/brainstorm.md:141-146 (block copied from these lines) | reader-T5: OK | FIXED |
++| R05.24 1.3 The Activation Pattern | "the frontmatter `name` is `sc:<name>-protocol` and the folder is `sc-<name>-protocol`" | A | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:2 (`name: sc:brainstorm-protocol`); `grep '^name: ' src/superclaude/skills/*/SKILL.md` shows sc:<name>-protocol for most and sc-recommend, sc-bare-review, sc-crash-recovery, sc-spec-panel-stoprule-protocol as the other forms | reader-T5: OK | OK |
++| R05.25 1.3 The Activation Pattern | "its line reads `> Skill sc-recommend`" | D | src/superclaude/commands/recommend.md:58-60; src/superclaude/skills/sc-recommend/SKILL.md:2 | reader-T5: OK | OK |
++| R05.26 1.3 The Activation Pattern | "All of them use the `**MANDATORY**` line except" | A | `grep -l` for the MANDATORY line over src/superclaude/commands/ matches every command with an Activation section but spec-panel-stoprule.md; src/superclaude/commands/spec-panel-stoprule.md:12-16 has `> Skill sc:spec-panel-stoprule-protocol` and no MANDATORY line | reader-T5: OK | OK |
++| R05.27 1.3 The Activation Pattern | "`src/superclaude/skills/sc-task-protocol/SKILL.md` has one with the `/sc:task` flags" | D | src/superclaude/skills/sc-task-protocol/SKILL.md:42-50 (`## Usage` with `--compliance`, `--skip-compliance`, `--verify`); replaces old guide line 75 "the skill never contains usage examples or flag definitions" | reader-T5: OK | FIXED |
++| R05.28 1.4 Where the Files Live | "`src/superclaude/`: commands, skills, agents, core" | D | `ls src/superclaude` lists agents, commands, core, hooks, skills; `ls src/superclaude/core` lists CLAUDE.md, HOW-WE-WORK.md, WORKER-CONTRACT.md | reader-T5: OK | OK |
++| R05.29 1.4 Where the Files Live | "`superclaude install` copies from it to `~/.claude/`" | E | src/superclaude/cli/install_core.py:42-53 (core files to ~/.claude), install_commands.py:4 (commands to ~/.claude/commands/sc/), install_skills.py:76 (skills to ~/.claude/skills) | reader-T5: OK | OK |
++| R05.30 1.4 Where the Files Live | "`make sync-dev` copies it to the project `.claude/`" | E | Makefile:125-151 (sync-dev loops over skills, agents, commands); Makefile:191 (verify-sync target) | reader-T5: OK | OK |
++| R05.31 1.4 Where the Files Live | "git-ignored output of `make sync-dev`" | D | .gitignore:134-135 (`.claude/*` then `!.claude/settings.json`); .gitignore:136-141 also un-ignore part of `.claude/cache/`, so the guide no longer says "the one tracked file"; CLAUDE.md:16 (rule never stage `.claude/` contents) | reader-T5: OK after fix (the reader found the first wording wider than its evidence; the guide sentence and this row were corrected, then re-checked against the cited file) | FIXED |
++| R05.32 1.4 Where the Files Live | "That file imports only `BASH_INSPECTION_POLICY.md`" | D | src/superclaude/core/CLAUDE.md:3 (the only line matching `^@`) | reader-T5: OK | OK |
++| R05.33 1.4 Where the Files Live | "read on demand; they are never `@`-imported" | D | src/superclaude/cli/install_core.py:22 and 31 (HOW-WE-WORK.md and WORKER-CONTRACT.md installed with the core files); src/superclaude/core/CLAUDE.md:3 is the only @ import | reader-T5: OK | OK |
++| R05.34 1.5 Path Rules for Primitives | "`~/.claude/commands/sc/<name>.md`" | D | CLAUDE.md:80-93 (installed path table: skill, agent, command, core doc, template, hook) | reader-T5: OK | OK |
++| R05.35 1.5 Path Rules for Primitives | "Accept the project copy too" | D | CLAUDE.md:96 (Dual surface rule) | reader-T5: OK | OK |
++| R05.36 1.5 Path Rules for Primitives | "a personal `~/.claude/skills/` copy wins over a project `.claude/skills/` copy" | C | https://code.claude.com/docs/en/skills: "Enterprise over personal, and personal over project." (fetched 2026-12-22); CLAUDE.md:96 | reader-T5: OK | OK |
++| R05.37 1.5 Path Rules for Primitives | "a project `.claude/agents/` copy wins over a user `~/.claude/agents/` copy" | C | https://code.claude.com/docs/en/sub-agents: priority table lists `.claude/agents/` (3) above `~/.claude/agents/` (4), "uses the one from the higher-priority location" (fetched 2026-12-22); CLAUDE.md:96 | reader-T5: OK | OK |
++| R05.38 1.5 Path Rules for Primitives | "Package code ... and `src/superclaude/examples/` are not copied" | D | CLAUDE.md:95; `ls -d src/superclaude/cli src/superclaude/pm_agent src/superclaude/contracts src/superclaude/examples` all exist | reader-T5: OK | OK |
++| R05.39 1.5 Path Rules for Primitives | "`src/superclaude/...` is fine only in maintainer instructions" | D | CLAUDE.md:97 (Allowed list) | reader-T5: OK | OK |
++| R05.40 1.5 Path Rules for Primitives | "run `grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks}`" | E | CLAUDE.md:98; tests/skills/test_primitive_dual_surface_lookup.py:14-77 (test_adversarial_prerequisite_checks_accept_both_surfaces and others) | reader-T5: OK | OK |
++| R05.41 1.6 How to Read This Guide | "defined in `src/superclaude/core/WORKER-CONTRACT.md` (installed as `~/.claude/WORKER-CONTRACT.md`)" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("This file is installed to `~/.claude/WORKER-CONTRACT.md`"); src/superclaude/cli/install_core.py:31 | reader-T5: OK | OK |
++| R05.42 1.6 How to Read This Guide | "cites rules by id and heading, never by line number" | B | tests/docs/test_post_release_docs.py:572-618 (DRIFT_ADVICE_OK and _drift_allowed: rule id plus heading title); plan Constraints bullet on counts | reader-T5: OK | OK |
++| R05.43 1.6 How to Read This Guide | "`command`, `skill`, `agent`, `ref` or `plain`" | B | tests/docs/test_post_release_docs.py:689 (EXAMPLE_KINDS) and 715-725 (test_guide_examples_are_labelled); every fence of the new text carries a second word `plain` | reader-T5: OK | OK |
++| R05.44 1.2 Command, Skill, and Agent | "(old size ranges removed)" | B | tests/docs/test_post_release_docs.py:576 (OLD_SIZE_CLAIMS) and 661-667; spliced run of test_guide_has_no_typical_size_ranges names hits only at old lines 811, 1237, 1265, 1312 (later sections), none in the block | reader-T5: OK | REMOVED |
++| R05.45 header Pointers | "Section 10 points at real files in the repository instead of copying them" | D | the section 10 rewrite (task 14) holds pointer tables; the appendices A to C remain templates, so the header names section 10 only | reader-T5: OK (parent check of the reader's unrowed line) | FIXED |
++| R05.46 1.2 Command, Skill, and Agent | "`@agent-<name>`, or a skill that delegates" | C | https://code.claude.com/docs/en/sub-agents, fetched 2026-12-22: "You can also type the mention manually without using the picker: `@agent-<name>` for local subagents" | reader-T5: OK (parent check of the reader's unrowed line) | OK |
++| R05.47 1.2 Command, Skill, and Agent | "Its `## Activation` section tells Claude to load the skill `sc-adversarial-protocol`" | D | src/superclaude/commands/adversarial.md:145-148 (the Activation block names `sc:adversarial-protocol`); folder src/superclaude/skills/sc-adversarial-protocol/ exists | reader-T5: OK (parent check of the reader's unrowed line) | OK |
+ 
+ ## Part 2: Corrections table
+ 
+ (columns: number, old guide lines, old sentence, correct statement, evidence file and line, replacement heading, status VERIFIED or LEAD)
+ 
++| Number | Old guide lines | Old sentence | Correct statement | Evidence file and line | Replacement heading | Status |
++|---|---|---|---|---|---|---|
++| 1 | 51-55 | "Typical Size" column: "~80-150 lines" (command), "~200-500 lines" (skill), "~40-120 lines" (agent) | There is no typical size for all files. A command holds the interface only; a skill moves detail into `refs/`. Claude Code advises keeping SKILL.md under 500 lines, and some skills here are longer (sc-adversarial-protocol SKILL.md is 2963 lines). | tests/docs/test_post_release_docs.py:576 (OLD_SIZE_CLAIMS); https://code.claude.com/docs/en/skills (fetched 2026-12-22); `wc -l src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | 1.2 Command, Skill, and Agent | VERIFIED |
++| 2 | 59 | "Every skill MUST have a command in front of it." | A skill does not need a command. Skills with no command are confidence-check, sc-bare-review, sc-crash-recovery and the retired ccsession-tag; a command with no Activation section has no skill. | loop over src/superclaude/skills/ printed those four folders (run 2026-12-22); src/superclaude/skills/sc-bare-review/SKILL.md:3; src/superclaude/skills/ccsession-tag/SKILL.md:3-5; tests/docs/test_post_release_docs.py:577-578 | 1.2 Command, Skill, and Agent | VERIFIED |
++| 3 | 75 | "the skill never contains usage examples or flag definitions" | A skill may hold a usage section with flags; the command is where a user looks them up. | src/superclaude/skills/sc-task-protocol/SKILL.md:42-50 (`## Usage` with `--compliance`, `--skip-compliance`, `--verify`); tests/docs/test_post_release_docs.py:582 | 1.3 The Activation Pattern | VERIFIED |
++| 4 | 63 | "Every command that backs a skill MUST include an `## Activation` section" with the old block (bare `> Skill <skill-name>` form) | The real block has the `**MANDATORY**` line, the `> Skill sc:<name>-protocol` line and a sentence that names the skill path; spec-panel-stoprule uses a shorter form and recommend names `sc-recommend`. | src/superclaude/commands/brainstorm.md:141-146; src/superclaude/commands/spec-panel-stoprule.md:12-16; src/superclaude/commands/recommend.md:58-60 | 1.3 The Activation Pattern | VERIFIED |
++| 5 | 3 | "> **Version**: 1.0.0 (then) **Last Updated**: 2026-12-15" | The header names no version or tag; Last Updated is the day of the last full check. | plan Task 5 header rule; tests/docs/test_post_release_docs.py:561-567 | Header | VERIFIED |
++
+ ## Part 3: Run log
+ 
+ - Task 1: `git rev-parse HEAD` = 7959bdb7adda115c5ca85c070387ddb54ad5e8ff
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index b67107b9d..4c086f617 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1,8 +1,9 @@
+ # SuperClaude Developer Guide: Commands, Skills, and Agents
+ 
+-> **Version**: 1.0.0 | **Last Updated**: 2026-12-15
+-> **Audience**: Developers creating, extending, or maintaining SuperClaude framework components
+-> **Source of Truth**: `src/superclaude/` -- all component source files live here
++> **Last Updated**: 2026-12-22, the day this guide was last checked in full against the source. The guide names no release tag and no version.
++> **Audience**: Developers creating, extending, or maintaining SuperClaude commands, skills, and agents. You need to know Markdown and YAML frontmatter; you do not need to know the codebase.
++> **Source of Truth**: the files under `src/superclaude/`. Where this guide and a source file disagree, the source file wins, and the guide is the thing to fix.
++> **Pointers**: Section 10 points at real files in the repository instead of copying them. Those pointers assume a checkout close to the revision of this guide. In a much older or newer checkout a file may have moved or changed.
+ 
+ ---
+ 
+@@ -19,111 +20,135 @@
+ 8. [Development Workflow](#8-development-workflow)
+ 9. [Best Practices](#9-best-practices)
+ 10. [Complete Examples](#10-complete-examples)
++- [Appendix A: SKILL.md Skeleton Template](#appendix-a-skillmd-skeleton-template)
++- [Appendix B: Command Template](#appendix-b-command-template)
++- [Appendix C: Agent Template](#appendix-c-agent-template)
++- [Appendix D: File Path Reference](#appendix-d-file-path-reference)
++- [Appendix E: Glossary](#appendix-e-glossary)
+ 
+ ---
+ 
+ ## 1. Introduction
+ 
+-### What SuperClaude Is
++### 1.1 What SuperClaude Is
+ 
+-SuperClaude is a **Context-Oriented Configuration Framework** for Claude Code. Its core is Markdown instruction files (`.md`) that Claude Code reads at session start and on demand to modify its behavior. Those files are read, not run: they are not a runtime or an executable. Two parts of the package do run code, the `superclaude` CLI and the hook scripts that Claude Code calls on session and tool events (see [What Runs Code](technical-architecture.md#what-runs-code)). The instruction files shape how Claude Code reasons, plans, and acts by injecting structured context.
++SuperClaude is a **Context-Oriented Configuration Framework** for Claude Code. Its core is Markdown instruction files (`.md`) that Claude Code reads at session start and on demand to change its behavior. Those files are read, not run: they are not a runtime or an executable. Two parts of the package do run code, the `superclaude` CLI and the hook scripts that Claude Code calls on session and tool events (see [What Runs Code](technical-architecture.md#what-runs-code)).
+ 
+ The framework provides:
+ 
+-- **Specialized personas** that activate domain-specific reasoning (security, architecture, frontend, etc.)
+-- **Slash commands** (`/sc:*`) that trigger structured workflows with defined inputs, outputs, and quality gates
+-- **Skills** that package domain knowledge with lazy-loading token efficiency
+-- **Agents** that define specialist executor roles with explicit behavioral boundaries
+-- **MCP integration** that connects Claude Code to external tools (documentation servers, browser automation, semantic search)
++- **Personas** that activate domain-specific reasoning (security, architecture, frontend, and others). A command can list the personas it uses in a `personas:` frontmatter line (for example `src/superclaude/commands/analyze.md`).
++- **Slash commands** (`/sc:*`) that start structured workflows with defined inputs, outputs, and quality gates.
++- **Skills** that package a protocol and load it only when it is needed.
++- **Agents** that define specialist executor roles with explicit behavioral boundaries.
++- **MCP integration** that connects Claude Code to external tools such as documentation servers, browser automation, and semantic search.
+ 
+-### The Three-Tier Architecture
++### 1.2 Command, Skill, and Agent
+ 
+-SuperClaude components are organized into three tiers that work together:
++Three kinds of file work together. Each has one job.
+ 
+-```text
+-Commands (Workflow Triggers — thin dispatch layer)
+-    invoke via Activation section
+-Skills (Domain Knowledge Packages — behavioral protocol + refs/)
+-    delegate to
+-Agents (Specialist Executors)
++```text plain
++Command  = the interface   what the user types: flags, usage, examples, boundaries
++   |  hands off through its Activation section
++Skill    = the protocol    the steps, the rules, the return contract
++   |  delegates work to
++Agent    = the executor    a specialist role with its own instructions
+ ```
+ 
+-| Tier | What It Is | File Location | Invocation | Typical Size |
+-|------|-----------|---------------|------------|--------------|
+-| **Command** | Thin dispatch stub: flags, usage, examples, boundaries, Activation handoff | `src/superclaude/commands/<name>.md` | `/sc:<name>` | ~80-150 lines |
+-| **Skill** | Domain knowledge package with behavioral protocol and optional reference files | `src/superclaude/skills/<name>/SKILL.md` | Invoked by commands via Activation section | ~200-500 lines |
+-| **Agent** | Specialist executor with behavioral constraints | `src/superclaude/agents/<name>.md` | `@agent-<name>` or delegated by skills | ~40-120 lines |
++| Kind | Job | Source file | Started by |
++|------|-----|-------------|------------|
++| **Command** | The interface | `src/superclaude/commands/<name>.md` | The user types `/sc:<name>` |
++| **Skill** | The protocol | `src/superclaude/skills/<name>/SKILL.md`, plus `refs/` | A command's Activation section, or Claude itself when the skill's description fits the task |
++| **Agent** | The executor | `src/superclaude/agents/<name>.md` | `@agent-<name>`, or a skill that delegates |
+ 
+-**How they compose**: A command like `/sc:adversarial` defines the user-facing interface (flags, usage, examples, boundaries) and nothing else; it contains zero protocol logic. Its `## Activation` section hands off to the `sc-adversarial-protocol` skill which contains the detailed protocol. The skill delegates work to agents like `debate-orchestrator` and `merge-executor`.
++A command holds the interface only: flags, usage, examples, boundaries, and the Activation handoff. A command that can run as an Orca worker also carries an `## Unattended mode` section that lists what that command resolves for itself (see [section 7.7](#77-orca-orchestration-commands-as-workers)). The protocol does not belong in the command. A skill keeps its main file as the protocol and moves detail into files under its own `refs/` folder, which Claude reads when a step needs them. Claude Code gives the same advice for any skill: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (https://code.claude.com/docs/en/skills, fetched 2026-12-22). Some skills in this repository are longer than that, so treat it as a target for new work, not as a fact about every existing skill.
+ 
+-**Every skill MUST have a command in front of it.** The command is the user-facing entry point; the skill is the behavioral engine. A skill without a command is an architectural violation — it forces the skill to handle both interface concerns (flags, usage, examples) and protocol concerns (execution logic), creating a monolith. When refactoring an existing skill, creating its thin command layer is part of the refactoring scope.
++**How they compose.** Take `/sc:adversarial`. The command file defines the interface. Its `## Activation` section tells Claude to load the skill `sc-adversarial-protocol`, which holds the debate protocol. That skill delegates work to agents such as `debate-orchestrator` and `merge-executor`.
+ 
+-### The Activation Pattern
++**A skill does not always have a command.** The command and skill of one feature share a name: the command `brainstorm` goes with the skill folder `sc-brainstorm-protocol`. The loop below lists every skill folder whose command is missing.
+ 
+-Every command that backs a skill MUST include an `## Activation` section as the handoff mechanism:
++```bash plain
++for d in src/superclaude/skills/*/; do n=$(basename "$d"); c=${n#sc-}; c=${c%-protocol}; [ -f "src/superclaude/commands/$c.md" ] || echo "$n"; done
++```
+ 
+-```markdown
++Each skill it lists has a reason to stand alone:
++
++- `confidence-check` and `sc-crash-recovery` are chosen by Claude from their descriptions (for example, "use before starting any implementation"), so no user types a command for them.
++- `sc-bare-review` says in its own description that it is delegate-only and has no slash command, so Claude or another skill starts it, not a user.
++- `ccsession-tag` is retired. Its frontmatter sets `user-invocable: false` and `disable-model-invocation: true`, so neither a user nor Claude can start it. Do not use it as a model for anything.
++
++The same holds the other way round. A command with no `## Activation` section has no skill behind it and holds its whole behavior itself; `src/superclaude/commands/analyze.md` is one, with its own Behavioral Flow section. So a skill does not need a command in front of it, and a command does not need a skill behind it. The Activation section is how a command and a skill are joined when both exist.
++
++### 1.3 The Activation Pattern
++
++A command that backs a skill ends its interface with an `## Activation` section. This is the real block of `/sc:brainstorm`:
++
++```markdown plain
+ ## Activation
+ 
+ **MANDATORY**: Before executing any protocol steps, invoke:
+-> Skill <skill-name>
++> Skill sc:brainstorm-protocol
+ 
+-Do NOT proceed with protocol execution using only this command file.
+-The full behavioral specification is in the protocol skill.
++Do NOT proceed with protocol execution using only this command file. The full behavioral specification is in the protocol skill at `~/.claude/skills/sc-brainstorm-protocol/SKILL.md`.
+ ```
+ 
+-This pattern enforces separation of concerns: the command owns the interface, the skill owns the protocol. The command never contains execution logic; the skill never contains usage examples or flag definitions.
++Read it like this:
+ 
+-### Installation Locations
++- The line `> Skill sc:<name>-protocol` is the handoff. In most skills the frontmatter `name` is `sc:<name>-protocol` and the folder is `sc-<name>-protocol`. A few differ: the skill of `/sc:recommend` is named `sc-recommend` (its line reads `> Skill sc-recommend`).
++- Every command that backs a skill has this section. All of them use the `**MANDATORY**` line except `src/superclaude/commands/spec-panel-stoprule.md`, which has a shorter form.
++- The command owns the interface and the skill owns the protocol. The command holds no execution steps. The skill may still show a short `## Usage` section; `src/superclaude/skills/sc-task-protocol/SKILL.md` has one with the `/sc:task` flags, so the skill is not forbidden from naming flags. The rule is that the command is where a user looks them up.
+ 
+-```text
++### 1.4 Where the Files Live
++
++```text plain
+ Source of truth (development):     src/superclaude/
+-  commands/                        Command .md files
+-  skills/                          Skill directories (SKILL.md + refs/)
+-  agents/                          Agent .md files
+-  core/                            Core framework files (CLAUDE.md, HOW-WE-WORK.md, WORKER-CONTRACT.md, ...)
+-
+-Installation target (user):        ~/.claude/
+-  *.md                             Installed core files, including WORKER-CONTRACT.md (worker rules, section 7.7)
+-  commands/sc/                     Installed commands
+-  skills/                          Installed skills
+-  agents/                          Installed agents
+-
+-Dev convenience copies:            .claude/
+-  commands/sc/                     Synced from src/ via make sync-dev
+-  skills/                          Synced from src/ via make sync-dev
+-  agents/                          Synced from src/ via make sync-dev
++  commands/                        command .md files
++  skills/                          skill folders (SKILL.md, refs/, scripts)
++  agents/                          agent .md files
++  core/                            core files (CLAUDE.md, HOW-WE-WORK.md, WORKER-CONTRACT.md, ...)
++
++Installed copy (every project):    ~/.claude/
++  *.md                             installed core files, including WORKER-CONTRACT.md
++  commands/sc/                     installed commands
++  skills/                          installed skills
++  agents/                          installed agents
++
++Project dev copy (this checkout):  .claude/
++  commands/sc/                     copied from src/superclaude/ by make sync-dev
++  skills/                          copied from src/superclaude/ by make sync-dev
++  agents/                          copied from src/superclaude/ by make sync-dev
+ ```
+ 
+-### Path rules for primitives
++- `src/superclaude/` is the only place you edit. `superclaude install` copies from it to `~/.claude/`, and `make sync-dev` copies it to the project `.claude/` so Claude Code can read your change in this checkout. `make verify-sync` checks that the two agree.
++- The project `.claude/` folders for commands, skills, agents, hooks and templates are git-ignored output of `make sync-dev`. Never stage them. `.claude/settings.json` is the tracked settings file of the project.
++- Core files are installed beside `~/.claude/CLAUDE.md`. That file imports only `BASH_INSPECTION_POLICY.md`. `HOW-WE-WORK.md` and `WORKER-CONTRACT.md` are installed next to it but are read on demand; they are never `@`-imported.
++
++### 1.5 Path Rules for Primitives
+ 
+-A command, skill or agent runs from `~/.claude/` in whatever project the user is in, where `src/superclaude/` does not exist. So when a primitive tells an agent to read, verify or invoke another primitive, it must not use a `src/superclaude/...` path.
++A command, skill or agent runs from `~/.claude/` in whatever project the user is in. There `src/superclaude/` does not exist. So when a primitive tells Claude to read, verify or invoke another primitive, it must not use a `src/superclaude/...` path. Use the installed path:
+ 
+ | To refer to | Write |
+ |---|---|
+ | a skill or its refs | `~/.claude/skills/<name>/SKILL.md`, `~/.claude/skills/<name>/refs/...` |
+ | an agent | `~/.claude/agents/<name>.md` |
+ | a command | `~/.claude/commands/sc/<name>.md` |
+-| a core doc | `~/.claude/<FILE>.md` (e.g. `~/.claude/HOW-WE-WORK.md`) |
++| a core doc | `~/.claude/<FILE>.md` (for example `~/.claude/HOW-WE-WORK.md`) |
++| a hook | `~/.claude/hooks/...` |
++| a template | `~/.claude/templates/...` |
+ 
+ Rules:
+ 
+-1. **Accept the project copy too.** In a dev checkout `make sync-dev` creates `.claude/skills/` and `.claude/agents/`, and the installed copy may be missing or older. An existence check should name both (`~/.claude/skills/<name>/SKILL.md` or `.claude/skills/<name>/SKILL.md`; either satisfies it) and STOP only when neither exists.
+-2. **When one file must be read, follow Claude Code's precedence**, which differs by type: same-name agents resolve project `.claude/agents/` over `~/.claude/agents/`; same-name skills resolve `~/.claude/skills/` over `.claude/skills/`. Read the winning copy first and say so in the text.
+-3. **Do not point at what is not installed.** Package code (`src/superclaude/cli/`, `pm_agent/`, `contracts/`) and `src/superclaude/examples/` are not copied to `~/.claude/`. Reach package behavior through the `superclaude` CLI instead of a file path.
+-4. **`src/superclaude/...` is fine only** in maintainer instructions ("edit `src/superclaude/...`, then `make sync-dev`"), in commands that work on this repo's own source by design, and as an in-checkout fallback listed after the global path.
+-5. **Before committing**, run `grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks}` and justify every remaining hit against rule 4.
+-
+-### Context Loading Sequence
++1. **Accept the project copy too.** In a dev checkout `make sync-dev` creates the project `.claude/skills/` and `.claude/agents/`, and the installed copy may be missing or older. An existence check should name both (`~/.claude/skills/<name>/SKILL.md` or `.claude/skills/<name>/SKILL.md`; either one satisfies it) and stop only when neither exists.
++2. **When one file must be read, follow Claude Code's precedence, which differs by kind.** For skills, a personal `~/.claude/skills/` copy wins over a project `.claude/skills/` copy (https://code.claude.com/docs/en/skills, fetched 2026-12-22: "Enterprise over personal, and personal over project."). For agents, a project `.claude/agents/` copy wins over a user `~/.claude/agents/` copy (https://code.claude.com/docs/en/sub-agents, fetched 2026-12-22: the priority table lists `.claude/agents/` above `~/.claude/agents/`). Read the winning copy first and say so in the text.
++3. **Do not point at what is not installed.** Package code (`src/superclaude/cli/`, `src/superclaude/pm_agent/`, `src/superclaude/contracts/`) and `src/superclaude/examples/` are not copied to `~/.claude/`. Reach package behavior through the `superclaude` CLI, not through a file path.
++4. **`src/superclaude/...` is fine only** in maintainer instructions ("edit `src/superclaude/...`, then `make sync-dev`"), in commands that work on this repository's own source by design, and as an in-checkout fallback listed after the global path.
++5. **Before committing** a new or edited primitive, run `grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks}` and justify every remaining hit against rule 4. `tests/skills/test_primitive_dual_surface_lookup.py` pins the both-copies lookup for some primitives.
+ 
+-When Claude Code starts a session, it loads context in this priority order:
++### 1.6 How to Read This Guide
+ 
+-1. **Core file** (always loaded): `~/.claude/CLAUDE.md`, which imports only `BASH_INSPECTION_POLICY.md`. The routing guide `~/.claude/HOW-WE-WORK.md` is installed beside it but is read on demand (by `/sc:help`, `/sc:recommend`, or a person); it is never `@`-imported.
+-   The worker contract `~/.claude/WORKER-CONTRACT.md` is installed beside `CLAUDE.md` too. It is read on demand by an Orca coordinator and, from P1, by a worker applying the brief guard, and it is never `@`-imported ([section 7.7](#77-orca-orchestration-commands-as-workers)).
+-2. **Explicit commands**: User types `/sc:<command>` -- loads the command file
+-3. **Manual agents**: User references `@agent-<name>` -- loads the agent file
+-4. **Flag-triggered**: per-command flags (each command file lists its own); `--c7`, `--play` and similar are behavioural hints, see `docs/user-guide/flags.md`
+-5. **Skills**: Load only name and description at session start (~50 tokens). Full content loads on invocation (~2000 tokens)
++- **Rules are here; numbers are in the source.** The guide teaches the rules and points at the real file that holds each one. How many commands, skills or agents exist, which flags a command takes and which models an agent names are facts that change, so look them up in the source folder. When this guide shows a number, it is a rule quoted with its source.
++- **The worker rules are in one file.** What a command must do to run as an Orca worker is defined in `src/superclaude/core/WORKER-CONTRACT.md` (installed as `~/.claude/WORKER-CONTRACT.md`). The guide summarizes it in [section 7.7](#77-orca-orchestration-commands-as-workers) and cites rules by id and heading, never by line number.
++- **Examples are labelled.** A fenced example names its language first and its kind second: `command`, `skill`, `agent`, `ref` or `plain`. A block that shows a whole file is labelled by the kind of file. A block that shows only part of a file, or a path or command, is labelled `plain`.
++- **Start in the right place.** To build something small, read section 2. To change an existing command, skill or agent, go to sections 3, 4 and 5. For the day-to-day loop of edit, sync and test, go to section 8.
+ 
+ ---
+ 

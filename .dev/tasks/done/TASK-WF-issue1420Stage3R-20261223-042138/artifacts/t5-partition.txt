@@ -1,0 +1,18 @@
+$ uv run python scripts/ci_selection.py check --phase plan
+check plan: ok
+$ uv run python scripts/ci_selection.py partition
+assignment-hash: af5e7adcdb1a268b089521c7c8b0ff6f3f017c7d2cf0f5c59a207e3738763b89
+shards: 12
+shard 0: 1 files, 483.7 seconds
+shard 1: 1 files, 483.0 seconds
+shard 2: 1 files, 280.5 seconds
+shard 3: 106 files, 260.7 seconds
+shard 4: 110 files, 260.7 seconds
+shard 5: 119 files, 260.7 seconds
+shard 6: 116 files, 260.7 seconds
+shard 7: 118 files, 260.7 seconds
+shard 8: 118 files, 260.7 seconds
+shard 9: 118 files, 260.7 seconds
+shard 10: 119 files, 260.7 seconds
+shard 11: 119 files, 260.7 seconds
+files over all 12 shards: 1046; distinct: 1046; inventory: 1046; inventory files in no shard: none

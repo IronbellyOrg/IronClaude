@@ -128,6 +128,10 @@ COORDINATOR_BRIEF = (
     "`--ack <deliveryId>`, whatever its subject or type. Step 3: run the check again. "
     "Never call the AskUserQuestion tool or any other tool that asks a person. Never stop."
 )
+# Claude Code moves a waiting command to the background when a message arrives (issue 1332, paid
+# run 2). That this variable stops that move is not yet proven. Coordinator only: workers must
+# behave as real workers do.
+COORDINATOR_ENV = "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1"
 
 
 class HarnessError(RuntimeError):
@@ -426,7 +430,8 @@ class Suite:
         # isolated HOME settings.json is shared by every session and the case C2 needs the tool.
         self.coordinator = self._claude("coordinator", COORDINATOR_MODEL, COORDINATOR_BRIEF,
                                         coordinator_terminal,
-                                        disallowed_tools=("AskUserQuestion",))  # fmt: skip
+                                        disallowed_tools=("AskUserQuestion",),
+                                        env=COORDINATOR_ENV)  # fmt: skip
         threading.Thread(target=self._ticker, daemon=True).start()
 
     def _terminal(self, name: str) -> str:
@@ -449,10 +454,12 @@ class Suite:
         prompt: str,
         handle: str | None = None,
         disallowed_tools: tuple[str, ...] = (),
+        env: str = "",
     ) -> Session:
         sid = str(uuid.uuid4())
         session = Session(name, model, sid, handle or self._terminal(name))
-        command = claude_command(self.prefix(), model, sid, prompt, disallowed_tools)
+        prefix = " ".join(filter(None, (self.prefix(), env)))
+        command = claude_command(prefix, model, sid, prompt, disallowed_tools)
         self.sessions.append(session)
         for attempt in range(3):
             self.orca.call(
@@ -461,7 +468,9 @@ class Suite:
             time.sleep(6)
             # Claude Code replaces its own binary while it self-updates, and for a moment the
             # launcher finds none ("exec: .../claude: not found"): wait and start it again.
-            seen = self.screen(session.handle)
+            # the screen keeps earlier attempts: judge only what follows the newest typed line,
+            # which holds the session id (lines joined, because a terminal wraps it)
+            seen = "".join(self.screen(session.handle).splitlines()).rpartition(sid)[2]
             # only the launcher's exec failure counts: the harmless wrapper warning
             # "ccsession-orca not found" also contains the words "not found"
             if not LAUNCH_FAILED.search(seen) or attempt == 2:
