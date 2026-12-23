@@ -2,11 +2,11 @@
 """Check the private manifest of the complexity test set (issue 1548). Read-only.
 
 It fails when a listed input file is missing or changed, when a work group sits on both sides of the split, or when a
-case on the sealed side is exposed or already has an answer. It prints counts, never a case id.
+case on a held side (sealed or out-of-sample) is exposed or already has an answer. It prints counts, never a case id.
 
 Manifest (kept outside version control):
   {"files": {"<path relative to the manifest>": "<sha256>"},
-   "cases": [{"id": "", "group": "", "side": "development" | "sealed", "exposed": false, "answered": false}]}
+   "cases": [{"id": "", "group": "", "side": "development" | "sealed" | "out-of-sample", "exposed": false, "answered": false}]}
 
 Usage:
   uv run python scripts/complexity_manifest_check.py <manifest.json>
@@ -20,7 +20,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-SIDES = ("development", "sealed")
+HELD = ("sealed", "out-of-sample")
+SIDES = ("development", *HELD)
 
 
 def problems(manifest: dict, root: Path) -> list[str]:
@@ -46,11 +47,11 @@ def problems(manifest: dict, root: Path) -> list[str]:
     crossing = sum(len(v) > 1 for v in sides.values())
     if crossing:
         out.append(f"{crossing} work group(s) cross the split")
-    sealed = [c for c in cases if c["side"] == "sealed"]
+    held = [c for c in cases if c["side"] in HELD]
     for key, label in (("exposed", "exposed"), ("answered", "already answered")):
-        count = sum(c[key] is not False for c in sealed)
+        count = sum(c[key] is not False for c in held)
         if count:
-            out.append(f"{count} sealed case(s) are {label}")
+            out.append(f"{count} held case(s) are {label}")
     return out
 
 

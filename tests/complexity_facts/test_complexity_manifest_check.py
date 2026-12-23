@@ -1,4 +1,4 @@
-"""The manifest check must fail on a changed input, a group crossing the split and an exposed or answered sealed case."""
+"""The manifest check must fail on a changed input, a group crossing the split and an exposed or answered held case."""
 
 from __future__ import annotations
 
@@ -68,3 +68,21 @@ def test_a_broken_manifest_exits_with_failure(tmp_path, capsys):
     path.write_text(json.dumps(broken))
     assert check.main([str(path)]) == 1
     assert "FAIL" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (lambda c: c.update(exposed=True), "are exposed"),
+        (lambda c: c.update(group="g1"), "cross the split"),
+        (lambda c: None, None),
+    ],
+)
+def test_the_out_of_sample_side_is_held_like_the_sealed_side(
+    tmp_path, change, expected
+):
+    m = manifest(tmp_path)
+    m["cases"][1]["side"] = "out-of-sample"
+    change(m["cases"][1])
+    found = check.problems(m, tmp_path)
+    assert not found if expected is None else any(expected in line for line in found)
