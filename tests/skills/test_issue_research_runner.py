@@ -490,6 +490,19 @@ def test_the_settings_file_the_call_loads_is_the_one_checked(ctx, fake, monkeypa
     call = runner.call_claude(ctx, conf, "go", {}, "claude-gw-tier2", "agent")
     assert call.status == "infra" and not fake.log.exists()
     assert runner.installed_hashes(ctx)["user settings"] != "absent"
+    # the installed copies a call reads move with the folder, and a freeze hashes them
+    skill = moved / "skills/sc-issue-protocol"
+    files = {
+        "installed create.md": skill / "refs/create.md",
+        "installed related-issues.md": skill / "templates/related-issues.md",
+    }
+    for name, path in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"moved {name}\n")
+    hashes = runner.installed_hashes(ctx)
+    assert {name: hashes[name] for name in files} == {
+        name: runner.sha256_file(path) for name, path in files.items()
+    }
 
 
 def test_a_local_plain_address_is_never_handed_to_a_proxy(monkeypatch):
