@@ -1,0 +1,387 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 4ee5f9510..2c010ae16 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -373,6 +373,113 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R09.82 5.4 Size and the refs/ Pattern | "In a regular session the description is loaded earlier, so Claude knows the skill exists" | C | https://code.claude.com/docs/en/skills, Control who invokes a skill: "In a regular session, skill descriptions are loaded into context so Claude knows what's available, but full skill content only loads when invoked"; the table row for `disable-model-invocation: true` says the description is not in context, hence the words "In a regular session" (fetched 2026-12-23) | reader-T9: OK | FIXED |
+ | R09.83 5.2 SKILL.md Frontmatter | "`sc-bare-review` (`model: sonnet`)" | D | src/superclaude/skills/sc-bare-review/SKILL.md:5 (`model: sonnet`) | reader-T9: OK | OK |
+ | R09.84 5.2 SKILL.md Frontmatter | "`sc-crash-recovery` (`type: workflow`)" | D | src/superclaude/skills/sc-crash-recovery/SKILL.md:5-6 (`metadata:` then `  type: workflow`) | reader-T9: OK | OK |
++| R10.01 6.1 Wave System | "The stages are defined by each skill, in that skill's own text" | D | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:72-74 (section Wave Architecture); src/superclaude/skills/sc-workflow-protocol/SKILL.md:43-105 (Wave headings); src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:124-141 (section Wave Structure) | reader-T10: OK | OK |
++| R10.02 6.1 Wave System | "Nothing from outside switches waves on" | D | the old guide line 814 held the same rule; no framework file defines waves: src/superclaude/cli/install_core.py:15-34 (KNOWN_CORE_FILES) names no wave file; each wave list sits in its skill (R10.01) | reader-T10: OK | OK |
++| R10.03 6.1 Wave System | "Claude Code does not read the `complexity:` line at all" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: the frontmatter table lists name, description, when_to_use, argument-hint, arguments, disable-model-invocation, user-invocable, allowed-tools, disallowed-tools, model, effort, context, agent, background, hooks, paths, shell, metadata, license, compatibility (no complexity), and "Claude Code ignores a field it doesn't recognize without reporting an error." | reader-T10: OK | OK |
++| R10.04 6.1 Wave System | "Waves 0, 1, 2A, 2B, 3 and 4" | A | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:74 (the line "6 waves total: 0, 1, 2A, 2B, 3, 4") and headings at 89, 115, 172, 207, 261, 319 | reader-T10: OK | OK |
++| R10.05 6.1 Wave System | "Waves 0 to 5, with a Wave 4R repair pass" | A | src/superclaude/skills/sc-workflow-protocol/SKILL.md:43 (Wave 0), 59, 71, 81, 87 (Wave 4), 97 (Wave 4R, Remediate), 105 (Wave 5) | reader-T10: OK | OK |
++| R10.06 6.1 Wave System | "Waves 0 to 6, with the half steps" | A | src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:127-138 (the Wave Structure list: Waves 0, 1, 1.5, 1.6, 1.7, 2, 3, 4, 4.5, 5, 6) | reader-T10: OK | OK |
++| R10.07 6.1 Wave System | "a Prerequisites stage and five numbered Steps" | A | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:35 (Prerequisites), 79-83 (5-Step Adversarial Protocol, Step 1), 310 (Step 5), 2559 (Phase Execution Engine, the pipeline phases); a grep for heading lines that contain Wave in that file prints nothing | reader-T10: OK | OK |
++| R10.08 6.1 Wave System | "the headings that start with `Wave`" | D | src/superclaude/skills/sc-workflow-protocol/SKILL.md:43-105 (headings `## Wave N`); the troubleshoot row names the section `Wave Structure`, src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:124 | reader-T10: OK | OK |
++| R10.09 6.1 Wave System | "A skill does not need waves at all" | A | per-skill count of heading lines that contain Wave, run 2026-12-22 over src/superclaude/skills/*/SKILL.md: 0 for sc-git-protocol, sc-impact-protocol, sc-task-protocol, sc-graph-protocol, sc-pm-protocol and others | reader-T10: OK | OK |
++| R10.10 6.1 Wave System | "says that each wave has explicit entry and exit criteria" | D | src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:141 ("Each wave has explicit entry/exit criteria. Refs are loaded per-wave, never pre-loaded."); src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:74 ("Each has entry criteria, behavioral instructions, exit criteria. Refs are loaded on-demand per wave"); src/superclaude/skills/sc-workflow-protocol/SKILL.md:47 and :63 (an Entry and an Exit line for Waves 0 and 1 only; the Wave 2 to 5 headings at lines 71-105 have none) | reader-T10: OK | FIXED |
++| R10.11 6.1 Wave System | "its refs are loaded on demand per wave" | D | src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:141 ("Refs are loaded per-wave, never pre-loaded"); src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:74 ("Refs are loaded on-demand per wave"); the guide sentence names only these two skills | reader-T10: OK | FIXED |
++| R10.12 6.1 Wave System | "Wave 2 is a confidence gate" | D | src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:354-370 (Wave 2: Confidence Gate; "On STOP: jump to Wave 5"; "On escalate: ... proceed to Wave 3") | reader-T10: OK | OK |
++| R10.13 6.1 Wave System | "`/sc:adversarial` accepts `--pipeline-resume` in pipeline mode" | E | src/superclaude/commands/adversarial.md:64 (flag table row, "Resume from manifest checkpoint, skip completed phases") and :142 (example with `--pipeline @pipeline-definition.yaml --pipeline-resume`) | reader-T10: OK | OK |
++| R10.14 6.1 Wave System | "5-Wave Standard Pattern" | A | the old block (Wave 0 to 4, refs/analysis-criteria.md, refs/validation-rules.md): `ls src/superclaude/skills/*/refs` filtered for analysis-criteria, scoring-protocol, templates.md, validation-rules (run 2026-12-22) lists only artifact-templates.md, phase-templates.md (two skills), scoring-protocol.md (sc-adversarial-protocol only) and socratic-templates.md; no analysis-criteria.md and no validation-rules.md exist; every wave list differs per skill (R10.04 to R10.07) | reader-T10: OK | REMOVED |
++| R10.15 6.1 Wave System | "Save progress at wave boundaries to the `.superclaude/memory/` files" | D | sentence removed from the guide; no file states one wave-boundary checkpoint rule for all skills. `.superclaude/memory` is used by several protocols and modes, each for its own purpose: src/superclaude/modes/MODE_Task_Management.md:15-18 and :36, src/superclaude/agents/pm-agent.md:56-69, src/superclaude/commands/pm.md:12-16, src/superclaude/skills/sc-pm-protocol/SKILL.md:45-54, src/superclaude/skills/sc-reflect-protocol/SKILL.md:598-602, src/superclaude/skills/sc-task-protocol/SKILL.md:92 (reads only), src/superclaude/skills/sc-crash-recovery/SKILL.md:62-79 (checks that it exists) | reader-T10: OK | REMOVED |
++| R10.16 6.2 Compliance Tiers | "only `src/superclaude/commands/task.md` has the `--compliance` flag" | D | grep -ln -- '--compliance' src/superclaude/commands/*.md (run 2026-12-23) lists only src/superclaude/commands/task.md. Other hits under src/superclaude/: src/superclaude/skills/sc-task-protocol/SKILL.md (6 hits, the skill of /sc:task), src/superclaude/skills/sc-validate-tests-protocol/classification-algorithm.yaml:480 (a data rule that mentions the flag: "user explicitly specifies tier with --compliance flag"; it defines no flag), two document templates whose only match is a heading anchor containing the word compliance | reader-T10: OK | FIXED |
++| R10.17 6.2 Compliance Tiers | "The four tiers are STRICT, STANDARD, LIGHT and EXEMPT" | A | src/superclaude/commands/task.md:58 ("The ONLY valid TIER values are: `STRICT`, `STANDARD`, `LIGHT`, `EXEMPT`") and :108 ("The ONLY valid tier values are: STRICT, STANDARD, LIGHT, EXEMPT"); line 65 is only the TIER template line | reader-T10: OK | FIXED |
++| R10.18 6.2 Compliance Tiers | "prints the classification header as its first output" | D | src/superclaude/commands/task.md:52-61 (section Classification (MANDATORY FIRST OUTPUT), rule 4 "FIRST OUTPUT") | reader-T10: OK | OK |
++| R10.19 6.2 Compliance Tiers | "STANDARD and STRICT tasks then hand over to the skill" | D | src/superclaude/commands/task.md:103-104 ("STANDARD / STRICT: Invoke the full protocol ... > Skill sc:task-protocol"); src/superclaude/skills/sc-task-protocol/SKILL.md:9 ("execution only for STANDARD and STRICT tier tasks") | reader-T10: OK | OK |
++| R10.20 6.2 Compliance Tiers | "installed as `~/.claude/commands/sc/task.md`" | D | CLAUDE.md:80-93 (installed path table: command ~/.claude/commands/sc/<name>.md, skill ~/.claude/skills/<name>/SKILL.md); src/superclaude/commands/task.md:163 names `~/.claude/skills/sc-task-protocol/SKILL.md`; folder src/superclaude/skills/sc-task-protocol exists | reader-T10: OK | OK |
++| R10.21 6.2 Compliance Tiers | "holds the execution steps and the verification for the tasks it runs" | D | src/superclaude/skills/sc-task-protocol/SKILL.md:84 (### 3. Execution Phase) and :126 (### 4. Verification Phase) | reader-T10: OK | OK |
++| R10.22 6.2 Compliance Tiers | "A person can force a tier with `--compliance`" | E | src/superclaude/commands/task.md:19 (`--compliance` with the four tier names in square brackets) and src/superclaude/skills/sc-task-protocol/SKILL.md:46-47 (`--compliance strict`, `--compliance light`) | reader-T10: OK | OK |
++| R10.23 6.2 Compliance Tiers | "asks for that override when it is not sure" | D | src/superclaude/commands/task.md:95 ("If confidence <0.70, prompt user: Override with `--compliance [tier]`") | reader-T10: OK | OK |
++| R10.24 6.2 Compliance Tiers | "STRICT ... 11 steps" | A | old guide line 850; src/superclaude/skills/sc-task-protocol/SKILL.md:90-102 (STRICT Execution lists ten numbered steps), so the old number was wrong; the table is removed as tier detail | reader-T10: OK | REMOVED |
++| R10.25 6.2 Compliance Tiers | "LIGHT ... 4 steps ... Skip verification" | D | CONFLICT inside the sources: src/superclaude/skills/sc-task-protocol/SKILL.md:112-117 (LIGHT Execution: scope check, sanity check) against :134 (LIGHT, Skip verification) and src/superclaude/commands/task.md:102 (LIGHT: execute directly, no Skill invocation); the guide copies no tier detail and the conflict goes to followups.md | reader-T10: OK | REMOVED |
++| R10.26 6.2 Compliance Tiers | "Priority order: STRICT > EXEMPT > LIGHT > STANDARD" | D | src/superclaude/commands/task.md:73-91 (the order was right); removed because it is tier detail that the command owns | reader-T10: OK | REMOVED |
++| R10.27 6.2 Compliance Tiers | "Auto-detection algorithm" | D | the old block with boosters (estimated_files > 2, +0.3, +0.4, +0.5): src/superclaude/commands/task.md:73-95 holds the real rules and boosters; a copy in the guide would drift, so the block is removed | reader-T10: OK | REMOVED |
++| R10.28 7.1 Command + Skill + Agent Composition | "`mcp-servers: [litellm, context7]`" | D | src/superclaude/commands/adversarial.md:7; the old guide said "Selects MCP servers: context7" | reader-T10: OK | FIXED |
++| R10.29 7.1 Command + Skill + Agent Composition | "personas [architect, analyzer, scribe]" | D | src/superclaude/commands/adversarial.md:8 | reader-T10: OK | OK |
++| R10.30 7.1 Command + Skill + Agent Composition | "Carries the Activation block: > Skill sc:adversarial-protocol" | D | src/superclaude/commands/adversarial.md:145-148 | reader-T10: OK | OK |
++| R10.31 7.1 Command + Skill + Agent Composition | "Lists the flags and the three input forms" | D | src/superclaude/commands/adversarial.md:13-17 (Required Input: Mode A, Mode B, Pipeline) and the flag table at :59-66 | reader-T10: OK | OK |
++| R10.32 7.1 Command + Skill + Agent Composition | "Step 1 (diff analysis) to Step 5 (merge execution)" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:83 (Step 1: Diff Analysis) and :310 (Step 5: Merge Execution) | reader-T10: OK | OK |
++| R10.33 7.1 Command + Skill + Agent Composition | "Step 3 points at refs/scoring-protocol.md for the scoring algorithm" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:209 (Step 3) and :272 ("See `refs/scoring-protocol.md` for complete algorithm"); the old guide said Wave 2 | reader-T10: OK | FIXED |
++| R10.34 7.1 Command + Skill + Agent Composition | "debate-orchestrator  coordinates the pipeline" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:468-471 ("Coordinates the entire pipeline without participating in debates"); src/superclaude/agents/debate-orchestrator.md exists | reader-T10: OK | OK |
++| R10.35 7.1 Command + Skill + Agent Composition | "advocate agents argue for one variant each in Step 2" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:127 ("advocate agents participate") and :484 (Advocate Agents (Dynamic)) | reader-T10: OK | OK |
++| R10.36 7.1 Command + Skill + Agent Composition | "merge-executor carries out the refactoring plan in Step 5" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:313 ("Delegation: merge-executor agent") and :476-478; src/superclaude/agents/merge-executor.md exists | reader-T10: OK | OK |
++| R10.37 7.1 Command + Skill + Agent Composition | "one artifact per step under <output>/adversarial/, plus a return-contract.yaml" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:81 ("Each step produces a documented artifact"), :121, :206, :270, :307, :326 (Output lines); src/superclaude/commands/adversarial.md:159 (`<output>/adversarial/return-contract.yaml`); the old "6 files" count is dropped | reader-T10: OK | OK |
++| R10.38 7.1 Command + Skill + Agent Composition | "Loads refs/agent-specs.md for Wave 3" | D | the old line: `grep -n 'agent-specs' src/superclaude/skills/sc-adversarial-protocol/SKILL.md` prints nothing (run 2026-12-22); the skill has Steps, not waves | reader-T10: OK | REMOVED |
++| R10.39 7.1 Command + Skill + Agent Composition | "`litellm` is the proxy that carries the Augment search tools" | D | src/superclaude/core/CLAUDE.md:20 and :22 (MCP table: `litellm` row with proxy tool `mcp__litellm__augment_code-augment_code_search`; context7 row `mcp__litellm__context7-*` (proxy)) | reader-T10: OK | OK |
++| R10.40 7.1 Command + Skill + Agent Composition | "the skill folder is usually `sc-<name>-protocol`" | A | `ls src/superclaude/skills`: sc-bare-review, sc-crash-recovery, sc-recommend, confidence-check and ccsession-tag do not match sc-<name>-protocol (also R06.43 of guide-evidence.md) | reader-T10: OK | OK |
++| R10.41 7.1 Command + Skill + Agent Composition | "carries an `## Unattended mode` section" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("Each changed command adds a short `## Unattended mode` section"); src/superclaude/commands/adversarial.md:153; src/superclaude/commands/task.md:165 | reader-T10: OK | OK |
++| R10.42 7.2 MCP Server Integration | "both carry `mcp-servers: [litellm, auggie, codegraph, context7, tavily]`" | D | src/superclaude/commands/troubleshoot.md:6 and src/superclaude/commands/reflect.md:6; the old guide listed `[auggie, codegraph, context7, tavily]` without litellm | reader-T10: OK | FIXED |
++| R10.43 7.2 MCP Server Integration | "That line is a note for the reader." | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: field table has no mcp-servers; "Claude Code ignores a field it doesn't recognize without reporting an error."; Grep for `mcp-servers` in src/superclaude/**/*.py finds only MCP installer functions (src/superclaude/cli/install_mcp.py), none reads a command's frontmatter | reader-T10: OK | OK |
++| R10.44 7.2 MCP Server Integration | "The same is true of the `personas:` line" | C | same page and quote as R10.43; the field table has no personas | reader-T10: OK | OK |
++| R10.45 7.2 MCP Server Integration | "accepts the same fields as a skill, except `name` and `paths`" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "A command file in `.claude/commands/` accepts the same fields except `name` and `paths`." | reader-T10: OK | OK |
++| R10.46 7.2 MCP Server Integration | "`mcp__codegraph__codegraph_callers` in `src/superclaude/skills/sc-task-protocol/SKILL.md`" | D | src/superclaude/skills/sc-task-protocol/SKILL.md:4 (allowed-tools includes mcp__codegraph__codegraph_callers) | reader-T10: OK | OK |
++| R10.47 7.2 MCP Server Integration | "An agent lists tools in its `tools:` line" | D | src/superclaude/agents/reflect-reviewer.md:5 (`tools: Read, Grep, Glob, mcp__litellm__augment_code-augment_code_search, ...`) | reader-T10: OK | OK |
++| R10.48 7.2 MCP Server Integration | "pre-approves the listed tools and does not block the others" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "Unlisted tools: Claude can still call tools that aren't listed, under your permission settings." (also R06.21 and R06.22 of guide-evidence.md) | reader-T10: OK | OK |
++| R10.49 7.2 MCP Server Integration | "listed in the MCP table of the installed `~/.claude/CLAUDE.md`" | D | src/superclaude/core/CLAUDE.md:16-24 (MCP Servers table); src/superclaude/cli/install_core.py:20 ("CLAUDE.md" in KNOWN_CORE_FILES) | reader-T10: OK | OK |
++| R10.50 7.2 MCP Server Integration | "has a table under `## MCP Integration` that gives the fallback for each research server" | D | src/superclaude/core/RESEARCH_CONFIG.md:133 ("Server fallbacks are in the table below") and :135-141 (heading "## MCP Integration" and a Server / Role / Fallback table: tavily to native websearch, playwright to tavily extraction, context7 to tavily search); src/superclaude/cli/install_core.py:29 lists RESEARCH_CONFIG.md in KNOWN_CORE_FILES (lines 15-34) | reader-T10: OK | FIXED |
++| R10.51 7.2 MCP Server Integration | "Each primitive says in its own text what it does" | D | src/superclaude/core/CODEGRAPH.md:69 (rule 2, fail open to the floor); src/superclaude/commands/troubleshoot.md:58 (`--no-mcp` text); src/superclaude/skills/sc-task-protocol/SKILL.md:91 ("else" tool) | reader-T10: OK | OK |
++| R10.52 7.2 MCP Server Integration | "`Grep`, `Glob` and `Read` are always available" | D | src/superclaude/core/CODEGRAPH.md:69 ("Fail open to the Phase 1 floor ... Grep/Glob/Read") and :11 ("the Phase 1 floor (Grep, Glob, Read)") | reader-T10: OK | OK |
++| R10.53 7.2 MCP Server Integration | "A codegraph step goes before the floor step" | D | src/superclaude/core/CODEGRAPH.md:76 (rule 9, "Tier above the floor") | reader-T10: OK | OK |
++| R10.54 7.2 MCP Server Integration | "names the Augment search proxy tool first" | D | src/superclaude/skills/sc-task-protocol/SKILL.md:91 and :106 (`mcp__litellm__augment_code-augment_code_search` (else `mcp__auggie__codebase-retrieval`)) | reader-T10: OK | OK |
++| R10.55 7.2 MCP Server Integration | "Context7 for library docs and Tavily for web search" | D | src/superclaude/core/CLAUDE.md:22-23 (MCP table rows context7 and tavily) | reader-T10: OK | OK |
++| R10.56 7.2 MCP Server Integration | "only `/sc:troubleshoot` and `/sc:reflect` define `--no-mcp`" | E | Grep `--no-mcp` over src/superclaude/commands (run 2026-12-22): troubleshoot.md:8, 58, 69, 162 and reflect.md:102, 135; no other file | reader-T10: OK | OK |
++| R10.57 7.2 MCP Server Integration | "these are hints Claude may honour, not options every command accepts" | D | src/superclaude/core/CLAUDE.md:26 ("The Flag column is advisory: these are hints Claude may honour, not options every command accepts."); flags --c7, --tavily, --play at :22-24 | reader-T10: OK | OK |
++| R10.58 7.2 MCP Server Integration | "The pattern the 5.0.0 primitives follow" | B | version text removed; tests/docs/test_post_release_docs.py:561-567 (DRIFT_PATTERNS) and the plan constraint on tag and version text | reader-T10: OK | REMOVED |
++| R10.59 7.3 Codegraph in Commands, Skills and Agents | "follows `~/.claude/CODEGRAPH.md` (source `src/superclaude/core/CODEGRAPH.md`)" | D | src/superclaude/cli/install_core.py:21 ("CODEGRAPH.md" in KNOWN_CORE_FILES); `diff -q src/superclaude/core/CODEGRAPH.md ~/.claude/CODEGRAPH.md` printed no difference (run 2026-12-22) | reader-T10: OK | OK |
++| R10.60 7.3 Codegraph in Commands, Skills and Agents | "It is not loaded into every session" | D | src/superclaude/core/CODEGRAPH.md:3 ("It is not loaded into every session. Primitives point here with one line and never copy these rules.") | reader-T10: OK | OK |
++| R10.61 7.3 Codegraph in Commands, Skills and Agents | "check the switch, the session's tool list, the CLI version" | D | src/superclaude/core/CODEGRAPH.md:9-21 (section 2 steps 1, 3, 4 and 5) | reader-T10: OK | OK |
++| R10.62 7.3 Codegraph in Commands, Skills and Agents | "Guard every CLI `codegraph status` with `pgrep -f`" | E | src/superclaude/core/CODEGRAPH.md:13 and :74 (rule 7; the exact pattern is printed there) | reader-T10: OK | OK |
++| R10.63 7.3 Codegraph in Commands, Skills and Agents | "up to 60 seconds while an index build runs" | D | src/superclaude/core/CODEGRAPH.md:13 ("poll up to 60 s") | reader-T10: OK | OK |
++| R10.64 7.3 Codegraph in Commands, Skills and Agents | "add the matching token from the closed list" | D | src/superclaude/core/CODEGRAPH.md:32 ("Add the matching token to the host primitive's existing `degraded` ... list and continue on the floor; no token stops a run") and :28 (heading "Degraded tokens (closed list; invent none)"); :14 shows one cause can add two tokens (graph:version_mismatch plus graph:provenance_unproven), so the guide no longer says exactly one | reader-T10: OK | FIXED |
++| R10.65 7.3 Codegraph in Commands, Skills and Agents | "An empty graph result is not proof of absence" | D | src/superclaude/core/CODEGRAPH.md:68 (rule 1, read before cite or edit) and :70 (rule 3, empty is not absence) | reader-T10: OK | OK |
++| R10.66 7.3 Codegraph in Commands, Skills and Agents | "never a wildcard, and no skill or agent runs a mutating verb" | D | src/superclaude/core/CODEGRAPH.md:71-72 (rules 4 and 5) and the section 7 Never list (lines 85-93) | reader-T10: OK | OK |
++| R10.67 7.3 Codegraph in Commands, Skills and Agents | "only the user-typed `/sc:graph init` runs `codegraph init`" | D | src/superclaude/core/CODEGRAPH.md:26; src/superclaude/commands/graph.md:14; src/superclaude/hooks/scripts/codegraph-session-start.sh:9-11 (the hook that indexes new checkouts) | reader-T10: OK | OK |
++| R10.68 7.3 Codegraph in Commands, Skills and Agents | "turns off only the session-start index hook" | E | src/superclaude/core/CODEGRAPH.md:11 and :26 (both variables); src/superclaude/hooks/scripts/codegraph-session-start.sh:11 | reader-T10: OK | OK |
++| R10.69 7.3 Codegraph in Commands, Skills and Agents | "5.0.0 adds codegraph (a local code graph" | B | version text removed (drift rule); the rest of the old 7.3 was right and is kept | reader-T10: OK | REMOVED |
++| R10.70 7.4 Persona Integration | "There are no `--persona-*` flags" | E | Grep `--persona-` over src/superclaude (run 2026-12-22): 0 matches; src/superclaude/cli/install_core.py:15-34 lists no persona file, so no framework file switches a persona on | reader-T10: OK | OK |
++| R10.71 7.4 Persona Integration | "Claude Code has no persona feature" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: field table lacks personas; "Claude Code ignores a field it doesn't recognize" (R10.43) | reader-T10: OK | OK |
++| R10.72 7.4 Persona Integration | "`personas: [architect, analyzer, scribe]` in `src/superclaude/commands/adversarial.md`" | D | src/superclaude/commands/adversarial.md:8 | reader-T10: OK | OK |
++| R10.73 7.4 Persona Integration | "`personas: []` in `src/superclaude/commands/graph.md`" | D | src/superclaude/commands/graph.md:7 | reader-T10: OK | OK |
++| R10.74 7.4 Persona Integration | "or leave the line out" | D | `grep -L '^personas:' src/superclaude/commands/*.md` (run 2026-12-22) lists business-panel.md, handoff.md, implement.md, release-pipeline.md, workflow.md and README.md | reader-T10: OK | OK |
++| R10.75 7.4 Persona Integration | "also agent names such as `python-expert`" | D | src/superclaude/commands/task.md:8 (`personas: [architect, analyzer, qa, refactorer, frontend, backend, security, devops, python-expert, quality-engineer]`) | reader-T10: OK | OK |
++| R10.76 7.4 Persona Integration | "The form is `model[:persona[:"instruction"]]`" | E | src/superclaude/commands/adversarial.md:45, :61 (form) and :92 (`--agents opus:architect,sonnet:security,opus:analyzer`); src/superclaude/skills/sc-adversarial-protocol/SKILL.md:71 | reader-T10: OK | OK |
++| R10.77 7.4 Persona Integration | "It takes a comma-separated list." | E | src/superclaude/commands/brainstorm.md:56 (`--personas`, "Comma-separated persona list overriding auto-detection"); src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:215-218 (Wave 2B persona selection, domain default); src/superclaude/skills/sc-brainstorm-protocol/refs/agent-spec-builder.md:5 (§Persona-Matrix) | reader-T10: OK | OK |
++| R10.78 7.4 Persona Integration | "No installed core file defines what a persona focuses on" | D | src/superclaude/cli/install_core.py:15-34 (no persona file); `grep -rn 'Primary MCP' src/superclaude --include=*.md` prints nothing (run 2026-12-22) | reader-T10: OK | OK |
++| R10.79 7.4 Persona Integration | "The `/sc:brainstorm` skill does choose personas itself when `--personas` is absent" | D | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:215-218 ("If `--personas` flag provided AND non-empty: use literal list"; "Else if `--strategy enterprise`: architect, analyzer, devops, scribe, qa"; "Else: domain-aware default per refs/agent-spec-builder.md"); the guide no longer says that no framework file switches a persona on | reader-T10: OK | FIXED |
++| R10.80 7.4 Persona Integration | "Typical focus" and "Primary MCP" persona table | D | the old table of eleven personas: no installed file defines these columns (R10.78); the table is removed | reader-T10: OK | REMOVED |
++| R10.81 7.4 Persona Integration | "Cross-persona collaboration patterns" | D | the old list of four pairings: Grep for `architect + performance` and `security + backend` over src/superclaude finds nothing (run 2026-12-22) | reader-T10: OK | REMOVED |
++| R10.82 7.5 Thinking Depth Flags (advisory) | "No installed core file defines them" | D | src/superclaude/cli/install_core.py:15-34; Grep `--think` and `--ultrathink` over src/superclaude (run 2026-12-22) matches only src/superclaude/commands/business-panel.md:89, src/superclaude/core/BUSINESS_PANEL_EXAMPLES.md:160 and the registration example at src/superclaude/skills/sc-adversarial-protocol/SKILL.md:2250-2258; none defines a budget | reader-T10: OK | OK |
++| R10.83 7.5 Thinking Depth Flags (advisory) | "The user guide says the same" | D | docs/user-guide/flags.md:9 ("No installed file defines the other hint flags in this section or in Advanced Control Flags; Claude knows them only if you explain them in your request.") | reader-T10: OK | OK |
++| R10.84 7.5 Thinking Depth Flags (advisory) | "The only command file that names them" | D | `grep -n -- '--think' src/superclaude/commands/*.md` prints only business-panel.md:89 ("Compatible with all thinking flags") | reader-T10: OK | OK |
++| R10.85 7.5 Thinking Depth Flags (advisory) | "set with `/effort` or the `--effort` flag" | C | https://code.claude.com/docs/en/model-config, fetched 2026-12-22: "run `/effort` with no arguments to open an interactive slider" and "`--effort` flag: pass a level name to set it for a single session when launching Claude Code" | reader-T10: OK | OK |
++| R10.86 7.5 Thinking Depth Flags (advisory) | "the keyword `ultrathink` in a prompt" | C | https://code.claude.com/docs/en/model-config, fetched 2026-12-22: "Include `ultrathink` anywhere in your prompt to request deeper reasoning on that turn ... Claude Code recognizes the keyword and adds an in-context instruction." | reader-T10: OK | OK |
++| R10.87 7.5 Thinking Depth Flags (advisory) | "passes other phrases such as" think, think hard | C | https://code.claude.com/docs/en/model-config, fetched 2026-12-22: "Claude Code passes other phrases such as "think", "think hard", and "think more" through as ordinary prompt text and doesn't recognize them as keywords." | reader-T10: OK | OK |
++| R10.88 7.5 Thinking Depth Flags (advisory) | "Token Budget (hint)" | A | the old table with budgets ~4K, ~10K, ~32K and MCP hints: `grep -rn '32K' src/superclaude --include=*.md` (also ~10K and ~4K) finds nothing outside the business panel documents (run 2026-12-22); the old sentence "the file that did was removed in 5.0.0" is version text | reader-T10: OK | REMOVED |
++| R10.89 7.6 Dynamic Context Injection | "The form is an exclamation mark followed by the command in backticks" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "The `` !`<command>` `` syntax runs shell commands before the skill content is sent to Claude." The old guide wrote the exclamation mark inside the backticks | reader-T10: OK | FIXED |
++| R10.90 7.6 Dynamic Context Injection | "A skill or command file can run a shell command" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: the setting `disableSkillShellExecution` applies "for skills and custom commands from user, project, plugin, synced, or additional-directory sources" | reader-T10: OK | OK |
++| R10.91 7.6 Dynamic Context Injection | "The command output replaces the placeholder" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "The command output replaces the placeholder, so Claude receives actual data, not the command itself." | reader-T10: OK | OK |
++| R10.92 7.6 Dynamic Context Injection | "open a fence with three backticks and an exclamation mark" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "For multi-line commands, use a fenced code block opened with ```! instead of the inline form" | reader-T10: OK | OK |
++| R10.93 7.6 Dynamic Context Injection | "both use the inline form in a `## Repository Context` section" | D | src/superclaude/commands/cleanup-audit.md:13-20 and src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:35-42 | reader-T10: OK | OK |
++| R10.94 7.6 Dynamic Context Injection | "recognized only when the exclamation mark starts a line" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "The inline form is only recognized when `!` appears at the start of a line or immediately after whitespace." | reader-T10: OK | OK |
++| R10.95 7.6 Dynamic Context Injection | "checked against your permission rules and never prompts" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "Injected commands never prompt for permission while the skill renders. Claude Code checks each one against your permission rules first." | reader-T10: OK | OK |
++| R10.96 7.6 Dynamic Context Injection | "A failed command aborts the whole skill invocation" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "A failed command aborts the entire skill invocation, not just its own placeholder." | reader-T10: OK | OK |
++| R10.97 7.6 Dynamic Context Injection | "`PreToolUse` hooks do not fire for injected commands" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "`PreToolUse` hooks don't fire for injected commands that run as the skill loads." | reader-T10: OK | OK |
++| R10.98 7.6 Dynamic Context Injection | "replaces each command with `[shell command execution disabled by policy]`" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "Each command is replaced with `[shell command execution disabled by policy]` instead of being run." | reader-T10: OK | OK |
++| R10.99 7.6 Dynamic Context Injection | "Current branch: !`git branch --show-current`" | E | src/superclaude/commands/cleanup-audit.md:19-20 (the same two commands, `git branch --show-current` and `git log --oneline -1`, in the real form) | reader-T10: OK | OK |
++| R10.100 7.6 Dynamic Context Injection | "wc -l $(find . -name" | E | the old example dropped: not a real use; src/superclaude/commands/cleanup-audit.md:13-26 shows the real inline uses | reader-T10: OK | REMOVED |
++| R10.101 6.1 Wave System | "(see section 5.4 for the refs pattern)" | D | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md heading "### 5.4 Size and the refs/ Pattern" (section 5.6 is the Skill-Authoring Checklist) | reader-T10: OK | OK |
++| R10.102 6.1 Wave System | "the Tier 2 waves (Waves 3 and 4)" | D | src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:133-134 ("Wave 3: Tier 2 - Parallel Hypotheses (conditional)" and "Wave 4: Tier 2 - Adversarial Fix Debate (conditional ...)") and :132 ("Wave 2: Confidence Gate ... decides escalation") | reader-T10: OK | OK |
++| R10.103 7.1 Command + Skill + Agent Composition | "carries an `## Activation` block that names the skill" | D | loop run 2026-12-23 over src/superclaude/commands/*.md: for every command whose folder src/superclaude/skills/sc-<name>-protocol exists (32 commands, for example adversarial.md:145-148, spec-panel-stoprule.md:12-14, task.md:158-160), the file has a line starting `## Activation` followed within 6 lines by `Skill sc:<name>-protocol`; src/superclaude/commands/recommend.md:56-59 has the block and names the skill sc-recommend | reader-T10: OK | OK |
++| R10.104 7.2 MCP Server Integration | "Many commands and skills name the MCP servers they use in a `mcp-servers:` frontmatter line" | D | grep -l '^mcp-servers:' (run 2026-12-23): 41 of the 47 files (README included) in src/superclaude/commands/ and 23 of the 37 folders in src/superclaude/skills/ (their SKILL.md), for example src/superclaude/commands/adversarial.md:7 and src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:10 | reader-T10: OK | OK |
++| R10.105 7.4 Persona Integration | "the skill uses a fixed list for `--strategy enterprise` and otherwise a default that depends on the domain of the topic" | D | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:216-218 (enterprise list; "Else: domain-aware default per refs/agent-spec-builder.md ... Persona-Matrix"); src/superclaude/skills/sc-brainstorm-protocol/refs/agent-spec-builder.md:5 (heading Persona-Matrix) | reader-T10: OK | OK |
++| R10.106 6.2 Compliance Tiers | "The compliance tiers are defined by the command `/sc:task` and its skill." | D | src/superclaude/commands/task.md:58 and :65 (the valid tier values STRICT, STANDARD, LIGHT, EXEMPT); src/superclaude/skills/sc-task-protocol/SKILL.md:11 and :132 (the same four values and the tier table) | reader-T10: OK | FIXED |
++| R10.107 7.3 Codegraph in Commands, Skills and Agents | "SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off turns off codegraph use in primitives. SUPERCLAUDE_CODEGRAPH_AUTOINIT=0 turns off only the session-start index hook." | D | src/superclaude/core/CODEGRAPH.md:11 and :26 (the two switches and what each turns off) | reader-T10: OK (found and checked against the source by the independent reader of readers/T10-reader-3.md, which listed it as unrowed) | OK |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -427,6 +534,18 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | 45 | 551-557 | "name: sc-cleanup-audit ... mcp-servers: [context7]" (the "Full field set" example) | The real frontmatter has `name: sc:cleanup-audit-protocol`, `mcp-servers: [litellm, codegraph, context7]` and a longer `allowed-tools` line. | src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:1-10 | 5.2 SKILL.md Frontmatter | VERIFIED |
+ | 46 | 566 | "Skills prefixed `sc-` map to `/sc:<name>` commands" | The form is folder `sc-<name>-protocol`, `name: sc:<name>-protocol`, activated by the command's `> Skill` line; six skills differ. | src/superclaude/commands/cleanup-audit.md:84-85; tests/docs/test_post_release_docs.py:691-698 | 5.1 Anatomy and Naming of a Skill | VERIFIED |
+ | 47 | 537-545 and 567 | "Minimum required fields" (name, description, allowed-tools) and "Loaded at session start (~50 tokens)" | Claude Code makes every key optional and recommends description; the token figure has no source and is dropped. | https://code.claude.com/docs/en/skills: "All fields are optional. Only `description` is recommended" (fetched 2026-12-22) | 5.2 SKILL.md Frontmatter | VERIFIED |
++| 48 | 816-838 | "5-Wave Standard Pattern" (Wave 0 Prerequisites to Wave 4 Validation, each loading refs/analysis-criteria.md, refs/scoring-protocol.md, refs/templates.md or refs/validation-rules.md) | There is no standard wave pattern. Each skill defines its own waves or steps and its own refs. Real examples: brainstorm Waves 0, 1, 2A, 2B, 3, 4; workflow Waves 0 to 5 plus 4R; troubleshoot Waves 0 to 6 with half steps; adversarial uses Prerequisites and five Steps. No refs/analysis-criteria.md or refs/validation-rules.md exists. | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:74; src/superclaude/skills/sc-workflow-protocol/SKILL.md:43-105; src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:124-141; src/superclaude/skills/sc-adversarial-protocol/SKILL.md:79-83 | 6.1 Wave System | VERIFIED |
++| 49 | 842 | "Wave checkpoint pattern: Save progress at wave boundaries to the `.superclaude/memory/` files for session resumability." | No framework rule saves progress at wave boundaries. Resuming is decided per skill (for example `--pipeline-resume` of `/sc:adversarial`), and a skill that uses `.superclaude/memory` says so itself. | src/superclaude/commands/adversarial.md:64; src/superclaude/skills/sc-reflect-protocol/SKILL.md:598-602 | 6.1 Wave System | VERIFIED |
++| 50 | 850 | "STRICT ... 11 steps" (compliance tier table) | The STRICT execution list has ten numbered steps. The table is removed because the command and the skill own the tier detail. | src/superclaude/skills/sc-task-protocol/SKILL.md:90-102 | 6.2 Compliance Tiers | VERIFIED |
++| 51 | 852 | "LIGHT ... 4 steps ... Skip verification" (compliance tier table) | The sources disagree on LIGHT: the skill lists a scope check and a sanity check (lines 112-117) and the table at line 134 says Skip verification; the command says LIGHT is executed directly with no Skill invocation (line 102). The guide copies no LIGHT detail and points to the two files; the conflict is in followups.md. | src/superclaude/skills/sc-task-protocol/SKILL.md:112-117 and :134; src/superclaude/commands/task.md:102 | 6.2 Compliance Tiers | VERIFIED |
++| 52 | 888 | "Selects MCP servers: context7" (for `/sc:adversarial`) | The command's frontmatter is `mcp-servers: [litellm, context7]`. | src/superclaude/commands/adversarial.md:7 | 7.1 Command + Skill + Agent Composition | VERIFIED |
++| 53 | 892-893 | "Loads refs/scoring-protocol.md for Wave 2" and "Loads refs/agent-specs.md for Wave 3" | The adversarial skill has no waves. It points at refs/scoring-protocol.md in Step 3, and SKILL.md names no refs/agent-specs.md. | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:209 and :272 | 7.1 Command + Skill + Agent Composition | VERIFIED |
++| 54 | 906 | "`mcp-servers: [auggie, codegraph, context7, tavily]` in `/sc:troubleshoot` and `/sc:reflect`" | Both commands carry `mcp-servers: [litellm, auggie, codegraph, context7, tavily]`. The line is a note: Claude Code does not read it. | src/superclaude/commands/troubleshoot.md:6; src/superclaude/commands/reflect.md:6; https://code.claude.com/docs/en/skills (fetched 2026-12-22) | 7.2 MCP Server Integration | VERIFIED |
++| 55 | 926 | "Nothing activates them automatically and there are no `--persona-*` flags." | The second half is right. The first half is wrong for `/sc:brainstorm`: without `--personas` its skill picks personas from the domain of the topic. | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:215-218; src/superclaude/commands/brainstorm.md:56 | 7.4 Persona Integration | VERIFIED |
++| 56 | 928-940 | persona table: 11 personas with "Typical focus" words and "Primary MCP" (Context7, Playwright, none) | No installed file defines a persona's focus words or primary MCP server; the persona names in command frontmatter are not a closed list (they include agent names such as `python-expert`). The table is removed. | src/superclaude/cli/install_core.py:15-34; src/superclaude/commands/task.md:8 | 7.4 Persona Integration | VERIFIED |
++| 57 | 942-947 | "Cross-persona collaboration patterns" (`architect + performance`, `security + backend`, `frontend + qa`, `analyzer + refactorer`) | No source file holds these pairings; the list is removed. | Grep `architect + performance` and `security + backend` over src/superclaude found nothing (run 2026-12-22) | 7.4 Persona Integration | VERIFIED |
++| 58 | 951-957 | thinking flag table: `--think` ~4K, `--think-hard` ~10K, `--ultrathink` ~32K with MCP hints | No installed file defines a token budget or MCP choice for these flags. Claude Code controls thinking with the effort level and the keyword `ultrathink`, and passes "think" and "think hard" through as ordinary text. | docs/user-guide/flags.md:9; https://code.claude.com/docs/en/model-config (fetched 2026-12-22) | 7.5 Thinking Depth Flags (advisory) | VERIFIED |
++| 59 | 966-967 | "`!git log --oneline -10`" and "`!wc -l $(find ...)`" (exclamation mark inside the backticks) | The form is an exclamation mark followed by the command in backticks, written as `!` then `` `command` ``; the inline form must start a line or follow whitespace. | https://code.claude.com/docs/en/skills (fetched 2026-12-22); src/superclaude/commands/cleanup-audit.md:19-20 | 7.6 Dynamic Context Injection | VERIFIED |
+ 
+ ## Part 3: Run log
+ 
+@@ -444,3 +563,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 8: after the splice of section 4 and one fix round on the reader's findings, the agent-model, anchor, installed-path, frontmatter, naming and Activation tests pass; the drift, label, wrong-sentence, size and inline-path tests name hits under later headings only (checked 2026-12-23); the two pinned tests pass. The sub-agents page was fetched 2026-12-22 (the text after character 100000 was not read).
+ - Task 9: after the splice of section 5 and one fix round, the pre-approval, naming, installed-path, frontmatter and anchor tests pass; the wrong-sentence, size-range and drift tests name hits under later headings only (checked 2026-12-23); the two pinned tests pass. The skills page was fetched 2026-12-22 (the text after character 100000 was not read).
+ - Task 9: the fixer re-fetched the skills page on 2026-12-23 for rows R09.81 and R09.82 (the other rows rest on the 2026-12-22 fetch); task 16 re-fetches the page again and records the final dates. Fix pass of review 1: rows R09.80, R09.83 and R09.84 were re-read by independent readers (readers/T9-reader-3.md and T9-reader-4.md).
++- Task 10: after the splice of section 6 and 7.1 to 7.6 and three reader rounds, the guide tests that apply name no hit under these headings (checked 2026-12-23): the drift, inline-path, label, wrong-sentence and size tests name hits under later headings only; the anchor, installed-path and phrase-rule tests pass; the two pinned tests pass. Follow-up list: the LIGHT-tier conflict in src/superclaude/skills/sc-task-protocol/SKILL.md (lines 112-117 against 130-135) is in followups.md.
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 48fc315c0..342a9f62c 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -778,65 +778,36 @@ Use this list when you create or change a skill.
+ 
+ ### 6.1 Wave System
+ 
+-The wave system enables multi-stage command execution for complex operations. Waves are defined by each command's skill and run when that skill runs; no complexity score, file count or operation count turns them on automatically.
++Many protocol skills run in stages, and some call a stage a wave. The stages are defined by each skill, in that skill's own text, and they run when that skill runs. There is no shared wave list and no shared numbering. Nothing from outside switches waves on: not the `complexity:` line of a command, not a file count and not an operation count. Claude Code does not read the `complexity:` line at all, because it is not a field in the frontmatter table of the [skills page](https://code.claude.com/docs/en/skills) (fetched 2026-12-22).
+ 
+-**5-Wave Standard Pattern**:
++Skills cut a run into stages in different ways. These four are worth reading first:
+ 
+-```text
+-Wave 0: Prerequisites
+-  - Validate inputs, check dependencies, create artifact directory
+-  - Load: SKILL.md only
++| Skill folder | How it names its stages | Where to find them in its SKILL.md |
++|---|---|---|
++| `sc-brainstorm-protocol` | Waves 0, 1, 2A, 2B, 3 and 4 | the section `Wave Architecture` |
++| `sc-workflow-protocol` | Waves 0 to 5, with a Wave 4R repair pass | the headings that start with `Wave` |
++| `sc-troubleshoot-protocol` | Waves 0 to 6, with the half steps 1.5, 1.6, 1.7 and 4.5 | the section `Wave Structure` |
++| `sc-adversarial-protocol` | a Prerequisites stage and five numbered Steps; pipeline mode adds phases | the sections `Prerequisites` and `5-Step Adversarial Protocol` |
+ 
+-Wave 1: Analysis
+-  - Read files, collect evidence, identify patterns
+-  - Load: refs/analysis-criteria.md (if exists)
++A wave number means something only inside its own skill. Wave 2 of one skill has nothing to do with Wave 2 of another. A skill does not need waves at all: many skills are a plain ordered list of steps.
+ 
+-Wave 2: Planning
+-  - Score findings, prioritize actions, create execution plan
+-  - Load: refs/scoring-protocol.md (if exists)
++Two of the wave skills above state their own habits. `sc-troubleshoot-protocol` says that each wave has explicit entry and exit criteria and that its refs are loaded per wave, never all at the beginning. `sc-brainstorm-protocol` says the same of its waves: each has entry criteria, behavioral instructions and exit criteria, and its refs are loaded on demand per wave (see section 5.4 for the refs pattern). `sc-workflow-protocol` gives an Entry and an Exit line for Waves 0 and 1 only.
+ 
+-Wave 3: Generation / Execution
+-  - Produce artifacts, execute plan, delegate to agents
+-  - Load: refs/templates.md (if exists)
++A skill may let one wave decide whether later waves run. In `/sc:troubleshoot`, Wave 2 is a confidence gate that decides whether the run stops after Tier 1 or goes on to the Tier 2 waves (Waves 3 and 4). That gate belongs to that skill alone, and it is not a switch the framework offers to other skills.
+ 
+-Wave 4: Validation
+-  - Verify artifacts, run quality gates, compile return contract
+-  - Load: refs/validation-rules.md (if exists)
+-```
++Resuming a run is also decided per skill. For example `/sc:adversarial` accepts `--pipeline-resume` in pipeline mode. Read the command's own flag table before you promise a resume.
+ 
+-**Wave entry/exit criteria**: Each wave has explicit preconditions (what must be ready) and postconditions (what must be produced) before the next wave can begin.
+-
+-**Wave checkpoint pattern**: Save progress at wave boundaries to the `.superclaude/memory/` files for session resumability.
++When you write waves in a new skill, put the wave list near the top of SKILL.md, give every wave an entry condition and an exit condition, name the ref each wave loads, say which waves are conditional and what decides them, and use your own numbers.
+ 
+ ### 6.2 Compliance Tiers
+ 
+-The `/sc:task` command implements tiered compliance enforcement:
+-
+-| Tier | When | Steps | Verification | Token Cost |
+-|------|------|-------|-------------|------------|
+-| **STRICT** | Security, auth, database, refactor, multi-file | 11 steps | Sub-agent (quality-engineer) | 3-5K |
+-| **STANDARD** | Add, implement, fix, update | 5 steps | Direct test execution | 300-500 |
+-| **LIGHT** | Typo, comment, formatting, minor | 4 steps | Skip verification | 0 |
+-| **EXEMPT** | Explain, search, git status, brainstorm | 2 steps | Skip verification | 0 |
++The compliance tiers are defined by the command `/sc:task` and its skill. A tier sets how strictly a task is checked before it counts as done. The four tiers are STRICT, STANDARD, LIGHT and EXEMPT. Among the command files, only `src/superclaude/commands/task.md` has the `--compliance` flag.
+ 
+-**Priority order**: STRICT > EXEMPT > LIGHT > STANDARD
++The work is split over two files, and this guide copies neither of them. The command `src/superclaude/commands/task.md` (installed as `~/.claude/commands/sc/task.md`) classifies the task and prints the classification header as its first output. STANDARD and STRICT tasks then hand over to the skill. The skill `src/superclaude/skills/sc-task-protocol/SKILL.md` (installed as `~/.claude/skills/sc-task-protocol/SKILL.md`) holds the execution steps and the verification for the tasks it runs.
+ 
+-**Auto-detection algorithm**:
++A person can force a tier with `--compliance` followed by `strict`, `standard`, `light` or `exempt`. The command asks for that override when it is not sure of its own classification.
+ 
+-```text
+-1. Check for user override (--compliance flag)
+-2. Detect compound phrases (highest priority)
+-   - "fix security" -> STRICT (security always wins)
+-   - "quick fix" -> LIGHT (overrides "fix" -> STANDARD)
+-   - "minor auth change" -> STRICT (auth changes never minor)
+-3. Score keywords by tier weight
+-4. Apply context boosters:
+-   - estimated_files > 2 -> STRICT +0.3
+-   - security path detected -> STRICT +0.4
+-   - all doc files -> EXEMPT +0.5
+-5. Resolve conflicts using priority ordering
+-6. If confidence < 0.7 -> prompt user for confirmation
+-```
++Read the two files for the rules, steps and costs of each tier. If they seem to disagree, report the difference as an issue. Do not copy tier steps into this guide or into another document, because the copy drifts.
+ 
+ ---
+ 
+@@ -844,97 +815,97 @@ The `/sc:task` command implements tiered compliance enforcement:
+ 
+ ### 7.1 Command + Skill + Agent Composition
+ 
+-The canonical composition pattern (using `/sc:adversarial` as example):
++The composition pattern, with `/sc:adversarial` as the example. The command is the interface, the skill is the protocol, and the agents do the delegated work.
+ 
+-```text
+-User invokes:  /sc:adversarial --compare file1.md,file2.md --depth deep
++```text plain
++User types:    /sc:adversarial --compare file1.md,file2.md --depth deep
+ 
+-Command file:  src/superclaude/commands/adversarial.md
+-  - Parses flags, validates inputs
+-  - Activates personas: architect, analyzer, scribe
+-  - Selects MCP servers: context7
++Command:       ~/.claude/commands/sc/adversarial.md
++  - Lists the flags and the three input forms
++  - Frontmatter notes: personas [architect, analyzer, scribe],
++    mcp-servers [litellm, context7]
++  - Carries the Activation block: > Skill sc:adversarial-protocol
+ 
+-Skill:         src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+-  - Loads behavioral protocol
+-  - Loads refs/scoring-protocol.md for Wave 2
+-  - Loads refs/agent-specs.md for Wave 3
++Skill:         ~/.claude/skills/sc-adversarial-protocol/SKILL.md
++  - Prerequisites, then Step 1 (diff analysis) to Step 5 (merge execution)
++  - Step 3 points at refs/scoring-protocol.md for the scoring algorithm
+ 
+-Agents:
+-  debate-orchestrator  ->  Coordinates 5-step pipeline
+-    delegates to:
+-      advocate agents   ->  Dynamic agents per --agents spec
+-      merge-executor    ->  Follows refactoring plan for final merge
++Agents:        ~/.claude/agents/
++  debate-orchestrator  coordinates the pipeline
++  advocate agents      argue for one variant each in Step 2 (created for the run)
++  merge-executor       carries out the refactoring plan in Step 5
+ 
+-Output:        artifacts/ directory with 6 files + return contract
++Output:        one artifact per step under <output>/adversarial/,
++               plus a return-contract.yaml
+ ```
+ 
++The command file is `src/superclaude/commands/adversarial.md`, the skill is `src/superclaude/skills/sc-adversarial-protocol/SKILL.md`, and the two named agents are `src/superclaude/agents/debate-orchestrator.md` and `src/superclaude/agents/merge-executor.md`.
++
++The command names two servers in its frontmatter: `mcp-servers: [litellm, context7]`. Context7 is therefore not the only entry. `litellm` is the proxy that carries the Augment search tools and the Context7 tools (see the MCP table in `src/superclaude/core/CLAUDE.md`). Section 7.2 explains what such a line does and does not do.
++
++The same layering holds for the other commands that have a skill: every command whose skill folder is `sc-<name>-protocol` carries an `## Activation` block that names the skill (a few skills use another name, for example `sc-recommend` for `/sc:recommend`, whose command also has the block). A command that can run as a worker also carries an `## Unattended mode` section (see [section 7.7](#77-orca-orchestration-commands-as-workers)).
++
+ ### 7.2 MCP Server Integration
+ 
+-Commands and skills name the MCP servers they use in their own frontmatter, for example `mcp-servers: [auggie, codegraph, context7, tavily]` in `/sc:troubleshoot` and `/sc:reflect`. A skill that needs an MCP tool also lists its exact tool names in `allowed-tools` (for example `mcp__codegraph__codegraph_callers`). There is no framework-wide MCP router, failure counter or fallback table: each primitive says in its own text what it does when a server is missing.
++Many commands and skills name the MCP servers they use in a `mcp-servers:` frontmatter line. `/sc:troubleshoot` and `/sc:reflect` both carry `mcp-servers: [litellm, auggie, codegraph, context7, tavily]`. That line is a note for the reader. Claude Code does not read it: the frontmatter table of the [skills page](https://code.claude.com/docs/en/skills) lists no such field, and the page says "Claude Code ignores a field it doesn't recognize without reporting an error" (fetched 2026-12-22). The same is true of the `personas:` line. A command file accepts the same fields as a skill, except `name` and `paths`.
++
++A skill that needs an MCP tool lists the exact tool name in `allowed-tools`, for example `mcp__codegraph__codegraph_callers` in `src/superclaude/skills/sc-task-protocol/SKILL.md`. An agent lists tools in its `tools:` line, for example `src/superclaude/agents/reflect-reviewer.md`. In a skill, `allowed-tools` pre-approves the listed tools and does not block the others: "Claude can still call tools that aren't listed, under your permission settings" (skills page, fetched 2026-12-22).
+ 
+-The pattern the 5.0.0 primitives follow:
++Which servers are connected in a session depends on your Claude Code setup. The servers the framework expects are listed in the MCP table of the installed `~/.claude/CLAUDE.md` (source `src/superclaude/core/CLAUDE.md`). The installed core files are the ones named in `KNOWN_CORE_FILES` of `src/superclaude/cli/install_core.py`. One of them, `src/superclaude/core/RESEARCH_CONFIG.md`, has a table under `## MCP Integration` that gives the fallback for each research server (tavily, playwright and context7). Each primitive says in its own text what it does when a server is missing.
++
++The pattern the primitives follow:
+ 
+ - **Native floor.** `Grep`, `Glob` and `Read` are always available and stay in place as the floor for definition, caller and file lookups.
+-- **Tiers above the floor.** codegraph and Auggie are lookup steps placed before the floor step, never instead of it; when either is missing the primitive continues on the floor. Context7 (library docs) and Tavily (web search) are optional steps a primitive uses when its text calls for outside knowledge.
+-- **Per-command switches only.** MCP flags exist only where a command defines them. `/sc:troubleshoot` and `/sc:reflect` accept `--no-mcp` (native tools only). The `--c7`, `--play` and `--tavily` hints in `~/.claude/CLAUDE.md` are advisory; they are not options every command accepts.
++- **Steps above the floor.** A codegraph step goes before the floor step and never instead of it (rule 9 in section 5 of `~/.claude/CODEGRAPH.md`). Context loading names the Augment search proxy tool first and the direct Auggie tool as the "else". The MCP table of `~/.claude/CLAUDE.md` gives Context7 for library docs and Tavily for web search.
++- **Per-command switches only.** Among the commands, only `/sc:troubleshoot` and `/sc:reflect` define `--no-mcp` (native tools only). The `--c7`, `--play` and `--tavily` hints in the MCP table of `~/.claude/CLAUDE.md` are advisory: "these are hints Claude may honour, not options every command accepts".
+ 
+ ### 7.3 Codegraph in Commands, Skills and Agents
+ 
+-5.0.0 adds codegraph (a local code graph of symbols, callers and files) to commands, skills and agents. Every primitive that uses it follows `~/.claude/CODEGRAPH.md`; read that file before adding a codegraph step. Its rules, in short:
++Codegraph is a local code graph of symbols, callers and files. Every primitive that uses it follows `~/.claude/CODEGRAPH.md` (source `src/superclaude/core/CODEGRAPH.md`). Read that file before you add a codegraph step. It is not loaded into every session, and primitives point to it with one line instead of copying its rules. Its rules, in short:
+ 
+-- **Readiness check once per run.** Before the first lookup, check the switch, the session's tool list, the CLI version against the pin and the index state (CODEGRAPH.md section 2). Guard every CLI `codegraph status` with `pgrep -f 'codegraph\.js (init|index)'`; the MCP `codegraph_status` takes the bounded wait of section 2 step 3 instead (up to 60 s while an index build runs, where the primitive's Bash allowlist permits `pgrep`).
+-- **Closed `graph:*` tokens.** When codegraph cannot be used, add exactly one token from the closed list (`graph:absent`, `graph:unlisted`, `graph:disabled`, `graph:not_initialized`, `graph:foreign_index`, `graph:stale`, `graph:version_mismatch`, `graph:provenance_unproven`, `graph:empty`, `graph:ambiguous`, `graph:truncated`, `graph:parse_failed`, `graph:unresolved`, `graph:telemetry_on`) to the primitive's existing `degraded` list and continue on the floor. Invent no new tokens; no token stops a run.
+-- **Read before cite or edit.** Re-Read a `file:line` range before quoting it or editing it. An empty graph result is not proof of absence ("no callers", "no tests").
+-- **Exact tool names.** Allowlists name each tool exactly (`mcp__codegraph__codegraph_<tool>`, `Bash(codegraph callers *)`), never a wildcard, and no skill or agent runs a mutating verb. Among primitives, only the user-typed `/sc:graph init` runs `codegraph init`; the session-start hook indexes new checkouts on its own.
+-- **Switch-off.** `SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off` turns off codegraph use in primitives (token `graph:disabled`); `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` turns off only the session-start index hook.
++- **Readiness check once per run.** Before the first lookup, check the switch, the session's tool list, the CLI version against the pin and the index state (section 2 of CODEGRAPH.md). Guard every CLI `codegraph status` with `pgrep -f 'codegraph\.js (init|index)'`. The MCP `codegraph_status` takes the bounded wait of section 2 step 3 instead: up to 60 seconds while an index build runs, where the primitive's Bash allowlist permits `pgrep`.
++- **Closed `graph:*` tokens.** When codegraph cannot be used, add the matching token from the closed list in section 3 of CODEGRAPH.md to the primitive's existing `degraded` list and continue on the floor. Invent no new tokens. No token stops a run.
++- **Read before cite or edit.** Re-Read a `file:line` range before quoting it or editing it. An empty graph result is not proof of absence: it never supports "no callers" or "no tests".
++- **Exact tool names.** Allowlists name each tool exactly (`mcp__codegraph__codegraph_<tool>` or `Bash(codegraph callers *)`), never a wildcard, and no skill or agent runs a mutating verb.
++- **Who indexes.** Among primitives, only the user-typed `/sc:graph init` runs `codegraph init` (the command file is `src/superclaude/commands/graph.md`). The session-start hook `src/superclaude/hooks/scripts/codegraph-session-start.sh` indexes new checkouts on its own.
++- **Switch-off.** `SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off` turns off codegraph use in primitives. `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` turns off only the session-start index hook.
+ 
+ ### 7.4 Persona Integration
+ 
+-Personas are labels, not switches. They appear in command frontmatter (`personas:`) and in debate agent specs such as `/sc:adversarial --agents opus:architect,sonnet:security`. Nothing activates them automatically and there are no `--persona-*` flags.
+-
+-| Persona | Typical focus | Primary MCP |
+-|---------|---------------|-------------|
+-| architect | "architecture", "design", "scalability" | Context7 |
+-| frontend | "component", "responsive", "accessibility" | Playwright |
+-| backend | "API", "database", "service" | Context7 |
+-| security | "vulnerability", "threat", "compliance" | — |
+-| analyzer | "analyze", "investigate", "root cause" | Context7 |
+-| qa | "test", "quality", "validation" | Playwright |
+-| performance | "optimize", "performance", "bottleneck" | Playwright |
+-| refactorer | "refactor", "cleanup", "technical debt" | — |
+-| devops | "deploy", "infrastructure", "automation" | — |
+-| mentor | "explain", "learn", "understand" | Context7 |
+-| scribe | "document", "write", "guide" | Context7 |
+-
+-**Cross-persona collaboration patterns**:
+-
+-- `architect + performance`: System design with performance budgets
+-- `security + backend`: Secure server-side development with threat modeling
+-- `frontend + qa`: User-focused development with accessibility testing
+-- `analyzer + refactorer`: Root cause analysis with systematic code improvement
++Personas are labels, not switches. A persona is a name such as `architect` or `analyzer` for a point of view. Claude Code has no persona feature: it ignores the `personas:` line like any other unknown frontmatter field (section 7.2). The `/sc:brainstorm` skill does choose personas itself when `--personas` is absent (third bullet below). Persona names are used in these ways:
++
++- **The `personas:` frontmatter line of a command.** It lists the personas the command's author had in mind, for example `personas: [architect, analyzer, scribe]` in `src/superclaude/commands/adversarial.md`. A command may leave the list empty (`personas: []` in `src/superclaude/commands/graph.md`) or leave the line out. The names are not a closed list: they include role names such as `architect` and `qa`, and also agent names such as `python-expert`.
++- **A debate agent spec of `/sc:adversarial`.** The form is `model[:persona[:"instruction"]]`, for example `--agents opus:architect,sonnet:security`.
++- **The `--personas` flag of `/sc:brainstorm`.** It takes a comma-separated list. Without it, the skill uses a fixed list for `--strategy enterprise` and otherwise a default that depends on the domain of the topic: see the persona matrix in `src/superclaude/skills/sc-brainstorm-protocol/refs/agent-spec-builder.md`.
++
++There are no `--persona-*` flags. No installed core file defines what a persona focuses on or which MCP server it prefers, so there is no table to look up. When you name a persona in a spec, say in the instruction part what you want from it.
+ 
+ ### 7.5 Thinking Depth Flags (advisory)
+ 
+-These flags are advisory hints only. No installed core file defines them (the file that did was removed in 5.0.0), so no command parses them or enforces a token budget or MCP choice; `/sc:business-panel` only notes that it works alongside them. The table records the conventional meaning, not installed behavior:
++`--think`, `--think-hard` and `--ultrathink` are hints you can write in a request. No installed core file defines them, so no installed file gives them a token budget or an MCP choice. The user guide says the same: `docs/user-guide/flags.md` states that no installed file defines these hint flags and that Claude knows them only if you explain them in your request. The only command file that names them is `src/superclaude/commands/business-panel.md`, which says it is compatible with them.
+ 
+-| Flag | Token Budget (hint) | When to Use | MCP (hint) |
+-|------|-------------|-------------|-----|
+-| `--think` | ~4K | Module-level analysis | native |
+-| `--think-hard` | ~10K | System-wide analysis, architectural | Context7 |
+-| `--ultrathink` | ~32K | Critical system redesign, legacy modernization | All MCP servers |
++Claude Code controls thinking in its own ways, described on the [model configuration page](https://code.claude.com/docs/en/model-config) (fetched 2026-12-22). One is the effort level, set with `/effort` or the `--effort` flag. Another is the keyword `ultrathink` in a prompt, which "Claude Code recognizes ... and adds an in-context instruction". The page also says Claude Code "passes other phrases such as "think", "think hard", and "think more" through as ordinary prompt text and doesn't recognize them as keywords".
+ 
+ ### 7.6 Dynamic Context Injection
+ 
+-Skills can use shell preprocessing to inject runtime context:
++A skill or command file can run a shell command when Claude Code loads it and put the output into the text Claude reads. The form is an exclamation mark followed by the command in backticks:
+ 
+-```markdown
++```markdown plain
+ ## Repository Context
+ 
+-`!git log --oneline -10`
+-`!wc -l $(find . -name "*.py" -not -path "*/node_modules/*")`
++- Current branch: !`git branch --show-current`
++- Last commit: !`git log --oneline -1`
+ ```
+ 
+-The `!command` syntax executes shell commands and injects their output into the skill context. This enables skills to adapt to the current repository state.
++Claude Code runs each command "before the skill content is sent to Claude. The command output replaces the placeholder, so Claude receives actual data, not the command itself" (skills page, fetched 2026-12-22). For a command that spans several lines, open a fence with three backticks and an exclamation mark. The `/sc:cleanup-audit` command (`src/superclaude/commands/cleanup-audit.md`) and its skill (`src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md`) both use the inline form in a `## Repository Context` section.
++
++Rules to keep in mind, all from the skills page (fetched 2026-12-22):
++
++- The inline form is recognized only when the exclamation mark starts a line or follows whitespace.
++- Each command is checked against your permission rules and never prompts while the skill renders.
++- A failed command aborts the whole skill invocation, so keep injected commands short, read-only and safe to fail.
++- `PreToolUse` hooks do not fire for injected commands.
++- Setting `"disableSkillShellExecution": true` in settings replaces each command with `[shell command execution disabled by policy]`.
+ 
+ ### 7.7 Orca Orchestration: Commands as Workers
+ 

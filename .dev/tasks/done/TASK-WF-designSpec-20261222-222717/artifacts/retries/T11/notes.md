@@ -1,0 +1,2 @@
+ba4bc59b38d151e2f89c417ffd4eb5a73791718a
+A1 r1-1 F1.1 minor docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:935 ac=scope n,n,n,n The WC-16 paraphrase says the coordinator never stops watching its Run and leaves out the end condition (until every Task it created is settled and its result recorded); the cited contract line 391 does not contradict it (parent read-back: no contradicting text, so the false-claim answer does not hold). Reword when 7.7 is next touched.

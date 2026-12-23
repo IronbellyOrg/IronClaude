@@ -1,0 +1,64 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index c8c89c93e..2e0da562a 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -65,7 +65,7 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R06.08 2.1 Create a Minimal Command | "`simple` is used by no command, so do not write it" | A | read-only command `grep -l '^complexity: simple' src/superclaude/commands/*.md` counted with `wc -l` printed 0 (run 2026-12-22); the old guide example (old line 141) used `complexity: simple` | reader-T6: OK | FIXED |
+ | R06.09 2.1 Create a Minimal Command | "`category: utility` and `mcp-servers: []` also occur in real commands" | A | src/superclaude/commands/decide.md:4-6 (`category: utility`, `complexity: basic`, `mcp-servers: []`); `grep -h '^category:' src/superclaude/commands/*.md` lists `category: utility` (run 2026-12-22) | reader-T6: OK | OK |
+ | R06.10 2.1 Create a Minimal Command | "A guide test reads these three values from the real commands" | B | tests/docs/test_post_release_docs.py:873-896 (test_guide_example_values_exist_in_real_commands reads complexity, mcp-servers and category) | reader-T6: OK | OK |
+-| R06.11 2.1 Create a Minimal Command | "The body ends its interface with the `## Activation` block" | D | src/superclaude/commands/brainstorm.md:141-146; src/superclaude/commands/decide.md:25-28 | reader-T6: OK | FIXED |
++| R06.11 2.1 Create a Minimal Command | "The body ends with the `## Activation` block" | D | src/superclaude/commands/brainstorm.md:141-146 (the real Activation block); src/superclaude/commands/decide.md:25-28; the practice command ends with it, as the task requires (review 1 moved its Boundaries block above it) | pending-T6 | FIXED |
+ | R06.12 2.1 Create a Minimal Command | "requires three things in every command example" | B | tests/docs/test_post_release_docs.py:752-766 (test_guide_command_templates_carry_activation: the `## Activation` line, ACTIVATION_LINE from line 699, a line starting `> Skill sc:`) | reader-T6: OK | OK |
+ | R06.13 2.1 Create a Minimal Command | "must name a skill that section 2.2 shows, spelled exactly the same" | B | tests/docs/test_post_release_docs.py:769-798 (test_guide_backed_templates_invoke_their_skill: the target must be a skill example name and the folder form `sc-hello-protocol` must appear in the guide) | reader-T6: OK | OK |
+ | R06.14 2.1 Create a Minimal Command | "also carries an `## Unattended mode` section" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("Each changed command adds a short `## Unattended mode` section"); src/superclaude/commands/brainstorm.md:148 | reader-T6: OK | OK |
+@@ -98,6 +98,7 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R06.41 2.4 Sync and Test | "the sequence: sync-dev, add the agent pin, verify-sync, pytest" | E | task text (plan Task 6 content 2.4); Makefile:125 (sync-dev), 191 (verify-sync); tests/agents/test_agent_frontmatter_policy.py:299 (pin test); the old guide 2.4 (old lines 249-260) lacked the pin and the test run | reader-T6: OK | FIXED |
+ | R06.42 2.2 Create a Minimal Skill | "the form of most skills here" | A | `find src/superclaude/skills -mindepth 1 -maxdepth 1 -type d -name 'sc-*-protocol' and wc -l` printed 32 of 37 skill folders on 2026-12-22 (the count is evidence only; the guide gives no number) | reader-T6: OK (parent check of the reader's unrowed line) | OK |
+ | R06.43 2.2 Create a Minimal Skill | "a few skills differ, and section 5.1 names them" | D | the five folders that are not sc-<name>-protocol are confidence-check, sc-crash-recovery, sc-bare-review, ccsession-tag and sc-recommend (the `find ... ! -name 'sc-*-protocol'` listing of 2026-12-22); section 5.1 must name the exceptions: the task 9 criteria require it and its reader pass re-checks this pointer | reader-T6: OK (parent check of the reader's unrowed line; the pointer is re-checked in task 9) | OK |
++| R06.44 2.1 Create a Minimal Command | "a real command may put further sections after it" | D | src/superclaude/commands/brainstorm.md:141-169 (Activation at 141-146, then further sections) | pending-T6 | OK |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -130,3 +131,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 4: ./artifacts/t4-old-guide-run.log holds three runs. The saved old guide and the current guide, each run as `-k test_guide_`, fail the same 15 functions and pass the same 4 (boundary, anchors, phrase rules, frontmatter parse), which is the expected set with no difference; the two pinned tests pass (2 passed). The file now holds 19 functions that start `test_guide_`.
+ - Task 5: the day of the full check for the header is 2026-12-22 (the date of this run). After the fix pass of review 1, `uv run pytest tests/docs/test_post_release_docs.py -k 'toc_targets or anchors or phrase_rules' -q` passes (3 passed) and the two pinned tests pass (2 passed).
+ - Task 6: after the splice of section 2, `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q` passes the installed-path, agent-model, Activation, skill-link, frontmatter-parse, naming and value tests and the anchor, TOC and phrase-rule tests; the label, drift, size-range, wrong-sentence, pre-approval, section 10, inline-path and contract-line tests still fail on hits under later headings only (checked 2026-12-22); the two pinned tests pass.
++- Task 6: fix pass of review 1: the hello command example now ends with its Activation block; the guide tests that apply to section 2 pass again (checked 2026-12-22).
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 2045a2173..838560575 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -186,13 +186,6 @@ personas: []
+ /sc:hello [name]
+ ```
+ 
+-## Activation
+-
+-**MANDATORY**: Before executing any protocol steps, invoke:
+-> Skill sc:hello-protocol
+-
+-Do NOT proceed with protocol execution using only this command file. The full behavioral specification is in the protocol skill at `~/.claude/skills/sc-hello-protocol/SKILL.md`.
+-
+ ## Boundaries
+ 
+ **Will:**
+@@ -200,11 +193,18 @@ Do NOT proceed with protocol execution using only this command file. The full be
+ 
+ **Will Not:**
+ - Modify files or run shell commands
++
++## Activation
++
++**MANDATORY**: Before executing any protocol steps, invoke:
++> Skill sc:hello-protocol
++
++Do NOT proceed with protocol execution using only this command file. The full behavioral specification is in the protocol skill at `~/.claude/skills/sc-hello-protocol/SKILL.md`.
+ ````
+ 
+ - The command name comes from the file path: Claude Code turns `commands/sc/hello.md` into `/sc:hello`. Its skills page says a command file accepts the same frontmatter fields as a skill except `name` and `paths`, so the `name:` line is the repository's own convention (`src/superclaude/commands/brainstorm.md` has one too).
+ - `complexity` takes a value that real commands use: `basic`, `standard`, `enhanced`, `advanced`, `low`, `moderate`, `high` or `meta`. `simple` is used by no command, so do not write it. `category: utility` and `mcp-servers: []` also occur in real commands. A guide test reads these three values from the real commands and fails on an example value that none of them uses.
+-- The body ends its interface with the `## Activation` block, copied from the real one in `src/superclaude/commands/brainstorm.md`. A guide test requires three things in every command example: the `## Activation` line, the `**MANDATORY**` line and a `> Skill sc:<name>-protocol` line. That last line must name a skill that [section 2.2](#22-create-a-minimal-skill) shows, spelled exactly the same.
++- The body ends with the `## Activation` block, copied from the real one in `src/superclaude/commands/brainstorm.md` (a real command may put further sections after it; this practice command ends with it). A guide test requires three things in every command example: the `## Activation` line, the `**MANDATORY**` line and a line that starts with `> Skill sc:`. That last line must name a skill that [section 2.2](#22-create-a-minimal-skill) shows, spelled exactly the same.
+ - A real command that can run as an Orca worker also carries an `## Unattended mode` section (see [section 7.7](#77-orca-orchestration-commands-as-workers)). This practice command does not.
+ 
+ ### 2.2 Create a Minimal Skill

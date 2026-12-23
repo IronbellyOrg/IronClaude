@@ -1,0 +1,356 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 46bfe7000..dbedf8d1c 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -194,6 +194,101 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R07.82 3.1 Anatomy of a Command File | "Copy the values from a neighbouring command" (mcp-servers set, part 1) | A | `grep -H '^mcp-servers' src/superclaude/commands/*.md` run 2026-12-22, grouped by value. `[]` (15 files): closeout, coordinator, decide, git, help, init-lite, iteration-clickup, iteration-plan, post-release, release-pipeline, release-prep, release-testing, release, sweep, worktrees. `[codegraph]` (8 files): analyze, auggie-review, design, document, graph, impact, implement, workflow | reader-T7: OK | OK |
+ | R07.83 3.1 Anatomy of a Command File | "Copy the values from a neighbouring command" (mcp-servers set, part 2) | A | same command and run. `[litellm, context7]` (6 files): adversarial, cleanup, cli-eval, release-split, spec-panel-stoprule, spec-panel. `[litellm, auggie, codegraph, context7, tavily]` (2 files): reflect, troubleshoot. `[litellm, auggie, codegraph]`: issue. `[litellm, codegraph, context7]`: cleanup-audit. `[litellm, context7, codegraph]`: explain. `[litellm, auggie]`: pr-submit. `[litellm, auggie, tavily]`: recommend. `[litellm, auggie, codegraph, tavily]`: brainstorm | reader-T7: OK | OK |
+ | R07.84 3.1 Anatomy of a Command File | "Copy the values from a neighbouring command" (mcp-servers set, part 3) | A | same command and run. One file each: `[playwright]` (test), `[litellm, tavily, playwright]` (research), `[litellm, context7, playwright, morphllm]` (task), `[litellm, context7, playwright, morphllm, tavily]` (pm). Server names in use: litellm, auggie, codegraph, context7, tavily, playwright, morphllm (seven). `magic` is carried by no command (`grep -n '^mcp-servers.*magic'` printed no line); 41 command files carry the key. The old closed list (old guide lines 280-281) named magic and left out litellm, auggie, codegraph and tavily | reader-T7: OK | FIXED |
++| R08.01 4.1 Anatomy of an Agent File | "Claude Code uses the body as the agent's system prompt" | C | https://code.claude.com/docs/en/sub-agents: "The body becomes the system prompt that guides the subagent's behavior." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.02 4.1 Anatomy of an Agent File | "not the Claude Code system prompt" | C | https://code.claude.com/docs/en/sub-agents: "Subagents receive this system prompt plus basic environment details like the working directory, not the Claude Code system prompt." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.03 4.1 Anatomy of an Agent File | "does not see your conversation history" | C | https://code.claude.com/docs/en/sub-agents: "It doesn't see your conversation history, the skills you've already invoked, or the files Claude has already read." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.04 4.1 Anatomy of an Agent File | "keeps the source files in `src/superclaude/agents/`" | D | CLAUDE.md "Component Sync" section (`src/superclaude/` is the source of truth for agents); `ls src/superclaude/agents` lists the agent files; `ls plugins/superclaude/agents` lists the plugin copies (run 2026-12-22) | reader-T8: OK | OK |
++| R08.05 4.1 Anatomy of an Agent File | "`superclaude install` puts them in `~/.claude/agents/<name>.md`" | E | src/superclaude/cli/install_agents.py:4 and 29 (target `Path.home() / ".claude" / "agents"`); src/superclaude/cli/main.py:209 (`_run_step(install_agents, force=force)` inside the install flow) | reader-T8: OK | OK |
++| R08.06 4.1 Anatomy of an Agent File | "`make sync-dev` puts the project copy in `.claude/agents/<name>.md`" | E | Makefile:127 (`mkdir -p .claude/skills .claude/agents`) and 142-145 (loop over src/superclaude/agents/*.md with `cp "$$agent" ".claude/agents/$$name"`) | reader-T8: OK | OK |
++| R08.07 4.1 Anatomy of an Agent File | "Claude Code watches both folders ... without a restart" | C | https://code.claude.com/docs/en/sub-agents: "Claude Code watches `~/.claude/agents/` and `.claude/agents/`." and "Claude Code detects the change within a few seconds and the next delegation uses the updated definition, with no restart needed." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.08 4.1 Anatomy of an Agent File | "It is required, like `name`" | C | https://code.claude.com/docs/en/sub-agents: "Only `name` and `description` are required." and the table row `description` marked Yes (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.09 4.1 Anatomy of an Agent File | "every real agent here matches it" | A | read-only loop over `ls src/superclaude/agents/*.md` (README.md excluded) comparing `name:` with the file name printed `mismatch_flag=0` (run 2026-12-22) | reader-T8: OK | OK |
++| R08.10 4.1 Anatomy of an Agent File | "the file name does not have to match" | C | https://code.claude.com/docs/en/sub-agents, `name` row: "The filename doesn't have to match." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.11 4.1 Anatomy of an Agent File | "decide when to delegate a task to this agent" | C | https://code.claude.com/docs/en/sub-agents: "Claude uses each subagent's description to decide when to delegate tasks." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.12 4.1 Anatomy of an Agent File | "`analysis`, `communication`, `discovery`, `engineering`, `meta`, `quality`" | A | `grep -h '^category:' src/superclaude/agents/*.md` sorted and counted: analysis, communication, discovery, engineering, meta, quality, specialized, utility (eight values, run 2026-12-22); `grep -L '^category:'` lists audit-analyzer, audit-comparator, audit-consolidator, audit-scanner, audit-validator, finding-grader, implement-retry-adviser, rf-qa-qualitative, rf-qa, so "some agents have no category" | reader-T8: OK | OK |
++| R08.13 4.1 Anatomy of an Agent File | "the sub-agents page does not list it" | C | https://code.claude.com/docs/en/sub-agents, frontmatter table fetched 2026-12-22, lists name, description, tools, disallowedTools, model, permissionMode, maxTurns, autoCompactWindow, skills, mcpServers, hooks, memory, background, omitClaudeMd, effort, isolation, color, initialPrompt, experimental; no `category` | reader-T8: OK | OK |
++| R08.14 4.1 Anatomy of an Agent File | "A comma list, a bracket list, or a YAML list" | A | `grep -h '^tools:' src/superclaude/agents/*.md`: comma lists (`Read, Grep, Glob`), one bracket list (src/superclaude/agents/auggie-reviewer.md) and `tools:` followed by a YAML list (src/superclaude/agents/deep-research-agent.md, deep-research.md, rf-qa.md, rf-qa-qualitative.md) (run 2026-12-22); https://code.claude.com/docs/en/sub-agents `tools` row: "as a comma-separated string such as `Read, Grep, Bash` or a YAML list" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.15 4.1 Anatomy of an Agent File | "inherits every tool available to sub-agents" | C | https://code.claude.com/docs/en/sub-agents: "Inherits every tool available to subagents if omitted." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.16 4.1 Anatomy of an Agent File | "on agents that have no `tools` list" | A | `grep -h '^disallowedTools' src/superclaude/agents/*.md`: one distinct value, `Artifact, ArtifactComments, ArtifactData`; a loop over the agent files found none with neither `tools:` nor `disallowedTools:` (run 2026-12-22); tests/agents/test_agent_frontmatter_policy.py:22-41 (the named agents with no `tools:` list) | reader-T8: OK | OK |
++| R08.17 4.1 Anatomy of an Agent File | "Tools removed from the inherited or listed set" | C | https://code.claude.com/docs/en/sub-agents, `disallowedTools` row: "Tools to deny, removed from inherited or specified list." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.18 4.1 Anatomy of an Agent File | "`inherit`, `opus`, `sonnet`, or a gateway picker ID" | A | `grep -h '^model:' src/superclaude/agents/*.md` sorted and counted: claude-gw-tier1b, claude-gw-tier2, claude-gw-tier2b, inherit, opus, sonnet (run 2026-12-22) | reader-T8: OK | OK |
++| R08.19 4.1 Anatomy of an Agent File | "`10`, `25`, `40`, `50` and `60`" | A | `grep -h '^maxTurns' src/superclaude/agents/*.md` sorted and counted: values 10, 25, 40, 50, 60 (run 2026-12-22) | reader-T8: OK | OK |
++| R08.20 4.1 Anatomy of an Agent File | "marked as partial" | C | https://code.claude.com/docs/en/sub-agents, `maxTurns` row: "When the subagent reaches the limit, Claude Code returns its output marked as partial" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.21 4.1 Anatomy of an Agent File | "`plan` and `bypassPermissions`. No other value is used." | A | `grep -h '^permissionMode' src/superclaude/agents/*.md` sorted and counted: bypassPermissions (rf-qa.md, rf-qa-qualitative.md) and plan; `grep -l 'permissionMode: restricted' src/superclaude/agents/*.md` counted 0 (run 2026-12-22); https://code.claude.com/docs/en/sub-agents lists `default`, `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions`, `plan` (fetched 2026-12-22), no `restricted` | reader-T8: OK | FIXED |
++| R08.22 4.1 Anatomy of an Agent File | "the agent uses the permission mode of the conversation" | C | https://code.claude.com/docs/en/sub-agents: "If you leave it unset, the subagent inherits the main conversation's permission mode." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.23 4.1 Anatomy of an Agent File | "A plugin copy of an agent ignores this key" | C | https://code.claude.com/docs/en/sub-agents, `permissionMode` row: "Ignored for plugin subagents" (fetched 2026-12-22); plugins/superclaude/agents/finding-grader.md:7 carries `permissionMode: plan` | reader-T8: OK | OK |
++| R08.24 4.1 Anatomy of an Agent File | "`true`, on `audit-comparator`, `audit-validator` and `evidence-validator` only" | A | `grep -l '^omitClaudeMd' src/superclaude/agents/*.md` printed audit-comparator.md, audit-validator.md, evidence-validator.md (run 2026-12-22); tests/agents/test_agent_frontmatter_policy.py:45-47 and 178-192 | reader-T8: OK | OK |
++| R08.25 4.1 Anatomy of an Agent File | "Starts the agent without the user, project and local CLAUDE.md files" | C | https://code.claude.com/docs/en/sub-agents, `omitClaudeMd` row: "Set to `true` to start this subagent without the user, project, and local CLAUDE.md files in its initial context" and "Use it for subagents that take everything they need from the delegation prompt." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.26 4.1 Anatomy of an Agent File | "Real files also use `effort` and `hooks` on a few agents" | A | `grep -H '^effort' src/superclaude/agents/*.md` printed implement-retry-adviser.md (high) and issue-worker-t3.md (low); `grep -l '^hooks:'` printed issue-estimator.md (run 2026-12-22); https://code.claude.com/docs/en/sub-agents frontmatter table lists `effort` and `hooks` (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.27 4.1 Anatomy of an Agent File | "aliases `sonnet`, `opus`, `haiku` and `fable`, a full model ID, or `inherit`" | C | https://code.claude.com/docs/en/sub-agents: "Model alias: `sonnet`, `opus`, `haiku`, or `fable`", "Full model ID: a value the `--model` flag accepts", "`inherit`: the main conversation's model, or the spawning subagent's model for a nested subagent" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.28 4.1 Anatomy of an Agent File | "It does not accept `fable`" | B | tests/skills/test_model_alias_policy.py:24 (`ALIASES = {"opus", "sonnet", "haiku", "inherit"}`), 156-165 (_model_allowed), 96-104 (_gateway_id_allowed), 435 (`"fable",  # not in this repository's alias set` inside test_unknown_or_native_agent_models_fail, which asserts `not _model_allowed` for agent files); disagreement with the sub-agents page named in the guide | reader-T8: OK | FIXED |
++| R08.29 4.1 Anatomy of an Agent File | "the picker ID of any gateway model that is not an image model" | B | tests/skills/test_model_alias_policy.py:80-104 (GATEWAY_NAMED_ID, IMAGE_MODEL_ID, `_gateway_id_allowed` docstring "a known tier id or the picker id of any non-image gateway model") | reader-T8: OK | OK |
++| R08.30 4.1 Anatomy of an Agent File | "must carry the exact value the test lists for them" | B | tests/skills/test_model_alias_policy.py:29-37 (ISSUE_WORKER_PINS: issue-worker-t1, t2, t3, issue-estimator, issue-judge-t2) and 40-43 (OWNER_MODEL_PINS: auggie-reviewer, eval-suite-author, both `opus`); _model_allowed lines 156-160 | reader-T8: OK | OK |
++| R08.31 4.1 Anatomy of an Agent File | "Each plugin copy ... must carry the same `model:` line" | B | tests/skills/test_model_alias_policy.py:206-225 (test_plugin_agent_copies_carry_their_sources_model_line) | reader-T8: OK | OK |
++| R08.32 4.1 Anatomy of an Agent File | "The background is in [model-aliases]" | D | docs/reference/model-aliases.md exists (`ls docs/reference/model-aliases.md`, run 2026-12-22); link `../reference/model-aliases.md` from docs/developer-guide/ | reader-T8: OK | OK |
++| R08.33 4.1 Anatomy of an Agent File | "Every agent file states a `model:` line" | B | tests/skills/test_model_alias_policy.py:190-202 (test_every_agent_has_an_explicit_model_outcome collects agent files, README.md excluded, with no `model:` value and asserts the list is empty) | reader-T8: OK | OK |
++| R08.34 4.1 Anatomy of an Agent File | "`inherit` means the model of the conversation that starts the agent" | C | https://code.claude.com/docs/en/sub-agents: "`inherit`: the main conversation's model, or the spawning subagent's model for a nested subagent" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.35 4.1 Anatomy of an Agent File | "takes an alias only, and it wins over the frontmatter" | C | https://code.claude.com/docs/en/sub-agents: "1. The per-invocation `model` parameter ... On an Agent tool call, the parameter takes a model alias, not a full model ID or `inherit`." then "2. The `model` field in the subagent's definition" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.36 4.1 Anatomy of an Agent File | "starts the agent by `subagent_type` and does not pass `model`" | D | src/superclaude/skills/sc-issue-protocol/SKILL.md:70 ("Spawn workers with `subagent_type: issue-worker-t<N>` and never pass the `model` parameter.") and 81 (the `model` parameter overrides the frontmatter, so passing it would lose the pin) | reader-T8: OK | OK |
++| R08.37 4.1 Anatomy of an Agent File | "The agents that have no `tools:` list carry `disallowedTools`" | B | tests/agents/test_agent_frontmatter_policy.py:22-41 (_ARTIFACT_BLOCKED), 120-134 (test_artifact_tools_stay_disallowed), 137-154 (test_no_other_agent_carries_all_three_artifact_tools); the examples python-expert, pm-agent, technical-writer are in the tuple at lines 30, 29, 40 | reader-T8: OK | FIXED |
++| R08.38 4.1 Anatomy of an Agent File | "which has no copy of `debate-orchestrator` or `merge-executor`" | B | tests/agents/test_agent_frontmatter_policy.py:51-52 (_NO_PLUGIN_COPY) and 125-130; `ls plugins/superclaude/agents` lists neither file (run 2026-12-22) | reader-T8: OK | OK |
++| R08.39 4.1 Anatomy of an Agent File | "keeps its `## Repo Rules (IronClaude)` block" | B | tests/agents/test_agent_frontmatter_policy.py:48 and 195-203 (test_omit_claude_md_agents_keep_the_repo_rules_block); `grep -l '^## Repo Rules (IronClaude)' src/superclaude/agents/*.md` lists the three validators (run 2026-12-22) | reader-T8: OK | OK |
++| R08.40 4.1 Anatomy of an Agent File | "No agent carries `memory: project`" | B | tests/agents/test_agent_frontmatter_policy.py:44 (`_MEMORY_PROJECT = frozenset()`) and 168-175; `grep -l '^memory:' src/superclaude/agents/*.md` counted 0 (run 2026-12-22) | reader-T8: OK | OK |
++| R08.41 4.1 Anatomy of an Agent File | "`rf-qa` and `rf-qa-qualitative` do not list the `Skill` tool" | B | tests/agents/test_agent_frontmatter_policy.py:49 and 206-211 | reader-T8: OK | OK |
++| R08.42 4.1 Anatomy of an Agent File | "A change to any of them needs the issue 769 owner's yes" | B | tests/agents/test_agent_frontmatter_policy.py:1-5 (docstring) and 50 (_OWNER_YES) | reader-T8: OK | OK |
++| R08.43 4.1 Anatomy of an Agent File | "a table named `_BODY_SHA256` with one row per agent file" | B | tests/agents/test_agent_frontmatter_policy.py:245-292 (_BODY_SHA256) and 299-305 (test_every_agent_file_has_a_body_pin_and_every_pin_a_file compares the file set with the pin set) | reader-T8: OK | FIXED |
++| R08.44 4.1 Anatomy of an Agent File | "the text after the closing `---` of the frontmatter" | B | tests/agents/test_agent_frontmatter_policy.py:242-243 (comment) and 295-296 (_body_sha256 hashes `_split(text)[1]`) | reader-T8: OK | OK |
++| R08.45 4.1 Anatomy of an Agent File | "editing the body of an existing agent fails `test_agent_body_is_unchanged`" | B | tests/agents/test_agent_frontmatter_policy.py:308-314 | reader-T8: OK | OK |
++| R08.46 4.1 Anatomy of an Agent File | "Sections 2.3 and 2.4 of this guide show the sequence" | D | headings `### 2.3 Create a Minimal Agent` (line 250) and `### 2.4 Sync and Test` (line 298) exist in docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md (`grep -n '^### 2\.[34]'`, run 2026-12-22) | reader-T8: OK | OK |
++| R08.47 4.1 Anatomy of an Agent File | "No test in `tests/agents/` requires any of the headings named below. A test does pin the `## Repo Rules (IronClaude)` heading" | B | `grep -rln -e 'Behavioral Mindset' -e '## Triggers' -e 'Model Preference' -e '## Boundaries' -e '## Outputs' -e 'Focus Areas' -e '## Responsibilities' -e '## Does NOT' tests/agents` counted 0 files (run 2026-12-23); tests/agents/test_agent_frontmatter_policy.py:48 (`_REPO_RULES_HEADING = "## Repo Rules (IronClaude)"`) and :195-203 (test_omit_claude_md_agents_keep_the_repo_rules_block asserts the body holds that heading exactly once, for the three omitClaudeMd agents) | reader-T8: OK | FIXED |
++| R08.48 4.1 Anatomy of an Agent File | "`## Triggers`, `## Behavioral Mindset`, `## Boundaries`, `## Outputs` and `## Focus Areas`" | A | `grep -h '^## ' src/superclaude/agents/*.md` (README.md excluded, 44 agent files) counted: Triggers 24, Behavioral Mindset 23, Boundaries 23, Outputs 18, Focus Areas 15; next are Key Actions 12 and Role 11 (run 2026-12-22); counts stay in this ledger only | reader-T8: OK | FIXED |
++| R08.49 4.1 Anatomy of an Agent File | "A minority of agents also have a `## Model Preference` section" | A | `grep -l '^## Model Preference' src/superclaude/agents/*.md` printed debate-orchestrator, eval-docs-loader, eval-run-reporter, eval-suite-author, merge-executor: 5 of 44 files (run 2026-12-22); replaces old guide lines 431 (table row marking it Recommended) | reader-T8: OK | FIXED |
++| R08.50 4.1 Anatomy of an Agent File | "the `model:` line is what Claude Code and the test read" | B | tests/skills/test_model_alias_policy.py:126-139 (_frontmatter_value reads the `model` frontmatter line) and 190-202; https://code.claude.com/docs/en/sub-agents, `model` row (fetched 2026-12-22) | reader-T8: OK | FIXED |
++| R08.51 4.1 Anatomy of an Agent File | "an agent example with `tools: Read, Grep, Glob`, `model: inherit`, `permissionMode: plan`" | B | tests/docs/test_post_release_docs.py:739-749 (test_guide_agent_examples_state_a_model needs at least one `agent` example whose frontmatter has `model`); the three values occur in real files (`grep -h '^tools: Read, Grep, Glob$'` matches seven agents; permissionMode plan is used by reflect-reviewer.md:8; model inherit is the commonest value); spliced run of that test passed | reader-T8: OK | OK |
++| R08.52 4.2 Agent Patterns | "A pattern such as Constrained Worker below is an Agent-tool subagent" | D | the two meanings of "worker": src/superclaude/core/WORKER-CONTRACT.md:70 (WC-7, "never wraps the command in an Agent-tool subagent"); the guide heading `### 7.7 Orca Orchestration: Commands as Workers` exists (ANCHORED_HEADINGS, tests/docs/test_post_release_docs.py:433-439) | reader-T8: OK | OK |
++| R08.53 4.2 Agent Patterns | "They are not a Claude Code feature, and no test requires an agent to fit one" | B | `grep -rln -e 'Constrained Worker' -e 'Process Orchestrator' tests` counted 0 files; the sub-agents page fetched 2026-12-22 names no such patterns | reader-T8: OK | OK |
++| R08.54 4.2 Pattern 1 | "`finding-grader` has only the `Read` tool, a turn limit and plan mode" | D | src/superclaude/agents/finding-grader.md:4 (`tools: Read`), 6 (`maxTurns: 10`), 7 (`permissionMode: plan`) and 12 ("Do not read any file: the whole batch ... is in your prompt") | reader-T8: OK | OK |
++| R08.55 4.2 Pattern 1 | "`iterplan-worker` has `Read`, `Grep`, `Glob` and `Edit`" | D | src/superclaude/agents/iterplan-worker.md:5 (`tools: Read, Grep, Glob, Edit`) and 20 ("You create no file. You have no `Write`, no shell and no network.") | reader-T8: OK | OK |
++| R08.56 4.2 Pattern 2 | "`reflect-reviewer` is a read-only audit agent with a tool allowlist and plan mode" | D | src/superclaude/agents/reflect-reviewer.md:3 (description "read-only deviation-audit agent"), 5 (`tools:` list without Bash, Edit, Write), 8 (`permissionMode: plan`) | reader-T8: OK | OK |
++| R08.57 4.2 Pattern 2 | "`deep-research-agent` carries search and fetch tools" | D | src/superclaude/agents/deep-research-agent.md:5-28 (`tools:` YAML list with Tavily search and extract, WebSearch, WebFetch, context7, Playwright, Read, Grep, Glob) | reader-T8: OK | FIXED |
++| R08.58 4.2 Pattern 3 | "`debate-orchestrator` ... has no `tools:` list, so it inherits the tools" | D | src/superclaude/agents/debate-orchestrator.md:2-6 (frontmatter has `disallowedTools` and no `tools`); src/superclaude/agents/debate-orchestrator.md:27 ("- **Task**: Delegate to advocate agents and merge-executor") | reader-T8: OK | OK |
++| R08.59 4.2 Pattern 3 | "Task tool (today called the Agent tool)" | C | https://code.claude.com/docs/en/sub-agents: "In version 2.1.63, the Task tool was renamed to Agent." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.60 4.2 Pattern 3 | "Never participate in debates or advocate for any variant" | D | src/superclaude/agents/debate-orchestrator.md:19 ("Never participate in debates or advocate for any variant") | reader-T8: OK | OK |
++| R08.61 4.2 Pattern 3 | "it never calls `worker-start`, `dispatch` or `task-create`" | F | src/superclaude/core/WORKER-CONTRACT.md:42 (rule WC-8, heading Command-side rules: "A command never calls `worker-start`, `dispatch` or `task-create`.") | reader-T8: OK | OK |
++| R08.62 4.2 Pattern 4 | "`pm-agent` documents implementations, analyzes mistakes and keeps a knowledge base" | D | src/superclaude/agents/pm-agent.md:3 (description "Self-improvement workflow executor that documents implementations, analyzes mistakes, and maintains knowledge base continuously") | reader-T8: OK | OK |
++| R08.63 4.2 Pattern 4 | "plain Markdown memory files under `.superclaude/memory/`" | D | src/superclaude/agents/pm-agent.md:21-23 (heading `## Session Lifecycle (Memory Files Under .superclaude/memory/)`, "plain markdown memory files in `<project>/.superclaude/memory/<key>.md`") | reader-T8: OK | OK |
++| R08.64 4.2 Pattern 4 | "nothing starts the agent or loads its memory when a session starts" | D | src/superclaude/agents/pm-agent.md:13 ("nothing starts PM Agent or loads its memory at session start"); replaces old guide line 476 "mandatory session start activation" | reader-T8: OK | FIXED |
++| R08.65 4.2 Pattern 4 | "no size figures: the Typical size lines are gone" | B | tests/docs/test_post_release_docs.py:576 (OLD_SIZE_CLAIMS) and 661-667; old guide lines 451, 459, 469 and 477 held "Typical size" lines; spliced run of test_guide_has_no_typical_size_ranges names no hit in section 4 | reader-T8: OK | REMOVED |
++| R08.66 4.2 Agent Patterns | "Only the top-level worker session sends lifecycle messages ... never a subagent (WC-7)" | F | src/superclaude/core/WORKER-CONTRACT.md:70 (rule WC-7, heading Worker-session duties: "Lifecycle messages (heartbeat, ask, check, `worker_done`) are sent only by that top-level session, never by a subagent.") | reader-T8: OK | OK |
++| R08.67 4.2 Agent Patterns | "No agent calls `worker-start`, `dispatch` or `task-create`" | F | src/superclaude/core/WORKER-CONTRACT.md:42 (rule WC-8, heading Command-side rules) | reader-T8: OK | OK |
++| R08.68 4.2 Agent Patterns | "an agent resolves a gate the way its command's `## Unattended mode` section says (WC-2)" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (rule WC-2: "Each gate resolves one of three ways, listed in the command's `## Unattended mode` section"); src/superclaude/commands/brainstorm.md:148 (the section exists) | reader-T8: OK | OK |
++| R08.69 4.2 Agent Patterns | "only the worker session may put a blocked question to the coordinator ... (WC-3)" | F | src/superclaude/core/WORKER-CONTRACT.md:56 (rule WC-3, heading Worker-session duties: "Questions go to the coordinator, not to a local prompt. The brief fixes the policy for a blocked gate") and 124 (the brief line `On a blocked gate: report blocked` or `ask the coordinator`) | reader-T8: OK | OK |
++| R08.70 4.3 Agent Spec Format | "`/sc:adversarial` and `/sc:release-split`" take a `--agents` flag | D | src/superclaude/commands/adversarial.md:45 and 61 (`--agents` in the flag table); src/superclaude/commands/release-split.md:60 (`--agents` row, "Agent specs for variant generation") | reader-T8: OK | OK |
++| R08.71 4.3 Agent Spec Format | "not the `--agents` flag of Claude Code, which takes JSON" | C | https://code.claude.com/docs/en/sub-agents: "CLI-defined subagents are passed as JSON when launching Claude Code. They exist only for that session and aren't saved to disk" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.72 4.3 Agent Spec Format | "`<model>[:persona[:"instruction"]]`" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:71 and 581 (`format: "<model>[:persona[:\"instruction\"]]"`); src/superclaude/commands/adversarial.md:45 | reader-T8: OK | OK |
++| R08.73 4.3 Agent Spec Format | "an alias ... not a full model ID or a picker ID" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:75 and 585 ("Must be a recognized model name (opus, sonnet, haiku) or configured alias"); the Agent call's `model` parameter takes an alias only (https://code.claude.com/docs/en/sub-agents, fetched 2026-12-22, quoted in R08.35) | reader-T8: OK | OK |
++| R08.74 4.3 Agent Spec Format | "A persona that no SuperClaude persona matches gives a warning" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:586 and 591 ("WARN: 'Unknown persona <persona>, using model defaults'") | reader-T8: OK | OK |
++| R08.75 4.3 Agent Spec Format | "an instruction must be in double quotes or the run stops" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:587 and 592 ("STOP: 'Instruction must be quoted: <spec>'") | reader-T8: OK | OK |
++| R08.76 4.3 Agent Spec Format | "`/sc:adversarial` takes at least two specs and at most ten" | A | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:76 and 588 (`2 <= agent_count <= 10`), 593-594 (the two STOP messages) | reader-T8: OK | OK |
++| R08.77 4.3 Agent Spec Format | "`opus:architect:"focus on scalability"`" and the other three spec rows | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:72-74 (`opus`, `opus:architect`, `opus:architect:"focus on scalability"`); src/superclaude/commands/adversarial.md:92 (`sonnet:security`) | reader-T8: OK | OK |
++| R08.78 4.3 Agent Spec Format | "the specs choose the advocate agents that write the variants ... in parallel" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:70 ("Generates variant artifacts from source using specified agents in parallel"), 487 ("Instantiation: Dynamic from `--agents` specification") and 1054 | reader-T8: OK | OK |
++| R08.79 4.3 Agent Spec Format | "The rules are in `src/superclaude/skills/sc-adversarial-protocol/SKILL.md`" | D | the file exists (`ls src/superclaude/skills/sc-adversarial-protocol/SKILL.md`, run 2026-12-22); test_guide_inline_repo_paths_exist passes for it in the spliced run | reader-T8: OK | OK |
++| R08.80 4.4 Agent Activation Methods | "Name the agent in your prompt" | C | https://code.claude.com/docs/en/sub-agents: "Natural language: name the subagent in your prompt; Claude decides whether to delegate" and the example "Use the test-runner subagent to fix failing tests" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.81 4.4 Agent Activation Methods | "`@agent-<name>`" | C | https://code.claude.com/docs/en/sub-agents: "You can also type the mention manually without using the picker: `@agent-<name>` for local subagents" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.82 4.4 Agent Activation Methods | "An Agent-tool call with `subagent_type: <name>`" | D | src/superclaude/skills/sc-issue-protocol/SKILL.md:70; src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:54 (`subagent_type: iterplan-worker`); src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md:24 (`subagent_type: finding-grader`) | reader-T8: OK | FIXED |
++| R08.83 4.4 Agent Activation Methods | "Claude delegates a task to an agent whose description fits it" | C | https://code.claude.com/docs/en/sub-agents: "Claude automatically delegates tasks based on the task description in your request, the `description` field in subagent configurations, and current context." (fetched 2026-12-22); the old sentence "there is no keyword or file-type scoring in code" is dropped, see R08.91 | reader-T8: OK | OK |
++| R08.84 4.4 Agent Activation Methods | "`claude --agent <name>`" | C | https://code.claude.com/docs/en/sub-agents: "Pass `--agent <name>` to start a session where the main thread itself takes on that subagent's tool restrictions and model" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.85 4.4 Agent Activation Methods | "A project `.claude/agents/` copy wins over a `~/.claude/agents/` copy" | C | https://code.claude.com/docs/en/sub-agents: "When multiple subagents share the same name, Claude Code uses the one from the higher-priority location." with table rows `.claude/agents/` priority 3 and `~/.claude/agents/` priority 4 (fetched 2026-12-22); CLAUDE.md "Dual surface" rule (agents read project `.claude/agents/` first) | reader-T8: OK | OK |
++| R08.86 4.4 Agent Activation Methods | "must put everything the agent needs into the prompt" | C | https://code.claude.com/docs/en/sub-agents: "Claude composes a delegation message that summarizes the task, and the subagent works from there." and "It doesn't see your conversation history" (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.87 4.4 Agent Activation Methods | "`issue-worker-t<N>` in the issue skill and `iterplan-worker` in the iteration-plan skill" | D | src/superclaude/skills/sc-issue-protocol/SKILL.md:70; src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:54 | reader-T8: OK | OK |
++| R08.88 4.4 Agent Activation Methods | "Several older lines in the repository call the Agent tool the Task tool" | D | src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:237 ("via `Task` with `subagent_type=troubleshoot-analyst`"); src/superclaude/skills/sc-adversarial-protocol/SKILL.md:1054 ("via Task tool"); rename quoted in R08.59 | reader-T8: OK | OK |
++| R08.89 4.4 Agent Activation Methods | "include phrases such as "use proactively"" | C | https://code.claude.com/docs/en/sub-agents: "To encourage proactive delegation, include phrases like "use proactively" in your subagent's description field." (fetched 2026-12-22) | reader-T8: OK | OK |
++| R08.90 4.1 Anatomy of an Agent File | "`permissionMode: restricted`" (old line 412) | A | the old value is not in the new text; `grep -c 'permissionMode: restricted' src/superclaude/agents/*.md` shows 0 in every file (run 2026-12-22); the sub-agents page lists no `restricted` mode (fetched 2026-12-22) | reader-T8: OK | REMOVED |
++| R08.91 4.4 Agent Activation Methods | "there is no keyword or file-type scoring in code" (old line 514) | C | dropped: no single file or documentation sentence backs the absence of scoring code across the repository, so the claim is removed rather than kept unverified | reader-T8: OK | REMOVED |
++| R08.92 4.2 Agent Patterns | "strict neutrality, a focus on process integrity, and return contracts" | B | src/superclaude/agents/debate-orchestrator.md:19 ("Coordinate the adversarial pipeline with strict neutrality ... Focus on process integrity"); :42 and :57 (final return contract; Outputs lists "Return contract") (read 2026-12-23) | reader-T8: OK | OK |
++| R08.93 4.4 Agent Activation Methods | "so a dev copy made by `make sync-dev` is used before the installed one" | C | https://code.claude.com/docs/en/sub-agents: priority list puts the project agents folder (3, current project) above the user agents folder (4, all your projects), "uses the one from the higher-priority location" (fetched 2026-12-23); Makefile sync-dev copies agents into the project agents folder (rows R05.30 and R06.33) | reader-T8: OK | OK |
++| R08.94 4.2 Agent Patterns | "fills only the stub files its prompt names" | B | src/superclaude/agents/iterplan-worker.md:3 (description: "Fills one stub file the driver wrote ... it edits only its own stub"); :16 ("The driver wrote one or more stub files for you ... You fill the stub with `Edit` and nothing else"); :26 (reads only the stub files "your prompt names") (read 2026-12-23) | reader-T8: OK | OK |
++| R08.95 4.1 Anatomy of an Agent File | "The unique identifier." | C | https://code.claude.com/docs/en/sub-agents frontmatter table, `name` row: "Unique identifier of at most 256 characters ... The filename doesn't have to match." (fetched 2026-12-23) | reader-T8: OK | OK |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -226,6 +321,18 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | 23 | 380 | "Some commands declare `wave-enabled: true` in their frontmatter" | One real command declares `wave-enabled: true`, and no Python code under src/superclaude/ reads it. | src/superclaude/commands/business-panel.md:5; `grep -ln '^wave-enabled' src/superclaude/commands/*.md` (run 2026-12-22) | 3.5 Wave-Enabled Commands | VERIFIED |
+ | 24 | 384 | "if no workflow uses it, add one row to the 'Other commands' table instead ... run `uv run pytest tests/core tests/commands`" | A row in the Other commands table also needs the command added to `_OTHER_COMMANDS` in tests/core/test_how_we_work_routing_table.py; without that edit `test_other_commands_membership_and_live_references` fails because it compares the set with the table exactly. | tests/core/test_how_we_work_routing_table.py:27-43 and :288-298 | 3.6 Registering a New Command | VERIFIED |
+ | 25 | 386 | "the coordinator decides from whether the command file has an `## Unattended mode` section (the 'Orca coordination' section of `~/.claude/HOW-WE-WORK.md`)" | The decision is the two-copy test of WORKER-CONTRACT.md (heading "Before the first task-create for a command"); the Orca coordination section of HOW-WE-WORK.md only points to it. | src/superclaude/core/WORKER-CONTRACT.md:291-297; src/superclaude/core/HOW-WE-WORK.md:426 | 3.6 Registering a New Command | VERIFIED |
++| 26 | 412 | "permissionMode: restricted     # Permission level" | `permissionMode` is `plan` or `bypassPermissions` in real agent files. Claude Code accepts `default`, `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions` and `plan`; `restricted` is not a value. | `grep -h '^permissionMode' src/superclaude/agents/*.md` shows only plan and bypassPermissions; `grep -l 'permissionMode: restricted' src/superclaude/agents/*.md` finds no file (run 2026-12-22); https://code.claude.com/docs/en/sub-agents, `permissionMode` table (fetched 2026-12-22) | 4.1 Anatomy of an Agent File | VERIFIED |
++| 27 | 396-404 | "**YAML Frontmatter** (required fields): ... category: <category>           # Functional grouping" | Claude Code requires only `name` and `description`. `category` is a repository habit that the sub-agents page does not list, and some real agents have none. | https://code.claude.com/docs/en/sub-agents: "Only `name` and `description` are required." (fetched 2026-12-22); `grep -L '^category:' src/superclaude/agents/*.md` lists nine agent files (run 2026-12-22) | 4.1 Anatomy of an Agent File | VERIFIED |
++| 28 | 406-413 | "**Optional frontmatter fields** (for constrained agents): ... model: opus                    # Model preference" | `model` is not optional in this repository: every agent file states a `model:` line, and the commonest value is `inherit`, not `opus`. | tests/skills/test_model_alias_policy.py:190-202 (test_every_agent_has_an_explicit_model_outcome); `grep -h '^model:' src/superclaude/agents/*.md` sorted and counted (run 2026-12-22) | 4.1 Anatomy of an Agent File | VERIFIED |
++| 29 | 424-437 | "**Markdown Body** (standard sections): ... `## Triggers` ... Required: Yes" (and the Required column for Behavioral Mindset, Responsibilities, Outputs, Does NOT, Boundaries) | No test or Claude Code rule requires any of the common body headings; the only body heading a test pins in these agents is `## Repo Rules (IronClaude)`, in the three omitClaudeMd agents (tests/agents/test_agent_frontmatter_policy.py:195-203). Real agents use `## Triggers`, `## Behavioral Mindset`, `## Boundaries`, `## Outputs` and `## Focus Areas` most often; `## Responsibilities` and `## Does NOT` appear in a minority. | `grep -rln -e 'Behavioral Mindset' -e '## Triggers' -e 'Model Preference' -e '## Boundaries' -e '## Outputs' -e 'Focus Areas' -e '## Responsibilities' -e '## Does NOT' tests/agents` counts 0 files (run 2026-12-23); tests/agents/test_agent_frontmatter_policy.py:48 and 195-203 pin `## Repo Rules (IronClaude)` for audit-comparator, audit-validator and evidence-validator; `grep -h '^## ' src/superclaude/agents/*.md` counted (Triggers 24, Behavioral Mindset 23, Boundaries 23, Outputs 18, Focus Areas 15, Responsibilities 10, Does NOT 6 of 44 files; run 2026-12-22) | 4.1 Anatomy of an Agent File | VERIFIED (re-read by the T8 mini reader, readers/T8-reader-2.md) |
++| 30 | 431 | "`## Model Preference` ... Which model works best ... Recommended" (a row of the body table) | `## Model Preference` is a plain text section that a minority of agents have; it selects no model. The `model:` line is what Claude Code and the test read. | `grep -l '^## Model Preference' src/superclaude/agents/*.md` lists five of 44 files (run 2026-12-22); tests/skills/test_model_alias_policy.py:126-139 and 190-202 | 4.1 Anatomy of an Agent File | VERIFIED |
++| 31 | 419 | "The 17 agents that have no `tools:` list carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`" | The rule is right; the count is removed from running text (the guide checks reject counts of source files). The test names the agents, and they are the agents with no `tools:` list. | tests/agents/test_agent_frontmatter_policy.py:22-41 (_ARTIFACT_BLOCKED); tests/docs/test_post_release_docs.py:561-567 (DRIFT_PATTERNS) | 4.1 Anatomy of an Agent File | VERIFIED |
++| 32 | 449-450 | "**Example**: `merge-executor` ... **Characteristics**: Small tool set, single responsibility" | `merge-executor` has no `tools:` list, so it inherits every tool. Agents with a short tool list and a turn limit are `finding-grader` (`Read` only) and `iterplan-worker` (`Read`, `Grep`, `Glob`, `Edit`). | src/superclaude/agents/merge-executor.md:2-6 (frontmatter has `disallowedTools` and no `tools`); src/superclaude/agents/finding-grader.md:4-7; src/superclaude/agents/iterplan-worker.md:5 | 4.2 Agent Patterns | VERIFIED |
++| 33 | 458 | "**Characteristics**: Read-heavy tools, multi-phase workflow, evidence-based output" (for `deep-research-agent`) | `deep-research-agent` carries search and fetch tools (Tavily, WebSearch, WebFetch, context7, Playwright) next to `Read`, `Grep` and `Glob`; `reflect-reviewer` is the read-only investigator. | src/superclaude/agents/deep-research-agent.md:5-28; src/superclaude/agents/reflect-reviewer.md:5 and 8 | 4.2 Agent Patterns | VERIFIED |
++| 34 | 451, 459, 469, 477 | "**Typical size**: 40-60 lines" (and 80-120, 60-100, 100-150 lines) | There is no typical size for agent files, and the guide no longer gives size ranges. | tests/docs/test_post_release_docs.py:576 (OLD_SIZE_CLAIMS) and 661-667 | 4.2 Agent Patterns | VERIFIED |
++| 35 | 476 | "`.superclaude/memory/` files for session persistence, PDCA self-evaluation, mandatory session start activation" | `pm-agent` is started by an explicit `/sc:pm` run; nothing starts it or loads its memory at session start. | src/superclaude/agents/pm-agent.md:13 and 21-23 | 4.2 Agent Patterns | VERIFIED |
++| 36 | 513 | "**Skill delegation** ... Task tool in SKILL.md ... Skill protocol delegates to agent" (a row of the activation table) | The tool is now called the Agent tool, and skills here start an agent with `subagent_type: <name>` and no `model` parameter when the agent file pins a model. Some older repository lines still say Task. | https://code.claude.com/docs/en/sub-agents: "In version 2.1.63, the Task tool was renamed to Agent." (fetched 2026-12-22); src/superclaude/skills/sc-issue-protocol/SKILL.md:70 | 4.4 Agent Activation Methods | VERIFIED |
++| 37 | 514 | "there is no keyword or file-type scoring in code" | Removed: no file or documentation sentence backs the absence of scoring code across the repository. The row now states what the sub-agents page says: Claude delegates by the agent's `description` and the context of the request. | https://code.claude.com/docs/en/sub-agents: "Claude automatically delegates tasks based on the task description in your request, the `description` field in subagent configurations, and current context." (fetched 2026-12-22) | 4.4 Agent Activation Methods | VERIFIED |
+ 
+ ## Part 3: Run log
+ 
+@@ -240,3 +347,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 5: the day of the full check for the header is 2026-12-22 (the date of this run). After the fix pass of review 1, `uv run pytest tests/docs/test_post_release_docs.py -k 'toc_targets or anchors or phrase_rules' -q` passes (3 passed) and the two pinned tests pass (2 passed).
+ - Task 6: after the splice of section 2 (attempt 4), `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q` passes the installed-path, agent-model, Activation, skill-link, frontmatter-parse, naming, value, anchor, TOC and phrase-rule tests; the label, drift, size-range, wrong-sentence, pre-approval, section 10, inline-path and contract-line tests fail on hits under later headings only (checked 2026-12-23); the two pinned tests pass.
+ - Task 7: after the splice of section 3 and two fix rounds on the reader's findings, the anchor, example-value, installed-path, frontmatter, naming, Activation and skill-link tests pass; the drift, wrong-sentence, label, inline-path and size tests name hits under later headings only (checked 2026-12-23); the two pinned tests pass.
++- Task 8: after the splice of section 4 and one fix round on the reader's findings, the agent-model, anchor, installed-path, frontmatter, naming and Activation tests pass; the drift, label, wrong-sentence, size and inline-path tests name hits under later headings only (checked 2026-12-23); the two pinned tests pass. The sub-agents page was fetched 2026-12-22 (the text after character 100000 was not read).
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 142a644bb..dbaa363e5 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -457,127 +457,155 @@ A command that accepts `--unattended` needs no entry in the never-as-worker list
+ 
+ ### 4.1 Anatomy of an Agent File
+ 
+-Every agent is a single Markdown file with YAML frontmatter and a Markdown body.
++An agent is one Markdown file: YAML frontmatter between two `---` lines, then a body. Claude Code uses the body as the agent's system prompt. The agent gets that prompt plus basic details such as the working directory, not the Claude Code system prompt, and it does not see your conversation history. Whatever it needs must be in its body or in the prompt that starts it. What Claude Code does with an agent file is described on the [Claude Code sub-agents page](https://code.claude.com/docs/en/sub-agents).
+ 
+-**YAML Frontmatter** (required fields):
++The repository keeps the source files in `src/superclaude/agents/` (the plugin copy is in `plugins/superclaude/agents/`). `superclaude install` puts them in `~/.claude/agents/<name>.md`, and `make sync-dev` puts the project copy in `.claude/agents/<name>.md`. Claude Code watches both folders, so a new or edited agent file is used for the next delegation without a restart.
+ 
+-```yaml
++The frontmatter keys below are the ones real agent files use. The Authority column says who decides what a key means: the sub-agents page for Claude Code behaviour, or a test in this repository for a repository rule. A key with no Claude Code meaning on that page has none here either.
++
++| Key | Authority | Values seen in real files | What it does |
++|-----|-----------|---------------------------|--------------|
++| `name` | Claude Code | The file name without `.md`. | The unique identifier. The page says the file name does not have to match, but every real agent here matches it. |
++| `description` | Claude Code | One sentence, often naming the command or skill that starts the agent. | Claude uses it to decide when to delegate a task to this agent. It is required, like `name`. |
++| `category` | Repository convention only | `analysis`, `communication`, `discovery`, `engineering`, `meta`, `quality`, `specialized`, `utility`. Some agents have no category. | Nothing at run time: the sub-agents page does not list it. It only groups agents for a reader. |
++| `tools` | Claude Code | A comma list (`Read, Grep, Glob`), a bracket list, or a YAML list. | The tools the agent may use. If the key is left out, the agent inherits every tool available to sub-agents. |
++| `disallowedTools` | Claude Code, pinned by a repository test | `Artifact, ArtifactComments, ArtifactData`, on agents that have no `tools` list. | Tools removed from the inherited or listed set. |
++| `model` | Claude Code, pinned by a repository test | `inherit`, `opus`, `sonnet`, or a gateway picker ID such as one of the `claude-gw-tier...` names. | The model the agent runs on (see below). |
++| `maxTurns` | Claude Code | `10`, `25`, `40`, `50` and `60`. | The most agentic turns the agent takes before it stops. When it hits the limit, Claude Code returns its output marked as partial. |
++| `permissionMode` | Claude Code | `plan` and `bypassPermissions`. No other value is used. | The permission mode the agent runs in. If the key is left out, the agent uses the permission mode of the conversation. A plugin copy of an agent ignores this key. |
++| `omitClaudeMd` | Claude Code, pinned by a repository test | `true`, on `audit-comparator`, `audit-validator` and `evidence-validator` only. | Starts the agent without the user, project and local CLAUDE.md files. Use it only for agents that take everything from the prompt that starts them. |
++
++Real files also use `effort` and `hooks` on a few agents. Both are documented on the sub-agents page, and the page decides what they do. Do not add a key to an agent file because another agent has it. Add it only when the page describes it and you need what it does.
++
++The `model` key has two authorities, and they differ a little. Claude Code accepts the aliases `sonnet`, `opus`, `haiku` and `fable`, a full model ID, or `inherit`. The test `tests/skills/test_model_alias_policy.py` accepts, for an agent file, `opus`, `sonnet`, `haiku`, `inherit`, a known ccsession tier picker ID, or the picker ID of any gateway model that is not an image model. It does not accept `fable`, so an agent file that says `fable` fails the test although Claude Code would run it. A few agents (the issue workers and the issue judge and estimator, and the two `opus` exceptions) must carry the exact value the test lists for them. Each plugin copy under `plugins/superclaude/agents/` must carry the same `model:` line as its source. The background is in [model-aliases](../reference/model-aliases.md).
++
++Every agent file states a `model:` line. The test `test_every_agent_has_an_explicit_model_outcome` fails for an agent file without one, so a forgotten line and a deliberate `inherit` can be told apart. `inherit` means the model of the conversation that starts the agent (or of the agent that starts it, for a nested agent). The Agent call's own `model` parameter takes an alias only, and it wins over the frontmatter. A skill that needs a pinned tier therefore starts the agent by `subagent_type` and does not pass `model`.
++
++Three more rules are pinned by `tests/agents/test_agent_frontmatter_policy.py`. A change to any of them needs the issue 769 owner's yes.
++
++- The agents that have no `tools:` list carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`, in `src/superclaude/agents/` and in `plugins/superclaude/agents/` (which has no copy of `debate-orchestrator` or `merge-executor`). No other agent may carry all three. The test names them, for example `python-expert`, `pm-agent` and `technical-writer`.
++- `omitClaudeMd: true` belongs only on the three agents in the table above, and each of the three keeps its `## Repo Rules (IronClaude)` block in the body.
++- No agent carries `memory: project`, and `rf-qa` and `rf-qa-qualitative` do not list the `Skill` tool.
++
++A new agent needs a body pin. The same test file holds a table named `_BODY_SHA256` with one row per agent file: the sha256 of the body, which is the text after the closing `---` of the frontmatter. The frontmatter is outside the hash. A new agent file with no row fails `test_every_agent_file_has_a_body_pin_and_every_pin_a_file`, and editing the body of an existing agent fails `test_agent_body_is_unchanged`. Sections 2.3 and 2.4 of this guide show the sequence for a new agent.
++
++The body has no fixed layout. No test in `tests/agents/` requires any of the headings named below. A test does pin the `## Repo Rules (IronClaude)` heading in the body of the three agents in the table above. The headings that recur most in real agents are `## Triggers`, `## Behavioral Mindset`, `## Boundaries`, `## Outputs` and `## Focus Areas`. A minority of agents also have a `## Model Preference` section. It is plain text for the reader and does not select a model: the `model:` line is what Claude Code and the test read.
++
++The example below is a whole agent file. It is read-only, so it lists three tools and runs in plan mode, and it states its model.
++
++```markdown agent
+ ---
+-name: <agent-name>             # Identifier, used in @agent-<name> references
+-description: <summary>         # One-line description of the agent's role
+-category: <category>           # Functional grouping: analysis, meta, utility, etc.
++name: changelog-checker
++description: Read-only checker that compares a changelog entry with the change it describes. Use after a change is written and before it is submitted.
++tools: Read, Grep, Glob
++model: inherit
++maxTurns: 20
++permissionMode: plan
+ ---
+-```
+ 
+-**Optional frontmatter fields** (for constrained agents):
++# Changelog Checker
+ 
+-```yaml
+-tools: [Read, Write, Glob]     # Explicit tool allowlist
+-model: opus                    # Model preference
+-maxTurns: 10                   # Maximum conversation turns
+-permissionMode: restricted     # Permission level
+-```
++## Triggers
+ 
+-The `model:` field is read by Claude Code as an alias (`sonnet`, `opus`, `haiku`, `fable`), a full model ID or `inherit`. It is optional for skills and commands, but `tests/skills/test_model_alias_policy.py` requires every agent file under `src/superclaude/agents/` to state one: `opus`, `sonnet`, `haiku`, `inherit`, a ccsession tier picker ID (the 12 agents that once said `sonnet` name one; the test allows this and requires it only for `audit-scanner`) or the picker ID of any non-image gateway model. The three issue workers, the three issue judges, `issue-estimator` and the two `opus` exceptions (`auggie-reviewer`, `eval-suite-author`) are allow-listed with exact pins, and each agent copy under `plugins/superclaude/agents/` must carry its source's `model:` line (see [model-aliases](../reference/model-aliases.md)). The Agent call's `model` parameter accepts aliases only and overrides the frontmatter. So a skill that needs a pinned tier spawns the agent by `subagent_type` and must not pass `model`.
++- A change is written and its changelog entry needs a check before submit
+ 
+-**Frontmatter policy pinned by a test** (`tests/agents/test_agent_frontmatter_policy.py`, issue 769). A change to any of these needs the issue 769 owner's yes:
++## Behavioral Mindset
+ 
+-- The 17 agents that have no `tools:` list carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`, in `src/superclaude/agents/` and in `plugins/superclaude/agents/` (which has no copy of `debate-orchestrator` or `merge-executor`). No other agent may carry all three. The test names the 17 (for example `python-expert`, `pm-agent`, `technical-writer`).
+-- `omitClaudeMd: true` belongs only on `audit-comparator`, `audit-validator` and `evidence-validator`, and each of the three keeps its `## Repo Rules (IronClaude)` block.
+-- No agent carries `memory: project`, and `rf-qa` and `rf-qa-qualitative` do not list the `Skill` tool.
+-- Every agent file under `src/superclaude/agents/` has a sha256 pin of its body (the text after the frontmatter) in that test. A new agent fails `test_every_agent_file_has_a_body_pin_and_every_pin_a_file` until its pin is added, and editing the body of an existing agent fails `test_agent_body_is_unchanged`. The frontmatter is outside the hash.
+-
+-**Markdown Body** (standard sections):
+-
+-| Section | Purpose | Required |
+-|---------|---------|----------|
+-| `# <Agent Title>` | Human-readable name | Yes |
+-| `## Triggers` | When this agent activates | Yes |
+-| `## Behavioral Mindset` | Role framing and behavioral constraints | Yes |
+-| `## Model Preference` | Which model works best | Recommended |
+-| `## Tools` | Which tools and why | Recommended |
+-| `## Responsibilities` | Numbered list of what the agent does | Yes |
+-| `## Focus Areas` | Key quality dimensions | Recommended |
+-| `## Outputs` | Concrete artifacts produced | Yes |
+-| `## Does NOT` | Explicit negative constraints | Yes |
+-| `## Boundaries` | Will / Will Not lists | Yes |
++Compare what the entry says with what the files show. Report each difference with the file and line that proves it. Never edit a file.
++
++## Outputs
++
++- A list of differences, each with the entry sentence and the file and line
++
++## Boundaries
++
++**Will**: read files and report differences.
++
++**Will not**: edit files, run commands or judge whether the change is good.
++```
+ 
+ ### 4.2 Agent Patterns
+ 
+ "Worker" has two meanings in this guide. A pattern such as Constrained Worker below is an Agent-tool subagent inside one session. An Orca worker is a whole top-level session that a coordinator starts to run one command ([section 7.7](#77-orca-orchestration-commands-as-workers)).
+ 
+-Agents follow four recurring patterns:
++Agents here follow four recurring patterns. They describe how real agents differ in tools and scope. They are not a Claude Code feature, and no test requires an agent to fit one.
+ 
+ #### Pattern 1: Constrained Worker
+ 
+-An agent with a narrow scope and explicit tool restrictions. Receives specific instructions and produces a single artifact type.
++An agent with a narrow scope and an explicit tool list. It receives specific instructions and produces one kind of result.
+ 
+-- **Example**: `merge-executor` -- follows a refactoring plan to produce merged output
+-- **Characteristics**: Small tool set, single responsibility, receives plan from orchestrator
+-- **Typical size**: 40-60 lines
++- **Examples**: `finding-grader` has only the `Read` tool, a turn limit and plan mode, and grades one batch it finds in its prompt. `iterplan-worker` has `Read`, `Grep`, `Glob` and `Edit`, and fills only the stub files its prompt names.
++- **Characteristics**: a short `tools:` list, a turn limit, one responsibility, and a body that says what the agent must not do.
+ 
+ #### Pattern 2: Specialist Investigator
+ 
+-An agent focused on deep analysis within a specific domain. Produces reports, findings, or recommendations.
++An agent focused on deep analysis within one domain. It produces reports, findings or recommendations.
+ 
+-- **Example**: `deep-research-agent` -- systematic investigation with evidence management
+-- **Characteristics**: Read-heavy tools, multi-phase workflow, evidence-based output, quality standards
+-- **Typical size**: 80-120 lines
++- **Examples**: `reflect-reviewer` is a read-only audit agent with a tool allowlist and plan mode. `deep-research-agent` carries search and fetch tools and gathers evidence from outside the repository.
++- **Characteristics**: read and search tools, a multi-step method in the body, evidence-based output and stated quality standards.
+ 
+ #### Pattern 3: Process Orchestrator
+ 
+-An agent that coordinates other agents without doing the work itself. Manages sequencing, scoring, and handoffs.
++An agent that coordinates other agents without doing the work itself. It manages sequencing, scoring and handoffs.
+ 
+-- **Example**: `debate-orchestrator` -- coordinates adversarial debate without participating
+-- **Characteristics**: Task tool for delegation, strict neutrality, process integrity focus, return contracts
+-- **Key constraint**: "Does NOT participate in debates or advocate for any variant"
+-- **Orca boundary**: an orchestrating agent coordinates subagents inside its own session only; it never calls `worker-start`, `dispatch` or `task-create`, because the command it runs under never does (WC-8)
+-- **Typical size**: 60-100 lines
++- **Example**: `debate-orchestrator` coordinates the adversarial debate without taking part in it. It has no `tools:` list, so it inherits the tools, and its body lists the Task tool (today called the Agent tool) for delegation.
++- **Characteristics**: delegation to other agents, strict neutrality, a focus on process integrity, and return contracts.
++- **Key constraint**: its body says "Never participate in debates or advocate for any variant".
++- **Orca boundary**: an orchestrating agent coordinates subagents inside its own session only; it never calls `worker-start`, `dispatch` or `task-create`, because the command it runs under never does (WC-8).
+ 
+ #### Pattern 4: Meta-Layer Agent
+ 
+-An agent that operates across sessions and manages knowledge, learning, and documentation.
++An agent that works across sessions and keeps knowledge, learning and documentation.
+ 
+-- **Example**: `pm-agent` -- documents implementations, analyzes mistakes, maintains knowledge base
+-- **Characteristics**: `.superclaude/memory/` files for session persistence, PDCA self-evaluation, mandatory session start activation
+-- **Typical size**: 100-150 lines
++- **Example**: `pm-agent` documents implementations, analyzes mistakes and keeps a knowledge base.
++- **Characteristics**: it keeps plain Markdown memory files under `.superclaude/memory/` of the project. An explicit `/sc:pm` run restores that context, and nothing starts the agent or loads its memory when a session starts.
+ 
+ When an Orca coordinator runs the command as a worker, these rules hold for every agent under it ([section 7.7](#77-orca-orchestration-commands-as-workers)):
+ 
+ - Only the top-level worker session sends lifecycle messages (heartbeat, ask, check, `worker_done`), never a subagent (WC-7).
+ - No agent calls `worker-start`, `dispatch` or `task-create`, because the command it runs under never does (WC-8).
+-- Under `--unattended` nothing asks the person, so an agent resolves a gate the way its command's `## Unattended mode` section says (this guide's convention); only the worker session may put a blocked question to the coordinator, and only when its brief allows it (WC-2, WC-3).
++- Under `--unattended` nothing asks the person, so an agent resolves a gate the way its command's `## Unattended mode` section says (WC-2); only the worker session may put a blocked question to the coordinator, and only as the brief's policy for a blocked gate says (WC-3).
+ 
+ ### 4.3 Agent Spec Format (Dynamic Instantiation)
+ 
+-Skills can dynamically create agents using the agent spec mini-language:
++Some commands take a `--agents` flag that lists agents to create for one run. Commands that take it include `/sc:adversarial` and `/sc:release-split`. This is a SuperClaude format, read by the skill behind the command. It is not an agent file, and it is not the `--agents` flag of Claude Code, which takes JSON and defines agents for one session.
+ 
+-```text
++Each spec has this form:
++
++```text plain
+ <model>[:persona[:"instruction"]]
+ ```
+ 
+-The `<model>` in an agent spec is an alias (for example `opus`, `sonnet` or `haiku`), not a full model ID or picker ID.
++The `<model>` in an agent spec is an alias (for example `opus`, `sonnet` or `haiku`), not a full model ID or a picker ID. This matches the Agent call, whose `model` parameter takes an alias only. A persona that no SuperClaude persona matches gives a warning, and an instruction must be in double quotes or the run stops. `/sc:adversarial` takes at least two specs and at most ten.
+ 
+ **Examples**:
+ 
+ | Spec | Meaning |
+ |------|---------|
+ | `opus` | Opus model, no persona or custom instruction |
+-| `opus:architect` | Opus with architect persona |
+-| `opus:security:"Focus on OWASP Top 10"` | Opus with security persona and custom instruction |
+-| `sonnet:analyzer` | Sonnet with analyzer persona |
++| `opus:architect` | Opus with the architect persona |
++| `opus:architect:"focus on scalability"` | Opus with the architect persona and a custom instruction |
++| `sonnet:security` | Sonnet with the security persona |
+ 
+-This format is used in the `--agents` flag of `/sc:adversarial` to specify advocate agents for variant generation.
++In `/sc:adversarial` the specs choose the advocate agents that write the variants, and the skill starts them in parallel. The rules are in `src/superclaude/skills/sc-adversarial-protocol/SKILL.md`.
+ 
+ ### 4.4 Agent Activation Methods
+ 
+-Agents activate through three mechanisms:
++Agents start in these ways:
+ 
+ | Method | Syntax | When |
+ |--------|--------|------|
+-| **Manual reference** | `@agent-<name>` | User explicitly invokes |
+-| **Skill delegation** | Task tool in SKILL.md | Skill protocol delegates to agent |
+-| **Claude's choice** | Agent `description` match | Claude Code may delegate to an agent whose description fits the request; there is no keyword or file-type scoring in code |
++| **Natural language** | Name the agent in your prompt, for example "Use the test-runner agent to fix failing tests" | You ask for an agent by name and Claude decides whether to delegate |
++| **Manual reference** | `@agent-<name>` | You tell Claude to run that agent for one task |
++| **Skill or command delegation** | An Agent-tool call with `subagent_type: <name>` | The protocol of a skill starts the agent |
++| **Claude's choice** | The agent's `description` | Claude delegates a task to an agent whose description fits it |
++| **Whole session** | `claude --agent <name>` | The main thread itself takes on the agent's tool limits and model |
++
++When two agents share a name, Claude Code uses the one from the higher-priority place. A project `.claude/agents/` copy wins over a `~/.claude/agents/` copy, so a dev copy made by `make sync-dev` is used before the installed one.
++
++A skill that starts an agent must put everything the agent needs into the prompt, because the agent does not see the conversation. Skills here start their agents by `subagent_type`, for example `issue-worker-t<N>` in the issue skill and `iterplan-worker` in the iteration-plan skill. Several older lines in the repository call the Agent tool the Task tool; it is the same tool under its earlier name.
++
++To make Claude delegate on its own more often, write a clear `description`. The sub-agents page says to include phrases such as "use proactively" for that.
+ 
+ ---
+ 

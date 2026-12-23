@@ -1,0 +1,753 @@
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index cab6a8680..a597868d9 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1245,695 +1245,70 @@ Read the rows as three habits. A STOP names the wave where it happens and gives
+ 
+ ## 10. Complete Examples
+ 
+-### Example 1: Simple Command + Agent (Beginner)
+-
+-A command that generates a project summary report.
+-
+-**File**: `src/superclaude/commands/summary.md`
+-
+-````markdown
+----
+-name: summary
+-description: "Generate a concise project summary with file counts and key metrics"
+-category: analysis
+-complexity: simple
+-mcp-servers: []
+-personas: [analyzer]
+----
+-
+-# /sc:summary - Project Summary Generator
+-
+-## Triggers
+-- User invokes `/sc:summary`
+-- User asks "summarize this project" or "project overview"
+-
+-## Usage
+-
+-```bash
+-/sc:summary [path]          # Summarize project at path (default: current directory)
+-/sc:summary --format brief  # One-paragraph summary
+-/sc:summary --format full   # Detailed summary with metrics
+-```
+-
+-## Options
+-
+-| Flag | Default | Description |
+-|------|---------|-------------|
+-| `--format` | `brief` | Output format: `brief` or `full` |
+-| `--path` | `.` | Project root to analyze |
+-
+-## Behavioral Flow
+-
+-1. Scan project directory structure
+-2. Count files by type (source, test, docs, config)
+-3. Identify primary language and framework
+-4. Read README.md and package.json/pyproject.toml if present
+-5. Generate summary report
+-
+-## Examples
+-
+-```bash
+-/sc:summary                    # Brief summary of current project
+-/sc:summary --format full      # Detailed summary with metrics
+-/sc:summary --path ./backend   # Summarize backend subdirectory
+-```
+-
+-## Boundaries
+-
+-**Will:**
+-- Read project files to generate summary statistics
+-- Identify languages, frameworks, and project structure
+-
+-**Will Not:**
+-- Modify any files
+-- Access external services or APIs
+-- Execute project code or tests
+-````
++This section does not copy files. Each example is a table of pointers: the first column is a real file, the second says what to read in it, and the third names the rule of this guide that the file shows. A copy would be out of date as soon as the file changed. The pointers assume a checkout close to the revision of this guide. In a much older or newer checkout a file may have moved or changed, so when a line range does not match, search the file for what the second column describes. Every path in the first column exists in the repository today, and the guide test `test_guide_inline_repo_paths_exist` fails when an inline path of the guide is dead. Where a row quotes a file, the quote is a sentence in prose with its path and line, never a copy of the frontmatter.
+ 
+-**File**: `src/superclaude/agents/summary-reporter.md`
+-
+-```markdown
+----
+-name: summary-reporter
+-description: Generates structured project summary reports from file analysis
+-category: analysis
+----
+-
+-# Summary Reporter
+-
+-## Triggers
+-- Invoked by `/sc:summary` command
+-- Project overview or metrics requests
+-
+-## Behavioral Mindset
+-Be factual and concise. Report only what can be verified from the file system.
+-Never speculate about project purpose beyond what README and config files state.
+-
+-## Tools
+-- **Read**: Access README, config files, and source files
+-- **Glob**: Discover files by pattern for counting
+-- **Bash**: Run `wc -l` for line counts, `find` for file discovery
+-
+-## Outputs
+-- Project summary report with:
+-  - File type breakdown (count and line count)
+-  - Primary language and framework identification
+-  - Project structure overview
+-  - Key configuration details
+-
+-## Does NOT
+-- Modify any files
+-- Execute project code
+-- Make qualitative judgments about code quality
+-
+-## Boundaries
++### Example 1: Simple Command + Agent (Beginner)
+ 
+-**Will:**
+-- Analyze file structure and generate factual reports
++`/sc:research` is a command with no skill behind it, and `deep-research-agent` is the agent its `personas:` line names. The two files are tied together by names, not by a call: the command has no line that starts the agent, and the agent lists the command in its triggers. Read the command first, then the agent.
+ 
+-**Will Not:**
+-- Assess code quality or make recommendations
+-- Access external services
+-```
+-
+----
++| File | What to read in it | Rule of this guide it shows |
++|---|---|---|
++| `src/superclaude/commands/research.md` | Lines 1-8, the frontmatter. Line 7 is `personas: [deep-research-agent]`, the frontmatter line that names the agent. | A persona entry is a label for the reader, and it may be an agent name ([section 7.4](#74-persona-integration)). |
++| `src/superclaude/commands/research.md` | Lines 14-71, from `## Triggers` to the end of `## Behavioral Flow`. The file holds its own flow and has no `## Activation` section. The folder `src/superclaude/skills` has no research skill. | A command with no Activation section has no skill behind it and holds its whole behavior ([section 1.2](#12-command-skill-and-agent) and Archetype 2 of [section 3.2](#32-command-archetypes)). |
++| `src/superclaude/commands/research.md` | Lines 87-100, `### Adaptive Depth` and `## MCP Integration`. Line 94 says the per-tier settings are defined by the research engine and points at `RESEARCH_CONFIG.md`. | Point at the file that owns a detail instead of copying it ([section 1.6](#16-how-to-read-this-guide)). |
++| `tests/commands/test_research_command.py` | Lines 25-31, `test_research_command_no_param_duplication`. It fails when the command copies a Tavily parameter. | The same rule, held by a test. The file it points at is `src/superclaude/core/RESEARCH_CONFIG.md`. |
++| `src/superclaude/commands/research.md` | Lines 117-127, `## Unattended mode`. It names the report directory flag `--report-dir`, the contract file, and the one gate it resolves for itself (`--strategy planning`). | A command that can run as an Orca worker lists what it resolves for itself ([section 7.7](#77-orca-orchestration-commands-as-workers)). |
++| `src/superclaude/agents/deep-research-agent.md` | Lines 1-30, the frontmatter: `name` equals the file name (line 2), then `description`, `category: analysis` (line 4), a `tools:` list (lines 5-28) and `model: inherit` (line 29). | Every agent file states a `model:` line, and a `tools:` list names the tools the agent may use ([section 4.1](#41-anatomy-of-an-agent-file)). |
++| `src/superclaude/agents/deep-research-agent.md` | Lines 34-40, `## Triggers`, whose first bullet names `/sc:research`, and lines 269-272, `## Boundaries`. | `## Triggers` and `## Boundaries` are headings that recur in real agents ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 2, Specialist Investigator, names this agent ([section 4.2](#42-agent-patterns)). |
++| `plugins/superclaude/agents/deep-research-agent.md` | Line 5, the `model:` line. It is `inherit`, the same value as line 29 of the source file. | Each plugin copy of an agent carries the same `model:` line as its source ([section 4.1](#41-anatomy-of-an-agent-file)). |
+ 
+ ### Example 2: Medium Command + Skill with Compliance (Intermediate)
+ 
+-A command that reviews pull request changes with compliance-tiered analysis.
+-
+-**File**: `src/superclaude/commands/pr-review.md`
++`/sc:task` classifies the request first, in the command file, and loads its skill only for the work that needs the full protocol. Read the command top to bottom, then open the skill at the lines named below.
+ 
+-````markdown
+----
+-name: pr-review
+-description: "Review pull request changes with compliance-tiered analysis depth"
+-category: quality
+-complexity: moderate
+-mcp-servers: [context7]
+-personas: [analyzer, qa, security]
+----
+-
+-# /sc:pr-review - Pull Request Review
+-
+-## Triggers
+-- User invokes `/sc:pr-review`
+-- User asks to "review PR", "review changes", "code review"
+-
+-## Usage
+-
+-```bash
+-/sc:pr-review                           # Review current branch changes
+-/sc:pr-review --compliance strict       # Force deep security review
+-/sc:pr-review --focus security,quality  # Focus on specific areas
+-```
+-
+-## Options
+-
+-| Flag | Default | Description |
+-|------|---------|-------------|
+-| `--compliance` | `auto` | Review depth: `strict`, `standard`, `light`, `auto` |
+-| `--focus` | `all` | Review focus: `security`, `quality`, `performance`, `all` |
+-| `--base` | `main` | Base branch for diff comparison |
+-
+-## Behavioral Flow
+-
+-1. Run `git diff <base>...HEAD` to collect changes
+-2. Classify compliance tier (auto-detect or user override)
+-3. Activate appropriate personas based on changed file types
+-4. Execute tier-appropriate review:
+-   - STRICT: Full security scan + quality analysis + test coverage check
+-   - STANDARD: Quality analysis + basic security check
+-   - LIGHT: Syntax and style review only
+-5. Generate review report with findings and recommendations
+-
+-## MCP Integration
+-- **Native reasoning**: Multi-step analysis for STRICT tier
+-- **Context7**: Framework best practices for pattern validation
+-
+-## Examples
+-
+-```bash
+-/sc:pr-review                                    # Auto-detect tier
+-/sc:pr-review --compliance strict --focus security  # Deep security review
+-/sc:pr-review --base integration                  # Compare against integration branch
+-```
+-
+-## Boundaries
+-
+-**Will:**
+-- Analyze code changes and identify potential issues
+-- Provide actionable review comments with evidence
+-- Scale review depth based on compliance tier
+-
+-**Will Not:**
+-- Modify any code or auto-fix issues
+-- Approve or reject the PR (advisory only)
+-- Access external PR systems or APIs
+-````
+-
+-**File**: `src/superclaude/skills/sc-pr-review/SKILL.md`
+-
+-````markdown
+----
+-name: sc-pr-review
+-description: "Pull request review with compliance-tiered analysis and multi-persona evaluation"
+-allowed-tools: Read, Glob, Grep, Bash(git *), TodoWrite, Write
+----
+-
+-<!-- Extended metadata (for documentation, not parsed):
+-category: quality
+-complexity: moderate
+-mcp-servers: [context7]
+-personas: [analyzer, qa, security]
+--->
+-
+-# PR Review Skill
+-
+-## Purpose
+-Provide structured, evidence-based pull request reviews with analysis depth
+-scaled to the risk level of changes. Advisory only -- never modifies code.
+-
+-## Compliance Tier Classification
+-
+-### Auto-Detection
+-
+-<!-- SC:PR-REVIEW:CLASSIFICATION
+-tier: <detected_tier>
+-confidence: <score>
+-changed_files: <count>
+-security_paths: <boolean>
+--->
+-
+-| Signal | Tier Boost | Amount |
+-|--------|-----------|--------|
+-| Changed files > 5 | STRICT | +0.3 |
+-| Security path detected (auth/, crypto/) | STRICT | +0.4 |
+-| Test files only | LIGHT | +0.3 |
+-| Documentation only | LIGHT | +0.5 |
+-| Single file change | STANDARD | +0.1 |
+-
+-### Tier Workflows
+-
+-**STRICT** (11-step):
+-1. Collect diff
+-2. Classify changed files by domain
+-3. Activate security persona
+-4. Scan for vulnerability patterns (OWASP Top 10)
+-5. Activate qa persona
+-6. Analyze test coverage for changed code
+-7. Activate analyzer persona
+-8. Review code quality and maintainability
+-9. Cross-reference with Context7 patterns
+-10. Compile findings with severity ratings
+-11. Generate review report
+-
+-**STANDARD** (5-step):
+-1. Collect diff
+-2. Analyze code quality
+-3. Check for common issues
+-4. Verify test presence
+-5. Generate review report
+-
+-**LIGHT** (3-step):
+-1. Collect diff
+-2. Check style and syntax
+-3. Generate brief report
+-
+-## Output Format
+-
+-```markdown
+-# PR Review: <branch-name>
+-
+-## Classification
+-- Tier: <tier>
+-- Confidence: <score>
+-- Changed files: <count>
+-
+-## Findings
+-
+-### Critical (must fix)
+-- [ ] <finding with evidence>
+-
+-### Warning (should fix)
+-- [ ] <finding with evidence>
+-
+-### Info (consider)
+-- [ ] <finding with evidence>
+-
+-## Summary
+-<1-3 sentence summary>
+-```
+-
+-## Will Do
+-- Analyze code changes for security, quality, and style issues
+-- Scale analysis depth to risk level of changes
+-- Provide evidence-based findings with file:line references
+-
+-## Will Not Do
+-- Modify any code or apply fixes
+-- Access external PR platforms
+-- Make approval/rejection decisions
+-````
+-
+----
++| File | What to read in it | Rule of this guide it shows |
++|---|---|---|
++| `src/superclaude/commands/task.md` | Lines 1-10, the frontmatter. Line 6 is `allowed-tools`, and `Skill` is one of the tools it lists. | `allowed-tools` pre-approves tools; it does not block the others ([section 5.3](#53-pre-approving-and-blocking-tools)). |
++| `src/superclaude/commands/task.md` | Lines 38-50, `## Usage`. The flag table has the `--unattended` row (line 49) and the `--report-dir` row (line 50). | A command that accepts `--unattended` lists that flag, and `--report-dir` when it needs it, in its flag table ([section 3.1](#31-anatomy-of-a-command-file)). |
++| `src/superclaude/commands/task.md` | Lines 52-71, `## Classification (MANDATORY FIRST OUTPUT)`. The header is plain text, written before any tool call, and only four tier names are valid. | Archetype 3, classify then route ([section 3.2](#32-command-archetypes)). |
++| `src/superclaude/commands/task.md` | Lines 73-95, the tier rules in priority order: STRICT, EXEMPT, LIGHT, STANDARD. Line 95 asks the user to confirm with `--compliance` when confidence is below 0.70. | The compliance tiers are defined by `/sc:task` and its skill. Read the two files and do not copy tier steps into another document ([section 6.2](#62-compliance-tiers)). |
++| `src/superclaude/commands/task.md` | Lines 97-104, `## Execution`. EXEMPT and LIGHT work runs from the command file. STANDARD and STRICT work loads the skill with the line `> Skill sc:task-protocol` (line 104). | A command can load its skill for only part of the work ([section 3.3](#33-command-processing-pipeline)). |
++| `src/superclaude/commands/task.md` | Lines 158-163, `## Activation`. Line 161 is `> Skill sc:task-protocol`. | The name in that line equals the `name` of the skill exactly ([section 5.1](#51-anatomy-and-naming-of-a-skill) and [section 1.3](#13-the-activation-pattern)). |
++| `src/superclaude/commands/task.md` | Lines 165-175, `## Unattended mode`. Line 173 says that under `--unattended` a confidence below 0.70 resolves as blocked, with the override question in `blocked_question`. | A command that can run as a worker states how each gate resolves ([section 7.7](#77-orca-orchestration-commands-as-workers)). |
++| `src/superclaude/skills/sc-task-protocol/SKILL.md` | Lines 1-5, the frontmatter. Line 2 is `name: sc:task-protocol`, the name the command loads. Line 4 is `allowed-tools`, and it includes the MCP tool name `mcp__codegraph__codegraph_callers`. | The folder is `sc-<name>-protocol` and the `name` is `sc:<name>-protocol`; an `allowed-tools` entry can be an MCP tool name ([section 5.1](#51-anatomy-and-naming-of-a-skill) and [section 5.3](#53-pre-approving-and-blocking-tools)). |
++| `src/superclaude/skills/sc-task-protocol/SKILL.md` | Lines 9-11 and 54-64. They say that the command already classified the task and that the skill handles execution only; the keyword lists there are for context. | The command holds the interface and the first decision. The skill holds the protocol ([section 1.2](#12-command-skill-and-agent)). |
++| `src/superclaude/skills/sc-task-protocol/SKILL.md` | Lines 42-50, `## Usage`, which shows the `/sc:task` flags. | A skill may show a short Usage section; the command is where a user looks the flags up ([section 1.3](#13-the-activation-pattern)). |
++| `src/superclaude/skills/sc-task-protocol/SKILL.md` | Lines 84-139, `### 3. Execution Phase` (one list of steps per tier) and `### 4. Verification Phase` (one row per tier). | The tier steps live in the skill, and this guide copies none of them ([section 6.2](#62-compliance-tiers)). |
++| `src/superclaude/skills/sc-task-protocol/SKILL.md` | Line 223. Under `--unattended` every FULL STOP resolves as blocked, with the report in `blocked_question`. | A skill states its own unattended outcome beside the step it changes ([section 5.5](#55-input-and-return-contracts)). |
++| `src/superclaude/skills/sc-task-protocol/SKILL.md` | Lines 386-401, `## Boundaries`, with its Will and Will Not lists. | A skill says what it does and what it will not do ([section 5.6](#56-skill-authoring-checklist)). |
+ 
+ ### Example 3: Complex Command + Skill + Agents with Refs (Advanced)
+ 
+-This example shows the full `/sc:adversarial` implementation as it exists in the codebase. This is the canonical reference for building complex multi-agent skills.
+-
+-**File**: `src/superclaude/commands/adversarial.md`
+-
+-````markdown
+----
+-name: adversarial
+-description: "Structured adversarial debate, comparison, and merge pipeline for 2-10 artifacts"
+-category: analysis
+-complexity: advanced
+-mcp-servers: [context7]
+-personas: [architect, analyzer, scribe]
+----
+-
+-# /sc:adversarial - Adversarial Debate & Merge Pipeline
+-
+-## Required Input
+-- Mode A: `--compare file1,file2[,...,fileN]` (2-10 existing files)
+-- Mode B: `--source <file> --generate <type> --agents <spec>[,...]` (generate + compare)
+-
+-## Usage
+-
+-```bash
+-# Mode A: Compare existing files
+-/sc:adversarial --compare file1.md,file2.md[,...,fileN.md] [options]
+-
+-# Mode B: Generate variants from source + compare
+-/sc:adversarial --source source.md --generate <type> --agents <agent-spec>[,...] [options]
+-```
++`/sc:adversarial` has all four parts of this example: a command, a skill, a `refs/` folder, and the agents `debate-orchestrator` and `merge-executor`. Read the files in this order: command, skill, refs, agents.
+ 
+-## Options
+-
+-| Flag | Short | Required | Default | Description |
+-|------|-------|----------|---------|-------------|
+-| `--compare` | `-c` | Mode A | - | Comma-separated file paths (2-10) |
+-| `--source` | `-s` | Mode B | - | Source file for variant generation |
+-| `--generate` | `-g` | Mode B | - | Type of artifact to generate |
+-| `--agents` | `-a` | Mode B | - | Agent specs: `model[:persona[:"instruction"]]` |
+-| `--depth` | `-d` | No | `standard` | Debate depth: `quick`, `standard`, `deep` |
+-| `--convergence` | - | No | `0.8` | Convergence threshold (0.0-1.0) |
+-| `--interactive` | `-i` | No | `false` | Pause at each step for review |
+-| `--focus` | `-f` | No | `all` | Focus areas: comma-separated |
+-
+-## Behavioral Summary
+-
+-Executes a 5-step protocol producing 6 artifacts:
+-1. **Diff Analysis**: Structural and content comparison across all variants
+-2. **Adversarial Debate**: Steelman debate with per-point scoring
+-3. **Base Selection**: Hybrid quantitative-qualitative scoring with position-bias mitigation
+-4. **Refactoring Plan**: Actionable merge plan with integration points
+-5. **Merge Execution**: Produce final merged artifact
+-
+-## Boundaries
+-
+-**Will:**
+-- Compare 2-10 artifacts through structured adversarial debate
+-- Apply hybrid scoring with position-bias mitigation
+-- Produce documented merge with full provenance
+-
+-**Will Not:**
+-- Participate in debates (delegates to advocate agents)
+-- Override scoring without documented justification
+-- Skip protocol steps
+-````
+-
+-**File**: `src/superclaude/skills/sc-adversarial-protocol/SKILL.md`
+-
+-```markdown
+----
+-name: sc:adversarial
+-description: Structured adversarial debate, comparison, and merge pipeline for 2-10 artifacts
+-allowed-tools: Read, Glob, Grep, Edit, Write, Bash, TodoWrite, Task
+----
+-
+-<!-- Extended metadata (for documentation, not parsed):
+-category: analysis
+-complexity: advanced
+-mcp-servers: [context7]
+-personas: [architect, analyzer, scribe]
+--->
+-
+-# Adversarial Debate & Merge Pipeline
+-
+-## Purpose
+-Generic, reusable command implementing a structured adversarial debate,
+-comparison, and merge pipeline.
+-
+-**Core Objective**: Verify and validate accuracy of statements in generated
+-artifacts, weeding out hallucinations and sycophantic agreement through
+-structured adversarial pressure using steelman debate strategy.
+-
+-## Input Contract
+-
+-### Mode A: Compare existing artifacts (STOP if invalid)
+-- `--compare file1,file2[,...,fileN]`: 2-10 existing file paths
+-- STOP if: fewer than 2 files, more than 10 files, any file not found
+-
+-### Mode B: Generate + compare (STOP if invalid)
+-- `--source <file>`: Source file (STOP if not found)
+-- `--generate <type>`: Artifact type
+-- `--agents <spec>[,...]`: Agent specifications
+-- STOP if: source file not found, no agents specified
+-
+-## 5-Step Protocol
+-
+-### Step 1: Diff Analysis
+-Load variants, produce structural comparison.
+-Output: `artifacts/diff-analysis.md`
+-
+-### Step 2: Adversarial Debate
+-Load `refs/agent-specs.md` for advocate prompt template.
+-Instantiate advocate agents per variant using Task tool.
+-Execute steelman debate with per-point scoring.
+-Output: `artifacts/debate-transcript.md`
+-
+-### Step 3: Base Selection
+-Load `refs/scoring-protocol.md` for hybrid scoring algorithm.
+-Execute quantitative metrics (deterministic).
+-Execute qualitative rubric (LLM with CEV protocol).
+-Apply position-bias mitigation (dual-pass: forward + reverse).
+-Output: `artifacts/base-selection.md`
+-
+-### Step 4: Refactoring Plan
+-Produce actionable merge plan from debate findings.
+-Output: `artifacts/refactor-plan.md`
+-
+-### Step 5: Merge Execution
+-Delegate to merge-executor agent.
+-Validate merged output.
+-Output: `artifacts/merged-output.md`, `artifacts/merge-log.md`
+-
+-## Delegation Pattern
+-
+-| Agent | Role | Instantiation |
+-|-------|------|--------------|
+-| debate-orchestrator | Coordinates pipeline, does NOT participate | Permanent agent |
+-| merge-executor | Follows refactoring plan, produces merge | Permanent agent |
+-| advocate-N | Argues for variant N with steelman evidence | Dynamic per Task |
+-
+-## Return Contract
+-
+-| Field | Type | Description |
+-|-------|------|-------------|
+-| `status` | string | `success`, `partial`, `failed` |
+-| `merged_output_path` | string | Path to merged artifact |
+-| `convergence_score` | float | 0.0-1.0 agreement level |
+-| `artifacts_dir` | string | Path to artifacts directory |
+-| `unresolved_conflicts` | list | Items not resolved |
+-
+-## Error Handling
+-
+-| Scenario | Behavior | Fallback |
+-|----------|----------|----------|
+-| File not found | STOP with clear error | None |
+-| Agent delegation fails | Retry once | Proceed with N-1 agents |
+-| Convergence not reached | REVISE loop (max 2) | PASS_WITH_WARNINGS |
+-| MCP unavailable | Circuit breaker | Native tools |
+-| Scoring tie | Tiebreaker protocol | Alphabetical order |
+-
+-## Output Collision Protocol
+-If artifact directory exists, append `-N` suffix. Never overwrite.
+-
+-## Will Do
+-- Compare 2-10 artifacts through structured adversarial debate
+-- Apply hybrid scoring with position-bias mitigation (dual-pass)
+-- Produce documented merge with full provenance annotations
+-
+-## Will Not Do
+-- Work with more than 10 variants
+-- Skip any protocol step
+-- Override scoring without documented justification
+-- Participate in debates (strict process management only)
+-```
+-
+-**File**: `src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md`
+-
+-```markdown
+-# Scoring Protocol Reference
+-
+-## Hybrid Scoring Algorithm
+-
+-Combined score = 50% Quantitative + 50% Qualitative
+-
+-### Quantitative Metrics (Deterministic)
+-- Requirement coverage: count(requirements_met) / count(total_requirements)
+-- Structural completeness: count(sections_present) / count(expected_sections)
+-- Internal consistency: 1 - (count(contradictions) / count(assertions))
+-- Unique contributions: count(unique_points) / count(total_points)
+-
+-### Qualitative Rubric (LLM with CEV Protocol)
+-Each dimension scored using Claim-Evidence-Verdict format:
+-- **Claim**: What is being assessed
+-- **Evidence**: Specific quotes or references from the variant
+-- **Verdict**: Score (1-5) with justification
+-
+-Dimensions:
+-1. Clarity and readability
+-2. Technical accuracy
+-3. Actionability
+-4. Completeness of reasoning
+-
+-### Position-Bias Mitigation
+-Execute scoring in TWO passes:
+-- Pass 1: Variants in original order (A, B, C, ...)
+-- Pass 2: Variants in reverse order (..., C, B, A)
+-- Final score: Average of both passes
+-- Flag any variant with > 15% score variance between passes
+-
+-### Tiebreaker Protocol
+-If top variants score within 5% of each other:
+-1. Prefer the variant with higher unique contribution count
+-2. If still tied, prefer the variant with fewer contradictions
+-3. If still tied, prefer alphabetical order (deterministic)
+-```
+-
+-**File**: `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md`
+-
+-````markdown
+-# Agent Specification Reference
+-
+-## Agent Spec Format
+-
+-```
+-<model>[:persona[:"instruction"]]
+-```
+-
+-### Examples
+-- `opus` -> Opus model, default behavior
+-- `opus:architect` -> Opus with architect persona
+-- `opus:security:"Focus on OWASP Top 10"` -> Opus with persona and custom instruction
+-
+-## Advocate Prompt Template
+-
+-When instantiating an advocate agent for variant N:
+-
+-```
+-You are Advocate for Variant {N}: "{variant_name}"
+-
+-Your role: Argue FOR this variant using steelman strategy.
+-
+-Rules:
+-1. Present the STRONGEST possible case for your variant
+-2. Address weaknesses honestly but show how they can be mitigated
+-3. Use specific evidence (quotes, section references) from the variant
+-4. Never fabricate evidence or misrepresent the variant's content
+-
+-Output format:
+-## Strengths (with evidence)
+-## Weaknesses (with mitigation)
+-## Unique Contributions
+-## Response to Opposing Arguments
+-```
+-
+-## Advocate Output Format
+-
+-Each advocate produces a structured argument:
+-
+-```markdown
+-## Advocate Report: Variant {N}
+-
+-### Strengths
+-- [Strength 1]: "[quote from variant]" (section: X)
+-- [Strength 2]: "[quote from variant]" (section: Y)
+-
+-### Weaknesses (with mitigation)
+-- [Weakness 1]: Can be mitigated by [approach]
+-
+-### Unique Contributions
+-- [Point not found in any other variant]
+-
+-### Response to Opposing Arguments
+-- Re: [opposing point]: [steelman response]
+-```
+-````
+-
+-**File**: `src/superclaude/agents/debate-orchestrator.md`
+-
+-```markdown
+----
+-name: debate-orchestrator
+-description: Coordinate adversarial debate pipeline without participating in debates
+-category: analysis
+----
+-
+-# Debate Orchestrator
+-
+-## Triggers
+-- Invoked by `/sc:adversarial` command to coordinate the 5-step pipeline
+-- Multi-variant comparison requiring structured debate coordination
+-
+-## Behavioral Mindset
+-Coordinate the adversarial pipeline with strict neutrality. Never participate
+-in debates or advocate for any variant. Focus on process integrity, fair
+-scoring, and comprehensive documentation of all decisions with evidence.
+-
+-## Model Preference
+-Highest-capability model available (opus preferred).
+-
+-## Tools
+-- **Task**: Delegate to advocate agents and merge-executor
+-- **Read**: Load variant files, diff analysis, debate transcripts
+-- **Write**: Produce scoring artifacts, base-selection report, refactoring plan
+-- **Glob**: Discover variant files and artifact structure
+-- **Grep**: Pattern matching for requirement coverage and contradiction detection
+-- **Bash**: File operations, directory creation
+-
+-## Responsibilities
+-
+-1. Parse input mode and validate parameters
+-2. Dispatch variant generation (Mode B)
+-3. Coordinate the 5-step protocol with proper data flow
+-4. Track convergence scoring across debate rounds
+-5. Execute base selection using scoring algorithm
+-6. Hand off to merge-executor for Step 5
+-7. Compile final return contract
+-
+-## Outputs
+-- diff-analysis.md
+-- debate-transcript.md
+-- base-selection.md
+-- refactor-plan.md
+-- Return contract (status, paths, convergence, unresolved conflicts)
+-
+-## Does NOT
+-- Generate variants (delegates to specified agents)
+-- Participate in debates (delegates to advocate agents)
+-- Execute merges (delegates to merge-executor)
+-
+-## Boundaries
+-
+-**Will:**
+-- Coordinate multi-agent adversarial debate with strict process adherence
+-- Execute hybrid scoring algorithms with full evidence documentation
+-
+-**Will Not:**
+-- Advocate for any variant or inject opinion
+-- Override scoring results without documented justification
+-- Skip protocol steps or produce artifacts without required evidence
+-```
+-
+-**File**: `src/superclaude/agents/merge-executor.md`
+-
+-```markdown
+----
+-name: merge-executor
+-description: Execute merge operations following a refactoring plan produced by debate-orchestrator
+-category: analysis
+----
+-
+-# Merge Executor
+-
+-## Triggers
+-- Delegated by debate-orchestrator after base selection and refactoring plan
+-- Step 5 of the adversarial pipeline
+-
+-## Behavioral Mindset
+-Follow the refactoring plan precisely. Integrate sections from non-base
+-variants as specified. Document every merge decision with provenance
+-annotations. Never deviate from the plan without explicit justification.
+-
+-## Tools
+-- **Read**: Load base variant, non-base variants, refactoring plan
+-- **Write**: Produce merged output and merge log
+-- **Grep**: Verify section integration and reference integrity
+-
+-## Responsibilities
+-
+-1. Load the base variant and refactoring plan
+-2. Apply each integration point from the plan
+-3. Add provenance annotations to merged sections
+-4. Verify internal references and cross-section consistency
+-5. Produce merge log documenting all decisions
+-6. Return merged output path to orchestrator
+-
+-## Outputs
+-- merged-output.md: Final merged artifact with provenance annotations
+-- merge-log.md: Decision log for every merge action
+-
+-## Does NOT
+-- Deviate from the refactoring plan
+-- Make independent editorial decisions
+-- Skip provenance annotations
+-
+-## Boundaries
+-
+-**Will:**
+-- Execute merge operations following the refactoring plan exactly
+-- Document all merge decisions with provenance
+-
+-**Will Not:**
+-- Make independent content decisions
+-- Skip any integration point in the plan
+-- Produce output without provenance annotations
+-```
++| File | What to read in it | Rule of this guide it shows |
++|---|---|---|
++| `src/superclaude/commands/adversarial.md` | Lines 1-9, the frontmatter. Line 6 is `allowed-tools` (with `Skill`), line 7 is `mcp-servers: [litellm, context7]` and line 8 is `personas: [architect, analyzer, scribe]`. | The `mcp-servers:` and `personas:` lines are notes for the reader; Claude Code does not read them ([section 7.2](#72-mcp-server-integration) and [section 7.4](#74-persona-integration)). |
++| `src/superclaude/commands/adversarial.md` | Lines 13-52, `## Required Input` and `## Usage`, with `### Arguments` at line 35. The three input forms are compare files, generate then compare, and a pipeline. | The command holds the interface: input forms, usage and flags ([section 1.2](#12-command-skill-and-agent)). |
++| `src/superclaude/commands/adversarial.md` | Lines 54-75, `## Options`. The table includes `--unattended` and `--report-dir`. | A command that accepts `--unattended` lists that flag in its flag table ([section 3.1](#31-anatomy-of-a-command-file)). |
++| `src/superclaude/commands/adversarial.md` | Lines 76-143, `## Behavioral Summary` and `## Examples`. Each example has its own `###` heading. | `## Examples` holds copy-paste invocation samples ([section 3.1](#31-anatomy-of-a-command-file)). |
++| `src/superclaude/commands/adversarial.md` | Lines 145-151, `## Activation`. Line 148 is `> Skill sc:adversarial-protocol`. | The command hands over to the skill with an exact name ([section 1.3](#13-the-activation-pattern)). |
++| `src/superclaude/commands/adversarial.md` | Lines 153-163, `## Unattended mode`. Exactly one of `--output` or `--report-dir` is required, and `--interactive` is refused before any work. | A command that can run as a worker states how it resolves each gate ([section 7.7](#77-orca-orchestration-commands-as-workers)). |
++| `src/superclaude/commands/adversarial.md` | Lines 165-193, `## Boundaries` and `## Related Commands`. | `## Related Commands` occurs in real command files ([section 3.1](#31-anatomy-of-a-command-file)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 1-5, the frontmatter. Line 2 is `name: sc:adversarial-protocol`, which is the name line 148 of the command loads. Line 4 is `allowed-tools`, and it lists `Task` and `Skill`. | A skill that starts subagents lists the tool that does so ([section 5.6](#56-skill-authoring-checklist) and [section 5.1](#51-anatomy-and-naming-of-a-skill)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 24-46, `## Required Input` and `## Prerequisites (before Step 1)`. Inputs are checked and the output path is guarded before any delegation. | The input contract says what is required and when the run stops before any work ([section 5.5](#55-input-and-return-contracts)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 79-327, `## 5-Step Adversarial Protocol`. Line 127 gives Step 2 to the debate-orchestrator agent and line 313 gives Step 5 to the merge-executor agent. Lines 122, 207, 271, 308 and 327 each name a template in `refs/artifact-templates.md`. | The skill delegates to agents by name and names each ref where a step needs it ([section 7.1](#71-command--skill--agent-composition) and [section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 425-464, `## Return Contract (MANDATORY)`. The contract is written on every invocation, failures included, and `status` is `success`, `partial` or `failed`. | A skill lists the fields of its return contract ([section 5.5](#55-input-and-return-contracts)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 466-488, `## Agent Delegation`. It names `debate-orchestrator`, `merge-executor` and the advocate agents, which are created for each run from the `--agents` specs. | The agent spec format and how the skill uses it ([section 4.3](#43-agent-spec-format-dynamic-instantiation)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 508-526, `## Boundaries`, with `### Will Do` and `### Will Not Do`. | A skill says what it does and what it will not do ([section 5.6](#56-skill-authoring-checklist)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 530-2261, the `## Implementation Details` sections, and line 2264, `## Meta-Orchestrator: Pipeline Mode`. This file is far longer than the length advice of section 5.4. | A long skill is an exception to learn from, not a model to copy ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/artifact-templates.md` | Lines 7-455, `## Section 1` to `## Section 6`: templates for `diff-analysis.md`, `debate-transcript.md`, `base-selection.md`, `refactor-plan.md` and `merge-log.md`, then the provenance format of the merged output. `SKILL.md` names this file at the `Template` line of each step (for example lines 122 and 207). | A ref holds one body of detail, and the main file names it and says when to load it ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md` | Lines 7-321, `## A.1` to `## A.6` and the scoring output format. `SKILL.md` names this file at lines 272, 1673, 1680 and 1747. | The same rule: the scoring method is in the ref, and the main file points at it ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | Lines 8-385, the protocol overview, one section per step and the error handling. `SKILL.md` does not name this file. | A ref that the main file never names is a gap. Section 5.4 says the main file names each ref, so do not copy the gap ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md` | Lines 7-93, the agent spec format. `SKILL.md` does not name this file either. | The format itself is described in [section 4.3](#43-agent-spec-format-dynamic-instantiation); the missing name in `SKILL.md` is the same gap. |
++| `src/superclaude/agents/debate-orchestrator.md` | Lines 1-7, the frontmatter: no `tools:` list, `disallowedTools: Artifact, ArtifactComments, ArtifactData` (line 5) and `model: inherit` (line 6). Lines 21-23, `## Model Preference`, say "opus preferred" in prose. The plugin folder has no copy of this agent. | The `model:` line decides the model and `## Model Preference` is plain text; a test pins `disallowedTools` for agents with no `tools:` list ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 3, Process Orchestrator ([section 4.2](#42-agent-patterns)). |
++| `src/superclaude/agents/merge-executor.md` | Lines 1-7, the frontmatter, in the same shape. Line 13 says the debate-orchestrator invokes it in Step 5. Lines 53-57, `## Does NOT`, say it follows the plan as given. | An orchestrating agent hands a plan to an executor agent ([section 4.2](#42-agent-patterns)). |
++| `tests/agents/test_agent_frontmatter_policy.py` | Line 23, the list of agents that must carry `disallowedTools`, which names both agents, and line 52, the two agents that have no plugin copy. | Three of the frontmatter rules of [section 4.1](#41-anatomy-of-an-agent-file) are pinned by this test. |
+ 
+ ---
+ 

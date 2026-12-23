@@ -1,0 +1,3 @@
+e78875d0c98263179b93376619589441a166c27f
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:372 ac=scope n,n,n,n Rows R09.81 and R09.82 give the skills page fetch date 2026-12-23 while other rows say 2026-12-22; the Task 9 run log now says both; task 16 re-fetches and records the final dates.
+A1 r1-1 F1.3 note src/superclaude/cli/install_skills.py:57 ac=scope n,n,n,n Row R09.65 backs the exact-name rule with install_skills.py, which compares the activation target with the folder name; the Claude Code skills page is the better evidence for the rule.

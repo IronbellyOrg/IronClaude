@@ -1,0 +1,535 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index a6302255d..dc60c34e4 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -964,6 +964,127 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R14.154 Example 3 | "Section 5.4 says the main file names each ref, so do not copy the gap" | B | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md section 5.4 ("The main file names each ref and says when to load it") | reader-T14: OK | OK |
+ | R14.155 Example 3 | "the missing name in `SKILL.md` is the same gap" | D | `grep -c 'agent-specs' src/superclaude/skills/sc-adversarial-protocol/SKILL.md` prints 0 | reader-T14: OK | OK |
+ | R14.156 Example 1 | "A test holds the command to the row above for those three parameters" | B | tests/commands/test_research_command.py:25-31 (the three tokens of the row above, checked in research.md) | reader-T14: OK | OK |
++| R15.01 Appendix A: SKILL.md Skeleton Template | "its `name` is `sc:<name>-protocol`" | D | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:2 (`name: sc:brainstorm-protocol`, folder sc-brainstorm-protocol); guide section 5.1 (live line 627); tests/docs/test_post_release_docs.py:813-836 | reader-T15: OK | OK |
++| R15.02 Appendix A: SKILL.md Skeleton Template | "src/superclaude/skills/sc-<name>-protocol/SKILL.md" | D | `ls src/superclaude/skills/sc-brainstorm-protocol` prints SKILL.md and refs; the path is a pattern with `<name>`, shown in a fenced text block | reader-T15: OK | OK |
++| R15.03 Appendix A: SKILL.md Skeleton Template | "allowed-tools: <the tools the skill needs, separated by commas>" | C | src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:2-4 (name, description, allowed-tools); https://code.claude.com/docs/en/skills: "`allowed-tools` ... Tools Claude can temporarily use without asking permission once this skill is invoked." (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.04 Appendix A: SKILL.md Skeleton Template | "### Required Input (STOP if missing)" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:24 (`## Required Input (STOP if missing)`); guide section 5.5 (live line 734) | reader-T15: OK | OK |
++| R15.05 Appendix A: SKILL.md Skeleton Template | "`~/.claude/skills/sc-<name>-protocol/refs/<file>.md`" | D | guide section 5.4 (live line 727: a ref is named as `~/.claude/skills/<skill-name>/refs/<file>.md`); src/superclaude/cli/install_skills.py:4 and :76 (skills install to ~/.claude/skills); tests/docs/test_post_release_docs.py:728-736 (no src/superclaude/ in a skill example) | reader-T15: OK | OK |
++| R15.06 Appendix A: SKILL.md Skeleton Template | "`success`, `partial`, `failed`" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:48 (`## Output Contract`) and :55 (`report_path` row); guide section 5.5 (live lines 741-747, same skeleton); the status values differ per skill and the guide says so (5.5 line 749) | reader-T15: OK | OK |
++| R15.07 Appendix A: SKILL.md Skeleton Template | "Under `--unattended`, say how each step that waits for a person resolves" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2: each gate resolves by a default, a caller flag or blocked, listed in the command's `## Unattended mode` section); replaces old skeleton line 2033 (kept the same rule, dropped the guide-section pointer) | reader-T15: OK | OK |
++| R15.08 Appendix A: SKILL.md Skeleton Template | "must equal the skill's `name` exactly" | D | guide section 5.1 (live line 627: "The name in that line must equal the skill's `name` exactly"); src/superclaude/commands/brainstorm.md:144 (`> Skill sc:brainstorm-protocol`) against src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:2; tests/docs/test_post_release_docs.py:769-798 | reader-T15: OK | OK |
++| R15.09 Appendix A: SKILL.md Skeleton Template | "A skill in a `sc-<name>-protocol` folder needs a command file `<name>.md`, or `make lint-architecture` fails" | D | Makefile:437-443 (Check 2 errors for a `sc-*-protocol` folder with no command file) and :541 (the target exits 1); guide section 8.3 | reader-T15: OK | FIXED |
++| R15.10 Appendix A: SKILL.md Skeleton Template | "`allowed-tools` pre-approves the tools it lists. It does not block" | C | https://code.claude.com/docs/en/skills: "Tools Claude can temporarily use without asking permission once this skill is invoked." (fetched 2026-12-23); guide section 5.3 (live line 690, quotes "Claude can still call tools that aren't listed, under your permission settings") | reader-T15: OK | OK |
++| R15.11 Appendix A: SKILL.md Skeleton Template | "Real skills use other headings for their input and return contracts" | A | a `grep -nE` anchored to level 2 and level 3 heading lines, for the four texts (Required Input with its STOP note, Return Contract, Input Contract, Output Contract) over src/superclaude/skills/sc-*-protocol/SKILL.md, prints headings that differ from the skeleton's, for example `## Output Contract` (sc-auggie-review-protocol/SKILL.md:48) and `## Input Contract` (sc-cli-eval-protocol/SKILL.md:35, sc-swarm-wizard-protocol/SKILL.md:43) (run 2026-12-23); guide section 5.5 names the same headings | reader-T15: OK | FIXED |
++| R15.12 Appendix A: SKILL.md Skeleton Template | "Keep `SKILL.md` under 500 lines. Move detailed reference material" | C | https://code.claude.com/docs/en/skills: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.13 Appendix A: SKILL.md Skeleton Template | "say in `SKILL.md` when each one is loaded" | D | src/superclaude/skills/sc-implement-protocol/SKILL.md:17 ("Load `refs/ledger.md` for ledger I/O and resume. Also load `refs/retry.md` when ..."); guide section 5.4 (live line 720) | reader-T15: OK | OK |
++| R15.14 Appendix A: SKILL.md Skeleton Template | "must not tell Claude to read another primitive through a `src/superclaude/` path" | D | CLAUDE.md:80 (section "Never Hardcode `src/superclaude/` Paths in Installed Primitives"); guide section 1.5 (live line 127) | reader-T15: OK | OK |
++| R15.15 Appendix A: SKILL.md Skeleton Template | "old skeleton: Under --unattended a worker contract is written too; see section 5.9" | D | old guide line 2050 pointed at section 5.9; the live guide has sections 5.1 to 5.6 only (`grep -n '^### 5\.' guide`), so the pointer was dead; the new skeleton carries no guide-section pointer | reader-T15: OK | REMOVED |
++| R15.16 Appendix B: Command Template | "Ask one question: does a skill hold the protocol?" | D | guide section 1.2 (live line 79: a command with no `## Activation` section holds its whole behavior itself); src/superclaude/commands/brainstorm.md:141-146 (skill-backed); src/superclaude/commands/design.md (self-contained) | reader-T15: OK | OK |
++| R15.17 Appendix B: Command Template | "A command with no skill behind it holds its whole behavior itself" | D | `grep -n` for `^> Skill` or `Skill sc` over the 13 command files that `grep -L '^## Activation'` lists (agent, analyze, business-panel, cleanup, design, document, explain, handoff, help, research, spec-panel, test, worktrees) printed No matches (run 2026-12-23) | reader-T15: OK | OK |
++| R15.18 Appendix B: Command Template | "A command that backs a skill has an `## Activation` section" | D | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md section 1.3 (the Activation pattern); src/superclaude/commands/brainstorm.md:141 (`## Activation`) | reader-T15: OK | FIXED |
++| R15.19 Appendix B: Command Template | "src/superclaude/commands/<name>.md" | D | src/superclaude/commands/design.md exists; pattern path in a fenced text block | reader-T15: OK | OK |
++| R15.20 Appendix B: Command Template | "mcp-servers: []" | D | src/superclaude/commands/design.md:1-8 (name, description, category, complexity, mcp-servers, personas) | reader-T15: OK | OK |
++| R15.21 Appendix B: Command Template | "category: utility" | A | src/superclaude/commands/design.md:4-7 (category: utility, complexity: basic, mcp-servers: [codegraph], personas: []); test_guide_example_values_exist_in_real_commands passes on the spliced guide (tests/docs/test_post_release_docs.py:873-896) | reader-T15: OK | OK |
++| R15.22 Appendix B: Command Template | "## Triggers" | D | src/superclaude/commands/brainstorm.md:14 (Triggers), :31 (Usage), :44 (Options), :76 (Examples), :141 (Activation), :148 (Unattended mode), :161 (Boundaries) | reader-T15: OK | OK |
++| R15.23 Appendix B: Command Template | "## Options" | D | src/superclaude/commands/brainstorm.md:46 (the table header row has the four columns Flag, Short, Default, Description) | reader-T15: OK | OK |
++| R15.24 Appendix B: Command Template | "<Optional row: only if this command accepts unattended mode>" | F | src/superclaude/commands/design.md:19-24 (Usage lists `--unattended` and `--report-dir <dir>`); src/superclaude/core/WORKER-CONTRACT.md:15 (`--report-dir` for a command with no directory-valued output flag) and :40 (both or neither refused) | reader-T15: OK | OK |
++| R15.25 Appendix B: Command Template | "**MANDATORY**: Before executing any protocol steps, invoke:" | D | src/superclaude/commands/brainstorm.md:143-146 (the block copied with the skill name changed); tests/docs/test_post_release_docs.py:752-766 and :699; the old Appendix B (old lines 2072-2138) had no `## Activation` section | reader-T15: OK | FIXED |
++| R15.26 Appendix B: Command Template | "The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first." | F | src/superclaude/commands/design.md:119 and src/superclaude/commands/brainstorm.md:150 | reader-T15: OK | OK |
++| R15.27 Appendix B: Command Template | "**Switch.** It applies only when `--unattended` is a standalone argument token" | F | src/superclaude/commands/design.md:121; src/superclaude/core/WORKER-CONTRACT.md:13 (flag parse rule) | reader-T15: OK | OK |
++| R15.28 Appendix B: Command Template | "exactly one, and the rule when none or both are passed" | F | src/superclaude/core/WORKER-CONTRACT.md:15 (exactly one report directory) and :40 (both or neither refused before any work); src/superclaude/commands/design.md:122 | reader-T15: OK | OK |
++| R15.29 Appendix B: Command Template | "`<report-dir>/return-contract.yaml` is written on every outcome" | F | src/superclaude/core/WORKER-CONTRACT.md:33 (WC-4) and :39; src/superclaude/commands/design.md:123 | reader-T15: OK | OK |
++| R15.30 Appendix B: Command Template | "<each step that waits for a person, and how it resolves: a default, a flag, or blocked with the question>" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2: a default, a caller flag, or blocked with the question) | reader-T15: OK | OK |
++| R15.31 Appendix B: Command Template | "<each nested /sc: command and its nested report directory, or none>" | F | src/superclaude/core/WORKER-CONTRACT.md:25 (nested propagation rule: "Each command's `## Unattended mode` section names its nested invocations"); src/superclaude/commands/design.md:125 | reader-T15: OK | OK |
++| R15.32 Appendix B: Command Template | "**Outward actions.** It pushes, commits and stages nothing." | F | src/superclaude/commands/design.md:126 and src/superclaude/commands/brainstorm.md:159; src/superclaude/core/WORKER-CONTRACT.md:43 (WC-9: no outward action under --unattended) | reader-T15: OK | OK |
++| R15.33 Appendix B: Command Template | "## Boundaries" | D | src/superclaude/commands/design.md:128-140 and src/superclaude/commands/brainstorm.md:161-179 | reader-T15: OK | OK |
++| R15.34 Appendix B: Command Template | "It is the real block of `src/superclaude/commands/brainstorm.md`" | D | src/superclaude/commands/brainstorm.md:141-146; the block in B1 differs only in the skill name | reader-T15: OK | OK |
++| R15.35 Appendix B: Command Template | "must name a skill that exists, spelled exactly as that skill's `name`" | B | tests/docs/test_post_release_docs.py:769-798 (test_guide_backed_templates_invoke_their_skill); guide section 5.1 (live line 627) | reader-T15: OK | OK |
++| R15.36 Appendix B: Command Template | "names the installed skill path, never a `src/superclaude/` path" | D | src/superclaude/commands/brainstorm.md:146 (`~/.claude/skills/sc-brainstorm-protocol/SKILL.md`); tests/docs/test_post_release_docs.py:728-736; guide section 1.5 | reader-T15: OK | OK |
++| R15.37 Appendix B: Command Template | "Copy them from a neighbouring command, because the repository has no closed list" | A | corrections table rows 13 and 14 of guide-evidence.md (category has thirteen values in use, complexity eight); `grep -h '^complexity:' src/superclaude/commands/*.md` and `grep -h '^category:' ...` show open sets | reader-T15: OK | OK |
++| R15.38 Appendix B: Command Template | "only if the command accepts `--unattended`" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("Each changed command adds a short `## Unattended mode` section") and :12 (the mode is selected only by the flag) | reader-T15: OK | OK |
++| R15.39 Appendix B: Command Template | "They follow rules WC-2 and WC-4" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2) and :33 (WC-4) | reader-T15: OK | OK |
++| R15.40 Appendix B: Command Template | "A command on the never-as-worker list gets no `--unattended` mode" | F | src/superclaude/core/WORKER-CONTRACT.md:24 ("These are never dispatched as workers and get no `--unattended` mode"); `grep -L '^## Unattended mode' src/superclaude/commands/*.md` lists agent.md, closeout.md, coordinator.md, git.md, help.md, issue.md, iteration-clickup.md, iteration-plan.md, pm.md, post-release.md, release.md, release-prep.md, release-testing.md, sweep.md, swarm-wizard.md and worktrees.md among others (run 2026-12-23) | reader-T15: OK | OK |
++| R15.41 Appendix B: Command Template | "holds its steps itself, and it has no `## Activation` section" | D | same grep as R15.17; guide section 1.2 (live line 79) | reader-T15: OK | OK |
++| R15.42 Appendix B: Command Template | "The template shows the steps in a `## Behavioral Flow` section, as `src/superclaude/commands/design.md` does" | D | src/superclaude/commands/design.md:28 (`## Behavioral Flow`) | reader-T15: OK | OK |
++| R15.43 Appendix B: Command Template | "It has Triggers, Usage, Behavioral Flow, Examples, Unattended mode and Boundaries" | D | src/superclaude/commands/design.md:12, :19, :28, :83, :117, :128 (headings); `grep -n -i skill src/superclaude/commands/design.md` finds only line 122 (the phrase "distributable skill, agent or command folders"), no skill is invoked; no folder src/superclaude/skills/sc-design-protocol exists (`ls src/superclaude/skills`) | reader-T15: OK | OK |
++| R15.44 Appendix B: Command Template | "grep -L '^## Activation' src/superclaude/commands/*.md" | E | the command printed (run 2026-12-23): README.md, agent.md, analyze.md, business-panel.md, cleanup.md, design.md, document.md, explain.md, handoff.md, help.md, research.md, spec-panel.md, test.md, worktrees.md (all under src/superclaude/commands/) | reader-T15: OK | OK |
++| R15.45 Appendix B: Command Template | "also holds `src/superclaude/commands/README.md`, which is not a command" | D | same grep output lists README.md; Makefile:150 (the commands loop of sync-dev skips README.md and __init__.py) | reader-T15: OK | OK |
++| R15.46 Appendix C: Agent Template | "src/superclaude/agents/<name>.md" | D | src/superclaude/agents/reflect-reviewer.md exists; pattern path in a fenced text block | reader-T15: OK | OK |
++| R15.47 Appendix C: Agent Template | "tools: <the tools the agent needs, separated by commas>" | D | src/superclaude/agents/reflect-reviewer.md:2-7 (name, description, category, tools, model) | reader-T15: OK | OK |
++| R15.48 Appendix C: Agent Template | "model: inherit" | B | tests/skills/test_model_alias_policy.py:24 (ALIASES holds inherit) and :190-202 (explicit model outcome); tests/docs/test_post_release_docs.py:739-749 passes on the spliced guide; the old Appendix C (old lines 2140-2183) had no `model:` line | reader-T15: OK | FIXED |
++| R15.49 Appendix C: Agent Template | "## Behavioral Mindset" | D | src/superclaude/agents/merge-executor.md:11-59 (Triggers, Behavioral Mindset, Tools, Responsibilities, Outputs, Does NOT, Boundaries all present) | reader-T15: OK | OK |
++| R15.50 Appendix C: Agent Template | "Only `name` and `description` are required." | C | https://code.claude.com/docs/en/sub-agents: "Only `name` and `description` are required." (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.51 Appendix C: Agent Template | "Claude Code picks the model in the subagent model order" | C | https://code.claude.com/docs/en/sub-agents: "When you omit it, Claude Code picks the model in the subagent model order" (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.52 Appendix C: Agent Template | "fails for an agent file with no `model:` line" | B | tests/skills/test_model_alias_policy.py:190-202 (test_every_agent_has_an_explicit_model_outcome asserts missing == []) | reader-T15: OK | OK |
++| R15.53 Appendix C: Agent Template | "`test_frontmatter_model_is_an_alias_when_present` in the same file accepts `inherit`, `opus`, `sonnet`, `haiku` and some gateway model ids" | B | tests/skills/test_model_alias_policy.py:172-186 (the test checks agent files), :156-165 (`_model_allowed`), :24 (`ALIASES`) and :96-104 (gateway ids); docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md section 4.1 | reader-T15: OK | FIXED |
++| R15.56 Appendix C: Agent Template | "the main conversation's model, or the spawning subagent's model" | C | https://code.claude.com/docs/en/sub-agents: "`inherit`: the main conversation's model, or the spawning subagent's model for a nested subagent" (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.57 Appendix C: Agent Template | "The template has no `## Model Preference` section." | D | old Appendix C (old line 2158) carried `## Model Preference`; new template omits it; src/superclaude/agents/debate-orchestrator.md:21 | reader-T15: OK | FIXED |
++| R15.58 Appendix C: Agent Template | "A few real agent files still carry one" | A | `grep -n '^## Model Preference' src/superclaude/agents/*.md` prints debate-orchestrator.md:21, eval-docs-loader.md:25, eval-run-reporter.md:30, eval-suite-author.md:26, merge-executor.md:21 (run 2026-12-23) | reader-T15: OK | OK |
++| R15.59 Appendix C: Agent Template | "a section of body text does not choose a model. The `model:` line does." | C | https://code.claude.com/docs/en/sub-agents frontmatter table: "Model to use: `sonnet`, `opus`, `haiku`, `fable`, a full model ID such as `claude-opus-5-5`, or `inherit`." (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.60 Appendix C: Agent Template | "inherits every tool that is available to subagents" | C | https://code.claude.com/docs/en/sub-agents: "Inherits every tool available to subagents if omitted." (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.61 Appendix C: Agent Template | "list only tools that make that true ([section 2.3](#23-create-a-minimal-agent))" | D | guide section 2.3 (live line 295, "The tools line matches the read-only claim") | reader-T15: OK | OK |
++| R15.62 Appendix C: Agent Template | "needs a row in the table `_BODY_SHA256`" | B | tests/agents/test_agent_frontmatter_policy.py:245 (`_BODY_SHA256`) and :299-306 (test_every_agent_file_has_a_body_pin_and_every_pin_a_file compares files and pins as sets) | reader-T15: OK | OK |
++| R15.63 Appendix C: Agent Template | "sha256 hash of the text after the closing `---` of the frontmatter" | B | tests/agents/test_agent_frontmatter_policy.py:242 (comment) and :295-296 (`_body_sha256` hashes `_split(text)[1]`); :243 says the frontmatter is outside the hash | reader-T15: OK | OK |
++| R15.64 Appendix C: Agent Template | "[Section 2.3](#23-create-a-minimal-agent) and [section 2.4](#24-sync-and-test) show the steps." | D | guide headings `### 2.3 Create a Minimal Agent` (live line 250) and `### 2.4 Sync and Test` (live line 298) | reader-T15: OK | OK |
++| R15.65 Appendix D: File Path Reference | "`src/superclaude/` is the only place you edit" | D | guide section 1.4 (live line 121); CLAUDE.md:118 (section "Component Sync") | reader-T15: OK | OK |
++| R15.66 Appendix D: File Path Reference | "`superclaude install` makes the installed copy, and `make sync-dev` makes the project dev copy" | E | src/superclaude/cli/install_commands.py:4, install_agents.py:4, install_skills.py:4, install_core.py:42-53 (install under ~/.claude); Makefile:123-125 (sync-dev target) | reader-T15: OK | OK |
++| R15.67 Appendix D: File Path Reference | "refer to another primitive by its installed path" | D | guide section 1.5 (live lines 127-136); CLAUDE.md:80 | reader-T15: OK | OK |
++| R15.68 Appendix D: File Path Reference | "`~/.claude/commands/sc/<name>.md`" | E | src/superclaude/cli/install_commands.py:29 (`~/.claude/commands/sc`); Makefile:148-151 (copy to .claude/commands/sc) | reader-T15: OK | OK |
++| R15.69 Appendix D: File Path Reference | "`~/.claude/agents/<name>.md`" | E | src/superclaude/cli/install_agents.py:29 (`~/.claude/agents`); Makefile:141-146 (copy to .claude/agents) | reader-T15: OK | OK |
++| R15.70 Appendix D: File Path Reference | "`~/.claude/skills/<folder>/SKILL.md`" | E | src/superclaude/cli/install_skills.py:76 (`~/.claude/skills`); Makefile:127-139 (skill loop copies into .claude/skills/<name>) | reader-T15: OK | OK |
++| R15.71 Appendix D: File Path Reference | "`~/.claude/<FILE>.md`" | E | src/superclaude/cli/install_core.py:42-62 (glob of `*.md` in core copied to ~/.claude); Makefile:123 lists the sync-dev folders (skills, agents, commands, hooks, templates, output-styles), no core | reader-T15: OK | OK |
++| R15.72 Appendix D: File Path Reference | "`src/superclaude/core/WORKER-CONTRACT.md`" | D | src/superclaude/core/WORKER-CONTRACT.md:3 ("This file is installed to `~/.claude/WORKER-CONTRACT.md`") | reader-T15: OK | OK |
++| R15.73 Appendix D: File Path Reference | "`src/superclaude/hooks/scripts/`, and `src/superclaude/scripts/session-init.sh`" | E | src/superclaude/cli/install_hooks.py:4 (hook scripts to ~/.claude/hooks) and :32-33 (session-init.sh lives in src/superclaude/scripts/, freshness hooks in hooks/scripts/); Makefile:154-163 (dev copy .claude/hooks/); src/superclaude/scripts/session-init.sh exists | reader-T15: OK | OK |
++| R15.74 Appendix D: File Path Reference | "`src/superclaude/templates/`" | E | src/superclaude/cli/install_templates.py:4 and :47; Makefile:164-169 (dev copy .claude/templates/) | reader-T15: OK | OK |
++| R15.75 Appendix D: File Path Reference | "The `README.md` in the commands and agents folders is not a command or an agent, and `make sync-dev` does not copy it." | E | Makefile:144 (agents loop skips README.md) and :150 (commands loop skips README.md); src/superclaude/agents/README.md and src/superclaude/commands/README.md exist | reader-T15: OK | OK |
++| R15.76 Appendix D: File Path Reference | "copies every file of a skill folder that has a `SKILL.md`, except `__init__.py`" | E | Makefile:129-137 (`[ -f SKILL.md ]`, then find with `! -name '__init__.py' ! -path '*/__pycache__/*'`) | reader-T15: OK | OK |
++| R15.77 Appendix D: File Path Reference | "The installer applies its own rule to skill folders" | E | src/superclaude/cli/install_skills.py:7-11 and :40-59 (the installer decides by folder name and command file which `sc-` skill folders to leave out); guide section 5.1 | reader-T15: OK | FIXED |
++| R15.78 Appendix D: File Path Reference | "The project `.claude/` folders are git-ignored output. Never stage them." | D | CLAUDE.md:16-30 (section "Never Stage or Commit `.claude/` Contents"); guide section 1.4 (live line 122) | reader-T15: OK | OK |
++| R15.79 Appendix D: File Path Reference | "`tests/skills/test_worker_contract.py` (tests are not installed)" | D | tests/skills/test_worker_contract.py exists; the install modules read only from folders under src/superclaude (install_core.py:42, install_templates.py:126-142), none from tests/ | reader-T15: OK | OK |
++| R15.80 Appendix D: File Path Reference | "Agent frontmatter rules and body pins" | D | tests/agents/test_agent_frontmatter_policy.py:1-5 (docstring: pins the agent frontmatter policy) and :245 (`_BODY_SHA256`) | reader-T15: OK | OK |
++| R15.81 Appendix D: File Path Reference | "The `model:` line of agents, skills and commands" | D | tests/skills/test_model_alias_policy.py:1-10 (docstring) and :172-186 (checks agents, skills and commands) | reader-T15: OK | OK |
++| R15.82 Appendix D: File Path Reference | "The both-copies lookup rule, for the primitives it covers" | D | tests/skills/test_primitive_dual_surface_lookup.py exists; CLAUDE.md:98 ("pins the adversarial-skill and rf-qa lookups"); guide section 1.5 (live line 144: "pins the both-copies lookup for some primitives"), hence the wording "for the primitives it covers" | reader-T15: OK | OK |
++| R15.83 Appendix D: File Path Reference | "Checks of this guide" | D | tests/docs/test_post_release_docs.py holds the test_guide_ functions (:380-896) | reader-T15: OK | OK |
++| R15.84 Appendix D: File Path Reference | "Check that source and dev copy agree" | E | Makefile:123-125 (sync-dev) and :190-191 (verify-sync: "Verify src/superclaude/ and .claude/ are in sync") | reader-T15: OK | OK |
++| R15.85 Appendix E: Glossary | "The `## Activation` section of a command that backs a skill. Its `> Skill` line tells Claude to load that skill" | D | src/superclaude/commands/brainstorm.md:141-146 (`> Skill sc:brainstorm-protocol`) and src/superclaude/commands/recommend.md:56-62 (`> Skill sc-recommend`); guide section 1.3 | reader-T15: OK | FIXED |
++| R15.86 Appendix E: Glossary | "A specialist role written as one Markdown file in the agents folder, with its own instructions and a `model:` line" | D | guide section 1.2 table (Agent: a specialist role with its own instructions, `src/superclaude/agents/<name>.md`); tests/skills/test_model_alias_policy.py:190-202 (every agent file states a `model:` value) | reader-T15: OK | FIXED |
++| R15.87 Appendix E: Glossary | "The text `model[:persona[:"instruction"]]` that names one debate agent in the `--agents` flag of `/sc:adversarial`" | D | src/superclaude/commands/adversarial.md:45 and :61 | reader-T15: OK | OK |
++| R15.88 Appendix E: Glossary | "The sha256 hash of an agent file's text after its frontmatter, kept in `_BODY_SHA256`" | B | tests/agents/test_agent_frontmatter_policy.py:242-245 and :309 (test_agent_body_is_unchanged) | reader-T15: OK | OK |
++| R15.89 Appendix E: Glossary | "The check a worker session makes before it runs anything." | F | src/superclaude/core/WORKER-CONTRACT.md:16 (checks every `Command:` line of its brief; refuses in cases 1 and 2, on disagreeing copies and in case 3, the never-as-worker list) | reader-T15: OK | FIXED |
++| R15.90 Appendix E: Glossary | "Claim-Evidence-Verdict" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:247 and :1689 | reader-T15: OK | OK |
++| R15.91 Appendix E: Glossary | "One Markdown file in the commands folder." | D | guide section 1.2 table (live line 59); src/superclaude/commands/design.md | reader-T15: OK | OK |
++| R15.92 Appendix E: Glossary | "One of STRICT, STANDARD, LIGHT or EXEMPT." | D | src/superclaude/skills/sc-task-protocol/SKILL.md:11 ("tier values STRICT, STANDARD, LIGHT, or EXEMPT"); guide section 6.2 (live line 804) | reader-T15: OK | OK |
++| R15.93 Appendix E: Glossary | "The session that plans the work in Orca, creates one Task per unit of work" | F | src/superclaude/core/WORKER-CONTRACT.md:5 ("A coordinator plans the work, creates Tasks, starts one worker per Task and reads each worker's report") | reader-T15: OK | FIXED |
++| R15.94 Appendix E: Glossary | "The project `.claude/` folders that `make sync-dev` fills from `src/superclaude/`." | E | Makefile:123-125; guide section 1.4 (live lines 115-122) | reader-T15: OK | OK |
++| R15.95 Appendix E: Glossary | "The block of YAML settings between two `---` lines" | D | src/superclaude/commands/design.md:1-8; src/superclaude/agents/reflect-reviewer.md:1-8; tests/docs/test_post_release_docs.py:347-360 (_frontmatter reads between the first two `---` lines) | reader-T15: OK | OK |
++| R15.96 Appendix E: Glossary | "The copy that `superclaude install` puts under `~/.claude/`" | E | src/superclaude/cli/install_core.py:42-53, install_commands.py:4, install_agents.py:4, install_skills.py:4 | reader-T15: OK | FIXED |
++| R15.97 Appendix E: Glossary | "The messages heartbeat, ask, check and `worker_done`." | F | src/superclaude/core/WORKER-CONTRACT.md:70 (WC-7: "Lifecycle messages (heartbeat, ask, check, `worker_done`) are sent only by that top-level session, never by a subagent") | reader-T15: OK | OK |
++| R15.98 Appendix E: Glossary | "Model Context Protocol, the open standard" | C | https://code.claude.com/docs/en/mcp: "through the Model Context Protocol (MCP), an open source standard for AI-tool integrations" (fetched 2026-12-23) | reader-T15: OK | OK |
++| R15.99 Appendix E: Glossary | "passes `--unattended` on to it" | F | src/superclaude/core/WORKER-CONTRACT.md:25 (passes `--unattended` when the invoked command accepts it, with its own report directory `<caller report-dir>/nested/<command>-<n>/`) | reader-T15: OK | OK |
++| R15.100 Appendix E: Glossary | "The list in `WORKER-CONTRACT.md` of the commands that are never started as workers" | F | src/superclaude/core/WORKER-CONTRACT.md:24; the row names no command (pinned line stays the only line with the list and its commands, tests/docs/test_post_release_docs.py:532-558) | reader-T15: OK | OK |
++| R15.101 Appendix E: Glossary | "The tool that manages worktrees and terminals for agent sessions." | F | src/superclaude/core/WORKER-CONTRACT.md:5 (one worker, a top-level Claude session in its own Orca terminal); CLAUDE.md:143 ("every project worktree is created through Orca") | reader-T15: OK | OK |
++| R15.102 Appendix E: Glossary | "Claude Code has no persona feature and ignores a `personas:` line" | C | guide section 7.4 (live line 875: "Claude Code has no persona feature: it ignores the `personas:` line") and section 5.2 (live line 676: the `personas` key is in the table of keys only this repository uses and Claude Code ignores them); the old row said "Specialized behavior profile" | reader-T15: OK | FIXED |
++| R15.103 Appendix E: Glossary | "Scoring each variant twice" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:1705-1718 (pass 1 in input order, pass 2 in REVERSE order; purpose "Eliminate systematic position bias") | reader-T15: OK | OK |
++| R15.104 Appendix E: Glossary | "The folder inside a skill folder that holds reference files. `SKILL.md` should name each one and say when to load it" | F | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md sections 5.1 and 5.4 (advice of this guide); src/superclaude/skills/sc-implement-protocol/SKILL.md:17 | reader-T15: OK | FIXED |
++| R15.105 Appendix E: Glossary | "The one directory the brief passes for the worker contract" | F | src/superclaude/core/WORKER-CONTRACT.md:15 | reader-T15: OK | OK |
++| R15.106 Appendix E: Glossary | "The fields a skill gives back to whoever started it, such as `status` and `report_path`" | D | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md section 5.5; src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:48-55 (lists the fields, with `status` and `report_path`) | reader-T15: OK | FIXED |
++| R15.107 Appendix E: Glossary | "A folder that holds a `SKILL.md` file, which describes a protocol" | D | docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md section 5.1; counting rule of guide-evidence.md line 3 (a skill is a folder that holds a SKILL.md) | reader-T15: OK | FIXED |
++| R15.108 Appendix E: Glossary | "an advocate states the strongest version" | D | src/superclaude/skills/sc-adversarial-protocol/SKILL.md:185 ("Advocates MUST construct strongest version of opposing positions before critiquing") and :1009 | reader-T15: OK | OK |
++| R15.109 Appendix E: Glossary | "One unit of work that a coordinator creates for one worker" | F | src/superclaude/core/WORKER-CONTRACT.md:5 | reader-T15: OK | OK |
++| R15.110 Appendix E: Glossary | "The behavior a command switches to when its caller passes `--unattended`" | F | src/superclaude/core/WORKER-CONTRACT.md:12 and :32 | reader-T15: OK | OK |
++| R15.111 Appendix E: Glossary | "The name some skills give to one stage of a run." | D | guide section 6.1 (live line 781, "some call a stage a wave ... no shared numbering"); src/superclaude/skills/sc-brainstorm-protocol/SKILL.md (Wave Architecture section) | reader-T15: OK | FIXED |
++| R15.112 Appendix E: Glossary | "The id of one numbered rule in `WORKER-CONTRACT.md`" | F | src/superclaude/core/WORKER-CONTRACT.md:32-50 (rules WC-2, WC-4, WC-8 to WC-11 as numbered bullets) | reader-T15: OK | OK |
++| R15.113 Appendix E: Glossary | "A top-level Claude session that a coordinator starts to run `/sc:` commands in its own Orca terminal. It is not an Agent-tool subagent" | F | src/superclaude/core/WORKER-CONTRACT.md:5 (a worker is a top-level Claude session in its own Orca terminal), :277 (each command has its own `Command:` line in run order, so a brief can hold several) and :70 (WC-7: never inside an Agent-tool subagent) | reader-T15: OK | FIXED |
++| R15.114 Appendix E: Glossary | "Two things share this name" | F | src/superclaude/core/WORKER-CONTRACT.md:1 (the file) and :33 (WC-4, `<report-dir>/return-contract.yaml`); guide section 5.5 (live line 751) | reader-T15: OK | OK |
++| R15.115 Appendix E: Glossary | "The outcome field of the worker contract: `succeeded`, `partial`, `failed` or `blocked`." | F | src/superclaude/core/WORKER-CONTRACT.md:34 (values) and :37 (named `worker_status`, not `status`) | reader-T15: OK | OK |
++| R15.116 Appendix E: Glossary | "old row: **Context-Oriented Configuration** SuperClaude's architecture" | A | the term is used in docs/developer-guide/contributing-code.md:66, technical-architecture.md:5, README.md:3 and documentation-index.md:282, and in no file under src/superclaude (`grep -rn 'Context-Oriented Configuration'`, run 2026-12-23); guide section 1.1 defines it in running text, so the glossary row is dropped | reader-T15: OK | REMOVED |
++| R15.117 Appendix E: Glossary | "old row: **Lazy loading** ... name/description (~50 tokens) at start" | A | `grep -rni 'lazy load' src/superclaude` hits agents/performance-engineer.md:44 (a caching pattern) and per-step ref loading in sc-auggie-review-protocol/SKILL.md:165 and sc-troubleshoot-protocol/SKILL.md:289, :511; the 50-token figure is in sc-reflect-protocol/SKILL.md:1839 as that one skill's own footprint; none of these defines the old term or gives a figure for skills in general; row dropped | reader-T15: OK | REMOVED |
++| R15.118 Appendix E: Glossary | "old row: **Progressive disclosure** Information loaded incrementally" | A | `grep -rni 'progressive disclosure' src/superclaude` hits rules/prompts/documentation_expert_worker_prompt.md:220 (a design principle), templates/documents/GFxAI_Master_Documentation_Template.md:285 (a comment) and templates/documents/supplemental-doc-creation-checklist.md:65 (an instruction for writing documents); none defines it as a framework term; row dropped | reader-T15: OK | REMOVED |
++| R15.119 Appendix E: Glossary | "old row: **REVISE loop** Max 2 iteration retry for scores in 70-84%" | A | `grep -rni 'REVISE loop' src/superclaude` and `grep -rn '70-84' src/superclaude --include=*.md` printed no hit (run 2026-12-23); row dropped | reader-T15: OK | REMOVED |
++| R15.120 Appendix E: Glossary | "old row: **sc- prefix** Skill prefix indicating it backs a `/sc:` command" | D | wrong: sc-bare-review and sc-crash-recovery have the prefix and no command (loop of guide section 1.2); src/superclaude/cli/install_skills.py:7-21 treats the prefix by folder name only; guide section 5.1 holds the naming form; row dropped | reader-T15: OK | REMOVED |
++| R15.121 Appendix E: Glossary | "old row: **STOP pattern** Explicit halt condition" | D | the guide names the real heading `## Required Input (STOP if missing)` in section 5.5 (src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:24); the term STOP pattern itself has no source file; row dropped | reader-T15: OK | REMOVED |
++| R15.122 Appendix D: File Path Reference | "Paths in the source column are relative to the repository root." | D | every source cell of the table starts with src/superclaude/; `ls -d` from the repository root finds src/superclaude/commands, agents, skills, core, core/WORKER-CONTRACT.md, hooks/scripts, scripts/session-init.sh and templates (run 2026-12-23) | reader-T15: OK | OK |
++| R15.123 Appendix B: Command Template | "**Resume input.** <the input a resumed run takes, or none>" | F | guide section 7.7 (this guide's template convention: the section names its report directory flag and its resume input, if any); template placeholder | reader-T15: OK | FIXED |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -1068,6 +1189,12 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | 95 | 1878-1890, 1943-1950 | The old copies of `debate-orchestrator.md` and `merge-executor.md` (descriptions "Coordinate adversarial debate pipeline without participating in debates", "Execute merge operations following a refactoring plan produced by debate-orchestrator", `category: analysis` for both) | The real files differ: the descriptions end "process manager for sc:adversarial" and "unified merged artifacts with provenance annotations", `merge-executor` has `category: quality`, and both carry `disallowedTools: Artifact, ArtifactComments, ArtifactData` and `model: inherit`, which the copies left out. Removed: the copies are replaced by pointers | src/superclaude/agents/debate-orchestrator.md:2-6; src/superclaude/agents/merge-executor.md:2-6 | Example 3: Complex Command + Skill + Agents with Refs (Advanced) | VERIFIED |
+ | 96 | 1312, 1373 | "**File**: `src/superclaude/commands/summary.md`" and "**File**: `src/superclaude/agents/summary-reporter.md`" | Neither file exists, so Example 1 pointed at files that are not in the repository. The new Example 1 points at the real command `research.md` and its agent `deep-research-agent.md` | `ls src/superclaude/commands/summary.md src/superclaude/agents/summary-reporter.md` prints "No such file or directory" for both (2026-12-22); src/superclaude/commands/research.md:7; src/superclaude/agents/deep-research-agent.md:2 | Example 1: Simple Command + Agent (Beginner) | VERIFIED |
+ | 97 | 1425, 1495 | "**File**: `src/superclaude/commands/pr-review.md`" and "**File**: `src/superclaude/skills/sc-pr-review/SKILL.md`" | Neither path exists. The real command with a compliance skill is `/sc:task` with the skill `sc-task-protocol`, and the new Example 2 points at those two files | `ls src/superclaude/commands/pr-review.md src/superclaude/skills/sc-pr-review` prints "No such file or directory" for both (2026-12-22); src/superclaude/commands/task.md:97-104, 158-163; src/superclaude/skills/sc-task-protocol/SKILL.md:2, 84-139 | Example 2: Medium Command + Skill with Compliance (Intermediate) | VERIFIED |
++| 98 | 2072-2138 | Appendix B "Command Template": one command template with Triggers, Usage, Options, Behavioral Flow, MCP Integration, Examples, Unattended mode and Boundaries, and no `## Activation` section | A command that backs a skill ends its interface with `## Activation`, the `**MANDATORY**` line and `> Skill sc:<name>-protocol`, naming `~/.claude/skills/sc-<name>-protocol/SKILL.md`. Appendix B now has B1 (a skill-backed command, labelled `markdown command`, with that block) and B2 (a self-contained command, labelled `markdown plain`, with no Activation, pointing at `src/superclaude/commands/design.md`). Commands with no Activation are listed by `grep -L '^## Activation' src/superclaude/commands/*.md`. | src/superclaude/commands/brainstorm.md:141-146; src/superclaude/commands/design.md:12-128 (no Activation, no skill); tests/docs/test_post_release_docs.py:752-766 and :769-798; ledger rows R15.16 to R15.45 | Appendix B: Command Template (B1 and B2) | VERIFIED |
++| 99 | 2140-2183 | Appendix C "Agent Template": frontmatter "name: <agent-name> / description / category" with no `model:` line, and a body section `## Model Preference` "<model recommendation and why>" | Every agent file states a `model:` line, and a body section does not choose a model. The new template has `model: inherit` and `tools:` in the frontmatter, has no `## Model Preference` section, and carries the body-pin note. | tests/skills/test_model_alias_policy.py:190-202 (explicit model outcome); tests/agents/test_agent_frontmatter_policy.py:245 and :299-306 (body pins); https://code.claude.com/docs/en/sub-agents (fetched 2026-12-23): "Model to use: `sonnet`, `opus`, `haiku`, `fable`, a full model ID such as `claude-opus-5-5`, or `inherit`."; ledger rows R15.46 to R15.64 | Appendix C: Agent Template | VERIFIED |
++| 100 | 2050 | Appendix A skeleton, Return Contract: "Under --unattended a worker contract is written too; see section 5.9." | The guide has no section 5.9. The worker contract is described in section 5.5 (rule WC-4 of WORKER-CONTRACT.md). The skeleton now carries no guide-section pointer; its Protocol note names the command's `## Unattended mode` section instead. | live guide headings 5.1 to 5.6 (`grep -n '^### 5\.'`); .dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/drafts/T9/followups.md:1; src/superclaude/core/WORKER-CONTRACT.md:32-33; ledger rows R15.07 and R15.15 | Appendix A: SKILL.md Skeleton Template | VERIFIED |
++| 101 | 2215 | Appendix E "Persona": "Specialized behavior profile (architect, security, qa, etc.)" | A persona is a name for a point of view. Claude Code has no persona feature and ignores a `personas:` frontmatter line. | guide section 7.4 (live line 875) and section 5.2 (live line 676); ledger row R15.102 | Appendix E: Glossary | VERIFIED |
++| 102 | 2208 | Appendix E "Coordinator": "The session, opened by hand, that plans Orca work" | The contract says only that a coordinator plans the work, creates Tasks, starts one worker per Task and reads each worker's report; it does not say how the session was opened (a person or a script can start one). | src/superclaude/core/WORKER-CONTRACT.md:5; CLAUDE.md:148 ("An Orca coordinator may be opened by a person or started by a script"); ledger row R15.93 | Appendix E: Glossary | VERIFIED |
++| 103 | 2207, 2210, 2217, 2221, 2222, 2224 | Appendix E rows "Context-Oriented Configuration", "Lazy loading" (name and description about 50 tokens), "Progressive disclosure", "REVISE loop" (max 2 retries for scores of 70 to 84 percent), "sc- prefix" (prefix for a skill that backs a `/sc:` command) and "STOP pattern" | Each row is removed: the old text is a definition that src/superclaude does not give as a general rule, or it is wrong (the sc- prefix is also on skills with no command, such as sc-bare-review). The figure of about 50 tokens appears there only for one skill (src/superclaude/skills/sc-reflect-protocol/SKILL.md:1839). | ledger rows R15.116 to R15.121; src/superclaude/skills/sc-bare-review/SKILL.md:3; src/superclaude/cli/install_skills.py:7-21 | Appendix E: Glossary | VERIFIED |
+ 
+ ## Part 3: Run log
+ 
+@@ -1092,3 +1219,5 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 13: after the splice of section 9 and one fix round, test_guide_has_no_typical_size_ranges, test_guide_old_wrong_sentences_are_gone and test_guide_has_no_drifting_counts_or_tag_fact_base pass in full and the two pinned tests pass (checked 2026-12-23).
+ - Task 14: after the splice of section 10 and the reader rounds, test_guide_section_10_copies_no_frontmatter and test_guide_inline_repo_paths_exist pass in full and the two pinned tests pass (checked 2026-12-23).
+ - Task 14: attempt 3 (escalation after the second review failed): the guide section was restored from the attempt 2 state, three table cells and one line of section 3.1 were narrowed, and the whole R14 block with corrections 91 to 97 was re-read five times in full; the last reader file is artifacts/readers/T14-reader-10.md (161 OK, 0 mismatch, 0 unrowed); the script check of every R14 quote against section 10 prints nothing (2026-12-23).
++- Task 15: appendices A to E spliced in; all 19 test_guide_ functions and the two pinned tests pass (first full pass, 2026-12-23); the second reader's 12 mismatches and 3 unrowed lines, then 5 more on the changed rows, were fixed and re-read (artifacts/readers/T15-reader.md, T15-reader2.md, T15-reader3.md).
++- Task 15: after the first review the two false statements (a protocol skill needs no command; the command template names a resume input) were fixed, rows R15.09 and R15.123 re-read (artifacts/readers/T15-reader4.md); guide tests and pinned tests pass, 21 passed (2026-12-23).
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 6feab50eb..4b87b312b 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1314,22 +1314,19 @@ This section does not copy files. Each example is a table of pointers: the first
+ 
+ ## Appendix A: SKILL.md Skeleton Template
+ 
+-Use this template as a starting point for new skills:
++Use this template as the starting point for a new skill. The skill lives in a folder named `sc-<name>-protocol`, and its `name` is `sc:<name>-protocol` ([section 5.1](#51-anatomy-and-naming-of-a-skill)). This is the file you create:
+ 
+-```markdown
++```text plain
++src/superclaude/skills/sc-<name>-protocol/SKILL.md
++```
++
++```markdown skill
+ ---
+-name: <skill-name>
+-description: "<one-line description>"
+-allowed-tools: <comma-separated tool list>
++name: sc:<name>-protocol
++description: "<What the skill does, and when Claude should use it>"
++allowed-tools: <the tools the skill needs, separated by commas>
+ ---
+ 
+-<!-- Extended metadata (for documentation, not parsed):
+-category: <category>
+-complexity: <simple|moderate|advanced|high>
+-mcp-servers: [<servers>]
+-personas: [<personas>]
+--->
+-
+ # <Skill Title>
+ 
+ ## Purpose
+@@ -1345,28 +1342,26 @@ personas: [<personas>]
+ 
+ ## Protocol
+ 
+-<When the run has --unattended, each step that waits for a human applies the resolution its command's ## Unattended mode section names (WC-2, section 7.7; this guide's convention).>
++<Under `--unattended`, say how each step that waits for a person resolves. The command's `## Unattended mode` section lists those resolutions.>
+ 
+ ### Step 1: <Name>
+-<What happens, what refs to load, what output produced.>
+-Output: `artifacts/<filename>`
++<What happens, which ref to load from `~/.claude/skills/sc-<name>-protocol/refs/<file>.md`, and what the step produces.>
+ 
+ ### Step 2: <Name>
+-<Continue for each step.>
++<Repeat for each step.>
+ 
+ ## Delegation Pattern
+ 
+-| Agent | Role | Instantiation |
+-|-------|------|---------------|
+-| <agent> | <role> | <permanent or dynamic> |
++| Agent | Role | When it is started |
++|-------|------|--------------------|
++| <agent> | <role> | <always, or only when a condition holds> |
+ 
+ ## Return Contract
+ 
+-<Under --unattended a worker contract is written too; see section 5.9.>
+-
+ | Field | Type | Description |
+ |-------|------|-------------|
+ | `status` | string | `success`, `partial`, `failed` |
++| `report_path` | string | Where the main deliverable is |
+ | <field> | <type> | <description> |
+ 
+ ## Error Handling
+@@ -1384,16 +1379,32 @@ Output: `artifacts/<filename>`
+ - <constraint 2>
+ ```
+ 
++- **Name.** If a command backs the skill, the command's `> Skill sc:<name>-protocol` line must equal the skill's `name` exactly ([section 5.1](#51-anatomy-and-naming-of-a-skill)). A skill in a `sc-<name>-protocol` folder needs a command file `<name>.md`, or `make lint-architecture` fails ([section 8.3](#83-creating-a-new-component-full-workflow)).
++- **Tools.** `allowed-tools` pre-approves the tools it lists. It does not block the others ([section 5.3](#53-pre-approving-and-blocking-tools)). List only the tools the skill needs.
++- **Headings.** The headings above are a starting shape. Real skills use other headings for their input and return contracts, so the content matters more than the heading text ([section 5.5](#55-input-and-return-contracts), [section 5.6](#56-skill-authoring-checklist)).
++- **Size.** Claude Code advises: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (https://code.claude.com/docs/en/skills, fetched 2026-12-23). Put detail in files under `refs/` and say in `SKILL.md` when each one is loaded ([section 5.4](#54-size-and-the-refs-pattern)).
++- **Paths.** A skill must not tell Claude to read another primitive through a `src/superclaude/` path. Use the installed path, as the Step 1 placeholder does ([section 1.5](#15-path-rules-for-primitives)).
++
+ ## Appendix B: Command Template
+ 
+-````markdown
++A command has one of two shapes. Ask one question: does a skill hold the protocol? If it does, use B1 and write the skill from Appendix A. If it does not, use B2. A command with no skill behind it holds its whole behavior itself ([section 1.2](#12-command-skill-and-agent)).
++
++### B1: A Command That Backs a Skill
++
++A command that backs a skill has an `## Activation` section ([section 1.3](#13-the-activation-pattern)). This is the file you create:
++
++```text plain
++src/superclaude/commands/<name>.md
++```
++
++````markdown command
+ ---
+ name: <command-name>
+ description: "<one-line description>"
+-category: <category>
+-complexity: <simple|moderate|advanced|high>
+-mcp-servers: [<servers>]
+-personas: [<personas>]
++category: utility
++complexity: basic
++mcp-servers: []
++personas: []
+ ---
+ 
+ # /sc:<name> - <Title>
+@@ -1404,7 +1415,7 @@ personas: [<personas>]
+ 
+ ## Usage
+ 
+-```bash
++```text
+ /sc:<name> [arguments] [options]
+ ```
+ 
+@@ -1413,35 +1424,36 @@ personas: [<personas>]
+ | Flag | Short | Default | Description |
+ |------|-------|---------|-------------|
+ | `--flag` | `-f` | `value` | <description> |
+-| `--unattended` | | off | <Optional row: only if this command accepts unattended mode (WC-2, section 7.7)> |
+-| `--report-dir` | | none | <Optional row: only if this command has no directory-valued `--output` or `--output-dir`, or the brief does not pass it; both or neither is refused before any work (WC-4, section 7.7)> |
+-
+-## Behavioral Flow
+-1. <Step 1>
+-2. <Step 2>
+-3. <Step 3>
+-
+-## MCP Integration
+-- **<Server>**: <How it is used>
++| `--unattended` | | off | <Optional row: only if this command accepts unattended mode> |
++| `--report-dir` | | none | <Optional row: only if this command has no directory-valued `--output` or `--output-dir`, or the brief does not pass it> |
+ 
+ ## Examples
+ 
+-```bash
++```text
+ /sc:<name>                    # Basic usage
+ /sc:<name> --flag value       # With options
+ ```
+ 
++## Activation
++
++**MANDATORY**: Before executing any protocol steps, invoke:
++> Skill sc:<name>-protocol
++
++Do NOT proceed with protocol execution using only this command file. The full behavioral specification is in the protocol skill at `~/.claude/skills/sc-<name>-protocol/SKILL.md`.
++
+ ## Unattended mode
++
+ <Optional section: delete it if this command does not accept --unattended.>
+ 
+-Under `--unattended`:
+-- <Gate name>: <resolution: default <value> | flag <--flag> | blocked with the question>
+-- Report file: <path of the main deliverable>
+-- Report directory flag: <--output <dir> | --output-dir <dir> | --report-dir <dir>>
+-- Nested invocations: <each nested /sc: command and its nested report directory, or none>
+-- Resume input: <the input a resumed run takes, or none>
++The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This section lists only what `/sc:<name>` resolves itself.
+ 
+-Shared rules (WC-4, section 7.7): see `~/.claude/WORKER-CONTRACT.md`.
++- **Switch.** It applies only when `--unattended` is a standalone argument token outside any quoted argument; otherwise nothing here applies and no worker contract is written.
++- **Report directory.** <`--output <dir>`, `--output-dir <dir>` or `--report-dir <dir>`: exactly one, and the rule when none or both are passed>
++- **Contract.** `<report-dir>/return-contract.yaml` is written on every outcome. `report_path` is <the main deliverable>.
++- **Gates.** <each step that waits for a person, and how it resolves: a default, a flag, or blocked with the question>
++- **Nested invocations.** <each nested /sc: command and its nested report directory, or none>
++- **Resume input.** <the input a resumed run takes, or none>
++- **Outward actions.** It pushes, commits and stages nothing.
+ 
+ ## Boundaries
+ 
+@@ -1452,13 +1464,84 @@ Shared rules (WC-4, section 7.7): see `~/.claude/WORKER-CONTRACT.md`.
+ - <constraint>
+ ````
+ 
++- **The Activation block.** It is the real block of `src/superclaude/commands/brainstorm.md` with the skill name changed. The line `> Skill sc:<name>-protocol` must name a skill that exists, spelled exactly as that skill's `name`. The `Do NOT proceed` sentence names the installed skill path, never a `src/superclaude/` path ([section 1.5](#15-path-rules-for-primitives)).
++- **The frontmatter values.** `category` and `complexity` hold example values here. Copy them from a neighbouring command, because the repository has no closed list ([section 3.1](#31-anatomy-of-a-command-file)).
++- **The unattended parts.** Keep the two flag rows and the `## Unattended mode` section only if the command accepts `--unattended`. They follow rules WC-2 and WC-4 of `~/.claude/WORKER-CONTRACT.md` ([section 7.7](#77-orca-orchestration-commands-as-workers)). A command on the never-as-worker list gets no `--unattended` mode, so it has no `## Unattended mode` section.
++
++### B2: A Self-Contained Command
++
++A command with no skill behind it holds its steps itself, and it has no `## Activation` section. The template shows the steps in a `## Behavioral Flow` section, as `src/superclaude/commands/design.md` does. This is the file you create:
++
++```text plain
++src/superclaude/commands/<name>.md
++```
++
++````markdown plain
++---
++name: <command-name>
++description: "<one-line description>"
++category: <category>
++complexity: <complexity>
++mcp-servers: []
++personas: []
++---
++
++# /sc:<name> - <Title>
++
++## Triggers
++- User invokes `/sc:<name>`
++- <additional trigger conditions>
++
++## Usage
++
++```text
++/sc:<name> [arguments] [options]
++```
++
++## Behavioral Flow
++1. <Step 1>
++2. <Step 2>
++3. <Step 3>
++
++## Examples
++
++```text
++/sc:<name>                    # Basic usage
++/sc:<name> --flag value       # With options
++```
++
++## Boundaries
++
++**Will:**
++- <capability>
++
++**Will Not:**
++- <constraint>
++````
++
++Read `src/superclaude/commands/design.md` as the real example. It has Triggers, Usage, Behavioral Flow, Examples, Unattended mode and Boundaries sections, it has no `## Activation` section, and it starts no skill. If the command accepts `--unattended`, add the `## Unattended mode` section from B1. To list every command file that has no `## Activation` section, run this from the repository root:
++
++```bash plain
++grep -L '^## Activation' src/superclaude/commands/*.md
++```
++
++The list also holds `src/superclaude/commands/README.md`, which is not a command.
++
+ ## Appendix C: Agent Template
+ 
+-```markdown
++Use this template for a new agent. This is the file you create:
++
++```text plain
++src/superclaude/agents/<name>.md
++```
++
++```markdown agent
+ ---
+ name: <agent-name>
+-description: <one-line description>
++description: <when Claude or a skill should hand work to this agent, in one or two sentences>
+ category: <category>
++tools: <the tools the agent needs, separated by commas>
++model: inherit
+ ---
+ 
+ # <Agent Title>
+@@ -1470,9 +1553,6 @@ category: <category>
+ ## Behavioral Mindset
+ <1-3 sentences describing the agent's role, philosophy, and constraints.>
+ 
+-## Model Preference
+-<model recommendation and why>
+-
+ ## Tools
+ - **<Tool>**: <Why this tool is needed>
+ 
+@@ -1497,48 +1577,74 @@ category: <category>
+ - <constraint>
+ ```
+ 
+-## Appendix D: File Path Reference
++- **The model line.** Every agent file states a `model:` line. Claude Code needs only `name` and `description`: "Only `name` and `description` are required." When `model` is omitted, "Claude Code picks the model in the subagent model order" (https://code.claude.com/docs/en/sub-agents, fetched 2026-12-23). This repository is stricter: `test_every_agent_has_an_explicit_model_outcome` in `tests/skills/test_model_alias_policy.py` fails for an agent file with no `model:` line. For a new agent file, `test_frontmatter_model_is_an_alias_when_present` in the same file accepts `inherit`, `opus`, `sonnet`, `haiku` and some gateway model ids ([section 4.1](#41-anatomy-of-an-agent-file) gives the exact set). Start with `inherit`, which Claude Code defines as "the main conversation's model, or the spawning subagent's model for a nested subagent".
++- **No Model Preference section.** The template has no `## Model Preference` section. A few real agent files still carry one, such as `src/superclaude/agents/debate-orchestrator.md`, but a section of body text does not choose a model. The `model:` line does.
++- **The tools line.** An agent with no `tools:` line inherits every tool that is available to subagents (https://code.claude.com/docs/en/sub-agents, fetched 2026-12-23). If the body says the agent never edits files or never runs shell commands, list only tools that make that true ([section 2.3](#23-create-a-minimal-agent)).
++- **The body pin.** A new agent file also needs a row in the table `_BODY_SHA256` in `tests/agents/test_agent_frontmatter_policy.py`. The row holds the sha256 hash of the text after the closing `---` of the frontmatter, so the `model:` line is outside it. [Section 2.3](#23-create-a-minimal-agent) and [section 2.4](#24-sync-and-test) show the steps.
+ 
+-All paths are relative to the SuperClaude Framework repository root:
++## Appendix D: File Path Reference
+ 
+-| Component | Source Location | Installation Target |
+-|-----------|---------------|-------------------|
+-| Commands | `src/superclaude/commands/*.md` | `~/.claude/commands/sc/*.md` |
+-| Agents | `src/superclaude/agents/*.md` | `~/.claude/agents/*.md` |
+-| Skills | `src/superclaude/skills/*/SKILL.md` | `~/.claude/skills/*/SKILL.md` |
+-| Core files | `src/superclaude/core/*.md` | `~/.claude/*.md` |
+-| Worker contract | `src/superclaude/core/WORKER-CONTRACT.md` | `~/.claude/WORKER-CONTRACT.md` |
+-| Worker contract tests | `tests/skills/test_worker_contract.py` | N/A (not installed) |
+-| Dev copies | `.claude/commands/sc/`, `.claude/agents/`, `.claude/skills/` | N/A (dev only) |
++Paths in the source column are relative to the repository root. `src/superclaude/` is the only place you edit. `superclaude install` makes the installed copy, and `make sync-dev` makes the project dev copy ([section 1.4](#14-where-the-files-live)). Inside an installed primitive, refer to another primitive by its installed path ([section 1.5](#15-path-rules-for-primitives)).
++
++| Component | Source | Installed copy | Project dev copy |
++|-----------|--------|----------------|------------------|
++| Commands | `src/superclaude/commands/*.md` | `~/.claude/commands/sc/<name>.md` | `.claude/commands/sc/<name>.md` |
++| Agents | `src/superclaude/agents/*.md` | `~/.claude/agents/<name>.md` | `.claude/agents/<name>.md` |
++| Skills | `src/superclaude/skills/<folder>/` | `~/.claude/skills/<folder>/SKILL.md` | `.claude/skills/<folder>/SKILL.md` |
++| Core files | `src/superclaude/core/*.md` | `~/.claude/<FILE>.md` | none |
++| Worker contract | `src/superclaude/core/WORKER-CONTRACT.md` | `~/.claude/WORKER-CONTRACT.md` | none |
++| Hook scripts | `src/superclaude/hooks/scripts/`, and `src/superclaude/scripts/session-init.sh` | `~/.claude/hooks/` | `.claude/hooks/` |
++| Templates | `src/superclaude/templates/` | `~/.claude/templates/` | `.claude/templates/` |
++
++- The `README.md` in the commands and agents folders is not a command or an agent, and `make sync-dev` does not copy it.
++- `make sync-dev` copies every file of a skill folder that has a `SKILL.md`, except `__init__.py` and `__pycache__` files. The installer applies its own rule to skill folders ([section 5.1](#51-anatomy-and-naming-of-a-skill)).
++- The project `.claude/` folders are git-ignored output. Never stage them.
++
++Tests and make targets that pin these rules:
++
++| What | Where |
++|------|-------|
++| Worker contract rules | `tests/skills/test_worker_contract.py` (tests are not installed) |
++| Agent frontmatter rules and body pins | `tests/agents/test_agent_frontmatter_policy.py` |
++| The `model:` line of agents, skills and commands | `tests/skills/test_model_alias_policy.py` |
++| The both-copies lookup rule, for the primitives it covers | `tests/skills/test_primitive_dual_surface_lookup.py` |
++| Checks of this guide | `tests/docs/test_post_release_docs.py` |
++| Copy the sources to the dev copy | `make sync-dev` |
++| Check that source and dev copy agree | `make verify-sync` |
+ 
+ ## Appendix E: Glossary
+ 
++Each term is defined here in plain words.
+ | Term | Definition |
+ |------|-----------|
+-| **Agent spec** | Mini-language format `model[:persona[:"instruction"]]` for dynamic agent creation |
+-| **Brief guard** | The worker session's check, from P1, that each `Command:` line of its brief matches the `## Unattended mode` state of the command file copies it can see ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **CEV protocol** | Claim-Evidence-Verdict format for qualitative scoring |
+-| **Compliance tier** | STRICT/STANDARD/LIGHT/EXEMPT classification for task execution depth |
+-| **Context-Oriented Configuration** | SuperClaude's architecture: .md files that shape Claude Code behavior |
+-| **Coordinator** | The session, opened by hand, that plans Orca work, creates one Task per unit of work and starts one worker per Task ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **Frontmatter** | YAML metadata block at the top of .md files, delimited by `---` |
+-| **Lazy loading** | Skills load name/description (~50 tokens) at start; full content on invocation |
+-| **Lifecycle messages** | The Orca messages that only the top-level worker session sends, never a subagent (WC-7, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **MCP** | Model Context Protocol -- servers that extend Claude Code capabilities |
+-| **Nested propagation rule** | How a command run with `--unattended` passes the flag and a nested report directory to a nested `/sc:` command ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **Never-as-worker list** | The commands that are never dispatched as Orca workers and get no `--unattended` mode ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **Persona** | Specialized behavior profile (architect, security, qa, etc.) |
+-| **Position-bias mitigation** | Dual-pass scoring (forward + reverse) to eliminate order effects |
+-| **Progressive disclosure** | Information loaded incrementally as needed, not all at once |
+-| **refs/** | Reference files in a skill directory, loaded on-demand per wave |
+-| **Report directory** | The one directory the brief passes for the worker contract: either the command's own directory-valued `--output` or `--output-dir`, or `--report-dir` for a command without one or a brief that does not pass it; both or neither is refused before any work (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **Return contract** | Structured data a skill returns for inter-command composition |
+-| **REVISE loop** | Max 2 iteration retry for scores in 70-84% range |
+-| **sc- prefix** | Skill prefix indicating it backs a `/sc:` command |
+-| **Steelman** | Debate strategy: present the strongest version of each argument |
+-| **STOP pattern** | Explicit halt condition when required inputs are missing |
+-| **Unattended mode** | The behaviour a command switches to when its caller passes `--unattended`, with no step that waits for a human (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **Wave** | One stage in multi-phase command execution |
+-| **Worker (Orca)** | A top-level Claude session that an Orca coordinator starts to run one `/sc:` command; not an Agent-tool subagent ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **Worker contract** | The `return-contract.yaml` a command writes in its report directory on every outcome under `--unattended`, following the WC-4 two-case rule ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
+-| **`worker_status`** | The worker contract's outcome field, kept separate from a command's own `status` (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Activation section** | The `## Activation` section of a command that backs a skill. Its `> Skill` line tells Claude to load that skill ([section 1.3](#13-the-activation-pattern)) |
++| **Agent** | A specialist role written as one Markdown file in the agents folder, with its own instructions and a `model:` line ([section 1.2](#12-command-skill-and-agent)) |
++| **Agent spec** | The text `model[:persona[:"instruction"]]` that names one debate agent in the `--agents` flag of `/sc:adversarial` |
++| **Body pin** | The sha256 hash of an agent file's text after its frontmatter, kept in `_BODY_SHA256` in `tests/agents/test_agent_frontmatter_policy.py`. A test fails when a body changes and its pin does not |
++| **Brief guard** | The check a worker session makes before it runs anything. It reads each `Command:` line of its brief (the instructions the coordinator gave it) and refuses to run when a line does not match the `## Unattended mode` state of the command file copies it can see, or when the command is on the never-as-worker list ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **CEV** | Claim-Evidence-Verdict: the format `/sc:adversarial` uses to score each criterion |
++| **Command** | One Markdown file in the commands folder. It is the interface: the user types `/sc:<name>` ([section 1.2](#12-command-skill-and-agent)) |
++| **Compliance tier** | One of STRICT, STANDARD, LIGHT or EXEMPT. It sets how strictly `/sc:task` checks a task before it counts as done ([section 6.2](#62-compliance-tiers)) |
++| **Coordinator** | The session that plans the work in Orca, creates one Task per unit of work, starts one worker per Task and reads each worker's report ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Dev copy** | The project `.claude/` folders that `make sync-dev` fills from `src/superclaude/`. They are git-ignored output ([section 1.4](#14-where-the-files-live)) |
++| **Frontmatter** | The block of YAML settings between two `---` lines at the top of a command, skill or agent file |
++| **Installed copy** | The copy that `superclaude install` puts under `~/.claude/` ([section 1.4](#14-where-the-files-live)) |
++| **Lifecycle messages** | The messages heartbeat, ask, check and `worker_done`. Only the worker's own top-level session sends them, never a subagent (rule WC-7, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **MCP** | Model Context Protocol, the open standard through which Claude Code connects to outside tools and data sources by way of MCP servers |
++| **Nested propagation rule** | Under `--unattended`, a command that runs another `/sc:` command passes `--unattended` on to it, when that command accepts the flag, together with a report directory of its own under `nested/` ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Never-as-worker list** | The list in `WORKER-CONTRACT.md` of the commands that are never started as workers and get no `--unattended` mode ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Orca** | The tool that manages worktrees and terminals for agent sessions. A coordinator uses it to start workers, each in its own Orca terminal ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Persona** | A name such as `architect` for a point of view. Claude Code has no persona feature and ignores a `personas:` line ([section 7.4](#74-persona-integration)) |
++| **Position-bias mitigation** | Scoring each variant twice, once in input order and once in reverse order, so that the order does not decide the result. `/sc:adversarial` does this |
++| **refs/** | The folder inside a skill folder that holds reference files. `SKILL.md` should name each one and say when to load it ([section 5.4](#54-size-and-the-refs-pattern)) |
++| **Report directory** | The one directory the brief passes for the worker contract: the command's own directory-valued `--output` or `--output-dir`, or `--report-dir`. Passing neither or both is refused before any work (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Return contract** | The fields a skill gives back to whoever started it, such as `status` and `report_path` ([section 5.5](#55-input-and-return-contracts)) |
++| **Skill** | A folder that holds a `SKILL.md` file, which describes a protocol ([section 5.1](#51-anatomy-and-naming-of-a-skill)) |
++| **Steelman** | A debate rule of `/sc:adversarial`: an advocate states the strongest version of an opposing position before it criticizes that position |
++| **Task** | One unit of work that a coordinator creates for one worker ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Unattended mode** | The behavior a command switches to when its caller passes `--unattended`, with no step that waits for a person (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Wave** | The name some skills give to one stage of a run. Each skill numbers its own waves ([section 6.1](#61-wave-system)) |
++| **WC-n** | The id of one numbered rule in `WORKER-CONTRACT.md`, for example WC-4 ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Worker** | A top-level Claude session that a coordinator starts to run `/sc:` commands in its own Orca terminal. It is not an Agent-tool subagent ([section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **Worker contract** | Two things share this name: the rules file `WORKER-CONTRACT.md`, and the `return-contract.yaml` that a command writes in its report directory on every outcome under `--unattended` (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)) |
++| **`worker_status`** | The outcome field of the worker contract: `succeeded`, `partial`, `failed` or `blocked`. It is kept apart from a skill's own `status` (WC-4, [section 7.7](#77-orca-orchestration-commands-as-workers)) |

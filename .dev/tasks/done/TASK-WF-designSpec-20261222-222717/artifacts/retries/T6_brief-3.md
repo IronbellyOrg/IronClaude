@@ -1,0 +1,16 @@
+pick: advice-3-a.md; runner-up: advice-3-b.md; reason: tie, -a
+## Task 6: Rewrite section 2, the Quick Start
+Acceptance criteria:
+T6.AC1: Section 2 holds one block labelled command, one labelled skill and one labelled agent; the command ends with `## Activation` and `> Skill sc:hello-protocol`, the skill is named `sc:hello-protocol` in folder `sc-hello-protocol`, and the agent has `model: inherit`.
+T6.AC2: `test_guide_installed_primitive_examples_use_installed_paths`, `test_guide_agent_examples_state_a_model`, `test_guide_backed_templates_invoke_their_skill`, `test_guide_example_frontmatter_parses`, `test_guide_skill_examples_use_the_repo_naming_form` and `test_guide_example_values_exist_in_real_commands` print no hit under the headings of section 2 (they read labelled blocks only); the two pinned tests still pass.
+T6.AC3: The ledger holds a row for each checkable statement of section 2 and the corrections table names the hello-example and minimal-agent fixes with the old and new text.
+T6.AC4: A reader who did not write this section has re-read its ledger rows and recorded OK or a mismatch note for each row before the next task starts.
+Steps:
+1. Put back the section 2 hunk of the guide exactly as shown in attempt-2.diff:5-243. Run the six section 2 tests and the two pinned tests, and confirm no hit falls under the `## 2.` to `### 2.4` headings.
+2. Rebuild the T6 rows of the ledger: R06.01 to R06.41 from drafts/T6/ledger-rows.md:1-41, with the R06.11 quote changed to the attempt-2.diff:71 wording, plus R06.42, R06.43 and R06.44 as described in the T6.AC3 row. Every result cell stays pending-T6.
+3. Add corrections rows 6 to 12 from drafts/T6/corrections-rows.md:1-7, with row 7's new text changed from "ends its interface with" to "ends with" so it matches attempt-2.diff:71 (fixes F2.2).
+4. Freeze the text. Check that the guide's section 2 and the T6 ledger and corrections rows will not be edited again before review.
+5. Start a fresh reader agent that did not draft or fix section 2. Give it the final section 2 lines of the guide, the 44 T6 rows, corrections rows 6 to 12, and the source files they cite. It writes readers/T6-reader-2.md with one line per row: OK or a mismatch note. For R06.42 and R06.43 it must check the "section 5.1 names them" pointer (attempt-2.diff:117). Today's guide has `### 5.1 Anatomy of a Skill` at line 580 and no list of exceptions there; the plan puts "the six named exceptions" in 5.1 only in the section 5 task (plan line 150). So the expected result is a mismatch note saying the pointer becomes true in that task, unless the reader finds otherwise.
+6. Replace every pending-T6 cell with `reader-T6:` plus that row's line from readers/T6-reader-2.md. Do not change a result by hand.
+7. Search the ledger for `pending-T6`. It must return no match before review starts. If any row's text changes after step 5, re-run step 5 for that row before the review.
+differs-by: The independent reader runs once, after the last edit to the guide, the ledger and the corrections table, over all 44 rows plus the corrections rows against the final text. It does not reuse the old draft-time reader file, and review is blocked while any pending-T6 cell remains.

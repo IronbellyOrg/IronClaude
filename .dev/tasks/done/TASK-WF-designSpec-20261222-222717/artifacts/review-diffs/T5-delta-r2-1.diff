@@ -1,0 +1,31 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 3f511dfd1..aeb9ee60b 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -15,7 +15,7 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R05.05 Table of Contents | "Appendix A: SKILL.md Skeleton Template" | B | tests/docs/test_post_release_docs.py:456-489 (test_guide_toc_targets_exist); spliced run passes; appendix headings at old guide lines 2000, 2072, 2140, 2185, 2199; slug of `SKILL.md` is `skillmd` per _github_slug at line 443 | reader-T5: OK | FIXED |
+ | R05.06 1.1 What SuperClaude Is | "Those files are read, not run" | D | docs/developer-guide/technical-architecture.md:7 ("Most of SuperClaude is `.md` instruction files ... Two parts do run code") | reader-T5: OK | OK |
+ | R05.07 1.1 What SuperClaude Is | "see What Runs Code" | D | docs/developer-guide/technical-architecture.md:341 (heading `### What Runs Code`) | reader-T5: OK | OK |
+-| R05.08 1.1 What SuperClaude Is | "can list the personas it uses in a `personas:` frontmatter line" | E | `grep -L '^personas:' src/superclaude/commands/*.md` lists five files without the line (business-panel.md, handoff.md, implement.md, release-pipeline.md, workflow.md), so the guide says "can"; src/superclaude/commands/analyze.md has the line | reader-T5: OK after fix (the reader found the first wording wider than its evidence; the guide sentence and this row were corrected, then re-checked against the cited file) | FIXED |
++| R05.08 1.1 What SuperClaude Is | "can list the personas it uses in a `personas:` frontmatter line" | E | `grep -L '^personas:' src/superclaude/commands/*.md` lists five files without the line (business-panel.md, handoff.md, implement.md, release-pipeline.md, workflow.md), so the guide says "can"; src/superclaude/commands/brainstorm.md:7 (`personas: [architect, analyzer, scribe]`) is the example; analyze.md:7 is `personas: []` and was dropped as the example | reader-T5: OK after fix (the reader found the first wording wider than its evidence; the guide sentence and this row were corrected, then re-checked against the cited file) | FIXED |
+ | R05.09 1.1 What SuperClaude Is | "MCP integration that connects Claude Code to external tools" | D | src/superclaude/core/CLAUDE.md:16-24 (MCP Servers table) | reader-T5: OK | OK |
+ | R05.10 1.2 Command, Skill, and Agent | "`src/superclaude/commands/<name>.md`" | D | `ls src/superclaude/commands` lists adversarial.md, brainstorm.md and others; `ls src/superclaude/skills/sc-brainstorm-protocol` prints SKILL.md and refs; `ls src/superclaude/agents` lists merge-executor.md | reader-T5: OK | OK |
+ | R05.11 1.2 Command, Skill, and Agent | "A command holds the interface only" | D | src/superclaude/commands/adversarial.md:145-157 (Activation section, then Unattended mode section); src/superclaude/commands/brainstorm.md:141-146 | reader-T5: OK | OK |
+@@ -78,3 +78,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 3: run against the current (old) guide, `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q` fails these functions (re-run after attempt 3 of the task, same hits) (their messages name heading, line and text): `test_guide_has_no_drifting_counts_or_tag_fact_base` (prose lines 415, 419, 981, 986, 987, 1000, 1002, 1154; line 278 sits inside a fence and is not read), `test_guide_has_no_typical_size_ranges` (lines 53 to 55, 786, 1212, 1240, 1287), `test_guide_old_wrong_sentences_are_gone` (lines 59, 75, 307, 370, 592, 1215), `test_guide_allowed_tools_is_described_as_preapproval` (section 5 names neither `disallowed-tools` nor the skills page URL). Together with Task 2 the run shows 6 failed, 3 passed (anchors, phrase rules, boundaries).
+ - Task 3: the two pinned tests still pass (2 passed).
+ - Task 4: ./artifacts/t4-old-guide-run.log holds three runs. The saved old guide and the current guide, each run as `-k test_guide_`, fail the same 15 functions and pass the same 4 (boundary, anchors, phrase rules, frontmatter parse), which is the expected set with no difference; the two pinned tests pass (2 passed). The file now holds 19 functions that start `test_guide_`.
++- Task 5: the day of the full check for the header is 2026-12-22 (the date of this run). After the fix pass of review 1, `uv run pytest tests/docs/test_post_release_docs.py -k 'toc_targets or anchors or phrase_rules' -q` passes (3 passed) and the two pinned tests pass (2 passed).
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 4c086f617..521d2232a 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -36,7 +36,7 @@ SuperClaude is a **Context-Oriented Configuration Framework** for Claude Code. I
+ 
+ The framework provides:
+ 
+-- **Personas** that activate domain-specific reasoning (security, architecture, frontend, and others). A command can list the personas it uses in a `personas:` frontmatter line (for example `src/superclaude/commands/analyze.md`).
++- **Personas** that activate domain-specific reasoning (security, architecture, frontend, and others). A command can list the personas it uses in a `personas:` frontmatter line (for example `src/superclaude/commands/brainstorm.md`, which lists three).
+ - **Slash commands** (`/sc:*`) that start structured workflows with defined inputs, outputs, and quality gates.
+ - **Skills** that package a protocol and load it only when it is needed.
+ - **Agents** that define specialist executor roles with explicit behavioral boundaries.

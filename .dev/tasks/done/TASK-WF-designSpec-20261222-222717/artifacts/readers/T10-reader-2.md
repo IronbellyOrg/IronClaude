@@ -1,0 +1,14 @@
+R10.10 OK
+R10.11 OK
+R10.15 OK
+R10.16 OK
+R10.17 OK
+R10.50 OK
+R10.64 OK
+R10.79 OK
+R10.101 OK
+R10.102 OK
+R10.103 OK
+R10.104 OK
+R10.105 OK
+UNROWED "Compliance tiers belong to one command, `/sc:task`" 804

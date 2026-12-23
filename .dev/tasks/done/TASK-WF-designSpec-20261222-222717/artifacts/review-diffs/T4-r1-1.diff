@@ -1,0 +1,290 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 275360ea9..9ae1aac7e 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -22,3 +22,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 2: the two pinned tests (`test_developer_guide_never_as_worker_list_names_post_release`, `test_developer_guide_names_closeout_on_the_never_as_worker_list`) pass: 2 passed.
+ - Task 3: run against the current (old) guide, `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q` fails these functions (re-run after attempt 3 of the task, same hits) (their messages name heading, line and text): `test_guide_has_no_drifting_counts_or_tag_fact_base` (prose lines 415, 419, 981, 986, 987, 1000, 1002, 1154; line 278 sits inside a fence and is not read), `test_guide_has_no_typical_size_ranges` (lines 53 to 55, 786, 1212, 1240, 1287), `test_guide_old_wrong_sentences_are_gone` (lines 59, 75, 307, 370, 592, 1215), `test_guide_allowed_tools_is_described_as_preapproval` (section 5 names neither `disallowed-tools` nor the skills page URL). Together with Task 2 the run shows 6 failed, 3 passed (anchors, phrase rules, boundaries).
+ - Task 3: the two pinned tests still pass (2 passed).
++- Task 4: ./artifacts/t4-old-guide-run.log holds three runs. The saved old guide and the current guide, each run as `-k test_guide_`, fail the same 15 functions and pass the same 4 (boundary, anchors, phrase rules, frontmatter parse), which is the expected set with no difference; the two pinned tests pass (2 passed). The file now holds 19 functions that start `test_guide_`.
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/t4-old-guide-run.log b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/t4-old-guide-run.log
+new file mode 100644
+index 000000000..e1b1eec27
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/t4-old-guide-run.log
+@@ -0,0 +1,57 @@
++# Run 1: the saved old guide (copy of git show HEAD:docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md under /tmp/ic1582-oldguide.csVU6YMq)
++$ POST_RELEASE_DOCS_ROOT=/tmp/ic1582-oldguide.csVU6YMq uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q -rfp
++FAILED tests/docs/test_post_release_docs.py::test_guide_toc_targets_exist
++FAILED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_line_matches_the_contract
++FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_drifting_counts_or_tag_fact_base
++FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_typical_size_ranges
++FAILED tests/docs/test_post_release_docs.py::test_guide_old_wrong_sentences_are_gone
++FAILED tests/docs/test_post_release_docs.py::test_guide_allowed_tools_is_described_as_preapproval
++FAILED tests/docs/test_post_release_docs.py::test_guide_examples_are_labelled
++FAILED tests/docs/test_post_release_docs.py::test_guide_installed_primitive_examples_use_installed_paths
++FAILED tests/docs/test_post_release_docs.py::test_guide_agent_examples_state_a_model
++FAILED tests/docs/test_post_release_docs.py::test_guide_command_templates_carry_activation
++FAILED tests/docs/test_post_release_docs.py::test_guide_backed_templates_invoke_their_skill
++FAILED tests/docs/test_post_release_docs.py::test_guide_skill_examples_use_the_repo_naming_form
++FAILED tests/docs/test_post_release_docs.py::test_guide_section_10_copies_no_frontmatter
++FAILED tests/docs/test_post_release_docs.py::test_guide_inline_repo_paths_exist
++FAILED tests/docs/test_post_release_docs.py::test_guide_example_values_exist_in_real_commands
++PASSED tests/docs/test_post_release_docs.py::test_guide_example_extraction_handles_boundaries
++PASSED tests/docs/test_post_release_docs.py::test_guide_inbound_anchors_still_resolve
++PASSED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_phrase_rules_hold
++PASSED tests/docs/test_post_release_docs.py::test_guide_example_frontmatter_parses
++============ 15 failed, 4 passed, 18 deselected, 1 warning in 0.75s ============
++
++# Run 2: the current guide, no override
++$ uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q -rfp
++FAILED tests/docs/test_post_release_docs.py::test_guide_toc_targets_exist
++FAILED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_line_matches_the_contract
++FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_drifting_counts_or_tag_fact_base
++FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_typical_size_ranges
++FAILED tests/docs/test_post_release_docs.py::test_guide_old_wrong_sentences_are_gone
++FAILED tests/docs/test_post_release_docs.py::test_guide_allowed_tools_is_described_as_preapproval
++FAILED tests/docs/test_post_release_docs.py::test_guide_examples_are_labelled
++FAILED tests/docs/test_post_release_docs.py::test_guide_installed_primitive_examples_use_installed_paths
++FAILED tests/docs/test_post_release_docs.py::test_guide_agent_examples_state_a_model
++FAILED tests/docs/test_post_release_docs.py::test_guide_command_templates_carry_activation
++FAILED tests/docs/test_post_release_docs.py::test_guide_backed_templates_invoke_their_skill
++FAILED tests/docs/test_post_release_docs.py::test_guide_skill_examples_use_the_repo_naming_form
++FAILED tests/docs/test_post_release_docs.py::test_guide_section_10_copies_no_frontmatter
++FAILED tests/docs/test_post_release_docs.py::test_guide_inline_repo_paths_exist
++FAILED tests/docs/test_post_release_docs.py::test_guide_example_values_exist_in_real_commands
++PASSED tests/docs/test_post_release_docs.py::test_guide_example_extraction_handles_boundaries
++PASSED tests/docs/test_post_release_docs.py::test_guide_inbound_anchors_still_resolve
++PASSED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_phrase_rules_hold
++PASSED tests/docs/test_post_release_docs.py::test_guide_example_frontmatter_parses
++============ 15 failed, 4 passed, 18 deselected, 1 warning in 0.54s ============
++
++# Run 3: the two pinned tests
++$ uv run pytest tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release tests/skills/test_closeout_protocol.py::test_developer_guide_names_closeout_on_the_never_as_worker_list -q -rfp
++PASSED tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release
++PASSED tests/skills/test_closeout_protocol.py::test_developer_guide_names_closeout_on_the_never_as_worker_list
++========================= 2 passed, 1 warning in 0.68s =========================
++
++# Result
++Expected failing set (15): the TOC test, the contract-line test, the drift, size-range, wrong-sentence and pre-approval tests, and the label, installed-path, agent-model, Activation, skill-link, naming, section 10 copy, inline-path and value tests. Expected passing set (4): the boundary test, the anchor test, the phrase-rule test and the frontmatter-parse test.
++Found: run 1 (saved old guide) and run 2 (current guide, no override) both fail exactly those 15 and pass exactly those 4. Difference from the expectation: none. No test was changed to force a result.
++Hits worth knowing (from the failure messages of run 2): 20 unlabelled fenced blocks start with ---; section 10 holds 8 fenced blocks with frontmatter (lines 1314, 1375, 1427, 1497, 1607, 1670, 1880, 1945); 7 dead inline paths (lines 134, 181, 220, 1312, 1373, 1425, 1495).
++Run 3: the two pinned tests pass (2 passed).
+diff --git a/tests/docs/test_post_release_docs.py b/tests/docs/test_post_release_docs.py
+index 3c8079ee5..b7c74a683 100644
+--- a/tests/docs/test_post_release_docs.py
++++ b/tests/docs/test_post_release_docs.py
+@@ -684,3 +684,213 @@ def test_guide_allowed_tools_is_described_as_preapproval():
+         needle for needle in ("disallowed-tools", SKILLS_PAGE) if needle not in body
+     ]
+     assert not missing, f"section 5 does not name {missing}"
++
++
++EXAMPLE_KINDS = ("command", "skill", "agent", "ref", "plain")
++INSTALLED_KINDS = ("command", "skill", "agent", "ref")
++SKILL_NAME_EXCEPTIONS = (
++    "ccsession-tag",
++    "Confidence Check",
++    "sc-bare-review",
++    "sc-crash-recovery",
++    "sc-recommend",
++    "sc-spec-panel-stoprule-protocol",
++)
++ACTIVATION_LINE = "**MANDATORY**: Before executing any protocol steps, invoke:"
++REPO_PATH_PREFIXES = ("src/superclaude/", "tests/", "docs/", "plugins/")
++
++
++def _labelled_blocks(kinds):
++    """The guide's fenced blocks whose label is one of kinds; fails on zero (a function that needs examples
++    must not pass because the guide has none)."""
++    found = [b for b in _fenced_blocks(_guide_text()) if b["label"] in kinds]
++    assert found, f"the guide has no fenced example labelled {' or '.join(kinds)}"
++    return found
++
++
++def _block_hit(block, text):
++    return (block["start"], block["heading"], text)
++
++
++def test_guide_examples_are_labelled():
++    blocks = [
++        b for b in _fenced_blocks(_guide_text()) if b["body"].lstrip().startswith("---")
++    ]
++    assert blocks, "the guide has no fenced block that starts with ---"
++    hits = [
++        _block_hit(b, f"fence '{b['info']}' starts with --- but has no label")
++        for b in blocks
++        if b["label"] not in EXAMPLE_KINDS
++    ]
++    assert not hits, "unlabelled examples:\n" + _hits_message(hits)
++
++
++def test_guide_installed_primitive_examples_use_installed_paths():
++    hits = [
++        _block_hit(b, "contains src/superclaude/")
++        for b in _labelled_blocks(INSTALLED_KINDS)
++        if "src/superclaude/" in b["body"]
++    ]
++    assert not hits, (
++        "installed-primitive examples must use installed paths:\n" + _hits_message(hits)
++    )
++
++
++def test_guide_agent_examples_state_a_model():
++    hits = []
++    for b in _labelled_blocks(("agent",)):
++        try:
++            has_model = "model" in _frontmatter(b["body"])
++        except (ValueError, yaml.YAMLError) as err:
++            hits.append(_block_hit(b, f"frontmatter does not parse: {err}"))
++            continue
++        if not has_model:
++            hits.append(_block_hit(b, "agent example has no model: line"))
++    assert not hits, "agent examples:\n" + _hits_message(hits)
++
++
++def test_guide_command_templates_carry_activation():
++    hits = []
++    for b in _labelled_blocks(("command",)):
++        lines = b["body"].splitlines()
++        for need, ok in (
++            ("## Activation", "## Activation" in lines),
++            (ACTIVATION_LINE, ACTIVATION_LINE in b["body"]),
++            (
++                "a line starting '> Skill sc:'",
++                any(ln.startswith("> Skill sc:") for ln in lines),
++            ),
++        ):
++            if not ok:
++                hits.append(_block_hit(b, f"skill-backed command example lacks {need}"))
++    assert not hits, "command examples:\n" + _hits_message(hits)
++
++
++def test_guide_backed_templates_invoke_their_skill():
++    text = _guide_text()
++    skills = {}
++    for b in _fenced_blocks(text):
++        if b["label"] == "skill":
++            try:
++                skills[str(_frontmatter(b["body"]).get("name"))] = b
++            except (ValueError, yaml.YAMLError):
++                pass
++    hits, checked = [], 0
++    for b in _labelled_blocks(("command",)):
++        for ln in b["body"].splitlines():
++            target = (
++                ln[len("> Skill ") :].strip() if ln.startswith("> Skill ") else None
++            )
++            if not target or "<" in target:
++                continue
++            checked += 1
++            if target not in skills:
++                hits.append(
++                    _block_hit(b, f"invokes {target}, which no skill example is named")
++                )
++            elif "sc-" + target[len("sc:") :] not in text:
++                hits.append(
++                    _block_hit(b, f"the folder form of {target} is never shown")
++                )
++    assert checked, (
++        "no command example invokes a concrete skill (> Skill sc:<name>-protocol)"
++    )
++    assert not hits, "command examples:\n" + _hits_message(hits)
++
++
++def test_guide_example_frontmatter_parses():
++    # parses what exists; passes when the guide has no labelled block with ---
++    hits = []
++    for b in _fenced_blocks(_guide_text()):
++        if b["label"] in EXAMPLE_KINDS and b["body"].lstrip().startswith("---"):
++            try:
++                _frontmatter(b["body"])
++            except (ValueError, yaml.YAMLError) as err:
++                hits.append(_block_hit(b, f"frontmatter does not parse: {err}"))
++    assert not hits, "frontmatter:\n" + _hits_message(hits)
++
++
++def test_guide_skill_examples_use_the_repo_naming_form():
++    text = _guide_text()
++    prose = " ".join(line for _, _, line in _prose_lines(text))
++    hits = []
++    for b in _labelled_blocks(("skill",)):
++        try:
++            name = str(_frontmatter(b["body"]).get("name"))
++        except (ValueError, yaml.YAMLError) as err:
++            hits.append(_block_hit(b, f"frontmatter does not parse: {err}"))
++            continue
++        if name in SKILL_NAME_EXCEPTIONS:
++            if name not in prose:
++                hits.append(
++                    _block_hit(
++                        b, f"exception {name!r} is not named in the guide's text"
++                    )
++                )
++            continue
++        # a `<name>` placeholder reads as "x" after _frontmatter, so the template form sc:<name>-protocol matches
++        if not re.fullmatch(r"sc:[a-z0-9-]+-protocol", name):
++            hits.append(_block_hit(b, f"skill name {name!r} is not sc:<name>-protocol"))
++        elif name != "sc:x-protocol" and "sc-" + name[len("sc:") :] not in text:
++            hits.append(_block_hit(b, f"the folder form sc-{name[3:]} is never shown"))
++    assert not hits, "skill examples:\n" + _hits_message(hits)
++
++
++def test_guide_section_10_copies_no_frontmatter():
++    rows = _section_lines(_guide_text(), "## 10. Complete Examples")
++    assert rows, "the guide has no '## 10. Complete Examples' heading"
++    hits = [
++        _block_hit(b, "section 10 copies a file with --- frontmatter")
++        for b in _fenced_blocks("\n".join(line for _, _, line in rows))
++        if b["body"].lstrip().startswith("---")
++    ]
++    # the block lines are numbered inside the section text, so name the real line
++    first = rows[0][0]
++    hits = [(first + n - 1, heading, text) for n, heading, text in hits]
++    assert not hits, "section 10:\n" + _hits_message(hits)
++
++
++def test_guide_inline_repo_paths_exist():
++    hits, checked = [], 0
++    for n, heading, line in _prose_lines(_guide_text()):
++        for span in re.findall(r"`([^`\n]+)`", line):
++            path = re.sub(
++                r"(?::\d+(?:-\d+)?)?(?:#\S*)?$", "", span.strip().split("::")[0]
++            )
++            if not path.startswith(REPO_PATH_PREFIXES):
++                continue
++            if any(ch in path for ch in "<>*{}") or "..." in path:
++                continue
++            checked += 1
++            if not (REPO / path).exists():
++                hits.append(
++                    (n, heading, f"`{span}` does not exist under the repository")
++                )
++    assert checked, "the guide names no inline repository path"
++    assert not hits, "dead inline paths:\n" + _hits_message(hits)
++
++
++def test_guide_example_values_exist_in_real_commands():
++    real = {key: [] for key in ("complexity", "mcp-servers", "category")}
++    for path in sorted((REPO / "src/superclaude/commands").glob("*.md")):
++        for line in path.read_text(encoding="utf-8").splitlines():
++            for key in real:
++                if line.startswith(f"{key}:"):
++                    real[key].append(line[len(key) + 1 :].strip())
++    hits = []
++    for b in _labelled_blocks(("command",)):
++        try:
++            data = _frontmatter(b["body"])
++        except (ValueError, yaml.YAMLError) as err:
++            hits.append(_block_hit(b, f"frontmatter does not parse: {err}"))
++            continue
++        for key, lines in real.items():
++            values = data.get(key)
++            for value in values if isinstance(values, list) else [values]:
++                if value is None:
++                    continue
++                if not any(str(value) in line for line in lines):
++                    hits.append(
++                        _block_hit(b, f"{key}: {value} occurs in no real command")
++                    )
++    assert not hits, "example values:\n" + _hits_message(hits)
