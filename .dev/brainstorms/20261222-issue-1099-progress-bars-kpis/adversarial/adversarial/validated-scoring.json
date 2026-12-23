@@ -1,0 +1,621 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "opus:architect",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 28,
+      "denominator": 30,
+      "qual_score": 0.9333333333333333,
+      "quant_score": 0.8891608391608392,
+      "variant_score": 0.9112470862470863,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "All six explicit requirements REQ-1099001 to REQ-1099006 are covered in this variant.",
+          "evidence": "Section 2 has a subsection per requirement, each with a 'Design:' line and an 'Acceptance check:' line, REQ-1099001 through REQ-1099006.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Edge cases and failure scenarios are addressed in this variant.",
+          "evidence": "Section 10 fixtures F3 'Plan edited after the first start (hash differs from PLAN: pin)' gives state mismatch, F5 'Ledger over 1 MiB' gives partial, F4 checkbox-only plan gives total null, F9 FINAL ledger with no stage.md is not active.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Dependencies and prerequisites are stated in this variant.",
+          "evidence": "Section 4: '`src/superclaude/contracts/` exists today with only `__init__.py`'; section 8 risk 6 'Sweep coupling: the contract is produced inside the sweep, so a sweep failure blanks progress'; risk 5 'Active-worktree rule depends on `stage.md`, which only workers launched through the issue pipeline write'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Success and completion criteria are defined in this variant.",
+          "evidence": "Each requirement has an acceptance check, e.g. REQ-1099002 'fixture A (stage spec, seed brief and enrichment present) renders `spec 1/3` and `2/4`'; section 10 gives an Expected column for F1-F10.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "What is out of scope is stated explicitly in this variant.",
+          "evidence": "Section 10: 'Not covered: live Orca, a real sweep schedule, and PostgreSQL (none is planned)'; REQ-1099004 'Items are ledger tasks only in version 1'; section 7 'The /sc:design step ... is not counted'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors were found in the claims checked against the code and the packages.",
+          "evidence": "Checked: probes.py:119 LEDGER_LIMIT 1 MiB and 813-818 tail read, commands.py:104 stale 1200 and 408 interval 15.0, snapshot.schema.json:4 and 6, sweepfile.py:26 2 MiB, ledger.md:41-60/86/94-97/247/255-262, report.py:1119-1142, terminal.py:21-24/32/35; and sha256 of the plan equals the PLAN: pin with 14/14, 8/8, 6/6 task headings vs complete ids in the three done packages (all reproduced).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The recommended approach is feasible within the stated constraints (no new service, no protocol change).",
+          "evidence": "Section 3: option (a) runs 'inside the sweep', which already opens each to-do progress.md (probes.py:903-905, verified) and writes latest.json that the observer reads each cycle (collector.py:387, verified); 'the implement protocol stays unchanged'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terms are used consistently and accurately.",
+          "evidence": "Contract fields worktrees[], measure {unit, done, total, state}, stage {name, index, of} are used identically in sections 2, 4, 5, 6 and 10; 'Producers write null for an unknown number, never a guess and never 0.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions were found.",
+          "evidence": "Section 5 mock rows agree with the stated floor rule: 3/7 fills 8 of 20 cells, 3/5 fills 12, 2/4 fills 10; REQ-1099004 3/7 matches 3/5 + 0/2; height budget H=8 unchanged, H=10 project row only, H=40 up to 8 rows agrees with the formula min(active, 8, max(0, H - 8 - 4)).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims are supported by evidence or rationale in the document.",
+          "evidence": "Section 3: 'Recommended: (a) ... Reasons: the end-of-task fact already exists on disk; the verified hash pin and heading count make totals checkable rather than guessed'; section 10 states the sha256sum and grep -c checks on 2026-12-22.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Sections are ordered with prerequisites before dependents.",
+          "evidence": "Order: 1 Summary, 2 Requirements, 3 Storage options, 4 Contract, 5 Placement, 6 KPIs, 7 Spec sub-progress, 8 Risks, 9 Owner decisions, 10 Test plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Hierarchy depth is consistent with no orphan subsections.",
+          "evidence": "Numbered '##' sections 1-10; '###' headings occur only as the six REQ subsections under section 2.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Concerns are separated between sections.",
+          "evidence": "Contract (section 4), placement and UI (section 5), KPIs (section 6), spec sub-progress (section 7), storage comparison (section 3) and test plan (section 10) are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Cross-references serve as navigation aids.",
+          "evidence": "REQ-1099005: 'Design: sections 3, 5, 6 and 9'; REQ-1099001: 'one row per active worktree plus one project row (section 5)'; 'Items are ledger tasks only in version 1 (issues and pull requests: section 8)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The document follows the conventions of a requirements specification.",
+          "evidence": "REQ-ID headed requirements each with Design and Acceptance check, plus owner decisions, risks and a test plan with fixtures.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Language is unambiguous with no hedging phrases.",
+          "evidence": "A search for might, should consider, as appropriate, possibly, perhaps, probably found none; rules are stated flatly, e.g. 'Producers write null for an unknown number, never a guess and never 0.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The content is concrete rather than abstract.",
+          "evidence": "Section 5: 'label 24 cells ... stage 13 ... bar 20 cells at width 160+, 14 at 116-159, 10 at 80-115 ... At 80 columns: 2+24+1+13+1+10+1+15 = 67 cells, leaving 13 for signals'; 'filled cells = floor(done / total x bar width)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose.",
+          "evidence": "Section titles state one purpose each (e.g. '6. Compact KPIs' with a KPI / Definition / Data source table; '9. Owner decisions' lists D1-D5).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms are not all defined on first use.",
+          "evidence": "REQ-1099001 heading says 'TUI first' and section 6 is titled 'Compact KPIs'; neither TUI nor KPI is expanded anywhere in the document (searched sections 1, 2, 6).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Next steps and decision points are clearly identified.",
+          "evidence": "Section 9 'Owner decisions' D1 (central database) to D5 (stage track) and section 8 open questions Q1-Q4, each with the consequence of the answer.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Section 8 gives at least three risks with an implied likelihood and a stated impact, so the criterion is met.",
+          "evidence": "Section 8 risk 3: 'The sweep reads only the last 512 KiB of a ledger over 1 MiB (`probes.py:813-818`); counts then go `partial`. No checked ledger is near that size'; risk 1: 'up to one sweep interval plus one observer cycle (10 min + 15 s ...). A user watching a task finish sees it late'; risk 2: 'Those give `total unknown`, never a wrong total' after 'all 3 checked packages'. Pass 2 is right that no explicit rating labels exist, but likelihood and impact are both stated in words and numbers.",
+          "verdict": "MET",
+          "pass_1_evidence": "Risk 3 'The sweep reads only the last 512 KiB of a ledger over 1 MiB; counts then go partial. No checked ledger is near that size'; risk 1 'up to one sweep interval plus one observer cycle (10 min + 15 s)'; risk 7 '100 worktrees at about 600 bytes each add about 60 KB' against a 2 MiB limit.",
+          "pass_2_evidence": "Section 8 risks 1-7 give no probability or impact rating, e.g. '7. Sweep JSON size: ... add about 60 KB (estimate, not measured).'"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Not every listed risk has a mitigation or handling, so the criterion is not met.",
+          "evidence": "Section 8 risk 7: '7. Sweep JSON size: the observer rejects a sweep file over 2 MiB (`sweepfile.py:26`); 100 worktrees at about 600 bytes each add about 60 KB (estimate, not measured).' gives no mitigation, and risk 4 ('a brainstorm started with another topic text shows `unknown`.') only states the symptom. Risk 1 has a mitigation ('option (f)'), but 'each identified risk' is not covered.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Risk 1 'Mitigation without a contract change: option (f)'; risk 2 'Those give total unknown, never a wrong total'; risk 6 'the observer already shows the sweep's failure state and keeps the last good read'; risk 4 gives 'unknown'.",
+          "pass_2_evidence": "Risk 4 'a brainstorm started with another topic text shows unknown.' and risk 7 'about 60 KB (estimate, not measured)' name no mitigation; risk 5 only describes the fallback."
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery are addressed.",
+          "evidence": "Section 3 failure-modes column (torn reads solved by lock + rename, ledger over 1 MiB gives partial, plan edited gives mismatch) and risk 6 'keeps the last good read (collector.py:282-286)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and their failure scenarios are considered.",
+          "evidence": "Risk 6 sweep coupling; section 3 'Whether the sweep job is actually scheduled every 10 minutes on every machine was not checked'; option (d) 'Database down means no progress'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "A monitoring or validation mechanism for risk detection exists.",
+          "evidence": "Contract field measure.state in ok, partial, mismatch, unknown with rules: 'mismatch when the plan file's SHA-256 differs from the last PLAN: pin'; staleness uses the sweep's existing age text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Collection boundary conditions are covered.",
+          "evidence": "F4 plan with no ## Task heading gives total null; F10 single-task plan gives task 1/1; F5 ledger over 1 MiB; '+k more' cut at 8 worktree rows; 100 fixture worktrees size test.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State interactions across component boundaries are handled.",
+          "evidence": "Plan file hash vs ledger PLAN: pin gives mismatch; test 'a sweep file with progress.schemaVersion 2 drops progress but keeps rows'; snapshot export 'gains an optional root progress'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Guard condition gaps are identified.",
+          "evidence": "'Consumers reject an unknown major version and ignore unknown fields'; mismatch also when 'the ledger names an id with no heading'; REQ-1099006 test wraps open and os.scandir to assert every path matches the allowlist.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Count divergence scenarios are covered.",
+          "evidence": "F2 'a re-review duplicate complete line for T1 ... done stays 1'; section 1 'count of ## Task headings equals the count of distinct task ids with a complete line (14/14, 8/8, 6/6)'; 'open = total - done only where total is known'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Interaction effects when features combine are considered.",
+          "evidence": "'When the questions panel replaces the gap notice ... the block shrinks to the project row only'; 'with show_sweep=False the output equals the existing golden output'; ledger capacity arithmetic absorbs the block.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "sonnet:analyzer",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.9154495777446597,
+      "variant_score": 0.8910581222056633,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "All six explicit requirements are covered, with the spec sub-stage part answered by an owner decision.",
+          "evidence": "Section 2 REQ-1099001 to REQ-1099006 each carry Design, Acceptance check and Source; REQ-1099002 'substages is null in v1 (section 7)' with owner decision D4 in section 9.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Edge cases and failure scenarios are addressed.",
+          "evidence": "Test table: T2 plan changed gives total=UNKNOWN, T4 reopened task, T5 orphan complete line, T7 cut last line gives phase=unknown, T8 shared package; R6 and R7 in section 8.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Dependencies and prerequisites are stated.",
+          "evidence": "Section 4: 'Whether package code under cli/sweep/ may import a skill script after superclaude install is UNVERIFIED'; R1 'legacy ledgers ... no PLAN: pin, so the total cannot be proven'; D5 'Should the sweep be run on a timer'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Success and completion criteria are defined.",
+          "evidence": "REQ-1099002 acceptance '(1) fixture with 12 tasks, 8 complete, plan hash matching: the unit reads done=8,total=12,totalState=exact'; section 10 table T1-T16 with Expected column.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Out-of-scope items are stated explicitly.",
+          "evidence": "REQ-1099004 'Pull requests and issues are out of v1 (section 9, D3)'; section 6 'Excluded on evidence: throughput, ETA and tasks per hour'; R4 'completed history is out of scope'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors were found in the claims checked.",
+          "evidence": "Reproduced R6: 35 to-do packages with a ledger, 14 with differing counts, and TASK-WF-addMuseEmber10To-20261209-032024 has 28 distinct complete ids vs 25 start ids; checked unattended_report.py:576-585 latest-start rule, models.py:331 location, probes.py:1315-1316 _package_active, probes.py:793-807/196-197/866/889, sweepfile.py:280-290, observe/commands.py:87, ledger.md:127, managed-workspace.md:41-44.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The recommended approach is feasible within the constraints.",
+          "evidence": "Section 3 'option (a) needs no new running service and no central database'; the sweep already has stable-read retry, size cap, inside-root check and time budget (probes.py:793-807, 810-822, 866, 196-197, all verified).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology is used consistently.",
+          "evidence": "Contract terms units[], items {done,total,blocked,unknown}, totalState (exact | plan-changed | unpinned | unknown) are used the same way in sections 2, 4, 6 and 10; 'Items means plan tasks only in v1'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "An internal contradiction exists about which worktrees are active.",
+          "evidence": "REQ-1099001 defines active as 'a worktree that has at least one package folder under .dev/tasks/to-do/', yet section 5 shows 'spec stage: issue-1142 [..] stage 1/3 spec' and REQ-1099002 check (3) reads 'a stage-only fixture (.dev/issues/<N>/stage.md holding stage: spec) reads stage.index=1', which has no to-do package.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims are supported by evidence or rationale.",
+          "evidence": "Section 3 'Reasons, each tied to evidence: 1. The numerator already exists ... (ledger.md:44) 2. The denominator is recoverable and checkable ... 3. safe-read machinery ... 4. The observer already tolerates a versioned file'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Sections are logically ordered.",
+          "evidence": "Order: 1 Summary, 2 Requirements, 3 Storage, 4 Contract, 5 Placement, 6 KPIs, 7 Spec sub-progress, 8 Risks, 9 Owner decisions, 10 Test plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Hierarchy depth is consistent.",
+          "evidence": "Numbered '##' sections 1-10; '###' only as the six REQ subsections under section 2.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Concerns are separated between sections.",
+          "evidence": "Separate sections for storage options (3), contract (4), placement (5), KPIs (6), spec sub-progress (7), risks (8), decisions (9), tests (10).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Cross-references are present as navigation aids.",
+          "evidence": "'Design answers: placement section 5, KPIs section 6, storage comparison section 3, PostgreSQL decision section 9 (D2)'; 'The owner must confirm that 3 means these three (section 9, D1)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The document follows requirements specification conventions.",
+          "evidence": "REQ-ID requirements with Design, Acceptance check and Source lines, plus owner decisions, risks and a numbered test table.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "The Open item in section 8 uses a hedge of the 'might' kind, so the language is not fully unambiguous.",
+          "evidence": "Section 8 Open (line 210): 'the bar should not hide that, so `items.ruled` may be worth adding in a later minor version'. Section 3 also leaves '(a2) kept as a later, separate step if 15 s freshness is wanted' conditional. Pass 2's quotes are precise but do not remove this hedge.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Section 8 Open: 'the bar should not hide that, so `items.ruled` may be worth adding in a later minor version'; section 3 '(a2) kept as a later, separate step if 15 s freshness is wanted'.",
+          "pass_2_evidence": "'Recommended: (a), with (a2) kept as a later, separate step'; 'band 0 drops the band and nothing else changes; band 1 shows the project row only'."
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The content is concrete.",
+          "evidence": "Section 5: 'bar cells 10 (short), 18 (line), 24 (full); label column 14 cells ... the fraction right-aligned in 6 cells'; band = clamp(height - (top_len + footer_height + ledger_title + heading + MIN_LEDGER_ROWS), 0, 6).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose.",
+          "evidence": "Section titles each state one purpose, e.g. '6. Compact KPIs' with a KPI / Definition / Data source table and '9. Owner decisions' D1-D6.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms are not all defined on first use.",
+          "evidence": "REQ-1099001 says 'TUI dashboard' and section 6 says 'Compact KPIs' with no expansion; only UNVERIFIED is defined (header line 12). Searched sections 1, 2, 6.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Next steps and decision points are identified.",
+          "evidence": "Section 9 D1-D6 each name the question and a default, e.g. 'D1: Does stage 1 of 3 mean spec, plan, implement? ... My default: spec 1, plan 2, implement 3.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Section 8 gives at least three risks with a stated likelihood and impact, so the criterion is met.",
+          "evidence": "Section 8 R6: 'among 35 `to-do` packages with a ledger, 14 had a different number of plan task headings and distinct `complete` ids ... A raw count of `complete` lines would say 28' (measured likelihood and impact); R5: 'A new package id starts at 0/N; the bar for the same issue drops back'; R3: 'Without a run, the band shows the sweep age and a stale mark; it never shows old counts as current.'",
+          "verdict": "MET",
+          "pass_1_evidence": "R6 'among 35 to-do packages with a ledger, 14 had a different number of plan task headings and distinct complete ids' (measured likelihood) with impact 'A raw count of complete lines would say 28'; R5 replaced plans 'the bar for the same issue drops back'; R3 freshness.",
+          "pass_2_evidence": "Section 8 R1-R8 carry no probability or impact rating, e.g. 'R4, done/ packages: ... completed history is out of scope.'"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "A mitigation or handling is given for each risk.",
+          "evidence": "R2 'Mitigation: pin test T3 against the grammar text'; R3 'it never shows old counts as current'; R5 'The unit id should be the worktree, with sources[] listing the package'; R6 'a reader must use the rule and not grep'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes are covered but recovery procedures are not.",
+          "evidence": "R7: 'The unit then reads phase=unknown, with the counts omitted and carries the sweep's reason string'; R3 'the band shows the sweep age and a stale mark' - degrade only. No evidence found of a recovery or last-good procedure - searched sections 3, 8, 10.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and failure scenarios are considered.",
+          "evidence": "R3 'Who runs it on a timer is UNVERIFIED'; option (d) 'server down hides all progress; ... writers on a laptop offline'; (c) 'timer dies silently'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Monitoring or validation mechanisms for risk detection exist.",
+          "evidence": "Contract totalState exact | plan-changed | unpinned | unknown; T3 grammar pin test; T16 'sweep file older than --sweep-max-age gives band shows stale'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Collection boundary conditions are covered.",
+          "evidence": "T12 heights 8, 12, 16, 24, 40 with 'band 0/1/n rows'; '+N more row only when worktrees were cut'; 'up to 4 worktree rows'; ledger size cap LEDGER_LIMIT 1 MiB.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State interactions across component boundaries are handled.",
+          "evidence": "Plan sha256 vs PLAN: pin gives totalState plan-changed (T2); T11 'schemaVersion: 2 document: consumer rejects, band hidden with a note'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Guard condition gaps are identified.",
+          "evidence": "T5 'complete line with no start: not counted done'; T7 'ledger without final newline: phase=unknown, no counts'; T10 'unknown field and unknown kind accepted'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Count divergence scenarios are covered.",
+          "evidence": "R6: 'has 28 distinct complete ids but only 25 start lines. A raw count of complete lines would say 28; the rule can never exceed the 25 started ids'; T4 reopened task; T6 blocked then ruled.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Interaction effects when features combine are considered.",
+          "evidence": "T8 'same package id in two worktrees: counted once in project'; R5 replaced plans reset the bar; 'adding band lines to head shrinks the ledger automatically'; show_progress off keeps release-1 goldens (T13).",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "haiku:backend",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 5,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 27,
+      "denominator": 30,
+      "qual_score": 0.9,
+      "quant_score": 0.9135089209855566,
+      "variant_score": 0.9067544604927783,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "All six explicit requirements are covered.",
+          "evidence": "Requirements section has '### Per-worktree terminal display (REQ-1099001)' through '### Independent data contract (REQ-1099006)', each with Design, Acceptance and Source lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Edge cases and failure scenarios are addressed.",
+          "evidence": "Test plan rows: 'Empty plan; missing ledger; unreadable ledger; duplicate task IDs; orphan ledger IDs'; 'Kill publication before flush, before replacement and after replacement'; 'Duplicate JSON keys, booleans used as counts, negative counts, unsupported major version'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Dependencies and prerequisites are stated.",
+          "evidence": "'The existing sweep parser accepts envelope version 1 but currently reduces only selected fields, so passing through progress requires a deliberate reader change' (sweepfile.py:280-314, verified); 'Before implementation, inspect the existing plan parser and sweep publisher'; 'Integration into spec commands is proposed work'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Success and completion criteria are defined.",
+          "evidence": "REQ-1099002 'Acceptance: a four-task plan with two completed tasks displays 2/4 tasks, 50%; a blocked task is open'; the Test plan table lists required results per fixture.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Out-of-scope items are stated explicitly.",
+          "evidence": "REQ-1099004 'Exclude issue/PR counts and spec sub-stage units from task arithmetic'; KPIs 'Do not display velocity, estimated finish time, percent of effort or issue/PR throughput'; 'A 100% task bar grants no permission to archive, close terminals, commit or merge'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors were found in the claims checked.",
+          "evidence": "Checked: report.py:1119-1141 worktrees[] has only package id/location/state; probes.py:810-822 ledger reader only detects FINAL with tail read; probes.py:793-807 retry; sweepfile.py:178-192 and 280-314; models.py:329-347 PackageRecord has no counts; render.py:1148-1155, 1264-1274, 1276-1316; view.py:373-427; ledger.md:149 'there is no lock'; seed-brief.md:29; issue-summary.md:59-64 REQ lines - all matched.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The recommended approach is feasible within the constraints.",
+          "evidence": "'This choice adds no new running service and no central database'; derives counts from ledger plus pinned plan in the existing sweep, with the spec record written by spec commands, flagged 'proposed work, not a verified existing capability'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology is used consistently.",
+          "evidence": "'Open equals total minus complete, including blocked'; 'blocked <= open'; stage 1 spec, 2 tasklist with open tasks, 3 all complete used the same way in REQ-1099002 and the Spec-stage section.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "The acceptance text for REQ-1099001 conflicts with the height rule in the UI section, so there is an internal contradiction.",
+          "evidence": "Requirements, line 19: 'all three are reachable through scrolling when only two fit.' versus Dashboard placement, line 125: 'Show only the project row when fewer than three progress rows fit. Remaining rows page through a focused worktree list; reserve row 2 for shown/total count.' With two rows fitting, only the project row shows, so the worktree rows cannot all be reachable.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "'Keep task counts consistent: complete + open = total, blocked <= open'; the example JSON (total 4, complete 2, open 2, blocked 1) obeys it; 'Active means ... a non-archived managed package or an explicit spec-stage record marked active' covers spec-only rows used elsewhere.",
+          "pass_2_evidence": "Acceptance for REQ-1099001 says rows are 'all three reachable through scrolling when only two fit', but the UI section says 'Show only the project row when fewer than three progress rows fit' and also 'reserve row 2 for shown/total count'."
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims are supported by evidence or rationale.",
+          "evidence": "'The current ledger reader only detects a final marker and may read a bounded tail, so it cannot be reused unchanged as a task counter (probes.py:810-822)'; 'Do not report unknown, changing or conflicting evidence as zero or complete'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Sections are logically ordered.",
+          "evidence": "Order: Summary, Requirements, Storage options, Progress contract, Dashboard placement, KPIs, Spec-stage sub-progress, Risks, Owner decisions, Test plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Heading depth is consistent: all '###' headings sit under a '##' parent with no skipped levels, so no subsection is orphaned.",
+          "evidence": "Headings: '## Requirements' (line 16) with '### Per-worktree terminal display (REQ-1099001)' through REQ-1099006; '## Progress contract' (line 63) with '### Integrity and publication rules' (line 103). A single child under a parent is not an orphan.",
+          "verdict": "MET",
+          "pass_1_evidence": "'### Integrity and publication rules' is the only '###' heading under '## Progress contract' (the other '###' headings sit under '## Requirements'), a lone subsection.",
+          "pass_2_evidence": "'##' sections; '###' headings only under Requirements (one per REQ) and one '### Integrity and publication rules' under Progress contract."
+        },
+        {
+          "id": "STR-3",
+          "claim": "Concerns are separated between sections.",
+          "evidence": "Separate sections for storage options, contract, placement, KPIs, spec-stage sub-progress, risks, owner decisions and tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "No navigation aids are present.",
+          "evidence": "No table of contents, no section numbers and no explicit section cross-references; the only pointers are 'the five storage choices below' and 'the ledger evidence below'. Searched sections Requirements, Progress contract, Owner decisions.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The document follows requirements specification conventions.",
+          "evidence": "REQ-ID requirements with Design, Acceptance and Source lines, plus Owner decisions, Risks and a fixture-based Test plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Requirements and rules use concrete numbers and rules; the only hedge words are in a risk note that describes an open owner decision, so the language is unambiguous.",
+          "evidence": "Line 105: 'Retry the pair once; any second change yields conflict. Limit each input to 2 MiB'; line 23: 'zero tasks displays `0 tasks`, never 100%'; line 123: 'The filled width is floor(bar width times complete divided by total).' The 'possibly an owner-approved new running service' (line 161) names an open decision, not vague instruction.",
+          "verdict": "MET",
+          "pass_1_evidence": "'A guaranteed maximum wall-clock delay requires a cadence decision, and possibly an owner-approved new running service'; 'inspect the existing plan parser and sweep publisher, then decide reuse versus a bounded adapter'.",
+          "pass_2_evidence": "'Limit each input to 2 MiB'; 'Retry the pair once; any second change yields conflict'; 'zero tasks displays 0 tasks, never 100%'."
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The content is concrete.",
+          "evidence": "'At 80-119 columns use 10 bar cells; 120-159 use 16; 160 or wider use 20'; 'The filled width is floor(bar width times complete divided by total). Percentage is floor(100 times that fraction)'; 'Limit each input to 2 MiB'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose.",
+          "evidence": "The summary opens with 'Background: worktree progress needs reliable task counts, not another editable copy of them'; section titles state single purposes (Compact KPIs table with Label / Definition / Data source).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Domain terms are defined on first use.",
+          "evidence": "'Names in backticks below are wire fields, meaning literal JSON keys, not UI labels'; 'All KPIs, meaning short written measures'; 'Omitted means a discovered worktree excluded from this document for size; unknown includes unreadable or uncertain discovered worktrees'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Next steps and decision points are identified.",
+          "evidence": "Owner decisions 1-5, e.g. '1. Storage and operating burden: accept the recommended no-service, no-central-database design, or request central PostgreSQL and authorize the running database'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Risks are listed without probability assessment.",
+          "evidence": "Risks section e.g. 'Two valid-looking concurrent ledger writers can produce misleading facts even when reads are stable' and 'A new optional payload can still exhaust the transport budget' state impact but no probability or likelihood. No evidence found of probability ratings - searched sections Risks and open questions, Storage options, Integrity rules.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "A mitigation or handling is given for each risk.",
+          "evidence": "'Keep the existing single-writer precondition explicit'; payload overflow 'omit package details as whole records, mark coverage partial and retain an explicit omitted-worktree count'; 'Legacy or unsupported plan formats must remain visible with unknown counts'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery procedures are addressed.",
+          "evidence": "Integrity rule 7 'on failure preserve the last complete document'; rule 8 'Keep the last good one on read failure, mark it stale immediately'; test 'Truncated complete line ... Unknown counts; no invented completion; later valid sweep recovers'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and failure scenarios are considered.",
+          "evidence": "'Existing transport crash durability is UNVERIFIED: the writer implementation was not read'; 'Sweep cadence limits freshness ... possibly an owner-approved new running service'; PostgreSQL row 'Publication outage splits local completion from central status'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Monitoring or validation mechanisms for risk detection exist.",
+          "evidence": "Contract fields coverage (complete or partial), package state (ok, unknown, conflict, error) with reason, maxAgeSeconds 300 for staleness, and 'Require killed-writer tests before claiming this guarantee'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Collection boundary conditions are covered.",
+          "evidence": "'zero tasks displays 0 tasks, never 100%'; test 'Full discovery, incomplete discovery, no active worktrees, payload-budget overflow'; 'Empty plan; missing ledger'; 'Limit each input to 2 MiB'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State interactions across component boundaries are handled.",
+          "evidence": "Rule 4 'a changed pin or source means conflict and null counts, not a new denominator paired with old completion evidence'; rule 8 'never merge fields from separate revisions'; sweep envelope vs standalone progress document.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Guard condition gaps are identified.",
+          "evidence": "Rule 3 'Require strict UTF-8 decoding, a terminating newline and legal grammar for every ledger record'; test 'Duplicate JSON keys, booleans used as counts, negative counts, unsupported major version'; rule 1 'Reject duplicate plan IDs, unknown ledger task IDs'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Count divergence scenarios are covered.",
+          "evidence": "Rule 5 'complete + open = total, blocked <= open, complete <= total'; test 'Blocked, authorized acceptance, complete, repeated re-review: Exactly one completed task'; 'Count each task's latest valid status exactly once'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Interaction effects when features combine are considered.",
+          "evidence": "'Progress never hides required questions or the selected session'; test 'Two worktrees share one package identity, first equal then divergent'; 'Two concurrent sweeps with a barrier around collection/publication'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "haiku:backend"
+}

@@ -219,6 +219,10 @@ def snapshot_dict(view: View) -> dict:
         snapshot["sweepState"] = view.sweep_state
         if view.sweep_age_seconds is not None:
             snapshot["sweepAgeSeconds"] = view.sweep_age_seconds
+    if view.progress is not None and view.progress.document is not None:
+        # Issue 1099: the producer's document unchanged (the sanitized, bounded copy, unknown
+        # fields included); its schema inside the snapshot is open.
+        snapshot["progress"] = view.progress.document
     if view.questions is not None:
         snapshot["questions"] = _questions_dict(view.questions)
     if meta.collection_state is not None:

@@ -590,3 +590,23 @@ def test_snapshot_dict_and_json_agree_on_the_questions_group(fake_clock):
     assert (
         json.loads(snapshot_json(view))["questions"] == snapshot_dict(view)["questions"]
     )
+
+
+def test_a_snapshot_with_and_without_the_root_progress_object_validates(fake_clock):
+    from tests.observe.test_progress_view import (
+        progress_doc,
+        snapshot_of,
+        sweep_read,
+        view_of,
+    )
+
+    with_progress = snapshot_of(
+        view_of(fake_clock, sweep_read(fake_clock, progress_doc(fake_clock)))
+    )
+    without = snapshot_of(view_of(fake_clock, sweep_read(fake_clock)))
+
+    assert VALIDATOR.is_valid(with_progress) and "progress" in with_progress
+    assert VALIDATOR.is_valid(without) and "progress" not in without
+    assert not VALIDATOR.is_valid(
+        {**with_progress, "other": 1}
+    )  # the root stays closed

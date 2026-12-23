@@ -36,6 +36,7 @@ import pytest
 from superclaude.cli.sweep import probes, report
 from superclaude.cli.sweep.classify import NOTE_WINDOW_NOT_OBSERVABLE, classify_all
 from superclaude.cli.sweep.models import WC4_KEYS, SourceCoverage, SweepContext
+from superclaude.contracts import progress as progress_contract
 
 REPO = Path(__file__).resolve().parents[2]
 SWEEP_DIR = REPO / "src" / "superclaude" / "cli" / "sweep"
@@ -5080,3 +5081,725 @@ def test_cut_worker_page_of_an_unreadable_ledger_run_sets_truncated(
 
     assert inp.truncated is True
     assert RUN1 not in str([(s.name, s.coverage, s.unscanned) for s in inp.sources])
+
+
+# --- Progress inputs (issue 1099, Task 6) -----------------------------------------------
+
+PKG_ID = "TASK-WF-testPkg-20261223-000000"
+PIN_SOURCE = "# Summary: source\n"
+
+
+def _managed_package(sweep_root, ledger_body: str | None = ""):
+    """A managed to-do package: plan, ``source.md``, contract and a pinned ledger."""
+    import hashlib
+
+    plan = (
+        f"---\nschema: workflow-plan/1.2\nslug: {PKG_ID}\n---\n\n"
+        "## Task 1: one\n\nbody\n\n## Task 2: two\n\nbody\n"
+    )
+    header = "# implement ledger — source: ./plan.md — created: 2026-12-23T00:00:00Z\n"
+    pin = (
+        f"PLAN: sha256={hashlib.sha256(plan.encode()).hexdigest()} "
+        f"source_sha256={hashlib.sha256(PIN_SOURCE.encode()).hexdigest()}\n"
+    )
+    ledger = None if ledger_body is None else header + pin + ledger_body
+    folder = sweep_root.package(PKG_ID, ledger=ledger)
+    (folder / f"{PKG_ID}.md").write_text(plan, encoding="utf-8")
+    (folder / "source.md").write_text(PIN_SOURCE, encoding="utf-8")
+    (folder / "return-contract.yaml").write_text(
+        f'contract_version: "1.1"\nslug: {PKG_ID}\nstatus: success\n', encoding="utf-8"
+    )
+    return folder
+
+
+def _status(patch_git, sweep_root, branch="main", changed=()):
+    body = f"## {branch}\0" + "".join(f"?? {p}\0" for p in changed)
+    patch_git.respond(sweep_root.root, body)
+
+
+def _stage_file(root: Path, kind: str) -> None:
+    folder = root / ".dev" / "issues" / "7"
+    folder.mkdir(parents=True)
+    target = folder / "stage.md"
+    if kind == "fifo":
+        os.mkfifo(target)
+    elif kind == "symlink":
+        real = folder / "real.txt"
+        real.write_text("stage: submit\n", encoding="utf-8")
+        target.symlink_to(real)
+    elif kind == "long":
+        target.write_text("stage: submit\n" + "x" * 300, encoding="utf-8")
+    elif kind == "bad-line":
+        target.write_text("Stage: Submit\n", encoding="utf-8")
+    elif kind == "submit":
+        target.write_text("stage: submit\nsecond line is ignored\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("kind", ["fifo", "symlink", "long", "bad-line", "submit"])
+def test_the_stage_file_is_read_only_when_it_is_a_short_regular_file(
+    sweep_root, patch_git, clock, kind
+):
+    _stage_file(sweep_root.root, kind)
+    _status(patch_git, sweep_root, branch="issue-7")
+
+    state, _row = probes.read_worktree(sweep_root.root, probes.Budget(clock=clock))
+
+    facts = state.progress
+    assert facts is not None
+    if kind == "submit":
+        assert (facts.stage_word, facts.reason) == ("submit", None)
+        assert facts.active is False  # a stage file alone is finished-or-idle evidence
+    else:
+        assert (facts.stage_word, facts.reason) == (None, "stage-unreadable")
+
+
+def test_a_worktree_with_no_stage_file_and_no_package_has_no_word_and_no_reason(
+    sweep_root, patch_git, clock
+):
+    _status(patch_git, sweep_root, branch="issue-7")
+
+    state, _row = probes.read_worktree(sweep_root.root, probes.Budget(clock=clock))
+
+    assert state.progress.stage_word is None
+    assert state.progress.reason == "no-evidence" and state.progress.active is None
+
+
+def _bound_status(patch_git, sweep_root):
+    _status(
+        patch_git,
+        sweep_root,
+        changed=(f".dev/tasks/to-do/{PKG_ID}/progress.md",),
+    )
+
+
+def test_a_ledger_that_changes_during_the_pair_read_conflicts_after_one_retry(
+    sweep_root, patch_git, clock, monkeypatch
+):
+    folder = _managed_package(sweep_root)
+    _bound_status(patch_git, sweep_root)
+    reads_of_ledger: list[int] = []
+    real = probes._read_regular
+
+    def churning(path, root, limit):
+        data = real(path, root, limit)
+        if path.name == "progress.md" and path.parent == folder:
+            reads_of_ledger.append(1)
+            with open(path, "a", encoding="utf-8") as handle:
+                handle.write("# churn\n")
+        return data
+
+    monkeypatch.setattr(probes, "_read_regular", churning)
+
+    state, _row = probes.read_worktree(sweep_root.root, probes.Budget(clock=clock))
+
+    (package,) = state.progress.packages
+    assert (package.state, package.tasks) == ("conflict", None)
+    assert len(reads_of_ledger) == 2  # the first read and exactly one retry
+
+
+def test_a_set_that_settles_on_the_retry_is_measured(
+    sweep_root, patch_git, clock, monkeypatch
+):
+    folder = _managed_package(sweep_root)
+    _bound_status(patch_git, sweep_root)
+    real = probes._read_regular
+    seen: list[int] = []
+
+    def touch_once(path, root, limit):
+        data = real(path, root, limit)
+        if path.name == "progress.md" and path.parent == folder:
+            seen.append(1)
+            if len(seen) == 1:  # the file changes once, so the retry sees a stable set
+                stamp = path.stat().st_mtime_ns + 5_000_000_000
+                os.utime(path, ns=(stamp, stamp))
+        return data
+
+    monkeypatch.setattr(probes, "_read_regular", touch_once)
+
+    state, _row = probes.read_worktree(sweep_root.root, probes.Budget(clock=clock))
+
+    (package,) = state.progress.packages
+    assert package.state == "ok" and package.tasks is not None
+    assert (package.tasks.total, package.tasks.complete) == (2, 0)
+    assert len(seen) == 2
+
+
+FAILED_EXITS = ["not-readable", "budget-spent", "filter", "git-failed"]
+
+
+@pytest.mark.parametrize("exit_name", FAILED_EXITS)
+def test_each_failed_worktree_exit_gives_unknown_facts_and_starts_no_progress_read(
+    sweep_root, patch_git, clock, monkeypatch, exit_name
+):
+    from superclaude.contracts import progress as progress_contract
+
+    _managed_package(sweep_root)
+    _stage_file(sweep_root.root, "submit")
+    path = sweep_root.root
+    budget = probes.Budget(clock=clock)
+    expected = "unscanned-budget"
+    if exit_name == "not-readable":
+        path = sweep_root.root / "gone"
+        expected = "worktree-not-readable"
+    elif exit_name == "budget-spent":
+        budget = probes.Budget(total_s=0.5, clock=clock)
+    elif exit_name == "filter":
+        monkeypatch.setattr(probes, "_filter_blocks_status", lambda p, t: (True, None))
+        expected = "git-filter-blocked"
+    _status(patch_git, sweep_root, branch="issue-7")
+    if exit_name == "git-failed":
+        patch_git.respond(sweep_root.root, probes.GitCallFailed("exit 128"))
+        expected = "worktree-not-readable"
+    opened: list[str] = []
+    import builtins
+
+    real_open = builtins.open
+
+    def spy(file, *args, **kwargs):
+        opened.append(str(file))
+        return real_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(probes, "open", spy, raising=False)
+
+    state, _row = probes.read_worktree(path, budget)
+
+    facts = state.progress
+    assert facts is not None
+    assert (facts.active, facts.reason, facts.packages) == (None, expected, ())
+    doc = progress_contract.build_document(
+        [facts],
+        producer={"name": "t", "version": "t"},
+        project_key="p",
+        observed_at="2026-12-23T00:00:00Z",
+        generated_at="2026-12-23T00:00:01Z",
+        discovered=1,
+        unreadable=0,
+    )
+    assert doc["coverage"] == "partial" and doc["project"]["unknownWorktrees"] == 1
+    assert not [
+        p
+        for p in opened
+        if p.endswith(("source.md", "stage.md", "return-contract.yaml"))
+    ]
+
+
+# --- Binding and activity (issue 1099, Task 7) ------------------------------------------
+
+
+def _linked_worktree(base: Path, name: str) -> Path:
+    """A linked-worktree stand-in: ``.git`` is a file, not a folder."""
+    root = base / name
+    root.mkdir(parents=True)
+    (root / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+    return root
+
+
+def _package_in(
+    root: Path, package_id: str, *, summary: str | None = None, ledger_body: str = ""
+) -> Path:
+    """A managed package under ``root``; ``summary`` is the first line of ``source.md``."""
+    import hashlib
+
+    plan = (
+        f"---\nschema: workflow-plan/1.2\nslug: {package_id}\n---\n\n"
+        "## Task 1: one\n\nbody\n\n## Task 2: two\n\nbody\n"
+    )
+    source = (summary + "\n" if summary else "") + "# Source\n"
+    folder = root / ".dev" / "tasks" / "to-do" / package_id
+    folder.mkdir(parents=True)
+    (folder / f"{package_id}.md").write_text(plan, encoding="utf-8")
+    (folder / "source.md").write_text(source, encoding="utf-8")
+    (folder / "return-contract.yaml").write_text(
+        f'contract_version: "1.1"\nslug: {package_id}\nstatus: success\n',
+        encoding="utf-8",
+    )
+    header = "# implement ledger — source: ./plan.md — created: 2026-12-23T00:00:00Z\n"
+    pin = (
+        f"PLAN: sha256={hashlib.sha256(plan.encode()).hexdigest()} "
+        f"source_sha256={hashlib.sha256(source.encode()).hexdigest()}\n"
+    )
+    (folder / "progress.md").write_text(header + pin + ledger_body, encoding="utf-8")
+    return folder
+
+
+def _start(n: str) -> str:
+    return f"T{n}: start sha={'0' * 40}\n"
+
+
+def _done(n: str) -> str:
+    return (
+        f"T{n}: complete verdict=compliant ac=T{n}.AC1 evidence=a.py:1,T{n}.AC1@a.py:1 "
+        "extras=lint:skip,typecheck:skip,test:skip files=a.py\n"
+    )
+
+
+def _read_state(patch_git, root: Path, branch: str, changed: tuple[str, ...], clock):
+    body = f"## {branch}\0" + "".join(f"?? {p}\0" for p in changed)
+    patch_git.respond(root, body)
+    state, _row = probes.read_worktree(root, probes.Budget(clock=clock))
+    return state
+
+
+def test_three_worktrees_with_bound_packages_give_three_active_rows_and_a_finished_one_is_idle(
+    tmp_path, patch_git, clock
+):
+    from superclaude.contracts import progress as progress_contract
+
+    facts = []
+    for i in range(3):
+        root = _linked_worktree(tmp_path, f"wt{i}")
+        _package_in(root, f"TASK-WF-pkg{i}-20261223-00000{i}")
+        changed = (f".dev/tasks/to-do/TASK-WF-pkg{i}-20261223-00000{i}/progress.md",)
+        facts.append(
+            _read_state(patch_git, root, f"feature-{i}", changed, clock).progress
+        )
+    finished = _linked_worktree(tmp_path, "wt-done")
+    stage = finished / ".dev" / "issues" / "9"
+    stage.mkdir(parents=True)
+    (stage / "stage.md").write_text("stage: implement\n", encoding="utf-8")
+    idle = _read_state(patch_git, finished, "issue-9", (), clock).progress
+    assert all(f.active is True and len(f.packages) == 1 for f in facts)
+    assert (idle.active, idle.stage_word, idle.packages) == (False, "implement", ())
+    doc = progress_contract.build_document(
+        [*facts, idle],
+        producer={"name": "t", "version": "t"},
+        project_key="p",
+        observed_at="2026-12-23T00:00:00Z",
+        generated_at="2026-12-23T00:00:01Z",
+        discovered=4,
+        unreadable=0,
+    )
+    assert doc["project"]["activeWorktrees"] == 3
+    assert doc["project"]["finishedOrIdleWorktrees"] == 1
+    assert len(doc["worktrees"]) == 4
+
+
+def test_three_worktrees_with_five_sessions_give_three_progress_rows(
+    sweep_root, fake_run, clock
+):
+    from superclaude.contracts import progress as progress_contract
+
+    others = [sweep_root.worktree("wt-a"), sweep_root.worktree("wt-b")]
+    roots = [sweep_root.root, *others]
+    changed_by_cwd = {}
+    for i, root in enumerate(roots):
+        package_id = f"TASK-WF-pkg{i}-20261223-00000{i}"
+        _package_in(root, package_id)
+        changed_by_cwd[str(root.resolve())] = (
+            f".dev/tasks/to-do/{package_id}/progress.md"
+        )
+    fake_run.git = lambda argv, kwargs: (
+        0,
+        f"## feature\0?? {changed_by_cwd[argv[3]]}\0".encode(),
+        b"",
+    )
+    _stock_captured(fake_run, roots)
+
+    inp = _collect(sweep_root, clock, (RUN,))
+
+    assert len(inp.orca_rows) == 5  # the five sessions of the captured Run
+    facts = [w.progress for w in inp.worktrees]
+    assert len(facts) == 3 and all(f.active is True for f in facts)
+    doc = progress_contract.build_document(
+        facts,
+        producer={"name": "t", "version": "t"},
+        project_key="p",
+        observed_at="2026-12-23T00:00:00Z",
+        generated_at="2026-12-23T00:00:01Z",
+        discovered=3,
+        unreadable=0,
+    )
+    assert len(doc["worktrees"]) == 3  # the sessions do not multiply the worktree rows
+    assert doc["project"]["activeWorktrees"] == 3
+
+
+def test_a_package_stopped_between_tasks_stays_bound_only_through_the_locator(
+    tmp_path, patch_git, clock
+):
+    # Version-one limit (stated): a package that a commit-after-each-task run left clean (no
+    # changed path in its folder) is bound only when the locator ties it to the branch's issue.
+    tied_root = _linked_worktree(tmp_path, "tied")
+    _package_in(
+        tied_root,
+        PKG_ID,
+        summary="# Summary: #7 the issue",
+        ledger_body=_start("1") + _done("1") + _start("2"),
+    )
+    tied = _read_state(patch_git, tied_root, "issue-7", (), clock).progress
+    assert tied.active is True and len(tied.packages) == 1
+    assert tied.packages[0].tasks is not None and tied.packages[0].tasks.open == 1
+
+    bare_root = _linked_worktree(tmp_path, "bare")
+    _package_in(bare_root, PKG_ID, ledger_body=_start("1") + _done("1") + _start("2"))
+    bare = _read_state(patch_git, bare_root, "issue-7", (), clock).progress
+    assert bare.packages == () and bare.active is None and bare.reason == "no-evidence"
+
+    failed_root = _linked_worktree(tmp_path, "failed")
+    folder = _package_in(failed_root, PKG_ID, summary="# Summary: #7 the issue")
+    (folder / "return-contract.yaml").write_text("status: failed\n", encoding="utf-8")
+    assert (
+        _read_state(patch_git, failed_root, "issue-7", (), clock).progress.packages
+        == ()
+    )
+
+
+def test_a_package_whose_ledger_ends_on_a_complete_with_a_task_open_stays_bound_only_through_the_locator(
+    tmp_path, patch_git, clock
+):
+    # The complete-ended shape of the same version-one limit: the last ledger record is a
+    # complete with task 2 still open; the locator keeps the package, no locator line drops it.
+    tied_root = _linked_worktree(tmp_path, "tied-complete")
+    _package_in(
+        tied_root,
+        PKG_ID,
+        summary="# Summary: #7 the issue",
+        ledger_body=_start("1") + _done("1"),
+    )
+    tied = _read_state(patch_git, tied_root, "issue-7", (), clock).progress
+    assert tied.active is True and len(tied.packages) == 1
+    assert tied.packages[0].tasks is not None and tied.packages[0].tasks.open == 1
+    assert tied.packages[0].phase == "running"
+
+    bare_root = _linked_worktree(tmp_path, "bare-complete")
+    _package_in(bare_root, PKG_ID, ledger_body=_start("1") + _done("1"))
+    bare = _read_state(patch_git, bare_root, "issue-7", (), clock).progress
+    assert bare.packages == () and bare.active is None
+    assert bare.reason == "no-evidence"
+
+
+def test_two_packages_changed_in_one_worktree_give_two_package_facts_that_add(
+    tmp_path, patch_git, clock
+):
+    from superclaude.contracts import progress as progress_contract
+
+    root = _linked_worktree(tmp_path, "two")
+    ids = ["TASK-WF-aaa-20261223-000001", "TASK-WF-bbb-20261223-000002"]
+    for package_id in ids:
+        _package_in(root, package_id)
+    changed = tuple(f".dev/tasks/to-do/{i}/progress.md" for i in ids)
+    facts = _read_state(patch_git, root, "feature", changed, clock).progress
+    assert [p.package_key for p in facts.packages] == ids
+    doc = progress_contract.build_document(
+        [facts],
+        producer={"name": "t", "version": "t"},
+        project_key="p",
+        observed_at="2026-12-23T00:00:00Z",
+        generated_at="2026-12-23T00:00:01Z",
+        discovered=1,
+        unreadable=0,
+    )
+    assert doc["project"]["tasks"]["total"] == 4
+    assert doc["worktrees"][0]["label"] == "two +2 pkgs"
+
+
+def test_two_packages_naming_the_same_issue_leave_the_worktree_ambiguous(
+    tmp_path, patch_git, clock
+):
+    root = _linked_worktree(tmp_path, "twice")
+    _package_in(root, "TASK-WF-aaa-20261223-000001", summary="# Summary: #7 first")
+    _package_in(root, "TASK-WF-bbb-20261223-000002", summary="# Summary: #7 second")
+    facts = _read_state(patch_git, root, "issue-7", (), clock).progress
+    assert facts.packages == () and facts.active is None
+
+
+def test_the_main_checkout_is_labelled_and_a_linked_worktree_keeps_its_name(
+    sweep_root, tmp_path, patch_git, clock
+):
+    main = _read_state(patch_git, sweep_root.root, "main", (), clock).progress
+    assert main.label == "main checkout" and main.main_checkout is True
+    linked = _linked_worktree(tmp_path, "linked-one")
+    other = _read_state(patch_git, linked, "main", (), clock).progress
+    assert (other.label, other.main_checkout) == ("linked-one", False)
+
+
+def _many_packages(root: Path, count: int = 105):
+    for i in range(count):
+        summary = f"# Summary: #{1000 + i} issue {i}" if i % 3 == 0 else None
+        _package_in(root, f"TASK-WF-p{i:03d}-20261223-000000", summary=summary)
+    return probes.read_packages(root)
+
+
+def test_the_memoized_locator_equals_the_unmemoized_one_and_a_changed_source_invalidates_it(
+    tmp_path, monkeypatch
+):
+    root = _linked_worktree(tmp_path, "many")
+    packages = _many_packages(root)
+    plain = probes._locate(root, packages, None)
+    memo: dict = {}
+    calls: list[str] = []
+    real = probes._locator_entry
+    monkeypatch.setattr(
+        probes,
+        "_locator_entry",
+        lambda r, package_id: (calls.append(package_id), real(r, package_id))[1],
+    )
+    assert probes._locate(root, packages, memo) == plain
+    assert len(calls) == 105 and len(memo) == 105
+    calls.clear()
+    assert probes._locate(root, packages, memo) == plain
+    assert calls == []  # every entry came from the memo
+    source = (
+        root / ".dev" / "tasks" / "to-do" / "TASK-WF-p001-20261223-000000" / "source.md"
+    )
+    source.write_text("# Summary: #5000 changed\n# Source\n", encoding="utf-8")
+    assert probes._locate(root, packages, memo).get(5000) == [
+        "TASK-WF-p001-20261223-000000"
+    ]
+    assert calls == ["TASK-WF-p001-20261223-000000"]  # a new size is a new key
+    calls.clear()
+    stamp = source.stat().st_mtime_ns + 7_000_000_000
+    os.utime(source, ns=(stamp, stamp))
+    probes._locate(root, packages, memo)
+    assert calls == ["TASK-WF-p001-20261223-000000"]  # a new mtime is a new key too
+
+
+# --- The new reads are bounded and never follow a link (issue 1099, Task 8) --------------
+
+
+def test_the_progress_reads_are_bounded_regular_files_that_never_follow_a_link(
+    tmp_path,
+):
+    from superclaude.contracts import progress as progress_contract
+
+    root = tmp_path / "root"
+    root.mkdir()
+    assert probes.LOCATOR_READ_BYTES == 4096
+    assert progress_contract.STAGE_FILE_BOUND_BYTES == 256
+    big = root / "big.md"
+    big.write_bytes(b"x" * 10_000)
+    assert len(probes._read_head(big, root, probes.LOCATOR_READ_BYTES)) == 4096
+    with pytest.raises(probes.ReadFailed):
+        probes._read_regular(
+            big, root, 4096
+        )  # a bounded whole read refuses a longer file
+    link = root / "link.md"
+    link.symlink_to(big)
+    fifo = root / "pipe.md"
+    os.mkfifo(fifo)
+    for refused in (link, fifo, root):
+        with pytest.raises((probes.ReadFailed, OSError)):
+            probes._read_head(refused, root, 4096)
+    outside = tmp_path / "outside.md"
+    outside.write_text("x\n", encoding="utf-8")
+    with pytest.raises(probes.ReadFailed):
+        probes._read_head(outside, root, 4096)  # not inside the worktree root
+    with pytest.raises(FileNotFoundError):
+        probes._read_head(root / "missing.md", root, 4096)
+
+
+# --- The brainstorm milestones of the spec stage (issue 1099, Task 10) ---------------------
+
+
+def _brainstorm(
+    root: Path,
+    name: str,
+    *,
+    seed: bool = False,
+    merged: bool = False,
+    contract: bool = False,
+    enrichment: str | None = None,
+) -> Path:
+    """A brainstorm folder; ``enrichment`` is ``"file"``, ``"link"``, ``"empty"`` or None."""
+    folder = root / ".dev" / "brainstorms" / name
+    folder.mkdir(parents=True)
+    for flag, file_name in (
+        (seed, "seed-brief.md"),
+        (merged, "merged-requirements.md"),
+        (contract, "return-contract.yaml"),
+    ):
+        if flag:
+            (folder / file_name).write_text("x\n", encoding="utf-8")
+    if enrichment is not None:
+        inner = folder / "enrichment"
+        inner.mkdir()
+        if enrichment == "file":
+            (inner / "codebase-context.md").write_text("x\n", encoding="utf-8")
+        elif enrichment == "link":
+            (inner / "link.md").symlink_to(folder)
+    return folder
+
+
+FOUR = {"seed": True, "merged": True, "contract": True, "enrichment": "file"}
+TWO = {"seed": True, "merged": True}  # no enrichment file
+BRAIN = "20261223-issue-9-demo"
+
+
+def _states(facts) -> dict[str, str]:
+    return dict(facts.steps)
+
+
+def test_a_folder_with_all_four_artifacts_gives_four_of_four(
+    tmp_path, patch_git, clock
+):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, BRAIN, **FOUR)
+
+    facts = _read_state(
+        patch_git, root, "issue-9", (f".dev/brainstorms/{BRAIN}/seed-brief.md",), clock
+    ).progress
+
+    assert progress_contract.spec_milestones(dict(_present(facts))) == (4, 4)
+    assert set(_states(facts).values()) == {"present"}
+
+
+def _present(facts):
+    return [(name, state == "present") for name, state in facts.steps]
+
+
+def test_two_of_four_without_an_enrichment_file_reads_missing_and_is_active_stage_one(
+    tmp_path, patch_git, clock
+):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, BRAIN, **TWO)
+
+    facts = _read_state(
+        patch_git, root, "issue-9", (f".dev/brainstorms/{BRAIN}/seed-brief.md",), clock
+    ).progress
+
+    assert progress_contract.spec_milestones(dict(_present(facts))) == (2, 4)
+    assert _states(facts) == {
+        "seed-brief": "present",
+        "enrichment": "missing",
+        "merged-requirements": "present",
+        "return-contract": "absent",
+    }
+    assert (facts.stage_index, facts.basis, facts.active) == (
+        1,
+        "artifact-presence",
+        True,
+    )
+    assert facts.packages == ()
+    doc = progress_contract.build_document(
+        [facts],
+        producer={"name": "t", "version": "t"},
+        project_key="p",
+        observed_at="2026-12-23T00:00:00Z",
+        generated_at="2026-12-23T00:00:01Z",
+        discovered=1,
+        unreadable=0,
+    )
+    assert doc["project"]["activeWorktrees"] == 1  # counted as active
+    assert doc["project"]["finishedOrIdleWorktrees"] == 0
+    assert (
+        doc["project"]["tasks"]["total"] == 0
+    )  # no package: the sums stay as they were
+    assert progress_contract.validate_document(doc) == []
+
+
+def test_a_finished_spec_run_without_a_package_is_finished_or_idle(
+    tmp_path, patch_git, clock
+):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, BRAIN, **FOUR)
+
+    facts = _read_state(
+        patch_git,
+        root,
+        "issue-9",
+        (f".dev/brainstorms/{BRAIN}/merged-requirements.md",),
+        clock,
+    ).progress
+
+    assert (facts.active, facts.stage_index, facts.basis) == (
+        False,
+        1,
+        "artifact-presence",
+    )
+    doc = progress_contract.build_document(
+        [facts],
+        producer={"name": "t", "version": "t"},
+        project_key="p",
+        observed_at="2026-12-23T00:00:00Z",
+        generated_at="2026-12-23T00:00:01Z",
+        discovered=1,
+        unreadable=0,
+    )
+    assert doc["project"]["activeWorktrees"] == 0
+    assert doc["project"]["finishedOrIdleWorktrees"] == 1
+
+
+@pytest.mark.parametrize("kind", ["empty", "link"])
+def test_an_enrichment_folder_without_a_regular_file_does_not_count(
+    tmp_path, patch_git, clock, kind
+):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, BRAIN, seed=True, merged=True, enrichment=kind)
+
+    facts = _read_state(
+        patch_git, root, "issue-9", (f".dev/brainstorms/{BRAIN}/seed-brief.md",), clock
+    ).progress
+
+    assert _states(facts)["enrichment"] == "missing"
+
+
+def test_two_folders_for_the_same_issue_number_are_unknown(tmp_path, patch_git, clock):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, "20261201-issue-9-first", **FOUR)
+    _brainstorm(root, "20261223-issue-9-second", **TWO)
+
+    facts = _read_state(patch_git, root, "issue-9", (), clock).progress
+
+    assert facts.steps == () and facts.stage_index is None
+    assert facts.active is None  # ambiguous evidence: unknown, never the greatest name
+
+
+def test_two_changed_folders_are_unknown_too(tmp_path, patch_git, clock):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, "a-one", **TWO)
+    _brainstorm(root, "b-two", **FOUR)
+
+    facts = _read_state(
+        patch_git,
+        root,
+        "main",
+        (
+            ".dev/brainstorms/a-one/seed-brief.md",
+            ".dev/brainstorms/b-two/seed-brief.md",
+        ),
+        clock,
+    ).progress
+
+    assert facts.steps == () and facts.active is None
+
+
+def test_one_name_match_binds_and_a_greater_name_for_another_issue_is_ignored(
+    tmp_path, patch_git, clock
+):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, "20261201-issue-9-mine", **TWO)
+    _brainstorm(root, "20269999-issue-19-greater", **FOUR)  # not issue 9: "issue-19-"
+
+    facts = _read_state(patch_git, root, "issue-9", (), clock).progress
+
+    assert progress_contract.spec_milestones(dict(_present(facts))) == (2, 4)
+    assert facts.active is True
+
+
+def test_no_matching_folder_and_no_other_evidence_is_no_evidence(
+    tmp_path, patch_git, clock
+):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, "20261201-issue-5-other", **FOUR)
+
+    facts = _read_state(patch_git, root, "issue-9", (), clock).progress
+
+    assert (facts.active, facts.reason, facts.steps) == (None, "no-evidence", ())
+
+
+def test_a_bound_package_decides_the_stage_before_a_spec_run(
+    tmp_path, patch_git, clock
+):
+    root = _linked_worktree(tmp_path, "wt")
+    _brainstorm(root, BRAIN, **TWO)
+    _package_in(root, "TASK-WF-pkg-20261223-000001", ledger_body=_start("1"))
+
+    facts = _read_state(
+        patch_git,
+        root,
+        "issue-9",
+        (".dev/tasks/to-do/TASK-WF-pkg-20261223-000001/progress.md",),
+        clock,
+    ).progress
+
+    assert (facts.stage_index, facts.basis, facts.active) == (2, "ledger+plan", True)
+    assert _states(facts)["enrichment"] == "missing"  # the milestones are still shown

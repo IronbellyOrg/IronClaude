@@ -1,0 +1,286 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.85
+debate_points: 20
+debate_points_agreed: 17
+base_variant: "reviewer-2-card (qa)"
+source_cards:
+  - .dev/reflect/pre-designSpecR1-20261222230433/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-designSpecR1-20261222230433/reviewer-cards/reviewer-2-card.yaml
+merged_output_path: .dev/reflect/pre-designSpecR1-20261222230433/adversarial/merged-output.md
+artifacts_dir: .dev/reflect/pre-designSpecR1-20261222230433/adversarial/adversarial
+debate_skipped_similar: false
+judge_identity: "opus class scoring passes and reconciliation (alias; the resolved model id is not reported by the harness); advocates and fault-finder ran on the sonnet class"
+judge_class_collision: false
+finding_counts: {blocking: 7, medium: 11, note: 2, dropped: 0}
+unresolved_points: [C-013, X-003, A-002]
+unaddressed_invariants_high: [INV-005, INV-006, INV-007, INV-022]
+generated: "2026-12-23T00:03:59Z"
+merged_findings:
+  - id: F1
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    from_debate_points: "C-001"
+    from_cards: "1,2"
+    claim: "Task 9's check that the first worktrees keep their progress rows cannot pass: its fixture (100 x 235 x about 86 B, about 2.02 MB) already exceeds the 1.75 MiB budget, so step 1 drops every row (still_over_by above 0 means none are left) before step 2. It also says 2 MiB; step 2 stops at 1.75 MiB."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 92, line_end: 92}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 97, line_end: 97, quote: "drops every row"}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 162, line_end: 162, quote: "keeps `progress` rows for the first worktrees"}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 205, line_end: 205}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 401, line_end: 401}
+  - id: F2
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    from_debate_points: "C-002"
+    from_cards: "1,2"
+    claim: "Task 3 expects phase `running` for two complete, one blocked and one untouched task, but the spec defines `blocked` as any blocked task and none running; no task is running in that fixture, so the phase is `blocked`. `running` is never defined."
+    refs: ["REQ-1099002"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 69, line_end: 69, quote: "phase `running`"}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 188, line_end: 188, quote: "any blocked task and none running"}
+  - id: F3
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    from_debate_points: "C-004,X-002,INV-005"
+    from_cards: "1,2"
+    claim: "Task 13 exports the consumed object (the fields parse_consumer keeps) as the snapshot's progress root, but the spec says the document unchanged. The View carries only a ProgressBand and ConsumedProgress has no field list, so the repair needs a carrier across Tasks 5, 11, 13 and an open inner schema."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 218, line_end: 218, quote: "the consumed progress object"}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 92, line_end: 92}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 248, line_end: 248, quote: "the document unchanged"}
+      - {role: plan, path: "src/superclaude/cli/observe/export.py", line_start: 192, line_end: 248}
+      - {role: plan, path: "src/superclaude/cli/observe/snapshot.schema.json", line_start: 1, line_end: 12}
+  - id: F4
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    from_debate_points: "C-008"
+    from_cards: "2"
+    claim: "Task 9's check says that after a cut only `progress` and the new `packages_omitted` key differ, but the cut also empties the `packages` list of that entry, so a third value differs. As written the check cannot pass."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 156, line_end: 156}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 161, line_end: 161, quote: "only `progress` and the new"}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 401, line_end: 401}
+  - id: F5
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    from_debate_points: "C-011"
+    from_cards: "2"
+    claim: "Task 13 pins the Known measure as known worktrees over discovered, but the requirements define fully measurable active worktrees over active plus unknown; `discovered` is not a project field. A fixture with an idle worktree gives the wrong denominator."
+    refs: ["REQ-1099004"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 225, line_end: 225, quote: "known worktrees over discovered"}
+      - {role: spec, path: ".dev/brainstorms/20261222-issue-1099-progress-bars-kpis/merged-requirements.md", line_start: 275, line_end: 275}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 115, line_end: 115}
+  - id: F6
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    from_debate_points: "INV-006"
+    from_cards: "probe"
+    claim: "Task 5's AST check says SCHEMA_VERSION and the byte bounds are assigned in progress.py only and no other module under src/superclaude assigns those names, but ten modules assign SCHEMA_VERSION (for example observe/export.py:20, engine/cli.py:24). The check fails as written."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 99, line_end: 99, quote: "AST test in"}
+      - {role: plan, path: "src/superclaude/cli/observe/export.py", line_start: 20, line_end: 20, quote: "SCHEMA_VERSION = 1"}
+      - {role: plan, path: "src/superclaude/cli/engine/cli.py", line_start: 24, line_end: 24, quote: "SCHEMA_VERSION = 1"}
+  - id: F7
+    grade: blocking
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    from_debate_points: "INV-007"
+    from_cards: "probe"
+    claim: "Tasks 4, 6 and 7 give unknown worktree rows reasons (`unread`, `no-evidence`, the free unscanned text) that the closed `reason` enum of 11 package-level values lacks, and worktrees[] has no reason field; Task 4's check that the document validates conflicts with them."
+    refs: ["REQ-1099001", "REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 31, line_end: 31}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 84, line_end: 86}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 108, line_end: 108}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 116, line_end: 116}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 118, line_end: 118}
+  - id: F8
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    from_debate_points: "C-003,X-001"
+    from_cards: "1,2"
+    claim: "unknown_worktree(reason) takes no worktreeKey or label, and a None progress row carries no identity, so unread worktrees have no key or sort position in the spec's display order (blocked, stage index, worktreeKey)."
+    refs: ["REQ-1099004"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 76, line_end: 76, quote: "unknown_worktree("}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 156, line_end: 156}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 87, line_end: 87}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 201, line_end: 201}
+  - id: F9
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: other
+    from_debate_points: "C-005"
+    from_cards: "1"
+    claim: "Task 11 puts the 30 s future-clock rule in parse_sweep, which has no clock; the collector caches the SweepRead until the file changes, so a verdict computed at read time freezes; which rule wins against the existing 1 s skew rule is unstated."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 189, line_end: 189}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 196, line_end: 196}
+      - {role: plan, path: "src/superclaude/cli/observe/sweepfile.py", line_start: 268, line_end: 268}
+      - {role: plan, path: "src/superclaude/cli/observe/view.py", line_start: 540, line_end: 542}
+      - {role: plan, path: "src/superclaude/cli/observe/collector.py", line_start: 276, line_end: 277}
+  - id: F10
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    from_debate_points: "C-006"
+    from_cards: "2"
+    claim: "Task 11's checks cover a future observedAt and keeping the previous object, but not a future generatedAt or keeping the retained object's age, which Revision 1 requires; a reader that ignores generatedAt passes the listed checks."
+    refs: ["REQ-1099003", "REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 189, line_end: 189, quote: "more than 30 seconds ahead"}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 196, line_end: 196}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 414, line_end: 414}
+  - id: F11
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: other
+    from_debate_points: "C-009"
+    from_cards: "2"
+    claim: "Task 3 must return PackageFacts, the package result type of the spec, but the plan introduces that type only in Task 4, which depends on Task 3; define it where it is first used."
+    refs: ["REQ-1099002"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 61, line_end: 70}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 74, line_end: 76}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 93, line_end: 94}
+  - id: F12
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    from_debate_points: "C-010,X-003"
+    from_cards: "2"
+    claim: "No task carries the spec's live look at the screen on known fixture counts (WP8). It can only be a bullet of the rendering task (verification-only tasks are barred), and observe --fixture ignores --sweep-dir, so the bullet needs a stated command and start state."
+    refs: ["REQ-1099001", "REQ-1099004"]
+    citations:
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 312, line_end: 312}
+      - {role: plan, path: "src/superclaude/cli/observe/collector.py", line_start: 250, line_end: 260}
+      - {role: plan, path: "src/superclaude/cli/observe/commands.py", line_start: 179, line_end: 185}
+  - id: F13
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    from_debate_points: "C-013"
+    from_cards: "2"
+    claim: "Task 4 copies the stage-index rules of the spec but not its last sentence that project stage counts use the stage word, not the index, and no check tests it; Task 1 lists stageCounts without a key rule."
+    refs: ["REQ-1099002"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 76, line_end: 76}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 192, line_end: 192, quote: "use the word, not the index"}
+  - id: F14
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: other
+    from_debate_points: "INV-002"
+    from_cards: "probe"
+    claim: "revision is computed over the document in build_document, but fit_budget then drops rows and changes sums; nothing says revision is recomputed, so two different documents can carry the same revision."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 76, line_end: 76}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 92, line_end: 92}
+      - {role: spec, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/source.md", line_start: 200, line_end: 200}
+  - id: F15
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: contradiction
+    from_debate_points: "INV-003"
+    from_cards: "probe"
+    claim: "Task 9 sets generatedAt to the scan's observed_at, which is the sweep start time (commands.py:606), while observedAt is the end of collection (probes.py:2185); generatedAt can precede observedAt by up to the 90 s budget, against the requirement that generatedAt is the publication time."
+    refs: ["REQ-1099003"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 156, line_end: 156, quote: "`generatedAt` is"}
+      - {role: plan, path: "src/superclaude/cli/sweep/commands.py", line_start: 606, line_end: 606}
+      - {role: plan, path: "src/superclaude/cli/sweep/probes.py", line_start: 2185, line_end: 2186}
+      - {role: spec, path: ".dev/brainstorms/20261222-issue-1099-progress-bars-kpis/merged-requirements.md", line_start: 129, line_end: 129}
+  - id: F16
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    from_debate_points: "INV-015"
+    from_cards: "probe"
+    claim: "The brainstorm protocol writes enrichment/ only when applicable, so a spec run can never reach 4 of 4 milestones and its worktree stays active forever; stage 1 versus 2 precedence is undefined when a brainstorm and a plan are both bound."
+    refs: ["REQ-1099001", "REQ-1099002"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 76, line_end: 76}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 123, line_end: 123}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 173, line_end: 173}
+      - {role: plan, path: "src/superclaude/skills/sc-brainstorm-protocol/SKILL.md", line_start: 57, line_end: 58}
+  - id: F17
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: missing-requirement
+    from_debate_points: "INV-012"
+    from_cards: "probe"
+    claim: "When step 1 drops every row, the project task sums are 0 of 0 while active worktrees can be above 0; Task 14 fills the bar from complete over total (a zero division) and its only zero rule covers no active worktree."
+    refs: ["REQ-1099001", "REQ-1099004"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 234, line_end: 234}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 240, line_end: 240}
+  - id: F18
+    grade: medium
+    severity: MAJOR
+    blocking: false
+    category: contradiction
+    from_debate_points: "INV-021"
+    from_cards: "probe"
+    claim: "Task 15 builds the band lines in _compose and hands them to _framed_ledger, but the project row's `+k more` depends on the row budget that _framed_ledger computes from capacity0 after the first pass, so the row text cannot be final when _compose builds it."
+    refs: ["REQ-1099001"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 247, line_end: 247}
+      - {role: plan, path: "src/superclaude/cli/observe/render.py", line_start: 1222, line_end: 1222}
+  - id: F19
+    grade: note
+    severity: MINOR
+    blocking: false
+    category: other
+    from_debate_points: "C-007"
+    from_cards: "1,2"
+    claim: "Task 12 corrects comments about the ten minute sweep but not the --sweep-max-age help string at commands.py:530 that repeats it; the 1200 second default is right."
+    refs: ["REQ-1099003"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 203, line_end: 203}
+      - {role: plan, path: "src/superclaude/cli/observe/commands.py", line_start: 530, line_end: 530}
+  - id: F20
+    grade: note
+    severity: MINOR
+    blocking: false
+    category: other
+    from_debate_points: "C-012"
+    from_cards: "1"
+    claim: "Task 8's allow-list names brainstorm reads that Task 10 adds, and Task 10's check uses Task 8's wrapped-open test while declaring Depends on Task 7 only; numeric order makes it work."
+    refs: ["REQ-1099006"]
+    citations:
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 140, line_end: 140}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 171, line_end: 171}
+      - {role: plan, path: ".dev/tasks/to-do/TASK-WF-designSpecR1-20261222-230129/TASK-WF-designSpecR1-20261222-230129.md", line_start: 180, line_end: 180}
+dropped_findings: []

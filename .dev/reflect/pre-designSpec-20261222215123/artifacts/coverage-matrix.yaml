@@ -1,0 +1,280 @@
+# coverage-matrix.yaml (STUB, filled in place)
+# UC-1 pre-execution, Wave 1B.0 two-pass extraction + matching
+spec: .dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/TASK-WF-designSpec-20261222-214430.md
+citation_base: ".dev/tasks/to-do/TASK-WF-designSpec-20261222-214430/ (spec cites are source.md:LINE, tasklist cites are TASK-WF-designSpec-20261222-214430.md:LINE)"
+summary:
+  parsed_count: 6
+  inferred_count: 32
+  total_count: 38
+  matched_parsed_count: 6
+  matched_union_count: 31
+  coverage_pct: 1.0
+  coverage_pct_union: 0.8158
+  unmapped_requirements: []
+  unmapped_requirements_union: [INF-001, INF-013, INF-016, INF-024, INF-029, INF-030, INF-032]
+  coverage_degraded: parsed-sparse   # inferred_count 32 > parsed_count 6 (Step 1B.2b): Tier-1 stop is forbidden unless the user pins it
+  coverage_undefined: false
+  S_scope: 16                        # tasklist items (## Task 1 .. ## Task 16)
+  S_domains: 4                       # code, tests, docs, config (see S_domains_basis); infra is not touched
+  S_domains_basis:
+    code: [src/superclaude/contracts/progress.py, src/superclaude/cli/sweep/models.py, src/superclaude/cli/sweep/probes.py, src/superclaude/cli/sweep/report.py, src/superclaude/cli/observe/sweepfile.py, src/superclaude/cli/observe/view.py, src/superclaude/cli/observe/export.py, src/superclaude/cli/observe/render.py, src/superclaude/cli/observe/terminal.py, src/superclaude/cli/observe/commands.py]
+    tests: [tests/test_progress.py, tests/sweep/test_probes_allowlist.py, tests/sweep/test_readonly.py, tests/sweep/test_report.py, tests/sweep/test_quiet_publication.py, tests/sweep/test_watch_contract.py, tests/observe/test_sweepfile.py, tests/observe/test_view.py, tests/observe/test_render.py, tests/observe/test_height_budget.py, tests/observe/test_snapshot_schema.py]
+    docs: [docs/user-guide/observer.md]
+    config: [src/superclaude/contracts/progress.schema.json, src/superclaude/cli/observe/snapshot.schema.json]   # JSON schema contract files counted as config; if they are counted as code, S_domains is 3
+  missing_implementations_count: 0   # the plan adds frozen dataclasses and functions only; no Interface/AbstractMethod/Protocol/Trait/Class-with-implementors, so the FR-1 kind-guard never fires (implementation_coverage_pct null)
+  S_dev_density: 0.1842              # (7 unmapped union rows + 0 missing implementations) / 38 union rows; above 0.10 and below the 0.20 escalation line
+  true_gaps_among_unmapped: [INF-013, INF-030]        # the other five misses are artefacts of the single-task containment rule (see each row note)
+matching_params:
+  id_regex: '\b(R-\d+|REQ-\d+|SPEC-\d+|T-\d+)\b'   # Pass 1, fenced code skipped; no range tokens in the spec; the only parsed IDs are REQ-1099001..006
+  parsed_span: "list item of the acceptance block, source.md:396-401 (also the traceability rows source.md:310 and source.md:320-325, which mention the same IDs); no inferred quote touches those lines"
+  parsed_match: "exact token \\bREQ-1099NNN\\b inside a '## Task N:' item (Covers: lines)"
+  inferred_match: "containment: casefold, tokens [a-z0-9_]+, stopwords removed, ratio = |quote words in task words| / |quote words| against ONE task item (heading to the next '##' heading), best ratio wins, first task on ties, threshold >= 0.6"
+  stopwords: "a an the and or but nor so yet if then than as while because of in on at to for from by with without into onto over under after before between through per via within inside outside against about until up is are was were be been being am do does did has have had will would shall should can could may might must"
+  computed_by: "one read-only uv run python -I stdin script over the two files; it also asserted that every quote sits verbatim on its cited line (32 of 32 true)"
+  dedup_dropped: "WP6 row (source.md:310) and the traceability rows (source.md:320-325) were not used as inferred quotes: they carry parsed IDs"
+rows:
+  # ---- Pass 1: parsed (6) ----
+  - {id: REQ-1099001, source: parsed, citation: "source.md:396", matched_tasks: [Task 6, Task 7, Task 11, Task 13, Task 14, Task 15], match_method: exact}
+  - {id: REQ-1099002, source: parsed, citation: "source.md:397", matched_tasks: [Task 2, Task 3, Task 4, Task 10], match_method: exact}
+  - {id: REQ-1099003, source: parsed, citation: "source.md:398", matched_tasks: [Task 2, Task 6, Task 9, Task 12], match_method: exact}
+  - {id: REQ-1099004, source: parsed, citation: "source.md:399", matched_tasks: [Task 4, Task 7, Task 9, Task 13, Task 14], match_method: exact}
+  - {id: REQ-1099005, source: parsed, citation: "source.md:400", matched_tasks: [Task 16], match_method: exact}
+  - {id: REQ-1099006, source: parsed, citation: "source.md:401", matched_tasks: [Task 1, Task 5, Task 8, Task 9, Task 11, Task 13, Task 16], match_method: exact}
+  # ---- Pass 2: inferred (32); best_ratio is the containment ratio of the best single task ----
+  - id: INF-001
+    source: inferred
+    quote: "The size budget is enforced inside `to_json` too, on the whole serialized document"
+    citation: "source.md:28"
+    matched_tasks: []
+    match_method: none
+    best_candidate: {task: Task 5, ratio: 0.5}
+    note: "ARTEFACT: the words split between Task 5 (fit_budget) and Task 9 (to_json call, tasklist:153); Task 9 does apply fit_budget in to_json, so the intent is covered"
+  - id: INF-002
+    source: inferred
+    quote: "`progress` is NOT added to `WATCH_CONSUMED_FIELDS`, so it never makes a tick non-quiet"
+    citation: "source.md:29"
+    matched_tasks: [Task 9]
+    match_method: containment
+    best_ratio: 0.6
+  - id: INF-003
+    source: inferred
+    quote: "A central PostgreSQL database (OD-1), a new per-task write (OD-2), a spec-record writer (OD-3), the host timer (OD-4), a watcher or an observer-side derivation (OD-5)."
+    citation: "source.md:33"
+    matched_tasks: [Task 16]
+    match_method: containment
+    best_ratio: 0.8095
+  - id: INF-004
+    source: inferred
+    quote: "`cli/observe` never imports `cli/sweep` and the reverse; both import `contracts.progress` only."
+    citation: "source.md:70"
+    matched_tasks: [Task 9]
+    match_method: containment
+    best_ratio: 0.6364
+    note: "weak match by words; the real carriers are Task 2 AST test (tasklist:54) and Task 12 (own helper, tasklist:199)"
+  - id: INF-005
+    source: inferred
+    quote: "No percent is stored. Unknown is JSON null plus a `reason` (a deliberate difference from the snapshot's string UNKNOWN)."
+    citation: "source.md:120"
+    matched_tasks: [Task 1]
+    match_method: containment
+    best_ratio: 0.6154
+  - id: INF-006
+    source: inferred
+    quote: "No write, no process, no git call is added (the existing `git status` call per worktree already supplies `changed_paths`, `probes.py:1423`)."
+    citation: "source.md:140"
+    matched_tasks: [Task 6]
+    match_method: containment
+    best_ratio: 0.6667
+  - id: INF-007
+    source: inferred
+    quote: "Folder presence never binds; `PackageRecord.active` is not the activity rule"
+    citation: "source.md:163"
+    matched_tasks: [Task 7]
+    match_method: containment
+    best_ratio: 1.0
+  - id: INF-008
+    source: inferred
+    quote: "A line that matches no pattern gives `ledger-nonconforming` with its line number and no counts; a cut last line gives `ledger-truncated`; unknown task ids and duplicate headings give `conflict`."
+    citation: "source.md:180"
+    matched_tasks: [Task 3]
+    match_method: containment
+    best_ratio: 0.6667
+  - id: INF-009
+    source: inferred
+    quote: "A worktree whose stage word is `plan`, `implement` or `debug` with no bound package gets index null, reason `package-unbound`."
+    citation: "source.md:192"
+    matched_tasks: [Task 4]
+    match_method: containment
+    best_ratio: 1.0
+  - id: INF-010
+    source: inferred
+    quote: "Equal normalized facts across worktrees count once; differing facts exclude the package from sums with reason `conflict` and set coverage `partial`; never choose by newest time."
+    citation: "source.md:196"
+    matched_tasks: [Task 4]
+    match_method: containment
+    best_ratio: 0.6
+  - id: INF-011
+    source: inferred
+    quote: "`revision` = first 16 hex characters of SHA-256 over the canonical JSON (sorted keys, no spaces) of the document without `generatedAt`, `observedAt` and `revision`; repeated sweeps over identical facts give the same value."
+    citation: "source.md:200"
+    matched_tasks: [Task 4]
+    match_method: containment
+    best_ratio: 0.6957
+  - id: INF-012
+    source: inferred
+    quote: "Order for display: blocked rows first, then stage index, then `worktreeKey`; never by ratio."
+    citation: "source.md:201"
+    matched_tasks: [Task 4]
+    match_method: containment
+    best_ratio: 0.6
+  - id: INF-013
+    source: inferred
+    quote: "(2) if still over, shrink the existing `worktrees[].packages` lists of the sweep section (these are the 235-package lists the invariant probe measured); (3) never touch `rows[]` (session rows) and never truncate JSON text."
+    citation: "source.md:205"
+    matched_tasks: []
+    match_method: none
+    best_candidate: {task: Task 9, ratio: 0.5217}
+    note: "TRUE GAP: Task 5 (tasklist:90) implements only step (1), dropping progress rows; nothing shrinks the sweep section's worktrees[].packages lists, which Task 9 AC (tasklist:159) needs for 100 worktrees"
+  - id: INF-014
+    source: inferred
+    quote: "otherwise `View.progress` is None and the screen is byte-identical to the release-1 surface (test T30 against `tests/observe/golden_release1_surface.json`)"
+    citation: "source.md:235"
+    matched_tasks: [Task 13]
+    match_method: containment
+    best_ratio: 0.8125
+  - id: INF-015
+    source: inferred
+    quote: "Budget 0: no band and nothing else changes. Budget 1: project row only."
+    citation: "source.md:243"
+    matched_tasks: [Task 15]
+    match_method: containment
+    best_ratio: 0.8182
+  - id: INF-016
+    source: inferred
+    quote: "No new focus mode and no new key in v1; hidden rows are reachable only through the snapshot export (recorded follow-up)."
+    citation: "source.md:244"
+    matched_tasks: []
+    match_method: none
+    best_candidate: {task: Task 9, ratio: 0.4286}
+    note: "ARTEFACT/benign: no task adds a focus mode or key, so the restriction holds by silence; the plan does not record the follow-up"
+  - id: INF-017
+    source: inferred
+    quote: "`find_sweep_dir` keeps `--sweep-dir` first, then the ancestors of the current folder, then the main checkout found from the worktree's `.git` pointer file with the 4096-byte cap (INV-011); it runs no process and no git"
+    citation: "source.md:248"
+    matched_tasks: [Task 12]
+    match_method: containment
+    best_ratio: 0.84
+  - id: INF-018
+    source: inferred
+    quote: "both published files carry an identical `progress` for identical facts; a changed ledger changes `progress` on a quiet tick and creates no new report pair"
+    citation: "source.md:289"
+    matched_tasks: [Task 9]
+    match_method: containment
+    best_ratio: 0.8235
+  - id: INF-019
+    source: inferred
+    quote: "the screen stays on the same layout path it would take with no band; band rows never push ledger rows below `min(MIN_LEDGER_ROWS, ...)`; every band line is one line"
+    citation: "source.md:292"
+    matched_tasks: [Task 15]
+    match_method: containment
+    best_ratio: 0.8421
+  - id: INF-020
+    source: inferred
+    quote: "bindings with the per-tick memo equal bindings without it on a 105-package fixture; a changed `source.md` (size or mtime) invalidates its entry"
+    citation: "source.md:293"
+    matched_tasks: [Task 7]
+    match_method: containment
+    best_ratio: 0.875
+  - id: INF-021
+    source: inferred
+    quote: "passes: schema version and bounds are defined once, in `contracts/progress.py`, and imported elsewhere"
+    citation: "source.md:294"
+    matched_tasks: [Task 5]
+    match_method: containment
+    best_ratio: 1.0
+    note: "matched by words, but see finding F-07: the make lint-architecture check cannot verify this claim"
+  - id: INF-022
+    source: inferred
+    quote: "finds the main checkout's `.dev/sweeps`; parity test against `scope.project_scope` on the same fixture"
+    citation: "source.md:295"
+    matched_tasks: [Task 12]
+    match_method: containment
+    best_ratio: 1.0
+  - id: INF-023
+    source: inferred
+    quote: "Contract and producer: schema, `progress.py` (ledger parse, plan ids, measure, build, fit, validate, consume), pin test"
+    citation: "source.md:305"
+    matched_tasks: [Task 3]
+    match_method: containment
+    best_ratio: 0.625
+    note: "WP1 is spread over Tasks 1 to 5; the word match picks Task 3 only"
+  - id: INF-024
+    source: inferred
+    quote: "Sweep reads: `WorktreeState.progress`, `read_progress_inputs`, bounded paired read, stage-file guard, locator and memo, brainstorm folder binding"
+    citation: "source.md:306"
+    matched_tasks: []
+    match_method: none
+    best_candidate: {task: Task 6 (tie with Task 7), ratio: 0.5625}
+    note: "ARTEFACT: WP2 is split over Tasks 6, 7 and 10 by the plan, so no single task passes 0.6; all named parts are present in those tasks"
+  - id: INF-025
+    source: inferred
+    quote: "one measured sweep on this checkout stays inside the 90 s budget (measurement recorded, not assumed)"
+    citation: "source.md:306"
+    matched_tasks: [Task 9]
+    match_method: containment
+    best_ratio: 0.6154
+    note: "matched by words only; Task 9 (tasklist:153,161) records a synthetic read_progress_inputs timing, not one measured sweep, see finding F-06"
+  - id: INF-026
+    source: inferred
+    quote: "Sweep publish: `to_json` key, `fit_budget`, both publication paths"
+    citation: "source.md:307"
+    matched_tasks: [Task 9]
+    match_method: containment
+    best_ratio: 0.75
+  - id: INF-027
+    source: inferred
+    quote: "Observer data: `SweepRead.progress`, `parse_sweep`, `View.progress`, `build_view`, export, snapshot schema, sweep-file discovery"
+    citation: "source.md:308"
+    matched_tasks: [Task 13]
+    match_method: containment
+    best_ratio: 0.6923
+    note: "WP4 is spread over Tasks 11, 12, 13"
+  - id: INF-028
+    source: inferred
+    quote: "Rendering: glyph, band lines, two-pass budget on both paths, goldens"
+    citation: "source.md:309"
+    matched_tasks: [Task 15]
+    match_method: containment
+    best_ratio: 0.6
+  - id: INF-029
+    source: inferred
+    quote: "meanings of stage, done, unknown, KPIs, update timing and the contract are described; the sweep-timer dependency is stated"
+    citation: "source.md:311"
+    matched_tasks: []
+    match_method: none
+    best_candidate: {task: Task 16, ratio: 0.5385}
+    note: "ARTEFACT: Task 16 (tasklist:259, 264-266) states every item; the phrasing differs"
+  - id: INF-030
+    source: inferred
+    quote: "`make test`, `make lint` pass; T15 empty diff; a live look at the screen on a known fixture matches the counts"
+    citation: "source.md:312"
+    matched_tasks: []
+    match_method: none
+    best_candidate: {task: Task 3, ratio: 0.3571}
+    note: "TRUE GAP: no task AC runs make test or make lint (grep of the tasklist finds only make lint-architecture at tasklist:97) and none checks a rendered fixture; T15 (empty diff) is carried by Task 8 and Task 16"
+  - id: INF-031
+    source: inferred
+    quote: "It does depend on a host cron line that exists outside this repository (OD-4); the plan must state that dependency and must not install or edit it."
+    citation: "source.md:347"
+    matched_tasks: [Task 16]
+    match_method: containment
+    best_ratio: 0.7647
+  - id: INF-032
+    source: inferred
+    quote: "the plan must keep WP1 first, state the OD-4 dependency, and carry the acceptance block of the issue (`criteria.md` append) unchanged"
+    citation: "source.md:392"
+    matched_tasks: []
+    match_method: none
+    best_candidate: {task: Task 7, ratio: 0.5625}
+    note: "ARTEFACT: WP1 is Task 1 to 5 (first), the OD-4 dependency is in the Constraints (tasklist:21) and Task 16, and every REQ id sits on a Covers line; the block itself stays in source.md as in earlier packages"

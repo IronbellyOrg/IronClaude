@@ -1,0 +1,11 @@
+ORCA OBSERVER  SYNTHETIC FIXTURE empty, not Orca data  scope=bound  one Run only
+                                                                       READ ONLY
+worker-list OK 0s  messages UNVERIFIED (not read)
+collected 0 / reported 0  no source: settled, frozen, cost
+source counts: active 0 / reclaimable 0 / retained 0 / released 0
+Human questions: source UNVERIFIED, 0 rows interpreted, not "no questions"
+worker-reported, not questions  o alive; any other state is spelled out
+no observed items in this source window; not proof none exist
+worker-list returned 0 workers in scope=bound
+--------------------------------------------------------------------------------
+j/k move  Enter detail  / filter  h history  e export  q quit  shown 0/0

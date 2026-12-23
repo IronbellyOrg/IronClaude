@@ -18,6 +18,7 @@ from types import MappingProxyType
 from typing import Any, Mapping
 
 from superclaude.cli.observe.sanitize import sanitize
+from superclaude.contracts import progress as progress_contract
 
 # A report is 100 sessions (the largest grid cell: 100 sessions over 10 Runs) with person rows,
 # `detail` on every row and an `asks` list; test_sweepfile measures that file and asserts the
@@ -89,6 +90,14 @@ class SweepRead:
     cut: bool = False
     ask_relay_scan: str | None = None
     ask_relay_lapsed: bool | None = None
+    # Issue 1099: the ``progress`` object of the file. ``progress_state`` is ``ok``, ``absent``,
+    # ``invalid`` or ``unsupported-version`` (None only for a read that never parsed a file);
+    # ``progress`` holds the parsed object only when the state is ``ok``. A bad object sets
+    # these two fields and nothing else. ``progress_stale`` is set only by the collector, when a
+    # newer read held an older ``observedAt`` and the last accepted object was kept instead.
+    progress: "progress_contract.ConsumedProgress | None" = None
+    progress_state: str | None = None
+    progress_stale: bool = False
     # The folder the reader resolved (None when it found none). Set by read_sweep only.
     folder: str | None = None
     # Set only by the collector, on a failed read while a max age is set: the previous good
@@ -117,11 +126,68 @@ def _fail(state: str, reason: str, file_name: str | None = None) -> SweepRead:
     return SweepRead(state=state, reason=reason, file_name=file_name)
 
 
+GIT_POINTER_LIMIT = 4096  # bytes read from a worktree's ``.git`` pointer file
+
+
+def _main_checkout(start: Path) -> Path | None:
+    """The main checkout of the repository that holds ``start``, or None.
+
+    The nearest ancestor of ``start`` with a ``.git`` entry is the worktree. A ``.git`` folder
+    means it is the main checkout itself (nothing more to find). A ``.git`` pointer file
+    (``gitdir: <main>/.git/worktrees/<name>``, at most 4096 bytes, a regular file) names the
+    main checkout. Any other shape gives None. A filesystem read only: no process, no git. The
+    same rule as ``superclaude.cli.sweep.scope.project_scope`` (this package may not import it;
+    a test compares the two).
+    """
+    for folder in (start, *start.parents):
+        git = folder / ".git"
+        try:
+            if git.is_dir():
+                return None
+            fd = os.open(git, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return None
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                return None
+            raw = os.read(fd, GIT_POINTER_LIMIT + 1)
+        except OSError:
+            return None
+        finally:
+            os.close(fd)
+        if len(raw) > GIT_POINTER_LIMIT:
+            return None
+        lines = raw.decode("utf-8", "replace").splitlines()
+        first = lines[0] if lines else ""
+        if not first.startswith("gitdir:"):
+            return None
+        text = first[len("gitdir:") :].strip()
+        if not text or "\x00" in text:
+            return None
+        target = Path(text)
+        try:
+            target = (target if target.is_absolute() else folder / target).resolve()
+        except (OSError, RuntimeError, ValueError):
+            return None
+        if target.parent.name != "worktrees" or target.parent.parent.name != ".git":
+            return None
+        main = target.parent.parent.parent
+        try:
+            return main if (main / ".git").is_dir() else None
+        except OSError:
+            return None
+    return None
+
+
 def find_sweep_dir(
     sweep_dir: str | os.PathLike[str] | None, auto_search: bool, cwd: str | None = None
 ) -> Path | None:
     """``--sweep-dir`` if given; else, only when allowed, the nearest ancestor of ``cwd``
-    holding ``.dev/sweeps`` (a filesystem check, no git); else None."""
+    holding ``.dev/sweeps``; else, for a linked worktree, the ``.dev/sweeps`` of its main
+    checkout (read from the worktree's ``.git`` pointer file: a filesystem check, no git);
+    else None."""
     if sweep_dir is not None and str(sweep_dir) != "":
         return Path(sweep_dir)
     if not auto_search:
@@ -134,6 +200,9 @@ def find_sweep_dir(
         candidate = folder / ".dev" / "sweeps"
         if candidate.is_dir():
             return candidate
+    main = _main_checkout(start)
+    if main is not None and (main / ".dev" / "sweeps").is_dir():
+        return main / ".dev" / "sweeps"
     return None
 
 
@@ -295,6 +364,7 @@ def parse_sweep(data: bytes, file_name: str | None = None) -> SweepRead:
     net = _dict(doc.get("safety_net"))
     lapsed = net.get("lapsed")
     rows, sweep_rows, bad_rows = _rows(doc["rows"])
+    consumed = progress_contract.parse_consumer(doc.get("progress"), sanitize)
     return SweepRead(
         state=OK,
         file_name=file_name,
@@ -311,7 +381,29 @@ def parse_sweep(data: bytes, file_name: str | None = None) -> SweepRead:
         or summary.get("total_is_lower_bound") is True,
         ask_relay_scan=_text(net.get("last_scan_at")),
         ask_relay_lapsed=lapsed if isinstance(lapsed, bool) else None,
+        progress=consumed if consumed.state == "ok" else None,
+        progress_state=consumed.state,
     )
+
+
+# A progress document dated more than this far ahead of the observer's clock is not believed.
+PROGRESS_FUTURE_S = 30.0
+
+
+def iso_to_epoch(value: object) -> float | None:
+    """Seconds since the epoch of an ISO 8601 text (``Z`` accepted); None when it is not one."""
+    return _epoch(value)
+
+
+def progress_timed(progress: "progress_contract.ConsumedProgress", now: float) -> bool:
+    """False when ``generatedAt`` or ``observedAt`` cannot be read as a time, or lies more than
+    ``PROGRESS_FUTURE_S`` ahead of ``now`` (the observer's clock); a document that is not
+    believed is shown as ``invalid``."""
+    for text in (progress.generated_at, progress.observed_at):
+        when = _epoch(text)
+        if when is None or when - now > PROGRESS_FUTURE_S:
+            return False
+    return True
 
 
 def read_sweep(

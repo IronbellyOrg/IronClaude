@@ -1,0 +1,6 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261223-001711/retry/T7/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/sweep/probes.py
+RESTORED tests/sweep/test_probes_allowlist.py
+DONE
+EXIT=0

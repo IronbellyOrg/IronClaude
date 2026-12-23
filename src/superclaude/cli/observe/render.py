@@ -12,6 +12,8 @@ matched over worker-controlled text.
 
 from __future__ import annotations
 
+import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from itertools import zip_longest
 
@@ -52,10 +54,13 @@ from superclaude.cli.observe.view import (
     UNAVAILABLE,
     CountsToken,
     DeskView,
+    ProgressBand,
     QuestionLine,
     QuestionsPanel,
     RowView,
     View,
+    WorktreeRow,
+    format_age,
     text_of,
 )
 
@@ -1128,6 +1133,156 @@ def _title_bar(lines: list[str], policy: TerminalPolicy) -> list[Line]:
     return out + [join(seg(" " * (width - cell_len(badge))), seg(badge, "attention"))]
 
 
+# -- the progress band (issue 1099) -------------------------------------------------------------
+#
+# Pure builders: a ``ProgressBand`` becomes one screen line per item. The band carries counts and
+# state words, never a percent or an estimate. A line is never wrapped: it is cut to the width it
+# is given, signals first, because the tail of the line is the part that drops. The fraction and
+# the state word come before the signals, so they survive a cut.
+
+BAND_BAR_CELLS = {"short": 10, "line": 14, "full": 20}
+BAND_LABEL_CELLS = 24
+BAND_STAGE_CELLS = 15  # the stage text and its gap
+# Known reasons that replace the bar and the counts, in the words the person reads.
+BAND_REASON_WORDS = {
+    "plan-changed": "plan changed",
+    "source-changed": "source changed",
+    "ledger-over-bound": "ledger too large",
+    "ledger-nonconforming": "ledger nonconforming",
+    "package-unbound": "package unbound",
+}
+
+
+def _band_bar(done: int, total: int, width: int, policy: TerminalPolicy) -> str:
+    """``[###---]``: the filled cells are the floor of ``width`` times ``done`` over ``total``."""
+    filled = min(width, max(0, (width * done) // total)) if total > 0 else 0
+    return (
+        "["
+        + glyph("block", policy) * filled
+        + glyph("bar_empty", policy) * (width - filled)
+        + "]"
+    )
+
+
+def _band_clean(text: str) -> str:
+    """One line of text: a line break or tab becomes a space and any other control character
+    goes. The view already ran ``sanitize``; this keeps the builders safe on their own and never
+    escapes a second time."""
+    return "".join(
+        " " if ch in "\n\r\t\v\f" else ch
+        for ch in text
+        if ch in "\n\r\t\v\f" or unicodedata.category(ch) not in ("Cc", "Cf", "Cs")
+    )
+
+
+def _band_reason_words(reason: str) -> str:
+    return _band_clean(BAND_REASON_WORDS.get(reason, reason.replace("-", " ")))
+
+
+def band_project_line(
+    band: ProgressBand,
+    policy: TerminalPolicy,
+    hidden: int = 0,
+    width: int | None = None,
+) -> Line:
+    """The project row. At 80 columns: active, the fraction, open and blocked; from 116 columns
+    also known, awaiting final and the age. ``hidden`` worktree rows show as ``+k more``.
+
+    With ``width`` given, the pieces after the fraction drop from the right until the row fits
+    (the age, awaiting final, known, blocked, then open), so ``+k more`` and the fraction are
+    never the part that is cut, at every width class."""
+    project = band.project
+    wide = policy.width_class in ("line", "full")
+    active = "unknown" if project.active is None else str(project.active)
+    head = f"PROJECT {active} active"
+    if project.partial or (project.unknown or 0) > 0:
+        head += " +?"
+    pieces = [head]
+    if project.active and project.total:  # no bar and no fraction without work to count
+        cells = BAND_BAR_CELLS.get(policy.width_class, BAND_BAR_CELLS["short"])
+        pieces.append(_band_bar(project.done or 0, project.total, cells, policy))
+        label = "known tasks" if project.partial else "tasks"
+        fraction = f"{project.done or 0}/{project.total} {label}"
+        pieces.append(f"{fraction} stale" if band.stale else fraction)
+    elif band.stale:
+        pieces.append("stale")
+    extras: list[str] = []  # the pieces that can drop, in display order
+    if project.active and project.total:
+        extras.append(f"open {project.open}" if project.open is not None else "open ?")
+        extras.append(
+            f"blocked {project.blocked}" if project.blocked is not None else "blocked ?"
+        )
+    if wide:
+        if project.known_of is not None and project.active:
+            extras.append(f"known {project.known}/{project.known_of}")
+        if project.active:
+            extras.append(f"awaiting final {project.awaiting_final}")
+        if band.age_seconds is not None:
+            extras.append(f"age {format_age(band.age_seconds)}")
+    more = [f"+{hidden} more"] if hidden > 0 else []
+    while True:
+        text = "  ".join(pieces + extras + more)
+        if width is None or not extras or cell_len(text) <= width:
+            return seg(text, "body")
+        extras.pop()
+
+
+def band_worktree_line(row: WorktreeRow, policy: TerminalPolicy) -> Line:
+    """One worktree row: indent, label (24 cells, cut with the truncate glyph), stage, then the
+    bar and the counts, or the state words; blocked, retries and last change join from 116
+    columns. Never a percent."""
+    width_class = policy.width_class
+    bar_cells = BAND_BAR_CELLS.get(width_class, BAND_BAR_CELLS["short"])
+    label = clip(_band_clean(row.label), BAND_LABEL_CELLS, policy)
+    label += " " * max(BAND_LABEL_CELLS - cell_len(label), 0)
+    stage = f"stage {row.stage_index}/{row.stage_of}" if row.stage_index else "stage ?"
+    if row.milestones is not None and width_class == "full":
+        stage += " spec"
+    stage += " " * max(BAND_STAGE_CELLS - cell_len(stage), 1)
+    role = "body"
+    tail = ""
+    if row.milestones is not None:
+        done, of = row.milestones
+        body = f"{_band_bar(done, of, bar_cells, policy)}   {done}/{of} milestones"
+        if width_class == "full" and row.basis:
+            tail = f"  basis {row.basis}"
+    elif row.done is not None and row.total:
+        body = (
+            f"{_band_bar(row.done, row.total, bar_cells, policy)}"
+            f"   {row.done}/{row.total} tasks"
+        )
+        signals = []
+        if row.blocked > 0:
+            signals.append(f"{row.blocked} blocked")
+        if row.retries:
+            signals.append(f"retries {row.retries}")
+        if row.last_change_age_seconds is not None:
+            age = format_age(row.last_change_age_seconds)
+            signals.append(f"last change {age}" if width_class == "full" else age)
+        if signals and width_class != "short":
+            tail = "    " + "  ".join(signals)
+    elif row.reason is not None:
+        body, role = _band_reason_words(row.reason), "muted"
+    else:
+        body, role = "unknown", "muted"
+    return join(seg("  " + label + stage, "body"), seg(body, role), seg(tail, "body"))
+
+
+def band_lines(
+    band: ProgressBand | None, policy: TerminalPolicy, budget: int, width: int
+) -> list[Line]:
+    """At most ``budget`` lines, each cut to ``width`` cells. Budget 0: none; 1: the project row
+    only; n of 2 or more: the project row and n minus 1 worktree rows, the rest as ``+k more`` on
+    the project row. Worktree rows keep the order the producer gave (blocked, stage, key)."""
+    if band is None or budget <= 0:
+        return []
+    shown = band.rows[: budget - 1]
+    hidden = len(band.rows) - len(shown)
+    lines = [band_project_line(band, policy, hidden, width)]
+    lines += [band_worktree_line(row, policy) for row in shown]
+    return [line.rstripped().clipped(width, policy) for line in lines]
+
+
 def _plain_ledger(
     view: View, policy: TerminalPolicy, top_len: int, footer_height: int
 ) -> tuple[list[Line], object]:
@@ -1169,12 +1324,38 @@ OBSERVATION_TITLE = (
 MIN_LEDGER_ROWS = 3  # the framed ledger screen is drawn only while this many rows fit
 
 
+def _ledger_floor(view: View, policy: TerminalPolicy, cells: int) -> int:
+    """The rows the ledger needs under its heading so the band can never take them: one row
+    (or the frame's three on the framed path, which the caller adds), and when no ledger row
+    can be shown, the lines of the notice that stands in for them (the empty-source text, or
+    the no-match text under a filter)."""
+    if not view.all_rows:
+        notice = sum(len(wrap(text, cells, policy)) for text in view.ledger_empty)
+    elif not view.visible_rows:
+        notice = len(wrap(NO_MATCH_TEXT, cells, policy))
+    else:
+        notice = 0
+    return max(notice, 1)
+
+
+@dataclass(frozen=True)
+class _BandPlan:
+    """The progress band as the layouts see it: ``wanted`` lines (the project row plus one per
+    worktree) and ``build(allowed, width)``, which returns at most ``allowed`` lines cut to
+    ``width``. The count that fits is only known to the layout that computes its own capacity
+    (the ``+k more`` text depends on it), so finished lines cannot be built beforehand."""
+
+    wanted: int
+    build: Callable[[int, int], list[Line]]
+
+
 def _framed_ledger(
     view: View,
     policy: TerminalPolicy,
     title: list[Line],
     tail: list[Line],
     footer_height: int,
+    band: _BandPlan | None = None,
 ) -> tuple[list[Line], object] | None:
     """The ledger screen (no questions panel) as three full-width panes, or ``None`` when the
     framed screen would leave fewer than ``MIN_LEDGER_ROWS`` ledger rows (or overflow the
@@ -1220,8 +1401,25 @@ def _framed_ledger(
     legend = LEDGER_LEGEND.format(dot=glyph("alive", policy))
     heading = _heading_rows(view, policy)
     capacity = policy.height - above_len - FRAME_ROWS - 1 - heading - footer_height
-    if capacity < min(MIN_LEDGER_ROWS, max(len(view.visible_rows), 1)):
+    floor = min(MIN_LEDGER_ROWS, max(len(view.visible_rows), 1))
+    if capacity < floor:
         return None
+    if band is not None:
+        # The band joins the observation pane after the changes line. The frame adds one screen
+        # row per body line, so the pane grows by exactly the lines allowed here, and the ledger
+        # keeps its floor: the screen stays on this layout whenever it was on it without a band.
+        allowed = max(
+            0,
+            min(band.wanted, capacity - max(floor, _ledger_floor(view, policy, avail))),
+        )
+        if allowed > 0:
+            observation += band.build(allowed, inner)
+            above = list(title)
+            above += _frame(QUESTIONS_TITLE, attention, width, policy, weight="heavy")
+            above += _frame(OBSERVATION_TITLE, observation, width, policy)
+            above += tail
+            above_len = len(above)
+            capacity -= allowed
     columns, getters = _columns(
         policy,
         avail,
@@ -1424,15 +1622,42 @@ def _compose(
         )
         return top + body + footer_lines
 
+    progress = view.progress
+    band_plan = (
+        None
+        if progress is None
+        else _BandPlan(
+            1 + len(progress.rows),
+            lambda allowed, cells: band_lines(progress, policy, allowed, cells),
+        )
+    )
     framed = (
         None
         if panel_in_gap
-        else _framed_ledger(view, policy, title_lines, outside, footer_height)
+        else _framed_ledger(
+            view, policy, title_lines, outside, footer_height, band_plan
+        )
     )
     if framed is not None:
         top, window = framed
         body: list[Line] = []
     else:  # the plain head and the unframed table
+        if band_plan is not None:
+            # Measured after the questions panel took its rows, so the questions and the selected
+            # session keep theirs; the ledger keeps at least one row (the floor of this path).
+            allowed = max(
+                0,
+                min(
+                    band_plan.wanted,
+                    policy.height
+                    - len(top)
+                    - len(_ledger_title(view, policy))
+                    - _heading_rows(view, policy)
+                    - footer_height
+                    - _ledger_floor(view, policy, width),
+                ),
+            )
+            top = head + band_plan.build(allowed, width) + gap_part + tail
         body, window = _plain_ledger(view, policy, len(top), footer_height)
 
     footer = view.footer(window)

@@ -1,0 +1,25 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261222-issue-1099-progress-bars-kpis/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261222-issue-1099-progress-bars-kpis/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "haiku:backend"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  # Why partial (honest reading of the pipeline, not a failure):
+  # - Round 2 convergence is 73 of 73 points (51 unanimous, 22 majority), but the Round 2.5 invariant
+  #   gate blocked convergence on 3 HIGH unaddressed items (INV-001, INV-002, INV-003). Depth standard
+  #   has no Round 3, so they were resolved in the refactor plan and the merge, not debated; the merged
+  #   text states each one (see merged-output.md, "Invariant resolutions" table) and unaddressed_invariants
+  #   is empty for that reason.
+  # - The post-merge contradiction re-scan found 3 new contradictions (NC-1 to NC-3); the orchestrator
+  #   fixed them by aligning the weaker text with rules already in the spec; a second full re-scan was
+  #   not run (merge-log.md, last section).
+  # - The invariant probe notes that the "all three agree" premise is weak on the stage-1 rule (INV-002)
+  #   and on units[] against worktrees[]; both are kept as owner decisions in the merged text.
+  invariants_resolved_by_merge: ["INV-001", "INV-002", "INV-003"]
+  owner_decisions_open: 13
+  scoring_gate: "validate_scoring.py --report exit 0 (validated-scoring.json)"

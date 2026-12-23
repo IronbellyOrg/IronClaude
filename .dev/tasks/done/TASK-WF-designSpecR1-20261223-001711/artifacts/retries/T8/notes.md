@@ -1,0 +1,4 @@
+87287f7e89a158d94cb5398935b14f0505e65dc1
+A1 r1-1 F1.1 minor tests/sweep/test_readonly.py:760-763 ac=scope n,n,n,n Both INPUT_ALLOWLIST copies accept any .md file in a to-do package folder, not only the plan named like its folder; a probe read of to-do/<id>/notes.md would pass the guard (tests/test_progress.py:1052-1058 has the same pattern).
+A1 r1-1 F1.2 minor tests/test_progress.py:1030-1092 ac=scope n,n,n,n The clean and noisy fixtures are written at different moments and lastChangeAt comes from the ledger mtime truncated to the second, so the equality assertion could fail when a second boundary falls between them; pin the mtime with os.utime or drop the field from the comparison.
+A1 r1-1 F1.3 note tests/test_progress.py:1030 ac=scope n,n,n,n The spy wraps probes.open only, so Path.read_bytes, os.stat and the producer run are not captured; this follows the task wording and the producer has no file access of its own.

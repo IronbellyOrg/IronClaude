@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any
 
@@ -26,6 +26,8 @@ from superclaude.cli.observe.parse import (
     format_utc_iso,
     parse_timestamp,
 )
+from superclaude.cli.observe.sanitize import sanitize
+from superclaude.cli.observe.sweepfile import iso_to_epoch, progress_timed
 
 KEY_NAMES = ("up", "down", "enter", "escape", "backspace", "ctrl_c", "text")
 
@@ -370,6 +372,74 @@ class Window:
 
 
 @dataclass(frozen=True)
+class ProjectRow:
+    """The roll-up row of the progress band: counts only, never a percent or an estimate.
+
+    ``active`` and ``unknown`` are the worktree counts of the document (they are not decremented
+    when the producer drops rows to fit the file); ``omitted`` counts the dropped rows. The task
+    sums cover the known packages only: they are labelled ``known tasks`` when ``partial``.
+    ``known`` over ``known_of`` is the Known measure: fully measurable active worktrees over
+    active plus unknown worktrees (an idle worktree is in neither).
+    """
+
+    active: int | None
+    unknown: int | None
+    omitted: int | None
+    partial: bool  # coverage is not complete: the active count carries ``+?``
+    done: int | None
+    total: int | None
+    open: int | None
+    blocked: int | None
+    known: int
+    known_of: int | None
+    awaiting_final: int
+
+
+@dataclass(frozen=True)
+class WorktreeRow:
+    """One worktree of the band. ``key`` is the raw identity kept apart from the cleaned
+    ``label``, so two labels that clean to the same text never merge two records."""
+
+    key: str | None
+    label: str
+    active: bool | None
+    stage_word: str | None
+    stage_index: int | None
+    stage_of: int
+    basis: str | None
+    reason: (
+        str | None
+    )  # the worktree reason, else the first reason of an unknown package
+    done: int | None  # sums over the row's known packages (None when none is known)
+    total: int | None
+    blocked: int
+    retries: int | None
+    last_change_at: str | None
+    last_change_age_seconds: (
+        int | None
+    )  # now minus ``last_change_at``; the renderer has no clock
+    packages: int
+    milestones: tuple[int, int] | None  # (present, of) of a spec run; None for no run
+    measurable: (
+        bool  # active, and every package known (or a spec run with its milestones)
+    )
+
+
+@dataclass(frozen=True)
+class ProgressBand:
+    """What the terminal draws and the snapshot carries (issue 1099): the project row, every
+    worktree row in display order, the age of the document, the stale flag and the coverage."""
+
+    project: ProjectRow
+    rows: tuple[WorktreeRow, ...]
+    age_seconds: int | None
+    stale: bool
+    coverage: str | None
+    # The sanitized, bounded whole-document copy (unknown fields included) for the export.
+    document: dict | None = field(default=None, compare=False, hash=False, repr=False)
+
+
+@dataclass(frozen=True)
 class View:
     mode: str
     variant: str | None
@@ -425,6 +495,9 @@ class View:
     # the age None when the read is skewed, absent or has no collected.end).
     sweep_state: str | None = None
     sweep_age_seconds: int | None = None
+    # Issue 1099: the progress band, None unless the sweep is shown and its read holds a believed
+    # ``progress`` object. With the sweep group off this stays None and nothing else changes.
+    progress: ProgressBand | None = None
 
     def window(self, capacity: int | None) -> Window:
         """The rows that fit ``capacity`` lines, always including the selected visible row."""
@@ -540,6 +613,103 @@ def _field(row: Row, attr: str) -> str:
 def _sweep_skewed(read: Any, now: float) -> bool:
     end = read.collected_end
     return end is not None and end - now > SKEW_TOLERANCE_S
+
+
+def progress_for_view(read: Any, now: float) -> tuple[Any, str | None]:
+    """``(progress object, state)`` that the band of ``build_view`` may draw (issue 1099).
+
+    The observer's clock is here, and ``parse_sweep`` has none: a document whose ``generatedAt``
+    or ``observedAt`` is more than 30 seconds ahead of ``now`` (or is not a time) is ``invalid``,
+    and nothing is drawn while the sweep read itself is skewed (state ``skewed``). The object is
+    None whenever the state is not ``ok``; a stale retained object keeps its own ``observedAt``.
+    """
+    if read is None or read.state != "OK":
+        return None, None
+    if _sweep_skewed(read, now):
+        return None, "skewed"
+    progress = getattr(read, "progress", None)
+    if progress is None:
+        return None, getattr(read, "progress_state", None)
+    if not progress_timed(progress, now):
+        return None, "invalid"
+    return progress, "ok"
+
+
+def _band_row(w: Any, now: float) -> WorktreeRow:
+    changed = iso_to_epoch(w.last_change_at)
+    known = [p for p in w.packages if p.state == "ok" and p.tasks is not None]
+    milestones = (
+        (sum(1 for _, state in w.steps if state == "present"), len(w.steps))
+        if w.steps
+        else None
+    )
+    all_known = bool(w.packages) and len(known) == len(w.packages)
+    return WorktreeRow(
+        key=w.worktree_key,
+        label=sanitize(w.label if w.label is not None else (w.worktree_key or "")),
+        active=w.active,
+        stage_word=w.stage_word,
+        stage_index=w.stage_index,
+        stage_of=3,
+        basis=w.basis,
+        reason=w.reason or next((p.reason for p in w.packages if p.reason), None),
+        done=sum(p.tasks.complete for p in known) if known else None,
+        total=sum(p.tasks.total for p in known) if known else None,
+        blocked=sum(p.tasks.blocked for p in known),
+        retries=w.retries,
+        last_change_at=w.last_change_at,
+        last_change_age_seconds=None if changed is None else max(int(now - changed), 0),
+        packages=len(w.packages),
+        milestones=milestones,
+        measurable=w.active is True
+        and (all_known or (not w.packages and milestones is not None)),
+    )
+
+
+def _progress_band(read: Any, now: float, max_age: float | None) -> ProgressBand | None:
+    """The band of ``build_view``: None unless the read holds a believed progress object.
+
+    The clock rule is ``progress_for_view``. Stale follows the sweep age and ``--sweep-max-age``
+    (the same rule as the sweep line), or is set when the collector kept an older object; the
+    age counts from the object's own ``observedAt``.
+    """
+    progress, _state = progress_for_view(read, now)
+    if progress is None:
+        return None
+    rows = tuple(_band_row(w, now) for w in progress.worktrees)
+    project = progress.project
+    tasks = None if project is None else project.tasks
+    active = None if project is None else project.active
+    unknown = None if project is None else project.unknown
+    awaiting = {
+        p.package_key
+        for w in progress.worktrees
+        for p in w.packages
+        if p.phase == "awaiting-final" and p.package_key is not None
+    }
+    observed = iso_to_epoch(progress.observed_at)
+    swept = read.collected_end
+    return ProgressBand(
+        project=ProjectRow(
+            active=active,
+            unknown=unknown,
+            omitted=None if project is None else project.omitted,
+            partial=progress.coverage != "complete",
+            done=None if tasks is None else tasks.complete,
+            total=None if tasks is None else tasks.total,
+            open=None if tasks is None else tasks.open,
+            blocked=None if tasks is None else tasks.blocked,
+            known=sum(1 for r in rows if r.measurable),
+            known_of=None if active is None or unknown is None else active + unknown,
+            awaiting_final=len(awaiting),
+        ),
+        rows=rows,
+        age_seconds=None if observed is None else max(int(now - observed), 0),
+        stale=bool(read.progress_stale)
+        or (max_age is not None and swept is not None and now - swept > max_age),
+        coverage=progress.coverage,
+        document=progress.document,
+    )
 
 
 def _sweep_age(read: Any, now: float) -> str:
@@ -1539,6 +1709,11 @@ def build_view(
         inspector_help=INSPECTOR_HELP if sweep_ctx is None else INSPECTOR_HELP_SWEEP,
         sweep_state=None if export_sweep is None else export_sweep[0],
         sweep_age_seconds=None if export_sweep is None else export_sweep[1],
+        progress=(
+            _progress_band(sweep_read, clock.wall(), sweep_max_age)
+            if show_sweep
+            else None
+        ),
         questions=panel,
         desk=_desk(
             panel,

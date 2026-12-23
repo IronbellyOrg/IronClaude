@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpecR1-20261223-000842
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 24, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 88ec08518540b4423eef614d53170837c040799ca5a043b22967bdb773bfa76d
+slug: TASK-WF-designSpecR1-20261223-001711
+status: success
+plan_path: ./TASK-WF-designSpecR1-20261223-001711.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-issue-1099-progress-bars-kpis/design-spec-r1.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1099/.dev/reflect/finalreview-TASK-WF-designSpecR1-20261223-001711/REPORT.md
+unresolved:
+  - "scope of the last review: the one final review after the Medium pass, over the changed hunks only (scoped PASS, no blocking finding); the full reviews were /home/coder/workspaces/worktrees/IronClaude/issue-1099/.dev/reflect/pre-designSpec-20261222215123/REPORT.md (7 blocking, regenerated) and /home/coder/workspaces/worktrees/IronClaude/issue-1099/.dev/reflect/pre-designSpecR1-20261222230433/REPORT.md (7 blocking, repaired)"
+  - "follow-up candidates of the final review, not repaired (Medium): F1 and F2 (the 30 second clock rule in build_view and its Task 11 checks have no named output surface, and the existing 1 second skew rule already hides the band), F3 (stage-unreadable and package-unbound reason placement against the null stage index rule), F4 (a future-dated document can become the retained object in the collector); note F5 (worktree key rule); report /home/coder/workspaces/worktrees/IronClaude/issue-1099/.dev/reflect/finalreview-TASK-WF-designSpecR1-20261223-001711/REPORT.md"
+  - "Medium finding F16 of the second review (an optional enrichment folder keeps a spec run below four of four milestones, and the stage precedence when a brainstorm and a plan are both bound) was not listed by medium-ids and was not repaired; it is D-016 in /home/coder/workspaces/worktrees/IronClaude/issue-1099/.dev/reflect/pre-designSpecR1-20261222230433/REPORT.md"

@@ -1,0 +1,2 @@
+e9e1db054e4ea0bedef24f4d861009523d2b034f
+A1 r1-1 F1.1 minor src/superclaude/cli/sweep/report.py:1143 ac=scope n,n,n,n The size fit measures the scan as to_json returns it; the quiet tick passes an empty report path and the publisher swaps in the real one and adds a newline, so a published latest.json can exceed the budget by the path length plus one byte when the cut stops close to the limit; the reader cap of 2 MiB leaves 0.25 MiB of room and the plan forbids editing module.py.

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "STR-4",
+    "claim": "The card meets the criterion through the equivalents it allows: each finding carries reference ids and line-range citations, and the Summary points to the first review's finding ids, though it never maps them to this card's own F1-F8.",
+    "evidence": "Summary cites first-review ids: \"(F-02, F-06, F-08)\", \"(F-10)\", \"(F-05)\", \"(F-09, F-13)\". F1 has \"refs\":[\"REQ-1099006\",\"T26\"] and a citation with \"line_start\":203,\"line_end\":205. F8 refs REQ-1099001 to REQ-1099006. Notes cite \"test_cli_contract.py:1110-1143\". Pass 1 missed the refs and citation ranges; its point that the F-xx ids are not mapped to F1-F8 is correct.",
+    "verdict": "MET",
+    "variant": "reviewer-2-card"
+  }
+]

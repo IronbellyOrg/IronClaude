@@ -1,0 +1,52 @@
+[
+ {
+  "variant": "reviewer-1-card",
+  "id": "RISK-4",
+  "pass_1_claim": "The card considers what the plan depends on outside itself and how that can fail.",
+  "pass_1_evidence": "F3: 'parse_sweep ... has no clock (sweepfile.py:268)... the clock lives in build_view next to the 1 s skew rule' (view.py:540-542), i.e. the plan relies on existing code that lacks the needed input.",
+  "pass_1_verdict": "MET",
+  "pass_2_claim": "The card does not discuss outside dependencies or how they could fail.",
+  "pass_2_evidence": "No evidence found - searched the Summary, findings F1 to F7 and 'Not checked'. There is no mention of the jsonschema package, the Orca runtime or the host clock as dependencies that could fail.",
+  "pass_2_verdict": "NOT MET"
+ },
+ {
+  "variant": "reviewer-2-card",
+  "id": "COMP-1",
+  "pass_1_claim": "The card covers every explicit requirement of the review task: auditing the whole plan against the spec for correctness, coverage and deviation classification.",
+  "pass_1_evidence": "Debate R2 V2 advocate: 'V1 was right that C-005 was missing from my card. My summary said I verified the clock placement and then emitted no finding.' invariant-probe.md lists plan defects 'both cards missed' (INV-006, INV-007).",
+  "pass_1_verdict": "NOT MET",
+  "pass_2_claim": "The card covers the whole review task: every task checked against the spec, Revision 1 and the coverage matrix, and every Tier 1 finding given a disposition.",
+  "pass_2_evidence": "'I audited all 16 tasks against the specification, Revision 1, the issue acceptance items and the coverage matrix.' The Tier 1 list gives each of F-01 to F-13 a confirm, refine or reject disposition.",
+  "pass_2_verdict": "MET"
+ },
+ {
+  "variant": "reviewer-2-card",
+  "id": "CORR-2",
+  "pass_1_claim": "The card's findings and fixes are workable, and no stated consequence was shown false.",
+  "pass_1_evidence": "F4 (category unpassable-check) says Task 3 cannot pass without later work. Debate R1 V2 advocate: 'Task 3's checks ... can pass if the implementer defines the type early. Medium.' So the stated consequence was shown false.",
+  "pass_1_verdict": "NOT MET",
+  "pass_2_claim": "The proposed fixes work within the spec's constraints.",
+  "pass_2_evidence": "The F1 fix 'must respect the specification's drop-progress-first order' matches source.md:401. F8 'Attach it to the rendering task rather than adding a verification-only task' matches the debate's Task 15 bullet route.",
+  "pass_2_verdict": "MET"
+ },
+ {
+  "variant": "reviewer-2-card",
+  "id": "CORR-5",
+  "pass_1_claim": "Every claim in the card rests on evidence or reasoning shown in the card.",
+  "pass_1_evidence": "F4's unpassable claim and F5's Blocking claim were shown passable in the debate (R2 V2 concessions: 'C-003, C-006, C-009 and C-010 are over-graded on my card'). F6 itself admits 'the listed schema checks could still pass'.",
+  "pass_1_verdict": "NOT MET",
+  "pass_2_claim": "The claims are supported by line citations and stated reasons.",
+  "pass_2_evidence": "Every finding F1 to F11 cites plan and spec line ranges (for example F3: plan 69, source.md 188). The F1 arithmetic is shown ('about 2,021,000 bytes, above the 1,835,008-byte budget'). Tier 1 rejections carry a reason ('Listing future allowed reads does not require those reads to exist yet').",
+  "pass_2_verdict": "MET"
+ },
+ {
+  "variant": "reviewer-2-card",
+  "id": "RISK-4",
+  "pass_1_claim": "The card considers what the plan depends on outside itself and how that can fail.",
+  "pass_1_evidence": "Summary rejects the 'runtime dependency on the brainstorm file (F-12)'. F9 checks the plan against the external merged-requirements.md:275. The limits note 'verify host scheduling' as not done.",
+  "pass_1_verdict": "MET",
+  "pass_2_claim": "The card does not analyse outside dependencies or how they could fail.",
+  "pass_2_evidence": "No evidence found - searched the Summary and F1 to F11. Host scheduling is listed only as not verified; the Orca runtime and the jsonschema package are not discussed as dependencies that could fail.",
+  "pass_2_verdict": "NOT MET"
+ }
+]

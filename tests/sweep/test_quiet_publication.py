@@ -421,3 +421,69 @@ def test_the_fingerprint_does_not_change_its_input():
 )
 def test_a_malformed_scan_is_fingerprinted_without_an_exception(data):
     assert len(contract.fingerprint(data)) == 64
+
+
+# --- The progress key on a quiet tick (issue 1099, Task 9) --------------------------------
+
+PROGRESS_PKG = "TASK-WF-quiet-20261223-000000"
+
+
+def _bound_package(world, patch_git, ledger_body: str) -> Path:  # noqa: F811
+    from .test_probes_allowlist import _package_in
+
+    folder = _package_in(world.root, PROGRESS_PKG, ledger_body=ledger_body)
+    patch_git.respond(
+        world.root,
+        f"## main\0?? .dev/tasks/to-do/{PROGRESS_PKG}/progress.md\0",
+    )
+    return folder
+
+
+def _complete_count(payload: dict) -> int:
+    return payload["progress"]["project"]["tasks"]["complete"]
+
+
+def test_a_changed_ledger_changes_progress_on_a_quiet_tick_and_writes_no_new_pair(
+    world,
+    session,
+    state_dir,
+    patch_git,  # noqa: F811
+):
+    from .test_probes_allowlist import _done, _start
+
+    folder = _bound_package(world, patch_git, _start("1"))
+    tick(world, state_dir, world.now)
+    before = latest(world)
+    assert _complete_count(before) == 0
+    with (folder / "progress.md").open("a", encoding="utf-8") as ledger:
+        ledger.write(_done("1"))
+
+    second = tick(world, state_dir, world.now + timedelta(seconds=61))
+
+    after = latest(world)
+    assert len(pairs(world)) == 2  # quiet: the first pair is still the only one
+    assert second.payload["report_path"] == before["report_path"]
+    assert _complete_count(after) == 1
+    assert after["progress"]["revision"] != before["progress"]["revision"]
+
+
+def test_two_ticks_over_unchanged_facts_stay_quiet_with_the_same_progress_revision(
+    world,
+    session,
+    state_dir,
+    patch_git,  # noqa: F811
+):
+    from .test_probes_allowlist import _start
+
+    _bound_package(world, patch_git, _start("1"))
+    tick(world, state_dir, world.now)
+    first = latest(world)
+
+    tick(world, state_dir, world.now + timedelta(seconds=61))
+    second = latest(world)
+
+    assert len(pairs(world)) == 2
+    assert second["progress"]["revision"] == first["progress"]["revision"]
+    # the clock moved (the scan's own ``observed_at`` is the progress ``generatedAt``)
+    assert second["progress"]["generatedAt"] == second["observed_at"]
+    assert second["progress"]["generatedAt"] != first["progress"]["generatedAt"]
