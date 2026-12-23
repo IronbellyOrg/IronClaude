@@ -105,6 +105,15 @@ def test_env_prefix_isolates_home_and_keeps_xdg(tmp_path):
     assert "XDG_STATE_HOME=/s" in p and "XDG_CONFIG_HOME=/real/.config" in p
 
 
+def test_every_session_the_suite_starts_maps_haiku_away_from_the_gateway_pool(tmp_path):
+    """Owner, 2026-12-23: no glm-5.4 in testing. Inherited pool settings must not win."""
+    inherited = {"ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-gw-tier2[1m]"}
+    prefix = harness.env_prefix(Path("/real"), tmp_path / "iso", inherited)
+    assert prefix_pairs(prefix)["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "claude-haiku-5-5"
+    suite = harness.Suite(repo=Path("/repo"), work=tmp_path, evidence=tmp_path / "ev")
+    assert "ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5" in suite.prefix()
+
+
 def test_claude_command_is_one_line_and_quotes_the_prompt():
     cmd = harness.claude_command("HOME=/h", "haiku", "sid", "say 'hi'\nthen stop")
     assert "\n" not in cmd and cmd.startswith(

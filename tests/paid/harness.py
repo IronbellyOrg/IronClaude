@@ -208,6 +208,9 @@ def env_prefix(
 ) -> str:
     """Shell assignments that point ``HOME`` at the isolated folder and keep the real XDG folders.
 
+    They also name the ``haiku`` model, so the shortcut never reaches the shared gateway pool
+    the workspace maps it to (owner, 2026-12-23: "remove glm 5.4 from all testing").
+
     With ``ledger`` the ask ledger (``SUPERCLAUDE_ASK_LEDGER``) is part of the assignments too, so
     every command that runs under the prefix reads and writes the suite's own ledger and never
     the owner's."""
@@ -217,7 +220,7 @@ def env_prefix(
         "XDG_DATA_HOME": ".local/share",
         "XDG_CACHE_HOME": ".cache",
     }
-    pairs = {"HOME": str(iso_home)}
+    pairs = {"HOME": str(iso_home), "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5"}
     for name, default in xdg.items():
         pairs[name] = environ.get(name) or str(real_home / default)
     if ledger is not None:
