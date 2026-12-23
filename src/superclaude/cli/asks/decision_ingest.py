@@ -77,6 +77,7 @@ from superclaude.cli.sweep.ask_format import CATEGORIES
 from superclaude.cli.sweep.asks import (
     _PENDING_RESULT,
     AskEvidence,
+    _bash_answers,
     _blocks,
     _is_human_reply,
     _marker_key,
@@ -750,8 +751,9 @@ class ForwardAsk:
     """One ask the reader found after a cursor and the record that settled it in the same read.
 
     ``asked`` is the ``asked`` event of the ask (written now, or already in the ledger).
-    ``settled_by`` is the ``uuid`` of the person-looking reply that ended a marker ask, or of the
-    ``tool_result`` record of a selection or Dispatch ask; None while it is open.
+    ``settled_by`` is the ``uuid`` of the person-looking reply that ended a marker ask, of the
+    ``tool_result`` record of a selection ask, or of the record whose result answered a Dispatch
+    ask (its own, or a later ``check``); None while it is open.
     """
 
     asked: dict[str, Any]
@@ -923,6 +925,8 @@ def _repeats_pending(
 
 def _settled_by(ask: Any, records: list[dict[str, Any]]) -> str | None:
     """The ``uuid`` of the record that settled ``ask`` inside ``records`` (the detector's rule)."""
+    if ask.kind == "dispatch":
+        return _bash_answers(records).get(ask.tool_use_id)
     first = next((i for i, r in enumerate(records) if r["uuid"] == ask.record_uuid), -1)
     for record in records[first + 1 :]:
         if record["type"] != "user":

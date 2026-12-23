@@ -146,6 +146,39 @@ def test_only_the_coordinator_launch_denies_ask_user_question():
     assert "deny" not in config and "disallow" not in config
 
 
+def test_only_the_coordinator_launch_keeps_its_wait_in_the_foreground(
+    tmp_path, monkeypatch
+):
+    """Issue 1332: a message that arrives must not move the coordinator's wait away."""
+    sent = []
+
+    def runner(args):
+        sent.extend(a for a in args if " claude --model " in a)
+        result = (
+            {"terminal": {"handle": "t1"}} if args[:2] == ["terminal", "create"] else {}
+        )
+        return 0, json.dumps({"ok": True, "result": result})
+
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, h: "")
+    monkeypatch.setattr(
+        harness.Suite, "_first_run_prompts", lambda self, h, wait_s=45: None
+    )
+    monkeypatch.setattr(harness.time, "sleep", lambda s: None)
+    suite = harness.Suite(
+        repo=Path("/r"), work=tmp_path, evidence=tmp_path / "ev", orca=Orca(runner)
+    )
+    suite._claude("coordinator", "haiku", "hi", env=harness.COORDINATOR_ENV)
+    suite.start_worker("w", "hi")
+    coordinator, worker = sent
+    assignment = "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1"
+    assert f" {assignment} claude --model " in coordinator
+    assert assignment not in worker
+    launch = inspect.getsource(harness.Suite.setup).split('self._claude("coordinator"')[
+        1
+    ]
+    assert "env=COORDINATOR_ENV" in launch
+
+
 def test_claude_config_trusts_the_worktree_and_allows_orca(tmp_path):
     harness.write_claude_config(tmp_path, Path("/wt"))
     state = json.loads((tmp_path / ".claude.json").read_text())
@@ -843,6 +876,48 @@ def check_file(tmp_path: Path, *calls, name: str = "chk.jsonl") -> Path:
     for seconds, tool_id, content in calls:
         records += check_records(seconds, tool_id, content)
     return write_transcript(tmp_path / name, records)
+
+
+def test_check_scan_reads_a_question_message_without_a_subject(tmp_path):
+    question = {
+        "id": "msg_1cebaa22ba17",
+        "type": "question",
+        "from": "ctx_1",
+        "body": "DECISION NEEDED: use A or B?",
+    }
+    scan = timing.check_scan(check_file(tmp_path, (60, "t1", check_text([question]))))
+    found = timing.push_message(scan, "use A or B")
+    assert found is not None and found.message_id == "msg_1cebaa22ba17"
+    assert found.subject == "" and scan.rejected_results == 0
+    status = check_text([dict(question, type="status")])
+    other = timing.check_scan(check_file(tmp_path, (60, "t1", status), name="s.jsonl"))
+    assert other.messages == () and other.rejected_results == 1
+
+
+def test_check_scan_reads_the_plain_layout_of_a_check_result(tmp_path):
+    text = "\n".join(
+        [
+            "msg_666d76fa35dc status from ask-relay",
+            "  Ask relay",
+            f"  {timing.RELAY_PREFIX} {ASK}",
+            "  Kind: marker",
+            "  ",
+            "  A or B?",
+            "msg_1cebaa22ba17 question from ctx_1",
+            "  DECISION NEEDED: use A or B?",
+            "To give this worker more work: run it.",
+        ]
+    )
+    scan = timing.check_scan(check_file(tmp_path, (60, "t1", text)))
+    relay = timing.first_relay(scan, ASK)
+    assert relay is not None and relay.message_id == "msg_666d76fa35dc"
+    assert (relay.delivery_id, relay.run_id) == (None, None)
+    assert relay.body == f"{timing.RELAY_PREFIX} {ASK}\nKind: marker\n\nA or B?"
+    push = timing.push_message(scan, "use A or B")
+    assert push is not None and push.body == "DECISION NEEDED: use A or B?"
+    odd = check_file(tmp_path, (60, "t1", "Sent.\n" + text), name="o.jsonl")
+    assert timing.check_scan(odd).messages == ()
+    assert timing.check_scan(odd).unparsed_results == 1
 
 
 @pytest.mark.parametrize("keepalives", [22, 10, 3])

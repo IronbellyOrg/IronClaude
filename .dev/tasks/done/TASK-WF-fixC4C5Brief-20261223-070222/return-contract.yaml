@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-fixC4C5Brief-20261223-070222
+plan_path: ./TASK-WF-fixC4C5Brief-20261223-070222.md
+source_path: ./source.md
+source_origin: .dev/issues/1332/fix-c4-c5-brief.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review: PASS with notes, changed lines of the Medium pass only
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1332/.dev/tasks/to-do/TASK-WF-fixC4C5Brief-20261223-070222/artifacts/final-review.md
+unresolved: ["Follow-up F1 (Medium): run the short model session once without the variable as a control", "Follow-up F2 (Note): --wait means the ask's own flag"]
+supersedes: TASK-WF-fixC4C5Brief-20261223-065832
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 8, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: be189c7155451717b6ab9e33d9a007f06784e8588681c4d659fa27e403b6df86
