@@ -10,7 +10,7 @@ from click.testing import CliRunner
 from superclaude.cli.main import main
 from superclaude.cli.review import panel as pnl
 
-SONNET, OPUS, HAIKU = "claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"
+SONNET, OPUS, HAIKU = "claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5"
 NAMES = [
     "reflect-pre",
     "reflect-pre-x2",

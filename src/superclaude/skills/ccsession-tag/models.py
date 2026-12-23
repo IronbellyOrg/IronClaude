@@ -115,16 +115,16 @@ _MINIMAL = {
     "profiles": {
         "claude": {
             "aliases": [],
-            "model": "claude-opus-5-5[1m]",
+            "model": "claude-opus-5-6[1m]",
             "context": 1000000,
             "compact_window": 1000000,
             "requires_shim": False,
-            "label": "Opus 5.5 and 1M context",
+            "label": "Opus 5.6 and 1M context",
         }
     },
     "tiers": {},
     "picker": {
-        "show": ["claude-opus-5-5"],
+        "show": ["claude-opus-5-6"],
         "one_million_context": [],
         "display_overrides": {},
     },

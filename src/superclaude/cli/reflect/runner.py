@@ -308,7 +308,7 @@ def count_model_aliases(env: dict[str, str]) -> int:
     vars, so counting only the set ones would drop every Coder run to Tier-1.
     The count is below 3 only when two aliases carry the identical string; a
     built-in alias and an explicit id for the same model (``opus`` and
-    ``claude-opus-5-5``) are not detected as the same.
+    ``claude-opus-5-6``) are not detected as the same.
 
     ≥3 distinct classes -> full Tier-2 diversity; 2 -> degraded; 1 -> T1-only
     (research 08 §4). The count is recorded in the sidecar; low counts surface

@@ -95,8 +95,10 @@ def shadow_run(
     for n, r in enumerate(json.loads(RESOLUTION)["reviewers"], 1):
         cls = (card_class or {}).get(n) or {
             "claude-sonnet-5-5": "sonnet",
+            "claude-sonnet-5-6": "sonnet",
             "claude-haiku-5-5": "haiku",
             "claude-opus-5-5": "opus",
+            "claude-opus-5-6": "opus",
         }[r["model"]]
         (d / "panel/cards" / f"reviewer-{n}.md").write_text(
             f"persona: {['analyzer', 'qa', 'refactorer'][n - 1]}\nmodel_class: {cls}\nmodel: {r['model']}\n\n## Findings block\n"

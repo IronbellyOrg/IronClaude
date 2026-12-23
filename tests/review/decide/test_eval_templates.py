@@ -73,7 +73,7 @@ def test_template_ids_and_versions_are_unique_per_file():
 
 
 def test_solo_t1b_resolves_to_sonnet():
-    assert [r["model"] for r in _resolve("solo-t1b")] == ["claude-sonnet-5-5"]
+    assert [r["model"] for r in _resolve("solo-t1b")] == ["claude-sonnet-5-6"]
 
 
 def test_solo_t3_resolves_to_glm():

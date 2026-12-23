@@ -46,12 +46,12 @@ export T0Model01_WINDOW=850000
 export T0Model02=claude-fable-5-1
 export T0Model02_WINDOW=1000000
 export T1a_WINDOW=850000
-export T1aModel01=claude-opus-5-5
+export T1aModel01=claude-opus-5-6
 export T1aModel01_WINDOW=1000000
-export T1aModel02=claude-sonnet-5-5
+export T1aModel02=claude-sonnet-5-6
 export T1aModel02_WINDOW=1000000
 export T1b_WINDOW=850000
-export T1bModel01=claude-sonnet-5-5
+export T1bModel01=claude-sonnet-5-6
 export T1bModel01_WINDOW=1000000
 export T1bModel02="gpt-6.1-sol"
 export T1bModel02_WINDOW=850000
@@ -102,7 +102,7 @@ echo not-an-export
 TODAY_BLOCK = """\
 export T00Model01=gpt-6-astra
 export T0Model01=gpt-6-sol
-export T0Model02=claude-opus-5-5
+export T0Model02=claude-opus-5-6
 export T1Model01=gpt-6-terra
 export T2Model01=grok-4.7
 export codex=gpt-codex
@@ -206,7 +206,7 @@ def test_defaults_file_wins_over_stale_shell_env(tmp_path: Path, monkeypatch) ->
     assert tiers["tier2"]["models"][0] == ("T2Model01", "muse-spark-1.3", 950000)
     assert tiers["tier2"]["window"] == 500000
     assert [m for _, m, _ in tiers["tier1b"]["models"]] == [
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "gpt-6.1-sol",
         "muse-wonder-full-1.0",
     ]
@@ -318,11 +318,31 @@ def test_shipped_picker_lists_muse_ember() -> None:
 
 def test_shipped_picker_lists_astra_6_3_not_the_old_astra() -> None:
     picker = json.loads(models.BUNDLED.read_text())["picker"]
-    # Astra 6.3 takes the picker slot the old Astra held (second, after Opus 5.5).
+    # Astra 6.3 takes the picker slot the old Astra held (second, after Opus 5.6).
     assert picker["show"].index("gpt-6.3-astra") == 1
     assert "gpt-6-astra" not in picker["show"]
     assert "gpt-6.3-astra" in picker["one_million_context"]
     assert picker["display_overrides"]["gpt-6.3-astra"] == "GPT 6.3 Astra"
+
+
+def test_shipped_picker_lists_opus_and_sonnet_5_6_not_5_5() -> None:
+    picker = json.loads(models.BUNDLED.read_text())["picker"]
+    # 5.6 takes the picker slots 5.5 held: Opus first, Sonnet ninth (issue 1643).
+    assert picker["show"].index("claude-opus-5-6") == 0
+    assert picker["show"].index("claude-sonnet-5-6") == 8
+    for old in ("claude-opus-5-5", "claude-sonnet-5-5"):
+        assert old not in picker["show"]
+        assert old not in picker["one_million_context"]
+        assert old not in picker["display_overrides"]
+    assert "claude-opus-5-6" in picker["one_million_context"]
+    assert "claude-sonnet-5-6" in picker["one_million_context"]
+    assert picker["display_overrides"]["claude-opus-5-6"] == "Claude Opus 5.6"
+    assert picker["display_overrides"]["claude-sonnet-5-6"] == "Claude Sonnet 5.6"
+    # Astra keeps the slot the Astra 6.3 change gave it.
+    assert picker["show"].index("gpt-6.3-astra") == 1
+    profile = json.loads(models.BUNDLED.read_text())["profiles"]["claude"]
+    assert profile["model"] == "claude-opus-5-6[1m]"
+    assert profile["label"] == "Opus 5.6 and 1M context"
 
 
 def test_tier_rule_naming_tier2b_needs_it_defined(tmp_path: Path, monkeypatch) -> None:
@@ -360,12 +380,12 @@ def test_named_model_window_ignores_slots_no_tier_uses(
     # name must take the same window as the picker (compact_settings).
     text = (
         TIER_BLOCK
-        + "export T1Model01=claude-opus-5-5\nexport T1Model01_WINDOW=300000\n"
+        + "export T1Model01=claude-opus-5-6\nexport T1Model01_WINDOW=300000\n"
     )
     monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path, text)))
-    window = models.compact_settings()["modelSettings"]["claude-opus-5-5"]
+    window = models.compact_settings()["modelSettings"]["claude-opus-5-6"]
     assert window["autoCompactWindow"] == 1000000
-    assert models.model_window("claude-opus-5-5") == (1000000, "T1aModel01")
+    assert models.model_window("claude-opus-5-6") == (1000000, "T1aModel01")
 
 
 def test_version_order_is_numeric() -> None:
@@ -694,8 +714,8 @@ def test_tier_flag_and_named_model(tmp_path: Path) -> None:
     assert _model_arg(seen) == "gpt-6.3-astra"
     assert seen["context"] == "850000" and _compact(seen, "gpt-6.3-astra") == 850000
     assert seen["custom"] == "gpt-6.3-astra"
-    rc, _, err, seen = _launch(tmp_path, "work", "--model", "claude-opus-5-5")
-    assert rc == 0 and _model_arg(seen) == "claude-opus-5-5[1m]"
+    rc, _, err, seen = _launch(tmp_path, "work", "--model", "claude-opus-5-6")
+    assert rc == 0 and _model_arg(seen) == "claude-opus-5-6[1m]"
     assert seen["context"] == "1000000"
     rc, _, err, seen = _launch(tmp_path, "work", "--model", "brand-new-model")
     assert rc == 0 and seen["context"] == "200000"
@@ -851,7 +871,7 @@ class StandInGateway:
                         "data": [
                             {"id": m}
                             for m in (
-                                "claude-opus-5-5",
+                                "claude-opus-5-6",
                                 "gpt-6.1-sol",
                                 "grok-4.7",
                                 "kimi-k3",
@@ -1055,7 +1075,7 @@ def test_picker_shows_tiers_and_show_all_adds_env_models(shim) -> None:
     )
     assert health["tier_mode"] is True and health["show_all"] is False
     assert health["tiers"]["tier1b"] == [
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "gpt-6.1-sol",
         "muse-wonder-full-1.0",
     ]
@@ -1075,8 +1095,8 @@ def test_show_all_lists_every_tier_model_with_env_windows(shim) -> None:
     assert ids[7:] == [
         "claude-gw-gpt-6.3-astra[1m]",
         "claude-fable-5-1[1m]",
-        "claude-opus-5-5[1m]",
-        "claude-sonnet-5-5[1m]",
+        "claude-opus-5-6[1m]",
+        "claude-sonnet-5-6[1m]",
         "claude-gw-gpt-6.1-sol[1m]",
         "claude-gw-muse-wonder-full-1.0[1m]",
         "claude-gw-muse-spark-1.3[1m]",
@@ -1466,7 +1486,7 @@ def test_named_model_uses_its_best_position_tier(shim) -> None:
     status, _ = _ask(base, "gpt-6.1-sol")
     # Fixture Sol is second in 1b, sixth in 2; Sonnet is 1b's first backup.
     assert status == 200
-    assert gateway.models_called() == ["gpt-6.1-sol", "claude-sonnet-5-5"]
+    assert gateway.models_called() == ["gpt-6.1-sol", "claude-sonnet-5-6"]
 
 
 def test_changed_env_file_applies_to_a_running_shim(shim, tmp_path) -> None:
@@ -1693,7 +1713,7 @@ def test_model_with_1m_suffix_finds_its_tier_window(
     tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path)))
-    assert models.model_window("claude-opus-5-5[1m]") == (1000000, "T1aModel01")
+    assert models.model_window("claude-opus-5-6[1m]") == (1000000, "T1aModel01")
 
 
 def test_show_all_launch_runs_its_own_shim(tmp_path: Path) -> None:
@@ -2994,36 +3014,36 @@ def test_provider_qualified_claude_model_also_gets_its_canonical_key(
 ) -> None:
     """PR #258 review: Claude Code looks modelSettings up by canonical name."""
     text = TIER_BLOCK.replace(
-        "T1aModel01=claude-opus-5-5", "T1aModel01=anthropic/claude-opus-5-5"
+        "T1aModel01=claude-opus-5-6", "T1aModel01=anthropic/claude-opus-5-6"
     ).replace("T1aModel01_WINDOW=1000000", "T1aModel01_WINDOW=500000")
     tenv = models.read_defaults_file(_defaults(tmp_path, text))
-    assert tenv["T1aModel01"] == "anthropic/claude-opus-5-5"
+    assert tenv["T1aModel01"] == "anthropic/claude-opus-5-6"
     per_model = models.compact_settings(data=models.load()[0], tenv=tenv)[
         "modelSettings"
     ]
-    assert per_model["anthropic/claude-opus-5-5"]["autoCompactWindow"] == 500000
-    assert per_model["claude-opus-5-5"]["autoCompactWindow"] == 500000
+    assert per_model["anthropic/claude-opus-5-6"]["autoCompactWindow"] == 500000
+    assert per_model["claude-opus-5-6"]["autoCompactWindow"] == 500000
 
 
 def test_both_spellings_of_one_claude_model_share_the_smaller_window(
     tmp_path: Path,
 ) -> None:
-    """PR #258 review: claude-opus-5-5 and anthropic/claude-opus-5-5 are one
+    """PR #258 review: claude-opus-5-6 and anthropic/claude-opus-5-6 are one
     Claude Code entry, so it must never exceed either tier slot's window."""
     text = TIER_BLOCK.replace(
-        "T1aModel01=claude-opus-5-5", "T1aModel01=anthropic/claude-opus-5-5"
+        "T1aModel01=claude-opus-5-6", "T1aModel01=anthropic/claude-opus-5-6"
     ).replace("T1aModel01_WINDOW=1000000", "T1aModel01_WINDOW=500000")
     # A slot tier2 really reads (models_env), holding the bare spelling at 1M.
-    text = text.replace("T2Model03='Qwen3.8-max'", "T2Model03=claude-opus-5-5")
+    text = text.replace("T2Model03='Qwen3.8-max'", "T2Model03=claude-opus-5-6")
     tenv = models.read_defaults_file(_defaults(tmp_path, text))
-    assert tenv["T2Model03"] == "claude-opus-5-5"
+    assert tenv["T2Model03"] == "claude-opus-5-6"
     assert tenv["T2Model03_WINDOW"] == "1000000"
     tiers = models.resolve_tiers(models.load()[0], tenv)
-    assert ("T2Model03", "claude-opus-5-5", 1000000) in tiers["tier2"]["models"]
+    assert ("T2Model03", "claude-opus-5-6", 1000000) in tiers["tier2"]["models"]
     per_model = models.compact_settings(data=models.load()[0], tenv=tenv)[
         "modelSettings"
     ]
-    assert per_model["claude-opus-5-5"]["autoCompactWindow"] == 500000
+    assert per_model["claude-opus-5-6"]["autoCompactWindow"] == 500000
 
 
 def test_every_spelling_of_a_claude_model_gets_its_canonical_key() -> None:
@@ -3036,6 +3056,11 @@ def test_every_spelling_of_a_claude_model_gets_its_canonical_key() -> None:
         ("claude-opus-5-5@20260101", "claude-opus-5-5"),
         ("claude-opus-5-5[1m]", "claude-opus-5-5"),
         ("claude-opus-5-5", "claude-opus-5-5"),
+        ("anthropic/claude-opus-5-6", "claude-opus-5-6"),
+        ("us.anthropic.claude-opus-5-6-v1:0", "claude-opus-5-6"),
+        ("claude-opus-5-6@20261222", "claude-opus-5-6"),
+        ("claude-opus-5-6[1m]", "claude-opus-5-6"),
+        ("claude-sonnet-5-6", "claude-sonnet-5-6"),
         ("grok-4.7", ""),
     ]:
         assert models.canonical_claude_name(model) == short, model
@@ -3043,7 +3068,7 @@ def test_every_spelling_of_a_claude_model_gets_its_canonical_key() -> None:
 
 def test_dated_claude_tier_model_keeps_its_window(tmp_path: Path) -> None:
     text = TIER_BLOCK.replace(
-        "T1aModel01=claude-opus-5-5", "T1aModel01=claude-sonnet-4-5-20250929"
+        "T1aModel01=claude-opus-5-6", "T1aModel01=claude-sonnet-4-5-20250929"
     ).replace("T1aModel01_WINDOW=1000000", "T1aModel01_WINDOW=500000")
     tenv = models.read_defaults_file(_defaults(tmp_path, text))
     per_model = models.compact_settings(data=models.load()[0], tenv=tenv)[
@@ -3372,13 +3397,13 @@ def test_limited_user_gets_only_their_tiers(tmp_path: Path) -> None:
     # Window settings name only bob's tiers and their models.
     keys = json.loads(seen["settings"])["modelSettings"]
     assert "claude-gw-tier3" in keys and "claude-gw-tier1a" not in keys
-    assert "claude-opus-5-5" not in keys
+    assert "claude-opus-5-6" not in keys
     rc, _, err, seen = _launch(tmp_path, "work", "--tier", "tier1a", **bob)
     assert rc == 2 and seen is None
     assert "tier1a is not available to bob (available: tier2, tier3)" in err
-    rc, _, err, seen = _launch(tmp_path, "work", "--model", "claude-opus-5-5", **bob)
+    rc, _, err, seen = _launch(tmp_path, "work", "--model", "claude-opus-5-6", **bob)
     assert rc == 2 and seen is None
-    assert "claude-opus-5-5 is not in a tier available to bob" in err
+    assert "claude-opus-5-6 is not in a tier available to bob" in err
     rc, _, err, seen = _launch(tmp_path, "work", "--model", "brand-new-model", **bob)
     assert rc == 2 and seen is None
     for model in ("grok-4.7", "claude-gw-glm-5.3[1m]"):
@@ -3481,7 +3506,7 @@ def test_owner_roles_are_part_of_the_shim_settings() -> None:
 # The workspace rules: anyone above member starts on Tier 1a with every tier and
 # each model listed; everyone else starts on Tier 2 with Tiers 2-4 only.
 MODEL_ORDER = (
-    "claude-fable-5-1 claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5 gpt-6.3-astra gpt-6.1-sol "
+    "claude-fable-5-1 claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5 gpt-6.3-astra gpt-6.1-sol "
     "gpt-6.1-terra gpt-6-luna muse-wonder-full-1.0 muse-wonder-1.0 muse-spark-1.3 "
     "muse-ember-1.1 glm-5.3 grok-4.7 Qwen3.8-max"
 )
@@ -3605,8 +3630,8 @@ def test_shim_lists_each_model_by_provider_for_role_holders(shim) -> None:
     assert ids[:7] == TIER_IDS
     assert [m["display_name"] for m in listing[7:]] == [
         "Claude Fable 5.1",
-        "Claude Opus 5.5",
-        "Claude Sonnet 5.5",
+        "Claude Opus 5.6",
+        "Claude Sonnet 5.6",
         "Claude Haiku 5.5",
         "GPT 6.3 Astra",
         "GPT 6.1 Sol",
@@ -3666,7 +3691,7 @@ def test_agent_request_is_served_from_a_tier_outside_the_role(shim) -> None:
     assert AGENT_AUDIT not in log.read_text()
     # The same request made for an agent is served by tier 1a's first model.
     assert _ask(base, "claude-gw-tier1a", headers=AGENT)[0] == 200
-    assert gateway.models_called() == ["claude-opus-5-5"]
+    assert gateway.models_called() == ["claude-opus-5-6"]
     assert log.read_text().count(AGENT_AUDIT) == 1
     # An agent request inside the role is served as before and writes no line.
     assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
@@ -3687,17 +3712,17 @@ def test_agent_request_is_served_from_a_tier_outside_the_role(shim) -> None:
 def test_agent_request_for_a_named_model_outside_the_role_uses_its_tier(shim) -> None:
     gateway, start, _ = shim
     base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
-    # claude-opus-5-5 is the first model of tier 1a and no Member tier lists it.
+    # claude-opus-5-6 is the first model of tier 1a and no Member tier lists it.
     # Its gateway answer is a switch error: only a request routed through tier
     # 1a's list moves on to the next model, so this tells the two paths apart.
-    gateway.script["claude-opus-5-5"] = [COOLING]
+    gateway.script["claude-opus-5-6"] = [COOLING]
     # The person's own request is forwarded unchanged: the 429 comes back.
-    status, body = _ask(base, "claude-opus-5-5")
+    status, body = _ask(base, "claude-opus-5-6")
     assert status == 429 and b"cooling down" in body
-    assert gateway.models_called() == ["claude-opus-5-5"]
+    assert gateway.models_called() == ["claude-opus-5-6"]
     # The same request made for an agent fails over inside tier 1a's list.
-    assert _ask(base, "claude-opus-5-5", headers=AGENT)[0] == 200
-    assert gateway.models_called()[1:] == ["claude-opus-5-5", "claude-sonnet-5-5"]
+    assert _ask(base, "claude-opus-5-6", headers=AGENT)[0] == 200
+    assert gateway.models_called()[1:] == ["claude-opus-5-6", "claude-sonnet-5-6"]
 
 
 @pytest.mark.parametrize("headers", [None, AGENT], ids=["person", "agent"])
@@ -3707,7 +3732,7 @@ def test_model_in_an_allowed_tier_keeps_its_in_role_failover(shim, headers) -> N
     # gpt-6.1-sol is in tier 2 (a Member tier, position 5) and in tier 1b (not a
     # Member tier, position 1). Tier 1b would win a search over every tier, so
     # the failover model tells the routes apart: tier 2's next model is
-    # muse-spark-1.3, tier 1b's is claude-sonnet-5-5. An agent request must
+    # muse-spark-1.3, tier 1b's is claude-sonnet-5-6. An agent request must
     # stay in the role when an allowed tier lists the model, as the person's own
     # request does.
     gateway.script["gpt-6.1-sol"] = [COOLING]
@@ -3739,7 +3764,7 @@ def test_shim_offers_and_routes_only_the_owners_tiers(shim, tmp_path) -> None:
         )["data"]
     ]
     assert ids[:2] == ["claude-gw-tier2[1m]", "claude-gw-tier3[1m]"]
-    assert "claude-gw-tier1a[1m]" not in ids and "claude-opus-5-5[1m]" not in ids
+    assert "claude-gw-tier1a[1m]" not in ids and "claude-opus-5-6[1m]" not in ids
     status, body = _ask(base, "claude-gw-tier1a")
     assert status == 400 and b"tier1a is not available to bob" in body
     assert _ask(base, "claude-gw-tier3")[0] == 200
@@ -4099,25 +4124,25 @@ def test_cut_off_errors_count_then_switch(shim) -> None:
         gateway.close()
 
 
-@pytest.mark.parametrize("requested", ["claude-opus-5-5", "claude-opus-5-5[1m]"])
+@pytest.mark.parametrize("requested", ["claude-opus-5-6", "claude-opus-5-6[1m]"])
 def test_named_models_switch_and_share_parks_with_tiers(shim, requested) -> None:
     gateway, start, _ = shim
     base = start()
-    gateway.script["claude-opus-5-5"] = [COOLING]
+    gateway.script["claude-opus-5-6"] = [COOLING]
     assert _ask(base, requested)[0] == 200
-    assert gateway.models_called() == ["claude-opus-5-5", "claude-sonnet-5-5"]
+    assert gateway.models_called() == ["claude-opus-5-6", "claude-sonnet-5-6"]
     assert _ask(base, requested)[0] == 200
     assert _ask(base, "claude-gw-tier1a")[0] == 200
-    assert gateway.models_called()[2:] == ["claude-sonnet-5-5"] * 2
+    assert gateway.models_called()[2:] == ["claude-sonnet-5-6"] * 2
 
 
 def test_named_best_position_and_window_are_respected(shim) -> None:
     gateway, start, _ = shim
     base = start()
-    gateway.script["claude-sonnet-5-5"] = [COOLING]
-    assert _ask(base, "claude-sonnet-5-5")[0] == 200
+    gateway.script["claude-sonnet-5-6"] = [COOLING]
+    assert _ask(base, "claude-sonnet-5-6")[0] == 200
     # Sonnet is first in 1b, second in 1a. Sol has a smaller window, so skip it.
-    assert gateway.models_called() == ["claude-sonnet-5-5", "muse-wonder-full-1.0"]
+    assert gateway.models_called() == ["claude-sonnet-5-6", "muse-wonder-full-1.0"]
 
 
 def test_named_best_position_beats_tier_order(shim) -> None:
@@ -4146,9 +4171,9 @@ def test_named_model_outside_allowed_tiers_has_no_fallback(shim) -> None:
     gateway, start, _ = shim
     defaults = TIER_BLOCK + 'export CCSESSION_TIER_RULES="*=tier2:tier2,tier3,tier4"\n'
     base = start(defaults)
-    gateway.script["claude-opus-5-5"] = [COOLING]
-    assert _ask(base, "claude-opus-5-5") == COOLING
-    assert gateway.models_called() == ["claude-opus-5-5"]
+    gateway.script["claude-opus-5-6"] = [COOLING]
+    assert _ask(base, "claude-opus-5-6") == COOLING
+    assert gateway.models_called() == ["claude-opus-5-6"]
 
 
 def test_named_model_chooses_only_allowed_tiers(shim) -> None:
@@ -4289,11 +4314,11 @@ def test_custom_failure_threshold_and_expiry(shim) -> None:
 def test_server_counts_are_shared_by_named_and_tier_requests(shim) -> None:
     gateway, start, _ = shim
     base = start()
-    gateway.script["claude-opus-5-5"] = [SERVER_ERROR]
-    assert _ask(base, "claude-opus-5-5") == SERVER_ERROR
+    gateway.script["claude-opus-5-6"] = [SERVER_ERROR]
+    assert _ask(base, "claude-opus-5-6") == SERVER_ERROR
     assert _ask(base, "claude-gw-tier1a") == SERVER_ERROR
-    assert _ask(base, "claude-opus-5-5")[0] == 200
-    assert gateway.models_called() == ["claude-opus-5-5"] * 3 + ["claude-sonnet-5-5"]
+    assert _ask(base, "claude-opus-5-6")[0] == 200
+    assert gateway.models_called() == ["claude-opus-5-6"] * 3 + ["claude-sonnet-5-6"]
 
 
 def test_unwritable_log_does_not_break_requests(shim, tmp_path) -> None:
