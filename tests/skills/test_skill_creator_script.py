@@ -3687,6 +3687,61 @@ def test_rerun_after_the_commit_adopts_it_and_never_commits_twice(make):
     assert rep.git("rev-list", "--count", f"origin/{rep.dev}..HEAD") == "1"
 
 
+def commit_with_an_unrelated_file(rep: Rehearsal) -> None:
+    """The session's three git lines, the commit line carrying one more staged path."""
+    rep.put("notes.txt", "the person's staged note\n")
+    rep.git("add", "--", "notes.txt")
+    assert not stage_step(rep)
+    first, second, commit_line, _ = rep.git_lines()
+    for argv in (first, second, [*commit_line, "notes.txt"]):
+        rep.wgit(*argv)
+    assert "notes.txt" in committed(rep)
+
+
+def not_recorded_and_not_published(rep: Rehearsal, heads: dict[str, str]) -> None:
+    assert not rep.path(f"{rep.run}/commit.md").exists()
+    res = rep.say("push-check")
+    assert (res.code, res.stdout) == (2, ""), (res.stdout, res.stderr)
+    assert res.stderr == (
+        f"creator.sh push-check: {rep.run}/commit.md is missing: "
+        "run record-commit first\n"
+    )
+    res = rep.say("wave-check", "--wave", "6")
+    refusal(res, "wave-check", "6 E-SKC-COMMIT no_commit_record")
+    assert pushes(rep) == [] and origin_heads(rep) == heads
+    assert rep.gh.calls() == []
+
+
+def test_record_commit_refuses_an_unrelated_file_in_the_commit(make):
+    rep = make(wave=6)
+    heads = origin_heads(rep)
+    commit_with_an_unrelated_file(rep)
+    res = rep.say("record-commit", "--key", key_of(rep))
+    assert (res.code, res.stdout) == (
+        1,
+        "record-commit: refused E-SKC-COMMIT file_list_differs notes.txt\n",
+    ), res.stderr
+    not_recorded_and_not_published(rep, heads)
+
+
+def test_adopt_refuses_an_unrelated_file_in_the_commit(make):
+    rep = make(wave=6)
+    heads = origin_heads(rep)
+    commit_with_an_unrelated_file(rep)  # the session is cut off before record-commit
+    head = rep.git("rev-parse", "HEAD")
+    line = "record-commit: refused E-SKC-COMMIT outside_approved_set notes.txt"
+    res = rep.say("record-commit", "--key", key_of(rep), "--adopt")
+    assert (res.code, res.stdout) == (1, line + "\n"), res.stderr
+    not_recorded_and_not_published(rep, heads)
+    # the rerun finds the commit at HEAD, says adopt, and is refused the same way
+    nxt, stop = rep.rerun()
+    assert isinstance(nxt, Next) and nxt.wave == 6, nxt
+    assert lines_of(rep, "stage-plan")[-1] == f"stage-plan: adopt {head}"
+    assert stop is not None and (stop.code, stop.line) == (1, line)
+    assert rep.git("rev-parse", "HEAD") == head
+    not_recorded_and_not_published(rep, heads)
+
+
 def test_gate_refusal_stops_before_the_push(make):
     rep = make(wave=6)
     rep.set_uv(gate=GATE_REFUSED)

@@ -1,0 +1,43 @@
+# gates re-run after the rebase; base 28d5ec0c9; tree e9b02efa7 plus uncommitted fixes if any
+make sync-dev | exit=0
+#      Commands:  47 files
+#      Hooks:     22 files
+#      Templates: 51 files
+#      Output styles: 2 files
+make verify-sync | exit=0
+#   === Hooks Cross-Consistency ===
+#     ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+#
+#   ✅ All components in sync.
+make lint | exit=0
+#     ✅ PASS — architecture policy compliant (5 warning(s))
+#   Running linter...
+#   scripts/ruff.sh check .
+#   All checks passed!
+scripts/ruff.sh check src/ tests/ | exit=0
+#   All checks passed!
+scripts/ruff.sh format --check src/ tests/ | exit=0
+#   2263 files already formatted
+make ci-check | exit=0
+#   uv run python scripts/ci_selection.py check --phase plan
+#   pending: 191 keep row(s) still wait for their approver
+#   check plan: ok
+#   elapsed: 0.28 s
+uv run pytest tests/skills/test_skill_creator_protocol.py tests/skills/test_skill_creator_script.py tests/skills/test_release_testing_coverage.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_step_files.py tests/skills/test_turn_end_marker.py tests/skills/test_review_severity_rule.py tests/agents/test_tavily_tool_parity.py tests/recommend/test_routing_refresh.py tests/core/test_how_we_work_routing_table.py tests/commands/test_routing_plugin_parity.py tests/commands/test_frontmatter_delimiters.py tests/skills/test_worker_contract.py tests/docs/test_post_release_docs.py tests/identity/test_no_typed_names.py tests/identity/test_roles_file.py tests/skills/test_primitive_dual_surface_lookup.py tests/skills/test_mcp_proxy_names.py tests/skills/test_model_alias_policy.py tests/cli/test_install_retired_files.py tests/cli/test_issue_body_templates.py -v -p no:cacheprovider | exit=0
+#       return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+#
+#   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+#   ================= 2792 passed, 1 warning in 508.75s (0:08:28) ==================
+make test | exit=2
+#   FAILED tests/cli/eval/test_panel_slots.py::test_ceiling_comparison_with_an_opus_role_allowed[tier3]
+#   FAILED tests/cli/eval/test_panel_slots.py::test_ceiling_comparison_with_an_opus_role_allowed[tier4]
+#   = 7 failed, 48290 passed, 118 skipped, 10 xfailed, 24 warnings in 5183.39s (1:26:23) =
+#   make: *** [Makefile:16: test] Error 1
+#   FAILED tests/cli/eval/test_panel_slots.py::test_appendix_d_table_matches_the_data_in_order
+#   FAILED tests/cli/eval/test_panel_slots.py::test_real_map_has_no_policy_violation
+#   FAILED tests/cli/eval/test_panel_slots.py::test_ceiling_comparison_with_an_opus_role_allowed[tier1b]
+#   FAILED tests/cli/eval/test_panel_slots.py::test_ceiling_comparison_with_an_opus_role_allowed[tier2]
+#   FAILED tests/cli/eval/test_panel_slots.py::test_ceiling_comparison_with_an_opus_role_allowed[tier2b]
+#   FAILED tests/cli/eval/test_panel_slots.py::test_ceiling_comparison_with_an_opus_role_allowed[tier3]
+#   FAILED tests/cli/eval/test_panel_slots.py::test_ceiling_comparison_with_an_opus_role_allowed[tier4]
+# done

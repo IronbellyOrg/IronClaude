@@ -125,8 +125,6 @@ Written once, here. Every file of the creator and every file of a generated skil
 | Python files are `ruff format` clean | the CI lint job, which runs the format check of the repository's ruff wrapper script (the `format --check` form, on `src/` and `tests/`); `make lint` runs only the lint check, not the format check |
 | Installed text never types a branch name in any form: name the role and read it from `.github/branch-roles.conf`, or name the shared protected-branch list and read it from that source | `tests/identity/test_no_typed_names.py`, which stays the check although it matches only some forms |
 
-`src/superclaude/templates/documents/skill_template.md` is not the skill template: it describes a removed flow and is left untouched, so neither handoff points at it.
-
 ## Output
 
 - Wave 2: a callee folder `<run>/brainstorm/` (or the next free `<run>/brainstorm-<k>/`) holding brainstorm's `return-contract.yaml` and `merged-requirements.md`, and the proof line of `wave-check --wave 2`.
