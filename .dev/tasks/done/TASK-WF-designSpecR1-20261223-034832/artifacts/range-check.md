@@ -17,3 +17,5 @@ Run notes (Task 18, 2026-12-23):
   - retries/T15: extras-2.log 8, revert-2.log 8
   - retries/T17: extras-2.log 8, revert-2.log 12
 - Also left as they are, under the limit: attempt-2.diff in retries/T11 (418 lines), T14 (427), T15 (220) and T17 (334).
+
+After the commit (d26886bc8, 2026-12-23): `uv run superclaude evidence check --range origin/integration...HEAD` exit code 0 (no file refused). This is a separate result, not proof of the conversion above.
