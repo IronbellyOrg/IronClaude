@@ -1,0 +1,4 @@
+{wave: 0, timestamp: 2026-12-23T03:44:28Z, outcome: ok, evidence_ref: input-snapshot.yaml}
+{wave: 1, timestamp: 2026-12-23T03:44:28Z, outcome: ok, evidence_ref: reflection-card.yaml}
+{wave: 2, timestamp: 2026-12-23T03:44:28Z, outcome: ok, evidence_ref: depth-quick-pins-tier-1}
+{wave: 5, timestamp: 2026-12-23T03:44:28Z, outcome: ok, evidence_ref: evidence-validator-20-0}
