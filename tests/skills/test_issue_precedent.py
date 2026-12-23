@@ -1043,6 +1043,28 @@ def test_two_matches_disagreeing_fill_no_flag():
     assert matched(split, "model swap").status == "ambiguous"
 
 
+@pytest.mark.parametrize(
+    "second", [{"mode": "bug"}, {"area": "agent"}], ids=["mode", "area"]
+)
+def test_a_named_issue_whose_entries_disagree_fills_no_flag(second):
+    """Naming the issue must not let its highest pull request pick the flags silently."""
+    entries = [
+        entry_for(12, 34, files=["src/a.md"], mode="feature", area="skill"),
+        entry_for(
+            12, 35, files=["src/b.md"], **{"mode": "feature", "area": "skill", **second}
+        ),
+    ]
+    choice = matched(entries, "like #12", named=12)
+    assert choice.match == "named" and choice.status == "ambiguous" and choice.ambiguous
+    values = pl.result_fields(choice, None)
+    assert (values["mode"], values["area"]) == ("unknown", "unknown")
+    assert pl.decide_flags(values, "none", "none") == "run-flag-worker"
+    # entries that agree still match and still fill the flags
+    agreeing = matched([entries[0], entry_for(12, 36, mode="feature", area="skill")],
+                       "like #12", named=12)  # fmt: skip
+    assert agreeing.status == "matched" and not agreeing.ambiguous
+
+
 def test_several_prs_one_precedent():
     entries = [entry_for(n, 30 + n, files=[f"src/f{n}.md"]) for n in range(10, 15)]
     entries.append(entry_for(10, 99, files=["src/f10b.md"]))
