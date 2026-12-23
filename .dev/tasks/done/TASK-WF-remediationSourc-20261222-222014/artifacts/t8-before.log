@@ -1,0 +1,129 @@
+# the final Task 8 tests against the hook as it stood at the start of Task 8 (Tasks 2 to 7 in, no remote lookup); the hook file was restored byte for byte after the run
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1622
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 408 items / 394 deselected / 14 selected
+
+tests/hooks/test_launch_level_pre_push.py FF.FFFFFFF.FFF                 [100%]
+
+=================================== FAILURES ===================================
+_____________ test_forged_tracking_ref_on_a_new_branch_is_refused ______________
+tests/hooks/test_launch_level_pre_push.py:3546: in test_forged_tracking_ref_on_a_new_branch_is_refused
+    ignored(r, ".env")
+tests/hooks/test_launch_level_pre_push.py:1503: in ignored
+    assert r.rc == 1 and line in r.err.splitlines(), (r.rc, r.err)
+E   AssertionError: (0, 'To /tmp/pytest-of-coder/pytest-2647/test_forged_tracking_ref_on_a_0/r/remote.git
+E      * [new branch]      feature -> feature
+E     ')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00d3be8d0>.rc
+_____ test_clean_new_branch_is_allowed_with_the_remote_reporting_its_refs ______
+tests/hooks/test_launch_level_pre_push.py:3559: in test_clean_new_branch_is_allowed_with_the_remote_reporting_its_refs
+    assert len(refs) == 1 and len(get_url) == 1, full_calls(calls)
+E   AssertionError: [['-c', 'core.fsmonitor=false', '-c', 'log.showRoot=true', '-c', 'log.showSignature=false', ...], ['-c', 'core.fsmonit...ure=false', ...], ['-c', 'core.fsmonitor=false', '-c', 'log.showRoot=true', '-c', 'log.showSignature=false', ...], ...]
+E   assert (0 == 1)
+E    +  where 0 = len([])
+_________ test_unreachable_remote_refuses_with_a_clear_message[--refs] _________
+tests/hooks/test_launch_level_pre_push.py:3593: in test_unreachable_remote_refuses_with_a_clear_message
+    paths_unknown(r, "the remote's refs could not be read (ls-remote status 128)")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (0, 'To /tmp/pytest-of-coder/pytest-2647/test_unreachable_remote_refuse0/r/remote.git
+E      * [new branch]      feature -> feature
+E     ')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00d533f10>.rc
+_______ test_unreachable_remote_refuses_with_a_clear_message[--get-url] ________
+tests/hooks/test_launch_level_pre_push.py:3593: in test_unreachable_remote_refuses_with_a_clear_message
+    paths_unknown(r, "the remote's refs could not be read (ls-remote status 128)")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (0, 'To /tmp/pytest-of-coder/pytest-2647/test_unreachable_remote_refuse1/r/remote.git
+E      * [new branch]      feature -> feature
+E     ')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00d7eb210>.rc
+_ test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote[-x] _
+tests/hooks/test_launch_level_pre_push.py:3603: in test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote
+    paths_unknown(r, "the push address is empty or starts with a dash")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (0, '')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00d98fed0>.rc
+_ test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote[--no-verify] _
+tests/hooks/test_launch_level_pre_push.py:3603: in test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote
+    paths_unknown(r, "the push address is empty or starts with a dash")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (0, '')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00dcf4fd0>.rc
+_ test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote[] _
+tests/hooks/test_launch_level_pre_push.py:3603: in test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote
+    paths_unknown(r, "the push address is empty or starts with a dash")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (0, '')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00d09b250>.rc
+___ test_new_branch_push_without_a_url_argument_is_refused_without_ls_remote ___
+tests/hooks/test_launch_level_pre_push.py:3612: in test_new_branch_push_without_a_url_argument_is_refused_without_ls_remote
+    paths_unknown(r, "the push address is empty or starts with a dash")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (0, '')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00d02a3d0>.rc
+_____________ test_new_branch_to_a_remote_without_refs_is_allowed ______________
+tests/hooks/test_launch_level_pre_push.py:3628: in test_new_branch_to_a_remote_without_refs_is_allowed
+    assert len(refs) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+__________ test_ls_remote_call_carries_the_github_login_helper_option __________
+tests/hooks/test_launch_level_pre_push.py:3661: in test_ls_remote_call_carries_the_github_login_helper_option
+    assert len(refs) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+______________________ test_rewritten_push_url_is_refused ______________________
+tests/hooks/test_launch_level_pre_push.py:3685: in test_rewritten_push_url_is_refused
+    paths_unknown(r, "the push address is rewritten by the git configuration")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (1, "launch-level pre-push: L2-IGNORED: a governed launch session may not push .env, which the ignore rules match and ...nerror: failed to push some refs to '/tmp/pytest-of-coder/pytest-2647/test_rewritten_push_url_is_ref0/r/remote.git'
+E     ")
+E   assert (1 == 1 and 0 == 1)
+E    +  where 1 = <tests.hooks.test_launch_level_pre_push.Result object at 0x70c00d627450>.rc
+E    +  and   0 = len([])
+______________ test_unrewritten_push_url_passes_the_address_check ______________
+tests/hooks/test_launch_level_pre_push.py:3697: in test_unrewritten_push_url_passes_the_address_check
+    assert len(get_url) == 1 and get_url[0][-1] == str(repo.remote), get_url
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1622
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_level_pre_push.py::test_forged_tracking_ref_on_a_new_branch_is_refused
+FAILED tests/hooks/test_launch_level_pre_push.py::test_clean_new_branch_is_allowed_with_the_remote_reporting_its_refs
+FAILED tests/hooks/test_launch_level_pre_push.py::test_unreachable_remote_refuses_with_a_clear_message[--refs]
+FAILED tests/hooks/test_launch_level_pre_push.py::test_unreachable_remote_refuses_with_a_clear_message[--get-url]
+FAILED tests/hooks/test_launch_level_pre_push.py::test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote[-x]
+FAILED tests/hooks/test_launch_level_pre_push.py::test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote[--no-verify]
+FAILED tests/hooks/test_launch_level_pre_push.py::test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote[]
+FAILED tests/hooks/test_launch_level_pre_push.py::test_new_branch_push_without_a_url_argument_is_refused_without_ls_remote
+FAILED tests/hooks/test_launch_level_pre_push.py::test_new_branch_to_a_remote_without_refs_is_allowed
+FAILED tests/hooks/test_launch_level_pre_push.py::test_ls_remote_call_carries_the_github_login_helper_option
+FAILED tests/hooks/test_launch_level_pre_push.py::test_rewritten_push_url_is_refused
+FAILED tests/hooks/test_launch_level_pre_push.py::test_unrewritten_push_url_passes_the_address_check
+=========== 12 failed, 2 passed, 394 deselected, 1 warning in 23.05s ===========
+
+rc=1

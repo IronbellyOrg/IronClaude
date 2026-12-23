@@ -150,6 +150,23 @@ class Hook:
         baseline.chmod(0o644)
         return f"refs/heads/feature {oid} refs/heads/feature {Z}\n", repo
 
+    def bare_remote(self):
+        """Issue 1622: a real, empty bare repository, as the push URL of a new-branch stream.
+
+        A governed push of a new branch asks the push URL (the hook's second argument) for its
+        refs with git ls-remote, so a test that streams one passes this path instead of the
+        default address of ``run``, which no test may resolve (it is a network name).
+        """
+        path = self.tmp / "remote.git"
+        if not path.exists():
+            subprocess.run(
+                ["/usr/bin/git", "init", "-q", "--bare", str(path)],
+                check=True,
+                capture_output=True,
+                env={"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": "/dev/null"},
+            )
+        return str(path)
+
 
 @pytest.fixture
 def hook(tmp_path):
@@ -210,8 +227,11 @@ def test_td1_actor_mapping(hook, line, expected):
     # Issue 1169 (t1-baseline.md, test_td1_actor_mapping row GOVERNED): a governed push now
     # runs the path stage, which refuses the synthetic id A with L2-PATHS-UNKNOWN. The push of
     # a real commit to a non-protected ref is still allowed for every actor.
+    # Issue 1622: that stream is a new branch, so its push URL (the second argument) is asked for
+    # its refs; the path of a local bare repository stands in for the default network address.
     records, repo = hook.real_other()
-    assert outcome(hook.run(records, cwd=repo)) == (0, "", "")
+    args = ("origin", hook.bare_remote())
+    assert outcome(hook.run(records, args, cwd=repo)) == (0, "", "")
 
 
 @pytest.mark.parametrize("line", [UNKNOWN, '{"status":"ordinary"}\n', ORDINARY * 2, ""])
@@ -277,8 +297,10 @@ def test_td4_final_line_without_newline(hook):
     # Issue 1169 (t1-baseline.md, test_td4_final_line_without_newline row): the governed push
     # of the synthetic id A now meets the path stage and is refused L2-PATHS-UNKNOWN, so the
     # unterminated final line is parsed here from a real commit, which is allowed.
+    # Issue 1622: a new-branch stream, so the second argument is the push URL (a local bare repository).
     records, repo = hook.real_other()
-    assert outcome(hook.run(records.rstrip("\n"), cwd=repo)) == (0, "", "")
+    args = ("origin", hook.bare_remote())
+    assert outcome(hook.run(records.rstrip("\n"), args, cwd=repo)) == (0, "", "")
     last = THREE.rstrip("\n")
     expected = (2, "", malformed(2, "fewer than three spaces"))
     assert outcome(hook.run(OTHER + last)) == expected
@@ -318,21 +340,38 @@ def test_td5_hook_writes_no_file(hook):
         assert listing(hook.tmp) == before
 
 
-# --- FR-009/FR-010: arguments are ignored, including option-like names ---------
-@pytest.mark.parametrize(
-    "args",
-    [("--force", "-x"), ("-o", "--no-verify"), ("--", "--delete"), ()],
-)
-def test_option_named_remote_and_args_are_ignored(hook, args):
-    # Issue 1169 (t1-baseline.md, row (GOVERNED, OTHER)): a governed push now runs the path
-    # stage, which refuses the synthetic id A with L2-PATHS-UNKNOWN; the row uses a real
-    # commit, so it still shows that the arguments do not change an allowed push.
-    other, repo = hook.real_other()
-    for actor, records, expected, cwd in [
-        (ORDINARY, PROTECTED, (0, "", ""), None),
-        (GOVERNED, PROTECTED, (1, "", refused_governed("refs/heads/main")), None),
-        (GOVERNED, other, (0, "", ""), repo),
-        (UNKNOWN, THREE, (2, "", malformed(1, "fewer than three spaces")), None),
+# --- FR-009/FR-010: arguments are ignored for updates, including option-like names ---------
+URL_ARGS = [("--force", "-x"), ("-o", "--no-verify"), ("--", "--delete"), ()]
+
+
+@pytest.mark.parametrize("args", URL_ARGS)
+def test_option_named_remote_and_args_are_ignored_for_updates(hook, args):
+    # Issue 1622: the arguments are ignored for every record but a new branch, whose second argument
+    # is the push URL (the test below). The rows here are not new-branch records: a push to a
+    # protected ref, a malformed stream, and an ordinary actor.
+    for actor, records, expected in [
+        (ORDINARY, PROTECTED, (0, "", "")),
+        (GOVERNED, PROTECTED, (1, "", refused_governed("refs/heads/main"))),
+        (UNKNOWN, THREE, (2, "", malformed(1, "fewer than three spaces"))),
     ]:
         hook.actor(actor)
-        assert outcome(hook.run(records, args, cwd=cwd)) == expected
+        assert outcome(hook.run(records, args)) == expected
+
+
+def test_new_branch_record_reads_the_push_url_argument(hook):
+    # A new-branch record no longer ignores its arguments: the second one is the push URL. An empty
+    # one or one that starts with a dash is refused for every one of the four argument tuples above
+    # (the empty tuple included); a real local bare repository is allowed. (Issue 1169 row
+    # (GOVERNED, OTHER): this was the third row of the old test; the stream is a real commit.)
+    other, repo = hook.real_other()
+    hook.actor(GOVERNED)
+    why = "the push address is empty or starts with a dash"
+    refused = (
+        1,
+        "",
+        f"{P} L2-PATHS-UNKNOWN: could not list the pushed paths ({why}); the whole push was "
+        "refused. A person reviews and pushes.\n",
+    )
+    for args in URL_ARGS:
+        assert outcome(hook.run(other, args, cwd=repo)) == refused, args
+    assert outcome(hook.run(other, ("origin", hook.bare_remote()), cwd=repo)) == (0, "", "")
