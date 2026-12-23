@@ -918,6 +918,9 @@ def test_check_scan_reads_the_plain_layout_of_a_check_result(tmp_path):
     odd = check_file(tmp_path, (60, "t1", "Sent.\n" + text), name="o.jsonl")
     assert timing.check_scan(odd).messages == ()
     assert timing.check_scan(odd).unparsed_results == 1
+    bare = check_file(tmp_path, (60, "t1", "msg_ab status from x"), name="h.jsonl")
+    assert timing.check_scan(bare).messages == ()
+    assert timing.check_scan(bare).rejected_results == 1
 
 
 @pytest.mark.parametrize("keepalives", [22, 10, 3])

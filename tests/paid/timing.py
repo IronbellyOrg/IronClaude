@@ -239,11 +239,11 @@ def _plain_messages(text: str) -> list[dict] | None:
             found[-1][2].append(line[2:])
     messages = []
     for message_id, kind, under in found:
-        subject = "" if kind == "question" else "".join(under[:1])
-        body = "\n".join(under if kind == "question" else under[1:])
-        messages.append(
-            {"id": message_id, "type": kind, "subject": subject, "body": body}
-        )
+        item = {"id": message_id, "type": kind, "body": "\n".join(under)}
+        # no line under a header is no subject: left out, so check_scan rejects it
+        if kind != "question" and under:
+            item["subject"], item["body"] = under[0], "\n".join(under[1:])
+        messages.append(item)
     return messages
 
 
