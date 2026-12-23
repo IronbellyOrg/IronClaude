@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1332
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 168 items / 167 deselected / 1 selected
+
+tests/sweep/test_asks.py F                                               [100%]
+
+=================================== FAILURES ===================================
+________ test_a_background_task_notice_does_not_split_a_question_in_two ________
+tests/sweep/test_asks.py:785: in test_a_background_task_notice_does_not_split_a_question_in_two
+    assert [a.tool_use_id for a in _tail(tmp_path, [*_sent(), notice, said]).asks] == [
+E   AssertionError: assert [None, 'toolu_X'] == ['toolu_X']
+E     
+E     At index 0 diff: None != 'toolu_X'
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1332
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_background_task_notice_does_not_split_a_question_in_two
+================= 1 failed, 167 deselected, 1 warning in 1.74s =================
+rc=1

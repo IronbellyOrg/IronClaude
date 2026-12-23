@@ -1,0 +1,6 @@
+SWEEP refs/superclaude/implement/TASK-WF-fixC4C5Brief-20261223-070222/retry/T1/sweep-2-1
+RESTORED src/superclaude/cli/asks/decision_ingest.py
+RESTORED src/superclaude/cli/sweep/asks.py
+RESTORED tests/asks/test_decision_cursor.py
+RESTORED tests/sweep/test_asks.py
+DONE

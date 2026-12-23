@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-fixC4C5Brief-20261223-064829
++slug: TASK-WF-fixC4C5Brief-20261223-065832
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-23"
+@@ -31,14 +31,14 @@
+ Write one function in that file that, for the records of one transcript, gives for each Bash ask the uuid of the record that answered it, and use it in `_dispatch_all` and in `_settled_by` of `src/superclaude/cli/asks/decision_ingest.py` (near line 924, dispatch asks only). Its rules:
+ 
+ - The ask command's own result answers it, as today, except when it is an error, matches `_PENDING_RESULT`, is a send receipt (a line `Question msg_<id> sent.`, or `"pending":true` with or without a space), or, for a command without `--wait`, starts with `Command running in background` or `Command was moved to the background`.
+-- Otherwise a later result of a Bash `orchestration check` command without `--all` and `--peek` answers it when it holds a reply with the subject `Re: Question` (a line holding only `Re: Question` after trimming, or `"subject": "Re: Question"` in JSON). A reply whose text holds `Decide it yourself and say what you chose` is Orca's own notice and does not count. One reply answers the latest still-open ask that came before it. Do not apply `_PENDING_RESULT` to the reply text.
++- Otherwise a later result of a Bash `orchestration check` command without `--all` and `--peek` answers it when it holds a reply with the subject `Re: Question`. Skip leading JSON lines with `_keepalive` true; if the rest parses as JSON, read each of `result.messages` and its `subject`; otherwise a message runs from its `msg_` line to the next, and its subject is a line holding only `Re: Question` after trimming. Judge each reply on its own (F1). A reply whose text holds `Decide it yourself and say what you chose` is Orca's own notice and does not count. One reply answers the latest still-open ask that came before it. Do not apply `_PENDING_RESULT` to the reply text.
+ 
+ Update the module's opening description (lines 9 to 20) to say the same.
+ 
+-Add free tests to `tests/sweep/test_asks.py` with these captured texts: the background notice `Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.`; the receipt `Question msg_1cebaa22ba17 sent.` followed by `Next: End your turn; Orca wakes you with the answer.`; the compact JSON receipt with `"pending":true`; a plain check result `msg_1 status from run:run_1`, `  Re: Question`, `  Use A.`; and the same with Orca's give-up text.
++Add free tests to `tests/sweep/test_asks.py` with these captured texts: the background notice `Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.`; the receipt `Question msg_1cebaa22ba17 sent.` followed by `Next: End your turn; Orca wakes you with the answer.`; the compact JSON receipt with `"pending":true`; a plain check result `msg_1 status from run:run_1`, `  Re: Question`, `  Use A.`; and the same with Orca's give-up text. Add JSON check results (F1), built like the captured question result (a keep-alive line, then compact JSON): a real reply, a give-up reply, and both together.
+ 
+ Acceptance criteria:
+-- After the background notice or either receipt the ask is still listed; after a later real reply it is gone; after the give-up notice it is still listed. Each new test fails on the unchanged code; that output is saved in `./artifacts/t1-before.log`.
++- After the background notice or either receipt the ask is still listed; after a later real reply, plain or JSON, it is gone, also beside a give-up notice; after the give-up notice alone it is still listed (F1). Each new test fails on the unchanged code; that output is saved in `./artifacts/t1-before.log`.
+ - An `--all` or `--peek` check result and a reply that comes before the ask do not settle it. With two open asks one reply settles the later one only.
+ - A `--wait` ask with a background notice, and a plain answer as the command's own result, settle it as today.
+ - A reply that mentions a timeout settles the ask.
