@@ -1,6 +1,6 @@
 # Captured Orca fixtures: sources and sanitize rules
 
-All files here were copied from the step 1.0a read-only capture (item 7.16) and then sanitized. Source of record: `.dev/tasks/to-do/TASK-RF-sweep-phase1-20261108-072653/artifacts/readonly-probe.md` (capture date 2026-11-11, Orca `1.4.245-aidev02.9cfecdd30b2a`, Run `run_a4723d345399`). The section numbers below are that file's `## N.` headings. Hand-made fixtures carry `synthetic` in the file name; the only ones are the three transcripts `synthetic-ask-c1-marker.jsonl`, `synthetic-ask-c2-selection.jsonl` and `synthetic-ask-c3-grey.jsonl` of issue 980, listed in the second table below.
+All files here were copied from the step 1.0a read-only capture (item 7.16) and then sanitized. Source of record: `.dev/tasks/to-do/TASK-RF-sweep-phase1-20261108-072653/artifacts/readonly-probe.md` (capture date 2026-11-11, Orca `1.4.245-aidev02.9cfecdd30b2a`, Run `run_a4723d345399`). The section numbers below are that file's `## N.` headings. Hand-made fixtures carry `synthetic` in the file name, except `captured-worker-list-concise.json` (shaped by hand, see its row); the only ones are the three transcripts `synthetic-ask-c1-marker.jsonl`, `synthetic-ask-c2-selection.jsonl` and `synthetic-ask-c3-grey.jsonl` of issue 980, listed in the second table below.
 
 ## Sanitize rules applied (every file)
 
@@ -17,6 +17,7 @@ All files here were copied from the step 1.0a read-only capture (item 7.16) and 
 |---|---|---|---|---|
 | `captured-run-current.json` | 1 (capture item 1) | `orca-ide orchestration run-current` | 0 | The captured stdout is plain text, not JSON (the no-binding shape: one sentence), so it is wrapped: `{command, exit_code, stdout_format, stdout}`; `stdout` is the captured text byte for byte. |
 | `captured-worker-list.json` | 3 (and 0, the first read of the same call) | `orca-ide orchestration worker-list --run run_a4723d345399 --json` | 0 | None. 5 worker rows. |
+| `captured-worker-list-concise.json` | not in the step 1.0a probe | `orca orchestration worker-list --run <run> --json` | n/a | Shaped by hand from issue 1614 fact F2 (concise rows: top-level `workspace` string, no `resource`, no `projection`), not captured live: the launch-level guard blocked Orca calls in the worker session. Replace it with a real sanitized capture. Fake ids numbered 62 to 67. |
 | `captured-worker-show-1.json` | 4 | `orca-ide orchestration worker-show --dispatch ctx_4e3237d227c3 --json` | 0 | Rule 5 except `terminal.preview` kept. |
 | `captured-worker-show-2.json` | 4 | `orca-ide orchestration worker-show --dispatch ctx_6a0e3e3baaee --json` | 0 | Same. |
 | `captured-worker-show-3.json` | 4 | `orca-ide orchestration worker-show --dispatch ctx_7c86fffa9716 --json` | 0 | Same. |
@@ -38,7 +39,7 @@ All files here were copied from the step 1.0a read-only capture (item 7.16) and 
 
 ## Notes
 
-- Items 1 and 13 of the capture are plain text, not JSON. Each is stored as a small JSON wrapper that holds the captured text unchanged, so every fixture here is a `captured-*.json` file (20 files) and the folder holds only those and this file. A first version stored them as `.txt` and plain tab-map files; the item 7.20 check on this folder allows only `captured-*.json` and `SOURCES.md`, so they were converted (logged in `### Phase 7 Findings`).
+- Items 1 and 13 of the capture are plain text, not JSON. Each is stored as a small JSON wrapper that holds the captured text unchanged, so every fixture here is a `captured-*.json` file (21 files, one of them hand-shaped) and the folder also holds `ask-format-coverage.jsonl`, the synthetic transcripts below and this file. A first version stored them as `.txt` and plain tab-map files; the item 7.20 check on this folder allows only `captured-*.json` and `SOURCES.md`, so they were converted (logged in `### Phase 7 Findings`).
 - All five workers in the step 1.0a capture (`captured-worker-show-1.json` to `-5.json`) had exited (`liveness.verdict` `exited`, `dispatch.status` `completed`). Only `captured-worker-show-running.json` shows a live worker. No fixture shows a `failed` or `circuit_broken` row, a bound `run-current`, a second `worker-list` page or the Orca-unavailable shape; those stay UNVERIFIED (`phase-outputs/discovery/1.0a-facts.md`).
 - The sanitized UUID numbering is stable only for the file set above; regenerating from a new capture renumbers them.
 

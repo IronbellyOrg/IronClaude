@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-180812
+plan_path: ./TASK-WF-remediationSourc-20261222-180812.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-sweep-drops-every-orca-20261222171640/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1614/.dev/reflect/pre-remediationSourc-20261222173231/REPORT.md
+unresolved:
+  - "first review FAIL (2 Blocking) repaired in one surgical cycle; re-review 2 and the final review PASS: reports re-review-2-REPORT.md and final-review-REPORT.md in the reflect run folder"
+  - "Medium pass could only repair R1:F1: M-3 to M-10 of review 1 (type-check baseline, third command-level test, id assertions, live post-merge sweep check, truncated pages, fixture paths vs temp project, SOURCES.md sentences, probes.py diff-scope line) have no readable ids and stay open"
+  - "final review F1 (open): do not run make format over the repo; format only the five allowed files"
+  - "final review F2 (note): per-file budgets have no slack; one file over its figure with the total under 199 has no stated outcome"
+supersedes: TASK-WF-remediationSourc-20261222-180331
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 9, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 439209e67fc12c53621808258a986951dff18ab91811b61d9930a050dbd822ba

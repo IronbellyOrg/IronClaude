@@ -1,0 +1,86 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1614
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 502 items / 490 deselected / 12 selected
+
+tests/sweep/test_probes_allowlist.py F..F.....FF.                        [100%]
+
+=================================== FAILURES ===================================
+_ test_list_row_path_reads_resource_then_projection_then_workspace[row0-/home/user/workspaces/worktrees/IronClaude/issue-701] _
+tests/sweep/test_probes_allowlist.py:4650: in test_list_row_path_reads_resource_then_projection_then_workspace
+    assert probes._list_row_path(row) == path
+E   AssertionError: assert None == '/home/user/workspaces/worktrees/IronClaude/issue-701'
+E    +  where None = <function _list_row_path at 0x7cbd0f166160>({'agent': 'claude', 'attention': 'none', 'dispatchId': 'ctx_f20000000001', 'host': 'local', ...})
+E    +    where <function _list_row_path at 0x7cbd0f166160> = probes._list_row_path
+_ test_list_row_path_reads_resource_then_projection_then_workspace[row3-/w/c] __
+tests/sweep/test_probes_allowlist.py:4650: in test_list_row_path_reads_resource_then_projection_then_workspace
+    assert probes._list_row_path(row) == path
+E   AssertionError: assert None == '/w/c'
+E    +  where None = <function _list_row_path at 0x7cbd0f166160>({'workspace': 'u::/w/c'})
+E    +    where <function _list_row_path at 0x7cbd0f166160> = probes._list_row_path
+___________ test_ledger_run_with_concise_rows[None-True-True-False] ____________
+tests/sweep/test_probes_allowlist.py:4674: in test_ledger_run_with_concise_rows
+    assert (RUN1 in (inp.trusted_runs or ())) is trusted
+E   AssertionError: assert ('run_000000000001' in ((() or ()))) is True
+E    +  where () = SweepInput(orca_rows=(), contracts=(), transcripts=(), tab_map=(), worktrees=(WorktreeState(path='/tmp/pytest-of-coder....datetime(2026, 12, 22, 18, 20, 15, 248691, tzinfo=datetime.timezone.utc), trusted_runs=(), pull_requests=(), inbox=()).trusted_runs
+___________ test_ledger_run_with_concise_rows[None-False-False-True] ___________
+tests/sweep/test_probes_allowlist.py:4676: in test_ledger_run_with_concise_rows
+    assert pathless == (["2 without a worktree path"] if counted else [])
+E   AssertionError: assert [] == ['2 without a worktree path']
+E     
+E     Right contains one more item: '2 without a worktree path'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1614
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_probes_allowlist.py::test_list_row_path_reads_resource_then_projection_then_workspace[row0-/home/user/workspaces/worktrees/IronClaude/issue-701]
+FAILED tests/sweep/test_probes_allowlist.py::test_list_row_path_reads_resource_then_projection_then_workspace[row3-/w/c]
+FAILED tests/sweep/test_probes_allowlist.py::test_ledger_run_with_concise_rows[None-True-True-False]
+FAILED tests/sweep/test_probes_allowlist.py::test_ledger_run_with_concise_rows[None-False-False-True]
+============ 4 failed, 8 passed, 490 deselected, 1 warning in 4.14s ============
+rc=1
+=== command-level tests, same unchanged src ===
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1614
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 126 items / 124 deselected / 2 selected
+
+tests/sweep/test_cli_contract.py FF                                      [100%]
+
+=================================== FAILURES ===================================
+___________ test_concise_rows_of_a_ledger_run_list_the_run_in_scope ____________
+tests/sweep/test_cli_contract.py:2259: in test_concise_rows_of_a_ledger_run_list_the_run_in_scope
+    assert payload["scope"]["runs"] == [RUN]
+E   AssertionError: assert [] == ['run_aaaaaaaaaaaa']
+E     
+E     Right contains one more item: 'run_aaaaaaaaaaaa'
+E     Use -v to get more diff
+_______ test_ledger_run_with_no_readable_path_is_counted_and_never_named _______
+tests/sweep/test_cli_contract.py:2272: in test_ledger_run_with_no_readable_path_is_counted_and_never_named
+    _source(payload, "orca worker rows")["coverage"] == "3 without a worktree path"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/sweep/test_cli_contract.py:227: in _source
+    (row,) = [s for s in payload["sources"] if s["name"] == name]
+    ^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1614
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_cli_contract.py::test_concise_rows_of_a_ledger_run_list_the_run_in_scope
+FAILED tests/sweep/test_cli_contract.py::test_ledger_run_with_no_readable_path_is_counted_and_never_named
+================= 2 failed, 124 deselected, 1 warning in 2.01s =================
+rc=1

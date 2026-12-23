@@ -1,0 +1,60 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1614
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 1563 items
+
+tests/sweep/test_asks.py ............................................... [  3%]
+........................................................................ [  7%]
+....................                                                     [  8%]
+tests/sweep/test_classify.py ........................................... [ 11%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 25%]
+..............................                                           [ 27%]
+tests/sweep/test_cli_contract.py ....................................... [ 29%]
+........................................................................ [ 34%]
+.............                                                            [ 35%]
+tests/sweep/test_cli_registration.py ...                                 [ 35%]
+tests/sweep/test_git_config_hole.py ..........                           [ 36%]
+tests/sweep/test_inbox_source.py ....................................... [ 38%]
+........                                                                 [ 39%]
+tests/sweep/test_ledger_input.py ....................                    [ 40%]
+tests/sweep/test_module_stages.py ..................................     [ 42%]
+tests/sweep/test_pr_source.py .......................................... [ 45%]
+....                                                                     [ 45%]
+tests/sweep/test_probes_allowlist.py ................................... [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 57%]
+........................................................................ [ 61%]
+........................................................................ [ 66%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+.....................                                                    [ 76%]
+tests/sweep/test_project_folder.py ...                                   [ 76%]
+tests/sweep/test_project_scope.py ..........................             [ 78%]
+tests/sweep/test_quiet_publication.py ............................       [ 80%]
+tests/sweep/test_readonly.py ...........................                 [ 82%]
+tests/sweep/test_relay_contract.py ..................................... [ 84%]
+...........                                                              [ 85%]
+tests/sweep/test_report.py ............................................. [ 88%]
+........................................................................ [ 92%]
+....................                                                     [ 93%]
+tests/sweep/test_scope.py ................                               [ 95%]
+tests/sweep/test_terminal_ask.py .......                                 [ 95%]
+tests/sweep/test_transcript_backward.py ........                         [ 95%]
+tests/sweep/test_trim_tracked.py ........                                [ 96%]
+tests/sweep/test_trim_tracked_real_git.py .                              [ 96%]
+tests/sweep/test_watch_contract.py ..................................... [ 98%]
+.................                                                        [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1614
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 1563 passed, 1 warning in 18.18s =======================
+rc=0

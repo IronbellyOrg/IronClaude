@@ -667,9 +667,11 @@ def _worker_worktree_path(show: object | None) -> str | None:
 
 
 def _list_row_path(row: object) -> str | None:
-    """The worktree path of a ``worker-list`` row: ``resource.worktreeId``, else ``projection.workspace.id``."""
-    return path_of_ident(_text(_get(row, "resource", "worktreeId"))) or path_of_ident(
-        _text(_get(row, "projection", "workspace", "id"))
+    """The worktree path of a ``worker-list`` row: ``resource.worktreeId``, else ``projection.workspace.id``, else the top-level ``workspace`` string of a concise row."""
+    return (
+        path_of_ident(_text(_get(row, "resource", "worktreeId")))
+        or path_of_ident(_text(_get(row, "projection", "workspace", "id")))
+        or path_of_ident(_text(_get(row, "workspace")))
     )
 
 
@@ -1750,6 +1752,9 @@ def _orca_reads(
         if ledger_run and not tied:
             if not listed:
                 generic_row()
+            elif workers and len(pathless) == len(workers):
+                pathless_total += len(pathless)  # counted, the Run is never named
+                state.truncated = state.truncated or sub.truncated  # a cut page
             continue  # no row, no flag, no further call
         # The Run is trusted from here on: bound, named with --run, or tied.
         state.trusted_runs.append(run)
