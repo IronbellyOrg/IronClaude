@@ -5281,6 +5281,22 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'M=$(gh pr view "$N" --repo "$R" --json mergeCommit </dev/null 2>/dev/null | jq -r \'.mergeCommit.oid // empty\' 2>/dev/null)',
     ): ("read-only", _RT_READ),
+    (
+        "src/superclaude/skills/sc-closeout-protocol/SKILL.md",
+        "gh pr",
+        "- **(f) Working time.** On every run that did not stop, when an issue number `<N>` is known (from `--issue`, or `n=` of an `ISSUE` line), run `superclaude estimate record-time <N>` once in the checkout, whatever the `ISSUE` line said, in the foreground and with the longest time limit the Bash tool allows, because it can read many session files. If the tool moves the command to the background, wait for it to end and print its line. Print its one `RECORD` line just before the result block. When it returns no `RECORD` line for any reason (it cannot start, it is cut off, or the installed `superclaude` does not have the command yet), print `RECORD failed issue=<N> cause=no_line` instead. It reads this computer's saved session timestamps, never their text, and the issue's public dates, and saves one private working-time record (and an empty lock file) under the user's state folder, by default `~/.local/state/superclaude/worktime/`, outside every checkout; it writes nothing on GitHub, in Orca or in ClickUp. An open issue, or one these sessions show no work on, saves nothing. It is not an item: `check` does not read it, and its line never changes the result status. With no known issue number, first run `gh pr view <PR> --repo <R> --json headRefName -q .headRefName` once and take `<N>` from `issue-<N>` in that branch name (at its start or after `/`, `_` or `-`, and followed by `-` or the end); when the name holds no such number print `RECORD none issue=unknown cause=no_issue`, and when the call fails print `RECORD failed issue=unknown cause=read_failed`.",
+    ): (
+        "read-only",
+        "/sc:closeout step (f): gh pr view only reads the head branch name of the pull request",
+    ),
+    (
+        "src/superclaude/skills/sc-closeout-protocol/SKILL.md",
+        "gh pr",
+        "- `<R>` is the `origin` repo, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default, not a `--repo` flag of the command (there is none). Every `gh` call in the scripts names `--repo <R>`; this skill makes no `gh` call of its own except `gh auth status` and, only when no issue number is known, the one `gh pr view <PR> --repo <R>` of step (f). The `superclaude estimate record-time` command of step (f) makes its own read-only GitHub reads of the origin repo.",
+    ): (
+        "read-only",
+        "prose that says which gh calls the closeout skill makes itself; gh pr view only reads",
+    ),
 }
 
 
