@@ -1,0 +1,24 @@
+## check --phase plan
+pending: 191 keep row(s) still wait for their approver
+check plan: ok
+elapsed: 0.31 s
+rc=0
+## partition
+assignment-hash: 914b1e27ffc122d4726598e857db3d64bc557ce833dd9a153b8a823e7cfa48b8
+shards: 7
+shard 0: 124 files, 505.1 seconds
+shard 1: 126 files, 505.1 seconds
+shard 2: 153 files, 505.1 seconds
+shard 3: 154 files, 505.1 seconds
+shard 4: 161 files, 505.1 seconds
+shard 5: 155 files, 505.1 seconds
+shard 6: 156 files, 505.1 seconds
+rc=0
+## partition --index 0 (first 5 lines and the count)
+rc=0
+tests/asks/test_decision_consumers.py
+tests/asks/test_run_discovery.py
+tests/audit/test_already_tracked.py
+tests/audit/test_artifact_emitter.py
+tests/audit/test_benchmark.py
+124 /tmp/impl/wf3/shard-files-0.txt

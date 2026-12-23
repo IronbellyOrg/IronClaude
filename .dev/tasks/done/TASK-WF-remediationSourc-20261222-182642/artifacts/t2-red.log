@@ -1,0 +1,3 @@
+E   assert 'a `spec` or `design` word that rests on a linked markdown file' in " accuracy check and summary\n\nBefore the worker is spawned, a claim without `--stage` reads the issue's Project Stat...of the line or of the second `append` is one warning line, `handed-off criteria unmarked: <reason>`, never a STOP.\n\n"
+FAILED tests/skills/test_issue_protocol.py::test_claim_copies_a_linked_markdown_spec_or_design_file_into_the_issue_folder
+================= 1 failed, 410 deselected, 1 warning in 1.05s =================

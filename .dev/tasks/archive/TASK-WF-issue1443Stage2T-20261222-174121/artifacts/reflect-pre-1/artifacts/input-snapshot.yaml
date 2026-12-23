@@ -1,0 +1,8 @@
+input_tree_sha256: 52befef4386fc1cfd1dec75c6d5908a0ffa365ad916a4f772c7fa907a1a05ad3
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md
+    sha256: cfb85f13074792fd2e1cd723c1241a79985487d5733a9dbfe871b435ee93d37e
+  - path: .dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/source.md
+    sha256: 60a49288e782d6f037928796af7f761c94793c34ff2006ed32e86853a5f9c525
+file_count: 2
+note: the tasklist body links only ./source.md (depth-1 link-following adds no other file); repo files named in prose are not links

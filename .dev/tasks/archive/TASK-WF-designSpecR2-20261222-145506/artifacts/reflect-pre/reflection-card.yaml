@@ -1,0 +1,23 @@
+# Blind calibration of the Tier 1 card (Wave 1D). Written by the orchestrator from the calibrator agent's returned report.
+card: t1-card.md
+calibrator_agent: confidence-calibrator   # agent file pins model claude-gw-tier1b
+calibrator_model_class: opus-tier           # disjoint from the Tier 2 reviewer classes (sonnet, haiku)
+calibrator_diversity: full
+calibration:
+  citation_grounding: 0.75
+  coverage_completeness: 0.80
+  deviation_classification_clarity: 0.45
+  risk_surface_coverage: 0.65
+  recommendation_actionability: 0.55
+  C: 0.64
+  escalation_recommendation: escalate
+  reason: "C 0.64 is below 0.85; four domains by the calibrator's count; S_dev_density 0.1639 in the 0.10 to 0.20 band"
+notes_from_calibrator:
+  - "Card cited source.md:172-176 for the requirement block; the five REQ lines are source.md:173-177."
+  - "Card F3 says Task 3 offers the two-part split; the split is named in Constraints and Task 21, Task 3 only records the size estimate."
+  - "Card cited Constraints line 21 for never a STOP and never removes anything; that rule is in Constraints (plan line 26) and Task 18, Task 16 acceptance says only never writes a label."
+  - "Card F4 says Task 7 edits two test files; it edits one test file plus refs/create.md and SKILL.md."
+  - "Card F2 lists only T-leak and T-base as assumptions behind the 19 passes; T-count and T-mut also count."
+  - "Card risks omit: ordered-heading tests red until Task 7, core-template test red until Task 13, issue 971 conflict, Tasks 16 to 20 carry no Covers line."
+  - "The card used severity labels, not the rubric's deviation categories; it did not open artifacts/coverage-matrix.json (the calibrator checked arithmetic only)."
+  - "Verified true by the calibrator: PLAN_SECTIONS_SENTENCE pin at test_issue_protocol.py:2887, create.md lines 86 and 88, issue_prepare.py:350 is parse_args, Start state none bullets on Tasks 16, 18, 19 only."

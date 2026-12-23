@@ -1,0 +1,25 @@
+_____ test_a_local_ref_named_origin_head_cannot_choose_the_audit_base[tag] _____
+tests/cli/reflect/test_base_precedence.py:195: in test_a_local_ref_named_origin_head_cannot_choose_the_audit_base
+    assert base == trunk
+E   AssertionError: assert 'a20a188d2331...9be430bc448f8' == '8d0e036b17a5...e3d587d319d0b'
+E     
+E     - 8d0e036b17a523cf7646765ab4fe3d587d319d0b
+E     + a20a188d2331a64e13eadfb48cc9be430bc448f8
+_ test_a_local_ref_named_origin_head_cannot_choose_the_audit_base[refs-origin] _
+tests/cli/reflect/test_base_precedence.py:195: in test_a_local_ref_named_origin_head_cannot_choose_the_audit_base
+    assert base == trunk
+E   AssertionError: assert 'a20a188d2331...9be430bc448f8' == '8d0e036b17a5...e3d587d319d0b'
+E     
+E     - 8d0e036b17a523cf7646765ab4fe3d587d319d0b
+E     + a20a188d2331a64e13eadfb48cc9be430bc448f8
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1618/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1618/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1618
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/reflect/test_base_precedence.py::test_a_local_ref_named_origin_head_cannot_choose_the_audit_base[local-branch]
+FAILED tests/cli/reflect/test_base_precedence.py::test_a_local_ref_named_origin_head_cannot_choose_the_audit_base[tag]
+FAILED tests/cli/reflect/test_base_precedence.py::test_a_local_ref_named_origin_head_cannot_choose_the_audit_base[refs-origin]
+================= 3 failed, 15 deselected, 1 warning in 1.02s ==================

@@ -1,0 +1,21 @@
+selected_tier: 2
+fired_rule_number: 4            # S_domains >= 3 (code: ask_format.py; docs: ISSUE-*.md templates, ISSUE-TIERS.md, G01; tests: five test files). Rules 6 (C 0.63 < 0.85) and 5 (S_dev_density 0.2667 > 0.20) also hold.
+coverage_degraded: parsed-sparse  # table-wide pre-filter (inferred_count 70 > parsed_count 5): no STOP row may fire
+surface_unreached: null
+composite_score: 7.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 2
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "parse-density guard (parsed-sparse) forbids a Tier 1 stop; calibrated C 0.63 below 0.85; S_dev_density 0.2667 above 0.20; three domains touched"
+confidence_calibrated: 0.63
+S_scope: 10
+S_domains: 3
+S_dev_density: 0.2667
+coverage_pct: 1.0
+coverage_pct_union: 0.7333
+t2_engine_requested: panel        # default
+t2_engine_effective: panel
+panel_fallback_reason: null

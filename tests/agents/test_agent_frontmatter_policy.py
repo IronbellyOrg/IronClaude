@@ -275,7 +275,10 @@ _BODY_SHA256 = {
     "refactoring-expert": "7c25ff7fe24759da847ae3a210a7b6f5981e57cbff0fdf9d4673d1e9eeff86ab",
     # The three review agents below were refreshed for issue 733 (review cap 3 to 4
     # reviews): owner decision 2026-12-14, "Cap change (3 to 4 reviews): I approve".
-    "reflect-reviewer": "ec22961450b1f90cf6730a03fa481a15fba33f63078c81babca498a7f9585644",
+    # reflect-reviewer was refreshed again for issue 1454 (two grading bullets): owner
+    # 2026-12-22, relayed by the coordinator in chat, "1454 and 1301 - yes the plans can
+    # change the extra files" (decision D-3 of the plan, which names this agent file).
+    "reflect-reviewer": "139a8bbd7a6d39850c356ecc53e9aba55d7a445273649caf48afebe84843d2b6",
     "repo-index": "d87d317bca699811b7e71ba7c7565178d651322795f5570a9ddb85778843a9e5",
     "requirements-analyst": "ff8ce4da3a648a5d23650f250a0c7f0866b36f0cfc8d7b81cd6b30a376ae0627",
     "reuse-auditor": "7b6e91be4a00082b086249170caced7511c7eb0508aa916aa893946838ded07e",

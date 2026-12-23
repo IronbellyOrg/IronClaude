@@ -10,16 +10,21 @@ exists, as::
                      [--complexity simple|medium|complex]
                      [--priority urgent|high|medium|low] [--iteration current]
 
-It makes at most six setup writes, each only when the value is not already
+It makes at most seven setup writes, each only when the value is not already
 there: assign the running login, apply the watcher's trigger label, set the
 Project Status, set the Project Pipeline (the four setup writes), one POST for the
-organization's issue fields (``--complexity``, ``--priority``) and set the Project
-Iteration (``--iteration current``). ``--assignee <login>`` makes that login
+organization's issue fields (``--complexity``, ``--priority``), set the Project
+Priority (``--priority``) and set the Project Iteration (``--iteration current``). ``--assignee <login>`` makes that login
 the issue's only assignee (it removes the others) after one read that the login
 has push permission; ``--no-assign`` skips every assignee write and ``--no-label``
 skips the label. ``--complexity`` and ``--priority`` set the organization's issue
 fields of those names (one read of the organization's fields, one read of the
 issue's field values, one POST for the values that differ, one read back).
+``--priority`` also sets the Project's Priority field on the issue's live item, through
+the same single-select mutation as Status and Pipeline, and prints one
+``priority check:`` line that compares the Priority issue field, the Project Priority
+field, the issue's priority labels and the level passed in (labels are read, never
+written); a missing Project, item, field or option is a ``not set:`` line, never a stop.
 ``--iteration current`` sets the Project's Iteration field to the one iteration whose
 dates include today (UTC): ``start <= today < start + duration days``; it needs the
 issue's Project item (read with Status and Pipeline), not the approval check. It reads each value back and prints
@@ -100,6 +105,8 @@ ITEM_ORDER = (
     "Pipeline",
     "Complexity",
     "Priority",
+    "Project Priority",
+    "Priority check",
     "Iteration",
 )
 """The setup items, in the order their lines are printed."""
@@ -111,7 +118,11 @@ ITERATION_SUBJECT = "Iteration current"
 # range of cli/issue_watch/launch.py (MAX_ISSUE_NUMBER).
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 MAX_ISSUE_NUMBER = 999_999_999
-MAX_CALLS = 30
+MAX_CALLS = 70
+"""Calls one run may make. 70 covers the measured worst case of 63 (every flag, every
+Project read paginated to the page cap); the Priority write path added the second Project
+resolve, item lookup and read-back, which took the old limit of 30 past the budget of a
+paginated run that used to finish (issue 1301)."""
 PUSH_PERMISSIONS = ("admin", "maintain", "write")
 """The collaborator permissions that may be assigned an issue (push access)."""
 CALL_TIMEOUT_S = 60
@@ -133,6 +144,8 @@ NAME_MAX = 50
 _PROJECT_ID = re.compile(r"PVT_[A-Za-z0-9_-]{1,64}")
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
 _LABEL_NAME = re.compile(r"[A-Za-z0-9 :._/-]{1,50}")
+_PRIORITY_LABEL = re.compile(r"priority[ :/_-]+(urgent|high|medium|low)", re.IGNORECASE)
+"""A label that names a priority level, for example ``priority: high`` or ``priority/low``."""
 
 APPROVAL_JQ = (
     "{approved: ([.issue_field_values[]? | select(.issue_field_name == "
@@ -179,6 +192,9 @@ ITEMS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: S
                 configuration { iterations { id title startDate duration } }
               }
             }
+            priorityField: field(name: "Priority") {
+              ... on ProjectV2SingleSelectField { id options { id name } }
+            }
           }
           status: fieldValueByName(name: "Status") {
             ... on ProjectV2ItemFieldSingleSelectValue { name }
@@ -188,6 +204,9 @@ ITEMS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: S
           }
           iteration: fieldValueByName(name: "Iteration") {
             ... on ProjectV2ItemFieldIterationValue { iterationId }
+          }
+          priority: fieldValueByName(name: "Priority") {
+            ... on ProjectV2ItemFieldSingleSelectValue { name }
           }
         }
         pageInfo { hasNextPage endCursor }
@@ -284,6 +303,11 @@ class Report:
         self.project_id: str | None = None
         self.issue_read = False
         self.approval: str | None = None  # yes | no | unreadable; None when not read
+        # The Priority values the run read back or found, for the agreement check: the
+        # key "field" (issue field) is set once that part ran, the key "project" only when
+        # the issue's live Project item and its Priority field were found; a value of None
+        # means the place is unset.
+        self.priority_seen: dict[str, str | bool | None] = {}
 
     def prepared(self, item: str, subject: str) -> None:
         self.rows[item] = Row(item, "prepared", subject)
@@ -621,6 +645,8 @@ def mark_closed(ctx: Context, report: Report, label: str) -> None:
         subjects["Pipeline"] = f"Pipeline {ctx.level}"
     for name, value in _wanted_fields(ctx):
         subjects[name] = f"field {name} {value}"
+    if ctx.priority:
+        subjects["Project Priority"] = f"Project Priority {ctx.priority}"
     if ctx.iteration:
         subjects["Iteration"] = ITERATION_SUBJECT
     for item, subject in subjects.items():
@@ -793,16 +819,25 @@ def post_field_values(
     return None if rc == 0 else denied(report, err)
 
 
+def _option_name(options: list[str], folded: str | None) -> str | None:
+    """The option name whose lowercase form is ``folded``; ``folded`` itself when none matches."""
+    if folded is None:
+        return None
+    return next((o for o in options if o.casefold() == folded), folded)
+
+
 def sync_fields(ctx: Context, report: Report) -> None:
     """Set the requested Complexity and Priority issue fields and read them back.
 
     Reads the organization's fields once and the issue's values once, writes only the
     values that differ in one POST, then reads the values back and compares option
-    names. A field or option the organization lacks is reported, never created.
+    names. A field or option the organization lacks is reported, never created. The
+    Priority value found or read back goes to ``report.priority_seen["field"]``.
     """
     fields = read_org_fields(ctx)
     pending: list[tuple[str, str, object, str]] = []  # name, subject, field id, option
     current: dict[str, str] | None = None
+    priority_options: list[str] = []
     for name, value in _wanted_fields(ctx):
         subject = f"field {name} {value}"
         if fields is None:
@@ -814,6 +849,15 @@ def sync_fields(ctx: Context, report: Report) -> None:
             continue
         field_id, options = found
         option = next((o for o in options if o.casefold() == value.casefold()), None)
+        if name == "Priority":
+            # the existing value is saved before the requested option is judged, so the
+            # check shows what the issue holds even when the option is missing
+            priority_options = options
+            if current is None:
+                current = read_field_values(ctx) or {}
+            report.priority_seen["field"] = _option_name(
+                options, current.get(str(field_id))
+            )
         if option is None:
             report.not_set(name, subject, "option not found")
             continue
@@ -832,6 +876,10 @@ def sync_fields(ctx: Context, report: Report) -> None:
         return
     after = read_field_values(ctx)
     for name, subject, field_id, option in pending:
+        if name == "Priority" and after is not None:
+            report.priority_seen["field"] = _option_name(
+                priority_options, after.get(str(field_id))
+            )
         if after is not None and after.get(str(field_id)) == option.casefold():
             report.prepared(name, subject)
         else:  # a failed or unreadable read-back does not prove success (refs/labels.md)
@@ -871,6 +919,8 @@ class Item(NamedTuple):
     pipeline_field: ProjectField | None
     iteration_id: str | None = None
     iteration_field: IterationField | None = None
+    priority: str | None = None
+    priority_field: ProjectField | None = None
 
 
 def _graphql(
@@ -1026,6 +1076,8 @@ def select_live(nodes: list[dict], project_id: str) -> tuple[Item | None, str | 
             _field(project.get("pipelineField")),
             current if _node_id(current) else None,
             _iteration_field(project.get("iterationField")),
+            _value(node.get("priority")),
+            _field(project.get("priorityField")),
         ),
         None,
     )
@@ -1126,6 +1178,126 @@ def sync_iteration(ctx: Context, report: Report, project_id: str, item: Item) ->
         report.prepared("Iteration", subject)
     else:
         report.not_set("Iteration", ITERATION_SUBJECT, "not applied after write")
+
+
+_CONFIRMED_ABSENT = (
+    "project not resolved (no_project)",
+    "issue is not in the Project",
+)
+"""The ``resolve_project`` and ``locate_item`` reasons that confirm there is nothing to check."""
+
+
+def _project_unread(report: Report, reason: str | None) -> None:
+    """Remember that the Project Priority was not checked, so the check never says ``agree``.
+
+    Only a confirmed absence leaves the Project as ``n/a``: no Project at all, or an issue
+    that is on none after every membership read. Every other result (a failed read, more
+    than one Project the helper cannot choose between, a Project other than the
+    watcher's, or more than one live item) leaves the Project Priority unchecked.
+    """
+    if reason not in _CONFIRMED_ABSENT:
+        report.priority_seen["project_unread"] = True
+
+
+def sync_project_priority(ctx: Context, report: Report, settings: Settings) -> None:
+    """Set the Project's Priority field on the issue's live item to ``--priority``; read it back.
+
+    The Project, the item, the field and the option must already exist: a missing one is
+    a ``not set:`` line and nothing is created. Only the Priority field is written (the
+    one single-select mutation); Status, Pipeline and Iteration are never touched here.
+    The value found or read back goes to ``report.priority_seen["project"]``.
+    """
+    value = ctx.priority or ""
+    subject = f"Project Priority {value}"
+    project_id, reason = resolve_project(ctx, settings)
+    if project_id is None:
+        _project_unread(report, reason)
+        report.not_set("Project Priority", subject, reason or "lookup failed")
+        return
+    report.project_id = project_id
+    item, reason = locate_item(ctx, project_id)
+    if item is None:
+        _project_unread(report, reason)
+        report.not_set("Project Priority", subject, reason or "lookup failed")
+        return
+    field = item.priority_field
+    if field is None:
+        report.not_set("Project Priority", subject, "field not found")
+        return
+    report.priority_seen["project"] = item.priority
+    option_id = next(
+        (i for name, i in field.options.items() if name.casefold() == value.casefold()),
+        None,
+    )
+    if option_id is None:
+        report.not_set("Project Priority", subject, "option not found")
+        return
+    if item.priority is not None and item.priority.casefold() == value.casefold():
+        report.already("Project Priority", subject)
+        return
+    failure = move(ctx, report, project_id, item.item_id, field.field_id, option_id)
+    if failure is not None:
+        report.not_set("Project Priority", subject, failure)
+        return
+    after = read_live(ctx, project_id)
+    if after is None:
+        _project_unread(report, "lookup failed")
+        report.not_set("Project Priority", subject, "lookup failed")
+        return
+    report.priority_seen["project"] = after.priority
+    if after.priority is not None and after.priority.casefold() == value.casefold():
+        report.prepared("Project Priority", subject)
+    else:
+        report.not_set("Project Priority", subject, "not applied after write")
+
+
+def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
+    """One ``Priority check`` row: do the issue field, the Project field, the labels and
+    the level passed in (the body line) say the same level?
+
+    The labels are those of the issue as read at the start (no new call); a label counts
+    when its name is ``priority`` followed by a separator and a level word. Labels are
+    only compared, never written or removed. ``project n/a`` means the issue is not on a
+    Project or the Project has no Priority field. The row is ``prepared`` (agree) when
+    the field is set and every place that has a value equals the level, else ``not set``
+    with the places that differ (an unset field counts as a place that differs).
+    """
+    want = (ctx.priority or "").casefold()
+    seen = report.priority_seen
+    field = seen.get("field")
+    unread = bool(seen.get("project_unread"))
+    project = (
+        "unread" if unread else seen.get("project") if "project" in seen else "n/a"
+    )
+    levels = sorted(
+        {
+            m.group(1).casefold()
+            for n in issue.labels
+            if (m := _PRIORITY_LABEL.fullmatch(n))
+        }
+    )
+    shown = (
+        f"field {field or 'unset'} | project {project or 'unset'} | "
+        f"labels {','.join(levels) or 'none'} | body {ctx.priority}"
+    )
+    places = []
+    if field is None or field.casefold() != want:
+        places.append("field")
+    if (
+        not unread
+        and project != "n/a"
+        and (project is None or project.casefold() != want)
+    ):
+        places.append("project")
+    if any(level != want for level in levels):
+        places.append("labels")
+    if places or unread:
+        reasons = [f"mismatch ({', '.join(places)})"] if places else []
+        if unread:
+            reasons.append("unchecked (project not checked)")
+        report.not_set("Priority check", f"priority check: {shown}", "; ".join(reasons))
+    else:
+        report.prepared("Priority check", f"priority check: {shown}: agree")
 
 
 def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
@@ -1268,6 +1440,9 @@ def prepare(ctx: Context, report: Report) -> None:
     sync_issue_side(ctx, report, issue, login, settings.trigger_label)
     if ctx.complexity or ctx.priority:
         sync_fields(ctx, report)
+    if ctx.priority:
+        sync_project_priority(ctx, report, settings)
+        priority_check(ctx, report, issue)
     if ctx.status or ctx.level or ctx.iteration:
         sync_project(ctx, report, settings)
 

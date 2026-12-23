@@ -4643,7 +4643,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule). A second exception is the GraphQL calls of `scripts/issue_prepare.py` (with `--prepare`, and the read-only `--read-status` of claim Wave 4): the repository comes only from `<R>`, passed as the `owner` and `name` variables, never as inline names or a brace placeholder.",
+        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule). A second exception is the GraphQL calls of `scripts/issue_prepare.py` (with `--prepare` or `--priority` (create step 6d), and the read-only `--read-status` of claim Wave 4): the repository comes only from `<R>`, passed as the `owner` and `name` variables, never as inline names or a brace placeholder.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this line states the gh call rule and names the GraphQL calls of scripts/issue_prepare.py (--prepare, and the read-only --read-status) as an exception to it, and makes no write itself",
@@ -4667,7 +4667,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the Project-field mutation of `scripts/issue_prepare.py` (one shape, `updateProjectV2ItemFieldValue`, with an option id or, for `--iteration current`, an `iterationId`; the mutation only with `--prepare`, the reads also with the read-only `--read-status` of claim Wave 4), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
+        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the Project-field mutation of `scripts/issue_prepare.py` (one shape, `updateProjectV2ItemFieldValue`, with an option id or, for `--iteration current`, an `iterationId`; the mutation only with `--prepare`, or with `--priority` for the Project Priority field of create step 6d, which also posts the Priority issue field; the reads also with the read-only `--read-status` of claim Wave 4), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment, dependency and --prepare setup writes run only in the coordinator or person session",
@@ -4675,7 +4675,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        '6. **Wave 5, post.** Load `refs/labels.md`. Step 0 first: a Duplicate stop posts nothing and ends with STOP `E-DUPLICATE`; the chosen "comment on #<M> instead" posts or edits `related-comment.md` on #<M>, creates no issue and ends with STOP `E-COMMENT-INSTEAD`. Otherwise apply the mode label and the trigger label `issue-watch:trigger`, each only when it exists in `<R>`; `gh issue create --repo <R> --title "[FEATURE] <title>"` or `"[BUG] <title>"` with `--body-file <D>/issue-body.md` and `--type "<name>"` when the wanted issue type is listed in `scout.md` (failure STOP `E-CREATE-FAILED`); rename `<D>` to `.dev/issues/<N>/`; read the issue type back; set the Complexity field with the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values --input .dev/issues/<N>/complexity-field.json`); record each Blocked by and Blocks pair the person chose to record with the dependency POSTs of step 6a (`refs/create.md`); post the pushback comment from `templates/create-review-comment.md` when Wave 2 found a disagreement at standard or deep. Print the issue URL, the directory, the labels not applied, every `not set` line, one `kept without approval: <item>` line for every retained addition and the question outcome, the `related:`, `dependency recorded:` and `related check:` lines. A failed type, field or dependency never stops the run once the issue exists. No ClickUp call (B6).',
+        '6. **Wave 5, post.** Load `refs/labels.md`. Step 0 first: a Duplicate stop posts nothing and ends with STOP `E-DUPLICATE`; the chosen "comment on #<M> instead" posts or edits `related-comment.md` on #<M>, creates no issue and ends with STOP `E-COMMENT-INSTEAD`. Otherwise apply the mode label and the trigger label `issue-watch:trigger`, each only when it exists in `<R>`; `gh issue create --repo <R> --title "[FEATURE] <title>"` or `"[BUG] <title>"` with `--body-file <D>/issue-body.md` and `--type "<name>"` when the wanted issue type is listed in `scout.md` (failure STOP `E-CREATE-FAILED`); rename `<D>` to `.dev/issues/<N>/`; read the issue type back; set the Complexity field with the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values --input .dev/issues/<N>/complexity-field.json`); set the Priority issue field and the Project Priority field with create step 6d of `refs/create.md` (the helper call with `--priority`; a failure is a `not set` line, never a STOP); record each Blocked by and Blocks pair the person chose to record with the dependency POSTs of step 6a (`refs/create.md`); post the pushback comment from `templates/create-review-comment.md` when Wave 2 found a disagreement at standard or deep. Print the issue URL, the directory, the labels not applied, every `not set` line, one `kept without approval: <item>` line for every retained addition and the question outcome, the `related:`, `dependency recorded:` and `related check:` lines. A failed type, field or dependency never stops the run once the issue exists. No ClickUp call (B6).',
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
@@ -4691,7 +4691,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/refs/create.md",
         "gh api",
-        "Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or starts with `repos/<R>/`, never a brace placeholder, with one exception: the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash). No other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule. Only the orchestrator writes to GitHub: besides `gh issue create --repo <R>` and `gh issue comment <N> --repo <R>`, its only GitHub field write is the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values`). The related comment goes up with `gh issue comment <M> --repo <R> --body-file <file>` on the existing issue, or is edited with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, and the dependency writes are the POSTs of Wave 5 step 6a (`gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>`). Create mode makes no ClickUp call and no self-assignment (B6), except with `--prepare`.",
+        "Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or starts with `repos/<R>/`, never a brace placeholder, with one exception: the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash). No other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule. Only the orchestrator writes to GitHub: besides `gh issue create --repo <R>` and `gh issue comment <N> --repo <R>`, its only GitHub field writes are the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values`) and, in step 6d, the helper's Priority issue field POST and its one Project Priority mutation (`refs/labels.md`, `## Priority field`). The related comment goes up with `gh issue comment <M> --repo <R> --body-file <file>` on the existing issue, or is edited with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, and the dependency writes are the POSTs of Wave 5 step 6a (`gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>`). Create mode makes no ClickUp call and no self-assignment (B6), except with `--prepare`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
@@ -8443,3 +8443,97 @@ def test_the_contract_names_no_checkout_path_in_the_settle_text():
     # the old Reserve sentence that said "settle" for an uncertain row is gone
     assert "settle it by reading `worker-list`" not in _contract()
     assert "settles the uncertain start by reading `worker-list`" not in _contract()
+
+
+# --- The exit check, the refused-report notice and WC-22 (issue 1620) --------------------------
+# A separate group: it pins only the sentences issue 1620 added and edits no existing pin.
+
+EXIT_CHECK_PINS = (
+    # the WC-6 bullet "The exit check (issue 1620)"
+    "- The exit check (issue 1620). An `exited` verdict, Orca's exit escalation and a worker-list row with state `failed` and liveness `exited` are Orca's claim, not proof",
+    "(a) A screen read shows the agent's own interface.",
+    "(b) A read-only process listing finds a running agent of the worker's own session, found through its ccsession tab record",
+    "(c) An assistant record of the worker's own session is more than 60 seconds newer than the Dispatch close time, both compared in UTC; user, queue and system records do not count",
+    "One live sign in one read contradicts the exit.",
+    "Confirming the exit takes two reads at least 5 minutes apart that show none of the signs with no source disagreeing.",
+    "Unreadable or disagreeing sources give unknown.",
+    "no replacement Task, no L4, and one L5 report to the person that names both read times",
+    "The coordinator records both reads in its run notes.",
+    # the S8 row
+    "| S8 exited | Liveness `exited`, or an Orca exit notice for the worker | Run the exit check of WC-6 first; only a confirmed exit is settled under WC-6, then L4 or L5;",
+    # the sentences appended to the paragraph after the ladder
+    'In WC-6, S3, S6, L4 and this paragraph, "Orca\'s positive proof that the worker exited" means an `exited` verdict or exit notice that the exit check of WC-6 has confirmed',
+    "an `exited` word alone is a claim",
+    'the exit escalation\'s "Start it again" is a suggestion, not an instruction',
+    "is an L1 read of that session only, so the project filter of WC-19 still holds, and no new Orca verb is added",
+    # the coordinator bullet for a refused-report notice
+    "- A `status` whose subject and first body line start `[REPORT-REFUSED]` is a refused-report notice (WC-22), handled before S9.",
+    "It is a recovery notice and never a completion (WC-5 stays true)",
+    "reads the report path named in the body 80 lines at a time and shows it to the person at L5. S9 goes straight to L5 for that Dispatch.",
+    "no instruction relies on waiting for a wake, because an unthreaded `status` does not wake the coordinator",
+    # WC-22
+    "- **WC-22. After a refused report, send one pointer status.**",
+    "(`inactive_dispatch` for a `worker_done`, `dispatch_inactive` for an `ask`)",
+    "the worker sends one `status` with no `--to`, `--run`, `--task-id` or `--dispatch-id`. Its subject and its first body line start `[REPORT-REFUSED]`",
+    "This is a named exception to the turn rule of WC-14",
+    "The status is a pointer to the report file, not the closing report, so WC-5 stays true",
+    "a closed handle's `status` was accepted only by observation on Orca 1.4.295",
+    "A refused `ask` is handled as a session with no live Dispatch: the worker ends its message with the marker line of WC-20.",
+)
+
+# The wording the issue 1620 change must leave intact (the plan's Constraints).
+PRESERVED_PINS = (
+    "after Orca's positive proof that the worker exited (a dead worker;",
+    "- A live attempt (its terminal still open) settles only when the person directs its cancellation and the coordinator has confirmed quiescence",
+    "Only with Orca's positive proof that the worker exited, or a person-directed cancellation with confirmed quiescence (WC-6)",
+    "A sleeping worker is not dead.",
+    "waits for the person (L5); that alone is never proof of death",
+    "The closing report is never sent as `status`, `handoff` or a reply; a coordinator may not read those as completion.",
+    "The worker session ends its turn only after `worker_done`, while blocked in the preamble's `ask`, or on `consumer_fenced`.",
+    "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay",
+    "a `status` whose first body line starts `[SWEEP-CHANGE]` is a change wake from the change watcher",
+    "| S9 finished but unreported |",
+)
+
+
+def _check_pins(text: str, pins) -> None:
+    for phrase in pins:
+        assert phrase in text, f"missing phrase {phrase!r}"
+
+
+def test_the_exit_check_the_refused_report_notice_and_wc_22_are_pinned():
+    _check_pins(_contract(), EXIT_CHECK_PINS)
+
+
+@pytest.mark.parametrize("phrase", EXIT_CHECK_PINS)
+def test_removing_an_exit_check_sentence_fails_its_pin(phrase):
+    text = _contract()
+    assert text.count(phrase) == 1, "a pin names one sentence of the contract"
+    with pytest.raises(AssertionError):
+        _check_pins(text.replace(phrase, ""), EXIT_CHECK_PINS)
+
+
+def test_the_wording_the_exit_check_change_must_leave_intact_is_still_there():
+    _check_pins(_contract(), PRESERVED_PINS)
+
+
+def test_wc_22_sits_between_wc_20_and_wc_15():
+    text = _contract()
+    assert (
+        text.index("- **WC-20.") < text.index("- **WC-22.") < text.index("- **WC-15.")
+    )
+
+
+def test_the_refused_report_bullet_follows_the_per_type_bullet_directly():
+    text = _contract()
+    start = text.index("- Per type: `heartbeat`")
+    notice = text.index(
+        "\n- A `status` whose subject and first body line start `[REPORT-REFUSED]`"
+    )
+    assert text[start:notice].count("\n") == 0  # one line: no bullet in between
+
+
+def test_wc_22_does_not_repeat_the_marker_sentence_of_wc_20():
+    # tests/skills/test_launch_prompt_handoff.py requires that sentence to occur exactly once
+    wc22 = _contract().split("- **WC-22.", 1)[1].split("\n- **WC-15.", 1)[0]
+    assert not re.search(r"end that message with an ask block .*? the options\.", wc22)

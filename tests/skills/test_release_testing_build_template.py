@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.hooks.git_mode import assert_git_executable
 from tests.skills.release_testing_fakes import BASH, Result, ScratchRepo, random_roles
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -309,7 +310,9 @@ def usage_refused(res: Result, repo: ScratchRepo) -> None:
 
 
 def test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n() -> None:
-    assert stat.S_IMODE(SCRIPT.stat().st_mode) == 0o755
+    # the tracked script is stored as 100755; the script under test may be a copy (see SCRIPT)
+    assert_git_executable(SCRIPTS_DIR / "build-template.sh")
+    assert SCRIPT.stat().st_mode & stat.S_IXUSR
     assert SCRIPT.read_text(encoding="utf-8").startswith("#!/bin/bash\n")
     syntax = subprocess.run(
         [str(BASH), "-n", str(SCRIPT)], capture_output=True, text=True

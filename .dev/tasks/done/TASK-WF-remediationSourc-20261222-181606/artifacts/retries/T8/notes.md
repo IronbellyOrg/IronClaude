@@ -1,0 +1,2 @@
+1193d30291735a73594fbfb3d3d71a501b25d5d9
+A1 r1-1 F1.1 minor tests/skills/test_worker_contract.py:8307-8318 ac=scope chk=n,n,n,n PRESERVED_PINS pins WC-5, WC-14, the L4 row, the sleeping-worker phrases, the two per-type clauses and the S9 prefix, but not the first sentence of WC-6, line 94, the wait line, line 49 and line 494 that the plan Constraints also name. The reviewer's ac-outcome-missing answer quoted words from the task text, not from an acceptance bullet, so its anchor failed the Read-back and the finding is minor. Follow-up: add those five pins.

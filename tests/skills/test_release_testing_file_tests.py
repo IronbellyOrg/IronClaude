@@ -666,6 +666,26 @@ def test_a_body_that_did_not_take_is_unset_body(
     assert res.lines[-1] == f"PARENT {NEW_P} X={repo.x} state=new"
 
 
+def old_priority_order(body: str) -> str:
+    """The body as it was filed before Priority moved to the top (issue 1301)."""
+    block = re.search(r"## Priority\n[^\n]*\n", body)
+    assert block
+    return body.replace(block.group(0), "", 1).replace(
+        "## Fix approach\n", block.group(0) + "## Fix approach\n", 1
+    )
+
+
+def test_a_body_filed_before_priority_moved_to_the_top_is_still_accepted(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    # an open release test keeps working after an update (the previous heading order)
+    body = created_body(repo, repo.x)
+    old = old_priority_order(body)
+    assert old != body
+    arm(repo, view=view_json(old))
+    assert run_open(repo).code == 0
+
+
 def test_a_body_with_windows_line_endings_is_accepted(
     repo: ScratchRepo, prep: FakePrepare
 ) -> None:
@@ -1149,7 +1169,7 @@ def test_rows_body_is_the_template_filled(
     assert run_rows(repo, skill, x).code == 0
     bodies = create_bodies(repo)
     g01 = bodies["G01"]
-    assert g01.startswith("Runner: live\nSafety: no\n## Feature Summary\n")
+    assert g01.startswith("Runner: live\nSafety: no\n## Priority\n")
     assert "{{" not in g01
     ac = g01.split("## Acceptance Criteria")[1].split("\n## ")[0]
     assert ac.index(

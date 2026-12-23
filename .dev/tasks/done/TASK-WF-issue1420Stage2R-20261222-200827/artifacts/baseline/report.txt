@@ -1,0 +1,11 @@
+report: 6 baseline run(s), 0 candidate run(s)
+baseline job 'Test on Python 3.10': samples 1,160 s, 1,305 s, 880 s, 1,274 s, 943 s, 1,072 s
+Reading B, one job (J):
+  baseline median 1,116 s, one fifth of it 223.2 s
+  candidate samples: none
+  verdict: NOT DEMONSTRATED (no candidate run has the shape of this reading)
+Reading A, the longest shard (L):
+  baseline median 1,116 s, one fifth of it 223.2 s
+  candidate samples: none
+  verdict: NOT DEMONSTRATED (no candidate run has the shape of this reading)
+FR-018 budget table: not printed (no --profile given)

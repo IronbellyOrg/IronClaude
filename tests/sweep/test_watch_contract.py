@@ -172,6 +172,27 @@ def test_a_renamed_lifecycle_path_is_reported_by_the_presence_check(payload):
     assert missing_fields(rename(payload, LIFECYCLE), (LIFECYCLE,)) == [LIFECYCLE]
 
 
+# The change watcher reads ``rows[].detail.dimensions.progress`` too (issue 1599): ``quiet`` is one of the
+# compared fields, so a running worker that goes quiet sends one wake. Like ``lifecycle`` above, the path is
+# not in ``WATCH_CONSUMED_FIELDS`` (``contract.py`` is outside this change), so this file pins it alone. A quiet
+# publication tick still hands the watcher the fresh scan, so the watcher sees a change on that tick too
+# (see ``test_quiet_publication.py::test_on_a_quiet_tick_the_payload_is_this_ticks_scan_and_names_the_newest_pair``).
+PROGRESS = "rows[].detail.dimensions.progress"
+
+
+def test_every_row_carries_a_progress_the_watcher_can_read(payload):
+    found = locations(payload, PROGRESS)
+
+    assert missing_fields(payload, (PROGRESS,)) == []
+    assert payload["rows"] and len(found) == len(payload["rows"])
+    for node, key in found:
+        assert node[key] in {"advancing", "quiet", "unknown", None}, node[key]
+
+
+def test_a_renamed_progress_path_is_reported_by_the_presence_check(payload):
+    assert missing_fields(rename(payload, PROGRESS), (PROGRESS,)) == [PROGRESS]
+
+
 def test_the_quiet_list_is_the_watch_list_without_observed_at_or_a_subset_of_it():
     watch = set(contract.WATCH_CONSUMED_FIELDS)
     quiet = set(contract.QUIET_FINGERPRINT_FIELDS)

@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1443Stage2T-20261222-174121
++slug: TASK-WF-issue1443Stage2T-20261222-183952
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -31,7 +31,7 @@
+ 
+ In `src/superclaude/cli/sweep/probes.py`, directly after `OUTPUT_LIMIT` (line 118), add three module constants with the same `# proposed` comment style as their neighbours: `GIT_LARGE_LIMIT = 64 * 1024 * 1024` (the bound for the tracked-path list and the status output of one worktree; 64 MiB is about 700,000 tracked paths of 90 bytes), `ATTR_BATCH_BYTES = 1 * 1024 * 1024` and `ATTR_BATCH_PATHS = 20_000` (the most tracked-path bytes and paths one `check-attr` call receives, so one reply stays near 1.4 MiB and far below `OUTPUT_LIMIT`). Give `_git` (line 411) a keyword-only parameter `limit: int = OUTPUT_LIMIT`, compare `len(proc.stdout) + len(proc.stderr)` against `limit` instead of `OUTPUT_LIMIT`, and raise `GitCallFailed(f"output over {limit} bytes")`, so the default message stays `output over 8388608 bytes`. Replace the shortcut comment above the `subprocess.run` call with one that says the output is buffered and checked after the child exits, that the 10 s call timeout and the `limit` bound it, and that the upgrade (Popen with a chunked read and a kill at the limit) is due only when a call is seen to exceed `GIT_LARGE_LIMIT`.
+ 
+-In `tests/sweep/conftest.py`, let `GitFake.__call__` (line 78) accept `limit=probes.OUTPUT_LIMIT` (import `probes` where the method already does), store it in the call record under the key `limit`, and let a canned response be a callable: when `out` is callable, replace it by `out(stdin)` before the bytes or text conversion. A response that is not callable behaves as before.
++In `tests/sweep/conftest.py`, let `GitFake.__call__` (line 78) accept `limit=None` (a default of `probes.OUTPUT_LIMIT` would fail when the file loads, F1), map `None` to `probes.OUTPUT_LIMIT` after the import the method already does, store that value in the call record under the key `limit`, and let a canned response be a callable: when `out` is callable, replace it by `out(stdin)` before the bytes or text conversion. A response that is not callable behaves as before.
+ 
+ In `tests/sweep/test_probes_allowlist.py`, extend `test_byte_limits_are_pinned` (line 1981) with `probes.GIT_LARGE_LIMIT == 64 * MIB`, `probes.ATTR_BATCH_BYTES == MIB` and `probes.ATTR_BATCH_PATHS == 20_000`, and add `test_subprocess_output_boundary_for_git_with_the_large_limit` next to `test_subprocess_output_boundary_for_git` (line 2161), parametrized with the same `BOUNDARY` cases: with `fake_run.git` sized to `GIT_LARGE_LIMIT + delta`, `probes._git(..., limit=probes.GIT_LARGE_LIMIT)` returns the output for the two non-failing cases and raises `GitCallFailed` with the text `output over 67108864 bytes` for the third.
+ 
+@@ -88,7 +88,7 @@
+ 
+ In `tests/sweep/test_git_config_hole.py`, add a helper `make_wide_repo(tmp_path, count)` that runs `git init -q -b main` in a new folder, writes one blob with `git hash-object -w --stdin`, and puts `count` index entries on that blob with one `git update-index --add --index-info` call fed `100644 <blob>\t<path>` lines (paths of the form `d<zero padded number>/<100 characters>.txt`, so no file exists on disk and status reports them as deleted), then add integration tests (decorated like the file's existing ones, using `sweep_read`, `hook`, `assert_plant_works` and the `_isolated_git` fixture):
+ - A filter driver is configured with a clean command that writes a marker file (`filter.lfs.clean` set to `hook(marker)`), no `.gitattributes` selects it, and the index holds 90,000 entries: `sweep_read` returns a `read` row and a state with `status_read` True and 90,000 changed paths, the marker file does not exist afterwards, and the helper's own assertion that the tracked-path list is longer than 8 MiB (`len(git(repo, "ls-files", "-z")) > probes.OUTPUT_LIMIT`) holds, so the test cannot pass by accident on a smaller repository.
+-- The same repository with a `.gitattributes` file in the worktree that selects the driver for one extra tracked path sorted last (`zz-last.dat` with `*.dat filter=lfs`): `sweep_read` returns `unscanned` with `git filter could run a program`, the marker file does not exist, and `assert_plant_works` shows the plant runs on a plain status.
++- The same repository with a `.gitattributes` file in the worktree that selects the driver for one extra tracked path sorted last (`zz-last.dat` with `*.dat filter=lfs`): `sweep_read` returns `unscanned` with `git filter could run a program`, the marker file does not exist, and `assert_plant_works` shows the plant runs on a plain status. For that control (F2), write `zz-last.dat` to disk and `git add` it before the filter config and `.gitattributes` exist, then set the config and call the file's existing `make_stat_dirty` on it before `assert_plant_works` and again before `sweep_read`, because Git runs a clean filter only for a tracked file that exists on disk and is stat-dirty (an index-only entry is reported deleted and runs none).
+ 
+ Acceptance criteria:
+ - Both tests pass with `uv run pytest tests/sweep/test_git_config_hole.py -q -m integration` and each finishes in under 60 s on this machine; the elapsed time is written to `./artifacts/t4-timing.md`.

@@ -1,0 +1,13 @@
+exit status: 1; items collected: 28 (9 failed + 19 passed)
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[issue-bug-simple.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[issue-bug-complex.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[issue-feature-simple.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[issue-feature-complex.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[ISSUE-HANDOFF.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[ISSUE-BACKLOG.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[ISSUE-STANDARD.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_every_template_follows_the_shared_layout[ISSUE-FULL.md]
+FAILED tests/skills/test_issue_template_consistency.py::test_tiers_doc_names_the_contract_strings
+=================== 9 failed, 19 passed, 1 warning in 0.15s ====================
+in-memory check (three messages outside the 28 items): produced: Priority value line lacks the level phrase; produced: Acceptance Criteria is not before the closing headings; produced: Acceptance Criteria is not after Priority
+size estimate: git diff --shortstat origin/integration shows no tracked change yet; new test file 367 lines; expected for the remaining edits about 900 more changed lines (26 template edits about 110, tiers section about 12, pin tests about 90, SHAPES rows about 80, helper about 160, helper tests about 250, text files about 120), so the total is far above the 300-line limit and the coordinator's two-part split applies (tasks 1 to 15, then 16 to 21)

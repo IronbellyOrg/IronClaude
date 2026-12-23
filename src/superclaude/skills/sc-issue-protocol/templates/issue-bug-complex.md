@@ -1,5 +1,9 @@
 <!-- /sc:issue bug template (complex). Copy to <D>/issue-body.md and fill every placeholder in place. Keep every heading. Write "Not known yet" under a heading when the description and the codebase pass give nothing; never invent a fact. The exception is ## Priority, ## Fix approach and ## Test plan: fill them at every depth from the codebase pass, never write "Not known yet" there, and state any assumption in the section (rules in refs/create.md). Tag each fact from the codebase pass VERIFIED (you read the line or ran the command; name it), INFERRED (reasoned from verified facts) or UNVERIFIED (not checked; never build on it); never write that something was decided unless the user's description says so. -->
 
+## Priority
+
+<Exactly one of Urgent, High, Medium or Low, then a colon and a one-line reason that names the trigger of the rule it follows in the Priority rule set of the skill (refs/create.md). Never blank.>
+
 ## Bug Summary
 
 <One or two sentences: what is broken and where. Write "Not known yet" when nothing is known.>
@@ -79,10 +83,6 @@ Re-check: <the command that shows the bug and the output that proves it (say so 
 ## Proposed Solution
 
 <The suggested fix, or "Not known yet">
-
-## Priority
-
-<Exactly one of Urgent, High, Medium or Low, then a colon and a one-line reason that names the trigger of the rule it follows in the Priority rule set of the skill (refs/create.md). Never blank.>
 
 ## Fix approach
 

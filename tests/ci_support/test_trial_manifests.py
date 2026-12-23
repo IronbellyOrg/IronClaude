@@ -27,11 +27,36 @@ def test_ten_manifests_are_saved_and_the_trials_check_passes(cli, capsys):
     assert "trials: ok" in out
 
 
-def test_only_the_first_two_manifests_wait_for_a_remainder_set(manifests):
-    assert {name for name, (_, incomplete) in manifests.items() if incomplete} == {
-        "S-01",
-        "S-02",
+def test_no_manifest_is_marked_incomplete(manifests):
+    assert {name for name, (_, incomplete) in manifests.items() if incomplete} == set()
+
+
+def test_the_remainder_sets_of_s01_and_s02_are_eight_files_each_and_disjoint_from_every_other_manifest(
+    cli, manifests
+):
+    batch = {
+        "S-01": "tests/skills/test_closeout_protocol.py",
+        "S-02": "tests/unit/test_ccsession_tag.py",
     }
+    inventory = set(cli.inventory()[0])
+    remainder: dict[str, set[str]] = {}
+    for name, first in batch.items():
+        entries = manifests[name][0]
+        assert entries[0] == first
+        assert len(entries) == 9 and len(set(entries)) == 9
+        assert set(entries) <= inventory
+        remainder[name] = set(entries[1:])
+    assert not remainder["S-01"] & remainder["S-02"]
+    assert not (remainder["S-01"] | remainder["S-02"]) & set(batch.values())
+    for name, (entries, _) in manifests.items():
+        if name in batch:
+            continue
+        for entry in entries:
+            named = entry.split("::", 1)[0].rstrip("/")
+            for mine in remainder.values():
+                assert not any(
+                    path == named or path.startswith(named + "/") for path in mine
+                ), f"{name} names {entry}, which a remainder set holds"
 
 
 def test_s03_holds_the_four_large_command_cases_and_none_is_in_s04(manifests):

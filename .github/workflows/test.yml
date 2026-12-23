@@ -13,9 +13,52 @@ on:
         default: false
 
 jobs:
-  test:
-    name: Test on Python 3.10
+  plan:
+    name: Plan the shards
+    # The shard count is `shards` of tests/ci_support/lanes.yaml and is typed nowhere else: this job reads
+    # it through `partition` and hands the count, the assignment hash and the shard indexes to the shard jobs.
     runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.partition.outputs.shards }}
+      hash: ${{ steps.partition.outputs.hash }}
+      # The count written as a list: a matrix cannot be built from a number.
+      indexes: ${{ steps.partition.outputs.indexes }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.10
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          python-version: "3.10"
+          activate-environment: true
+
+      - name: Install pyyaml
+        run: |
+          uv pip install pyyaml
+
+      - name: Check the plan
+        run: |
+          python scripts/ci_selection.py check --phase plan ${{ inputs.baseline && '--baseline' || '' }}
+
+      - name: Partition
+        id: partition
+        run: |
+          plan="$(python scripts/ci_selection.py partition)"
+          count="$(printf '%s\n' "$plan" | sed -n 's/^shards: \([0-9][0-9]*\).*/\1/p')"
+          echo "shards=$count" >> "$GITHUB_OUTPUT"
+          echo "hash=$(printf '%s\n' "$plan" | sed -n 's/^assignment-hash: //p')" >> "$GITHUB_OUTPUT"
+          echo "indexes=[$(seq -s, 0 $((count - 1)))]" >> "$GITHUB_OUTPUT"
+
+  shard:
+    name: Test shard ${{ matrix.index }} of ${{ needs.plan.outputs.shards }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        index: ${{ fromJSON(needs.plan.outputs.indexes) }}
 
     steps:
       - name: Checkout code
@@ -42,31 +85,91 @@ jobs:
         run: |
           make sync-dev
 
-      - name: Run tests
+      - name: Recompute this shard's files and compare the assignment hash
+        env:
+          PLAN_HASH: ${{ needs.plan.outputs.hash }}
+        run: |
+          mine="$(python scripts/ci_selection.py partition | sed -n 's/^assignment-hash: //p')"
+          if [ "$mine" != "$PLAN_HASH" ]; then
+            echo "the assignment hash of this shard ($mine) differs from the planner's ($PLAN_HASH)"
+            exit 1
+          fi
+          python scripts/ci_selection.py partition --index ${{ matrix.index }} > "$RUNNER_TEMP/shard-files.txt"
+          if [ ! -s "$RUNNER_TEMP/shard-files.txt" ]; then
+            echo "shard ${{ matrix.index }} has no file"
+            exit 1
+          fi
+
+      - name: Run this shard
         # -n auto: one worker per CPU (4 on public-repo runners); the suite passed
         # under xdist locally. --maxfail=3 stops a broken run early. No coverage:
         # nothing consumed the report after the Codecov upload was removed.
         # test_verify_sync_hooks.py rewrites hook files in place and must not run beside
         # other workers (see its docstring); the lint job runs it serially.
         # --ci-record writes what was collected and deselected (see tests/ci_support/record.py).
+        # The files of this shard are read from an argument file (pytest 8.2 or later).
         env:
-          CI_LANE: big
+          CI_LANE: shard-${{ matrix.index }}
+          CI_SHARD: ${{ matrix.index }}
         run: |
-          pytest -v --tb=short --color=yes -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record"
+          pytest -v --tb=short --color=yes -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record" "@$RUNNER_TEMP/shard-files.txt"
 
-      - name: Upload the record of lane big
+      - name: Upload the record of lane shard-${{ matrix.index }}
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: ci-record-big
+          name: ci-record-shard-${{ matrix.index }}
           path: ${{ runner.temp }}/ci-record
           if-no-files-found: error
           overwrite: true
 
-      - name: Check the record of lane big
+      - name: Check the record of lane shard-${{ matrix.index }}
         if: ${{ !cancelled() }}
         run: |
-          python scripts/ci_selection.py check --phase job --lane big --record "$RUNNER_TEMP/ci-record/record.json" ${{ inputs.baseline && '--baseline' || '' }}
+          python scripts/ci_selection.py check --phase job --lane shard-${{ matrix.index }} --record "$RUNNER_TEMP/ci-record/record.json" ${{ inputs.baseline && '--baseline' || '' }}
+
+  test:
+    # The gate job keeps the display name that the staging parity script and the branch protection list.
+    name: Test on Python 3.10
+    needs: [plan, shard]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.10
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          python-version: "3.10"
+          activate-environment: true
+
+      - name: Install pyyaml
+        run: |
+          uv pip install pyyaml
+
+      - name: Download the record of every shard
+        # No merging: each shard's artifact stays in its own folder named after the artifact.
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ci-record-shard-*
+          path: ${{ runner.temp }}/shard-records
+
+      - name: Require one record per expected shard
+        env:
+          EXPECTED: ${{ needs.plan.outputs.shards }}
+        run: |
+          found="$(find "$RUNNER_TEMP/shard-records" -name record.json | wc -l)"
+          if [ -z "$EXPECTED" ] || [ "$EXPECTED" -lt 1 ] || [ "$found" != "$EXPECTED" ]; then
+            echo "expected $EXPECTED shard record(s), found $found"
+            exit 1
+          fi
+
+      - name: Check test results
+        # Fail unless every needed job succeeded: a skipped or cancelled job is not a pass.
+        if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) }}
+        run: exit 1
 
   swarm-marker-matrix:
     name: Swarm ${{ matrix.marker }} acceptance lane
@@ -246,7 +349,7 @@ jobs:
   test-summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [test, swarm-marker-matrix, lint, doctor-check]
+    needs: [plan, shard, test, swarm-marker-matrix, lint, doctor-check]
     if: always()
 
     steps:

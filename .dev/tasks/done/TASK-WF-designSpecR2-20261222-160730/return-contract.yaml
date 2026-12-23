@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpecR2-20261222-155330
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 1619a8650f69c1e6b8ba0345c2e04790fbcb6dec0f3c69cdbcad1db24dce5251
+status: success
+slug: TASK-WF-designSpecR2-20261222-160730
+plan_path: ./TASK-WF-designSpecR2-20261222-160730.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-065136-issue-1301-shared-template-layout/design-spec-r2.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpecR2-20261222-160730/artifacts/final-review.md
+unresolved:
+  - "Medium findings F4, F5 and F6 of the first review (.dev/tasks/archive/TASK-WF-designSpecR2-20261222-145506/artifacts/reflect-pre/REPORT.md: Task 12 and 13 dependencies, case-insensitive Project option match in Task 16, call count recorded before its fake exists in Task 17) were not readable by remediate.py medium-ids and were not repaired; they are follow-up candidates."
+  - "Notes F1:N1 and F1:N2 of the final review (artifacts/final-review.md) and Notes N3 and N4 of the re-review (.dev/tasks/archive/TASK-WF-designSpecR2-20261222-155330/artifacts/rereview-1.md) are not repaired by rule."
+  - "Readings R-1 to R-6 of source.md and the scope extension to tests/skills/test_worker_contract.py need the coordinator's approval of this plan (Constraints and Task 21)."

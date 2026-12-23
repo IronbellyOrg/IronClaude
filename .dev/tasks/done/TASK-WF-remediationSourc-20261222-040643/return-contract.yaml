@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-040643
+plan_path: ./TASK-WF-remediationSourc-20261222-040643.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-asks-outstanding-missing-source-20261222014832/remediation-source-2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1558/.dev/reflect/pre-remediationSourc-20261222030046/re-review-2/review-2-of-4.md
+unresolved:
+  - "Re-review of the last repair (review 2 of 4, scoped: changed lines plus the prior blocker) passed: .dev/reflect/pre-remediationSourc-20261222030046/re-review-2/review-2-of-4.md"
+  - "Follow-up candidates, not repaired (Medium findings of the final review of the Medium pass): F2 Task 5's instructions never mention the creation marker that its acceptance line requires; F3 Task 1's acceptance does not check the commit line that Task 6 reads (.dev/reflect/pre-remediationSourc-20261222030046/final-review/review-final.md)"
+  - "Note D-006 (the new reference sentence sits between the two token tables, not after them) is not repaired"
+supersedes: TASK-WF-remediationSourc-20261222-040214
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 98db38cb463b8d8d34d9ba884e791bf573cd91ca58b11bb23c2b5ff7f058ce36

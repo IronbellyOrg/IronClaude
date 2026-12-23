@@ -589,7 +589,7 @@ help:
 	@echo "🔧 Development:"
 	@echo "  make test            - Run test suite"
 	@echo "  make ci-check        - Check the CI test selection (inventory, ledger, plan phase)"
-	@echo "  make ci-lane LANE=<name> - Run one lane of tests/ci_support/lanes.yaml (big, swarm-imm, swarm-inv, lint-serial)"
+	@echo "  make ci-lane LANE=<name> - Run one lane of tests/ci_support/lanes.yaml (shard-<i>, swarm-imm, swarm-inv, lint-serial)"
 	@echo "  make test-plugin     - Test pytest plugin auto-discovery"
 	@echo "  make doctor          - Run health check"
 	@echo "  make lint            - Run linter (ruff check)"

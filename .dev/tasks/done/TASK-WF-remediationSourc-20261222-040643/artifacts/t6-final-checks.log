@@ -1,0 +1,36 @@
+$ uv run ruff check src/ tests/
+All checks passed!
+exit code: 0
+
+$ uv run ruff format --check src/ tests/
+1566 files already formatted
+exit code: 0
+
+$ uv run mypy src/superclaude/cli/asks/decision_store.py src/superclaude/cli/asks/decision_commands.py src/superclaude/cli/asks/commands.py
+src/superclaude/cli/asks/decision_store.py:355: error: Incompatible types in assignment (expression has type "int | None", variable has type "int")  [assignment]
+src/superclaude/cli/asks/decision_commands.py:675: error: Unsupported operand types for in ("str | None" and "str")  [operator]
+src/superclaude/cli/asks/commands.py:296: error: Argument 2 to "_check_result" has incompatible type "str | Any | None"; expected "str"  [arg-type]
+Found 3 errors in 3 files (checked 3 source files)
+exit code: 1
+
+mypy error count: after change = 3 (Found 3 errors in 3 files); baseline in t1-mypy-baseline.log = 3 (Found 3 errors in 3 files); not higher.
+
+$ uv run pytest tests/asks tests/worktree_cleanup tests/observe -q
+
+======================= 3746 passed in 158.00s (0:02:38) =======================
+exit code: 0
+
+$ git diff --name-only 58fbb420107072613b3b9f877b6e354626cb651f -- . :!.dev/tasks
+.dev/brainstorms/20261217-190230-outstanding-decision-ledger/merged-requirements.md
+docs/reference/decision-ledger.md
+docs/user-guide/cli-groups.md
+src/superclaude/cli/asks/commands.py
+src/superclaude/cli/asks/decision_commands.py
+src/superclaude/cli/asks/decision_store.py
+tests/asks/conftest.py
+tests/asks/test_asks.py
+tests/asks/test_decision_store.py
+tests/asks/test_decision_view.py
+tests/observe/conftest.py
+tests/worktree_cleanup/conftest.py
+exit code: 0

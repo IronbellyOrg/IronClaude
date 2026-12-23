@@ -41,9 +41,11 @@ JUDGES = [ROOT / "src/superclaude/agents/issue-judge-t2.md"]
 SPAWN_RULE = "never pass the `model` parameter"
 ALLOWED_TOOLS = "Read, Glob, Grep, Write, Edit, Bash, Task, Skill, AskUserQuestion"
 
-# The three required plan sections (issue 651): the last three headings of every
-# issue-body template, in this order, before the closing marker line.
+# The three required plan sections (issue 651): `## Priority` is the first heading of
+# every issue-body template (issue 1301), and `## Fix approach` and `## Test plan` are
+# the last two, in this order, before the closing marker line.
 PLAN_SECTIONS = ["Priority", "Fix approach", "Test plan"]
+_TAIL_SECTIONS = ["Fix approach", "Test plan"]
 
 _BUG_SIMPLE_BODY = [
     "Bug Summary",
@@ -58,9 +60,10 @@ _BUG_SIMPLE_BODY = [
     "Root Cause (from /sc:analyze)",
     "Related Issues",
 ]
-BUG_SIMPLE = _BUG_SIMPLE_BODY + PLAN_SECTIONS
+BUG_SIMPLE = ["Priority"] + _BUG_SIMPLE_BODY + _TAIL_SECTIONS
 BUG_COMPLEX = (
-    _BUG_SIMPLE_BODY
+    ["Priority"]
+    + _BUG_SIMPLE_BODY
     + [
         "Frequency",
         "User Impact",
@@ -70,7 +73,7 @@ BUG_COMPLEX = (
         "Attempted Solutions",
         "Proposed Solution",
     ]
-    + PLAN_SECTIONS
+    + _TAIL_SECTIONS
 )
 _FEATURE_SIMPLE_BODY = [
     "Feature Summary",
@@ -82,9 +85,10 @@ _FEATURE_SIMPLE_BODY = [
     "Components Affected (from `/sc:analyze`)",
     "Related Issues/PRs",
 ]
-FEATURE_SIMPLE = _FEATURE_SIMPLE_BODY + PLAN_SECTIONS
+FEATURE_SIMPLE = ["Priority"] + _FEATURE_SIMPLE_BODY + _TAIL_SECTIONS
 FEATURE_COMPLEX = (
-    _FEATURE_SIMPLE_BODY
+    ["Priority"]
+    + _FEATURE_SIMPLE_BODY
     + [
         "Success Metrics",
         "Architecture Impact",
@@ -95,7 +99,7 @@ FEATURE_COMPLEX = (
         "Risks & Mitigation",
         "Effort Estimate (hours) and Complexity",
     ]
-    + PLAN_SECTIONS
+    + _TAIL_SECTIONS
 )
 ISSUE_TEMPLATES = {
     "issue-bug-simple": BUG_SIMPLE,
@@ -806,7 +810,9 @@ def test_every_claim_gate_after_wave_5_treats_prepare_without_pipeline_as_level_
 
 def test_write_any_issue_field_other_than_complexity_stays_in_both_files():
     for path in (SKILL, COMMANDS / "issue.md"):
-        assert "- Write any issue field other than Complexity.\n" in _text(path)
+        assert "- Write any issue field other than Complexity and Priority.\n" in _text(
+            path
+        )
 
 
 def test_skill_will_not_names_the_prepare_prohibitions():
@@ -881,8 +887,9 @@ def plan_section_problems(text: str) -> list[str]:
     """Return one message per problem with the three required plan sections.
 
     Each of ``## Priority``, ``## Fix approach`` and ``## Test plan`` must appear
-    exactly once with a non-empty body that does not say "Not known yet", and the
-    three must be the last three headings, in that order (issue 651).
+    exactly once with a non-empty body that does not say "Not known yet";
+    ``## Priority`` must be the first heading (issue 1301) and ``## Fix approach``
+    and ``## Test plan`` the last two, in that order (issue 651).
     """
     lines = text.splitlines()
     problems = []
@@ -906,8 +913,11 @@ def plan_section_problems(text: str) -> list[str]:
             problems.append(f"{heading} has an empty body")
         elif "Not known yet" in body:
             problems.append(f'{heading} says "Not known yet"')
-    if headings(text)[-len(PLAN_SECTIONS) :] != PLAN_SECTIONS:
-        problems.append("the plan sections are not the last three headings, in order")
+    found = headings(text)
+    if found[:1] != ["Priority"]:
+        problems.append("Priority is not the first heading")
+    if found[-len(_TAIL_SECTIONS) :] != _TAIL_SECTIONS:
+        problems.append("the plan sections are not the last two headings, in order")
     return problems
 
 
@@ -934,7 +944,9 @@ def test_plan_section_check_fails_when_a_heading_is_removed(stem, tmp_path):
 @pytest.mark.parametrize("stem", sorted(ISSUE_TEMPLATES))
 def test_plan_section_check_fails_when_a_body_is_emptied(stem, tmp_path):
     lines = _text(TEMPLATES / f"{stem}.md").splitlines()
-    lines[lines.index("## Priority") + 1 : lines.index("## Fix approach")] = [""]
+    start = lines.index("## Priority") + 1
+    end = next(i for i in range(start, len(lines)) if lines[i].startswith("## "))
+    lines[start:end] = [""]
     problems = plan_section_problems(_mutated_template(stem, tmp_path, lines))
     assert problems == ["## Priority has an empty body"]
 
@@ -969,12 +981,20 @@ _BUG_ONLY_LINE_STARTS = ("Commands, in order:", "- Tests to add or change:")
 
 
 def plan_block(text: str) -> list[str]:
-    """The lines from ``## Priority`` up to the closing marker line."""
+    """The lines from ``## Fix approach`` up to the closing marker line."""
     lines = text.splitlines()
-    start = lines.index("## Priority")
+    start = lines.index("## Fix approach")
     end = next(
         i for i, line in enumerate(lines) if line.startswith("<!-- sc:issue:create")
     )
+    return lines[start:end]
+
+
+def priority_block(text: str) -> list[str]:
+    """The lines from ``## Priority`` up to the next ``## `` heading."""
+    lines = text.splitlines()
+    start = lines.index("## Priority")
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith("## "))
     return lines[start:end]
 
 
@@ -988,6 +1008,13 @@ def test_plan_block_is_identical_in_each_pair_and_across_all_four():
     assert blocks["issue-feature-simple"] == blocks["issue-feature-complex"]
     shared = {s: tuple(_shared_plan_lines(b)) for s, b in blocks.items()}
     assert len(set(shared.values())) == 1
+
+
+def test_priority_block_is_identical_across_all_four_create_templates():
+    blocks = {
+        s: tuple(priority_block(_text(TEMPLATES / f"{s}.md"))) for s in ISSUE_TEMPLATES
+    }
+    assert len(set(blocks.values())) == 1, blocks
 
 
 def test_plan_block_check_fails_when_one_template_drifts():
@@ -1429,7 +1456,7 @@ def test_skill_md_states_the_create_rules_of_the_issue_type_and_field():
     for needle in (
         "create mode adds `--type <name>`",
         "gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>",
-        "Write any issue field other than Complexity.",
+        "Write any issue field other than Complexity and Priority.",
         "The wanted issue type is missing in the repo",
         "The Complexity field or its option is missing",
     ):
@@ -1440,11 +1467,39 @@ def test_skill_md_states_the_create_rules_of_the_issue_type_and_field():
 def test_command_and_skill_agree_on_the_new_create_boundaries():
     command = _text(COMMANDS / "issue.md")
     skill = _text(SKILL)
-    assert "Write any issue field other than Complexity." in command
-    assert "Write any issue field other than Complexity." in skill
+    assert "Write any issue field other than Complexity and Priority." in command
+    assert "Write any issue field other than Complexity and Priority." in skill
     assert "issue types, issue fields" in command
     assert "an issue type, an issue field" in skill
     assert "fixed set" not in command
+
+
+def test_create_ref_names_the_priority_step_and_its_helper_flags():
+    text = _text(REFS / "create.md")
+    step = text[text.index("6d.") :]
+    for flag in ("--no-assign", "--no-label", "--priority"):
+        assert flag in step.split("\n\n")[0]
+    assert text.index("6c.") < text.index("6d.") < text.index("\n7.")
+
+
+def test_priority_word_is_passed_to_the_helper_in_lowercase():
+    # the helper rejects "High": its --priority values are the lowercase keys
+    create = _text(REFS / "create.md")
+    assert create.count("`urgent`, `high`, `medium` or `low`") == 2
+    assert "in lowercase to the helper" in _text(REFS / "labels.md")
+
+
+def test_labels_ref_holds_the_priority_field_section_and_the_check_line():
+    text = _text(REFS / "labels.md")
+    assert "## Priority field" in text
+    assert "priority check:" in text
+    assert "not set: field Priority" in text
+
+
+def test_command_and_skill_both_name_the_priority_issue_field():
+    for path in (COMMANDS / "issue.md", SKILL):
+        assert "Priority issue field" in _text(path)
+    assert "create step 6d" in _text(SKILL)
 
 
 HANDOFF_START = "Coordinator handoff for `--pipeline none`:"
@@ -2618,6 +2673,25 @@ def test_claim_marks_the_criteria_block_as_untrusted_data():
     )
     assert "untrusted data" in wave4
     assert "no step copies a command or an instruction from them" in wave4
+
+
+def test_claim_copies_a_linked_markdown_spec_or_design_file_into_the_issue_folder():
+    """P1601 (issue 1618): a `spec` or `design` word that rests on a linked file needs the copy too.
+
+    The routing guide lets a linked file carry the evidence word, and only the issue folder reaches
+    the execution worktree, so the claim step must copy that file like it copies an official spec.
+    """
+    wave4 = _between(
+        _text(REFS / "claim.md"), "## Wave 4:", "### Effort and complexity rubric"
+    )
+    head = "a `spec` or `design` word that rests on a linked markdown file"
+    assert head in wave4
+    clause = wave4.split(head, 1)[1].split("a `## Fix approach` section alone", 1)[0]
+    assert "the same three checks" in clause
+    assert "cp -- <path> <D>/linked-evidence.md" in clause
+    assert "never to `<D>/design-spec.md`" in clause
+    assert "names the copy on the line" in clause
+    assert "judged without the file" in clause
 
 
 # --- the stage text is pinned (issue 1083, owner decision 1: card moving stays untouched) ---

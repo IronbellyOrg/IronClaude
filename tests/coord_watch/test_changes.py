@@ -41,7 +41,16 @@ def at(seconds: int) -> str:
     return (T0 + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def row(row_id, *, cls="working", kind=None, rule="running", unread=False, result=None):
+def row(
+    row_id,
+    *,
+    cls="working",
+    kind=None,
+    rule="running",
+    unread=False,
+    result=None,
+    progress="advancing",
+):
     return Row(
         row_id=row_id,
         class_name=cls,
@@ -52,6 +61,7 @@ def row(row_id, *, cls="working", kind=None, rule="running", unread=False, resul
         result=result,
         notes=(),
         unread=unread,
+        progress=progress,
     )
 
 
@@ -127,6 +137,7 @@ def test_a_new_row_that_is_a_decision_is_only_a_new_row_check_p():
             "policy": None,
             "person_started": False,
             "result": None,
+            "progress": "advancing",
         },
     }
     assert result.snapshot["orca:d2"]["waiting_kind"] == "a"
@@ -206,6 +217,93 @@ def test_a_result_only_difference_is_a_result_changed():
     )
 
     assert kinds(result) == [("result_changed", "orca:d1")]
+
+
+# --- a worker that goes quiet (issue 1599) -------------------------------------------------------
+
+
+def adopted(result) -> DetectorState:
+    """The state after an accepted send: the baseline becomes the detection's snapshot."""
+    return DetectorState(baseline=result.snapshot, seeded=True)
+
+
+def test_a_row_that_goes_quiet_sends_one_wake_and_then_nothing_while_it_stays_quiet():
+    state = seeded(row("orca:d1"))
+
+    first = detect(obs(300, row("orca:d1", progress="quiet")), state, at(300))
+    assert first.quiet  # the first observation only creates a candidate
+    cand = first.candidates["diff:orca:d1"]
+    assert (cand["kind"], cand["from"], cand["to"]) == (
+        "class_changed",
+        {"progress": "advancing"},
+        {"progress": "quiet"},
+    )
+
+    woke = detect(
+        obs(300 + HYSTERESIS_S, row("orca:d1", progress="quiet")),
+        first.state(),
+        at(300 + HYSTERESIS_S),
+    )
+    assert kinds(woke) == [("class_changed", "orca:d1")]
+    assert woke.changes[0]["from"] == {"progress": "advancing"}
+    assert woke.changes[0]["to"] == {"progress": "quiet"}
+
+    # Detection.state() keeps the old baseline; only an accepted send adopts the snapshot
+    third = detect(
+        obs(300 + 2 * HYSTERESIS_S, row("orca:d1", progress="quiet")),
+        adopted(woke),
+        at(300 + 2 * HYSTERESIS_S),
+    )
+    assert not third.changes and not third.candidates
+
+
+def test_a_row_that_returns_to_advancing_before_confirmation_sends_nothing():
+    state = seeded(row("orca:d1"))
+
+    result = run(
+        state,
+        obs(300, row("orca:d1", progress="quiet")),
+        obs(360, row("orca:d1")),
+        obs(360 + HYSTERESIS_S, row("orca:d1")),
+    )
+
+    assert not result.changes and not result.candidates
+
+
+def test_a_row_that_returns_to_advancing_after_the_wake_sends_one_change_back():
+    state = seeded(row("orca:d1", progress="quiet"))
+
+    back = run(
+        state,
+        obs(300, row("orca:d1")),
+        obs(300 + HYSTERESIS_S, row("orca:d1")),
+    )
+    assert kinds(back) == [("class_changed", "orca:d1")]
+    assert back.changes[0]["from"] == {"progress": "quiet"}
+    assert back.changes[0]["to"] == {"progress": "advancing"}
+
+    after = detect(
+        obs(300 + 2 * HYSTERESIS_S, row("orca:d1")),
+        adopted(back),
+        at(300 + 2 * HYSTERESIS_S),
+    )
+    assert not after.changes and not after.candidates
+
+
+def test_a_baseline_written_without_progress_sends_nothing_for_an_advancing_row():
+    record = fold(None, row("orca:d1"), at(0))
+    del record["progress"]  # a baseline file written before issue 1599
+    state = DetectorState(
+        baseline={"orca:d1": {**record, "entered_in_ask": False}}, seeded=True
+    )
+
+    result = run(
+        state,
+        obs(300, row("orca:d1")),
+        obs(300 + HYSTERESIS_S, row("orca:d1")),
+    )
+
+    assert not result.changes and not result.candidates
 
 
 def test_hysteresis_floor_one_second_short_reports_nothing_and_the_floor_itself_reports():
@@ -1223,6 +1321,58 @@ def test_accepted_resend_does_not_resurrect_a_delivered_row_gone(folder, root):
     assert send.calls[0]["changes"][0]["kind"] == gone_kind  # the older wake went first
     assert after.pending is None and row_id not in after.baseline
     assert "orca:a" in after.baseline
+
+
+def _resend_after_the_hold_was_cleared(folder, root, last_scan=None):
+    """G1 (issue 1618): a row is held, a wake is refused, the row works again (the tick clears its
+    hold) and the older wake is resent and accepted; ``last_scan`` adds a later tick at that second
+    where the row is unknown again."""
+    seed_files(folder, root, row("orca:a"))
+    send = Send(pending.REFUSED)
+    a, n = row("orca:a"), row("orca:n", cls="finished")
+    tick_at(folder, root, obs(0, a, unknown("orca:h")), send)  # held at second 0
+    assert send.calls == []
+    tick_at(
+        folder, root, obs(100, a, unknown("orca:h"), n), send
+    )  # refused: the slot waits
+    assert stored(folder).pending is not None
+    tick_at(
+        folder, root, obs(700, a, row("orca:h"), n), send
+    )  # works again; resend accepted
+    assert stored(folder).pending is None
+    if last_scan is not None:
+        tick_at(folder, root, obs(last_scan, a, unknown("orca:h"), n), send)
+    return send
+
+
+def test_an_accepted_resend_does_not_bring_back_a_hold_the_tick_cleared(folder, root):
+    _resend_after_the_hold_was_cleared(folder, root)
+
+    record = stored(folder).baseline["orca:h"]
+
+    assert "held_at" not in record
+    assert record["class"] == "working"
+
+
+def test_no_unneeded_new_row_wake_after_the_hold_was_cleared(folder, root):
+    send = _resend_after_the_hold_was_cleared(folder, root, last_scan=800)
+
+    kinds = [(c["kind"], c["row_id"]) for call in send.calls for c in call["changes"]]
+
+    assert len(send.calls) == 2  # the refused wake and its resend: nothing more
+    assert ("new_row", "orca:h") not in kinds
+
+
+def test_the_carry_over_keeps_the_snapshot_record_when_it_carries_no_marker():
+    slot = {
+        "snapshot": {"orca:h": {"class": "working", "note": "announced"}},
+        "changes": [],
+    }
+    live = {"orca:h": {"class": UNKNOWN, "held_at": at(5)}}
+    s = watch_state.WatchState(baseline=live)
+
+    # the snapshot's record is not a hold or a join, so the live record never replaces it
+    assert pending._accept(s, slot, carry=True).baseline == slot["snapshot"]
 
 
 def test_the_carry_over_takes_only_hold_and_join_records():
