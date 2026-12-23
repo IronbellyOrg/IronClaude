@@ -1477,6 +1477,11 @@ PREFLIGHT_CASES: dict[str, PreCase] = {
         "E-SKC-BRANCH protected_branch",
         _main_comes_from_the_copied_list,
     ),
+    # git allows ; in a branch name, and the session types the branch into a git line
+    "unsafe-branch-name": PreCase(
+        _edit(lambda r: r.git("checkout", "-q", "-b", FEATURE + ";x")),
+        "E-SKC-BRANCH unsafe_name",
+    ),
     "from-file-missing": PreCase(
         _from(lambda r: "no-such-file.md"), "E-SKC-FROM-MISSING not_a_readable_file"
     ),
@@ -2366,6 +2371,27 @@ def test_claude_paths_are_left_out(make):
     stage = rep.read(f"{rep.run}/stage.txt")
     assert f"- {skills_path} (not approved)" in stage.split("left out:")[1]
     assert f"- {settings}" in stage.split("left out:")[0]
+
+
+def test_stage_path_with_shell_characters_is_refused(make):
+    rep = make(wave=5)
+    bad = "src/a$(id).py"
+    assert rep.do_wave(5, extra=(bad,)) is None
+    key = rep.run.rsplit("/", 1)[1]
+    refusal(
+        rep.say("stage-plan", "--plan-id", PKG_ID, "--key", key),
+        "stage-plan",
+        "E-SKC-COMMIT unsafe_path",
+    )
+    # a change nothing explains still wins, and the recovery lines a person pastes are quoted
+    rep.put(bad, "edited by the person\n")
+    owned(
+        rep.say("stage-plan", "--plan-id", PKG_ID, "--key", key),
+        "stage-plan",
+        "after_build",
+        bad,
+    )
+    assert r"git diff -- src/a\$\(id\).py" in conflict_recovery(rep)
 
 
 @pytest.mark.parametrize("how", ["stop", "cutoff"])

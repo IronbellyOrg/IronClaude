@@ -155,6 +155,10 @@ check_checkout() {
     read_protected
     BRANCH=$(git symbolic-ref --short -q HEAD </dev/null 2>/dev/null) || BRANCH=""
     [ -n "$BRANCH" ] || refuse E-SKC-BRANCH detached_head "HEAD is not on a branch"
+    # the session types the branch unquoted into a git line (refs/submit.md), and git
+    # allows shell characters such as ; and $ in a branch name
+    [[ "$BRANCH" =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]*$ ]] ||
+        refuse E-SKC-BRANCH unsafe_name "$(printf '%q' "$BRANCH") holds a character outside letters, digits and . _ / -: rename the branch"
     if [ "$BRANCH" = "$DEV" ] || [ "$BRANCH" = "$STG" ] || [ "$BRANCH" = "$REL" ]; then
         refuse E-SKC-BRANCH role_branch "$BRANCH is named by a role of the roles file: use a feature branch"
     fi
@@ -1597,7 +1601,8 @@ conflict_stop() {
         printf 'recovery:\n'
         # HEAD is no file: its recovery lines read the commits made since the baseline
         for row in "${CONF[@]}"; do
-            if [ "${row%%$'\t'*}" = HEAD ]; then moved=1; else all+=" ${row%%$'\t'*}"; fi
+            # quoted for the shell: a person pastes these lines, and any file name can be here
+            if [ "${row%%$'\t'*}" = HEAD ]; then moved=1; else all+=" $(printf '%q' "${row%%$'\t'*}")"; fi
         done
         if [ -n "$all" ]; then
             printf 'git status --short --%s\n' "$all"
@@ -1610,7 +1615,7 @@ conflict_stop() {
         for row in "${CONF[@]}"; do
             p=${row%%$'\t'*}
             e=${row##*$'\t'}
-            case "$e" in "tree "*) printf 'git diff %s -- %s\n' "${e#tree }" "$p" ;; esac
+            case "$e" in "tree "*) printf 'git diff %s -- %q\n' "${e#tree }" "$p" ;; esac
         done
     } >"$tf" && mv -f -- "$tf" "$RUN_REL/conflict.md" || usage_err "cannot write $RUN_REL/conflict.md"
     first=${CONF[0]}
@@ -1905,6 +1910,11 @@ v_stage_plan() {
         if [ "${#left[@]}" -gt 0 ]; then printf '%s\n' "${left[@]}" | LC_ALL=C sort -u | sed 's/^/- /'; fi
     } >"$tf" && mv -f -- "$tf" "$RUN_REL/stage.txt" || usage_err "cannot write $RUN_REL/stage.txt"
     [ "${#CONF[@]}" -eq 0 ] || conflict_stop 6
+    # the session types each stage path unquoted into two git lines
+    for p in ${stage[@]+"${stage[@]}"}; do
+        [[ "$p" =~ ^[A-Za-z0-9._/@+-]+$ ]] ||
+            refuse E-SKC-COMMIT unsafe_path "$(printf '%q' "$p") holds a character outside letters, digits and . _ / @ + -: rename the file"
+    done
     if [ "${#stage[@]}" -eq 0 ]; then
         if [ "$head" != "$BASE_HEAD" ]; then
             printf 'stage-plan: adopt %s\n' "$head"
