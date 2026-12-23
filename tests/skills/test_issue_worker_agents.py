@@ -9,6 +9,7 @@ able to write their files under .dev/issues/).
 package test (test_issue_protocol.py) imports it.
 """
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -764,3 +765,261 @@ def test_repo_scan_fails_on_a_judgement_job_that_drops_repo(tmp_path):
     assert gh_lines_missing_repo(copy.read_text(encoding="utf-8")) == [
         "gh issue view 5"
     ]
+
+
+# ---------------------------------------------------------------------------
+# Issue 1361: the refused-name guard over every instruction text
+# ---------------------------------------------------------------------------
+# Claude Code refuses a helper's Write of a new .md file whose name starts with
+# REPORT, SUMMARY, FINDINGS or ANALYSIS (any letter case). The check above
+# covers only the sc:issue surfaces. The scanner below covers every skill,
+# agent, command, rule, template, mode and output style, the plugin mirror and
+# the repository-root copies. A name is a violation only when its own clause
+# (the text between sentence ends) holds a write word and no reader or
+# publication marker tied to that name. Shortcut: a write instruction split
+# across two lines is not caught; the allowlist and the mutation cases are the
+# backstop.
+
+_SURFACE_DIRS = (
+    "src/superclaude/skills",
+    "src/superclaude/agents",
+    "src/superclaude/commands",
+    "src/superclaude/core",
+    "src/superclaude/templates",
+    "src/superclaude/rules",
+    "src/superclaude/output-styles",
+    "src/superclaude/modes",
+    "plugins/superclaude/skills",
+    "plugins/superclaude/agents",
+    "plugins/superclaude/commands",
+    "plugins/superclaude/core",
+    "plugins/superclaude/rules",
+    "plugins/superclaude/modes",
+    "agents",
+    "commands",
+    "skills",
+)
+# A name token: a path or word ending in .md that is not followed by another
+# extension (REPORT.md.draft is an allowed draft name, not a refused one).
+_NAME_TOKEN = re.compile(r"[\w<>\[\]{}./~$-]+\.md(?!\w)(?!\.\w)", re.IGNORECASE)
+_WRITE_WORD = re.compile(
+    r"\b(write|writes|wrote|written|writing|save|saves|saved|create|creates|"
+    r"created|emit|emits|produce|produces|produced|output|location)\b",
+    re.IGNORECASE,
+)
+_READER_WORD = re.compile(r"\b(reads?|reading|cites?|cited|path to)\b", re.IGNORECASE)
+_PLACEHOLDER = re.compile(r"<[^<>\n]*>")
+_PUBLISH_SPAN = re.compile(
+    r"(^|\s)(mv|cp)\s|--report-draft|manifest advance|os\.replace"
+)
+_CLAUSE_SPLIT = re.compile(r"(?<=[.;!?])\s+")
+_CODE_SPAN_RE = re.compile(r"`([^`\n]+)`")
+
+
+def _base_name(token: str) -> str:
+    if token.startswith("<") and ">" not in token:
+        token = token.lstrip("<")
+    return token.rsplit("/", 1)[-1].strip("[](){}`'\".,;:")
+
+
+def clause_violations(clause: str) -> list[str]:
+    """Return the refused names this clause tells a helper to write."""
+    found = []
+    # (start, end) of every code span that holds a publication marker (mv, cp, ...).
+    publish_spans = [
+        span.span(1)
+        for span in _CODE_SPAN_RE.finditer(clause)
+        if _PUBLISH_SPAN.search(span.group(1))
+    ]
+    for match in _NAME_TOKEN.finditer(clause):
+        base = _base_name(match.group(0))
+        if not _HARNESS_REPORT_NAME.match(base):
+            continue
+        # A write word counts outside <placeholders> (so <output-dir> is not one).
+        if not _WRITE_WORD.search(_PLACEHOLDER.sub(" ", clause)):
+            continue
+        before = clause[max(0, match.start() - 40) : match.start()]
+        reader = None
+        for reader in _READER_WORD.finditer(before):
+            pass
+        if reader is not None and not _WRITE_WORD.search(before[reader.end() :]):
+            continue  # a reader word with this name as its object
+        if any(a <= match.start() and match.end() <= b for a, b in publish_spans):
+            continue  # this very occurrence sits inside a script step that publishes or copies it
+        found.append(base)
+    return found
+
+
+def scan_text_for_refused_names(text: str) -> list[tuple[int, str, str]]:
+    """Return (line number, refused name, line text) for every violation in text."""
+    out = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if ".md" not in line.lower():
+            continue
+        for clause in _CLAUSE_SPLIT.split(line):
+            for name in clause_violations(clause):
+                out.append((number, name, line.strip()))
+    return out
+
+
+def instruction_surface_texts() -> dict[str, str]:
+    """Every instruction text by repository-relative label (not the .claude/ copy)."""
+    texts = {}
+    for folder in _SURFACE_DIRS:
+        base = ROOT / folder
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.md")):
+            if "__pycache__" in path.parts:
+                continue
+            texts[path.relative_to(ROOT).as_posix()] = path.read_text(
+                encoding="utf-8", errors="replace"
+            )
+    return texts
+
+
+def line_digest(line: str) -> str:
+    """First 16 hex characters of the SHA-256 of an exact stripped line."""
+    return hashlib.sha256(line.encode()).hexdigest()[:16]
+
+
+# Narrow allowlist: (repository path, digest of the exact stripped line) -> why that line
+# is not an instruction to create a refused name; the bracket at the end of each reason
+# shows how the line starts. A changed line gets a new digest, so an edit that adds a
+# write instruction is caught again. No blanket entry for a file or skill.
+REFUSED_NAME_ALLOWLIST: dict[tuple[str, str], str] = {
+    ("src/superclaude/skills/sc-crash-recovery/SKILL.md", "55fe50f7305d5b2a"): "reads the report template file, not a file the helper creates [The synthesis output should ]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "be4448772903a49f"): "reads or describes the published report; the helper writes the draft only [**Preconditions**: Wave 1 (r]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "71d8f83c4013e908"): "reads or describes the published report; the helper writes the draft only [- `insufficient` AND `non-tr]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "37a70b29f1a35c9e"): "reads the report template file, not a file the helper creates [| 3-round diagnosability cap]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "43c24e7d0ce03864"): "reads or describes the published report; the helper writes the draft only [4.5. **Emit TFEP return-cont]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "018a257bec6da80d"): "reads or describes the published report; the helper writes the draft only [- **Phase A — Build the plan]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md", "e343475aabfc80fb"): "reads or describes the published report; the helper writes the draft only [The Diagnosability Context C]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md", "229d86b99499dfdc"): "reads the report template file, not a file the helper creates [The orchestrator maintains t]",
+    ("src/superclaude/skills/sc-workflow-protocol/refs/remediation.md", "2154ac35b3653687"): "reads or describes the published report; the helper writes the draft only [5. **Place the new package.*]",
+    ("src/superclaude/skills/sc-workflow-protocol/refs/remediation.md", "dd45dfef4a3d7254"): "reads or describes the published report; the helper writes the draft only [1. **Read the ids.** Take `i]",
+    ("src/superclaude/commands/cli-eval.md", "991296ccc38aa34b"): "script-written file that the agent only reads [- **Contract.** `<report-dir]",
+    ("src/superclaude/commands/troubleshoot.md", "84ea31007ac06626"): "reads or describes the published report; the helper writes the draft only [| `--output-dir` | `.dev/tro]",
+    ("src/superclaude/commands/troubleshoot.md", "2f93007a5e58314e"): "reads or describes the published report; the helper writes the draft only [| `--report-dir` | (none) | ]",
+    ("src/superclaude/commands/troubleshoot.md", "2e9b16efbbbb2631"): "reads or describes the published report; the helper writes the draft only [# - REPORT.md with the chose]",
+    ("src/superclaude/rules/core/ib_agent_core.md", "4a2c78891414ffdb"): "names an existing rules file, not a file the helper creates [**Carve-out for stub-first r]",
+    ("src/superclaude/rules/core/ib_agent_core.md", "e60e3b754e4584c8"): "names an existing rules file, not a file the helper creates [This protocol is not limited]",
+    ("plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md", "2154ac35b3653687"): "reads or describes the published report; the helper writes the draft only [5. **Place the new package.*]",
+    ("plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md", "dd45dfef4a3d7254"): "reads or describes the published report; the helper writes the draft only [1. **Read the ids.** Take `i]",
+}  # fmt: skip
+
+
+def surface_violations(
+    texts: dict[str, str],
+    allowlist: dict[tuple[str, str], str] = REFUSED_NAME_ALLOWLIST,
+) -> list[str]:
+    found = []
+    for label, text in texts.items():
+        for number, name, line in scan_text_for_refused_names(text):
+            if (label, line_digest(line)) in allowlist:
+                continue
+            found.append(f"{label}:{number}: {name}: {line[:140]}")
+    return found
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Write outcomes to `.superclaude/memory/summary-<timestamp>.md`",
+        "- Location: `[exact/path/to/report.md]`",
+        "Create `Findings.md` in the scratch folder.",
+        "Write the Report.MD file.",
+        "Emit ANALYSIS-notes.md next to the plan.",
+        "Reads REPORT.md and writes `Summary-<timestamp>.MD` for the next step.",
+        "The agent Reads every cited line; run one `ls` before writing `REPORT.md`.",
+        "- **`Write`**: REPORT.md, hypothesis cards, calibration reports",
+        # The rename in the same clause must not hide a separate Write of the final name.
+        "Write `REPORT.md`, then run `mv REPORT.md.draft REPORT.md`.",
+        "Write REPORT.md, then run `mv <out>/REPORT.md.draft <out>/REPORT.md`.",
+    ],
+)
+def test_scanner_flags_a_refused_write_name(text):
+    assert scan_text_for_refused_names(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Reads REPORT.md and checks it.",
+        "report_path: the path to REPORT.md",
+        "Run `mv <out>/REPORT.md.draft <out>/REPORT.md` to publish it.",
+        "Write the draft to `<output>/REPORT.md.draft`.",
+        "Write the file `reflect-report.md` to the output folder.",
+        "See `<output>/REPORT.md` for the published report.",
+        "Write notes to `analysis/analyze-<scope>.md`.",
+        "The skill is already ready to go, so reads it quickly.",
+    ],
+)
+def test_scanner_passes_readers_drafts_and_publication(text):
+    assert scan_text_for_refused_names(text) == [], text
+
+
+def test_scanner_covers_mirror_and_repo_root_surfaces():
+    labels = set(instruction_surface_texts())
+    for expected in (
+        "src/superclaude/agents/pm-agent.md",
+        "plugins/superclaude/agents/pm-agent.md",
+        "agents/sc-pm-agent.md",
+        "commands/sc-pm.md",
+        "src/superclaude/core/RULES.md",
+        "src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md",
+        "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+    ):
+        assert expected in labels, expected
+
+
+def test_allowlist_entries_are_narrow_and_justified():
+    for (path, digest), why in REFUSED_NAME_ALLOWLIST.items():
+        assert path.endswith(".md") and (ROOT / path).is_file(), path
+        assert re.fullmatch(r"[0-9a-f]{16}", digest), (path, digest)
+        assert len(why.split()) >= 4, f"allowlist entry needs a justification: {path}"
+
+
+def test_every_allowlist_entry_still_matches_a_real_line():
+    """A stale entry (its line changed or went away) must be removed, not left to hide a new one."""
+    texts = instruction_surface_texts()
+    live = {
+        (label, line_digest(line))
+        for label, text in texts.items()
+        for _, _, line in scan_text_for_refused_names(text)
+    }
+    assert set(REFUSED_NAME_ALLOWLIST) <= live, sorted(
+        set(REFUSED_NAME_ALLOWLIST) - live
+    )
+
+
+_MUTATION_FILES = (
+    "src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md",
+    "src/superclaude/agents/pm-agent.md",
+)
+_MUTATIONS = (
+    "Write the report to `REPORT.md` in the output folder.",
+    "After the legacy writers have written `REPORT.md`, `return-contract.yaml` and "
+    "`audit.log`, run `superclaude review manifest advance --out <output> --stage "
+    "published`: it records their hashes.",
+    "The agent Reads every cited line. Run one `ls` before writing `REPORT.md` and "
+    "drop missing cites.",
+    "- Write outcomes to `.superclaude/memory/summary-<timestamp>.md`",
+    "Create `Findings.MD` next to the plan.",
+    "Write `REPORT.md`, then publish with `mv <output>/REPORT.md.draft <output>/REPORT.md`.",
+)
+
+
+@pytest.mark.parametrize("mutation", _MUTATIONS)
+@pytest.mark.parametrize("label", _MUTATION_FILES)
+def test_a_reintroduced_refused_write_is_caught(label, mutation):
+    real = (ROOT / label).read_text(encoding="utf-8")
+    assert surface_violations({label: real}) == [], "the unchanged text must be clean"
+    problems = surface_violations({label: real + "\n" + mutation + "\n"})
+    assert problems, mutation
+
+
+def test_instruction_text_has_no_refused_write_name():
+    """No skill, agent, command, rule or template tells a helper to write a refused name."""
+    problems = surface_violations(instruction_surface_texts())
+    assert problems == [], "\n".join(problems)

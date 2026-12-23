@@ -1,0 +1,29 @@
+selected_tier: 2
+fired_rule_number: 5
+decided_by: "hard override --tier 2 (section 5.1); the rubric was still evaluated for the audit trail and its first matching rule is 5"
+coverage_degraded: null
+surface_unreached: null
+composite_score: 2
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 0
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "--tier 2 pin. Without the pin the rubric also escalates: S_dev_density (union) 0.3333 > 0.20 (rule 5) and calibrated C 0.79 < 0.85 (rule 6)."
+rubric_inputs:
+  C: 0.79
+  dimension_scores: {citation_grounding: 0.90, coverage_completeness: 0.93, deviation_classification_clarity: 0.85, risk_surface_coverage: 0.80, recommendation_actionability: 0.45}
+  S_scope: 2
+  S_domains: 1
+  S_dev_density: 0.3333
+  coverage_pct: 1.0
+  coverage_pct_union: 0.6667
+  coverage_undefined: false
+calibrator_model_class: opus
+calibrator_diversity: full
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

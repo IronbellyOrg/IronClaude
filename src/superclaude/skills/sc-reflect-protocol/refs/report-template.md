@@ -2,7 +2,7 @@
 
 ## Template overview
 
-Wave 5 reads this ref and emits a `REPORT.md` matching the skeleton below. Every section is fillable without ambiguity: required fields are listed inline, conditional sections name their activation triggers, and worked examples illustrate the exact rendering format. The Grounded vs `[INFERRED]` tag is binary — there is no third bucket. Per-Task Verdicts is conditional and only activates when `per_task_verdicts.length ≥ 2` per §16 row 6 (P4-MANDATORY). The Grounding Gaps section only renders when `grounding-gaps.yaml` is non-empty. All other sections are unconditional.
+Wave 5 reads this ref and writes the report body to `REPORT.md.draft` matching the skeleton below; a script step publishes it as `REPORT.md` (SKILL.md section 4.5, step 5.1). Every section is fillable without ambiguity: required fields are listed inline, conditional sections name their activation triggers, and worked examples illustrate the exact rendering format. The Grounded vs `[INFERRED]` tag is binary — there is no third bucket. Per-Task Verdicts is conditional and only activates when `per_task_verdicts.length ≥ 2` per §16 row 6 (P4-MANDATORY). The Grounding Gaps section only renders when `grounding-gaps.yaml` is non-empty. All other sections are unconditional.
 
 Wave 5 MUST NOT introduce findings that were not already classified upstream. Unclassifiable findings are dropped before Wave 5 synthesis per §11.1 (no third bucket). Wave 5's job is to render the validated card stream into the skeleton, not to re-judge it.
 

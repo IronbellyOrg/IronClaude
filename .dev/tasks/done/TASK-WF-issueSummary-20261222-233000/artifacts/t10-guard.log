@@ -1,0 +1,10 @@
+# t10-guard: pytest tests/skills/test_issue_worker_agents.py tests/skills/test_closeout_protocol.py tests/skills/test_issue_judge_agents.py tests/skills/test_issue_protocol.py -q -p no:cacheprovider
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1361/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1361/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1361
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 1051 passed, 1 warning in 247.12s (0:04:07) ==================
+rc=0

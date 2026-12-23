@@ -1,0 +1,9 @@
+Refused-write scan (the issue's rg and jq command, counts only), run 2026-12-23 on saved helper transcripts under ~/.claude/projects/<this checkout>/<session>/subagents/.
+
+reflect helper (agent ad3f18a71d76b222c): refused_writes: 0
+troubleshoot helper (agent aa5526391baf8f9c8): refused_writes: 0
+all 28 helper transcripts written between 23:55 and 00:40 UTC (the two helpers and every agent they started): refused_writes: 0 across 28 transcripts
+
+Result: refused_writes: 0 for each helper transcript.
+Both helpers ended with a saved report path, not the report returned as text.
+Baseline note: the Write refusal itself was not reproduced in any helper of this run (see helper-probe.md), so these zeros show that no instruction led to a refused write, not that the refusal is still active.

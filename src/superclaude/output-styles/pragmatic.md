@@ -339,6 +339,8 @@ Every report of every kind, produced by any agent, skill, gate, or human anywher
 
 <!-- helper:end -->
 
+A skill's script publication step is the one exception to the file-name rule above. When a skill has a helper write an allowed draft name such as `REPORT.md.draft` and then renames it to the final name with `mv` or `superclaude review manifest advance --report-draft`, that rename is the only allowed way to create the final name; a helper never uses Write for it. This paragraph reaches main sessions only: helpers receive the helper copy of this style, which stays unchanged.
+
 ### Completion, testing, and quality gates
 
 - Non-trivial behavior, including a branch, loop, parser, money path, or security path, must leave behind the smallest appropriate runnable regression check using the project's existing testing conventions. The check must fail if the behavior breaks.

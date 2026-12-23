@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1361/.dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-reflect/adversarial/merged-verdict.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1361/.dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-reflect/adversarial"
+  status: "success"
+  base_variant: "sonnet:analyzer (variant-1-original, reviewer-1-card.yaml)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+notes:
+  mode: "A (compare), depth standard, focus correctness,coverage,deviation-classification"
+  convergence_detail: "15 of 15 diff points agreed after Round 2 (11 of 15 after Round 1); taxonomy levels L1, L2, L3 all covered"
+  invariant_gate: "Round 2.5 found 3 HIGH UNADDRESSED (INV-002, INV-006, INV-007) which blocked convergence; one extra resolution round (2.6) addressed them; 0 HIGH UNADDRESSED remain"
+  accepted_residual_risk: "The blocking grade of F1 (MAJOR, blocking, Missing prong) is a judgment of about 65 percent; the Tier 1 card graded the same gap Medium"
+  scoring_validation: "validate_scoring.py --report exited 0; stdout saved as validated-scoring.json; selected base variant-1-original, margin about 0.183, no tiebreaker"
+  orchestrator_model: "claude-gw-tier1b[1m]"
+  verdict_of_merge: "FAIL with one blocking finding F1; F2, F3 (reworded), F4 (reworded) are MINOR notes; F3 original wording dropped"

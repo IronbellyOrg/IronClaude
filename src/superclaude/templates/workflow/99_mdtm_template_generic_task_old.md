@@ -991,7 +991,7 @@ The following outputs MUST be produced by this task:
    - Must include: [specific content requirements]
 
 2. **[Output Type 2 - e.g., "Analysis Report"]**
-   - Location: `[exact/path/to/report.md]`
+   - Location: `[exact/path/to/deliverable.md]`
    - Must use template: `[template-name.md]`
    - Required sections: [list all mandatory sections]
 
