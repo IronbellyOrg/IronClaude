@@ -75,6 +75,9 @@ MAX_RELAY_LINE_BYTES: int = (
 MAX_RELAY_IDS: int = 32  # distinct ask ids one window may name
 # relay lines one text is read for: more than a window may name, so the rest is refused unread
 MAX_RELAY_LINES_PER_TEXT: int = 4 * MAX_RELAY_IDS
+# bytes of one relay's question region: a longer region is cut, and a question that only fits past
+# the cut is dropped as stale (never accepted), so 128 regions of one text stay a few megabytes
+MAX_RELAY_REGION_BYTES: int = 256 * 1024
 
 
 def _say(**fields: object) -> None:
@@ -540,8 +543,8 @@ def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
     fence closes only on a line of the same character that is at least as long as the opening run
     and holds nothing else, so a three-backtick example inside a four-backtick fence stays inside
     it. The region is the text after the blank line that follows the Kind line, up to the next
-    line that is exactly ``---`` or the end: the question, then whatever follows it (options,
-    quality).
+    line that is exactly ``---`` or the end, and at most ``MAX_RELAY_REGION_BYTES`` long: the
+    question, then whatever follows it (options, quality).
     """
     lines = text.split("\n")
     found: list[tuple[str, str | None, str]] = []
@@ -577,8 +580,11 @@ def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
                 break
             j += 1
         if j < len(lines) and not lines[j].strip():
-            for later in lines[j + 1 :]:
-                if later.rstrip("\r") == "---":
+            size = 0
+            for k in range(j + 1, len(lines)):
+                later = lines[k]
+                size += len(later) + 1
+                if later.rstrip("\r") == "---" or size > MAX_RELAY_REGION_BYTES:
                     break
                 region.append(later)
         found.append(
