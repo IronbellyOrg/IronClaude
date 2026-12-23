@@ -219,7 +219,7 @@ src/superclaude/skills/sc-hello-protocol/SKILL.md
 ---
 name: sc:hello-protocol
 description: Greets the user by name and lists the available SuperClaude commands. Use when /sc:hello is invoked.
-allowed-tools: Read, Glob
+allowed-tools: Read, Glob, Task
 ---
 
 # Hello Protocol
@@ -245,7 +245,7 @@ Show the smallest working skill: a command hands over to it, and it does the wor
 
 - The frontmatter `name` is `sc:hello-protocol` and the folder is `sc-hello-protocol`. That is the form of most skills here (`src/superclaude/skills/sc-task-protocol/SKILL.md` is one); a few skills differ. The `> Skill sc:hello-protocol` line of the command must match the `name` exactly.
 - The skill reads the installed folder first and the project copy second, and it never names a `src/superclaude/` path. Outside this checkout that folder does not exist ([section 1.5](#15-path-rules-for-primitives)). A guide test fails on any command, skill, agent or ref example that contains `src/superclaude/`.
-- `allowed-tools: Read, Glob` pre-approves those two tools while the skill is active, so Claude does not ask you first. It does not block other tools: Claude Code's [skills page](https://code.claude.com/docs/en/skills) says unlisted tools stay under your permission settings, and a tool is blocked with `disallowed-tools` (fetched 2026-12-22).
+- `allowed-tools: Read, Glob, Task` pre-approves those three tools while the skill is active (`Task` is what step 3 uses to start `greeter`), so Claude does not ask you first. It does not block other tools: Claude Code's [skills page](https://code.claude.com/docs/en/skills) says unlisted tools stay under your permission settings, and a tool is blocked with `disallowed-tools` (fetched 2026-12-22).
 
 ### 2.3 Create a Minimal Agent
 
