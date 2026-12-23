@@ -1,0 +1,11 @@
+input_tree_sha256: see input-tree.json (its own sha256)
+file_count: 8
+file_list:
+  - {path: .dev/tasks/to-do/TASK-WF-cutoverEvidence-20261223-034345/TASK-WF-cutoverEvidence-20261223-034345.md, sha256: 02f078c62488fd6ff2a31634dfdb0f7e2c654ad1529bd7d81cbd0085292182d9}
+  - {path: .dev/tasks/to-do/TASK-WF-cutoverEvidence-20261223-034345/source.md, sha256: d674015640f2cf1720921234656bfe288a8c59aba74b4c7221a2001950c02236}
+  - {path: docs/developer-guide/sweep-engine-runbook.md, sha256: e8c27132bdde8c42e816833071b8c49c6b88c417e7dd4294e38be538510e1b1b}
+  - {path: docs/developer-guide/sweep-engine.md, sha256: 0eff12d170ad1de7f19143e72425d2112bc0c2fd6217afc10a9d9ad9839e6acd}
+  - {path: src/superclaude/core/WORKER-CONTRACT.md, sha256: 9fb4fd1d779c19944341421eb2315bfc066d73be6fe114c937fa4c264df39c15}
+  - {path: src/superclaude/cli/coord_watch/changes.py, sha256: 7437abbde9d2c412d17f319f0eb9b11ce4c94ac0fc4636570af5710d52ff8322}
+  - {path: tests/engine/test_runbook.py, sha256: cf26fa06d8739a72249acd8f4cbf2eb1e161762b4bb0c33041e7beb094868056}
+  - {path: tests/skills/test_worker_contract.py, sha256: dcc02eaa63e51f4088d29da2f2acd722c8098474364af541a8f2fa2ba3c9f2a6}

@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-cutoverEvidence-20261223-034345
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 2, "note": 1}
+fix_cycles: 1
+reviewed_plan_sha256: d85c5ceefac22dc9f4aedb9d5f4dd217209fe5fc98dde0b0b5c3215f8572e18a
+status: success
+slug: TASK-WF-cutoverEvidence-20261223-035344
+plan_path: ./TASK-WF-cutoverEvidence-20261223-035344.md
+source_path: ./source.md
+source_origin: .dev/issues/1347/cutover-evidence.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # first review of the replaced plan was partial (FAIL, one dropped citation); the re-review passed on changed lines plus the prior blocker only
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/reflect/rereview-cutoverEvidence-20261223035850/REPORT.md
+unresolved:
+  - "Medium pass skipped: the repair script could not read the two Medium findings of .dev/reflect/pre-cutoverEvidence-20261223034839/REPORT.md (no findings block). F2 (inbox row omits the refused-report notice) and F3 (reading step omits the pending, send_refusals and events file readings) are not repaired."
+  - "F5 (Note) of the re-review: the Task 4 test also passes if the sentence is deleted."

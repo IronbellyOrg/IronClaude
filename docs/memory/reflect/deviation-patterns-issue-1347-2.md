@@ -14,3 +14,7 @@
 - Recurring pattern: a rule added to protect state ("leaves both files as they are") contradicts the counter that the same plan says must rise on that tick. Read the state code the sentence governs before pinning a test on it.
 - Recurring pattern: a migration rule keyed on "sources present in the stored rows" cannot be computed when rows carry no source field and fails for an empty old baseline.
 - Process note: the first rewrite fixed all five blockers of the first review but the executor-visible fixes created five new ones in Tasks 4, 5 and 7; the Round 2.5 probe raised the one HIGH item (carry-over through `_accept` could resurrect rows removed by a delivered `row_gone`), resolved inside finding F2.
+
+## pre-cutoverEvidence-20261223034839 (UC-1, cron cutover text plan, 2026-12-23)
+- Recurring pattern: a plan that corrects text made stale by a host change lists the files its author already knew. Search the installed rule files (`src/superclaude/{core,commands}`) for the old claim's wording ("not yet scheduled", "nothing starts") before fixing the file list.
+- Recurring pattern: a task states a live reading the author took that its own reading step does not tell the executor to repeat.

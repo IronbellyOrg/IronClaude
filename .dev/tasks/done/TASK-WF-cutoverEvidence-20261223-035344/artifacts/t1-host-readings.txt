@@ -1,0 +1,40 @@
+== taken 2026-12-23T04:06:13Z (read-only)
+== crontab -l, lines holding 'engine tick' (with line numbers)
+7:* * * * * [ -x /usr/local/bin/superclaude ] && [ -d /home/coder/.aidev/engine-root ] && ORCA_CLI_COMMAND=/home/coder/.config/orca/linux-orca-cli-shim/orca /usr/local/bin/superclaude engine tick --module sweep --root /home/coder/.aidev/engine-root >> /home/coder/.aidev/logs/engine-tick.log 2>&1
+16:* * * * * ORCA_CLI_COMMAND=/home/coder/.config/orca/linux-orca-cli-shim/orca /home/coder/workspaces/worktrees/IronClaude/Coordinator/.venv/bin/superclaude engine tick --root /home/coder/workspaces/IronClaude >> /home/coder/.aidev/logs/engine-tick-ironclaude.log 2>&1
+== previous crontab backup: modification time, and its line for the IronClaude checkout
+2026-12-23 03:35:59.238586293 +0000 /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/handoffs/crontab-before-decide-20261223.txt
+16:* * * * * ORCA_CLI_COMMAND=/home/coder/.config/orca/linux-orca-cli-shim/orca /usr/local/bin/superclaude engine tick --root /home/coder/workspaces/IronClaude >> /home/coder/.aidev/logs/engine-tick-ironclaude.log 2>&1
+17:0 * * * * p=/home/coder/.aidev/logs/engine-tick-ironclaude.log; [ -n "$(find "$p" -size +1048575c 2>/dev/null)" ] && mv -f "$p" "$p.1" && : > "$p"
+== engine status, run with the binary the crontab line names
+sweep: trigger=engine-tick cadence_s=300 healthy status=success reason_code=None last_attempt_finished_at=2026-12-23T04:05:53Z age=20s
+asks: trigger=engine-tick cadence_s=300 healthy status=success reason_code=None last_attempt_finished_at=2026-12-23T04:05:54Z age=19s
+coord_watch: trigger=engine-tick cadence_s=300 healthy status=success reason_code=None last_attempt_finished_at=2026-12-23T04:05:55Z age=18s
+== installed release
+SuperClaude, version 6.5.0
+== watch.json (selected keys)
+{"seeded":true,"run":"run_194a4f5c4a71","sources":["pr","workers"],"pending":null,"send_refusals":0,"n_obligations":0}
+== events/ folder
+total 112
+-rw-rw-r-- 1 coder coder 54980 2026-12-23 03:46:04.950050012 +0000 873423d889fd6e6d.json
+-rw-rw-r-- 1 coder coder 51840 2026-12-23 03:50:52.720516037 +0000 895248cecdf8001e.json
+-rw-rw-r-- 1 coder coder  1608 2026-12-23 03:55:47.369157123 +0000 d3acbbf8374ce81e.json
+== newest latest.json: observed_at, pull request list and inbox coverage, pr rows
+{"observed_at":"2026-12-23T04:05:04Z","coverage":[],"pr_rows":3}
+== newest latest.json, sources entries for the pull request list and the inbox (taken 2026-12-23T04:06:25Z)
+{"name":"gh pr list","coverage":"read","age_seconds":null,"unscanned":null}
+{"name":"orca inbox","coverage":"unscanned","age_seconds":null,"unscanned":"orca exited 1: error: no_active_sender_terminal: Could not determine the calling terminal for this orchestration command. Pass --terminal with your own terminal's handle — another pane's handle would act on its mail"}
+== changes per event file, by kind
+873423d889fd6e6d.json {"class_changed":10,"row_gone":101}
+895248cecdf8001e.json {"new_row":103}
+d3acbbf8374ce81e.json {"pr_new":1,"row_gone":2}
+== WAKE_NOW_CLASSES (added by pull request 1596) in each build's coord_watch/changes.py, count of lines (taken 2026-12-23T04:06:55Z)
+installed release: 0
+Coordinator checkout: 5
+== cited lines of /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/handoffs/run-notes-20261220.md (first 260 characters; taken 2026-12-23T04:07:51Z)
+line 65: 19:10Z 2026-12-21: owner answered the 12-point list. Done: cron 7fb6a11c deleted (watcher cron line live, hand tick delivered msg_a18fd77f4b1d); 1347 agent told (msg_ab560ef99e43); workers started: ws-settings-test (ctx_0531d5a174f1), approval-case (ctx_e0fbcc
+line 261: - 2026-12-22T17:12Z msg_391ffd20ac2a [SWEEP-CHANGE] c12ce0f71a5573af received+handled: new row transcript:48ae117d could not determine (new session; checked below).
+line 265: - 2026-12-22T17:22Z msg_c574d1f11410 [SWEEP-CHANGE] 674165e40801045e received+handled: two new rows (new worker sessions, checked by transcript path).
+line 273: - 2026-12-22T17:44Z msg_99744c77dd7e [SWEEP-CHANGE] 72c9a74f72caa204 received+handled: new row (new worker session, checked by transcript path).
+line 275: - 2026-12-22T17:46Z msg_4e9a5c81d4b1 [SWEEP-CHANGE] 17d1c71425063890 received+handled: new row (new session, checked by transcript path).
+line 467: - 2026-12-23T03:45Z Applied the owner's answers: (1) cron line 16 now runs Coordinator/.venv/bin/superclaude (old crontab: .dev/handoffs/crontab-before-decide-20261223.txt); (2) PR 1664 Ironeye approvers opened, OWNER merges; (4) 1402 gate files od8,9,11,12,13
