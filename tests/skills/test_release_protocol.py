@@ -19,12 +19,14 @@ folder of the real ``record.sh`` of this checkout (sibling ``file-tests.sh`` and
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -199,6 +201,9 @@ class Result:
         return self.stdout.splitlines()
 
 
+_SEED: dict = {}  # the seed folder and base commit, built once per process
+
+
 class Scratch:
     """A scratch clone with a bare ``origin``, the fakes on ``PATH`` and a roles file."""
 
@@ -312,6 +317,27 @@ class Scratch:
         return res.stdout
 
     def _make_repositories(self) -> None:
+        """A private copy of the seed repositories; the first call of a process builds the seed."""
+        if not _SEED:
+            folder = Path(tempfile.mkdtemp(prefix="release-seed-"))
+            atexit.register(shutil.rmtree, folder, ignore_errors=True)
+            own = self.origin, self.seed, self.work
+            try:
+                self.origin, self.seed, self.work = (folder / p.name for p in own)
+                self._build_repositories()
+                _SEED.update(folder=folder, base_sha=self.base_sha)
+            except BaseException:
+                shutil.rmtree(folder, ignore_errors=True)
+                raise
+            finally:
+                self.origin, self.seed, self.work = own
+        for target in (self.origin, self.seed, self.work):
+            shutil.copytree(_SEED["folder"] / target.name, target, symlinks=True)
+        for clone in (self.seed, self.work):
+            self.git(clone, "remote", "set-url", "origin", str(self.origin))
+        self.base_sha = _SEED["base_sha"]
+
+    def _build_repositories(self) -> None:
         self.git(self.root, "init", "-q", "--bare", "-b", "prod", str(self.origin))
         self.git(self.root, "clone", "-q", str(self.origin), str(self.seed))
         self.git(self.seed, "checkout", "-q", "-b", "prod")

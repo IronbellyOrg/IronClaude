@@ -88,8 +88,28 @@ def pytest_sessionfinish(session):
         _RECORDER.pytest_sessionfinish(session)
 
 
+_SPEED_CASES = "test_launch_level_guard_speed.py"
+
+
+def spread_speed_cases(items):
+    """Put one of the long speed cases at the start of each quarter of the run.
+
+    CI runs 4 processes and pytest-xdist's worksteal first hands each one a consecutive quarter of
+    the collected tests. Side by side, the four cases (50 to 90 s each) ran two to a process
+    whenever their group held anything else (issue 1420).
+    """
+    slow = [item for item in items if item.path.name == _SPEED_CASES]
+    if not slow:
+        return
+    ordered = [item for item in items if item.path.name != _SPEED_CASES]
+    for k, item in enumerate(slow):
+        ordered.insert(k * len(items) // len(slow), item)
+    items[:] = ordered
+
+
 def pytest_collection_modifyitems(config, items):
-    """Skip every ``paid_real`` test unless BOTH switches are set; one switch alone skips."""
+    """Spread the speed cases; skip every ``paid_real`` test unless BOTH switches are set."""
+    spread_speed_cases(items)
     if switches_on(config.getoption("--paid-run"), os.environ):
         return
     skip = pytest.mark.skip(reason=SKIP_REASON)

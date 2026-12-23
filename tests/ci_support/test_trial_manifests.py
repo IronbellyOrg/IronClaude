@@ -8,6 +8,7 @@ import pytest
 
 SERIAL = "tests/cli/test_verify_sync_hooks.py"
 GUARD = "tests/hooks/test_launch_level_guard.py"
+GUARD_SPEED = "tests/hooks/test_launch_level_guard_speed.py"
 SPEED = re.compile(r"::test_speed_[A-Za-z0-9_]*(\[|$)")
 
 
@@ -62,7 +63,9 @@ def test_the_remainder_sets_of_s01_and_s02_are_eight_files_each_and_disjoint_fro
 def test_s03_holds_the_four_large_command_cases_and_none_is_in_s04(manifests):
     s03, s04 = manifests["S-03"][0], manifests["S-04"][0]
     assert len(s03) == 4
-    assert all(item.startswith(f"{GUARD}::test_speed_large_commands[") for item in s03)
+    assert all(
+        item.startswith(f"{GUARD_SPEED}::test_speed_large_commands[") for item in s03
+    )
     assert not set(s03) & set(s04)
 
 

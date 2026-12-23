@@ -1022,8 +1022,8 @@ def test_skill_name_newline_does_not_shift_fields(tmp_path):
 # targets are printed and reported, not asserted, because they are flaky on a
 # loaded host. T-SPD-5's limit (3.5 s) is asserted everywhere, xdist workers
 # included; the 1 s design target stays a reported figure (#440). Run with -s
-# to see the numbers. With LL_SPEED_RESULTS=<path> set, the
-# module writes the table of this run to that path after its last test.
+# to see the numbers. With LL_SPEED_RESULTS=<path> set, this module and
+# test_launch_level_guard_speed.py write the table of this run to that path.
 # ===========================================================================
 
 SPD_RUNS = 100
@@ -1131,12 +1131,14 @@ def _spd_markdown() -> str:
     lines = [
         "# Task 15: hook speed results",
         "",
-        "Written by the test module tests/hooks/test_launch_level_guard.py (section",
-        '"Task 15: speed") at the end of the run below; no number is edited by hand.',
+        "Written by the speed tests of tests/hooks/test_launch_level_guard.py and",
+        "test_launch_level_guard_speed.py at the end of the run below; no number is",
+        "edited by hand.",
         "",
         f"- Run: {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, "
         "`LL_SPEED_RESULTS=<this file> uv run pytest "
-        'tests/hooks/test_launch_level_guard.py -k "SPD or speed"`.',
+        "tests/hooks/test_launch_level_guard.py "
+        'tests/hooks/test_launch_level_guard_speed.py -k "SPD or speed"`.',
         f"- Host: {bash_version}; {os.cpu_count()} CPUs; load average {load} "
         f"when the file was written; Python {sys.version.split()[0]}.",
         "- Method: each run is one real subprocess (bash and the hook script), "
@@ -1294,33 +1296,6 @@ LARGE_COMMANDS = {
     "git-status-lines-64KB": _spd_fill("", "git status\n", ""),
     "1MB-big": _spd_fill("", "git status\n", "", 1 << 20),
 }
-
-
-@pytest.mark.parametrize("name", list(LARGE_COMMANDS))
-def test_speed_large_commands(tmp_path, speed_report, name):
-    # T-SPD-5: governed full-submit session, each run under LARGE_LIMIT_S
-    # (3.5 s, asserted; 1 s design target reported).
-    env = _spd_env(tmp_path, tmp_path / "home")
-    _bind(tmp_path, "full-submit")
-    stdin = json.dumps(_bash(LARGE_COMMANDS[name])).encode()
-    times, codes = _spd_time(HOOK, stdin, env, LARGE_RUNS)
-    if name == "1MB-big":
-        assert codes == {2}  # LL-BIG at once
-    worst = max(times)
-    verdict = "PASS" if worst < LARGE_LIMIT_S else "FAIL"
-    if worst >= 1.0:
-        verdict += " (over 1 s design target)"
-    _spd_row(
-        f"T-SPD-5 guard, governed FS, {name}",
-        LARGE_RUNS,
-        times,
-        f"every run under {LARGE_LIMIT_S:g} s (asserted; design target 1 s, reported)",
-        f"{verdict}: max {worst * 1000:.1f} ms",
-        note=f"exit {sorted(codes)}",
-    )
-    assert worst < LARGE_LIMIT_S, (
-        f"T-SPD-5 {name}: slowest run {worst:.3f} s, limit {LARGE_LIMIT_S:g} s"
-    )
 
 
 @pytest.mark.parametrize("name", list(LARGE_COMMANDS))
@@ -4860,8 +4835,13 @@ AC_MAP = {
     + [("COR", 1), ("GAP", 1)],
 }
 # T-REG-3 (the hooks.json matcher) is an unlabelled test in the registration
-# module; it is located by its function name instead of a label.
+# module, and the T-SPD-5 cases have their own module; both are located by
+# function name instead of a label.
 AC_LOCATED = {
+    ("SPD", 5): (
+        "test_launch_level_guard_speed.py",
+        "def test_speed_large_commands(",
+    ),
     ("REG", 3): (
         "test_launch_level_guard_registration.py",
         "def test_matcher_matches_the_guarded_tools_and_not_the_others(",

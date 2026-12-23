@@ -1,5 +1,5 @@
 diff --git a/tests/hooks/test_launch_level_guard.py b/tests/hooks/test_launch_level_guard.py
-index 52192172f..e361d23cc 100644
+index 6bbad1b09..3242d342d 100644
 --- a/tests/hooks/test_launch_level_guard.py
 +++ b/tests/hooks/test_launch_level_guard.py
 @@ -1027,9 +1027,9 @@ def test_skill_name_newline_does_not_shift_fields(tmp_path):
