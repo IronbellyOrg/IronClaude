@@ -269,6 +269,10 @@ _BODY_SHA256 = {
     "issue-worker-t3": "b2d03868f848d78815ef76acd5de215c4ad7403a812d8e8248e9c7ffc9631222",
     "merge-executor": "faf63228a7d7198c88ab39a6ea4afcf4b5f2231d2fb503f65325d45a7047f433",
     "performance-engineer": "29222cebdc4b7a6287d7ef95e1f81edf07246db21ebd45f372a1b8750e9b98b8",
+    # pm-agent was refreshed for issue 1361 (one line: summary-<timestamp>.md became
+    # session-<timestamp>.md): owner 2026-12-23 02:10 UTC, relayed by the coordinator in
+    # chat, "2) yes", to the question whether he approves that one-line change with the
+    # refreshed body hash.
     "pm-agent": "e27f0edbd954d617b3741866f6724b703d473ad5bca76e8d625e3d85dfb2ac7b",
     "python-expert": "a1569f6415eb03d608f8ead3405dbc07d7b7fa56506120e21598ffebea4c2114",
     "quality-engineer": "1a8fc15ad749d87f5dfff01dbd687a8654f61c334ece0e9ca62cc528cee030c7",
