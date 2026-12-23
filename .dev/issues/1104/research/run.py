@@ -34,6 +34,12 @@ from pathlib import Path
 from superclaude.cli.pipeline.process import ClaudeProcess
 from superclaude.cli.review.decide.eval.evidence import same_model
 
+# The address rule of the other eval runners: https, or http only to this machine.
+from superclaude.cli.review.decide.eval.runner_env import (
+    _upstream_is_safe,
+    read_settings_env,
+)
+
 HERE = Path(__file__).resolve().parent
 UPSTREAM_OWNER = "superclaude-org"
 ARCHIVE_MEMBERS = {
@@ -283,6 +289,7 @@ AGENT_NAME = "issue1104-agent"
 CALL_TOOLS = "Read,Grep,Glob"
 CLAUDE_VARS = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN")
 JEV_VARS = ("JEV_API_URL", "JEV_API_KEY")
+CLEARTEXT = "is unencrypted and not on this machine: use an https address"
 TOKEN_FIELDS = {
     "input": "input_tokens",
     "cache_write": "cache_creation_input_tokens",
@@ -355,6 +362,17 @@ def claude_outcome(code: int, stream: str, expected: str | None) -> Call:
     return call
 
 
+def cleartext_gateway(ctx: Ctx) -> bool:
+    """Whether a headless call could send its key and issue text over plain http.
+
+    The call inherits this process's address, and the user settings file it loads may
+    name another one, so both are checked with the rule of the other eval runners.
+    """
+    settings = read_settings_env(ctx.home / ".claude/settings.json")
+    configured = (os.environ.get(CLAUDE_VARS[0]), settings.get(CLAUDE_VARS[0]))
+    return any(url and not _upstream_is_safe(url) for url in configured)
+
+
 def call_claude(
     ctx: Ctx,
     conf: dict,
@@ -365,6 +383,8 @@ def call_claude(
     expected: str | None = None,
 ) -> Call:
     """One headless call in a fresh folder that holds only ``files``."""
+    if cleartext_gateway(ctx):
+        return Call("infra", f"the gateway address {CLEARTEXT}")
     call_dir = ctx.data / "work" / uuid.uuid4().hex
     folder = call_dir / "folder"
     folder.mkdir(parents=True)
@@ -391,7 +411,8 @@ def call_claude(
         timeout_seconds=conf["settings"]["call_timeout_seconds"],
         reviewer_profile=True,  # no permission bypass, no default tool set
         cwd=folder,
-        env_vars={name: "" for name in JEV_VARS},
+        # no Jev key in the child, and no proxy between it and a local http gateway
+        env_vars={name: "" for name in (*JEV_VARS, "HTTP_PROXY", "http_proxy")},
         extra_args=[
             "--tools", CALL_TOOLS,
             "--strict-mcp-config",
@@ -421,10 +442,19 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def http_post(url: str, headers: dict, data: bytes, timeout: float) -> bytes:
     request = urllib.request.Request(url, data=data, headers=headers, method="POST")
-    with urllib.request.build_opener(_NoRedirect).open(
-        request, timeout=timeout
-    ) as reply:
+    handlers = [_NoRedirect]
+    if url.startswith("http://"):  # local only: a proxy would carry it off the machine
+        handlers.append(urllib.request.ProxyHandler({}))
+    with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as reply:
         return reply.read()
+
+
+def jev_refusal() -> str:
+    """Why no Jev request may be sent; empty when one may."""
+    url, key = (os.environ.get(name, "") for name in JEV_VARS)
+    if not url.startswith(("https://", "http://")) or not key:
+        return "JEV_API_URL or JEV_API_KEY is not set"
+    return "" if _upstream_is_safe(url) else f"the Jev address {CLEARTEXT}"
 
 
 def call_jev(conf: dict, state, questions: dict) -> Call:
@@ -432,9 +462,10 @@ def call_jev(conf: dict, state, questions: dict) -> Call:
     settings = conf["settings"]
     if len(questions) > settings["jev_questions_per_request"]:
         return Call("invalid", "more than 128 questions in one request")
-    url, key = (os.environ.get(name, "") for name in JEV_VARS)
-    if not url.startswith(("https://", "http://")) or not key:
-        return Call("infra", "JEV_API_URL or JEV_API_KEY is not set")
+    refusal = jev_refusal()
+    if refusal:
+        return Call("infra", refusal)
+    url, key = (os.environ[name] for name in JEV_VARS)
     model = settings["jev_model"]
     body = json.dumps({"model": model, "state": state, "questions": questions})
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
@@ -511,9 +542,8 @@ def reserve_spend(ctx: Ctx, conf: dict, requests: list) -> bool:
 
 def send_jev(ctx: Ctx, conf: dict, requests: list) -> list[Call] | None:
     """Count the price, then send. None: the limit is reached and nothing was sent."""
-    # With a variable unset, call_jev sends nothing, so nothing is added to the total.
-    ready = all(os.environ.get(name) for name in JEV_VARS)
-    if ready and not reserve_spend(ctx, conf, requests):
+    # A refused request is never sent by call_jev, so it adds nothing to the total.
+    if not jev_refusal() and not reserve_spend(ctx, conf, requests):
         return None
     with ThreadPoolExecutor(conf["settings"]["parallel_calls"]) as pool:
         return list(pool.map(lambda r: call_jev(conf, *r), requests))

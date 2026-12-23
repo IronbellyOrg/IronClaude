@@ -18,6 +18,8 @@ Run every command from the checkout root:
 2. Set these environment variables. Names only here, never write a value into a file:
    - `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`: the gateway, as any Claude Code session has them.
    - `JEV_API_URL`, `JEV_API_KEY`: the Jev service (a gateway virtual key).
+
+   Both addresses must be `https`, or `http` on this machine. The runner sends nothing to any other address and says so (this includes an `ANTHROPIC_BASE_URL` set in your user settings file).
 3. `gh` must be signed in (used only by `prepare`, which only reads).
 
 ## Steps, in order

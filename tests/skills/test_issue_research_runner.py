@@ -225,7 +225,8 @@ agent = json.load(open(argv[argv.index("--agents") + 1]))["issue1104-agent"]["pr
 prompt = sys.stdin.read()
 with open(spec["log"], "a") as log:
     log.write(json.dumps({{"argv": argv, "jev": [os.environ.get("JEV_API_URL"),
-        os.environ.get("JEV_API_KEY")], "files": sorted(os.listdir("."))}}) + "\\n")
+        os.environ.get("JEV_API_KEY")], "proxy": os.environ.get("HTTP_PROXY"),
+        "files": sorted(os.listdir("."))}}) + "\\n")
 marker = re.search(r"MARKER-[0-9a-f]+", agent)
 reply = spec.get("reply") or (marker.group(0) if marker else "None")
 usage = {{"input_tokens": 10, "cache_creation_input_tokens": 2,
@@ -255,7 +256,7 @@ def fake(tmp_path, monkeypatch):
     program.chmod(0o755)
     monkeypatch.setenv("PATH", f"{program.parent}{os.pathsep}{os.environ['PATH']}")
     for name in runner.CLAUDE_VARS + ("JEV_API_URL",):
-        monkeypatch.setenv(name, "http://example.invalid")
+        monkeypatch.setenv(name, "https://example.invalid")
     monkeypatch.setenv("JEV_API_KEY", KEY)
     state = SimpleNamespace(jev={}, posts=[], log=log)
 
@@ -292,7 +293,8 @@ def fake(tmp_path, monkeypatch):
     return state
 
 
-def test_a_call_runs_restricted_and_reads_what_it_reports(ctx, fake):
+def test_a_call_runs_restricted_and_reads_what_it_reports(ctx, fake, monkeypatch):
+    monkeypatch.setenv("HTTP_PROXY", "http://proxy.example.invalid")
     conf = runner.manifest(ctx)
     files = {"index-1.txt": "x"}
     call = runner.call_claude(ctx, conf, "go", files, "claude-gw-tier2", "agent")
@@ -305,7 +307,7 @@ def test_a_call_runs_restricted_and_reads_what_it_reports(ctx, fake):
     assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob"
     assert argv[argv.index("--model") + 1] == "claude-gw-tier2"
     assert argv[argv.index("--setting-sources") + 1] == "user"
-    assert seen["jev"] == ["", ""]
+    assert seen["jev"] == ["", ""] and seen["proxy"] == ""
     assert seen["files"] == ["index-1.txt"]
 
 
@@ -426,6 +428,66 @@ def test_jev_failures_are_recorded(ctx, fake, setup, questions, status):
     assert call.status == status and call.reason
     if questions > 128:
         assert fake.posts == []
+
+
+@pytest.mark.parametrize(
+    ("url", "sent"),
+    [
+        ("https://jev.example.invalid", True),
+        ("http://127.0.0.1:4000", True),
+        ("http://localhost:4000", True),
+        ("http://jev.example.invalid", False),
+        ("http://10.0.0.5:4000", False),
+    ],
+)
+def test_jev_sends_only_over_https_or_to_this_machine(
+    ctx, fake, monkeypatch, url, sent
+):
+    monkeypatch.setenv("JEV_API_URL", url)
+    asked = {"q0": {"type": "noul", "instructions": "?"}}
+    calls = runner.send_jev(ctx, runner.manifest(ctx), [({}, asked)])
+    assert len(fake.posts) == sent and (calls[0].status == "ok") is sent
+    assert (ctx.data / "jev-spend.json").exists() is sent
+    if not sent:
+        assert "unencrypted" in calls[0].reason and url not in calls[0].reason
+
+
+@pytest.mark.parametrize(
+    ("inherited", "in_settings", "sent"),
+    [
+        ("https://gw.example.invalid", None, True),
+        ("http://127.0.0.1:4000", None, True),
+        ("http://gw.example.invalid", None, False),
+        ("https://gw.example.invalid", "http://gw.example.invalid", False),
+    ],
+)
+def test_a_model_call_starts_only_over_https_or_to_this_machine(
+    ctx, fake, monkeypatch, inherited, in_settings, sent
+):
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", inherited)
+    if in_settings:
+        path = ctx.home / ".claude/settings.json"
+        runner.write_json(path, {"env": {"ANTHROPIC_BASE_URL": in_settings}})
+    conf = runner.manifest(ctx)
+    call = runner.call_claude(ctx, conf, "go", {}, "claude-gw-tier2", "agent")
+    assert fake.log.exists() is sent and (call.status == "ok") is sent
+    if not sent:
+        assert call.status == "infra" and "unencrypted" in call.reason
+
+
+def test_a_local_plain_address_is_never_handed_to_a_proxy(monkeypatch):
+    built = []
+
+    def opener(*handlers):
+        built.append(handlers)
+        raise OSError("stop before any connection")
+
+    monkeypatch.setattr(runner.urllib.request, "build_opener", opener)
+    for url in ("http://127.0.0.1:1", "https://example.invalid"):
+        with pytest.raises(OSError):
+            runner.http_post(url, {}, b"", 1)
+    local, remote = built
+    assert [h.proxies for h in local[1:]] == [{}] and len(remote) == 1
 
 
 def test_the_probe_question_counts_toward_the_spend_limit(ctx, fake):
@@ -980,7 +1042,7 @@ def test_word_ranking_on_ten_thousand_keeps_retention_only(crowded, model):
 @pytest.fixture
 def jev(monkeypatch):
     """A scripted Jev service behind the real `call_jev`."""
-    monkeypatch.setenv("JEV_API_URL", "http://example.invalid")
+    monkeypatch.setenv("JEV_API_URL", "https://example.invalid")
     monkeypatch.setenv("JEV_API_KEY", KEY)
     script = SimpleNamespace(
         probability={10: 0.3, 11: 0.29},
