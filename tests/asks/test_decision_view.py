@@ -12,6 +12,7 @@ import builtins
 import hashlib
 import json
 import os
+import shutil
 import signal
 import stat
 import subprocess
@@ -1026,7 +1027,7 @@ class Cmd:
         monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(self.run_ledger))
         monkeypatch.setattr(ds, "default_git_runner", self.git)
         monkeypatch.chdir(self.main)
-        self.coordinator()  # Coordinator.jsonl exists (an absent one is missing evidence)
+        self.coordinator()  # Coordinator.jsonl exists and is marked (a deleted one is missing evidence)
 
     @property
     def folder(self) -> Path:
@@ -1042,7 +1043,16 @@ class Cmd:
     def coordinator(self, *events: dict) -> Path:
         self.coord_folder.mkdir(parents=True, exist_ok=True)
         (self.coord_folder / "Coordinator.jsonl").touch()
-        return write_source(self.coord_folder, "Coordinator.jsonl", list(events))
+        path = write_source(self.coord_folder, "Coordinator.jsonl", list(events))
+        ds.mark_created(
+            path
+        )  # what the real writer does the first time it creates the file
+        return path
+
+    def never_created(self) -> None:
+        """Make the Coordinator ledger a never-created one: no file, no marker, no marker folder."""
+        (self.coord_folder / "Coordinator.jsonl").unlink()
+        shutil.rmtree(self.xdg / "superclaude" / "decisions-created")
 
     def run(self, *args: str):
         return CliRunner().invoke(asks_group, ["outstanding", *args])
@@ -1157,6 +1167,60 @@ def test_a_deleted_coordinator_source_exits_3_with_missing_source(cmd):
     assert_failed(cmd.run(), "missing_source")  # the request path fails alike
 
 
+# ---------------------------------- a never-created Coordinator ledger (issue 1558) vs a deleted one
+
+
+@pytest.mark.parametrize("args", [(), ("--if-changed",), ("--json",)])
+def test_a_never_created_coordinator_ledger_reads_as_empty_and_lists_the_worker_question(
+    cmd, args
+):
+    cmd.ledger(ask_event(1))
+    cmd.never_created()
+    result = cmd.run(*args)
+    assert result.exit_code == 0 and "q-000001" in result.output
+    assert "missing_source" not in result.output
+    # a read never creates a marker, the ledger or its lock
+    ledger = cmd.coord_folder / "Coordinator.jsonl"
+    assert not ds.was_created(ledger) and not ledger.exists()
+    assert not (cmd.xdg / "superclaude" / "decisions-created").exists()
+    assert list(cmd.coord_folder.iterdir()) == []
+
+
+def test_a_never_created_coordinator_ledger_with_no_question_prints_the_empty_forms(
+    cmd,
+):
+    cmd.never_created()
+    assert cmd.run().output == "No outstanding decisions.\n"
+    first = cmd.run("--if-changed")
+    assert (first.exit_code, first.output) == (0, f"outstanding: empty {EMPTY8}\n")
+    again = cmd.run("--if-changed")
+    assert again.output == f"outstanding: unchanged {EMPTY8}\n"
+    assert not (cmd.xdg / "superclaude" / "decisions-created").exists()
+
+
+def test_a_marked_coordinator_ledger_whose_folder_was_deleted_exits_3_with_missing_source(
+    cmd,
+):
+    cmd.ledger(ask_event(1))
+    shutil.rmtree(
+        cmd.coord_folder
+    )  # the file and its folder; the marker lives elsewhere
+    assert ds.was_created(cmd.coord_folder / "Coordinator.jsonl")
+    assert_failed(cmd.run("--if-changed"), "missing_source")
+    assert not cmd.last.path.exists()
+    assert_failed(cmd.run(), "missing_source")
+
+
+def test_an_existing_coordinator_ledger_without_a_marker_reads_normally(cmd):
+    cmd.ledger(ask_event(1))
+    ledger = cmd.coord_folder / "Coordinator.jsonl"
+    ds.created_marker(ledger).unlink()
+    assert not ds.was_created(ledger)
+    result = cmd.run("--if-changed")
+    assert result.exit_code == 0 and "q-000001" in result.output
+    assert not ds.was_created(ledger)  # a read never writes the marker
+
+
 def test_zero_or_two_coordinator_checkouts_exit_3(cmd):
     cmd.ledger(ask_event(1))
     cmd.git.listing = porcelain((cmd.main, "master"), (cmd.wt, "ironbelly/issue-989"))
@@ -1265,7 +1329,8 @@ def test_the_request_path_prints_the_list_or_the_empty_line_and_touches_no_state
         "1. integration - the testing branch",
         "2. master",
     ]
-    assert not cmd.xdg.exists()  # not even the state folder was made
+    # the request path made no last-shown state folder (the marked fixture ledger makes ``cmd.xdg``)
+    assert not (cmd.xdg / "superclaude" / "decisions-view").exists()
 
 
 def test_a_damaged_source_on_the_request_path_prints_the_damage_line_then_the_list(cmd):

@@ -1,0 +1,41 @@
+# the final C2 tests against the current hook with only the --get-url address check taken out (lookup and login helper kept); the hook file was restored byte for byte after the run
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1622
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 408 items / 406 deselected / 2 selected
+
+tests/hooks/test_launch_level_pre_push.py FF                             [100%]
+
+=================================== FAILURES ===================================
+______________________ test_rewritten_push_url_is_refused ______________________
+tests/hooks/test_launch_level_pre_push.py:3685: in test_rewritten_push_url_is_refused
+    paths_unknown(r, "the push address is rewritten by the git configuration")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (0, 'To /tmp/pytest-of-coder/pytest-2648/test_rewritten_push_url_is_ref0/r/remote.git
+E      * [new branch]      feature -> feature
+E     ')
+E   assert (0 == 1)
+E    +  where 0 = <tests.hooks.test_launch_level_pre_push.Result object at 0x78bcad72a610>.rc
+______________ test_unrewritten_push_url_passes_the_address_check ______________
+tests/hooks/test_launch_level_pre_push.py:3697: in test_unrewritten_push_url_passes_the_address_check
+    assert len(get_url) == 1 and get_url[0][-1] == str(repo.remote), get_url
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1622/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1622
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_level_pre_push.py::test_rewritten_push_url_is_refused
+FAILED tests/hooks/test_launch_level_pre_push.py::test_unrewritten_push_url_passes_the_address_check
+================= 2 failed, 406 deselected, 1 warning in 3.89s =================
+
+rc=1

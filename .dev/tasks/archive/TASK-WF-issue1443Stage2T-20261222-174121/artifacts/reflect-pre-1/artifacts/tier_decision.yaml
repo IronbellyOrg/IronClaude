@@ -1,0 +1,16 @@
+selected_tier: 2
+fired_rule_number: 5          # S_dev_density 0.6667 > 0.20; the table-wide pre-filter coverage_degraded was set first and forbids every STOP row
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1               # 5 tasks
+  task_count: 1
+  blast_radius: 1             # one reader function, two callers
+  spec_density: 2             # 10 inferred rows against 5 parsed
+  ambiguity_signals: 1        # blind calibration C 0.60 against self-reported 0.84
+escalation_reason: "coverage_degraded parsed-sparse (inferred 10 greater than parsed 5); S_dev_density 0.6667 greater than 0.20; blind calibrated C 0.60 less than 0.85 (rule 6)"
+calibrated_confidence: 0.60   # confidence-calibrator (opus), see artifacts/t1-calibration.md
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

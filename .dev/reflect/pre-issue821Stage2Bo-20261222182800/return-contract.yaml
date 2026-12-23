@@ -1,0 +1,94 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/pre-issue821Stage2Bo-20261222182800/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/pre-issue821Stage2Bo-20261222182800/audit.log
+confidence_calibrated: 0.80
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 0.4091
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: ["13 INF rows (10 covered on manual reading, 3 partly; see artifacts/coverage-matrix.md)"]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+verification_ran: false
+verification_skip_reason: null
+reachability_gate_ran: false
+reachability_skip_reason: null
+input_sha256:
+  tasklist: ef1bcd4312c53c8390acb401c5e81bd29b0039005b44ac8b2bd3dd1272852bba
+  spec: be25219b1015ce1a9aaf3e11df61654b9bf0229748e52b1960b1cb1bb2e21a03
+input_tree_sha256: 2f60d7b236f5e9228384d192e903f8a0ab498af55ff2b5225b5a804436b2719a
+input_tree_file_count: 19
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/pre-issue821Stage2Bo-20261222182800/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 132
+citations_revalidated: 132
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards: [/home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/pre-issue821Stage2Bo-20261222182800/reviewer-cards/reviewer-1-card.yaml, /home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/pre-issue821Stage2Bo-20261222182800/reviewer-cards/reviewer-2-card.yaml]
+reviewer_briefs_materialized: 2
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/pre-issue821Stage2Bo-20261222182800/adversarial/adversarial
+adversarial_convergence_score: 0.8889
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 10, note: 6}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_gate_passed: null
+promotion_cross_fs: false
+promotion_pending: false
+reviewer_personas: [analyzer, qa]
+reviewer_models: [haiku, opus]
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "gateway environment: model aliases resolve to claude-gw-tier1a, claude-gw-tier1b and claude-gw-tier2, so the panel's pinned model ids cannot be launched or verified (rule D4)"
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_note: "session model is the sonnet-class gateway tier; sonnet removed from the pool by hand, leaving haiku and opus (N=2)"
+  reviewer_isolation: disabled
+  zero_drop_flag: true
+  reviewer_self_report: {reviewer_1: "claude-gw-tier2[1m]", reviewer_2: "claude-gw-tier1a gateway alias"}
+  card_extraction: "reviewer cards were extracted from the agent transcripts by script because replies reach the orchestrator cut at about 4000 characters"
+  invariant_gate: "2 HIGH invariants (INV-003, INV-004) blocked convergence and were resolved into B-2 and B-3; see adversarial/adversarial/invariant-resolution.md"

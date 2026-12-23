@@ -1,0 +1,39 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-173103
++slug: TASK-WF-remediationSourc-20261222-181606
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -74,11 +74,14 @@
+ 
+ Depends on: Task 4
+ 
+-In tests/sweep/test_classify.py add new tests after the exited-row tests (the group that ends near line 855), using the helpers make_ctx (line 137), orca (line 149) and row (line 162) and the existing imports; edit no existing test. The new tests are: the literal note text and that it does not start with any UNREAD_NOTES string; a later record gives the note and keeps NOTE_EXITED_UNREADABLE and the fallback class; margin bounds (exactly 60 seconds gives no note, 61 seconds gives the note); a genuine exit with last_activity before dispatch_ended gives no note; no contradiction when dispatch_ended, last_activity or a readable transcript is missing, or the verdict is not exited; rule 2 declines STALLED when later records exist; an ended turn with no later record stays unconfirmed; the note survives the forced could-not-determine path (_force_unknown, line 505); a path B old session is flagged; a replacement session does not contradict; the note changes nothing but the notes tuple; a last record of type queue-operation only still gives the note (documenting the known limit). At least one test goes through classify_all(inp, ctx) (line 1052) with a joined transcript and checks the note on the resulting row, and a negative witness test shows that the same row without the contradiction (last_activity before the close) has no note, which is the runtime replay for the pipeline hardening check HC1.
++In tests/sweep/test_classify.py add new tests after the exited-row tests (the group that ends near line 855), using the helpers make_ctx (line 137), orca (line 149) and row (line 162) and the existing imports; edit no existing test. The new tests are: the literal note text and that it does not start with any UNREAD_NOTES string; a later record gives the note and keeps NOTE_EXITED_UNREADABLE and the fallback class; margin bounds (exactly 60 seconds gives no note, 61 seconds gives the note); a genuine exit with last_activity before dispatch_ended gives no note; no contradiction when dispatch_ended, last_activity or a readable transcript is missing, or the verdict is not exited; rule 2 declines STALLED when later records exist; an ended turn with no later record stays unconfirmed; the note survives the forced could-not-determine path (_force_unknown, line 505); a path B old session is flagged; a replacement session does not contradict; the note changes nothing but the notes tuple; a last record of type queue-operation only still gives the note (documenting the known limit). At least one test goes through classify_all(inp, ctx) (line 1052) with a joined transcript, using the row with the contradiction, and checks that the resulting row has the display-only note and that rule 2 declines STALLED; this positive replay is the test that must fail when the Task 4 detector is reverted, and it is the runtime replay for the pipeline hardening check HC1 (F4). A control test shows that the same row without the contradiction (last_activity before the close) has no note; it also passes with an always-false detector, so it is a control only (F4).
++
++Revert proof (F4): once the tests pass, revert the Task 4 change to _exit_contradicted so that it always returns false, run the positive replay test, save the failing output as ./artifacts/revert-proof.log inside the plan package, then restore the Task 4 change and run the test again to see it pass.
+ 
+ Acceptance criteria:
+ - tests/sweep/test_classify.py holds the tests above under clear names and uv run pytest tests/sweep/test_classify.py passes, with the existing tests at lines 788 to 855 unchanged.
+-- At least one new test calls classify_all and one negative witness test fails if _exit_contradicted is reverted to always false.
++- At least one new test calls classify_all; the positive replay (the row with the contradiction) is the test that fails if _exit_contradicted is reverted to always false, and the no-contradiction row is only a control (F4).
++- ./artifacts/revert-proof.log in the plan package is the evidence of the revert proof (F4); it records the deliberately reverted state, is not a statement that this task passed, and is not attached to any task's complete line.
+ - uv run pytest tests/sweep passes in full.
+ 
+ ## Task 6: Test that the watcher ignores the new note in test_observation.py
+@@ -125,3 +128,10 @@
+ - The five places named above no longer call an exited word durable or final proof by itself, and each names the exit check of WC-6; line numbers are re-read before editing because they come from a draft map.
+ - make verify-sync exits 0 after make sync-dev, and nothing under .claude/ other than .claude/settings.json is staged.
+ - make lint reports no new errors, and uv run pytest tests/skills tests/sweep tests/coord_watch tests/issue_pipeline passes.
++- The final review of the plan performs the off path review required by the pipeline hardening check HC5, and records it (F1).
++
++## Pipeline Hardening
++
++pipeline_hardening_verdict: blocked
++waiver_status: none
++(Downstream stages must not re-green a blocked/advisory closure — spec §5.4 L411.)

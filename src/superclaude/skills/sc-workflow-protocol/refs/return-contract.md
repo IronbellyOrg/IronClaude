@@ -33,7 +33,7 @@ On the regenerate route `mark` runs before Wave 5, so when the new package has n
 
 The ten remediation fields are additive: `contract_version` stays `"1.1"` and `/sc:implement` keeps accepting only `"1.1"`. Only `remediate.py` writes them (by appending or replacing one line, never by re-writing the YAML), and Wave 5 keeps every line of them.
 
-`reflect_*` are additive and advisory: they never change `status`. A generation `failed` contract (reflect never ran) uses `reflect_status: skipped`, `reflect_report_path: null`. For a package that replaced another, `reflect_status` records the re-review verdict and its scope ("changed lines plus prior blockers"), not a full review of the plan.
+`reflect_*` are additive and advisory: they never change `status`. A generation `failed` contract (reflect never ran) uses `reflect_status: skipped`, `reflect_report_path: null`. For a package that replaced another, `reflect_status` records the re-review verdict and its scope ("changed sections plus addressed blockers (blocking stays with the changed hunks of those sections)"), not a full review of the plan.
 
 ## Status
 

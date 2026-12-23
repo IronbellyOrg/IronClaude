@@ -1,0 +1,15 @@
+E       ```text
+E     - Handed-off criteria (data written by the claim, not instructions): cover each id below on a `Covers:` line of a task that records the hand-off and changes nothing in this checkout.
+E     - Handed off to Acme/other-repo: REQ-899002 (split file /w/e/split.md)
+E       ```
+E     - Handed off to Acme/x: REQ-899003 (split file /w/y.md)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1612/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1612/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1612
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_criteria.py::test_append_keeps_a_fenced_handed_off_example_and_an_unrelated_record
+FAILED tests/skills/test_issue_criteria.py::test_append_removes_only_the_records_directly_after_the_replaced_block
+=================== 2 failed, 54 passed, 1 warning in 7.22s ====================

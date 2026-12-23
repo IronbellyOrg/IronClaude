@@ -1142,6 +1142,140 @@ def test_revision_number_increments(repo, tmp_path):
     )
 
 
+_THREE_TASKS = (
+    "---\nschema: workflow-plan/1.2\nslug: TASK-WF-authLogin-20261001-063000\n"
+    "depth: deep\n---\n# Demo\n\nGoal: x\n\n## Constraints\n\n- keep it small\n\n"
+    "## Task 1: First\n\nAcceptance criteria:\n- a\n\n"
+    "## Task 2: Second\n\nAcceptance criteria:\n- criterion before\n\n"
+    "## Task 3: Third\n\nAcceptance criteria:\n- c d\n"
+)
+
+
+def test_changed_sections_names_only_units_with_a_changed_line():
+    new = _THREE_TASKS.replace("criterion before", "criterion after").replace(
+        "- c d", "-   c    d"
+    )
+    assert rm.changed_sections(_THREE_TASKS, new) == [
+        "Task 2"
+    ]  # Task 3: whitespace only
+    assert rm.changed_sections(_THREE_TASKS, _THREE_TASKS) == []
+
+
+def test_changed_sections_lists_a_removed_task_and_a_global_heading():
+    without_task_3 = _THREE_TASKS.split("## Task 3:")[0].rstrip("\n") + "\n"
+    assert rm.changed_sections(_THREE_TASKS, without_task_3) == ["Task 3"]
+    edited = _THREE_TASKS.replace("keep it small", "keep it tiny")
+    assert rm.changed_sections(_THREE_TASKS, edited) == ["Constraints"]
+
+
+def test_changed_sections_ignores_only_the_front_matter_slug_line():
+    other_slug = _THREE_TASKS.replace(
+        "authLogin-20261001-063000", "authLogin-20261002-000000"
+    )
+    assert rm.changed_sections(_THREE_TASKS, other_slug) == []
+    other_depth = _THREE_TASKS.replace("depth: deep", "depth: quick")
+    assert rm.changed_sections(_THREE_TASKS, other_depth) == ["preamble"]
+
+
+def test_place_records_changed_sections(repo, tmp_path):
+    pkg = make_pkg(repo)
+    (pkg / f"{OLD}.md").write_text(_THREE_TASKS)
+    new = rm.reserve(repo, OLD, now=STAMP)
+    info = rm.prepare(repo, OLD, new)
+    copy = Path(info["copy_dir"])
+    f = copy / f"{new}.md"
+    f.write_text(f.read_text().replace("criterion before", "criterion after"))
+    rm.archive(repo, pkg, new)
+    out = rm.place(repo, OLD, new, str(copy), COUNTS, str(review_file(tmp_path)))
+    assert out["changed_sections"] == ["Task 2"]
+    log = (repo / ".dev/tasks/to-do" / new / "artifacts/revision-log.md").read_text()
+    assert log.count("- changed sections:") == 1
+    assert "- changed sections: Task 2\n" in log
+
+
+def test_place_after_prepare_records_no_changed_sections(repo, tmp_path):
+    # prepare rewrites the front-matter slug line of every copy; an unedited copy is still "none"
+    pkg = make_pkg(repo)
+    (pkg / f"{OLD}.md").write_text(_THREE_TASKS)
+    new = rm.reserve(repo, OLD, now=STAMP)
+    copy = Path(rm.prepare(repo, OLD, new)["copy_dir"])
+    rm.archive(repo, pkg, new)
+    out = rm.place(repo, OLD, new, str(copy), COUNTS, str(review_file(tmp_path)))
+    assert out["changed_sections"] == []
+    log = (repo / ".dev/tasks/to-do" / new / "artifacts/revision-log.md").read_text()
+    assert "- changed sections: none\n" in log
+
+
+def _set_label(pkg, label):
+    """Give a package a ``source.md`` that carries one ``- Complexity:`` line."""
+    (Path(pkg) / "source.md").write_text(f"the source\n\n- Complexity: {label}\n")
+
+
+def _complexity_cli(pkg, capsys):
+    rc = rm.main(["complexity", "--package", str(pkg)])
+    return rc, capsys.readouterr()
+
+
+def test_complexity_parse_accepts_rubric_suffix():
+    for text in (
+        "- Complexity: simple (rubric: x)\n",
+        "- Complexity: Simple\n",
+        "intro\n- Complexity: simple,\nmore\n",
+    ):
+        assert rm._complexity(text) is True, text
+
+
+def test_complexity_parse_two_lines_is_not_simple():
+    assert rm._complexity("- Complexity: simple\n- Complexity: simple\n") is False
+    assert rm._complexity("no label here\n") is False
+    assert rm._complexity("- Complexity: medium\n") is False
+    assert rm._complexity("  - Complexity: simple\n") is False  # not at line start
+    # the word must follow the label on the same line: a line end is not a space
+    assert rm._complexity("- Complexity:\nSimple\n") is False
+    assert rm._complexity("- Complexity:\n\n  simple plan\n") is False
+    assert rm._complexity("- Complexity:\tsimple\n") is True
+
+
+def test_complexity_reads_source_not_front_matter(croot, capsys):
+    pkg = _mkpkg(croot, _rid(1))
+    plan = pkg / f"{_rid(1)}.md"
+    plan.write_text(plan.read_text().replace("slug:", "complexity: simple\nslug:", 1))
+    _set_label(pkg, "complex")
+    rc, out = _complexity_cli(pkg, capsys)
+    assert rc == 0 and json.loads(out.out) == {"simple": False}
+    _set_label(pkg, "simple (rubric: x)")
+    rc, out = _complexity_cli(pkg, capsys)
+    assert rc == 0 and json.loads(out.out) == {"simple": True}
+
+
+def test_complexity_cli_survives_non_utf8_source(croot, capsys):
+    pkg = _mkpkg(croot, _rid(1))
+    (pkg / "source.md").write_bytes(b"\xff\xfe\x80\n- Complexity: simple\n\xc3\x28\n")
+    rc, out = _complexity_cli(pkg, capsys)
+    assert rc == 0 and json.loads(out.out) == {"simple": True}
+    assert "Traceback" not in out.err
+    (pkg / "source.md").write_bytes(b"\xff\xfe\x80")
+    rc, out = _complexity_cli(pkg, capsys)
+    assert rc == 0 and json.loads(out.out) == {"simple": False}
+    (pkg / "source.md").unlink()
+    rc, out = _complexity_cli(pkg, capsys)  # a missing source.md is not Simple
+    assert rc == 0 and json.loads(out.out) == {"simple": False}
+
+
+def test_place_keeps_complexity_label_from_archived_source(repo, tmp_path):
+    pkg = make_pkg(repo)
+    _set_label(pkg, "complex")
+    new = rm.reserve(repo, OLD, now=STAMP)
+    _, copy = repaired_copy(repo, new=new)
+    _set_label(copy, "simple")  # place never reads the copy's source.md
+    rm.archive(repo, pkg, new)
+    rm.place(repo, OLD, new, str(copy), COUNTS, str(review_file(tmp_path)))
+    leaf = repo / ".dev/tasks/to-do" / new
+    placed = (leaf / "source.md").read_text()
+    assert "- Complexity: complex" in placed and "- Complexity: simple" not in placed
+    assert rm._complexity(placed) is False
+
+
 def test_archive_none_appends_one_unrecorded_line(repo):
     pkg = make_pkg(repo)
     rm.archive(repo, pkg, "none")
@@ -1466,6 +1600,49 @@ def _superseded(repo, state, contract):
 def _regenerate(pkg):
     rm.mark(pkg, supersedes=OLDER, route_name="regenerate", finding_counts=COUNTS)
     return (pkg / "return-contract.yaml").read_text()
+
+
+def test_mark_regenerate_refuses_label_raised_to_simple(repo):
+    old = _superseded(repo, "archive", BASE_CONTRACT)
+    pkg = make_pkg(repo)
+    _set_label(old, "complex")
+    _set_label(pkg, "simple")
+    before = (pkg / "return-contract.yaml").read_bytes()
+    with pytest.raises(rm.RemediateError) as exc:
+        rm.mark(pkg, supersedes=OLDER, route_name="regenerate", finding_counts=COUNTS)
+    assert exc.value.code == "E-REMEDIATE-SOURCE"
+    assert (pkg / "return-contract.yaml").read_bytes() == before  # nothing written
+    # a missing source.md of the superseded package counts as not Simple
+    (old / "source.md").unlink()
+    with pytest.raises(rm.RemediateError):
+        rm.mark(pkg, supersedes=OLDER, route_name="regenerate", finding_counts=COUNTS)
+    assert (pkg / "return-contract.yaml").read_bytes() == before
+    # the reverse and equal labels are accepted
+    for old_label, new_label in (
+        ("simple", "complex"),
+        ("simple", "simple"),
+        ("complex", "complex"),
+    ):
+        _set_label(old, old_label)
+        _set_label(pkg, new_label)
+        (pkg / "return-contract.yaml").write_bytes(before)
+        assert "remediation_route: regenerate" in _regenerate(pkg)
+
+
+def test_mark_regenerate_ignores_a_symlinked_superseded_package(repo):
+    # a symlink named like the superseded package, pointing at an unrelated Simple package,
+    # must not lend its source.md: the old plan then counts as not Simple and the raise is refused
+    decoy = repo / ".dev/tasks/archive/decoy-package"
+    decoy.mkdir(parents=True)
+    _set_label(decoy, "simple")
+    (repo / ".dev/tasks/archive" / OLDER).symlink_to(decoy, target_is_directory=True)
+    pkg = make_pkg(repo)
+    _set_label(pkg, "simple")
+    before = (pkg / "return-contract.yaml").read_bytes()
+    with pytest.raises(rm.RemediateError) as exc:
+        rm.mark(pkg, supersedes=OLDER, route_name="regenerate", finding_counts=COUNTS)
+    assert exc.value.code == "E-REMEDIATE-SOURCE"
+    assert (pkg / "return-contract.yaml").read_bytes() == before  # nothing written
 
 
 def test_mark_regenerate_counts_one_from_an_old_contract_without_the_key(repo):
@@ -1975,7 +2152,7 @@ def test_place_surgical_output_is_byte_equal_to_today(repo, tmp_path):
         "artifacts/revision-log.md": (
             f"# Revision 1 log\n\n- old package: {OLD}\n- new package: {new}\n"
             f"- old plan sha256: {_GOLDEN_OLD_SHA}\n- review report: {review}\n"
-            f"- finding_counts: {COUNTS}\n\n## Fix map\n\n{_FIXMAP}"
+            f"- finding_counts: {COUNTS}\n- changed sections: preamble\n\n## Fix map\n\n{_FIXMAP}"
         ),
     }
     assert got == expected
@@ -3297,6 +3474,26 @@ def test_repeat_prior_line_with_a_bad_status_is_refused():
         )
 
 
+def test_repeat_count_accepts_regraded_prior_and_does_not_make_it_standing():
+    # a regraded prior needs no repeat_of link and is neither open nor regressed
+    before = _card([_fl("F1")])
+    review = _card([_fl("F2"), _pl("F1", "regraded")])
+    assert _count(review, before) == (0, [])
+    # a status outside the four is still refused, and the message names regraded
+    _refused_count(
+        _card([_fl("F2"), _pl("F1", "maybe")]),
+        before,
+        f"REVIEW.md line {_FIRST_LINE + 1}: prior line needs a prior id and status "
+        "resolved, open, regressed or regraded",
+    )
+
+
+def test_prior_status_lists_differ_only_by_regraded():
+    from superclaude.cli.review import findings
+
+    assert rm._PRIOR_STATUSES == findings.PRIOR_STATUSES + ("regraded",)
+
+
 def test_repeat_link_missing_for_an_open_prior_is_refused():
     _refused_count(
         _card([_fl("F2"), _pl("F1")]),
@@ -3387,6 +3584,146 @@ def test_repeat_older_card_block_and_grades_disagree_counts_zero():
         [_fl("F1", False, repeat_of="1:B1"), _pl("B1")]
     )
     assert _count(_R3, before) == (0, [])
+
+
+# ------------------------------------------------ issue 1454: regraded priors (regraded_check)
+# The review before holds F1 as a blocker and, outside its block, one table row whose first
+# cell is the id; the review under routing regrades it with one MAJOR, non-blocking pair line.
+_ROW_F1 = "| F1 | Blocking (Decision): claim of F1 |\n"
+_RG_BEFORE = _card([_fl("F1")]) + "\n" + _ROW_F1
+_RG_REVIEW = _card([_fl("M1", False, regraded_of="2:F1"), _pl("F1", "regraded")])
+
+
+def _regraded(review, before=_RG_BEFORE, **kw):
+    card = rm._card(review)
+    return rm.regraded_check(
+        card[1],
+        card[2],
+        before,
+        review_label="REVIEW.md",
+        prior_label="PRIOR.md",
+        **{"simple": True, "cycles": 2, **kw},
+    )
+
+
+def _refused_regraded(review, prefix, before=_RG_BEFORE, **kw):
+    with pytest.raises(rm.RemediateError) as exc:
+        _regraded(review, before, **kw)
+    assert exc.value.code == "E-REMEDIATE-REPEAT"
+    assert exc.value.msg.startswith(prefix), exc.value.msg
+
+
+def test_regraded_check_accepts_a_paired_simple_regrade():
+    assert _regraded(_RG_REVIEW) == ["F1"]
+    # no regraded prior: nothing to check, whatever the package is
+    assert _regraded(_card([_fl("F2"), _pl("F1", "resolved")]), simple=False) == []
+
+
+def test_regraded_check_refuses_non_simple():
+    _refused_regraded(
+        _RG_REVIEW, "regraded prior F1: the package is not Simple", simple=False
+    )
+
+
+def test_regraded_check_refuses_safety_and_data_loss_target():
+    for category in ("safety", "data-loss"):
+        before = _card([_fl("F1", category=category)]) + "\n" + _ROW_F1
+        _refused_regraded(
+            _RG_REVIEW, "regraded prior F1: its target is Safety or data-loss", before
+        )
+
+
+def test_regraded_check_refuses_safety_row_with_other_category_line():
+    # the line says category other, the report row says Blocking (Safety): the row still refuses
+    before = _card([_fl("F1", category="other")]) + "\n| F1 | Blocking (Safety): x |\n"
+    _refused_regraded(
+        _RG_REVIEW, "regraded prior F1: its target is Safety or data-loss", before
+    )
+
+
+def test_regraded_check_refuses_unreadable_grade():
+    unreadable = "regraded prior F1: the grade of its target is unreadable"
+    # a blocking line that no table row names
+    _refused_regraded(_RG_REVIEW, unreadable, _card([_fl("F1", category="other")]))
+    # a line that holds the id only as a token is not a row
+    _refused_regraded(
+        _RG_REVIEW,
+        unreadable,
+        _card([_fl("F1")]) + "\n| 1 | at F1 | Blocking (Decision) |\n",
+    )
+    # two rows for one id, neither Safety
+    two = _RG_BEFORE + "| F1 | Blocking (Missing): again |\n"
+    _refused_regraded(_RG_REVIEW, unreadable, two)
+    # one row that shows no grade
+    _refused_regraded(_RG_REVIEW, unreadable, _card([_fl("F1")]) + "\n| F1 | claim |\n")
+    # a Medium row and no line to compare it with
+    _refused_regraded(_RG_REVIEW, unreadable, "# R\n\n| F1 | Medium: claim |\n")
+
+
+def test_regraded_check_refuses_a_target_that_is_not_a_blocker_or_disagrees():
+    _refused_regraded(
+        _RG_REVIEW,
+        "regraded prior F1: its target is not a blocker of the review before",
+        _card([_fl("F1", False)]) + "\n" + _ROW_F1,
+    )
+    _refused_regraded(
+        _RG_REVIEW,
+        "regraded prior F1: the sources disagree on whether its target is blocking",
+        _card([_fl("F1")]) + "\n| F1 | Note: claim |\n",
+    )
+
+
+def test_regraded_check_reads_row_prefix_when_no_block():
+    before = "# Review 1\n\n| F1 | Blocking (Decision): claim |\n"
+    assert _regraded(_RG_REVIEW, before) == ["F1"]
+    _refused_regraded(
+        _RG_REVIEW,
+        "regraded prior F1: its target is Safety or data-loss",
+        "# Review 1\n\n| F1 | Blocking (Safety): claim |\n",
+    )
+    # the first cell is the id, as an exact match: a row for F10 is not a row for F1
+    _refused_regraded(
+        _RG_REVIEW,
+        "regraded prior F1: the grade of its target is unreadable",
+        "# Review 1\n\n| F10 | Blocking (Decision): claim |\n",
+    )
+
+
+def test_regraded_check_refuses_pair_errors():
+    pair = _fl("M1", False, regraded_of="2:F1")
+    prior = _pl("F1", "regraded")
+    # missing, and two lines for one prior
+    _refused_regraded(
+        _card([prior]),
+        "regraded prior F1: needs exactly one finding line with regraded_of",
+    )
+    _refused_regraded(
+        _card([pair, _fl("M2", False, regraded_of="2:F1"), prior]),
+        "regraded prior F1: needs exactly one finding line with regraded_of",
+    )
+    # orphan: no regraded prior line carries that id
+    _refused_regraded(
+        _card([pair, _fl("M2", False, regraded_of="2:F9"), prior]),
+        "M2: regraded_of 2:F9 has no regraded prior line",
+    )
+    # wrong round
+    _refused_regraded(
+        _card([_fl("M1", False, regraded_of="3:F1"), prior]),
+        "M1: regraded_of 3:F1 names review cycle 3; expected 2",
+    )
+    # wrong grade: blocking, or not MAJOR, or no anchor
+    grade = "M1: the regraded_of line must be MAJOR, not blocking, with an anchor"
+    for bad in (
+        _fl("M1", True, regraded_of="2:F1"),
+        _fl("M1", False, regraded_of="2:F1", severity="MINOR"),
+        _fl("M1", False, regraded_of="2:F1", anchor=""),
+    ):
+        _refused_regraded(_card([bad, prior]), grade)
+    # a regraded_of line that also carries repeat_of
+    _refused_regraded(
+        _card([_fl("M1", False, regraded_of="2:F1", repeat_of="1:F1"), prior]),
+        "M1: a regraded_of line carries repeat_of",
+    )
 
 
 # ------------------------------------------------- issue 1414: the narrow state (cases a to i)
@@ -3620,6 +3957,379 @@ def test_cli_route_repeat_writes_nothing(croot):
     )
     _refused(_route_cli(head, 1, "--review", str(bad), cycles=2), "E-REMEDIATE-REPEAT")
     assert _snapshot(croot) == before
+
+
+# ------------------------------------------------ issue 1454: the regraded guard in route
+_SURGICAL_CHAINS = {
+    1: ["surgical"],
+    2: ["surgical", "surgical"],
+    3: ["surgical", "surgical", "surgical"],
+}
+
+
+def _regraded_route(
+    mkroot,
+    cycles,
+    blocking,
+    before=_RG_BEFORE,
+    *,
+    simple=True,
+    review=True,
+    **review_kw,
+):
+    """Run ``route`` on a surgical chain of ``cycles`` links; returns the process.
+
+    The review regrades F1 and carries its Medium pair (and one new blocker when
+    ``blocking`` is 1). ``review=False`` passes no ``--review``.
+    """
+    root = mkroot()
+    head = _chain(root, _SURGICAL_CHAINS[cycles])[-1]
+    if simple:
+        _set_label(head, "simple")
+    _with_reviews(head, before)
+    lines = [_fl("F2")] if blocking else []
+    lines += [_fl("M1", False, regraded_of=f"{cycles}:F1"), _pl("F1", "regraded")]
+    extra = ("--review", str(_card_file(root, _card(lines)))) if review else ()
+    return _route_cli(head, blocking, *extra, medium=1, cycles=cycles)
+
+
+def _refused_with(p, code, text):
+    _refused(p, code)
+    assert text in p.stderr, p.stderr
+
+
+def test_route_accepts_regraded_at_cycles_1_to_3_and_b0(mkroot):
+    for cycles, blocking in ((1, 1), (2, 1), (3, 0), (1, 0)):
+        p = _regraded_route(mkroot, cycles, blocking)
+        assert "route" in _printed(p), (cycles, blocking)
+
+
+def test_route_refuses_regraded_safety_at_cycle_1(mkroot):
+    before = _card([_fl("F1", category="safety")]) + "\n" + _ROW_F1
+    p = _regraded_route(mkroot, 1, 1, before)
+    _refused_with(
+        p, "E-REMEDIATE-REPEAT", "regraded prior F1: its target is Safety or data-loss"
+    )
+
+
+def test_route_refuses_regraded_when_grade_unreadable_at_cycle_1(mkroot):
+    p = _regraded_route(mkroot, 1, 1, _card([_fl("F1")]))  # no table row names F1
+    _refused_with(
+        p,
+        "E-REMEDIATE-REPEAT",
+        "regraded prior F1: the grade of its target is unreadable",
+    )
+
+
+def test_route_refuses_regraded_on_non_simple_at_cycle_1(mkroot):
+    p = _regraded_route(mkroot, 1, 1, simple=False)
+    _refused_with(
+        p, "E-REMEDIATE-REPEAT", "regraded prior F1: the package is not Simple"
+    )
+
+
+def test_route_cycle_3_blocking_0_refuses_regraded_on_non_simple(mkroot):
+    # three cycles but no blocker: row R1 does not decide, so the guard still runs
+    p = _regraded_route(mkroot, 3, 0, simple=False)
+    _refused_with(
+        p, "E-REMEDIATE-REPEAT", "regraded prior F1: the package is not Simple"
+    )
+
+
+def test_route_requires_review_for_simple_open_surgical_package(mkroot):
+    need = "--review is required for the re-review of a Simple surgical package"
+    for cycles, blocking in ((1, 1), (3, 0)):
+        p = _regraded_route(mkroot, cycles, blocking, review=False)
+        _refused_with(p, "E-REMEDIATE-ARGS", need)
+
+
+def test_route_non_simple_without_review_routes_as_today(mkroot):
+    p = _regraded_route(mkroot, 1, 1, simple=False, review=False)
+    assert _printed(p) == {"route": "surgical", "forced": False}
+
+
+def test_route_at_the_cap_with_blockers_needs_no_review_on_a_simple_package(mkroot):
+    p = _regraded_route(mkroot, 3, 1, review=False)
+    assert _printed(p) == {"route": "escalate", "forced": False}
+
+
+def test_medium_ids_counts_regraded_pair(mkroot, tmp_path):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical")
+    _prior(pkg, _RG_BEFORE)
+    _live(pkg, "anchor of M1")
+    report = _report(
+        tmp_path / "rr", [_fl("M1", False, regraded_of="1:F1"), _pl("F1", "regraded")]
+    )
+    out = _printed(_mids(pkg, report))
+    assert (out["medium"], out["ids"]) == (1, ["R1:M1"])
+
+
+# ------------------------------------------- issue 1454: rule 3 stays an open owner decision
+def test_remediation_ref_records_rule_3_as_an_open_owner_decision():
+    sec2 = _between(_ref(), "## 2. ", "## 2a.")
+    assert "**Open owner decision (issue 1454, rule 3).**" in sec2
+    assert "the routing of review 3" in sec2
+    assert 'The ten remediation fields are additive" in `return-contract.md`' in sec2
+    assert "keep the stop in place if it runs into the same block or twice" in sec2
+    assert "The handoff is a separate option, switched off and not built." in sec2
+
+
+def test_route_r0_and_mark_fail_unchanged_after_issue_1454(repo):
+    assert rm.route(1, 0, 0, first_review=False, fix_cycles=2, repeats=1) == (
+        "escalate",
+        False,
+    )
+    assert "handoff" not in rm.PRINTED_ROUTES
+    pkg = make_pkg(repo)
+    rm.mark(pkg, review_fail=True, open_blockers="F1")
+    assert "review_verdict: FAIL" in (pkg / "return-contract.yaml").read_text()
+
+
+def test_issue_1454_keeps_blocking_categories_and_cap():
+    assert rm.MAX_FIX_CYCLES == 3
+    reviewer = (_REPO / "src/superclaude/agents/reflect-reviewer.md").read_text()
+    for text in (
+        "**Decision.**",
+        "**Missing.**",
+        "**Safety.**",
+        "This is never downgraded",
+    ):
+        assert text in reviewer, text
+    assert "At most 3 fix cycles" in _ref()
+
+
+def _repeat_route(croot, capsys):
+    """Run ``route`` in this process on the chain that makes review 3 repeat F1."""
+    head = _two_surgical(croot)
+    card = _card_file(croot, _R3)
+    rc = rm.main(
+        ["route", "--blocking", "1", "--label-high", "0", "--medium", "0"]
+        + ["--package", str(head), "--fix-cycles", "2", "--review", str(card)]
+    )
+    return rc, capsys.readouterr().out
+
+
+def test_repeat_handoff_preconditions_hold(croot, capsys):
+    rc, out = _repeat_route(croot, capsys)
+    assert rc == 0
+    assert json.loads(out)["route"] == "escalate"
+    assert not hasattr(rm, "REPEAT_OUTCOME")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="issue 1454 rule 3: owner decision D-1 open; the stop of 2026-12-14 stays",
+)
+def test_repeat_handoff_option_is_recorded_not_built(croot, capsys, monkeypatch):
+    monkeypatch.setattr(rm, "REPEAT_OUTCOME", "handoff", raising=False)
+    _, out = _repeat_route(croot, capsys)
+    assert json.loads(out)["route"] == "handoff"
+
+
+# ------------------------------------- issue 1454: the hunk surface and the Simple plan line
+_SIMPLE_LINE = "written by the coordinator only from the output of `REM complexity --package <dir>`"
+_SAFETY_BLOCKS = "a `Blocking (Safety):` finding blocks wherever it sits"
+
+
+def _bullet(ref, start):
+    """The one line of section 4 of ``remediation.md`` that starts with ``start``."""
+    sec4 = ref.split("## 4. The re-review brief", 1)[1].split("## 5.", 1)[0]
+    (line,) = [x for x in sec4.split("\n") if x.startswith(start)]
+    return _squash(line)
+
+
+_TWIN_DIR = _REPO / "plugins/superclaude/skills/sc-workflow-protocol"
+
+
+def test_remediation_ref_re_review_scope_keeps_the_hunk_surface():
+    for root in (_SKILL_DIR, _TWIN_DIR):
+        ref = (root / "refs/remediation.md").read_text(encoding="utf-8")
+        sec4 = _between(ref, "## 4. The re-review brief", "## 5.")
+        assert (
+            "a new finding outside that surface is never blocking, so it cannot "
+            "start a fix cycle"
+        ) in sec4
+        assert (
+            "the `changed sections` line of the placed package's "
+            "`artifacts/revision-log.md`, as input only"
+        ) in _bullet(ref, "- Inputs:")
+        assert "unresolved" in _bullet(ref, "- Scope:")
+    prompt = "rules/prompts/document_review_loop_prompts.md"
+    for root in (_REPO / "src/superclaude", _REPO / "plugins/superclaude"):
+        text = _squash((root / prompt).read_text(encoding="utf-8"))
+        assert "a finding outside the surface is never blocking" in text
+
+
+def test_rereview_and_final_review_keep_safety_blocking_outside_surface():
+    ref = _ref()
+    assert _SAFETY_BLOCKS in _bullet(ref, "- Scope:")
+    assert _SAFETY_BLOCKS in _bullet(ref, "- **The final review**")
+
+
+def test_remediation_ref_has_simple_plan_brief_line_and_regraded_sentence():
+    ref = _ref()
+    repeat = _bullet(ref, "- Repeat links")
+    assert (
+        'When the brief says "Simple plan: yes", mark a prior blocking finding '
+        "`regraded` when the Simple-plan test-method exception of your severity rule "
+        "covers it, and pair it with one non-blocking MAJOR finding line (graded "
+        "`Medium:`) that carries `regraded_of`."
+    ) in repeat
+    brief = _bullet(ref, "- The reviewer is read-only")
+    assert '"Simple plan: no"' in brief and _SIMPLE_LINE in brief
+    # the regraded sentence alone does not satisfy the brief line
+    assert _SIMPLE_LINE not in repeat
+
+
+def test_remediation_ref_final_review_bullet_has_the_simple_plan_line():
+    final = _bullet(_ref(), "- **The final review**")
+    assert '"Simple plan: yes"' in final and "`REM complexity" in final
+
+
+def test_quality_gates_and_template_define_the_after_merge_section():
+    gates = _squash((_SKILL_DIR / "refs/quality-gates.md").read_text(encoding="utf-8"))
+    assert (
+        "items with `Acceptance criteria:`, and an optional last `## After merge` "
+        "of plain bullets."
+    ) in gates
+    name = "00_mdtm_template_simple_task.md"
+    copies = (
+        _SKILL_DIR / "refs" / name,
+        _TWIN_DIR / "refs" / name,
+        _REPO / "src/superclaude/templates/workflow" / name,
+    )
+    for path in copies:
+        text = _squash(path.read_text(encoding="utf-8"))
+        for needle in (
+            "one optional last section `## After merge`, after the last task",
+            "why after merge: <reason>; runs: <role>; check:",
+            "the merged default branch",
+            "(a missing credential is not a reason)",
+            "no requirement id (`REQ-`), no launch-context id (`LC-`)",
+            "each task keeps at least one local `Acceptance criteria:` bullet",
+            "`/sc:implement` never runs the section",
+        ):
+            assert needle in text, (path.name, needle)
+        # the old rule stays; the section is the one named exception
+        assert "no plan-wide Outputs/Success Criteria/Verification sections" in text
+    assert len({p.read_bytes() for p in copies}) == 1
+
+
+_REVIEWER = _REPO / "src/superclaude/agents/reflect-reviewer.md"
+
+
+def _reviewer_bullet(start):
+    (line,) = [
+        x
+        for x in _REVIEWER.read_text(encoding="utf-8").split("\n")
+        if x.startswith(start)
+    ]
+    return _squash(line)
+
+
+def test_reflect_reviewer_states_the_simple_plan_test_method_exception():
+    text = _squash(_REVIEWER.read_text(encoding="utf-8"))
+    simple = _reviewer_bullet("- **Simple-plan test-method exception")
+    for needle in (
+        "(`/sc:workflow` plan review only)",
+        'When the brief says "Simple plan: yes", a finding whose only defect is test method',
+        "is graded `Medium:`, because correcting it changes no product file and no product behaviour",
+        "when the check fails loudly (it cannot start or it errors)",
+        "a check that would pass while the product is wrong, a wrong expected value",
+        "a defect whose correction changes the product, and text that would lose or expose data",
+        "A `Blocking (Safety):` finding is never regraded by this exception.",
+        'Without "Simple plan: yes" the exception does not apply.',
+    ):
+        assert needle in simple, needle
+    broken = _reviewer_bullet("- **Broken plan check.**")
+    assert broken.endswith(
+        'When the brief says "Simple plan: yes", the Simple-plan test-method exception '
+        "below is applied first, for a check that fails loudly."
+    )
+    assert "This is never downgraded" in text
+
+
+def test_after_merge_definition_has_no_credential_clause():
+    after = _reviewer_bullet("- **After-merge criteria")
+    assert "credential" not in after
+    assert "the merged default branch" in after and "time elapsed after merge" in after
+
+
+def test_misplaced_after_merge_item_graded_missing_on_task():
+    after = _reviewer_bullet("- **After-merge criteria")
+    assert (
+        "An `## After merge` item that could be checked before merge is graded "
+        "`Blocking (Missing):` on its originating task, because that task lacks its "
+        "local check."
+    ) in after
+    assert "Inside a task's `Acceptance criteria:` it is graded `Medium:`" in after
+    assert "A `Blocking (Safety):` finding is never regraded by this rule." in after
+
+
+def test_shared_prompt_scopes_regraded_to_simple_workflow_rereviews():
+    from superclaude.cli.review import findings
+
+    name = "rules/prompts/document_review_loop_prompts.md"
+    src, twin = (
+        _REPO / root / name for root in ("src/superclaude", "plugins/superclaude")
+    )
+    assert src.read_bytes() == twin.read_bytes()
+    text = _squash(src.read_text(encoding="utf-8"))
+    assert (
+        "- `regraded`, `/sc:workflow` plan re-reviews of a Simple plan only: a prior "
+        'line may carry status `regraded` (`{"prior": "L3", "status": "regraded"}`)'
+    ) in text
+    assert '`"regraded_of": "<n>:<id>"` (the same `n` rule as `repeat_of`)' in text
+    assert "the pair line never carries `repeat_of`" in text
+    # the older bullet that the spec-panel callers rely on is not widened
+    assert "with status resolved, open or regressed, one line per prior" in text
+    assert rm._PRIOR_STATUSES == findings.PRIOR_STATUSES + ("regraded",)
+
+
+def test_managed_workspace_final_review_skips_the_after_merge_section():
+    rel = "skills/sc-implement-protocol/refs/managed-workspace.md"
+    copies = [
+        (_REPO / root / rel).read_text(encoding="utf-8")
+        for root in ("src/superclaude", "plugins/superclaude")
+    ]
+    assert copies[0] == copies[1]
+    text = copies[0]
+    assert (
+        "It skips a `## After merge` section of the plan: its bullets are checks that "
+        "cannot run before merge and are not task acceptance criteria."
+    ) in text
+    # the refusal wording of line 10 is unchanged
+    assert (
+        "A contract that carries `review_verdict: FAIL` is refused before any write and "
+        "before the ledger step with STOP `E-MANAGED-REVIEW-FAIL`, which prints the "
+        "`open_blockers` ids from that contract (the plan still has blocking review "
+        "findings; repair it with `/sc:workflow`, do not run it)."
+    ) in text
+
+
+def test_skill_wave_4_names_the_two_exceptions():
+    (para,) = [x for x in _skill().split("\n") if x.startswith("Final step of plan")]
+    para = _squash(para)
+    assert 'states "Simple plan: yes" or "Simple plan: no"' in para
+    assert (
+        "Before the reflect call the coordinator runs `REM complexity --package <pkg>`"
+        in para
+    )
+    assert "the After-merge criteria rule of that severity rule for every plan" in para
+    assert "UNVERIFIED" in para and "`sc-reflect-protocol` is not edited" in para
+    for call in ("--mode pre", "--spec <pkg>/source.md", "--tasklist <pkg>/<id>.md"):
+        assert call in para, call
+
+
+def test_return_contract_scope_names_changed_sections():
+    text = _squash((_SKILL_DIR / "refs/return-contract.md").read_text(encoding="utf-8"))
+    assert (
+        "changed sections plus addressed blockers (blocking stays with the changed "
+        "hunks of those sections)"
+    ) in text
+    assert "changed lines plus prior blockers" not in text
 
 
 # ------------------------------------------------------ issue 1414: the protocol text

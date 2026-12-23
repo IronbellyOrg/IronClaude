@@ -78,7 +78,7 @@ In this repo today:
 - Existing suite `suites/workflow_vs_task_builder.yaml`: a model-slot x reasoning-effort matrix (three generators, fixed Opus judge, frozen rubric, hash-pinned scoring notes, companion script). It is the closest precedent for what this framework generalises; its fixed Opus judge must become a policy-governed choice.
 - `src/superclaude/cli/swarm/`: multi-model fan-out with pluggable transports (`openai_compat` via the proxy, `stub` for deterministic CI), lenses, retry/timeout matrix, merge/reduce, `ParallelExecutor`. It is the right seam for non-Claude reviewer slots.
 - `src/superclaude/cli/pipeline/` `ClaudeProcess` (signal handling, `--print` command building), `sprint/` isolation layers, `execution/parallel.py`.
-- Model tier table `src/superclaude/skills/ccsession-tag/MODEL-TIERS.md` and `ccsession-models.json`; gateway aliases `claude-gw-tier1a|1b|2|3|4[1m]`.
+- Model tier table `src/superclaude/skills/ccsession-tag/MODEL-TIERS.md` and `ccsession-models.json`; gateway aliases `claude-gw-tier1a|1b|2|2b|3|4[1m]`.
 - Scheduled tasks (create/fire/list triggers) for background execution; `/sc:cli-eval` skill for authoring suites.
 
 In the experiment tree (`.dev/research/346-review-loop-experiments/`), to be ported into framework modules (see B17 mapping):
@@ -94,7 +94,7 @@ In the experiment tree (`.dev/research/346-review-loop-experiments/`), to be por
 
 - **Repo targets:** IronClaude fork only (`IronbellyOrg/IronClaude`); never upstream.
 - **Models:** Fable / Tier 0 is forbidden in all pipelines. Opus 5.5 (Tier 1a) is the ceiling and used sparingly or not at all; allow Opus in a role only when an eval shows it is significantly better than Sonnet in that role (pre-registered rule, B8).
-- **Panel mock vs live:** current runs use Haiku stand-ins for non-primary slots; live maps `claude-gw-tier1b[1m]`=Sonnet 5.5, `tier2`=GPT-6.1 Sol, `tier3`=GPT-6.1 Terra (likely GLM-5.3), `tier4`=GPT-6 Luna. Going live must be a one-map change.
+- **Panel mock vs live:** current runs use Haiku stand-ins for non-primary slots; live maps, before #488 (text of 2026-11-10): `claude-gw-tier1b[1m]`=Sonnet 5.5, `tier2`=GPT-6.1 Sol, `tier3`=GPT-6.1 Terra (likely GLM-5.3), `tier4`=GPT-6 Luna; as deployed (checked 2026-12-22): `tier1b`=Sonnet 5.5, `tier2`=GPT-6.1 Sol, `tier2b`=GPT-6.1 Terra, `tier3`=GLM 5.4 with Qwen 4 Max second, `tier4` off by default and leading with GPT-6 Luna. Going live must be a one-map change.
 - **No secrets in artifacts;** Jev/API keys are held by the coordinator process only, never by worker agents.
 - **Owner decision D6:** a single run is never killed for cost mid-flight; budgets act at admission (campaign/day), not by aborting a run.
 - **Parallelism rule:** maximise parallelism whenever there is no risk (cap = hard limit, reserve = small).
@@ -108,7 +108,7 @@ In the experiment tree (`.dev/research/346-review-loop-experiments/`), to be por
 
 - **Task**: a unit under test: a frozen source document (spec, PRD, TDD, plan) plus its frozen audit configuration and, when available, a validated defect ledger.
 - **Design / Arm**: a declarative description of a pipeline: ordered steps, which model slot runs each step, which components are on, which prompt/rules files (hash-pinned).
-- **Slot**: a named model position (`t1b`, `t2`, `t3`, `t4`, `primary`, `judge`, ...) resolved through an alias map to a concrete model; may be a *stand-in* in mock mode.
+- **Slot**: a named model position (`t1b`, `t2`, `t2b`, `t3`, `t4` (optional), `primary`, `judge`, ...) resolved through an alias map to a concrete model; may be a *stand-in* in mock mode.
 - **Run**: one execution of an arm on a task, with its own sandbox and state.
 - **Step**: one worker invocation (reviewer, verifier, reviser, adjudicator, audit, scorer, hint seam).
 - **Lane**: a token-accounting class: primary, parallel-other-provider (per slot), adjudicator, judge/scorer, audit, hint-seam (Jev).
@@ -170,14 +170,16 @@ slots:                                  # mock/live mapping lives in the slot ma
   primary: sonnet-5.5
   t1b: tier1b
   t2:  tier2
+  t2b: tier2b
   t3:  tier3
-  t4:  tier4
+  t4:  tier4                            # used only when panel.optional_tiers.t4 is true
 steps:
   - {id: lint1,  kind: code,    uses: lint}
   - {id: R1.t1b, kind: review,  slot: t1b, prompt: first-review@5, extra: ac_sweep, after: [lint1]}
   - {id: R1.t2,  kind: review,  slot: t2,  prompt: first-review@5, after: [lint1]}
+  - {id: R1.t2b, kind: review,  slot: t2b, prompt: first-review@5, after: [lint1]}
   - {id: R1.t3,  kind: review,  slot: t3,  prompt: first-review@5, after: [lint1]}
-  - {id: R1.t4,  kind: review,  slot: t4,  prompt: first-review@5, after: [lint1]}
+  - {id: R1.t4,  kind: review,  slot: t4,  prompt: first-review@5, when: "panel.optional_tiers.t4", after: [lint1]}
   - {id: M1,     kind: code,    uses: ledger.merge, after: [R1.*]}
   - {id: ADJ,    kind: judge,   slot: primary, after: [M1]}
   - {id: VF1,    kind: verify,  slot: primary, after: [M1]}
@@ -200,10 +202,10 @@ slots:
   tier1b:  {alias: "claude-gw-tier1b[1m]", model: claude-sonnet-5-5}
   tier2:   {alias: "claude-gw-tier2[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: gpt-6.1-sol}
   tier2b:  {alias: "claude-gw-tier2b[1m]", model: claude-sonnet-5-5, stand_in: true, live_model: gpt-6.1-terra}
-  tier3:   {alias: "claude-gw-tier3[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: glm-5.3}
-  tier4:   {alias: "claude-gw-tier4[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: "gpt-6-luna|claude-haiku-5-5"}   # used only when the arm's panel enables t4
+  tier3:   {alias: "claude-gw-tier3[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: glm-5.4}
+  tier4:   {alias: "claude-gw-tier4[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: gpt-6-luna}   # used only when the arm's panel enables t4; Tier 4 holds four models today, the answering model is recorded per run
 ```
-A `live.yaml` differs only in `model`/`stand_in`. Every run record stores alias, resolved model and `stand_in`. This is the post-#488 layout (Tier 2b exists; Tier 3 leads with GLM 5.3); owner decisions recorded in #489: the panel is `t1b, t2, t2b, t3` and the `t4` reviewer is off by default but must be switchable through the panel block of the arm file or `--with-t4`, with a test that toggling it changes only panel membership and lane labels. Until #488 is deployed the experiments use the earlier layout (`t1b, t2, t3, t4`, one Sonnet and three Haiku stand-ins).
+A `live.yaml` differs only in `model`/`stand_in`. Every run record stores alias, resolved model and `stand_in`. This is the post-#488 layout (Tier 2b exists; Tier 3 leads with GLM 5.4); owner decisions recorded in #489: the panel is `t1b, t2, t2b, t3` and the `t4` reviewer is off by default but must be switchable through the panel block of the arm file or `--with-t4`, with a test that toggling it changes only panel membership and lane labels. Until #488 is deployed the experiments use the earlier layout (`t1b, t2, t3, t4`, one Sonnet and three Haiku stand-ins). Dated note (2026-12-22): issue 488 was deployed (pull request 493, merged 2026-11-11), and as of 2026-12-22 the layout `t1b, t2, t3, t4` is history. `live_model` is the model the tier leads with in the deployed data file `src/superclaude/cli/review/data/review-tiers.default.json` (checked 2026-12-22), not proof of what answers; the answering model is recorded per run from the proxy log or transcript (the rule of the open question that quotes the issue 392 record).
 
 ### B3.4 Experiment (`experiments/<id>.yaml`): pre-registration
 ```yaml
@@ -247,7 +249,7 @@ budget: {tokens_max: 6.0e6, usd_max: 40}
 
 ## B5. Models, slots and policy
 
-- **R-POL-1** The slot map is validated at config time against a policy file: forbidden models/tiers (Fable, Tier 0), ceiling (Opus 5.5), and `opus_roles_allowed` (empty by default). A violating arm or map fails validation before any run; a test asserts no step can resolve above the ceiling.
+- **R-POL-1** The slot map is validated at config time against a policy file: forbidden models/tiers (Fable, Tier 0), ceiling (Opus 5.5), and `opus_roles_allowed` (empty by default). A violating arm or map fails validation before any run; a test asserts no step can resolve above the ceiling. Tier ids are data and may carry letters (`tier2b`, slot `t2b`, environment names `T2bModel01` to `T2bModel04` in `src/superclaude/skills/ccsession-tag/ccsession-models.json`), so no validator or parser may assume a tier id is only digits.
 - **R-POL-2** Opus unlock by evidence: the framework ships a **judge evaluation experiment** (B7.5). A role (adjudicator, verifier, audit, scorer, debate judge) may be added to `opus_roles_allowed` only by a recorded result meeting the pre-registered significance rule, committed with the evidence link.
 - **R-POL-3** Every run records alias, resolved model, `stand_in`, and the live model it stands for, so mock results can be re-interpreted when slots go live. Model-release watch (B10) creates candidate slot maps; it never edits the policy.
 
@@ -400,7 +402,7 @@ Golden replays (acceptance of the whole framework):
 | P2 | Instrumentation: tokens (output+input), lanes, dollars, reconciliation | `tokens_by_prompt*.py`, `p18/ab5` lane map | G2, reconciliation within 1% |
 | P3 | Scoring: ledger scorer, blinding, calibration, aggregate, stats, matrix | `p17/score/*`, `final_score.py`, `central/build_matrix.py` | G1 exact reproduction |
 | P4 | Automation: queue, `tick`/`daemon`, drift monitor, budgets, notifications | Claude Code scheduled tasks, `p18` monitor loops | G4 |
-| P5 | Gateway backend for non-Claude slots (inline-context mode) via swarm transport; live slot map | `cli/swarm/transports`, `workflow_vs_task_builder` slots | a live panel with tier2/3/4 models completes a run; privacy gates enforced |
+| P5 | Gateway backend for non-Claude slots (inline-context mode) via swarm transport; live slot map | `cli/swarm/transports`, `workflow_vs_task_builder` slots | a live panel with tier2, tier2b and tier3 models (tier4 when its switch is on) completes a run; privacy gates enforced |
 | P6 | Corpus growth, ledger lifecycle automation, hold-out discipline | `p17/collect.py`, bucket + reconcile prompts, `workflow_vs_task_builder` corpus | 8 tasks with ledgers; saturation report |
 | P7 | Component registry, ablation generator, release watcher, adaptive allocation, judge-eval experiment | `p18/debate`, `p18/seams`, judge-eval design | unattended campaign promotes or drops arms with Holm control |
 
@@ -424,7 +426,7 @@ Rough effort: P0-P3 about 4-6 working sessions of focused implementation (mostly
 
 1. Command surface: resolved by Part E: a new top-level `superclaude lab` package that imports cliEval utilities as libraries (a sub-group would inherit the 15-worker clamp, the closed schemas, the id regex and the four-value exit table).
 2. Where does the ledger live and who may add to it: repo-committed, human-approved merges only, or automatic with a review queue?
-3. Which backend carries live non-Anthropic slots first: **partly resolved.** Evidence from the issue #392 live run (2026-11-09, Coder workspace; `.dev/issues/392/e2e/live-final-tier-summary.json` and `live-final-proxy.log`): `claude --bare -p ... --model claude-gw-tier2` returned code 0, the shim logged `TIER tier2: T2Model01 -> gpt-6.1-sol` on `/v1/messages` (Anthropic protocol), and the answering model was `gpt-6.1-sol`. So the `claude`-binary route through the gateway works for tier2 and keeps tools and transcript accounting; the swarm `openai_compat` transport remains the option for steps without tools. Not yet confirmed: tier3 (Terra or GLM-5.3), tier4 (Luna), tier1b. The mapping is Coder-environment configuration (`T2Model01`) and can change, so every run must record the answering model from the transcript or proxy log, never trust the alias. The same command returns 404 in environments without the tier gateway (checked in the sandbox used for these experiments).
+3. Which backend carries live non-Anthropic slots first: **partly resolved.** Evidence from the issue #392 live run (2026-11-09, Coder workspace; `.dev/issues/392/e2e/live-final-tier-summary.json` and `live-final-proxy.log`): `claude --bare -p ... --model claude-gw-tier2` returned code 0, the shim logged `TIER tier2: T2Model01 -> gpt-6.1-sol` on `/v1/messages` (Anthropic protocol), and the answering model was `gpt-6.1-sol`. So the `claude`-binary route through the gateway works for tier2 and keeps tools and transcript accounting; the swarm `openai_compat` transport remains the option for steps without tools. Dated note (2026-12-22): after issue 488 Terra is at `tier2b` and `tier3` is GLM 5.4 and Qwen 4 Max; the five-alias probe after issue 488 was run on 2026-12-23 and is recorded in Appendix D: all five returned code 0 and answered as `claude-sonnet-5-5` (`tier1b`), `gpt-6.1-sol` (`tier2`), `gpt-6.1-terra` (`tier2b`), `glm-5.3` (`tier3`, not `glm-5.4`, see the reason there) and `gpt-6-luna` (`tier4`). Before that date no probe of `tier1b`, `tier2b`, `tier3` or `tier4` after issue 488 existed. The mapping is Coder-environment configuration (`T2Model01`) and can change, so every run must record the answering model from the transcript or proxy log, never trust the alias. The same command returns 404 in environments without the tier gateway (checked in the sandbox used for these experiments).
 4. Do task-execution loops (`/sc:implement`, `/sc:workflow`) join in P7 or get their own phase with a code-quality scorer (tests pass, spec adherence)?
 5. Dollar accounting for subscription models (Muse): report as unpriced, or assign an internal shadow price?
 6. Background operation host: the Claude Code scheduled tasks, a dedicated machine, or CI; and how much of the 20-agent session cap may be used by background work?
@@ -639,3 +641,39 @@ So the plan's earlier "P0-P3 are mostly porting" holds only for porting **from t
 - **#488 reorganises the tiers:** today's Tier 3 becomes Tier 2b (Terra first), the new Tier 3 is GLM 5.3, Grok 4.7, Qwen 3.8, and Tier 4 adds Claude Haiku 5.5 to GPT-6 Luna. The framework's slot maps, the ab5 panel template, the lane map and the examples in B3.3 and B5 name tiers directly, so they must move from tiers `1b, 2, 3` (the experiments also used a `t4` slot) to **`1b, 2, 2b, 3`** once the experiment work is merged and #488 is deployed.
 - **Owner decisions (in #489, 2026-11-10):** no `t4` reviewer for now, but the framework exposes the tier list and a `t4` switch as configuration; Tier 2b is filled by Sonnet in the mock and by GPT-6.1 Terra live; Tier 3 becomes GLM 5.3 live. B3.2 and B3.3 above use this layout.
 - **Tracking issue:** #489 (sub-issue of #488) lists the files to change, the live probes to run for each tier, and the open questions (whether a `t4` reviewer stays; what fills the Tier 2b slot in the mock; whether Haiku 5.5 becoming a real Tier 4 model changes what the mock "stand-in" means).
+
+### Update of 2026-12-22
+
+**Status of the experiment records.** The four bullets above dated 2026-11-10 are text "before #488" (they name Terra as "today's Tier 3") and are history. The files `p18/ab5/harness.py`, `p18/ab5/decision.json`, `p18/ab5/frozen/review-panel.ab5.json`, `p18/ab5/READY.md`, `p18/ab5/tests/test_ab5.py`, `p17/LEDGER-RESULTS.md`, `p18/debate/BRIEF.md` and `p18/seams/DESIGN-AB6.md` (all under `.dev/research/346-review-loop-experiments/`) were deleted from the tree by commit e866961d8 on 2026-12-17, were added by commit ec259f1b7 (pull request 500), and are readable at `e866961d8^`. The results in them keep the labels of their time (panel `t1b, t2, t3, t4`, one reviewer each, where `tier3` meant the Tier 3 of before #488 with Terra first) and are not relabeled; the settled panel is the separately versioned definition in B3.2.
+
+**Deployed model order.** Copied from version 1.4.0 of `src/superclaude/cli/review/data/review-tiers.default.json` (checked 2026-12-22). The file is the authority; this table is a dated copy.
+
+| tier | models in order |
+|---|---|
+| tier1b | claude-sonnet-5-5, gpt-6.1-sol, muse-wonder-full-1.0 |
+| tier2 | gpt-6.1-sol, glm-5.4, grok-4.7, qwen4-max, muse-wonder-1.0, muse-spark-1.3 |
+| tier2b | gpt-6.1-terra, glm-5.4, qwen4-max, muse-wonder-1.0 |
+| tier3 | glm-5.4, qwen4-max |
+| tier4 | gpt-6-luna, muse-ember-1.1, claude-haiku-5-5, grok-4.7 |
+
+**Names changed since 2026-11-10.** The model names in the bullets dated 2026-11-10 (GLM 5.3, Qwen 3.8, Grok 4.7 in Tier 3) were changed by pull request 947 (2026-11-30); those four bullets are text "before #488" and are history.
+
+**t4 slot.** `t4` is not in the default panel and stays available as an optional switch: set `panel.optional_tiers.t4` to true in the arm file, or pass `--with-t4`. This is the owner decision recorded in issue 489 on 2026-11-10; no new owner decision is claimed here. Tier 4 now holds `gpt-6-luna`, `muse-ember-1.1`, `claude-haiku-5-5` and `grok-4.7`. Claude Haiku 5.5, the model that stands in for non-primary slots in mock runs, is now also a real Tier 4 model, so a mock `t4` answer and a live `t4` answer can come from the same model. Rule R-POL-3 already requires every run to keep `stand_in` and the resolved model as separate fields, so a Haiku answer at `t4` is never counted as a Luna answer.
+
+**Live probe record (after #488).** One row per alias. Until 2026-12-23 every row had the status `not run: pending coordinator`, because the implementing session runs no model call and invents no result. The coordinator ran the five probes on 2026-12-23 (00:46 to 00:47 UTC): one call per alias asking for the word OK, each through its own proxy with its own log, no retry. The rows below are those results as seen.
+
+| requested alias | return code | shim log line | answering model | date | status |
+|---|---|---|---|---|---|
+| claude-gw-tier1b | 0 | `TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0` | claude-sonnet-5-5 | 2026-12-23 | recorded |
+| claude-gw-tier2 | 0 | `TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0` | gpt-6.1-sol | 2026-12-23 | recorded |
+| claude-gw-tier2b | 0 | `TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0` | gpt-6.1-terra | 2026-12-23 | recorded |
+| claude-gw-tier3 | 0 | `TIER tier3: T3Model01 -> glm-5.3; answered status=200 count=0` | glm-5.3 | 2026-12-23 | recorded |
+| claude-gw-tier4 | 0 | `TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0` | gpt-6-luna | 2026-12-23 | recorded |
+
+**Tier 3 answered as `glm-5.3`, not `glm-5.4`.** The tier table above comes from `review-tiers.default.json`, the IronClaude half of the mapping (changed by issue 926). The order that ccsession uses inside a workspace comes from `/etc/aidev02/aienv.d/defaults.sh`, which the Coder repository supplies (`templates/VSCode-AIDev02/image/aienv.d/defaults.sh`); its main branch still named `glm-5.3` and `Qwen3.8-max` when read on 2026-12-23. The other four rows match the tier table. This is why every run records the answering model from the proxy log and never trusts the table or the alias.
+
+The earlier result for `claude-gw-tier2` was recorded before #488, in the issue 392 run of 2026-11-09 (return code 0, `TIER tier2: T2Model01 -> gpt-6.1-sol`, answering model `gpt-6.1-sol`); it stays here as history, with the evidence files `.dev/issues/392/e2e/live-final-tier-summary.json` and `.dev/issues/392/e2e/live-final-proxy.log`. The 2026-12-23 row is a separate, newer result. Evidence of the 2026-12-23 run is the coordinator's results file `.dev/issues/489/live-probe/RESULTS-coordinator.md`, kept in the local checkout and not committed.
+
+How the rows were filled, in the style of the issue 392 record: ask the model for a one-word answer through the `claude` binary with `--model <alias>`, record the process return code, and copy the answering model from the proxy log line `TIER <tier>: <slot> -> <model>`, never from the alias; a failure or a mismatch is recorded as seen.
+
+Answered on 2026-12-23: Tier 2b works through the `claude` binary (return code 0, answered by `gpt-6.1-terra`). Still open: whether the swarm `openai_compat` transport is needed for Tier 2b.

@@ -1,0 +1,5 @@
+58fbb420107072613b3b9f877b6e354626cb651f
+src/superclaude/cli/asks/decision_store.py:309: error: Incompatible types in assignment (expression has type "int | None", variable has type "int")  [assignment]
+src/superclaude/cli/asks/decision_commands.py:668: error: Unsupported operand types for in ("str | None" and "str")  [operator]
+src/superclaude/cli/asks/commands.py:295: error: Argument 2 to "_check_result" has incompatible type "str | Any | None"; expected "str"  [arg-type]
+Found 3 errors in 3 files (checked 3 source files)

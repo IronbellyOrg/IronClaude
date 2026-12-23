@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issue821Stage2Bo-20261222-191941
+supersedes: TASK-WF-issue821Stage2Bo-20261222-181054
+remediation_route: regenerate
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 10, "note": 6}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-issue821Stage2Bo-20261222-193357: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issue821Stage2Bo-20261222-193357

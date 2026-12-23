@@ -9,6 +9,7 @@ fixture environment, as ``tests/hooks/test_launch_level_pre_push.py`` does.
 import errno
 import importlib.util
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -717,3 +718,94 @@ def test_existing_entry_longer_than_packaged_is_a_conflict(l2):
         f.write(b"# appended\n")
     state, reason = l2.install()
     assert state == "conflict" and reason.startswith(("stale:", "foreign:"))
+
+
+# --- issue 1622 (PR 1610 findings F1, F5, F6): the claim and the hook give the same words ----
+def hook_word(path, home):
+    """The word the hook's own ``l2_fhash`` gives for ``path`` (the function text only)."""
+    text = HOOK.read_text()
+    fn = re.search(r"^l2_fhash\(\) \{\n.*?^\}\n", text, re.S | re.M).group(0)
+    script = "L2_H=\n" + fn + 'l2_fhash "$1"\nprintf "%s" "$L2_H"\n'
+    done = subprocess.run(
+        ["/bin/bash", "-p", "-c", script, "_", str(path)],
+        env={"HOME": str(home), "PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def _word_cases(tmp: Path):
+    ordinary = tmp / "plain-file"
+    ordinary.write_text("secret.txt\n")
+    link = tmp / "link-to-file"
+    link.symlink_to(ordinary)
+    dangling = tmp / "dangling-link"
+    dangling.symlink_to(tmp / "no-such-target")
+    loop_a, loop_b = tmp / "loop-a", tmp / "loop-b"
+    loop_a.symlink_to(loop_b)
+    loop_b.symlink_to(loop_a)
+    folder = tmp / "a-folder"
+    folder.mkdir()
+    backslash = tmp / "ex\\clude"
+    backslash.write_text("other.txt\n")
+    cases = {
+        "ordinary": ordinary,
+        "link-to-file": link,
+        "dangling-link": dangling,
+        "link-loop": loop_a,
+        "folder": folder,
+        "missing": tmp / "never-created",
+        "backslash": backslash,
+    }
+    if os.geteuid() != 0:
+        locked = tmp / "locked-file"
+        locked.write_text("x\n")
+        locked.chmod(0)
+        cases["unreadable"] = locked
+    return cases
+
+
+def test_exclude_hash_agrees_with_the_hook(l2):
+    expected = {
+        "link-to-file": "digest",
+        "ordinary": "digest",
+        "backslash": "digest",
+        "dangling-link": "irregular",
+        "link-loop": "irregular",
+        "folder": "irregular",
+        "missing": "absent",
+        "unreadable": "unreadable",
+    }
+    for name, path in _word_cases(l2.tmp).items():
+        theirs = hook_word(path, l2.home)
+        ours = orca._l2_exclude_hash(str(path))
+        assert ours == theirs, (name, ours, theirs)
+        if expected[name] == "digest":
+            assert len(ours) == 64 and set(ours) <= set("0123456789abcdef"), (
+                name,
+                ours,
+            )
+        else:
+            assert ours == expected[name], (name, ours)
+    # a link is followed: its word is the digest of the file it names
+    link_word = orca._l2_exclude_hash(str(l2.tmp / "link-to-file"))
+    assert link_word == orca._l2_exclude_hash(str(l2.tmp / "plain-file"))
+
+
+def test_exclude_state_is_unavailable_for_a_path_ending_in_a_newline(l2):
+    # F5: a path whose last character is a newline was stripped to a decoy path before it was hashed.
+    base = l2.tmp / "ex-file"
+    base.write_text("")
+    l2.git("config", "core.excludesFile", str(base) + "\n")
+    assert orca._l2_exclude_state(str(l2.work), str(l2.home)) is None
+    # a path without a newline still gives the state: two lines, info-exclude then excludes-file
+    l2.git("config", "core.excludesFile", str(base))
+    state = orca._l2_exclude_state(str(l2.work), str(l2.home))
+    assert state is not None
+    lines = state[1].splitlines()
+    assert lines[0].startswith("info-exclude ") and lines[1].startswith(
+        f"excludes-file {base} "
+    ), lines

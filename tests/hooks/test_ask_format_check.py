@@ -11,11 +11,12 @@ import json
 import os
 import re
 import shutil
-import stat
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests.hooks.git_mode import assert_git_executable
 
 HOOK = (
     Path(__file__).resolve().parents[2]
@@ -182,8 +183,7 @@ FILE_BLOCK = (
 
 
 def test_the_script_is_executable_and_stored_as_755():
-    mode = stat.S_IMODE(HOOK.stat().st_mode)
-    assert mode == 0o755
+    assert_git_executable(HOOK)
     assert os.access(HOOK, os.X_OK)
 
 

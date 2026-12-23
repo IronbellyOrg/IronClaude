@@ -74,7 +74,7 @@ def _blank(tasklist) -> None:
     )
 
 
-_SHOW = ("show", "origin/HEAD:.github/branch-roles.conf")
+_SHOW = ("show", "refs/remotes/origin/HEAD:.github/branch-roles.conf")
 
 
 def _strict_git(monkeypatch, roles_text, calls, merge_base=_FAKE_BASE) -> None:
@@ -147,6 +147,55 @@ def test_default_base_comes_from_the_remote_default_branch(
     )
     base = _config(tasklist).base
     assert base == trunk != git("rev-parse", "HEAD").stdout.strip()
+
+
+@pytest.mark.parametrize(
+    "shadow_ref",
+    ["refs/heads/origin/HEAD", "refs/tags/origin/HEAD", "refs/origin/HEAD"],
+    ids=["local-branch", "tag", "refs-origin"],
+)
+def test_a_local_ref_named_origin_head_cannot_choose_the_audit_base(
+    tmp_path, monkeypatch, shadow_ref
+) -> None:
+    """G3 (issue 1618): a ref spelled ``origin/HEAD`` must not shadow the remote default branch.
+
+    git resolves the short name ``origin/HEAD`` through refs/, refs/tags/ and refs/heads/ before
+    refs/remotes/, so the roles file was read from the audited commit and its own role won.
+    """
+    for var in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    root = tmp_path / "repo"
+    (root / ".github").mkdir(parents=True)
+    roles_file = root / ".github/branch-roles.conf"
+    roles_file.write_text(_ROLES)  # trunk's roles name the local branch trunk
+    ident = "-c user.name=t -c user.email=t@t -c commit.gpgsign=false".split()
+
+    def git(*args):
+        cmd = ["git", "-C", str(root), *ident, *args]
+        return subprocess.run(cmd, capture_output=True, text=True)
+
+    def run(*args):
+        assert git(*args).returncode == 0, args
+
+    for args in (("init", "-b", "trunk"), ("add", "."), ("commit", "-m", "init")):
+        run(*args)
+    trunk = git("rev-parse", "HEAD").stdout.strip()
+    run("update-ref", "refs/remotes/origin/trunk", trunk)
+    run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+    run("switch", "-c", "feature")
+    roles_file.write_text("[roles]\n\tdevelopment = origin/HEAD\n")
+    (root / "change.txt").write_text("change\n")
+    run("add", ".")
+    run("commit", "-m", "feature work")
+    feature = git("rev-parse", "HEAD").stdout.strip()
+    run("update-ref", shadow_ref, feature)  # the shadow points at the audited commit
+    base = config_mod._resolve_base(root, {})
+    assert base == trunk
+    assert base != feature
+    # the effective input: the diff against the base must still contain the feature's file
+    assert "change.txt" in git("diff", "--name-only", base).stdout.split()
 
 
 @pytest.mark.parametrize(

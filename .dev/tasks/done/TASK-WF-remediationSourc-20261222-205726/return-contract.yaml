@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-205726
+plan_path: ./TASK-WF-remediationSourc-20261222-205726.md
+source_path: ./source.md
+source_origin: .dev/issues/1639/worker-debug/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261222-205726/artifacts/reflect-pre/REPORT.md
+unresolved:
+  - "reflect ran as Tier 1 only; the rubric asked for Tier 2 (coverage_degraded parsed-sparse) and it was not run because the worker brief forbids helper agents"
+  - "F1 (Medium): Task 6 Covers line names REQ-1639003, which the plan does not deliver (the owner runs make test after the pull request); the Medium pass was not run for the same reason; follow-up candidate"
+reviewed_plan_sha256: ed74ddf2239e69aad755725da4b685a8bb508edb71c838b48b22551f454498c5

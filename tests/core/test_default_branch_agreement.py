@@ -39,7 +39,10 @@ def test_reflect_default_base_is_the_development_role(monkeypatch) -> None:
     """Reflect's default base is the roles file as committed on origin/HEAD (strict fake of ``_git``)."""
 
     def fake(cwd, *args):
-        assert args == ("show", "origin/HEAD:.github/branch-roles.conf"), args
+        assert args == (
+            "show",
+            "refs/remotes/origin/HEAD:.github/branch-roles.conf",
+        ), args
         return (ROOT / ".github/branch-roles.conf").read_text()
 
     monkeypatch.setattr(config_mod, "_git", fake)

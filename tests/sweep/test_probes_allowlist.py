@@ -1986,6 +1986,9 @@ def test_byte_limits_are_pinned():
     assert probes.TRANSCRIPT_CHUNK == MIB
     assert probes.TRANSCRIPT_SCAN_CAP == 32 * MIB
     assert probes.OUTPUT_LIMIT == 8 * MIB
+    assert probes.GIT_LARGE_LIMIT == 64 * MIB
+    assert probes.ATTR_BATCH_BYTES == MIB
+    assert probes.ATTR_BATCH_PATHS == 20_000
     assert probes.WORKER_LIST_PAGE == 100
 
 
@@ -2171,6 +2174,27 @@ def test_subprocess_output_boundary_for_git(fake_run, delta, ok):
         with pytest.raises(probes.GitCallFailed) as exc:
             probes._git(Path("/work/tree-a"), *GIT_STATUS, timeout=5.0)
         assert str(exc.value) == f"output over {8 * MIB} bytes"
+
+
+@pytest.mark.parametrize(("delta", "ok"), BOUNDARY)
+def test_subprocess_output_boundary_for_git_with_the_large_limit(fake_run, delta, ok):
+    size = probes.GIT_LARGE_LIMIT + delta
+    fake_run.git = (0, b"x" * (size - 10), b"0123456789")
+
+    if ok:
+        out = probes._git(
+            Path("/work/tree-a"), *GIT_STATUS, timeout=5.0, limit=probes.GIT_LARGE_LIMIT
+        )
+        assert len(out) == size - 10
+    else:
+        with pytest.raises(probes.GitCallFailed) as exc:
+            probes._git(
+                Path("/work/tree-a"),
+                *GIT_STATUS,
+                timeout=5.0,
+                limit=probes.GIT_LARGE_LIMIT,
+            )
+        assert str(exc.value) == f"output over {64 * MIB} bytes"
 
 
 # ===========================================================================================
@@ -3272,6 +3296,222 @@ def test_tracked_paths_reach_check_attr_byte_for_byte(sweep_root, patch_git):
     check_attr = patch_git.precheck_calls[-1]
     assert check_attr["args"][0] == "check-attr"
     assert check_attr["stdin"] == paths
+
+
+# ===========================================================================================
+# Issue 1443: a worktree whose git output is over 8 MiB is read in bounded pieces
+# ===========================================================================================
+
+
+def _large_paths(count: int, length: int = 100) -> list[bytes]:
+    """``count`` distinct tracked paths of exactly ``length`` bytes, in sorted order."""
+    out = []
+    for n in range(count):
+        head = b"d%07d/" % n
+        out.append(head + b"x" * (length - len(head) - 4) + b".txt")
+    return out
+
+
+def _listing(paths: list[bytes]) -> bytes:
+    """What ``git ls-files -z`` prints: every path followed by a NUL."""
+    return b"".join(p + b"\0" for p in paths)
+
+
+def _attr_reply(selected: bytes | None = None):
+    """A ``check-attr`` answer built from the stdin of each call: one triple per path."""
+
+    def reply(stdin: bytes) -> bytes:
+        parts: list[bytes] = []
+        for item in stdin.split(b"\0")[:-1]:
+            parts += [item, b"filter", b"lfs" if item == selected else b"unspecified"]
+        return b"\0".join(parts) + b"\0"
+
+    return reply
+
+
+def _read_large(sweep_root, patch_git, paths, attr=None, budget=None):
+    root = sweep_root.root
+    patch_git.respond_inspect(root, "config", LFS_CONFIG)
+    patch_git.respond_inspect(root, "ls-files", _listing(paths))
+    patch_git.respond_inspect(root, "check-attr", attr or _attr_reply())
+    patch_git.respond(root, "## main\0")
+    return probes.read_worktree(root, budget or probes.Budget())
+
+
+def _attr_calls(patch_git) -> list[dict]:
+    return [c for c in patch_git.precheck_calls if c["args"][0] == "check-attr"]
+
+
+def test_large_worktree_with_many_paths_is_read_in_bounded_batches(
+    sweep_root, patch_git
+):
+    paths = _large_paths(90_000)
+    assert len(_listing(paths)) > probes.OUTPUT_LIMIT
+
+    state, row = _read_large(sweep_root, patch_git, paths)
+
+    assert (row.coverage, state.status_read) == ("read", True)
+    attr = _attr_calls(patch_git)
+    assert len(attr) > 1
+    assert all(len(c["stdin"]) <= probes.ATTR_BATCH_BYTES for c in attr)
+    assert all(c["stdin"].count(b"\0") <= probes.ATTR_BATCH_PATHS for c in attr)
+    assert b"".join(c["stdin"] for c in attr) == _listing(paths)
+    limits = {c["args"][0]: c["limit"] for c in patch_git.precheck_calls}
+    assert limits["config"] == probes.OUTPUT_LIMIT
+    assert limits["ls-files"] == probes.GIT_LARGE_LIMIT
+    assert limits["check-attr"] == probes.OUTPUT_LIMIT
+    (status,) = patch_git.calls
+    assert status["limit"] == probes.GIT_LARGE_LIMIT
+
+
+def _batch_sizes(sweep_root, patch_git, paths) -> list[int]:
+    """Paths per ``check-attr`` call; the batches joined must equal the ``ls-files`` reply."""
+    _state, row = _read_large(sweep_root, patch_git, paths)
+    assert row.coverage == "read"
+    attr = _attr_calls(patch_git)
+    assert b"".join(c["stdin"] for c in attr) == _listing(paths)
+    return [c["stdin"].count(b"\0") for c in attr]
+
+
+@pytest.mark.parametrize(
+    ("count", "sizes"), [(20_000, [20_000]), (20_001, [20_000, 1])]
+)
+def test_large_worktree_batch_edge_at_the_path_count(
+    sweep_root, patch_git, count, sizes
+):
+    paths = [b"p%06d" % n for n in range(count)]
+
+    assert _batch_sizes(sweep_root, patch_git, paths) == sizes
+
+
+@pytest.mark.parametrize(
+    ("last_len", "sizes"), [(1023, [1024]), (1024, [1023, 1])], ids=["at-limit", "over"]
+)
+def test_large_worktree_batch_edge_at_the_byte_limit(
+    sweep_root, patch_git, last_len, sizes
+):
+    # 1023 paths of 1023 bytes (each sent with its NUL: 1024 bytes) leave room for exactly one more
+    # path of 1023 bytes; a path of 1024 bytes starts the next batch. Every path holds a non-UTF-8 byte.
+    first = [b"\xff%04d" % n + b"y" * 1018 for n in range(1023)]
+    last = b"\xffzzzz" + b"y" * (last_len - 5)
+
+    assert _batch_sizes(sweep_root, patch_git, [*first, last]) == sizes
+
+
+def test_large_worktree_one_path_longer_than_the_byte_limit_is_its_own_batch(
+    sweep_root, patch_git
+):
+    paths = [b"a.txt", b"L" * (probes.ATTR_BATCH_BYTES + 10), b"z.txt"]
+
+    assert _batch_sizes(sweep_root, patch_git, paths) == [1, 1, 1]
+
+
+def test_large_worktree_selection_in_the_last_batch_is_refused_before_status(
+    sweep_root, patch_git
+):
+    paths = _large_paths(90_000)
+
+    state, row = _read_large(
+        sweep_root, patch_git, paths, attr=_attr_reply(selected=paths[-1])
+    )
+
+    assert (row.coverage, row.unscanned) == ("unscanned", probes.FILTER_REASON)
+    assert (patch_git.calls, state.status_read) == ([], False)
+    assert len(_attr_calls(patch_git)) > 1  # every batch was read
+
+
+def test_large_worktree_selection_in_the_first_batch_stops_the_walk(
+    sweep_root, patch_git
+):
+    paths = _large_paths(90_000)
+
+    state, row = _read_large(
+        sweep_root, patch_git, paths, attr=_attr_reply(selected=paths[0])
+    )
+
+    assert (row.coverage, row.unscanned) == ("unscanned", probes.FILTER_REASON)
+    assert (patch_git.calls, state.status_read) == ([], False)
+    assert len(_attr_calls(patch_git)) == 1  # the later batches were never read
+
+
+def _second_batch_fails(stdin: bytes):
+    if stdin.startswith(b"p020000"):
+        return probes.GitCallFailed("git exited 128")
+    return _attr_reply()(stdin)
+
+
+def _one_triple_too_few(stdin: bytes) -> bytes:
+    return b"\0".join(_attr_reply()(stdin).split(b"\0")[:-4]) + b"\0"
+
+
+def _one_triple_too_many(stdin: bytes) -> bytes:
+    return _attr_reply()(stdin) + b"x\0filter\0unspecified\0"
+
+
+@pytest.mark.parametrize(
+    "attr",
+    [_second_batch_fails, _one_triple_too_few, _one_triple_too_many],
+    ids=["second-batch-fails", "one-triple-too-few", "one-triple-too-many"],
+)
+def test_large_worktree_failed_or_malformed_batch_is_not_readable(
+    sweep_root, patch_git, attr
+):
+    paths = [b"p%06d" % n for n in range(30_000)]  # two batches
+
+    state, row = _read_large(sweep_root, patch_git, paths, attr=attr)
+
+    assert (row.coverage, row.unscanned) == ("unscanned", "worktree not readable")
+    assert (patch_git.calls, state.status_read) == ([], False)
+
+
+def test_large_worktree_empty_tracked_path_is_not_readable(sweep_root, patch_git):
+    root = sweep_root.root
+    patch_git.respond_inspect(root, "config", LFS_CONFIG)
+    patch_git.respond_inspect(root, "ls-files", b"a\0\0b\0")
+    patch_git.respond_inspect(root, "check-attr", _attr_reply())
+
+    state, row = probes.read_worktree(root, probes.Budget())
+
+    assert (row.coverage, row.unscanned) == ("unscanned", "worktree not readable")
+    assert (patch_git.calls, state.status_read) == ([], False)
+    assert _attr_calls(patch_git) == []  # nothing was sent to check-attr
+
+
+@pytest.mark.parametrize("total_s", [None, 5.0], ids=["default-budget", "cut-budget"])
+def test_large_worktree_used_up_attribute_window_is_unscanned(
+    sweep_root, patch_git, monkeypatch, total_s
+):
+    paths = [b"p%06d" % n for n in range(30_000)]  # two batches
+    # deadline, first batch (time left), second batch (window used up)
+    ticks = iter([0.0, 0.0, 1000.0])
+    monkeypatch.setattr(probes, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    budget = probes.Budget() if total_s is None else probes.Budget(total_s=total_s)
+
+    state, row = _read_large(sweep_root, patch_git, paths, budget=budget)
+
+    expected = (
+        "worktree not readable"
+        if total_s is None
+        else probes._unscanned(budget.budget_reason())
+    )
+    assert (row.coverage, row.unscanned) == ("unscanned", expected)
+    assert (patch_git.calls, state.status_read) == ([], False)
+    assert len(_attr_calls(patch_git)) == 1  # the second batch was never sent
+
+
+def test_large_worktree_status_over_the_old_limit_is_read(sweep_root, patch_git):
+    root = sweep_root.root
+    paths = _large_paths(90_000)
+    status = b"## main\0" + b"".join(b" M " + p + b"\0" for p in paths)
+    assert len(status) > probes.OUTPUT_LIMIT
+    patch_git.respond(root, status)
+
+    state, row = probes.read_worktree(root, probes.Budget())
+
+    assert (row.coverage, state.status_read) == ("read", True)
+    assert len(state.changed_paths) == 90_000
+    (call,) = patch_git.calls
+    assert call["limit"] == probes.GIT_LARGE_LIMIT
 
 
 # ===========================================================================================
@@ -4622,3 +4862,73 @@ def test_bind_run_fails_open_when_the_orca_argv_is_refused(
     assert str(exc.value).startswith("Orca unavailable")
     assert not str(exc.value).startswith("no Run bound")
     assert fake_run.calls == []  # no process was started
+
+
+# --- Concise worker-list rows: only a top-level ``workspace`` string (issue 1614) ---------
+
+_OLD = {"resource": {"worktreeId": "r::/w/a"}}
+_MID = {"projection": {"workspace": {"id": "p::/w/b"}}}
+_NEW = {"workspace": "u::/w/c"}
+_FIXTURE_ROW = _captured("captured-worker-list-concise.json")["result"]["workers"][0]
+
+
+@pytest.mark.parametrize(
+    ("row", "path"),
+    [
+        (_FIXTURE_ROW, "/home/user/workspaces/worktrees/IronClaude/issue-701"),
+        (_OLD, "/w/a"),
+        (_MID, "/w/b"),
+        (_NEW, "/w/c"),
+        ({**_OLD, **_MID, **_NEW}, "/w/a"),  # the first existing source wins
+        ({**_MID, **_NEW}, "/w/b"),
+        ({"workspace": 7}, None),
+        ({"workspace": "no-separator"}, None),
+        ({"workspace": "u::relative/path"}, None),
+    ],
+)
+def test_list_row_path_reads_resource_then_projection_then_workspace(row, path):
+    assert probes._list_row_path(row) == path
+
+
+@pytest.mark.parametrize(
+    ("path", "workspace", "trusted", "counted"),
+    [
+        (None, True, True, False),  # concise rows inside the project: the Run is tied
+        (None, False, False, True),  # no readable path: counted, the Run never named
+        ("/elsewhere/wt", True, False, False),  # valid paths outside: no trace
+    ],
+)
+def test_ledger_run_with_concise_rows(
+    sweep_root, patch_orca, patch_git, clock, path, workspace, trusted, counted
+):
+    has = {"workspace": _worker_id(path)} if workspace else {}
+    rows = [{"dispatchId": did(n), "taskId": f"task_{n}", **has} for n in (1, 2)]
+    _stock_run(patch_orca, RUN1, rows)
+    _stock_ps(patch_orca)
+    ctx = replace(
+        _ctx(sweep_root.root, (RUN1,)), bound_runs=(), run_source="Run ledger"
+    )
+
+    inp = probes.collect(ctx, (RUN1,), sweep_root.root, probes.Budget(clock=clock))
+
+    assert (RUN1 in (inp.trusted_runs or ())) is trusted
+    pathless = [s.coverage for s in inp.sources if s.name == "orca worker rows"]
+    assert pathless == (["2 without a worktree path"] if counted else [])
+    assert trusted or not [s for s in inp.sources if RUN1 in s.name]
+
+
+def test_cut_worker_page_of_an_unreadable_ledger_run_sets_truncated(
+    sweep_root, patch_orca, patch_git, clock
+):
+    rows = [{"dispatchId": did(n), "taskId": f"task_{n}"} for n in (1, 2)]
+    page = {"limit": 2, "total": 4, "hasMore": True, "nextCursor": "c1"}
+    patch_orca.respond(wl(RUN1), {"workers": rows, "page": page})  # page 2 fails
+    _stock_ps(patch_orca)
+    ctx = replace(
+        _ctx(sweep_root.root, (RUN1,)), bound_runs=(), run_source="Run ledger"
+    )
+
+    inp = probes.collect(ctx, (RUN1,), sweep_root.root, probes.Budget(clock=clock))
+
+    assert inp.truncated is True
+    assert RUN1 not in str([(s.name, s.coverage, s.unscanned) for s in inp.sources])

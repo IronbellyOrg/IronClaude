@@ -996,6 +996,50 @@ def test_warning_line_rejects_bad_approvers_keys__issue900(ts, extra):
         line("warning", **common(ts, reason="approvers_stale"), **extra)
 
 
+def test_store_size_limit_accepts_the_compaction_count__w13s2(ts):
+    assert REASON_TABLE["store_size_limit"] == ("warning", 0)
+    built = warning_line(
+        **common(ts, reason="store_size_limit"),
+        store_bytes=5,
+        trimmed_entries=0,
+        compacted_entries=2,
+    )
+    assert built["compacted_entries"] == 2
+    audit_line = line(
+        "warning", **common(ts, reason="store_size_limit"), compacted_entries=0
+    )
+    assert audit_line["compacted_entries"] == 0
+    bare = warning_line(
+        **common(ts, reason="store_size_limit"), store_bytes=5, trimmed_entries=0
+    )
+    assert "compacted_entries" not in bare  # the key is optional
+    for bad in (-1, "5", True):  # warning_line reads None as "left out"
+        with pytest.raises(ValueError):
+            warning_line(
+                **common(ts, reason="store_size_limit"),
+                store_bytes=5,
+                trimmed_entries=0,
+                compacted_entries=bad,
+            )
+    for bad in (-1, "5", True, None):  # the closed line builder refuses None too
+        with pytest.raises(ValueError):
+            line(
+                "warning",
+                **common(ts, reason="store_size_limit"),
+                compacted_entries=bad,
+            )
+    with pytest.raises(ValueError):  # the key belongs to the warning line only
+        line(
+            "decision",
+            **common(ts, reason="not_approved"),
+            issue=5,
+            approver_id=None,
+            approval_event_id=None,
+            approved_at=None,
+            compacted_entries=1,
+        )
+
+
 def test_store_trim_warnings_are_closed_reasons_with_int_fields__w13(ts):
     assert REASON_TABLE["store_size_limit"] == ("warning", 0)
     built = warning_line(

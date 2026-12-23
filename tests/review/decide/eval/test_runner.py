@@ -573,6 +573,39 @@ def test_a_seat_whose_row_failed_makes_the_repeat_failed_and_names_the_seat(env)
     assert json.loads((base / "eval/complete.json").read_text())["failed"] is True
 
 
+def test_a_stop_before_the_chair_is_dropped_leaves_the_result_and_blocks_scoring(
+    env, monkeypatch
+):
+    """The failed-seat result row and the cell record are saved first; until the chair's pending
+    entry is dropped, scoring stays blocked, and the rerun drops it without a new call."""
+    env.fakes.script = panel_script({"model-c": fk.Reply("not JSON at all")})
+    env.build(arms=[PANEL], n_cases=1)
+
+    def stop(self, key):
+        raise RuntimeError("the machine stopped before the chair was dropped")
+
+    real = runner_supervisor.Supervisor.drop
+    monkeypatch.setattr(runner_supervisor.Supervisor, "drop", stop)
+    try:
+        env.run("--repeat", "1")
+    except RuntimeError:
+        pass
+    base = env.root / "runs/panel-small2/c01/run-1"
+    row = json.loads((base / "out/result.json").read_text())["decisions"][0]
+    assert (
+        row["status"] == "failed"
+    )  # an answered repeat is never left without a result row
+    assert json.loads((base / "eval/complete.json").read_text())["failed"] is True
+    assert [e["state"] for e in entries(env) if e["unit"] == "chair"] == ["pending"]
+    with pytest.raises(SystemExit):  # E-CALLS-OPEN
+        score.assert_no_open_calls(env.root, fk.ROOT)
+    launched = len(env.fakes.calls)
+    monkeypatch.setattr(runner_supervisor.Supervisor, "drop", real)
+    assert env.run("--repeat", "1") == 0 and len(env.fakes.calls) == launched
+    assert {e["unit"] for e in entries(env)} == {"seat-1", "seat-2"}
+    score.assert_no_open_calls(env.root, fk.ROOT)
+
+
 def test_resuming_a_failed_seat_cell_adds_no_chair_entry_and_scoring_is_not_blocked(
     env,
 ):

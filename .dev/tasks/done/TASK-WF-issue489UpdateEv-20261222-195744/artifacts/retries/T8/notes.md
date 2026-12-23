@@ -1,0 +1,3 @@
+dcd4ed42eb98bb55e7c82fba3dc8a7eb04d49000
+A1 r1-1 F1.1 note tests/cli/eval/test_panel_slots.py:104 ac=scope n,n,n,n No blocking finding: the non-tier branch of policy_violations (direct _is_fable call and local classes check) is only run on the real `primary` model; no test puts a Fable or unknown model on a non-tier slot. The task requires cases only for the five aliases and tier0, so this is outside the AC.
+A1 r1-1 F1.2 note tests/cli/eval/test_panel_slots.py:161 ac=scope n,n,n,n No blocking finding: `policy["forbidden"]` is only asserted present; the check never reads it and its rules are hard-wired. Acceptable for a stand-in that the issue 487 validator replaces.

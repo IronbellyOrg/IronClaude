@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "adversarial/merged-output.md"
+  convergence_score: 0.8889
+  artifacts_dir: "adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-2 (opus:qa)"
+  unresolved_conflicts: 2          # S-001 and S-002, no effect on the findings
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []       # INV-003 and INV-004 (HIGH) resolved into B-2 and B-3, see invariant-resolution.md

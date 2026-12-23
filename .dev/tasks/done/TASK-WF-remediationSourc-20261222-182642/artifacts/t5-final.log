@@ -1,0 +1,15 @@
+== group 1: uv run pytest tests/cli/reflect tests/skills/test_issue_protocol.py tests/sweep tests/coord_watch -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 2805 passed, 6 warnings in 79.24s (0:01:19) ==================
+== group 2: uv run pytest tests/core/test_default_branch_agreement.py tests/engine/test_callsite_inventory.py tests/engine/test_callsite_static.py tests/core/test_approved_plan_rule_copies.py -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 50 passed, 1 warning in 2.48s =========================
+== make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+scripts/ruff.sh check .
+All checks passed!
+== make verify-sync
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.

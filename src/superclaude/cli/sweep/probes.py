@@ -18,7 +18,7 @@ import re
 import subprocess
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
@@ -116,6 +116,12 @@ CONFIG_LIST, LS_FILES, CHECK_ATTR = ALLOWED_GIT[1], ALLOWED_GIT[2], ALLOWED_GIT[
 ORCA_VERSION_FILE = Path("/opt/Orca/resources/app.asar.unpacked/out/package.json")
 # Byte limits; a limit is hit only when a size is over it.
 OUTPUT_LIMIT = 8 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
+# The tracked-path list and the status output of one worktree can pass OUTPUT_LIMIT (issue 1443): about
+# 700,000 tracked paths of 90 bytes fit. One check-attr call gets at most ATTR_BATCH_PATHS paths and
+# ATTR_BATCH_BYTES bytes of paths, so its reply stays near 1.4 MiB, far below OUTPUT_LIMIT.
+GIT_LARGE_LIMIT = 64 * 1024 * 1024  # proposed (issue 1443)
+ATTR_BATCH_BYTES = 1 * 1024 * 1024  # proposed (issue 1443)
+ATTR_BATCH_PATHS = 20_000  # proposed (issue 1443)
 CONTRACT_LIMIT = LEDGER_LIMIT = 1024 * 1024  # proposed (DESIGN 17 open item 19)
 LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
 # A transcript up to 4 MiB is read whole (was 256 KiB, issue 1142): a current session starts with
@@ -289,6 +295,10 @@ class Budget:
     def _remaining(self) -> float:
         return self.total_s - (self._clock() - self._start)
 
+    def left(self) -> float:
+        """The seconds of the total still left; reads the clock and changes nothing."""
+        return self._remaining()
+
     def spent(self) -> bool:
         """True when under 1 s of the total is left: no call gets a timeout and no re-read runs."""
         return self._remaining() < 1.0
@@ -414,6 +424,7 @@ def _git(
     timeout: float,
     stdin: bytes | None = None,
     binary: bool = False,
+    limit: int = OUTPUT_LIMIT,
 ) -> str | bytes:
     """Run an allowed git call in ``cwd`` and return its stdout (text, or bytes if ``binary``).
 
@@ -421,7 +432,9 @@ def _git(
     the child runs with ``GIT_OPTIONAL_LOCKS=0``, so a caller cannot build a git argv
     without them. Fsmonitor is always off: a command named by repository configuration or
     by the inherited environment would otherwise run during status (issue 547). ``stdin``
-    is fed to the child; ``binary`` keeps paths that are not valid UTF-8 intact.
+    is fed to the child; ``binary`` keeps paths that are not valid UTF-8 intact. ``limit``
+    bounds stdout plus stderr in bytes (default ``OUTPUT_LIMIT``); the tracked-path list and
+    the status output of a large worktree pass ``GIT_LARGE_LIMIT`` (issue 1443).
     """
     check_git_args(args)
     argv = [
@@ -435,7 +448,10 @@ def _git(
     ]
     env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}
     extra = {} if stdin is None else {"input": stdin}
-    # shortcut: same as ``_orca``: run buffers the output; see the note there (owner ruling 2026-11-12).
+    # shortcut: run buffers all the output and ``limit`` is checked after the child exits; the 10 s call
+    # timeout and ``limit`` bound the reply that is accepted, not the bytes held while reading. Upgrade to
+    # Popen with a chunked read and a kill at the limit only when a call is seen to exceed GIT_LARGE_LIMIT
+    # (issue 1443; same rule as ``_orca``, owner ruling 2026-11-12).
     try:
         proc = subprocess.run(
             argv, capture_output=True, timeout=timeout, check=False, env=env, **extra
@@ -444,8 +460,8 @@ def _git(
         raise GitCallFailed(f"timeout after {timeout:g} s") from exc
     except OSError as exc:
         raise GitCallFailed(f"could not start git: {exc}") from exc
-    if len(proc.stdout) + len(proc.stderr) > OUTPUT_LIMIT:
-        raise GitCallFailed(f"output over {OUTPUT_LIMIT} bytes")
+    if len(proc.stdout) + len(proc.stderr) > limit:
+        raise GitCallFailed(f"output over {limit} bytes")
     if proc.returncode != 0:
         detail = proc.stderr.decode("utf-8", "replace").strip().splitlines()
         raise GitCallFailed(
@@ -651,9 +667,11 @@ def _worker_worktree_path(show: object | None) -> str | None:
 
 
 def _list_row_path(row: object) -> str | None:
-    """The worktree path of a ``worker-list`` row: ``resource.worktreeId``, else ``projection.workspace.id``."""
-    return path_of_ident(_text(_get(row, "resource", "worktreeId"))) or path_of_ident(
-        _text(_get(row, "projection", "workspace", "id"))
+    """The worktree path of a ``worker-list`` row: ``resource.worktreeId``, else ``projection.workspace.id``, else the top-level ``workspace`` string of a concise row."""
+    return (
+        path_of_ident(_text(_get(row, "resource", "worktreeId")))
+        or path_of_ident(_text(_get(row, "projection", "workspace", "id")))
+        or path_of_ident(_text(_get(row, "workspace")))
     )
 
 
@@ -1374,10 +1392,16 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
     """(blocked, origin_repo): blocked is True when a git filter with a command is selected
     by a tracked path of ``path``; origin_repo comes from the same config bytes.
 
-    ``git status`` runs that command for a file it has to re-read. The three calls only
-    read; each runs with fsmonitor off (``_git``). A driver defined only in a submodule's
-    own config is not seen here; ``--ignore-submodules=all`` on the status call closes it.
-    Raises ``GitCallFailed`` when any call fails or its output cannot be parsed.
+    ``git status`` runs that command for a file it has to re-read. The calls only read:
+    the config read, one list read of the tracked paths (bound ``GIT_LARGE_LIMIT``) and a
+    batched attribute read (at most ``ATTR_BATCH_PATHS`` paths and ``ATTR_BATCH_BYTES``
+    bytes of paths per call, so each reply stays far below ``OUTPUT_LIMIT``); each runs
+    with fsmonitor off (``_git``). The walk stops at the first batch that holds a selected
+    driver, and the whole attribute walk shares one ``timeout`` window. A driver defined
+    only in a submodule's own config is not seen here; ``--ignore-submodules=all`` on the
+    status call closes it. Raises ``GitCallFailed`` when any call fails, times out or its
+    output cannot be parsed (an empty tracked path, or a reply without exactly one
+    path, attribute and value per path of its batch).
     """
     # shortcut: a filter named only in a submodule's own config is not seen here; the status
     # call's --ignore-submodules=all closes it. Upgrade if submodule state is ever reported.
@@ -1386,17 +1410,47 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
     origin = _origin_repo(config)
     if not drivers:
         return False, origin
-    tracked = _git(path, *LS_FILES, timeout=timeout, binary=True)
+    tracked = _git(path, *LS_FILES, timeout=timeout, binary=True, limit=GIT_LARGE_LIMIT)
     if not tracked:
         return False, origin
-    attrs = _git(path, *CHECK_ATTR, timeout=timeout, stdin=tracked, binary=True).split(
-        b"\0"
-    )
-    if attrs and attrs[-1] == b"":
-        attrs.pop()
-    if len(attrs) % 3:  # path, attribute, value per tracked path
-        raise GitCallFailed("unreadable git attributes")
-    return any(value in drivers for value in attrs[2::3]), origin
+    paths = tracked.split(b"\0")
+    if paths[-1] == b"":  # ls-files -z ends every entry with a NUL
+        paths.pop()
+    if b"" in paths:
+        raise GitCallFailed("unreadable tracked paths")
+    deadline = time.monotonic() + timeout
+    for batch in _attr_batches(paths):
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise GitCallFailed(f"timeout after {timeout:g} s")
+        stdin = b"\0".join(batch) + b"\0"
+        attrs = _git(path, *CHECK_ATTR, timeout=left, stdin=stdin, binary=True).split(
+            b"\0"
+        )
+        if attrs and attrs[-1] == b"":
+            attrs.pop()
+        if len(attrs) != 3 * len(batch):  # path, attribute, value per path of the batch
+            raise GitCallFailed("unreadable git attributes")
+        if any(value in drivers for value in attrs[2::3]):
+            return True, origin
+    return False, origin
+
+
+def _attr_batches(paths: list[bytes]) -> Iterator[list[bytes]]:
+    """Consecutive batches of ``paths``, each at most ``ATTR_BATCH_PATHS`` paths and
+    ``ATTR_BATCH_BYTES`` bytes (every path counts its own bytes plus the NUL it is sent
+    with). A path longer than the byte limit forms a batch of its own."""
+    batch: list[bytes] = []
+    size = 0
+    for item in paths:
+        cost = len(item) + 1
+        if batch and (len(batch) >= ATTR_BATCH_PATHS or size + cost > ATTR_BATCH_BYTES):
+            yield batch
+            batch, size = [], 0
+        batch.append(item)
+        size += cost
+    if batch:
+        yield batch
 
 
 def _read_worktree(
@@ -1420,7 +1474,7 @@ def _read_worktree(
         if blocked:
             state, row = _failed_worktree(path, packages, name, FILTER_REASON)
             return state, (row, *package_rows)
-        raw = _git(path, *ALLOWED_GIT[0], timeout=timeout)
+        raw = _git(path, *ALLOWED_GIT[0], timeout=timeout, limit=GIT_LARGE_LIMIT)
     except GitCallFailed as exc:
         cut = str(exc).startswith("timeout") and budget.cut()
         reason = _unscanned(budget.budget_reason()) if cut else "worktree not readable"
@@ -1698,6 +1752,9 @@ def _orca_reads(
         if ledger_run and not tied:
             if not listed:
                 generic_row()
+            elif workers and len(pathless) == len(workers):
+                pathless_total += len(pathless)  # counted, the Run is never named
+                state.truncated = state.truncated or sub.truncated  # a cut page
             continue  # no row, no flag, no further call
         # The Run is trusted from here on: bound, named with --run, or tied.
         state.trusted_runs.append(run)

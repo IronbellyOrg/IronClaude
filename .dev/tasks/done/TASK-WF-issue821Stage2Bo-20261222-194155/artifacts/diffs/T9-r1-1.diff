@@ -1,0 +1,139 @@
+git diff cf252d4eb6512b54254be07c2e3ad5526362de4f -- tests/issue_watch/test_cycle.py
+
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index fafd79b54..2aec6442a 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -11160,3 +11160,123 @@ def test_slo_stale_count_ignores_rows__w13s2(tmp_state):
+     after = cycle.slo_report(tmp_state, log, CYCLE_NOW)
+     assert after["stale_count"] == 1  # a row is never stale
+     assert sorted(tmp_state.load().completed) == [9, 10]
++
++
++# ---------------- W13 stage 2: a row refuses and re-arms like the full entry (issue 821)
++
++
++def _aged_claimed_run(tmp_state, days=40):
++    """The store after a first run that ended ``days`` days ago: a ``claimed`` entry."""
++    at = CYCLE_NOW - timedelta(days=days)
++    _seed(tmp_state, 9, "launched", at)
++    doc = record.mark_claimed(tmp_state.load(), 9, at + timedelta(minutes=1))
++    tmp_state.save(record.set_seen_status(doc, 9, "In review", _SEEN_AT))
++
++
++def _aged_tombstone(tmp_state, days=40):
++    _seed(tmp_state, 9, "exhausted", CYCLE_NOW - timedelta(days=days))
++
++
++def _w13s2_pair(tmp_path, tmp_state, seed):
++    """Two stores seeded alike: ``full`` keeps the entry, ``row`` holds its compact row."""
++    full = record.init_state(tmp_path / "state-b", FIXED_NOW)
++    seed(full)
++    seed(tmp_state)
++    doc, done, _ = record.compact_store(tmp_state.load(), frozenset(), CYCLE_NOW, 0)
++    assert done == (9,)
++    tmp_state.save(doc)
++    assert sorted(tmp_state.load().completed) == [9] and not tmp_state.load().entries
++    assert 9 in full.load().entries and not full.load().completed
++    return full, tmp_state
++
++
++def _w13s2_both(tmp_path, pair, make_world):
++    """Run one cycle on each store of the pair; return ``[(result, deps, state)]``."""
++    out = []
++    for state in pair:
++        res, deps = _run(tmp_path, state, make_world())
++        out.append((res, deps, state))
++    return out
++
++
++def test_a_compacted_tombstone_refuses_like_the_full_one__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    def eligible():
++        world = gh_world()
++        world.issue(9)  # approved and fully eligible: only the stored entry can stop it
++        return world
++
++    pair = _w13s2_pair(tmp_path, tmp_state, _aged_tombstone)
++    (full, full_deps, full_state), (row, row_deps, row_state) = _w13s2_both(
++        tmp_path, pair, eligible
++    )
++    assert (full.exit_code, row.exit_code) == (0, 0)
++    pairs = _decisions(_lines_of(full_state, full))
++    assert pairs == [(9, "already_dispatched")]
++    assert _decisions(_lines_of(row_state, row)) == pairs  # (issue, reason) pairs
++    assert full_deps.launcher.calls == [] and row_deps.launcher.calls == []
++    a, b = full_state.load(), row_state.load()
++    assert b.completed == {} and 9 in b.entries  # the entry is back, the row is gone
++    assert (b.entries[9].state, b.entries[9].attempts, b.entries[9].last_reason) == (
++        a.entries[9].state,
++        a.entries[9].attempts,
++        a.entries[9].last_reason,
++    )
++
++
++def test_a_compacted_claimed_entry_is_not_launched_again__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    def eligible():
++        world = gh_world()
++        world.issue(9)  # approved and fully eligible, Status Research
++        return world
++
++    pair = _w13s2_pair(tmp_path, tmp_state, _aged_claimed_run)
++    (full, full_deps, full_state), (row, row_deps, row_state) = _w13s2_both(
++        tmp_path, pair, eligible
++    )
++    pairs = _decisions(_lines_of(full_state, full))
++    assert pairs == [(9, "already_dispatched")]
++    assert _decisions(_lines_of(row_state, row)) == pairs
++    assert full_deps.launcher.calls == [] and row_deps.launcher.calls == []
++    after = row_state.load()
++    assert after.completed == {} and after.entries[9].state == "claimed"
++    assert after.rearmed == full_state.load().rearmed == {}
++
++
++def test_the_rearm_after_a_compaction_launches_once_with_the_same_floor__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    pair = _w13s2_pair(tmp_path, tmp_state, _aged_claimed_run)
++    (full, full_deps, full_state), (row, row_deps, row_state) = _w13s2_both(
++        tmp_path,
++        pair,
++        lambda: _world(gh_world),  # a person moved issue 9 to Implement
++    )
++    pairs = _decisions(_lines_of(full_state, full))
++    assert pairs == [(9, "launched")]
++    assert _decisions(_lines_of(row_state, row)) == pairs
++    assert _prompts(full_deps) == _prompts(row_deps) == [_PROMPT]  # once, once
++    a, b = full_state.load(), row_state.load()
++    assert a.rearmed == b.rearmed == {9: CYCLE_NOW}
++    assert record.day_cap_count(a, CYCLE_NOW) == record.day_cap_count(b, CYCLE_NOW)
++    assert b.completed == {} and b.entries[9].state == a.entries[9].state == "launched"
++
++
++def test_a_reset_tombstone_row_lets_the_issue_launch_again__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    _aged_tombstone(tmp_state)
++    doc, done, _ = record.compact_store(tmp_state.load(), frozenset(), CYCLE_NOW, 0)
++    assert done == (9,)
++    tmp_state.save(record.reset_entry(doc, 9, CYCLE_NOW))  # what `reset 9` does
++    stored = tmp_state.load()
++    assert 9 not in stored.completed and 9 not in stored.entries  # the row is gone
++    world = gh_world()
++    world.issue(9)
++    res, deps = _run(tmp_path, tmp_state, world)
++    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # treated as new
++    assert len(deps.launcher.calls) == 1
++    assert tmp_state.load().entries[9].state == "launched"
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep): this task adds only test helpers and tests to tests/issue_watch/test_cycle.py (_aged_claimed_run, _aged_tombstone, _w13s2_pair, _w13s2_both and four tests); no production file and no existing helper is changed. The helpers are new names with no other user. With the Task 5 lines in cycle.py disabled in a scratch run, the two claimed tests and the tombstone test fail (checked with sed and restored); the whole file passes with them (1079 passed).

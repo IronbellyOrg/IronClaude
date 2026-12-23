@@ -1,0 +1,43 @@
+# hook without the shallow check (Task 5 not yet edited); the observed outcome is recorded, not predicted
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1622
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 390 items / 386 deselected / 4 selected
+
+tests/hooks/test_launch_level_pre_push.py FF.x                           [100%]
+
+=================================== FAILURES ===================================
+___________________ test_persistent_shallow_file_is_refused ____________________
+tests/hooks/test_launch_level_pre_push.py:3379: in test_persistent_shallow_file_is_refused
+    paths_unknown(r, "history is shallow")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (1, "launch-level pre-push: L2-IGNORE-RULES: a governed launch session may not push while it cannot prove or while it ...nerror: failed to push some refs to '/tmp/pytest-of-coder/pytest-2609/test_persistent_shallow_file_i0/r/remote.git'
+E     ")
+E   assert (1 == 1 and 0 == 1)
+E    +  where 1 = <tests.hooks.test_launch_level_pre_push.Result object at 0x7a447e920c50>.rc
+E    +  and   0 = len([])
+______________________ test_empty_shallow_file_is_refused ______________________
+tests/hooks/test_launch_level_pre_push.py:3389: in test_empty_shallow_file_is_refused
+    paths_unknown(r, "history is shallow")
+tests/hooks/test_launch_level_pre_push.py:1615: in paths_unknown
+    assert r.rc == 1 and len(lines) == 1, (r.rc, r.err)
+E   AssertionError: (1, "launch-level pre-push: L2-IGNORED: a governed launch session may not push .env, which the ignore rules match and ...nerror: failed to push some refs to '/tmp/pytest-of-coder/pytest-2609/test_empty_shallow_file_is_ref0/r/remote.git'
+E     ")
+E   assert (1 == 1 and 0 == 1)
+E    +  where 1 = <tests.hooks.test_launch_level_pre_push.Result object at 0x7a447d98bd90>.rc
+E    +  and   0 = len([])
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+XFAIL tests/hooks/test_launch_level_pre_push.py::test_shallow_file_toggled_inside_one_git_call_is_a_stated_residual - stated residual: a marker that exists only inside one git call is seen by no recheck point
+====== 2 failed, 1 passed, 386 deselected, 1 xfailed, 1 warning in 7.70s =======
+rc=0
+# observed on the hook before the edit (summary of the failures above): the persistent marker was refused with L2-IGNORE-RULES, not with the text 'history is shallow'; the empty marker was refused with L2-IGNORED; the clean control passed; the in-call toggle test xfailed (the stated residual).

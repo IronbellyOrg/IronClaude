@@ -1,0 +1,3 @@
+c34924c957995a071a7b6f20469e844c653e7979
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-remediationSourc-20261222-182642/artifacts/t1-green.log:8 ac=T1.AC2 amiss:n,false:n,harm:n,constraint:n the green log is only the tail of the whole run (441 passed) and lists no row for the new test's three shapes; fix: re-save a run of the new test alone with -v (not applied)
+A1 r1-1 F1.2 note src/superclaude/cli/reflect/config.py:119 ac=scope amiss:n,false:n,harm:n,constraint:n the _resolve_base docstring still says origin/HEAD with the short name; cosmetic, the brief named only the docstrings near lines 14 and 82

@@ -1,0 +1,7 @@
+e5a0e2d231073430520fe2f27e44359f108ec3fa 0d5199b4e2ff9638f62a4321816d4e4e0fc26190
+T12.AC1: met: .dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-194155/artifacts/pr-body.md:1-43
+T12.AC2: met: pr-body.md:33, :40-43
+T12.AC3: met: pr-body.md:1
+T12.AC4: met: pr-body.md:1-43
+F1.1 sev=blocking trigger=B2 ac=T12.AC1 at=.dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-194155/artifacts/pr-body.md:13 anchor=src/superclaude/cli/issue_watch/record.py:1081 chk=n,y,n,n family=pr-body-claim-accuracy fix=Replace "and every record that carries launch evidence stay as they are" with wording that says a claimed record is compacted even when it carries launch evidence, and loses that evidence (see Limits) covers="It says in plain words what the change does" first=A1 origin=new: The draft says every record that carries launch evidence stays as it is; a claimed record is compacted whatever launch evidence it carries.
+F1.2 sev=blocking trigger=B2 ac=T12.AC1 at=.dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-194155/artifacts/pr-body.md:30 anchor=src/superclaude/cli/issue_pipeline/discover.py:191 chk=n,y,n,n family=pr-body-claim-accuracy fix=Say "then the listing follows that line (governed, unadopted, adopted, or a report row)" covers="It says in plain words what the change does" first=A1 origin=new: The draft says a turned-back claimed row with a kept prompt line is listed as governed or unadopted; it can also be adopted or a report row.

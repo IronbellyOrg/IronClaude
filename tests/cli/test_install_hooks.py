@@ -101,6 +101,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "codegraph-session-start.sh",
         "block-bare-python.sh",
         "require-orca-worktree-agent.sh",
+        "block-detached-background.sh",
         "launch-job-identity.sh",
         "launch-level-guard.sh",
         "launch-level-pre-push.sh",
@@ -1206,8 +1207,8 @@ def test_launch_level_guard_script_is_packaged_listed_executable_and_mirrored():
 
 # T-23 / NFR-008: a byte change to the packaged L2 hook without a version bump
 # fails here. Bump L2_VERSION_LINE in the hook and here, then re-pin the sha256.
-L2_VERSION_LINE = "# launch-level-pre-push-version: 5"
-L2_HOOK_SHA256 = "226a366791780be081d52a5431fad69c62a3e5039529b44e4d606b308bf83337"
+L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
+L2_HOOK_SHA256 = "b7660113716ab322111639d8c44a44e1bbb80fe50c5d3b6c01c5df1679600985"
 
 
 def test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored():

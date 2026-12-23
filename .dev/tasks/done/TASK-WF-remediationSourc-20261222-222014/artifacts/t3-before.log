@@ -1,0 +1,41 @@
+# Python twin not yet edited; hook already edited by Task 2
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1622
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 60 items / 58 deselected / 2 selected
+
+tests/skills/test_issue_l2_install.py FF                                 [100%]
+
+=================================== FAILURES ===================================
+____________________ test_exclude_hash_agrees_with_the_hook ____________________
+tests/skills/test_issue_l2_install.py:785: in test_exclude_hash_agrees_with_the_hook
+    assert ours == theirs, (name, ours, theirs)
+E   AssertionError: ('link-to-file', 'irregular', '72df4fed8dd134cf0ae45ad4cc200223e3437c44785eabc32186c51755b5372c')
+E   assert 'irregular' == '72df4fed8dd1...6c51755b5372c'
+E     
+E     - 72df4fed8dd134cf0ae45ad4cc200223e3437c44785eabc32186c51755b5372c
+E     + irregular
+_______ test_exclude_state_is_unavailable_for_a_path_ending_in_a_newline _______
+tests/skills/test_issue_l2_install.py:800: in test_exclude_state_is_unavailable_for_a_path_ending_in_a_newline
+    assert orca._l2_exclude_state(str(l2.work), str(l2.home)) is None
+E   AssertionError: assert ('4703ce75c26dc57b', 'info-exclude 6671fe83b7a07c8932ee89164d1f2793b2318058eb8b98dc5c06ee0a5a3b0ec1\nexcludes-file /tm...ytest-2591/test_exclude_state_is_unavaila0/ex-file e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n') is None
+E    +  where ('4703ce75c26dc57b', 'info-exclude 6671fe83b7a07c8932ee89164d1f2793b2318058eb8b98dc5c06ee0a5a3b0ec1\nexcludes-file /tm...ytest-2591/test_exclude_state_is_unavaila0/ex-file e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n') = <function _l2_exclude_state at 0x74b7cfce59e0>('/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/clone', '/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/home')
+E    +    where <function _l2_exclude_state at 0x74b7cfce59e0> = orca._l2_exclude_state
+E    +    and   '/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/clone' = str(PosixPath('/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/clone'))
+E    +      where PosixPath('/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/clone') = <tests.skills.test_issue_l2_install.L2 object at 0x74b7ce43b550>.work
+E    +    and   '/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/home' = str(PosixPath('/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/home'))
+E    +      where PosixPath('/tmp/pytest-of-coder/pytest-2591/test_exclude_state_is_unavaila0/home') = <tests.skills.test_issue_l2_install.L2 object at 0x74b7ce43b550>.home
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_l2_install.py::test_exclude_hash_agrees_with_the_hook
+FAILED tests/skills/test_issue_l2_install.py::test_exclude_state_is_unavailable_for_a_path_ending_in_a_newline
+================= 2 failed, 58 deselected, 1 warning in 43.22s =================
+rc=0

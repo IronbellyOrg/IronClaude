@@ -981,6 +981,8 @@ _ROW = {
             "health": str,
             "result": str,
             "freshness": str,
+            # Issue 1599, additive: advancing, quiet or unknown (null on a pull request or inbox row).
+            "progress": (str, type(None)),
         },
         "summary": (str, type(None)),
         # Issue 706, stage 2, additive: the report's own "Next inspection" sentence.
@@ -2229,3 +2231,47 @@ def test_another_output_folder_gets_no_latest_json_and_no_trim(env):
     assert (archive / f"{STEM}.md").exists()
     assert not (archive / commands.LATEST_NAME).exists()
     assert not (env.sweeps / commands.LATEST_NAME).exists()
+
+
+# --- A ledger Run whose worker rows are concise: only a ``workspace`` string (issue 1614) --
+
+
+def _ledger_run(env, monkeypatch, tmp_path, *, inside: bool) -> None:
+    """RUN is named by the ledger only; its rows are the concise fixture's, re-pathed."""
+    rows = _captured("captured-worker-list-concise.json")["result"]["workers"]
+    for row in rows:
+        if "workspace" in row:
+            uuid = row.pop("workspace").split("::")[0]
+            if inside:  # the fixture's paths are outside this temporary project
+                row["workspace"] = f"{uuid}::{_worker_id(env).split('::')[1]}"
+    _canned(env, RUN, workers=rows)
+    _ps(env)
+    env.orca.respond(RUN_CURRENT, kind="no_binding")
+    entry = {"id": RUN, "source": "build", "reasons": ["new"]}
+    body = {"version": 1, "generated_at": "2026-11-08T11:30:00Z", "runs": [entry]}
+    (tmp_path / "ledger.json").write_text(json.dumps(body), "utf-8")
+    monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(tmp_path / "ledger.json"))
+
+
+def test_concise_rows_of_a_ledger_run_list_the_run_in_scope(env, monkeypatch, tmp_path):
+    _ledger_run(env, monkeypatch, tmp_path, inside=True)
+
+    payload = _payload(_run(env))
+
+    assert payload["scope"]["runs"] == [RUN]
+    report = Path(payload["report_path"]).read_text("utf-8")
+    assert report.splitlines()[1] != "Scope: Runs none"
+
+
+def test_ledger_run_with_no_readable_path_is_counted_and_never_named(
+    env, monkeypatch, tmp_path
+):
+    _ledger_run(env, monkeypatch, tmp_path, inside=False)
+
+    payload = _payload(_run(env))
+
+    assert (
+        _source(payload, "orca worker rows")["coverage"] == "3 without a worktree path"
+    )
+    text = json.dumps(payload) + Path(payload["report_path"]).read_text("utf-8")
+    assert not re.search(rf"{RUN}|ctx_f2|task_f2", text)

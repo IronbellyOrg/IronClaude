@@ -1,0 +1,15 @@
+........................................................................ [ 43%]
+........................................................................ [ 52%]
+........................................................................ [ 62%]
+........................................................................ [ 71%]
+........................................................................ [ 81%]
+........................................................................ [ 90%]
+......................................................................   [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-821/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-821/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-821
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 757 passed, 1 warning in 218.59s (0:03:38) ==================

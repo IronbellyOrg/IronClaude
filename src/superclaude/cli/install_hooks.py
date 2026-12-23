@@ -78,6 +78,9 @@ _FRESHNESS_SCRIPTS = [
     # PreToolUse(Bash) gate: blocks `orca worktree create` without `--agent` with
     # exit 2 and the exact form to use; fails open (exit 0) on anything it cannot judge.
     "require-orca-worktree-agent.sh",
+    # PreToolUse(Bash) gate (issue #1599): blocks a run_in_background call that puts its job
+    # behind a lone `&`, with exit 2; fails open (exit 0) on anything it cannot judge.
+    "block-detached-background.sh",
     # PreToolUse Bash identity adapter; ordinary sessions stay unmodified.
     "launch-job-identity.sh",
     # UserPromptSubmit + PreToolUse launch-level guard (L1); ordinary sessions

@@ -1,0 +1,127 @@
+git diff 1135fc4aff3060d87a62f79cc4baa27c97beb8f3 -- src/superclaude/cli/issue_watch/cycle.py tests/issue_watch/test_cycle.py
+
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index c24e7d0ed..8bf7c4a6d 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -1345,6 +1345,9 @@ class _Cycle:
+             if self.halt:
+                 break
+             assert self.doc is not None
++            # W13 stage 2: a compact row gets its full entry back before it is examined
++            if n in self.doc.completed:
++                self._set(record.rehydrate(self.doc, n))
+             c = _Cand(n, by_number[n], self.doc.entries.get(n))
+             try:
+                 reason, state = self._examine(c)
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index 6f2453680..e404b03e0 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -10880,3 +10880,97 @@ def test_the_unknown_replay_still_runs_after_a_trim__w13(
+     stored = tmp_state.load().entries
+     assert sorted(stored) == [9, 500]
+     assert (stored[9].state, stored[9].last_reason) == ("launched", "retry_launched")
++
++
++# ------------------------------- W13 stage 2: a row turns back into its entry (issue 821)
++
++_W13S2_OLD = CYCLE_NOW - timedelta(days=40)  # old enough for a claimed entry to compact
++
++
++def _w13s2_rows(tmp_state, *, claimed=(), exhausted=()) -> None:
++    """Store the given issues as compact rows: a claimed entry 40 days old, a tombstone."""
++    for n in claimed:
++        _seed(tmp_state, n, "claimed", _W13S2_OLD)
++    for n in exhausted:
++        _seed(tmp_state, n, "exhausted", _W13_PAST)
++    doc, done, _ = record.compact_store(tmp_state.load(), frozenset(), CYCLE_NOW, 0)
++    assert done == tuple(sorted((*claimed, *exhausted)))
++    tmp_state.save(doc)
++    stored = tmp_state.load()
++    assert sorted(stored.completed) == sorted((*claimed, *exhausted))
++    assert not set(stored.completed) & set(stored.entries)
++
++
++def test_an_examined_issue_with_a_row_gets_its_entry_back__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    world = gh_world()
++    world.issue(9)  # the claimed one: one Project read, then it stays dispatched
++    world.issue(10)  # the tombstone
++    _w13s2_rows(tmp_state, claimed=(9,), exhausted=(10,))
++    before = tmp_state.load().completed
++    assert sorted(before) == [9, 10] and 9 not in tmp_state.load().entries
++    res, deps = _run(tmp_path, tmp_state, world)
++    assert (res.exit_code, res.reason) == (0, "cycle_complete")
++    assert _decisions(_lines_of(tmp_state, res)) == [
++        (9, "already_dispatched"),
++        (10, "already_dispatched"),
++    ]
++    saved = tmp_state.load()
++    assert saved.completed == {}  # both rows are gone
++    claimed, tombstone = saved.entries[9], saved.entries[10]
++    assert claimed.state == "claimed" and claimed.updated_at == before[9].since
++    assert tombstone.state == "abandoned"
++    assert tombstone.last_reason == "attempts_exhausted"
++    assert deps.launcher.calls == []
++
++
++def test_an_unexamined_discovered_row_stays__w13s2(tmp_path, tmp_state, gh_world):
++    world = gh_world()
++    for n in range(
++        1, 13
++    ):  # 12 discovered issues; only MAX_CANDIDATES (10) are examined
++        world.issue(n, assignees=["other-user"])
++    _w13s2_rows(tmp_state, exhausted=(3, 12))
++    res, _ = _run(tmp_path, tmp_state, world)
++    assert res.exit_code == 0
++    decided = [n for n, _ in _decisions(_lines_of(tmp_state, res))]
++    assert 3 in decided and 12 not in decided  # 12 is past the cut
++    saved = tmp_state.load()
++    assert sorted(saved.completed) == [
++        12
++    ]  # the examined one came back, the other stays
++    assert sorted(saved.entries) == [3]
++
++
++def test_a_dry_run_turns_the_row_back_in_memory_and_writes_nothing__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    world = gh_world()
++    world.issue(9)
++    _w13s2_rows(tmp_state, claimed=(9,))
++    before = _w13_file(tmp_state).read_bytes()
++    res, _ = _run(tmp_path, tmp_state, world, dry_run=True)
++    assert res.exit_code == 0
++    assert _decisions(res.lines) == [(9, "already_dispatched")]  # it was examined
++    assert _w13_file(tmp_state).read_bytes() == before  # and nothing was written
++    assert sorted(tmp_state.load().completed) == [9]
++
++
++def test_the_unknown_replay_still_runs_with_rows_present__w13s2(
++    tmp_path, tmp_state, gh_world, gate_open
++):
++    world = gh_world()
++    world.issue(9)
++    _seed_unknown(tmp_state, world)
++    _w13s2_rows(tmp_state, claimed=(500,), exhausted=(600,))
++    launcher = FakeLauncher(retry_outcomes=[_replied()])
++    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
++    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
++    assert len(launcher.retry_calls) == 1 and launcher.calls == []
++    stored = tmp_state.load()
++    assert sorted(stored.completed) == [500, 600]  # rows of undiscovered issues stay
++    assert (stored.entries[9].state, stored.entries[9].last_reason) == (
++        "launched",
++        "retry_launched",
++    )
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with codegraph_node and Read): _candidates has one caller, _steps (src/superclaude/cli/issue_watch/cycle.py:1208), whose call is unchanged. The new lines call record.rehydrate (added by Task 2, src/superclaude/cli/issue_watch/record.py) and the existing _set; _launch and the replay pass are not touched. A store with an empty completed map takes the same path as before, so the earlier tests in test_cycle.py are unaffected (full file: 1066 passed).

@@ -297,6 +297,12 @@ def test_the_brief_documents_a_worker_done_call_the_guard_accepts(tmp_path, leve
         "orca worktree list *",
         "orca * status orchestration send --to dispatch:ctx_o",
         "orca agent launch --name w --help",
+        "orca skills install x",
+        "orca skills update x",
+        "orca skills share x",
+        "orca skills installed foo",
+        "orca skills get *",
+        "orca --json skills get x",
     ],
 )
 def test_every_other_orca_word_stays_blocked_for_a_bound_worker(tmp_path, command):
@@ -314,6 +320,11 @@ def test_every_other_orca_word_stays_blocked_for_a_bound_worker(tmp_path, comman
         "orca worktree list",
         "orca list --help",
         "orca agent launch -h",
+        "orca skills get orchestration",
+        "orca skills list",
+        "orca skills list --json",
+        "orca skills get orchestration --reference recovery-and-cleanup",
+        "/usr/local/bin/orca skills get orchestration",
     ],
 )
 def test_the_read_only_orca_forms_stay_allowed_for_a_bound_worker(tmp_path, command):

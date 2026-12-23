@@ -52,6 +52,7 @@ TOP_KEYS = [
     "entries",
     "seen_status",
     "rearmed",
+    "completed",
 ]
 ENTRY_KEYS = [
     "issue",
@@ -133,7 +134,7 @@ def failed_entry_raw(n: int = 9) -> dict:
 def store_raw(**over: object) -> dict:
     """A valid on-disk document with one ``pending`` and one ``failed`` entry."""
     raw = {
-        "schema_version": 3,
+        "schema_version": 4,
         "created_at": "2026-11-07T10:00:00Z",
         "next_permitted_at": None,
         "last_completed_cycle_at": "2026-11-07T11:30:00Z",
@@ -142,6 +143,7 @@ def store_raw(**over: object) -> dict:
         "entries": {"7": entry_raw(7), "9": failed_entry_raw(9)},
         "seen_status": {"7": {"status": "In review", "at": T0}},
         "rearmed": {"7": T0},
+        "completed": {},
     }
     return _apply(raw, over)
 
@@ -182,7 +184,7 @@ def hold(store: FileStore):
 def test_valid_document_loads_with_int_keys_and_aware_times(tmp_state):
     put(tmp_state, store_raw())
     doc = tmp_state.load()
-    assert doc.schema_version == 3
+    assert doc.schema_version == 4
     assert doc.created_at == datetime(2026, 11, 7, 10, 0, tzinfo=timezone.utc)
     assert sorted(doc.entries) == [7, 9]
     assert sorted(doc.considered) == [7, 9]
@@ -421,8 +423,8 @@ def test_ac22_naive_or_non_z_time_is_store_invalid__nfr011(tmp_state, place, bad
 
 @pytest.mark.parametrize(
     "version",
-    [True, False, "1", 1.0, None, 4, 99, 0, -1],
-    ids=["true", "false", "str", "float", "null", "four", "99", "zero", "minus1"],
+    [True, False, "1", 1.0, None, 5, 99, 0, -1],
+    ids=["true", "false", "str", "float", "null", "five", "99", "zero", "minus1"],
 )
 def test_ac22_bad_schema_version_is_store_invalid__nfr011(tmp_state, version):
     assert_invalid(tmp_state, json.dumps(store_raw(schema_version=version)).encode())
@@ -441,7 +443,7 @@ def test_validate_rejects_non_dict_input_without_touching_files():
 def v0_raw() -> dict:
     """A test-only v0 document: version 0 plus a legacy key the step removes."""
     raw = store_raw(schema_version=0, seen_status={}, rearmed={})
-    for key in ("seen_status", "rearmed"):  # a v0/v1 document has neither map
+    for key in ("seen_status", "rearmed", "completed"):  # a v0 to v3 document has none
         del raw[key]
     for entry in raw["entries"].values():
         del entry["retry_at"], entry["launch_prompt"]
@@ -456,7 +458,12 @@ def v0_to_v1(doc: dict) -> dict:
     return new
 
 
-V0_STEPS = {0: v0_to_v1, 1: record.MIGRATIONS[1], 2: record.MIGRATIONS[2]}
+V0_STEPS = {
+    0: v0_to_v1,
+    1: record.MIGRATIONS[1],
+    2: record.MIGRATIONS[2],
+    3: record.MIGRATIONS[3],
+}
 EMPTY_MAPS = {"seen_status": {}, "rearmed": {}}
 
 
@@ -464,7 +471,7 @@ def test_ac22_migrate_keeps_every_entry_and_consumed_at__nfr011():
     old = v0_raw()
     snapshot = json.dumps(old, sort_keys=True)
     moved = migrate(old, migrations=V0_STEPS)
-    assert moved["schema_version"] == 3
+    assert moved["schema_version"] == 4
     assert json.dumps(old, sort_keys=True) == snapshot  # input never mutated
     assert moved["entries"] == store_raw()["entries"]
     doc = validate(moved)
@@ -480,7 +487,7 @@ def test_migrate_current_version_is_returned_as_is():
 
 
 def test_migrations_ship_the_v1_step_and_default_has_no_step_for_v0():
-    assert set(record.MIGRATIONS) == {1, 2}
+    assert set(record.MIGRATIONS) == {1, 2, 3}
     with pytest.raises(StoreError) as info:
         migrate(v0_raw())
     assert info.value.reason == "store_invalid"
@@ -513,7 +520,7 @@ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
         ({}, {}),
         ({"schema_version": True}, {}),
         ({"schema_version": "0"}, {0: v0_to_v1}),
-        ({"schema_version": 4}, {0: v0_to_v1}),
+        ({"schema_version": 5}, {0: v0_to_v1}),
         ({"schema_version": 0}, {}),
         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 0}}),
         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 2}}),
@@ -563,7 +570,7 @@ def test_ac22_saving_a_migrated_store_writes_the_current_version__nfr011(tmp_sta
     store = FileStore(tmp_state.state_dir, migrations=V0_STEPS)
     store.save(store.load())
     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
-    assert written["schema_version"] == 3
+    assert written["schema_version"] == 4
     assert "legacy_note" not in written
     assert store.load().entries[7].consumed_at == FIXED_NOW
     assert store.migrated is False
@@ -1824,12 +1831,12 @@ def test_ac17_init_state_writes_an_empty_store_stamped_with_now__fr026(tmp_path)
     store = init_state(tmp_path / "state", FIXED_NOW)
     doc = store.load()
     assert doc.created_at == FIXED_NOW
-    assert doc.schema_version == 3
+    assert doc.schema_version == 4
     assert doc.next_permitted_at is None
     assert doc.last_completed_cycle_at is None
     assert (dict(doc.considered), doc.consumed_log, dict(doc.entries)) == ({}, (), {})
     assert json.loads((store.state_dir / "dispatch.json").read_bytes()) == {
-        "schema_version": 3,
+        "schema_version": 4,
         "created_at": T0,
         "next_permitted_at": None,
         "last_completed_cycle_at": None,
@@ -1838,6 +1845,7 @@ def test_ac17_init_state_writes_an_empty_store_stamped_with_now__fr026(tmp_path)
         "entries": {},
         "seen_status": {},
         "rearmed": {},
+        "completed": {},
     }
     assert (store.state_dir / "lock").read_bytes() == b""
     later = init_state(tmp_path / "later", NOW_B)
@@ -2451,28 +2459,28 @@ def test_set_last_completed_stamps_exactly_now_and_nothing_else():
 def v1_raw() -> dict:
     """A version 1 store: no ``seen_status`` and no ``rearmed``."""
     raw = store_raw(schema_version=1)
-    del raw["seen_status"], raw["rearmed"]
+    del raw["seen_status"], raw["rearmed"], raw["completed"]
     for entry in raw["entries"].values():
         del entry["retry_at"], entry["launch_prompt"]
     return raw
 
 
-def test_a_version_1_store_loads_migrated_and_is_saved_at_version_3(tmp_state):
+def test_a_version_1_store_loads_migrated_and_is_saved_at_version_4(tmp_state):
     put(tmp_state, v1_raw())
     doc = tmp_state.load()
     assert tmp_state.migrated is True
-    assert doc.schema_version == 3
+    assert doc.schema_version == 4
     assert (dict(doc.seen_status), dict(doc.rearmed)) == ({}, {})
     assert sorted(doc.entries) == [7, 9]
     tmp_state.save(doc)
     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
-    assert written["schema_version"] == 3
+    assert written["schema_version"] == 4
     assert written["seen_status"] == {} and written["rearmed"] == {}
     assert tmp_state.load() == doc and tmp_state.migrated is False
 
 
-def test_a_version_4_store_is_still_refused(tmp_state):
-    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=4)).encode())
+def test_a_version_5_store_is_still_refused(tmp_state):
+    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=5)).encode())
 
 
 # ---------------------------------------- schema 3: retry_at and launch_prompt (W11)
@@ -2481,6 +2489,7 @@ def test_a_version_4_store_is_still_refused(tmp_state):
 def v2_raw() -> dict:
     """A version 2 store: entries have neither ``retry_at`` nor ``launch_prompt``."""
     raw = store_raw(schema_version=2)
+    del raw["completed"]
     raw["entries"]["8"] = entry_raw(
         8,
         state="unknown",
@@ -2496,7 +2505,7 @@ def test_a_version_2_store_migrates_with_the_retry_stamp(tmp_state):
     put(tmp_state, v2_raw())
     doc = tmp_state.load()
     assert tmp_state.migrated is True
-    assert doc.schema_version == 3
+    assert doc.schema_version == 4
     assert doc.entries[8].retry_at == datetime(2026, 11, 7, 12, 30, tzinfo=timezone.utc)
     assert doc.entries[7].retry_at is None and doc.entries[9].retry_at is None
     assert all(e.launch_prompt is None for e in doc.entries.values())
@@ -3241,3 +3250,517 @@ def test_a_trimmed_store_validates_and_loads__w13(tmp_state):
     assert validate(record._to_raw(trimmed)) == trimmed
     tmp_state.save(trimmed)
     assert tmp_state.load() == trimmed
+
+
+# ------------------------------------ compaction into rows (W13 stage 2, issue 821)
+
+W13S2_NOW = W13_T0 + timedelta(
+    days=40
+)  # every entry of the builders below is 40 days old
+
+
+def compactable_store(target: int) -> StoreDoc:
+    """A valid document whose saved bytes are exactly ``target`` and that compaction shrinks.
+
+    Unlike ``sized_store`` it holds a compactable tombstone (issue 101) and an aged
+    ``claimed`` entry (102), beside a ``failed`` entry (103) that compaction must keep
+    and the ``pending`` entry (7) that carries the padding.
+    """
+
+    def build(pad: int) -> StoreDoc:
+        return doc_of(
+            entry_raw(7, launch_cwd="/work/" + "a" * pad),
+            tombstone_raw(101),
+            STATE_RAWS["claimed"](102),
+            failed_entry_raw(103),
+        )
+
+    base = len(record.serialize_store(build(0)))
+    doc = build(target - base)
+    assert len(record.serialize_store(doc)) == target
+    return doc
+
+
+def compact_kind(raw: dict, discovered=frozenset(), now=W13S2_NOW):
+    entry = doc_of(raw).entries[raw["issue"]]
+    return record.compact_eligible(entry, discovered, now)
+
+
+def test_compact_eligible_by_state_and_fields__w13s2():
+    assert compact_kind(tombstone_raw(7)) == "exhausted"  # finished at once
+    assert compact_kind(STATE_RAWS["claimed"](7)) == "claimed"  # 40 days old
+    for state in ("pending", "launched", "unknown", "failed"):
+        assert compact_kind(STATE_RAWS[state](7)) is None, state
+    for reason in ("spawn_error", "pending_orphan", "claim_not_observed"):
+        raw = entry_raw(7, state="abandoned", last_reason=reason)
+        assert compact_kind(raw) is None, reason
+    # a claimed entry: 10 days is the line (the owner's choice), whatever the other fields say
+    claimed = STATE_RAWS["claimed"](7)
+    ten = record.COMPACT_CLAIMED_AGE
+    assert ten == timedelta(days=10)
+    just_before = W13_T0 + ten - timedelta(seconds=1)
+    assert compact_kind(claimed, now=just_before) is None  # 9 d 23 h 59 min 59 s
+    assert compact_kind(claimed, now=W13_T0 + ten) == "claimed"  # exactly 10 days
+    just_after = W13_T0 + ten + timedelta(seconds=1)
+    assert compact_kind(claimed, now=just_after) == "claimed"  # 10 d 0 h 0 min 1 s
+    # each protecting field, set in turn on an otherwise finished tombstone
+    tomb = doc_of(tombstone_raw(7)).entries[7]
+    for over in (
+        {"launches": 1},
+        {"consumed_at": W13_T0},
+        {"pending_at": W13_T0},
+        {"operation_id": "op-1"},
+    ):
+        protected = dataclasses.replace(tomb, **over)
+        assert record.compact_eligible(protected, frozenset(), W13S2_NOW) is None, over
+    # a complete read lacks the issue; a discovered issue stays; no read stays
+    assert compact_kind(tombstone_raw(7), frozenset({8})) == "exhausted"
+    assert compact_kind(tombstone_raw(7), frozenset({7})) is None
+    assert compact_kind(claimed, frozenset({7})) is None
+    assert compact_kind(tombstone_raw(7), None) is None
+    assert compact_kind(claimed, None) is None
+    assert (
+        compact_kind(tombstone_raw(7), frozenset()) == "exhausted"
+    )  # empty is complete
+
+
+@pytest.mark.parametrize(
+    ("target", "compacted"),
+    [(1_048_575, ()), (1_048_576, ()), (1_048_577, (101, 102))],
+)
+def test_compact_store_threshold_is_strict__w13s2(tmp_state, target, compacted):
+    tmp_state.save(compactable_store(target))
+    assert (tmp_state.state_dir / "dispatch.json").stat().st_size == target
+    doc = tmp_state.load()  # the store the cycle compacts is a loaded one
+    result, done, size = record.compact_store(doc, frozenset(), W13S2_NOW)
+    assert done == compacted
+    if compacted:
+        assert size == len(record.serialize_store(result)) < target
+        assert sorted(result.completed) == [101, 102] and sorted(result.entries) == [
+            7,
+            103,
+        ]
+    else:
+        assert result is doc and size == target  # `>` written as `>=` would fail here
+
+
+def test_compact_store_keeps_every_protected_entry__w13s2():
+    claimed = [STATE_RAWS["claimed"](n) for n in range(1000, 2500)]  # about 1,500
+    tombstones = [tombstone_raw(n) for n in range(5000, 5300)]
+    kinds = (
+        STATE_RAWS["pending"],
+        STATE_RAWS["launched"],
+        STATE_RAWS["unknown"],
+        failed_entry_raw,
+        lambda n: entry_raw(n, state="abandoned", last_reason="spawn_error"),
+        lambda n: entry_raw(n, state="abandoned", last_reason="pending_orphan"),
+        lambda n: entry_raw(n, state="abandoned", last_reason="claim_not_observed"),
+    )
+    protected = []
+    for i, make in enumerate(kinds):
+        protected += [make(3000 + 100 * i + k) for k in range(50)]
+    doc = doc_of(*claimed, *tombstones, *protected)
+    assert len(record.serialize_store(doc)) > record.STORE_SIZE_LIMIT
+    result, done, size = record.compact_store(doc, frozenset(), W13S2_NOW)
+    assert done == tuple(range(1000, 2500)) + tuple(range(5000, 5300))
+    assert size == len(record.serialize_store(result)) <= record.STORE_SIZE_LIMIT
+    assert sorted(result.entries) == sorted(raw["issue"] for raw in protected)
+    for raw in protected:  # every protected entry survives field for field
+        assert result.entries[raw["issue"]] == doc.entries[raw["issue"]]
+    assert {n: row.kind for n, row in result.completed.items()} == {
+        **{raw["issue"]: "claimed" for raw in claimed},
+        **{raw["issue"]: "exhausted" for raw in tombstones},
+    }
+    assert validate(record._to_raw(result)) == result
+    assert record.day_cap_count(result, W13S2_NOW) == record.day_cap_count(
+        doc, W13S2_NOW
+    )
+
+
+def test_compact_store_keeps_the_day_cap_count__w13s2():
+    consumed = W13_T0 + timedelta(
+        days=40
+    )  # a hand-built claimed entry: old, with a recent launch
+    text = "2026-12-17T12:00:00Z"
+    assert datetime.fromisoformat(text.replace("Z", "+00:00")) == consumed
+    doc = doc_of(
+        entry_raw(7, state="claimed", last_reason="claimed", consumed_at=text),
+        failed_entry_raw(8),
+        consumed_log=(text, text, "2026-12-17T12:30:00Z"),
+    )
+    for now in (
+        consumed + timedelta(hours=24) + timedelta(seconds=1),  # just after the edge
+        consumed + timedelta(hours=24),  # the consumed time has just left the window
+        consumed + timedelta(hours=24) - timedelta(seconds=1),  # one second before
+        consumed + timedelta(hours=1),
+    ):
+        result, done, _ = record.compact_store(doc, frozenset(), now, limit=1)
+        assert done == (7,)
+        assert record.day_cap_count(result, now) == record.day_cap_count(doc, now)
+        assert result.completed[7].kind == "claimed" and 7 not in result.entries
+
+
+def test_compact_store_never_drops_a_row_and_never_loses_an_issue__w13s2():
+    base = doc_of(tombstone_raw(101), failed_entry_raw(103), STATE_RAWS["claimed"](102))
+    doc = with_rows(base, n12=ROW, n13=EXHAUSTED_ROW)
+    result, done, _ = record.compact_store(doc, frozenset(), W13S2_NOW, limit=1)
+    assert done == (101, 102)
+    assert {12, 13} <= set(result.completed) and set(result.completed) == {
+        12,
+        13,
+        101,
+        102,
+    }
+    assert set(doc.entries) | set(doc.completed) == set(result.entries) | set(
+        result.completed
+    )
+    assert not set(result.entries) & set(result.completed)  # one place only
+    for n, row in doc.completed.items():
+        assert result.completed[n] == row
+    # a store of rows only stays above the limit and comes back whole: nothing is dropped
+    rows_only = with_rows(doc_of(), n12=ROW, n13=EXHAUSTED_ROW)
+    again, done, size = record.compact_store(rows_only, frozenset(), W13S2_NOW, limit=1)
+    assert again is rows_only and done == () and size > 1
+
+
+def test_compact_store_is_pure_idempotent_and_deterministic__w13s2():
+    doc = doc_of(tombstone_raw(7), STATE_RAWS["claimed"](8), entry_raw(9))
+    before = copy.deepcopy(doc)
+    first = record.compact_store(doc, frozenset(), W13S2_NOW, limit=1)
+    assert doc == before  # the input document is not mutated
+    assert record.compact_store(doc, frozenset(), W13S2_NOW, limit=1) == first
+    again, done, _ = record.compact_store(first[0], frozenset(), W13S2_NOW, limit=1)
+    assert again is first[0] and done == ()  # a second call changes nothing
+    none_read, done, _ = record.compact_store(doc, None, W13S2_NOW, limit=1)
+    assert none_read is doc and done == ()  # no complete read, no compaction
+
+
+def test_a_compacted_store_validates_loads_and_is_smaller__w13s2(tmp_state):
+    doc = doc_of(entry_raw(7), tombstone_raw(8), STATE_RAWS["claimed"](9))
+    result, done, size = record.compact_store(doc, frozenset(), W13S2_NOW, limit=1)
+    assert done == (8, 9)
+    assert validate(record._to_raw(result)) == result
+    tmp_state.save(result)
+    assert tmp_state.load() == result
+    assert (
+        size == len(record.serialize_store(result)) < len(record.serialize_store(doc))
+    )
+    # a row adds less than a third of the bytes its full entry added
+    empty = len(record.serialize_store(doc_of()))
+    for raw, kind in (
+        (tombstone_raw(8), "exhausted"),
+        (STATE_RAWS["claimed"](9), "claimed"),
+    ):
+        full = len(record.serialize_store(doc_of(raw))) - empty
+        compact, _, _ = record.compact_store(
+            doc_of(raw), frozenset(), W13S2_NOW, limit=1
+        )
+        assert compact.completed[raw["issue"]].kind == kind
+        row = len(record.serialize_store(compact)) - empty
+        assert row * 3 < full, (kind, row, full)
+
+
+# ------------------------- completed rows: one place, rehydrate, reset (W13 stage 2)
+
+ROW = record.Completed("claimed", FIXED_NOW, NOW_B, 22)
+EXHAUSTED_ROW = record.Completed("exhausted", FIXED_NOW, FIXED_NOW, None)
+
+
+def with_rows(doc: StoreDoc, **rows: record.Completed) -> StoreDoc:
+    """``doc`` plus rows keyed ``n<issue>=row``; a test-only builder (validate skips it)."""
+    completed = {**doc.completed, **{int(k[1:]): v for k, v in rows.items()}}
+    return dataclasses.replace(doc, completed=completed)
+
+
+def test_a_transition_that_writes_an_entry_drops_the_issue_row__w13s2():
+    now = NOW_B + timedelta(hours=1)
+    cases = {
+        "mark_claimed from launched": (
+            STATE_RAWS["launched"],
+            lambda d: record.mark_claimed(d, 7, now),
+        ),
+        "mark_launched from pending": (
+            STATE_RAWS["pending"],
+            lambda d: record.mark_launched(d, 7, "op-1", now),
+        ),
+        "mark_retry_closed from unknown": (
+            STATE_RAWS["unknown"],
+            lambda d: record.mark_retry_closed(d, 7, "retry_not_attempted", now),
+        ),
+        "fail from failed": (
+            STATE_RAWS["failed"],
+            lambda d: record.fail(d, 7, "prompt_invalid", now),
+        ),
+        "mark_pending from failed": (
+            STATE_RAWS["failed"],
+            lambda d: record.mark_pending(d, 7, CTX, now),
+        ),
+    }
+    for name, (raw, verb) in cases.items():
+        before = with_rows(doc_of(raw(7)), n7=ROW)  # a state validate would refuse
+        snapshot = copy.deepcopy(before)
+        after = verb(before)
+        assert 7 in after.entries and 7 not in after.completed, name
+        assert before == snapshot, name  # the input is not changed
+        assert validate(record._to_raw(after)) == after, name  # one map only
+
+
+def test_every_writing_verb_refuses_a_row_only_issue__w13s2():
+    doc = with_rows(doc_of(failed_entry_raw(9)), n7=ROW)
+    snapshot = copy.deepcopy(doc)
+    verbs = {
+        "fail": lambda d: record.fail(d, 7, "prompt_invalid", NOW_B),
+        "mark_pending": lambda d: record.mark_pending(d, 7, CTX, NOW_B),
+        "mark_claimed": lambda d: record.mark_claimed(d, 7, NOW_B),
+        "mark_retry_closed": lambda d: record.mark_retry_closed(
+            d, 7, "retry_not_attempted", NOW_B
+        ),
+        "mark_retry_outcome": lambda d: record.mark_retry_outcome(
+            d, 7, "retry_launched", NOW_B
+        ),
+        "rearm": lambda d: record.rearm(d, 7, NOW_B),
+        "mark_launched": lambda d: record.mark_launched(d, 7, "op-1", NOW_B),
+        "mark_unknown": lambda d: record.mark_unknown(d, 7, None, NOW_B),
+        "mark_spawn_error": lambda d: record.mark_spawn_error(d, 7, NOW_B),
+    }
+    for name, verb in verbs.items():
+        with pytest.raises(TransitionError):
+            verb(doc)
+        assert doc == snapshot, name
+    assert 7 not in doc.entries and doc.completed[7] == ROW
+
+
+def test_rehydrate_builds_the_full_entry_of_each_kind__w13s2():
+    base = doc_of(failed_entry_raw(9))
+    claimed = record.rehydrate(with_rows(base, n12=ROW), 12)
+    assert 12 not in claimed.completed and sorted(claimed.entries) == [9, 12]
+    assert claimed.entries[12] == blank(
+        issue=12,
+        state="claimed",
+        approval_event_id=22,
+        pending_at=NOW_B,
+        created_at=FIXED_NOW,
+        updated_at=FIXED_NOW,
+        last_reason="claimed",
+    )
+    # what the row does not keep (the approver and the approval time) is None
+    assert claimed.entries[12].approver_id is None
+    assert claimed.entries[12].approved_at is None
+    assert validate(record._to_raw(claimed)) == claimed  # validates and round-trips
+    exhausted = record.rehydrate(with_rows(base, n12=EXHAUSTED_ROW), 12)
+    assert 12 not in exhausted.completed
+    assert validate(record._to_raw(exhausted)) == exhausted
+    failed = doc_of()
+    for _ in range(record.MAX_ATTEMPTS):
+        failed = record.fail(failed, 12, "prompt_invalid", FIXED_NOW)
+    assert exhausted.entries[12] == failed.entries[12]  # the tombstone fail writes
+
+
+def test_rehydrate_returns_the_same_document_when_there_is_nothing_to_do__w13s2():
+    doc = with_rows(doc_of(failed_entry_raw(9)), n12=ROW)
+    assert record.rehydrate(doc, 13) is doc  # neither entry nor row
+    assert record.rehydrate(doc, 9) is doc  # an entry, no row
+    both = with_rows(doc_of(failed_entry_raw(9)), n9=ROW)  # an invalid document
+    assert record.rehydrate(both, 9) is both  # the entry wins; nothing is replaced
+    once = record.rehydrate(doc, 12)
+    assert record.rehydrate(once, 12) is once  # a second rehydrate changes nothing
+
+
+def test_rehydrate_keeps_the_rearm_floor__w13s2():
+    # the floor the cycle computes for an entry (cycle.py _rearm)
+    def floor(e: Entry) -> datetime:
+        return max(t for t in (e.pending_at or e.updated_at, e.retry_at) if t)
+
+    full = validate(
+        store_raw(
+            entries={
+                "7": entry_raw(
+                    7,
+                    state="claimed",
+                    pending_at="2026-11-07T12:05:00Z",
+                    updated_at="2026-11-07T12:09:00Z",
+                    last_reason="claimed",
+                )
+            }
+        )
+    ).entries[7]
+    row = record.Completed(
+        "claimed", full.updated_at, floor(full), full.approval_event_id
+    )
+    back = record.rehydrate(with_rows(doc_of(), n7=row), 7).entries[7]
+    assert (
+        floor(back) == floor(full) == datetime(2026, 11, 7, 12, 5, tzinfo=timezone.utc)
+    )
+    assert back.retry_at is None
+
+
+def test_expand_completed_turns_every_row_into_its_entry_and_changes_nothing_else__w13s2():
+    doc = with_rows(doc_of(failed_entry_raw(9)), n12=ROW, n13=EXHAUSTED_ROW)
+    snapshot = copy.deepcopy(doc)
+    expanded = record.expand_completed(doc)
+    assert doc == snapshot  # the input is not changed
+    assert dict(expanded.completed) == {} and sorted(expanded.entries) == [9, 12, 13]
+    assert expanded.entries[12] == record.rehydrate(doc, 12).entries[12]
+    assert expanded.entries[13] == record.rehydrate(doc, 13).entries[13]
+    assert (
+        dataclasses.replace(expanded, entries=doc.entries, completed=doc.completed)
+        == doc
+    )
+    plain = doc_of(failed_entry_raw(9))
+    assert record.expand_completed(plain) is plain  # no row: the same object
+    assert record.day_cap_count(expanded, NOW_B) == record.day_cap_count(doc, NOW_B)
+
+
+def test_reset_entry_removes_a_compact_tombstone_and_refuses_a_compact_claimed_row__w13s2():
+    doc = with_rows(
+        doc_of(failed_entry_raw(8), consumed_log=LOG_IN), n12=EXHAUSTED_ROW, n13=ROW
+    )
+    after = record.reset_entry(doc, 12, NOW_B)
+    assert 12 not in after.completed and after.completed[13] == ROW
+    assert after.entries == doc.entries
+    assert after.consumed_log == LOG_KEPT  # pruned like any reset
+    assert record.day_cap_count(after, NOW_B) == record.day_cap_count(doc, NOW_B)
+    assert 12 in doc.completed  # the input is not changed
+    for n in (13, 14):  # a claimed row, and neither entry nor row
+        with pytest.raises(TransitionError):
+            record.reset_entry(doc, n, NOW_B)
+
+
+# ------------------------------------------- completed rows, schema 4 (W13 stage 2)
+
+
+def completed_raw(kind: str = "claimed", **over: object) -> dict:
+    """A valid row of the ``completed`` map."""
+    raw = {
+        "kind": kind,
+        "since": T0,
+        "floor": "2026-11-07T12:05:00Z",
+        "approval_event_id": 22,
+    }
+    return _apply(raw, over)
+
+
+def test_migration_3_to_4_adds_an_empty_completed_map__w13s2():
+    old = store_raw(schema_version=3)
+    del old["completed"]
+    snapshot = json.dumps(old, sort_keys=True)
+    moved = migrate(old)
+    assert moved["schema_version"] == 4 and moved["completed"] == {}
+    assert json.dumps(old, sort_keys=True) == snapshot  # input never mutated
+    assert {
+        k: v for k, v in moved.items() if k not in ("schema_version", "completed")
+    } == {k: v for k, v in old.items() if k != "schema_version"}
+    doc = validate(moved)
+    assert dict(doc.completed) == {} and sorted(doc.entries) == [7, 9]
+
+
+def test_a_schema_3_file_loads_migrated_with_an_empty_completed_map__w13s2(tmp_state):
+    old = store_raw(schema_version=3)
+    del old["completed"]
+    put(tmp_state, old)
+    doc = tmp_state.load()
+    assert tmp_state.migrated is True
+    assert dict(doc.completed) == {}
+
+
+def test_a_store_with_completed_rows_round_trips__w13s2(tmp_state):
+    raw = store_raw(
+        entries={"9": failed_entry_raw(9)},
+        completed={
+            "7": completed_raw("claimed"),
+            "12": completed_raw("exhausted", approval_event_id=None),
+        },
+    )
+    put(tmp_state, raw)
+    doc = tmp_state.load()
+    assert tmp_state.migrated is False
+    assert doc.completed[7] == record.Completed(
+        "claimed",
+        datetime(2026, 11, 7, 12, 0, tzinfo=timezone.utc),
+        datetime(2026, 11, 7, 12, 5, tzinfo=timezone.utc),
+        22,
+    )
+    assert (
+        doc.completed[12].kind == "exhausted"
+        and doc.completed[12].approval_event_id is None
+    )
+    assert validate(record._to_raw(doc)) == doc
+    tmp_state.save(doc)
+    first = (tmp_state.state_dir / "dispatch.json").read_bytes()
+    assert tmp_state.load() == doc
+    tmp_state.save(tmp_state.load())
+    assert (
+        tmp_state.state_dir / "dispatch.json"
+    ).read_bytes() == first  # byte-identical
+    assert json.loads(first)["completed"] == record._to_raw(doc)["completed"]
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        completed_raw("running"),
+        completed_raw(kind=None),
+        {**completed_raw(), "extra": 1},
+        {k: v for k, v in completed_raw().items() if k != "floor"},
+        {k: v for k, v in completed_raw().items() if k != "approval_event_id"},
+        completed_raw(since="2026-11-07 12:00:00"),
+        completed_raw(floor="2026-11-07T12:05:00+00:00"),
+        completed_raw(approval_event_id=True),
+        completed_raw(approval_event_id="22"),
+        "claimed",
+        None,
+    ],
+    ids=[
+        "unknown-kind",
+        "null-kind",
+        "extra-key",
+        "missing-floor",
+        "missing-event-id",
+        "bad-since",
+        "bad-floor",
+        "bool-event-id",
+        "str-event-id",
+        "not-an-object",
+        "null-row",
+    ],
+)
+def test_validate_rejects_a_malformed_completed_row__w13s2(tmp_state, row):
+    assert_invalid(tmp_state, json.dumps(store_raw(completed={"12": row})).encode())
+
+
+@pytest.mark.parametrize("key", ["0", "abc", "-3", "012", "1" * 10])
+def test_validate_rejects_a_bad_completed_key__w13s2(tmp_state, key):
+    assert_invalid(
+        tmp_state, json.dumps(store_raw(completed={key: completed_raw()})).encode()
+    )
+
+
+def test_validate_rejects_a_completed_map_that_is_not_an_object__w13s2(tmp_state):
+    assert_invalid(tmp_state, json.dumps(store_raw(completed=[])).encode())
+
+
+def test_validate_rejects_an_issue_in_both_maps__w13s2(tmp_state):
+    # 7 and 9 are entries of store_raw
+    for n in ("7", "9"):
+        assert_invalid(
+            tmp_state, json.dumps(store_raw(completed={n: completed_raw()})).encode()
+        )
+    ok = store_raw(completed={"12": completed_raw()})
+    assert validate(ok).completed[12].kind == "claimed"
+
+
+def test_completed_is_the_last_defaulted_field_of_the_store_doc__w13s2():
+    fields = list(StoreDoc.__dataclass_fields__)
+    assert fields[-1] == "completed"
+    doc = StoreDoc(
+        schema_version=4,
+        created_at=FIXED_NOW,
+        next_permitted_at=None,
+        last_completed_cycle_at=None,
+        considered={},
+        consumed_log=(),
+        entries={},
+        seen_status={},
+        rearmed={},
+    )
+    assert dict(doc.completed) == {}

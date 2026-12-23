@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1332
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 172 items
+
+tests/paid/test_budget.py ....................................           [ 20%]
+tests/paid/test_gate_canary.py s                                         [ 21%]
+tests/paid/test_harness.py ............................................. [ 47%]
+........................................................................ [ 89%]
+...........                                                              [ 95%]
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1332
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 164 passed, 8 skipped, 1 warning in 1.77s ===================
+exit status: 0

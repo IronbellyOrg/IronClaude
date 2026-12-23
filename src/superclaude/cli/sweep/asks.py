@@ -43,6 +43,7 @@ MACHINE_PREFIXES = (
     "Stop hook feedback",
     "[Request interrupted",
     "Caveat:",
+    "[coordinator",
 )
 # A bare nudge does not answer a question.
 NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})

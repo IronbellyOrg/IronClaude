@@ -1,0 +1,15 @@
+== status
+ M src/superclaude/cli/sweep/probes.py
+ M tests/sweep/fixtures/SOURCES.md
+ M tests/sweep/test_cli_contract.py
+ M tests/sweep/test_probes_allowlist.py
+?? tests/sweep/fixtures/captured-worker-list-concise.json
+== numstat
+7	3	src/superclaude/cli/sweep/probes.py
+3	2	tests/sweep/fixtures/SOURCES.md
+44	0	tests/sweep/test_cli_contract.py
+53	0	tests/sweep/test_probes_allowlist.py
+== fixture wc -l
+56 tests/sweep/fixtures/captured-worker-list-concise.json
+changed lines total=168 (tracked 112 + fixture 56)
+SIZE OK (<=199)

@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-214955
+plan_path: ./TASK-WF-remediationSourc-20261222-214955.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/security-issue-1622-six-open-review-20261222192258/remediation-source-r1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1622/.dev/reflect/pre-remediationSourc-20261222204405/rereview-3/REPORT.md
+unresolved:
+  - "Review scope: the full Tier 2 review (two reviewers, adversarial merge) was review 1 of the first plan, .dev/reflect/pre-remediationSourc-20261222204405/REPORT.md, verdict FAIL with 4 blocking, 5 Medium and 7 Note findings; this plan was regenerated from it and then re-reviewed twice by one reader each (review 2 found 1 blocker, repaired surgically; review 3 passed, scoped to changed lines plus prior blockers). The regenerated plan as a whole was never reviewed by two reviewers."
+  - "Open notes carried, not repaired: Task 4 text holds a review label (F1) inside a plan sentence; Task 4 does not say whether publish_feature runs first; Task 8 direct-run tests do not say how the actor is made governed or which baseline applies; Task 4 before-log runs on a hook that already holds Task 2's edit."
+  - "Stated residuals of the fix itself (the PR text and CHANGELOG carry them): a shallow marker toggled inside one git call, a shallow marker seen from a linked worktree (untested), ancestor directories above a rule file's directory, a remote that needs credentials the cleared environment lacks, the remote ref count against the argument or record caps."
+  - "Pipeline hardening closure stays blocked with the waiver latched (HC5: an off-path review after implementation is required)."
+  - "SUPERSEDED by TASK-WF-remediationSourc-20261222-222014: do not run /sc:implement on this package."
+supersedes: TASK-WF-remediationSourc-20261222-214210
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 2}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: a13fce797c64a063157da8b09b0a3e733a28965d3e63a3c9d302e163d01a6b69
+superseded_by: TASK-WF-remediationSourc-20261222-222014

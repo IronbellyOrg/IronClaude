@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-181522
++slug: TASK-WF-remediationSourc-20261222-182435
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -58,7 +58,7 @@
+ 
+ Depends on: Task 2
+ 
+-In src/superclaude/cli/sweep/probes.py add a public, non-mutating method left on the Budget class (class at line 190, private _remaining at line 289) that returns the value of _remaining() and changes no state. Add a small test in tests/sweep/test_inbox_source.py or the existing probes test file that already builds a Budget with an injected clock, asserting that left() equals the total minus the clock time elapsed and does not advance the clock.
++In src/superclaude/cli/sweep/probes.py add a public, non-mutating method left on the Budget class (class at line 190, private _remaining at line 289) that returns the value of _remaining() and changes no state. Add a small test in tests/sweep/test_inbox_source.py that builds a Budget with an injected clock, asserting that left() equals the total minus the clock time elapsed and does not advance the clock.
+ 
+ Acceptance criteria:
+ - Budget.left() exists in src/superclaude/cli/sweep/probes.py, returns the remaining seconds, and calling it twice returns the same value with the same clock.
+@@ -74,7 +74,7 @@
+ 
+ Acceptance criteria:
+ - _coordinator_run in src/superclaude/cli/sweep/inbox_source.py takes the Budget and passes find_coordinator_run a context whose deadline is the smaller of the module deadline and the Budget room; src/superclaude/cli/coord_watch/target.py, src/superclaude/cli/engine/orca.py, src/superclaude/cli/asks/module.py and src/superclaude/cli/coord_watch/module.py are unchanged.
+-- The 25 s test and the 35 s and 45 s cases failed on the unfixed code (./artifacts/t4-red.log) and pass after the change (./artifacts/t4-green.log); the rewritten tests near lines 390 and 678 pass and the cut-peek branch is still exercised.
++- The 25 s test and the 35 s case failed on the unfixed code (./artifacts/t4-red.log); the 45 s case is a guard that passes before and after (F1); all pass after the change (./artifacts/t4-green.log); the rewritten tests near lines 390 and 678 pass and the cut-peek branch is still exercised.
+ - uv run pytest tests/sweep tests/coord_watch/test_target.py tests/engine/test_callsite_inventory.py tests/engine/test_callsite_static.py -q passes, so the other callers of find_coordinator_run (src/superclaude/cli/asks/module.py and src/superclaude/cli/coord_watch/module.py) keep their 30 s rule.
+ - docs/developer-guide/sweep-engine.md holds the one-sentence arithmetic beside line 58.
+ - Start state: none, launch path unchanged: src/superclaude/cli/sweep/inbox_source.py:131
