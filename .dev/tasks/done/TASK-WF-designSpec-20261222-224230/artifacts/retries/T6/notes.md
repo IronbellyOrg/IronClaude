@@ -1,0 +1,3 @@
+2768e1e6b58a4c5c6c03ec18616f8cdf5396ee87
+A2 r2-1 F2.1 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:237 ac=scope amiss=n,false=n,harm=n,constraint=n validate_entry requires tests to be a subset of files made of test-pattern paths, not the full matching subset, so an entry that leaves a matching file out of tests is accepted; no criterion pins it
+A2 r2-1 F2.2 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:288 ac=scope amiss=n,false=n,harm=n,constraint=n other_merged_prs accepts positive integers only, stricter than integers only; harmless for pull request numbers

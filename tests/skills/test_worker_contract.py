@@ -4836,6 +4836,12 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed',
     ): ("never-worker", _CLOSEOUT_REASON),
+    # The precedent step of /sc:closeout (issue 1456): one read of the files of the pull request.
+    (
+        _CLOSEOUT_SETTLE,
+        "gh pr",
+        'fj=$(gh pr view "$PR" --repo "$GH_REPO" --json files,baseRefName </dev/null 2>/dev/null) ||',
+    ): ("never-worker", _CLOSEOUT_REASON),
     # The terminal step of /sc:closeout (issue 1209): the one fresh read of the pull request,
     # a plain GET of mergedAt copied from the task step.
     (

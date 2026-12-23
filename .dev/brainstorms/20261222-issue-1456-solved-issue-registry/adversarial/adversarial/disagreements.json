@@ -1,0 +1,43 @@
+{
+ "opus:architect": [
+  {
+   "id": "CORR-2",
+   "pass_1_verdict": "NOT MET",
+   "pass_1_evidence": "Files table: commands/closeout.md gets 'the same Will Do bullet'. test_closeout_command.py pins that file at exactly 100 lines; the variant never mentions this budget, so the planned edit breaks the pin.",
+   "pass_2_verdict": "MET",
+   "pass_2_evidence": "Writer posts a second marked comment via existing `post_note` and also writes after `already_final how=already_closed`; index is a rebuildable cache ('`--full` rebuilds the cache')."
+  }
+ ],
+ "sonnet:analyzer": [
+  {
+   "id": "CORR-2",
+   "pass_1_verdict": "MET",
+   "pass_1_evidence": "Files: closeout.md 'the same bullet text, no new line (the file must stay exactly 100 lines)'; no gh issue edit or api -X; plugin mirror byte copy via make build-plugin.",
+   "pass_2_verdict": "NOT MET",
+   "pass_2_evidence": "Writer needs a done marker, yet 'an issue closed by the merge itself (Fixes #N) ... has no done marker, so v1 records nothing for it'; default branch is integration, so most merges auto-close and get no entry."
+  },
+  {
+   "id": "CLR-1",
+   "pass_1_verdict": "NOT MET",
+   "pass_1_evidence": "R7 'prints None when none passes the threshold' and 'ranks by kind-token and summary-word overlap' give no threshold value or formula; Assumptions: 'The closeout session can pick a good kind slug'.",
+   "pass_2_verdict": "MET",
+   "pass_2_evidence": "Rules are exact: 'returns at most 3 entries', 'prints `None` when none passes the threshold', 'posts nothing unless the pull request merged, the issue is CLOSED with reason COMPLETED'."
+  }
+ ],
+ "haiku:backend": [
+  {
+   "id": "STR-3",
+   "pass_1_verdict": "NOT MET",
+   "pass_1_evidence": "'Entry schema' also holds the helper interface, lookup result shape and matching rules; 'Decisions' also carries 'Verified integration facts' and 'Verified screening facts'.",
+   "pass_2_verdict": "MET",
+   "pass_2_evidence": "Schema, file list, requirements, tests, risks and owner decisions are in separate sections; Requirements name 'Target files' and 'Pin' per item."
+  },
+  {
+   "id": "CLR-4",
+   "pass_1_verdict": "MET",
+   "pass_1_evidence": "Entry schema table 'Meaning and validation' defines each field; 'Canonical equality means the same normalized JSON values, ignoring object-key order'; Summary glosses the every-depth rule.",
+   "pass_2_verdict": "NOT MET",
+   "pass_2_evidence": "Requirement 4 says 'one T1 combined drafting spawn (or its existing T2 fallback)'; worker tiers T1/T2/T3, 'every-depth' and 'screening/judging waves' are never defined."
+  }
+ ]
+}
