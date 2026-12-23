@@ -2284,6 +2284,11 @@ def test_submit_ref_pull_request() -> None:
         in text.splitlines()
     )
     assert "## How it was made" in text and "`## In plain words`" in text
+    # the body holds spec text and file names, and a shell would run parts of it
+    assert (
+        "- Before typing the call, remove every backtick, dollar sign, backslash and double quote from the body."
+        in wave7
+    )
     # the three forms, with the development branch as a placeholder, and no retry form
     assert [
         line.strip() for block in _fenced(SUBMIT, "## Procedure") for line in block
