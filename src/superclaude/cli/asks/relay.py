@@ -426,7 +426,8 @@ def format_body(row: dict, code: str | None = None) -> str:
 
     Issue 1298 adds, only when the row carries them: ``File: <path>`` after the ``Kind:`` line,
     ``Quality: <plain words>`` after the options, then ``Repair of: <id>; the earlier ask also
-    remains pending``. The first line (the id line) never changes.
+    remains pending``. Issue 1623 adds ``Asked again: ...`` when the row carries ``re_relay``.
+    The first line (the id line) never changes.
 
     ``code`` is the short code of the ask's ``asked`` ledger event (issue 989), appended to the
     ``Kind:`` line; with none the body is what it always was.
@@ -450,6 +451,8 @@ def format_body(row: dict, code: str | None = None) -> str:
         lines.append(
             f"Repair of: {row['repairs']}; the earlier ask also remains pending"
         )
+    if row.get("re_relay"):
+        lines.append("Asked again: this ask left the sweep and came back")
     if row.get("duplicate_possible"):
         lines.append("(a copy of this ask may already have been sent)")
     return "\n".join(lines)

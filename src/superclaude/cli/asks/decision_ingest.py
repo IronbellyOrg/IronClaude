@@ -73,6 +73,7 @@ from superclaude.cli.engine.state import (
     root_key,
     write_atomic,
 )
+from superclaude.cli.sweep.ask_format import CATEGORIES
 from superclaude.cli.sweep.asks import (
     _PENDING_RESULT,
     AskEvidence,
@@ -111,6 +112,9 @@ from .decision_store import (
 )
 
 BY = "engine:asks"  # requirements 5.1: the writer of the tick
+# The version of the question format a ``classified`` line was read with (issue 1623).
+TAXONOMY_VERSION = "ask-format/1"
+_COMPLEXITIES = ("quick", "standard", "deep")
 
 
 @dataclass(frozen=True)
@@ -144,13 +148,14 @@ class Unwritten:
 class IngestSummary:
     """The counts of one ``record_scan`` and the asks it could not write.
 
-    ``asked`` and ``flagged`` count lines appended; ``unchanged`` counts asks already in the
-    ledger with the same payload (zero lines); ``unwritten`` lists the asks whose line was refused
-    or not tried, each with the reason token of the refusal; ``lock_timeout`` is True when any
-    source was busy for the whole wait.
+    ``asked``, ``classified`` and ``flagged`` count lines appended; ``unchanged`` counts asks
+    already in the ledger with the same payload (zero lines); ``unwritten`` lists the asks whose
+    line was refused or not tried, each with the reason token of the refusal; ``lock_timeout`` is
+    True when any source was busy for the whole wait.
     """
 
     asked: int = 0
+    classified: int = 0
     flagged: int = 0
     unchanged: int = 0
     unwritten: list[Unwritten] = field(default_factory=list)
@@ -250,6 +255,47 @@ def _asked(
     }
 
 
+def _classified(ask: dict[str, Any], stamp: str) -> dict[str, Any] | None:
+    """The ``classified`` event of a scan ask, or None when it has no readable category.
+
+    The category must be one of the five of the ask format; an ask with no parsed ``fields``, no
+    category or another one gets no line, which is what makes the later routing fail closed
+    (issue 1623). ``fields`` holds what the sweep parsed, as its sanitized copy.
+    """
+    fields = ask.get("fields")
+    if not isinstance(fields, dict):
+        return None
+    category = fields.get("category")
+    category = category.strip().lower() if isinstance(category, str) else ""
+    if category not in CATEGORIES:
+        return None
+    complexity = fields.get("complexity")
+    complexity = complexity.strip().lower() if isinstance(complexity, str) else ""
+    quality = ask.get("quality")
+    return {
+        "event": "classified",
+        "event_id": build_event_id(
+            "classified", ask_id=ask["ask_id"], taxonomy_version=TAXONOMY_VERSION
+        ),
+        "ask_id": ask["ask_id"],
+        "at": stamp,
+        "category": category,
+        "complexity": complexity if complexity in _COMPLEXITIES else "unspecified",
+        "taxonomy_version": TAXONOMY_VERSION,
+        "fields": {
+            "question": fields.get("question"),
+            "options": fields.get("options") or [],
+            "recommend": fields.get("recommend"),
+            "context": fields.get("context"),
+            "risk": fields.get("risk"),
+            "evidence": fields.get("evidence") or [],
+            "prior_answer": fields.get("prior_answer"),
+            "multi_select": bool(ask.get("multi_select")),
+            "quality": list(quality) if isinstance(quality, list) else [],
+        },
+    }
+
+
 def _flag(
     reason: str,
     ask_id: str,
@@ -310,6 +356,8 @@ class _Writer:
         if result.status == "appended":
             if event["event"] == "asked":
                 self.summary.asked += 1
+            elif event["event"] == "classified":
+                self.summary.classified += 1
             else:
                 self.summary.flagged += 1
         return True
@@ -357,6 +405,13 @@ def record_scan(
             taken.add(code)
             if not writer.emit(dest, _asked(ask, code, source, run, stamp)):
                 continue
+            # Only an ask first ingested now is classified, never an old one (issue 1623). A failed
+            # append is not retried: the ask stays uncategorised, goes to the owner, and is listed
+            # in ``summary.unwritten``. shortcut: a lock timeout loses the category for good;
+            # upgrade only if the tick's unwritten list shows it often.
+            classified = _classified(ask, stamp)
+            if classified is not None:
+                writer.emit(dest, classified)
         elif held.payload_hash != store.payload_hash(ask):
             refused = {
                 **_asked(ask, held.code, source, run, stamp),

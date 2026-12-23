@@ -211,6 +211,11 @@ def observe(
                     "delivery": "open",
                     "resolution": "pending",
                 }
+                if "multi_select" in ask:
+                    # issue 1623: the scan ask's flag as a bool, outside the payload hash like the
+                    # keys above; a scan ask always carries it, and a hand-made one that does not
+                    # keeps the exact key set that tests/asks/test_asks.py pins
+                    rows[ask_id]["multi_select"] = bool(ask["multi_select"])
                 if recovered:
                     # the lost file may hold a receipt: a repeat relay is labelled, not hidden
                     rows[ask_id]["duplicate_possible"] = True
@@ -234,6 +239,12 @@ def observe(
                 "expired_at", None
             )  # listed again as not expired: the session is active
             if row.get("resolution") != "pending":
+                if row.get("resolution") == "reply_observed":
+                    # issue 1623: an ask that came back after a reply was seen is sent once more,
+                    # marked ``re_relay``. A ``coverage_excluded`` row is neither a settlement nor
+                    # a reply, so it keeps its delivery and is not sent again.
+                    row["delivery"] = "open"
+                    row["re_relay"] = True
                 row["resolution"] = "pending"
                 row.pop("resolved_at", None)
         for ask_id, row in rows.items():
@@ -344,4 +355,7 @@ def finish_relay(
         if ok:
             row["delivered_at"] = iso_utc(now)
             row["receipt"] = receipt
+            row.pop(
+                "re_relay", None
+            )  # the mark never outlives the one re-send (issue 1623)
         write_atomic(path, data)

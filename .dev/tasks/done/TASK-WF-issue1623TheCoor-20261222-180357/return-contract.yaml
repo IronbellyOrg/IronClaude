@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1623TheCoor-20261222-180357
+plan_path: ./TASK-WF-issue1623TheCoor-20261222-180357.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1623/.dev/reflect/rereview-issue-1623-20261222/review-final.md
+unresolved:
+  - "reflect: the final review (changed lines only, review-final.md) passed; the earlier full reviews are .dev/reflect/pre-issue-1623-20261222171233/REPORT.md and .dev/reflect/pre-issue-1623-20261222174600/REPORT.md, both partial (one citation dropped each, independence weakened: reviewer 1 and the executor are the same gateway model)"
+  - "follow-up candidate (Medium, review 3, not repaired): Task 6 owner kind should refuse unless the effective status after the last corrected event is answered"
+  - "follow-up candidate (Medium, review 3): the plan does not say how the coordinator finds the question message id for a ledger Dispatch ask; the plan sends nothing and relays to the person when it is unknown"
+  - "follow-up candidate (Medium, final review): the Task 10 sentence that a Decide answer is a recommendation is not in the list of statements the Task 10 contract test pins"
+  - "owner question to raise in the final result: may the coordinator send Decide answers live (S14 against Dispatch asks); the plan keeps --live off"
+remediation_route: medium
+supersedes: TASK-WF-issue1623TheCoor-20261222-175837
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 3b9e770f737e214cc564cdabf0b1249f57274c938223a86427eec2a4accb9a51

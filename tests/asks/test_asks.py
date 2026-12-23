@@ -1560,7 +1560,7 @@ def test_the_retire_command_exits_1_when_the_job_cannot_be_removed(monkeypatch):
     assert result.exit_code == 1 and json.loads(result.output)["status"] == "failed"
 
 
-def test_the_asks_group_has_the_relay_retire_status_check_repair_retire_copy_outstanding_answer_and_decided_commands_only():
+def test_the_asks_group_has_the_relay_retire_status_check_repair_retire_copy_outstanding_answer_decided_and_decide_commands_only():
     assert set(commands.asks_group.commands) == {
         "relay",
         "retire-net",
@@ -1572,6 +1572,7 @@ def test_the_asks_group_has_the_relay_retire_status_check_repair_retire_copy_out
         "answer",
         "create-ledger",
         "decided",
+        "decide",
     }
 
 
@@ -1589,6 +1590,7 @@ def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names()
         "answer",
         "check",
         "create-ledger",
+        "decide",
         "decided",
         "net-status",
         "outstanding",

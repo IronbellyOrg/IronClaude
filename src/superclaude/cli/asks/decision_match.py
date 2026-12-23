@@ -24,7 +24,7 @@ from typing import Any
 from superclaude.cli.sweep.asks import MACHINE_PREFIXES as _DETECTOR_PREFIXES
 from superclaude.cli.sweep.asks import NUDGES
 
-# One constant of machine markers: the detector's six injected prefixes plus the three texts this
+# One constant of machine markers: the detector's seven injected prefixes plus the three texts this
 # system sends itself. A record whose stripped text starts with a member is automated.
 MACHINE_PREFIXES: tuple[str, ...] = (
     *_DETECTOR_PREFIXES,

@@ -949,6 +949,8 @@ def _decided(
     answer_file: Path | None,
     git_runner: decision_store.GitRunner,
     now: datetime,
+    *,
+    answer_text: str | None = None,
 ) -> dict[str, Any]:
     """Run ``asks decided``; return what happened, or raise ``_Stop`` (refused or failed).
 
@@ -956,8 +958,15 @@ def _decided(
     is only an annotation: the fold never lets it change a status and the fingerprint never reads
     it (requirements 5.3, 10.4), so it may arrive after the owner has answered. Missing values are
     null, never zero (requirements 5.3).
+
+    ``answer_text`` (issue 1623) is the recommendation text itself, used instead of reading
+    ``answer_file``, so ``asks decide route`` needs no temporary file; ``fields`` may also carry the
+    optional ``route``, ``reason``, ``would_route``, ``confidence`` and ``pick``.
     """
-    answer = None if answer_file is None else _read_answer_file(answer_file)
+    if answer_text is not None:
+        answer = answer_text
+    else:
+        answer = None if answer_file is None else _read_answer_file(answer_file)
     cwd = Path.cwd()
     checkout = coordinator_checkout(git_runner, cwd)
     if isinstance(checkout, Failure):
