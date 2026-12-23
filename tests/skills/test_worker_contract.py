@@ -5706,6 +5706,10 @@ def test_no_installed_text_still_says_the_engine_tick_is_not_scheduled():
         text = path.read_text(encoding="utf-8")
         assert "not yet scheduled" not in text, path
         assert "nothing starts that tick" not in text, path
+        assert (
+            "The engine tick starts on a timer only where a host cron line was installed; "
+            "no `superclaude` command installs one."
+        ) in text, path
 
 
 _F12_COMMIT = "27e91dc2d3e70d3da4e1c62e165f54983313793e"
