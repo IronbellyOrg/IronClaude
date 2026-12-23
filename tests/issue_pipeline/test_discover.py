@@ -309,60 +309,88 @@ def test_a_re_claim_made_while_round_1_still_ran_is_unadopted_after_the_settle(w
     assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
 
 
-def test_a_second_lstat_oserror_leaves_the_claim_adopted(world, monkeypatch):
+def test_an_oserror_while_reading_a_claim_file_time_leaves_the_claim_adopted(
+    world, monkeypatch
+):
     claim = _claim(world)
     _settle(world, 9, "plan", ROW_TIME)
     newer = (_epoch(ROW_TIME) + 2) * 10**9
     _stamp_claim_files(world, 9, newer, newer)
-    real = os.lstat
-    seen: dict[str, int] = {}
+    real = os.stat
+    seen: list[str] = []
 
-    def second_fails(path, *args, **kwargs):
-        text = str(path)
-        if text.endswith("issue-summary.md"):
-            seen[text] = seen.get(text, 0) + 1
-            if (
-                seen[text] == 2
-            ):  # the first lstat is claim_file's, the second the rule's
-                raise PermissionError("denied")
+    def time_read_fails(path, *args, **kwargs):
+        if kwargs.get("dir_fd") is not None and str(path) == "issue-summary.md":
+            seen.append(str(path))  # the rule's read of the time, relative to a folder
+            raise PermissionError("denied")
         return real(path, *args, **kwargs)
 
-    monkeypatch.setattr(discover.os, "lstat", second_fails)
+    monkeypatch.setattr(discover.os, "stat", time_read_fails)
     out = world.run(claim)
     assert out["unadopted"] == [] and out["report"] == []
     assert [r["state"] for r in out["adopted"]] == ["settled"]
-    assert any(count >= 2 for count in seen.values())
+    assert seen == ["issue-summary.md"]
 
 
-@pytest.mark.parametrize("kind", ["directory", "symlink"])
-def test_a_claim_file_swapped_after_the_type_check_leaves_the_claim_adopted(
-    world, monkeypatch, kind
+@pytest.mark.parametrize("kind", ["directory", "symlink", "linked-folder"])
+def test_a_claim_file_that_is_not_a_plain_file_in_a_plain_folder_leaves_the_claim_adopted(
+    world, kind
 ):
-    # the type check (claim_file) and the modification time (the rule's own lstat) are two
-    # calls; a path swapped between them must not supply a "newer" time of a non-file
+    # rule D1 opens each folder without following links and reads the type and the time of
+    # the file from the last folder's descriptor, so no link or folder, in the file's place
+    # or on the way to it, can lend a "newer" time
     claim = _claim(world)
     _settle(world, 9, "plan", ROW_TIME)
     newer = (_epoch(ROW_TIME) + 2) * 10**9
     _stamp_claim_files(world, 9, newer, newer)
     folder = world.root / "issue-9" / ".dev" / "issues" / "9"
-    swapped = folder / "swapped"
+    summary = folder / "issue-summary.md"
     if kind == "directory":
-        swapped.mkdir()
+        summary.unlink()
+        summary.mkdir()
+    elif kind == "symlink":
+        other = folder / "other.md"
+        other.write_text("x")
+        summary.unlink()
+        summary.symlink_to(other)
     else:
-        swapped.symlink_to(folder / "next-steps.md")
-    os.utime(swapped, ns=(newer, newer), follow_symlinks=False)
-    real = discover.claim_file
-
-    def swap_after_the_check(cwd, issue, name):
-        status, path, size = real(cwd, issue, name)
-        if name == "issue-summary.md":
-            return status, swapped, size
-        return status, path, size
-
-    monkeypatch.setattr(discover, "claim_file", swap_after_the_check)
+        real = folder.parent / "real-9"
+        folder.rename(real)
+        folder.symlink_to(real)
+    for path in (summary, folder):
+        if path.exists() or path.is_symlink():
+            os.utime(path, ns=(newer, newer), follow_symlinks=False)
     out = world.run(claim)
     assert out["unadopted"] == [] and out["report"] == []
     assert [r["state"] for r in out["adopted"]] == ["settled"]
+
+
+def test_rule_d1_reads_the_claim_file_times_only_through_directory_descriptors(
+    world, monkeypatch
+):
+    # a path-based lstat or stat (which follows links in the folders on the way) could be
+    # raced after any earlier check; only a stat relative to an opened folder is allowed
+    claim = _claim(world)
+    newer = (_epoch(ROW_TIME) + 2) * 10**9
+    _stamp_claim_files(world, 9, newer, newer)
+    real_stat = os.stat
+    calls: list[tuple[str, object]] = []
+
+    def descriptor_stat(path, *args, **kwargs):
+        calls.append((str(path), kwargs.get("dir_fd")))
+        assert kwargs.get("dir_fd") is not None and not kwargs.get(
+            "follow_symlinks", True
+        )
+        return real_stat(path, *args, **kwargs)
+
+    def no_path_lstat(path, *args, **kwargs):
+        raise AssertionError(f"path-based lstat of {path}")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(discover.os, "stat", descriptor_stat)
+        patched.setattr(discover.os, "lstat", no_path_lstat)
+        assert discover._claimed_again(claim.launch_cwd, 9, ROW_TIME) is True
+    assert [name for name, _fd in calls] == ["issue-summary.md", "next-steps.md"]
 
 
 def test_an_unparseable_created_at_leaves_the_claim_adopted(world):
@@ -839,9 +867,10 @@ def test_the_module_imports_no_process_or_network_and_calls_no_writer():
             )
     assert not imported & _FORBIDDEN_IMPORTS
     assert not called & _FORBIDDEN_CALLS
-    # no write flag is ever passed to os.open: its only flags are the read-only pair
+    # no write flag is ever passed to os.open: its only flags are the read-only ones
+    # (O_DIRECTORY only makes the open fail for anything that is not a folder)
     flags = re.findall(r"os\.O_[A-Z_]+", source)
-    assert set(flags) <= {"os.O_RDONLY", "os.O_NOFOLLOW"}
+    assert set(flags) <= {"os.O_RDONLY", "os.O_NOFOLLOW", "os.O_DIRECTORY"}
     assert not re.search(r"""["'](POST|PUT|PATCH|DELETE)["']""", source)
 
 

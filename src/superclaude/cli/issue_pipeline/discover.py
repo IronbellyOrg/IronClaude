@@ -159,12 +159,39 @@ def _resolve(
     return (level, stage), SOURCE_NEXT_STEPS
 
 
+def _claim_file_mtime_ns(cwd: str | None, issue: int, name: str) -> int | None:
+    """``st_mtime_ns`` of a regular ``<cwd>/.dev/issues/<issue>/<name>``; ``None`` otherwise.
+
+    Each folder on the way is opened without following links, from the descriptor of the
+    one before, and the file is read with ``stat`` relative to the last folder, without
+    following a link. No path is looked up twice, so a link or a folder swapped in after
+    any check cannot change which entry is read: its type and its time come from one call.
+    """
+    if not cwd or not os.path.isabs(cwd):
+        return None
+    fd = -1
+    try:
+        fd = os.open(cwd, os.O_RDONLY | os.O_DIRECTORY)
+        for part in (".dev", "issues", str(issue)):
+            below = os.open(
+                part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd
+            )
+            os.close(fd)
+            fd = below
+        info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+    except OSError:
+        return None
+    finally:
+        if fd >= 0:
+            os.close(fd)
+    return info.st_mtime_ns if stat.S_ISREG(info.st_mode) else None
+
+
 def _claimed_again(cwd: str | None, issue: int, created_at: str) -> bool:
     """Rule D1: both claim files are newer than ``created_at`` plus one second (strictly).
 
-    ``False`` when a file is not a regular file there (also when it is swapped for a link
-    or a folder after ``claim_file``'s check), when its second ``lstat`` fails or when
-    ``created_at`` is no date: the claim then stays ``adopted``.
+    ``False`` when a file is not a regular file there, when a folder on the way is a link,
+    when a read fails or when ``created_at`` is no date: the claim then stays ``adopted``.
     """
     try:
         cutoff = (
@@ -173,16 +200,8 @@ def _claimed_again(cwd: str | None, issue: int, created_at: str) -> bool:
     except (ValueError, OverflowError):
         return False
     for name in _CLAIM_FILES:
-        status, path, _size = claim_file(cwd, issue, name)
-        if status != "ok" or path is None:
-            return False
-        try:
-            info = os.lstat(path)
-        except OSError:
-            return False
-        # the type and the time come from this one call, so a path swapped for a link or a
-        # folder after claim_file's check cannot lend its own time to a claim file
-        if not stat.S_ISREG(info.st_mode) or info.st_mtime_ns <= cutoff:
+        mtime = _claim_file_mtime_ns(cwd, issue, name)
+        if mtime is None or mtime <= cutoff:
             return False
     return True
 
