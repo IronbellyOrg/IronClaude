@@ -59,6 +59,7 @@ from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.eval import (
     calls,
     cases,
+    decide_arm,
     evidence,
     freeze,
     judge,
@@ -90,6 +91,8 @@ from superclaude.cli.review.decide.eval.runner_supervisor import (
 MIN_VALID_REPEATS = 2  # FR-A-057: a case is valid for an arm with 2 of 3 VALID repeats
 ARM_STATUS_FILE = "arm-status.json"
 DECIDE_REFUSAL = "Track B has not registered this configuration"
+# The owner, 2026-12-23: "remove glm 5.4 from all testing" (the model id and its seat file).
+OUT_OF_TESTING = ("glm-5.4", "glm-5-4")
 _RESULT_LOCK = threading.Lock()  # contract.write_result prints; stdout is process-wide
 
 
@@ -320,6 +323,13 @@ def _judges(study: Study) -> list[dict[str, Any]]:
     )
     if not ok:
         die("E-NO-JUDGES", "study.json holds no judges with id, model and effort")
+    for judge_ in judges:  # refused before any call
+        for model in (judge_["model"], str(judge_.get("launch_model") or "")):
+            if any(name in model for name in OUT_OF_TESTING):
+                die(
+                    "E-NO-JUDGES",
+                    f"judge {judge_['id']} is {model}, which is out of all testing",
+                )
     return judges
 
 
@@ -480,9 +490,28 @@ class Run:
                 )
         self.models: dict[str, list[str]] = {}
         for arm in arms:
+            if (
+                arm["kind"] == "decide"
+            ):  # an unknown configuration stops before any call
+                try:
+                    decide_arm.check_config(arm["config"])
+                except ValueError as exc:
+                    raise RunnerError(f"arm {arm['arm_id']}: {exc}", "E-ARMS") from exc
+            if arm["kind"] == "decide" and arm["config"] in decide_arm.rs.DIRECT_SEATS:
+                self.models[arm["arm_id"]] = []  # a direct seat: nothing is resolved
+                continue
             raw = guard.read(study.committed / "resolved" / f"{arm['arm_id']}.json")
             reviewers = json.loads(raw)["reviewers"]
             self.models[arm["arm_id"]] = [str(r["model"]) for r in reviewers]
+        for arm in arms:  # refused before any call
+            direct = decide_arm.rs.DIRECT_SEATS.get(arm["config"], "")
+            seats = self.models[arm["arm_id"]] or [direct]
+            for seat in [*seats, *map(str, (arm.get("launch_models") or {}).values())]:
+                if any(name in seat for name in OUT_OF_TESTING):
+                    raise RunnerError(
+                        f"arm {arm['arm_id']} seats {seat}, which is out of all testing",
+                        "E-ARMS",
+                    )
         folder = study.case_root / "cases"
         self.publics = {c["case_id"]: c for c in cases.load_public_dir(folder)}
         self.requests: dict[str, dict[str, Any]] = {}
@@ -508,6 +537,8 @@ class Run:
     def keys_of(self, arm_id: str, case_id: str, repeat: int) -> list[UnitKey]:
         if self.arms[arm_id]["kind"] == "v0":
             names = ["v0"]
+        elif self.arms[arm_id]["kind"] == "decide":
+            names = decide_arm.unit_names(self.models[arm_id])
         else:
             names = [f"seat-{i}" for i in range(1, len(self.models[arm_id]) + 1)] + [
                 "chair"
@@ -800,7 +831,7 @@ def _cell_panel(run: Run, arm: dict[str, Any], cid: str, rep: int) -> None:
     sup.run_unit(chair)
 
 
-ARM_RUNNERS = {"v0": _cell_v0, "v0-panel": _cell_panel}
+ARM_RUNNERS = {"v0": _cell_v0, "v0-panel": _cell_panel, "decide": decide_arm.run_cell}
 
 
 # ---------------------------------------------------------------- the commands
@@ -812,8 +843,8 @@ def run_main(args: list[str]) -> None:
 
     Verifies, refuses a scored study that has not passed calibration (`E-CALIBRATION-FAILED`,
     `E-CALIBRATION-REQUIRED`; a `pilot: true` study is exempt from that and nothing else),
-    refuses an arm of kind `decide`, then runs every (repeat, case, arm) cell under one
-    supervisor. Exit 0; 1 on a named refusal, an arm stopped INVALID or a call left
+    refuses a `decide` arm whose configuration has no panel file and is not direct, then runs
+    every (repeat, case, arm) cell under one supervisor. Exit 0; 1 on a named refusal, an arm stopped INVALID or a call left
     interrupted; 2 on usage.
     """
     parser = _parser("run")

@@ -779,6 +779,35 @@ def collect_scorer_items(
     return items
 
 
+def _decide_items(
+    study: Path,
+    private: Path,
+    arm: dict[str, Any],
+    group: str,
+    lost: Lost | None,
+) -> list[dict[str, str]]:
+    """What a `decide` arm's hash holds besides its entry: its frozen resolution (template and
+    tier-file hashes; none for a direct configuration), every frozen file it loads (skill,
+    command, seat files, tier-file copy), the resolve flags and the Python version."""
+    from superclaude.cli.review.decide.eval import decide_arm
+
+    aid = arm["arm_id"]
+    items: list[dict[str, str]] = []
+    if not decide_arm.rs.is_direct(str(arm.get("config"))):
+        rid = f"resolved/{aid}.json"
+        items += _build(
+            lost, group, rid, _json_item, study / "resolved" / f"{aid}.json", rid, group
+        )
+    for path in decide_arm.frozen_files(private / FROZEN):
+        fid = path.relative_to(private).as_posix()
+        items += _build(lost, group, fid, _plain_file, path, fid, group)
+    items.append(_value_item(f"arms.json#{aid}.flags", group, decide_arm.FLAGS))
+    items.append(
+        _value_item(f"arms.json#{aid}.python", group, decide_arm.environment())
+    )
+    return items
+
+
 def collect_arm_items(
     study: Path,
     private: Path,
@@ -795,7 +824,9 @@ def collect_arm_items(
         aid, g = arm["arm_id"], f"arm:{arm['arm_id']}"
         items.append(_value_item(f"arms.json#{aid}", g, arm))
         items.append(_value_item("study.json#repeats", g, cfg.get("repeats", 3)))
-        if arm.get("panel_template"):
+        if arm["kind"] == "decide":
+            items += _decide_items(study, private, arm, g, lost)
+        elif arm.get("panel_template"):
             rid, tid = f"resolved/{aid}.json", f"{FROZEN}/templates/{aid}.json"
             items += _build(
                 lost, g, rid, _json_item, study / "resolved" / f"{aid}.json", rid, g
@@ -1054,10 +1085,21 @@ def freeze_study(
         )
     _require_complete_audit(private / LEAK_AUDIT, _case_root(private, cfg))
     _require_requests_match_cases(_case_root(private, cfg))
+    decide = [a for a in arms if a["kind"] == "decide"]
+    if decide:
+        from superclaude.cli.review.decide.eval import decide_arm
+
+        for (
+            a
+        ) in decide:  # an unknown configuration is refused before anything is written
+            try:
+                decide_arm.check_config(a.get("config"))
+            except ValueError as exc:
+                raise FreezeError(f"arm {a['arm_id']}: {exc}", "E-ARMS") from exc
     templates = {
         a["arm_id"]: _template_file(pkg, study, a["panel_template"])
         for a in arms
-        if a.get("panel_template")
+        if a.get("panel_template") and a["kind"] != "decide"
     }
     resolutions = {
         a["arm_id"]: _resolve_arm(a, templates[a["arm_id"]], cfg["study_id"])
@@ -1065,11 +1107,19 @@ def freeze_study(
         if a["arm_id"] in templates
     }
     key = _load_key(private, create=True)
-    written = [study / "resolved" / f"{aid}.json" for aid in resolutions]
+    written: list[Path] = []
     try:
         write_frozen(private, pkg, templates)
-        for path, resolved in zip(written, resolutions.values()):
-            cases.write_json(path, resolved)
+        if decide:
+            decide_arm.write_frozen(private / FROZEN, pkg)
+            for a in decide:
+                if not decide_arm.rs.is_direct(a["config"]):
+                    resolutions[a["arm_id"]] = decide_arm.resolve(
+                        a["config"], cfg["study_id"], private / FROZEN
+                    )
+        for aid, resolved in resolutions.items():
+            written.append(study / "resolved" / f"{aid}.json")
+            cases.write_json(written[-1], resolved)
         items, counts = collect_items(key, study, private, probes, cfg, arms)
     except BaseException:
         # A refused freeze leaves nothing behind, so it can be run again after the fix.

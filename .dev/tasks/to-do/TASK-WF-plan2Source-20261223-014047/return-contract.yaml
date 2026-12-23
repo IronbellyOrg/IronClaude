@@ -1,0 +1,28 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan2Source-20261223-014047
+plan_path: ./TASK-WF-plan2Source-20261223-014047.md
+source_path: ./source.md
+source_origin: .dev/issues/917/plan2-source.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review verdict PASS, scoped to the changed lines plus prior blockers (not a full review of the plan)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-plan2Source-20261223-004010-20261223004648/final-review/REPORT.md
+unresolved:
+  - "Follow-up G1 (Medium, from the final review): eval report prints a partial per-case cost for decide arms, and Task 29's tie-break names a median wall time that report.md does not hold. Mark or suppress that line, or name the cost source."
+  - "Follow-up candidates not repaired (MINOR, re-review 3): ask_closed has no order slot in ROUTE_TOKENS; the docs test pins 15 route tokens and Task 22 makes 17; where shadow-record looks for the run folder; what --timed-out does when result.json exists; --no-pr does not cover an issue whose PR merged before its results file."
+  - "Notes not repaired: G2 (Task 9 and Task 14 define the B7 time differently), G3 (Task 28 clause is untrue for class F), G4 (Task 27 audit roots omit src/superclaude/agents), single-writer sentence, eight-rules texts, ClaudeProcess env wording."
+  - "Medium finding R3:MF-09 was declined by the reviser as already answered (the crashed-run tie rule is answered by the request.json fallback); not re-graded."
+  - "Open owner question: asks decide build runs a draft for the owner-only category, but the design gives class N no Decide run."
+  - "Open owner question: the shadow results file is written by the coordinator into the worker's checkout, which is an outward write."
+  - "SH-4 correction: the old plan and contract said shadow results on GitHub were pending; the owner answered yes on 2026-12-17 22:46 UTC (owner-direction-20261217-addendum-3.md), so Tasks 25 to 28 build it."
+  - "Live runs LR-5, LR-6 and LR-7 are the owner's to start; no live model call was made for this plan."
+  - "Disclosed deviations: source.md is a byte-exact cp of .dev/issues/917/plan2-source.md; the reflect input hash covers only the plan and spec; the panel engine fell back to legacy; the calibrator class equals the executor class (independence degraded); reviewer cards were returned as text and persisted by the orchestrator; the first remediation route was forced surgical with --owner-order (the script cannot verify the order); one orchestrator sed removed a stray tag from a Start state bullet before placing."
+supersedes: TASK-WF-plan2Source-20261223-013421
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 5}
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 793d2e3ba7208d95517f2b9b44c0cb714916c60741df0a634833ceb4a31bbb3e

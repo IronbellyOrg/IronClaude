@@ -30,6 +30,7 @@ _RUN_FILES = (
     "request.json",
     "models.jsonl",
     "result.json",
+    "run-clock.json",
 )  # what a run writes in output_dir
 
 
@@ -110,4 +111,108 @@ _forward_guarded(
     "finalize_main",
     "Validate the model reply and write result.json (exit 0, 20, 21, 22, 1 or 2).",
 )
+_PIPELINE = "superclaude.cli.review.decide.pipeline"
+# The fourteen subcommands of plan 2 (Task 2). Each forwards its raw arguments to one named
+# function in the module of the task that builds it; until that task replaces the function it
+# exits 1 with "not built". A replacing task edits its own module, never this table or the
+# registry test (M03). (name, module, function, one-line summary)
+_NEW_COMMANDS = (
+    (
+        "contract",
+        f"{_PIPELINE}.run",
+        "contract_main",
+        "Print the schema strings, module and minimum CLI versions.",
+    ),
+    (
+        "legend",
+        f"{_PIPELINE}.legend",
+        "legend_main",
+        "Parse the per-record legends of the sources.",
+    ),
+    (
+        "evidence",
+        f"{_PIPELINE}.evidence",
+        "evidence_main",
+        "Check owner-origin evidence and quotations.",
+    ),
+    (
+        "deps",
+        f"{_PIPELINE}.deps",
+        "deps_main",
+        "Validate the dependency edges of the decisions.",
+    ),
+    (
+        "claims",
+        f"{_PIPELINE}.claims",
+        "claims_main",
+        "Extract claims and check every one has a disposition.",
+    ),
+    (
+        "pack",
+        f"{_PIPELINE}.cards",
+        "pack_main",
+        "Check the cards and assemble the pack.",
+    ),
+    (
+        "render",
+        f"{_PIPELINE}.render",
+        "render_main",
+        "Render the pack and the one-decision chat view.",
+    ),
+    (
+        "blind-score",
+        f"{_PIPELINE}.blindread",
+        "blind_score_main",
+        "Grade the blind read of a card.",
+    ),
+    (
+        "answer",
+        f"{_PIPELINE}.record",
+        "answer_main",
+        "Re-enter the cards that an owner answer names.",
+    ),
+    (
+        "record-plan",
+        f"{_PIPELINE}.record",
+        "record_plan_main",
+        "Write the recording plan of an answered card.",
+    ),
+    (
+        "preflight",
+        f"{_PIPELINE}.preflight",
+        "preflight_main",
+        "Resolve the panel and run the preflight asserts.",
+    ),
+    (
+        "shadow-tally",
+        "superclaude.cli.review.decide.invoke.shadow",
+        "shadow_tally_main",
+        "Tally the shadow-phase results files on a branch.",
+    ),
+    (
+        "models-ledger",
+        f"{_PIPELINE}.models",
+        "models_ledger_main",
+        "Reserve and finish calls in the call ledger.",
+    ),
+    (
+        "quick-run",
+        f"{_PIPELINE}.quick",
+        "quick_run_main",
+        "Prepare and finish a quick run.",
+    ),
+)
+
+
+def _forward_new(name: str, module: str, func: str, summary: str) -> None:
+    run = _guarded(module, func)
+
+    @decide_group.command(name, help=summary, context_settings=_PASSTHROUGH)
+    @click.argument("args", nargs=-1, type=click.UNPROCESSED)
+    def _cmd(args: tuple[str, ...]) -> None:
+        run(list(args))
+
+
+for _entry in _NEW_COMMANDS:
+    _forward_new(*_entry)
 decide_group.add_command(eval_group)

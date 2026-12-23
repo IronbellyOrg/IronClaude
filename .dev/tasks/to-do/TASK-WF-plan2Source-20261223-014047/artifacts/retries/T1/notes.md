@@ -1,0 +1,3 @@
+fa419ebfa4fcdcf4598a340f7483678a90ac8ba9
+A1 r1-1 F1.1 minor src/superclaude/cli/review/decide/contract.py:65 ac=scope n,n,n,n Source A8 says a valid preflight_ref makes the run echo the ref in the result, but RESULT_EXTRA_KEYS does not allow it and _build does not copy it; the task only required the request field to validate. Follow-up for Task 6 (contract.py is not edited after Task 2: add the echo through a later single-writer exception or write it in the pipeline's own result code).
+A1 r1-1 F1.2 note src/superclaude/cli/review/decide/contract.py:478 ac=scope n,n,n,n A config name not in CONFIG_DEPTH (an eval arm label) and quick-worker-tier2 get a null pack_path by design; Task 9 must give a decide arm named quick-t3 a pack path when its result is written.

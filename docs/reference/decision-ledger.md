@@ -38,7 +38,7 @@ Every line carries these six keys and no others at the envelope level. The field
 
 Status events are a closed set: `asked`, `answered`, `withdrawn` and `corrected`. Adding or changing one bumps `v` and needs a fold change plus a test.
 
-Annotations are an open set: `flagged`, `classified`, `decided`, `repaired` and `source_retired`. They never change status. An unknown event name is kept and ignored by the fold.
+Annotations are an open set: `flagged`, `classified`, `decided`, `repaired` and `source_retired`, and `human_option` (written by `asks decide shadow-map`). They never change status. An unknown event name is kept and ignored by the fold.
 
 In the tables below "optional" means the key may be absent. Every other listed key is required, and is null only where the type says so.
 
@@ -50,7 +50,8 @@ In the tables below "optional" means the key may be absent. Every other listed k
 | `corrected` | `corrects` (string, the `event_id` being corrected); `status` (one of `open`, `answered`, `withdrawn`); `answer` (string or null, the owner's verbatim words); `channel` (always `chat`); `match` (one of `bound_code`, `named_by_cli`); `evidence_at`; `payload_hash`; `evidence` |
 | `flagged` | `reason` (see the flag reasons below); `candidates` (list of ask ids, may be empty); `words` (string or null, verbatim text); `evidence` (object or null); optional `offset` (integer byte offset, required for `torn_tail`); optional `refused` (object, the refused event body, for `event_conflict` and `payload_conflict`) |
 | `classified` | `category`, `complexity` and `taxonomy_version` (strings); optional `fields` (an object that holds the parsed question: `question`, `options` as a list of `label` and `effect`, `recommend`, `context`, `risk`, `evidence`, `prior_answer`, `multi_select` and `quality`). It changes neither the question text nor who may close an ask. The asks tick writes one for an ask it first ingests with one of the five categories of the ask format (issue 1623); an ask already in the ledger is never backfilled, and an ask with no readable category gets none. The example below is labelled example-only |
-| `decided` | `pipeline` (one of `quick`, `standard`, `deep`); `config`; `attempt`; `answer` (string or null); optional `status` (one of `succeeded`, `failed`, `cancelled`, `timed_out`); `tokens` (integer or null); `seconds` (number or null); `result_ref` (string or null); optional `route` (`answer`, `escalate` or null), `reason` (string or null), `would_route` (`answer`, `escalate` or null), `confidence` (string or null) and `pick` (string or null), written by `asks decide route`. A v0 result is recorded with `--pipeline standard --config v0`: the pipeline is the `depth` of its `result.json`, which defaults to `standard`. A missing value is null, never zero |
+| `decided` | `pipeline` (one of `quick`, `standard`, `deep`); `config`; `attempt`; `answer` (string or null); optional `status` (one of `succeeded`, `failed`, `cancelled`, `timed_out`); `tokens` (integer or null); `seconds` (number or null); `result_ref` (string or null); optional `route` (`answer`, `escalate` or null), `reason` (string or null), `would_route` (`answer`, `escalate` or null), `confidence` (string or null), `pick` (string or null), `pick_option_id` (string or null) and `state` (the result's own `state`; the key is absent with no result), written by `asks decide route`. A v0 result is recorded with `--pipeline standard --config v0`: the pipeline is the `depth` of its `result.json`, which defaults to `standard`. A missing value is null, never zero |
+| `human_option` | `option` (`o1`, `o2`, ... as `build` numbers the ask's options, or `other`): the option the coordinator read in the person's chat words, written by `asks decide shadow-map` with the event id `human_option:<ask id>`; one per ask |
 | `repaired` | `source` (the source file name); `evidence_copy` (the path of the preserved original); `valid_bytes` (the length of the validated prefix that was kept) |
 | `source_retired` | `source` (the source file name); `retired_at` (UTC time of the retire step) |
 
@@ -147,19 +148,38 @@ The tokens of `outstanding` and `repair` are listed with their commands in the u
 
 ### `superclaude asks decide` (issue 1623)
 
-The coordinator runs these five subcommands on each newly relayed Dispatch question. Each prints one JSON object (`sent` prints plain lines) and uses the exit codes of `asks decided`: `0` applied, `2` refused with a token, `3` failed. The rule they apply is in "Routing a Decide result" below.
+The coordinator runs these subcommands on each newly relayed Dispatch question; the four `shadow-` ones are for the side-by-side trial (`refs/watch.md`, "Shadow trial beside the person"). Each prints one JSON object (`sent` and `shadow-status` print plain lines) and uses the exit codes of `asks decided`: `0` applied, `2` refused with a token, `3` failed. The rule they apply is in "Routing a Decide result" below.
 
 | Subcommand | What it does | Refusals (exit 2) |
 |---|---|---|
-| `build <ask id> [--out-root DIR]` | Writes `request.json` in a new run folder `<out-root>/<UTC stamp>-<code>/` (default `.dev/decide` of the Coordinator checkout). The folder must not exist yet, so a planted link is never followed. The request names the worker's checkout as `origin.worktree` (the path of the one registered checkout whose folder name is the row's `worktree`) and the output prints it as `worktree`: Decide reads the files of the question there, and the absolute `output_dir` stays in the Coordinator checkout | the nine build refusals below, and `run_dir_exists` |
-| `route <ask id> --run-dir DIR [--live] [--dry-run]` | Reads `request.json` and `result.json`, applies the rule, records one `decided` line before it prints (its `pipeline` is the `depth` of the result and its `config` the result's `config`, which default to `standard` and `v0`; its `attempt` is the folder name), and prints `route`, `reason`, `would_route`, the matched reserved entry and, only for the route `answer`, the `reply_text`. `--dry-run` records nothing | `unmatched`, `not_open`, `no_request`, `request_mismatch` (the folder was built for another ask) |
+| `build <ask id> [--out-root DIR] [--depth quick\|standard\|deep]` | Writes `request.json` in a new run folder `<out-root>/<UTC stamp>-<code>-standard/` (default `.dev/decide` of the Coordinator checkout). Only `v0` runs for now (issue 917): the request's `config` is `v0` whatever the category, `--depth` is refused, and it names no model. The folder must not exist yet, so a planted link is never followed. The request names the worker's checkout as `origin.worktree` (the path of the one registered checkout whose folder name is the row's `worktree`) and the output prints it as `worktree`: Decide reads the files of the question there, and the absolute `output_dir` stays in the Coordinator checkout | the nine build refusals below, `run_dir_exists` and `depth_not_ready` |
+| `route <ask id> --run-dir DIR [--live] [--dry-run] [--timed-out]` | Reads `request.json` and `result.json`, applies the rule, records one `decided` line before it prints (its `pipeline` is the `depth` of the result and its `config` the result's `config`; with no result, or no depth in it, both come from `request.json`, a `v0` config as `standard`; its `attempt` is the folder name), and prints `route`, `reason`, `would_route`, the matched reserved entry and, only for the route `answer`, the `reply_text`. `--timed-out` records a run that left no `result.json` as `timed_out` with no pick. An ask that is no longer open gets a draft with the reason `ask_closed`, never `answer`, when the folder holds a result or `--timed-out` is given; a run folder that already has a line gets no second one. `--dry-run` records nothing | `unmatched`, `not_open` (a closed ask with no result and no `--timed-out`), `no_request`, `request_mismatch` (the folder was built for another ask) |
 | `reply-text <ask id> --kind decide\|fact\|owner [--run-dir DIR] [--fact TEXT] [--source CITATION ...]` | Prints the text a coordinator sends a worker: a labelled Decide recommendation (only for a run whose recorded route is `answer`), a cited fact labelled "Not an owner decision" (needs a source), or the owner's recorded words quoted with channel and date | `unmatched`, `no_request`, `request_mismatch`, `record_changed` (the folder no longer gives the pick and rationale `route` recorded), `not_routed_answer`, `no_fact`, `no_source`, `not_answered`, `no_pick`, `confidence_not_high` |
 | `delivered <ask id> --run-dir DIR --message-id ID` | Run only after the send succeeded. Writes `delivered.json` (schema `decide-delivered/1`: ask id, attempt, the id of the worker message the reply answered, time) in the run folder, written to a temporary file and renamed into place so an interrupted write leaves no half note (a missing, empty or cut note is written again on the retry); the same call again adds nothing. It needs a recorded route `answer` for that run folder | `unmatched`, `no_request`, `request_mismatch`, `not_routed_answer`, `bad_message_id`, `delivered_conflict` (a note of another ask or attempt is in the way) |
 | `sent [--since UTC_TIME]` | Prints one plain line for every open ask whose latest `decided` route is `answer` and whose send `delivered` recorded, and for every ask with such a route `answer` line recorded at or after `--since` (inclusive; the time of the Decide line counts, never the owner's answer time). Open asks whose latest route is `answer` with no recorded send follow under the heading "Routed but not sent (the worker has not received these):" so they are not lost. Prints "No Decide answers are waiting for the owner." when there are none of either | `bad_since` |
+| `shadow-status` | Prints `on` or `off`: `off` when the environment variable `SUPERCLAUDE_DECIDE_SHADOW` is `off` or `0`, else the shipped default, which is `off` | none |
+| `shadow-pair <ask id>` | Prints the class of the ask's category and the two depths that run beside the person: `fact` is F (`standard`, `quick`), `prior-answer` P (`standard`, `quick`), `open-decision` D (`standard`, `quick`), `high-stakes` H (`deep`, `quick`), `owner-only` N (none) | `unmatched`, `no_category` |
+| `shadow-map <ask id> --option ID` | Records which option the person's chat words mean (`o1`, `o2`, ... or `other`) as one `human_option` line; the same call again adds nothing | `unmatched`, `no_category`, `bad_option`, `event_conflict` (another option is already recorded) |
+| `shadow-record <ask id> --worktree PATH --login LOGIN [--give-up] [--out-root DIR]` | For an answered ask, appends one line to the results file in the worker's checkout (see "Side-by-side results"): an outward write into another checkout. One line per ask | `unmatched`, `no_category`, `not_answered`, `bad_login`, `unknown_worktree`, `symlink`, `runs_pending` (a depth of the pair has no `decided` line; `--give-up` covers only a depth that has no run folder) |
 
-`route` prints `answer` only when it is called with `--live`. Without it every result is a draft: the route is `escalate`, the reason is `shadow_phase`, the route the rule would have given is recorded as `would_route`, and the coordinator shows the draft to the person. A draft and a live call on one run folder carry one event id with two different bodies, so the second is an `event_conflict`: an ask drafted in the shadow phase is not answered by Decide later, and only asks first seen after live answering is on can be.
+`route` prints `answer` only when it is called with `--live`. Without it every result is a draft: the route is `escalate`, the reason is `shadow_phase`, the route the rule would have given is recorded as `would_route`, and the coordinator shows the draft to the person. A draft and a live call on one run folder carry one event id with two different bodies, so the second is refused as an `event_conflict`. A run of the same open ask at another depth has its own folder and its own line, and `route --live` can answer it.
 
 A Dispatch ask answered by Decide stays open in the ledger until the owner answers or withdraws it, because a Dispatch ask's tool result never closes it. `sent` therefore lists it in every report until then. `route` records the answer before anything is sent, and the coordinator sends nothing when the worker's message id is unknown, so `sent` lists an answer as sent only when `delivered` recorded the send; a routed answer with no recorded send is listed apart, under "Routed but not sent".
+
+### Side-by-side results
+
+`shadow-record` appends to `<worktree>/.dev/decide/shadow/<login>/<issue>-<worktree>.jsonl`, where `<issue>` is the number of a folder named `issue-<N>...` and `noissue` otherwise. No part of the path may be a symbolic link. A line holds no words of a question or an option:
+
+```json
+{"v": 1, "ask_hash": "16 hex", "question_hash": "16 hex", "options_hash": "16 hex",
+ "class": "D", "complexity": "open", "pair": ["standard", "quick"],
+ "asked_at": "UTC time or null", "answered_at": "UTC time or null", "human_s": "seconds or null",
+ "human": "o1, o2, ..., other or null",
+ "runs": [{"pipeline": "standard", "config": "standard", "pick_option_id": "o2",
+           "state": "READY", "tokens": null, "seconds": null}]}
+```
+
+`state` is `timeout` for a `timed_out` line; else it is the `state` of the `decided` line when that is `READY`, `PARTIAL`, `EMPTY` or `BLOCKED`; a line with no `state` key reads `READY` when its `status` is `succeeded`; anything else is `failed`. `tokens` and `seconds` are null when unknown, never zero; `seconds` is the sum of the per-call `wall_s` and leaves out `timings.panel_s`, so it cannot be compared with `human_s`. A depth given up with `--give-up` has `state` `failed` and `reason` `not_built`. An ask with no run has `runs: []` and a `reason`: `owner_only`, the `build` refusal that stops it (such as `fewer_than_two_options`) or `answered_before_build`.
 
 ## Routing a Decide result
 
@@ -167,21 +187,23 @@ The written escalation rule of issue 1623. `superclaude asks decide route` runs 
 
 | Order | Token | Fires when |
 |---|---|---|
-| 1 | `not_dispatch` | the ledger row's kind is not `dispatch`, or its `dispatch` field is empty (a marker, selection or file question is a screen question) |
-| 2 | `no_category` | there is no `classified` annotation, or its category is not one of the five |
-| 3 | `bad_quality` | the classified quality list holds a hard-fail id of the ask format or `unparsed` |
-| 4 | `category_reserved` | the category is `high-stakes`, `owner-only` or `prior-answer` |
-| 5 | `reserved_action` | the question line, an option label or an option effect holds a reserved word (list below) |
-| 6 | `multi_question` | the classified fields hold `multi_select: true`, or the quality list holds `multi_question` |
-| 7 | `repeat` | another `decided` line of the same ask id with another attempt has route `answer`, or another ask of the same worktree with the same normalised question has one; the line of this run's own pipeline, config and attempt never counts |
-| 8 | `no_result` | the run folder holds no readable `result.json` |
-| 9 | `not_ready` | the result's `state` is not `READY` |
-| 10 | `unknown_config` | the result's `config` is not `v0` |
-| 11 | `row_failed` | the decision row's `status` is `failed` or `BLOCKED` |
-| 12 | `no_pick` | `pick_option_id` is null or not one of the request's option ids |
-| 13 | `confidence_low` | `confidence_level` is not `high`; a missing level counts as low |
-| 14 | `disagrees` | the asker's `Recommend:` label is not `none` and differs from Decide's pick label (case-insensitive), unless both Decide's confidence and the worker's confidence are `high` |
-| 15 | `shadow_phase` | every check above passed but `--live` was not given |
+| 1 | `ask_closed` | the ask is no longer open (answered or withdrawn): the line is a draft, never an answer |
+| 2 | `not_dispatch` | the ledger row's kind is not `dispatch`, or its `dispatch` field is empty (a marker, selection or file question is a screen question) |
+| 3 | `no_category` | there is no `classified` annotation, or its category is not one of the five |
+| 4 | `bad_quality` | the classified quality list holds a hard-fail id of the ask format or `unparsed` |
+| 5 | `category_reserved` | the category is `high-stakes`, `owner-only` or `prior-answer` |
+| 6 | `reserved_action` | the question line, an option label or an option effect holds a reserved word (list below) |
+| 7 | `multi_question` | the classified fields hold `multi_select: true`, or the quality list holds `multi_question` |
+| 8 | `repeat` | another `decided` line of the same ask id with another attempt has route `answer`, or another ask of the same worktree with the same normalised question has one; the line of this run's own pipeline, config and attempt never counts |
+| 9 | `no_result` | the run folder holds no readable `result.json` |
+| 10 | `not_ready` | the result's `state` is not `READY` |
+| 11 | `unknown_config` | the result's `config` is not the `config` of the `request.json` it was built for |
+| 12 | `not_verified` | the result says `verified: false` (a quick run checks no evidence); a result with no `verified` field (a `v0` result) is not affected |
+| 13 | `row_failed` | the decision row's `status` is `failed` or `BLOCKED` |
+| 14 | `no_pick` | `pick_option_id` is null or not one of the request's option ids |
+| 15 | `confidence_low` | `confidence_level` is not `high`; a missing level counts as low |
+| 16 | `disagrees` | the asker's `Recommend:` label is not `none` and differs from Decide's pick label (case-insensitive), unless both Decide's confidence and the worker's confidence are `high` |
+| 17 | `shadow_phase` | every check above passed but `--live` was not given |
 
 `asks decide build` refuses with no Decide run and no draft, for these tokens only, tried in this order:
 
@@ -189,7 +211,7 @@ The written escalation rule of issue 1623. `superclaude asks decide route` runs 
 |---|---|
 | `unmatched` | no ask has that ask id |
 | `not_open` | the ask is answered or withdrawn |
-| `already_decided` | the ask id already has a `decided` line |
+| `already_decided` | the ask id already has a `decided` line of the same pipeline (depth) |
 | `no_category` | the ask has no `classified` annotation (the old backlog never reaches Decide) |
 | `bad_quality` | a hard-fail quality id or `unparsed` |
 | `multi_question` | `multi_select` is true or the quality list holds `multi_question` |
@@ -226,6 +248,7 @@ One example per event, including `corrected`:
 {"v":1,"event":"corrected","event_id":"corrected:ask1:6f1c2d40:rec:c7d8e9f0-1a2b-4c3d-8e4f-5a6b7c8d9e01#0:a9b8c7d6-e5f4-4a3b-9c2d-1e0f9a8b7c6d","ask_id":"ask1:6f1c2d40:rec:c7d8e9f0-1a2b-4c3d-8e4f-5a6b7c8d9e01#0","at":"2026-12-17T20:40:19Z","by":"coordinator:COORD-IronClaude","corrects":"answered:ask1:6f1c2d40:rec:c7d8e9f0-1a2b-4c3d-8e4f-5a6b7c8d9e01#0:e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b","status":"answered","answer":"no, keep the branch","channel":"chat","match":"bound_code","evidence_at":"2026-12-17T20:40:00Z","payload_hash":"5b3dc59c880234758e5b459199fce8bfc79b8666ec82120309f42c27c254d882","evidence":{"record_uuid":"a9b8c7d6-e5f4-4a3b-9c2d-1e0f9a8b7c6d","transcript":"/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/0b7e3a91.jsonl"}}
 {"v":1,"event":"classified","event_id":"classified:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:example-only/1","ask_id":"ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0","at":"2026-12-17T19:12:00Z","by":"engine:asks","category":"plan-approval","complexity":"small","taxonomy_version":"example-only/1"}
 {"v":1,"event":"decided","event_id":"decided:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:quick:q1:a1","ask_id":"ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0","at":"2026-12-17T19:12:30Z","by":"decide:q1","pipeline":"quick","config":"q1","attempt":"a1","answer":"approve","status":"succeeded","tokens":18234,"seconds":95.2,"result_ref":null}
+{"v":1,"event":"human_option","event_id":"human_option:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0","ask_id":"ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0","at":"2026-12-17T19:22:00Z","by":"decide:shadow","option":"o1"}
 {"v":1,"event":"repaired","event_id":"repaired:issue-989.jsonl:2026-12-17T21:15:00Z","ask_id":null,"at":"2026-12-17T21:15:00Z","by":"repair","source":"issue-989.jsonl","evidence_copy":"/home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/decisions/issue-989.jsonl.evidence-2026-12-17T21:15:00Z","valid_bytes":40960}
 {"v":1,"event":"source_retired","event_id":"source_retired:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:issue-989.jsonl","ask_id":"ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0","at":"2026-12-18T09:00:00Z","by":"retire","source":"issue-989.jsonl","retired_at":"2026-12-18T09:00:00Z"}
 ```
