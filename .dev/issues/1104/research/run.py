@@ -38,6 +38,7 @@ from superclaude.cli.review.decide.eval.evidence import same_model
 from superclaude.cli.review.decide.eval.runner_env import (
     _upstream_is_safe,
     read_settings_env,
+    settings_file,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -362,13 +363,18 @@ def claude_outcome(code: int, stream: str, expected: str | None) -> Call:
     return call
 
 
+def user_settings(ctx: Ctx) -> Path:
+    """The user settings file a headless call loads: CLAUDE_CONFIG_DIR moves it."""
+    return settings_file({"CLAUDE_CONFIG_DIR": str(ctx.home / ".claude"), **os.environ})
+
+
 def cleartext_gateway(ctx: Ctx) -> bool:
     """Whether a headless call could send its key and issue text over plain http.
 
     The call inherits this process's address, and the user settings file it loads may
     name another one, so both are checked with the rule of the other eval runners.
     """
-    settings = read_settings_env(ctx.home / ".claude/settings.json")
+    settings = read_settings_env(user_settings(ctx))
     configured = (os.environ.get(CLAUDE_VARS[0]), settings.get(CLAUDE_VARS[0]))
     return any(url and not _upstream_is_safe(url) for url in configured)
 
@@ -849,14 +855,14 @@ def frozen_files(ctx: Ctx) -> dict[str, Path]:
 
 def installed_hashes(ctx: Ctx) -> dict[str, str]:
     """Hashes, never contents, of what a call reads outside the repository."""
-    skill = ctx.home / ".claude/skills/sc-issue-protocol"
+    settings = user_settings(ctx)
+    skill = settings.parent / "skills/sc-issue-protocol"
     found = {}
     for name, path in (
         ("installed create.md", skill / "refs/create.md"),
         ("installed related-issues.md", skill / "templates/related-issues.md"),
     ):
         found[name] = sha256_file(path) if path.is_file() else "absent"
-    settings = ctx.home / ".claude/settings.json"
     if settings.is_file():
         try:
             data = read_json(settings)

@@ -32,6 +32,12 @@ def _load(name: str, path: Path):
 runner = _load("issue1104_run", RESEARCH / "run.py")
 
 
+@pytest.fixture(autouse=True)
+def default_config_dir(monkeypatch):
+    """The runner reads the fake home unless a test moves the settings itself."""
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+
+
 @pytest.fixture
 def ctx(tmp_path):
     """A runner context on a copy of the manifest; scripts come from this checkout."""
@@ -473,6 +479,17 @@ def test_a_model_call_starts_only_over_https_or_to_this_machine(
     assert fake.log.exists() is sent and (call.status == "ok") is sent
     if not sent:
         assert call.status == "infra" and "unencrypted" in call.reason
+
+
+def test_the_settings_file_the_call_loads_is_the_one_checked(ctx, fake, monkeypatch):
+    moved = ctx.home.parent / "moved-config"
+    env = {"ANTHROPIC_BASE_URL": "http://gw.example.invalid"}
+    runner.write_json(moved / "settings.json", {"env": env})
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(moved))
+    conf = runner.manifest(ctx)
+    call = runner.call_claude(ctx, conf, "go", {}, "claude-gw-tier2", "agent")
+    assert call.status == "infra" and not fake.log.exists()
+    assert runner.installed_hashes(ctx)["user settings"] != "absent"
 
 
 def test_a_local_plain_address_is_never_handed_to_a_proxy(monkeypatch):
