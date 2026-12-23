@@ -75,8 +75,8 @@ MAX_RELAY_LINE_BYTES: int = (
 MAX_RELAY_IDS: int = 32  # distinct ask ids one window may name
 # relay lines one text is read for: more than a window may name, so the rest is refused unread
 MAX_RELAY_LINES_PER_TEXT: int = 4 * MAX_RELAY_IDS
-# bytes of one relay's question region: a longer region is cut, and a question that only fits past
-# the cut is dropped as stale (never accepted), so 128 regions of one text stay a few megabytes
+# bytes of one relay's question region: a longer region is cut and the whole window is refused
+# (window_overflow), so 128 regions of one text stay a few megabytes and a cut hides no relay
 MAX_RELAY_REGION_BYTES: int = 256 * 1024
 
 
@@ -534,10 +534,12 @@ def _squash(text: str) -> str:
 
 def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
     """``(found, cut)``: ``(ask id, code of the Kind line or None, question region)`` of each relay
-    line of ``text``, and whether the scan stopped at ``MAX_RELAY_LINES_PER_TEXT`` relay lines.
+    line of ``text``, and whether anything was left unread: the scan stopped at
+    ``MAX_RELAY_LINES_PER_TEXT`` relay lines, or a region was cut at ``MAX_RELAY_REGION_BYTES``.
 
-    A text with more relay lines than that is cut (its rest is unread, and the caller refuses the
-    window), so one region is never copied for each of thousands of relay lines.
+    A cut text is refused as a whole by the caller (``window_overflow``): a relay whose question
+    sits past a cut could be a competing ask that this reader never saw. One region is never
+    copied for each of thousands of relay lines.
 
     A relay line starts a line (no indent) and is not inside a code fence or a ``>`` quote. A
     fence closes only on a line of the same character that is at least as long as the opening run
@@ -548,6 +550,7 @@ def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
     """
     lines = text.split("\n")
     found: list[tuple[str, str | None, str]] = []
+    cut = False
     fence: tuple[str, int] | None = None  # (character, length of the opening run)
     for i, line in enumerate(lines):
         opening = _FENCE_LINE.match(line)
@@ -583,14 +586,17 @@ def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
             size = 0
             for k in range(j + 1, len(lines)):
                 later = lines[k]
+                if later.rstrip("\r") == "---":
+                    break
                 size += len(later.encode("utf-8")) + 1  # bytes, not code points
-                if later.rstrip("\r") == "---" or size > MAX_RELAY_REGION_BYTES:
+                if size > MAX_RELAY_REGION_BYTES:
+                    cut = True  # the rest of this region is unread: the caller refuses
                     break
                 region.append(later)
         found.append(
             (match.group(1), code.group(1) if code else None, "\n".join(region))
         )
-    return found, False
+    return found, cut
 
 
 def _relay_texts(record: dict) -> tuple[str, list[str]]:

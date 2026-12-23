@@ -2014,17 +2014,21 @@ def test_a_text_with_more_relay_lines_than_the_cap_is_cut_and_refuses_the_window
     assert dc._relay_lines(at_cap)[1] is False
 
 
-def test_a_question_region_is_cut_at_its_byte_cap_and_a_cut_question_is_dropped(
+def test_a_question_region_is_cut_at_its_byte_cap_and_a_cut_refuses_the_window(
     world, monkeypatch
 ):
-    """Mutants: no region cap (every relay line keeps the rest of the text); cap not applied to the size."""
-    world, tx = reader_world(world, 1)
+    """Mutants: no region cap (every relay line keeps the rest of the text); cap not applied to the
+    size; a cut that is not reported (the competing ask past the cut is dropped, the window stays usable)."""
+    world, tx = reader_world(world, 2)
     monkeypatch.setattr(dc, "MAX_RELAY_REGION_BYTES", 100)
     head = f"[ASK-RELAY] {ask_id(1)}\nKind: question Code: q-000001\n\n"
     text = head + "Short?\n" + "pad\n" * 60 + "late words"
     found, cut = dc._relay_lines(text)
     region = found[0][2]
-    assert (cut, len(found)) == (False, 1)
+    assert (cut, len(found)) == (True, 1)
+    # a region that ends at its ``---`` line or at the end of the text inside the cap is not a cut
+    assert dc._relay_lines(head + "Short?\n---\n" + "pad\n" * 60)[1] is False
+    assert dc._relay_lines(head + "Short?\nmore\n")[1] is False
     assert region.startswith("Short?") and "late words" not in region
     assert len(region) <= 100
     # the region of every relay line of one text stays under the cap, so the copies stay small
@@ -2037,11 +2041,17 @@ def test_a_question_region_is_cut_at_its_byte_cap_and_a_cut_question_is_dropped(
     assert dc._relay_lines(head + "Short?\n" + "\U0001f600" * 20)[0][0][2].endswith(
         "\U0001f600" * 20
     )
-    # a question that does not fit in the cut region is dropped as stale, never accepted
+    # a competing ask whose question sits past the cut refuses the whole window: ask 1 is not
+    # usable alone, and the cut ask is not just dropped as a stale relay
+    monkeypatch.setattr(dc, "MAX_RELAY_REGION_BYTES", 200)
+    packed = "\n---\n".join([relay_msg(1), relay_msg(2, "pad\n" * 100 + "Question 2?")])
+    window = window_of(world, [tx.result(packed), tx.person("reply", "owner-1")])
+    assert (window.outcome, window.candidates) == ("window_overflow", [])
+    assert window.dropped == []
+    # a relay whose region is cut refuses the window even when its own question is also cut
     monkeypatch.setattr(dc, "MAX_RELAY_REGION_BYTES", 10)
     window = window_of(world, [tx.result(relay_msg(1)), tx.person("reply", "owner-1")])
-    assert (window.outcome, window.candidates) == ("no_relay_evidence", [])
-    assert [d["reason"] for d in window.dropped] == ["relay_text_mismatch"]
+    assert (window.outcome, window.candidates) == ("window_overflow", [])
 
 
 def test_a_relay_with_a_wrong_code_or_a_stale_question_is_dropped_and_listed(world):
