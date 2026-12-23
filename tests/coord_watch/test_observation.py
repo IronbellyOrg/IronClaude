@@ -54,11 +54,14 @@ def row(
     notes=(),
     result=None,
     lifecycle=None,
+    progress=None,
     **kw,
 ):
     dims = {"result": result}
     if lifecycle is not None:  # None leaves the key out: a payload with no lifecycle
         dims["lifecycle"] = lifecycle
+    if progress is not None:  # None leaves the key out: a payload with no progress
+        dims["progress"] = progress
     return {
         "row_id": row_id,
         "class": cls,
@@ -917,9 +920,49 @@ def test_cleaned_is_not_a_fingerprint_field_and_a_row_without_it_is_valid():
         "policy",
         "person_started",
         "result",
+        "progress",
     )
     assert set(built(cleaned=True).fields()) == set(observation.FINGERPRINT_FIELDS)
     assert built().cleaned is False  # a Row built without it, as the other tests do
+
+
+# --- progress (issue 1599): only an exact "quiet" differs from the old behaviour -------------------
+
+
+@pytest.mark.parametrize(
+    ("given", "read"),
+    [
+        ("quiet", "quiet"),
+        ("advancing", "advancing"),
+        ("unknown", "advancing"),
+        (None, "advancing"),  # the key is left out of the payload
+        (7, "advancing"),
+        ("", "advancing"),
+        ("QUIET", "advancing"),
+    ],
+)
+def test_only_an_exact_quiet_progress_is_read_as_quiet(tmp_path, given, read):
+    obs = observe(payload(tmp_path, rows=[row("orca:d1", progress=given)]), tmp_path)
+
+    assert isinstance(
+        obs, Observation
+    )  # an odd or missing value never makes the payload unusable
+    assert obs.rows["orca:d1"].progress == read
+
+
+def test_diff_fields_reads_a_record_without_progress_as_advancing():
+    record = fold(None, built(), T0)
+    del record["progress"]  # a baseline file written before issue 1599
+
+    assert diff_fields(record, built()) == []
+    assert diff_fields(record, built(progress="quiet")) == ["progress"]
+
+
+def test_a_progress_only_difference_is_the_one_changed_field():
+    record = fold(None, built(progress="quiet"), T0)
+
+    assert diff_fields(record, built(progress="advancing")) == ["progress"]
+    assert diff_fields(record, built(progress="quiet")) == []
 
 
 @pytest.mark.parametrize(

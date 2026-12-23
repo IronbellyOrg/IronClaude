@@ -104,11 +104,14 @@ def test_existing_bash_registrations_stay_and_identity_hook_stays_last(name):
         if registration.get("matcher") == "Bash"
         for hook in registration["hooks"]
     }
-    assert commands == {
+    expected = {
         "~/.claude/hooks/block-bare-python.sh",
         "~/.claude/hooks/require-orca-worktree-agent.sh",
         "~/.claude/hooks/launch-job-identity.sh",
     }
+    if name == "src":  # the plugin copy is a hand-kept partial copy (issue 1599)
+        expected.add("~/.claude/hooks/block-detached-background.sh")
+    assert commands == expected
     assert (
         pre_tool[-1]["hooks"][0]["command"] == "~/.claude/hooks/launch-job-identity.sh"
     )

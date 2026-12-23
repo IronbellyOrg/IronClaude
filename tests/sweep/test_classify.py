@@ -1130,6 +1130,107 @@ def test_the_lifecycle_the_change_watcher_reads_leaves_to_json_with_its_row(
     ] == [("orca:D1", lifecycle)]
 
 
+# --- The progress value of a running Orca row (issue 1599) ------------------------------------
+
+
+def _joined(
+    age_s: int,
+    *,
+    outcome: str = "in_progress",
+    end=None,
+    status="dispatched",
+    asks=(),
+    sources=None,
+):
+    """A path-B sweep at 12:00 whose one Orca row joined a transcript last written ``age_s`` seconds ago."""
+    now = at(12)
+    d1 = pane_row("D1", at(10), end, status, outcome=outcome)
+    s = tail("S", now - timedelta(seconds=age_s), first=at(10, 5), asks=asks)
+    if sources is None:
+        return b_result([d1], [s], now=now)
+    inp = sweep_input(
+        now, orca_rows=[d1], transcripts=[s], tab_map=(entry("S"),), sources=sources
+    )
+    return run(inp, make_ctx(now))
+
+
+@pytest.mark.parametrize(
+    ("age_s", "progress"),
+    [
+        pytest.param(2700 - 1, "advancing", id="44m59s"),
+        pytest.param(2700, "advancing", id="exactly-45m"),
+        pytest.param(2700 + 1, "quiet", id="45m01s"),
+        pytest.param(60, "advancing", id="newer-record-resumes-progress"),
+    ],
+)
+def test_a_running_orca_row_is_quiet_only_after_more_than_45_minutes(
+    path_b, age_s, progress
+):
+    c = by_id(_joined(age_s))["orca:D1"]
+
+    assert c.row.lifecycle == "running"
+    assert c.row.progress == progress
+
+
+def test_progress_is_unknown_without_a_joined_transcript_for_a_settled_row_a_waiting_row_and_a_person_session(
+    path_b,
+):
+    now = at(12)
+    no_tail = run(
+        sweep_input(now, orca_rows=[orca(outcome="in_progress")]), make_ctx(now)
+    )
+    settled = _joined(3 * 3600, outcome="succeeded", end=at(11), status="completed")
+    asking = _joined(2 * 3600, asks=(marker_ask(at(10, 30)),))
+    person = run(
+        sweep_input(now, transcripts=[tail("P", now - 3 * HOUR)]), make_ctx(now)
+    )
+
+    assert by_id(no_tail)["orca:D1"].row.progress == "unknown"
+    assert by_id(settled)["orca:D1"].row.lifecycle == "settled"
+    assert by_id(settled)["orca:D1"].row.progress == "unknown"
+    waiting = by_id(asking)["orca:D1"]
+    assert waiting.classification.class_name == WAITING
+    assert waiting.row.progress == "unknown"
+    assert by_id(person)["transcript:P"].row.progress == "unknown"
+
+
+def test_a_doubtful_join_keeps_progress_unknown_so_it_never_reads_quiet(path_b):
+    """A joined running row forced to could not determine must not read ``quiet``.
+
+    The transcript joined and is 2 hours old, so a sound join gives ``quiet``; an unreadable
+    contract source forces the row, and only the guard in ``classify_all`` keeps it ``unknown``.
+    """
+    sound = by_id(_joined(2 * 3600))["orca:D1"]
+    assert sound.row.progress == "quiet"
+
+    flagged_sources = ok_sources("R1") + (src("contract D1", "contract not readable"),)
+    forced = by_id(_joined(2 * 3600, sources=flagged_sources))["orca:D1"]
+    assert forced.row.transcript_path is not None  # the transcript did join
+    assert_unknown(forced, N_CONTRACT)
+    assert forced.row.progress == "unknown"
+
+
+def test_a_quiet_row_differs_from_a_fresh_one_only_in_its_progress(path_b):
+    quiet = _joined(2 * 3600)
+    fresh = _joined(60)
+    q, f = by_id(quiet)["orca:D1"], by_id(fresh)["orca:D1"]
+
+    assert (q.row.progress, f.row.progress) == ("quiet", "advancing")
+    assert q.classification == f.classification
+    assert quiet.summary == fresh.summary
+
+
+def test_the_progress_of_a_row_leaves_to_json_with_its_row(path_b):
+    now = at(12)
+    result = _joined(2 * 3600)
+    data = report_module.to_json(result, make_ctx(now), "")
+
+    assert by_id(result)["orca:D1"].row.progress == "quiet"
+    assert [
+        (r["row_id"], r["detail"]["dimensions"]["progress"]) for r in data["rows"]
+    ] == [("orca:D1", "quiet")]
+
+
 def test_rule1_without_orca_row_declines_unless_ruling_halt(now):
     plain = classify(row(contract=contract("blocked", reason="q")), make_ctx(now))
     assert (plain.class_name, plain.notes) == (UNKNOWN, (N_NOT_OBSERVED,))

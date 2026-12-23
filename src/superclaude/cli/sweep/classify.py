@@ -16,6 +16,10 @@ from pathlib import Path
 from .models import (
     CLASSES,
     PACKAGE_STATES,
+    PROGRESS_ADVANCING,
+    PROGRESS_QUIET,
+    PROGRESS_UNKNOWN,
+    QUIET_AFTER_S,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
     WC4_KEYS,
@@ -1002,6 +1006,27 @@ def _lifecycle(orca: OrcaObservation | None) -> str:
     return "settled" if _settled(orca) else "running"
 
 
+def progress_of(row: SessionRow, cls: Classification, ctx: SweepContext) -> str:
+    """The progress value of a row (issue 1599): ``quiet`` is a request to inspect, never a stall proof.
+
+    Only a running Orca row that is not waiting on a person (that wake already exists) and has a joined
+    transcript with a usable ``last_activity`` gets ``advancing`` or ``quiet``; anything else is
+    ``unknown``. The class, rule and counts are never changed by this value.
+    """
+    last = row.last_activity
+    if (
+        row.orca is None
+        or row.lifecycle != "running"
+        or cls.class_name == C_WAITING
+        or last is None
+        or last > ctx.now
+    ):
+        return PROGRESS_UNKNOWN
+    if (ctx.now - last).total_seconds() > QUIET_AFTER_S:
+        return PROGRESS_QUIET
+    return PROGRESS_ADVANCING
+
+
 def _health(contract: ContractRecord | None) -> str:
     # REPORT:1248: a failed contract gives "failed result"; liveness "unverifiable" and
     # everything else give "unknown" ("no issue observed" has no Phase 1 source).
@@ -1180,6 +1205,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             cls = replace(cls, notes=_unique(cls.notes + forced))
         elif forced:
             cls = _force_unknown(cls, forced)
+        if not forced:  # a doubtful join of the row to its transcript leaves ``unknown`` (issue 1599)
+            row = replace(row, progress=progress_of(row, cls, ctx))
         wt = None
         if row.orca is not None and row.orca.worktree_path is not None:
             wt = by_path.get(_norm(row.orca.worktree_path))
