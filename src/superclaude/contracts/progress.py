@@ -959,6 +959,9 @@ def _task_counts(v: object) -> TaskCounts | None:
     }
     if any(got[k] is None for k in ("total", "complete", "open", "blocked", "ruled")):
         return None
+    # project totals omit these two: absent is 0, present but damaged is unknown
+    if any(k in v and got[k] is None for k in ("retrying", "unstarted")):
+        return None
     return TaskCounts(
         total=got["total"],
         complete=got["complete"],

@@ -1193,3 +1193,19 @@ def test_the_consumer_reads_a_negative_number_as_unknown() -> None:
     row = got.worktrees[0]
     assert (row.stage_index, row.retries, row.packages[0].spec) == (None, None, None)
     assert progress.parse_consumer({"schemaVersion": -1}).state == "invalid"
+
+
+@pytest.mark.parametrize("damaged", [{"retrying": -1}, {"unstarted": "x"}])
+def test_the_consumer_rejects_a_damaged_detail_count(damaged: dict) -> None:
+    counts = {"total": 2, "complete": 1, "open": 1, "blocked": 0, "ruled": 0}
+    raw = {
+        "schemaVersion": 1,
+        "project": {"tasks": counts},
+        "worktrees": [{"packages": [{"tasks": {**counts, **damaged}}]}],
+    }
+
+    got = progress.parse_consumer(raw)
+
+    assert got.worktrees[0].packages[0].tasks is None
+    # absent keys, as on project totals, still read as 0
+    assert (got.project.tasks.retrying, got.project.tasks.unstarted) == (0, 0)
