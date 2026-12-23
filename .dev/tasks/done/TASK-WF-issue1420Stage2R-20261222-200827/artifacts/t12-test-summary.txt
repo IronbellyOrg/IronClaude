@@ -1,0 +1,4 @@
+======================== 33 passed, 1 warning in 0.33s =========================
+ruff check scripts/ci_selection.py tests/ci_support tests/identity tests/docs/test_test_suite_and_ci_page.py: All checks passed!
+ruff format --check (same files): 27 files already formatted
+make help: exit 0, line: make ci-lane LANE=<name> - Run one lane of tests/ci_support/lanes.yaml (shard-<i>, swarm-imm, swarm-inv, lint-serial)

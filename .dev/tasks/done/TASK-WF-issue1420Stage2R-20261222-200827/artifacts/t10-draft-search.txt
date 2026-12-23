@@ -1,0 +1,3 @@
+# grep -rn "reading-a-test" tests --include=*.py
+tests/docs/test_test_suite_and_ci_page.py:32:    "tests/ci_support/drafts/reading-a-test.yml.draft",
+tests/docs/test_test_suite_and_ci_page.py:34:DRAFT = "tests/ci_support/drafts/reading-a-test.yml.draft"

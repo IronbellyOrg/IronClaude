@@ -1,2 +1,10 @@
-# S-02: Reading A: the batch file plus a different remainder set, and that remainder set is pending (chosen from the first hosted profile)
+# S-02: Reading A: the batch file plus a different remainder set of the eight files at the even positions of the timing ranking of tests/ci_support/timings.json (run 51151346015), after the files of the other manifests were taken out
 tests/unit/test_ccsession_tag.py
+tests/hooks/test_estimate_agent_guard.py
+tests/skills/test_release_testing_build_template.py
+tests/pr_submit/test_merge_guard_scenarios.py
+tests/pr_submit/test_conflict_scripts.py
+tests/worktree_cleanup/test_archive.py
+tests/lifecycle/test_launch_paths.py
+tests/review/decide/eval/test_freeze.py
+tests/identity/test_staging_parity.py

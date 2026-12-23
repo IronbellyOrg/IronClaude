@@ -1,0 +1,2 @@
+7987520ca171ef16233e40a8a776a11df9184197
+A1 r1-1 F1.1 minor scripts/ci_selection.py:1039 ac=T7.AC2 n,n,n,n When the baseline side of a group is merged from lane artifacts (no ci-record-<group> folder), an id found in two of them is also reported as "ids with an outcome in two lane records"; the task text asks for that check on the candidate side only. Harmless: a baseline of the split graph with an id in two shards is a real defect of that baseline.

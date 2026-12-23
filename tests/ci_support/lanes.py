@@ -4,6 +4,10 @@
 names the recorded test lanes. This module reads it with ``yaml.safe_load`` and returns plain
 dictionaries and lists; it imports nothing from pytest, so ``scripts/ci_selection.py`` and the
 summary job of the workflow can use it with PyYAML alone.
+
+One lane may be a template (``selection: {sharded: true}``, an ``artifact`` with ``{index}``): the loader
+replaces it by the lanes ``<name>-0`` to ``<name>-<K-1>``, K being the top-level ``shards``. A lane may carry
+an optional ``group``, a string that names a set of lanes.
 """
 
 from __future__ import annotations
@@ -27,6 +31,42 @@ LANE_KEYS = (
     "artifact",
     "approved_assignment",
 )
+SHARD_TOKEN = "{index}"
+
+
+def _is_template(lane: object) -> bool:
+    selection = lane.get("selection") if isinstance(lane, dict) else None
+    return isinstance(selection, dict) and selection.get("sharded") is True
+
+
+def _expand_templates(lanes: list, shards: object, source: Path) -> list:
+    """Replace each template lane (``selection: {sharded: true}``) by one lane per shard, ``<name>-0`` to ``<name>-<K-1>``."""
+    expanded: list = []
+    for lane in lanes:
+        if not _is_template(lane):
+            expanded.append(lane)
+            continue
+        if not isinstance(shards, int) or isinstance(shards, bool) or shards < 1:
+            raise ValueError(
+                f"{source}: lane {lane.get('name')!r} is a sharded template, so `shards` must be an "
+                f"integer of at least 1, not {shards!r}"
+            )
+        artifact = lane.get("artifact")
+        if not isinstance(artifact, str) or SHARD_TOKEN not in artifact:
+            raise ValueError(
+                f"{source}: the artifact of sharded template lane {lane.get('name')!r} must contain "
+                f"{SHARD_TOKEN}, got {artifact!r}"
+            )
+        for index in range(shards):
+            expanded.append(
+                {
+                    **lane,
+                    "name": f"{lane.get('name')}-{index}",
+                    "selection": {"sharded": True, "shard": index},
+                    "artifact": artifact.replace(SHARD_TOKEN, str(index)),
+                }
+            )
+    return expanded
 
 
 def _validate(data: object, source: Path) -> dict:
@@ -36,6 +76,7 @@ def _validate(data: object, source: Path) -> dict:
     lanes = data.get("lanes") or []
     if not isinstance(exclusions, list) or not isinstance(lanes, list):
         raise ValueError(f"{source}: `exclusions` and `lanes` must be lists")
+    lanes = _expand_templates(lanes, data.get("shards"), source)
     for entry in exclusions:
         if not isinstance(entry, dict) or "path" not in entry or "kind" not in entry:
             raise ValueError(

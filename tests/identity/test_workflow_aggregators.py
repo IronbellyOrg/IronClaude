@@ -31,26 +31,39 @@ FORBIDDEN = re.compile(
 SETUP_ACTIONS = ("astral-sh/setup-uv", "actions/setup-python")
 
 
-def _expand(value, marker):
-    """The value with ``${{ matrix.marker }}`` replaced, in strings, lists and mappings."""
-    if marker is None:
+def _expand(value, values):
+    """The value with ``${{ matrix.<key> }}`` replaced by ``values[key]``, in strings, lists and mappings."""
+    if not values:
         return value
     if isinstance(value, str):
-        return value.replace("${{ matrix.marker }}", marker)
+        for key, item in values.items():
+            value = value.replace("${{ matrix." + key + " }}", item)
+        return value
     if isinstance(value, list):
-        return [_expand(item, marker) for item in value]
+        return [_expand(item, values) for item in value]
     if isinstance(value, dict):
-        return {key: _expand(item, marker) for key, item in value.items()}
+        return {key: _expand(item, values) for key, item in value.items()}
     return value
 
 
-def _legs(workflow: dict) -> list[tuple[str, list[dict]]]:
-    """``(job id, steps)`` for every leg of every job; a matrix job gives one entry per marker."""
+def _matrix_values(job: dict, shards: int) -> list[dict | None]:
+    """One mapping per leg of a job: the swarm markers, or one index for each of the ``shards`` shard jobs."""
+    matrix = (job.get("strategy") or {}).get("matrix") or {}
+    if matrix.get("marker"):
+        return [{"marker": marker} for marker in matrix["marker"]]
+    if matrix.get("index"):
+        return [{"index": str(index)} for index in range(shards)]
+    return [None]
+
+
+def _legs(workflow: dict, shards: int) -> list[tuple[str, list[dict]]]:
+    """``(job id, steps)`` for every leg of every job; a matrix job gives one entry per marker or shard index.
+
+    ``shards`` is the shard count of the lane table (``lanes.load_lanes()["shards"]``), never typed here."""
     legs = []
     for job_id, job in workflow["jobs"].items():
-        matrix = (job.get("strategy") or {}).get("matrix") or {}
-        for marker in matrix.get("marker") or [None]:
-            legs.append((job_id, _expand(job.get("steps") or [], marker)))
+        for values in _matrix_values(job, shards):
+            legs.append((job_id, _expand(job.get("steps") or [], values)))
     return legs
 
 
@@ -61,7 +74,7 @@ def _is_upload(step: dict) -> bool:
 def problems(workflow: dict, text: str, table: dict, serial: list[str]) -> list[str]:
     found: list[str] = []
     jobs = workflow["jobs"]
-    legs = _legs(workflow)
+    legs = _legs(workflow, table["shards"])
 
     # fail-closed aggregation
     if (
@@ -78,6 +91,10 @@ def problems(workflow: dict, text: str, table: dict, serial: list[str]) -> list[
     }
     if "test-summary" not in aggregators:
         found.append("test-summary is not an aggregator job (needs plus if: always())")
+    if "test" not in aggregators:
+        found.append(
+            "the gate job test is not an aggregator job (needs plus if: always())"
+        )
     for name, job in aggregators.items():
         condition = " ".join(str(step.get("if", "")) for step in job.get("steps") or [])
         for word in ("failure", "cancelled", "skipped"):
@@ -89,8 +106,9 @@ def problems(workflow: dict, text: str, table: dict, serial: list[str]) -> list[
         ):
             found.append(f"aggregator {name} has no `exit 1` step")
     if "test-summary" in aggregators:
+        # the summary lists every other job: the planner, the shards and the gate too
         unlisted = sorted(
-            set(jobs) - set(aggregators) - set(aggregators["test-summary"]["needs"])
+            set(jobs) - {"test-summary"} - set(aggregators["test-summary"]["needs"])
         )
         if unlisted:
             found.append(
@@ -105,6 +123,49 @@ def problems(workflow: dict, text: str, table: dict, serial: list[str]) -> list[
             (s.get("with") or {}).get("merge-multiple") for s in downloads
         ):
             found.append("the summary job must download the records without merging")
+
+    # the planner and the gate of the split job graph
+    plan_steps = (jobs.get("plan") or {}).get("steps") or []
+    plan_check = [
+        s for s in plan_steps if "check --phase plan" in str(s.get("run", ""))
+    ]
+    if not plan_check:
+        found.append("the job plan has no step that runs check --phase plan")
+    if any("partition" in str(s.get("run", "")) for s in plan_check):
+        found.append("the plan check and the partition share a step in the job plan")
+    if not any(
+        "ci_selection.py partition" in str(s.get("run", "")) for s in plan_steps
+    ):
+        found.append("the job plan has no step that runs partition")
+    for job_id, steps in legs:
+        for step in steps:
+            for command in re.findall(
+                r"^.*ci_selection\.py partition\b.*$", str(step.get("run", "")), re.M
+            ):
+                if "--shards" in command:
+                    found.append(
+                        f"a partition call of job {job_id} passes a shard option: {command.strip()}"
+                    )
+    gate = (jobs.get("test") or {}).get("steps") or []
+    if any("pytest" in str(s.get("run", "")) for s in gate):
+        found.append("the gate job test runs pytest")
+    if not any(
+        "record.json" in str(s.get("run", ""))
+        and "needs.plan.outputs.shards" in str((s.get("env") or {}).values())
+        for s in gate
+    ):
+        found.append(
+            "the gate job test does not count the shard records against the planner's shard count"
+        )
+    if not any(
+        (s.get("with") or {}).get("pattern") == "ci-record-shard-*"
+        and not (s.get("with") or {}).get("merge-multiple")
+        for s in gate
+        if str(s.get("uses", "")).startswith("actions/download-artifact")
+    ):
+        found.append(
+            "the gate job test does not download the shard records without merging"
+        )
 
     # the serial file
     parallel_re = re.compile(r"\s(?:-n|--numprocesses)(?:\s|=)")
@@ -261,10 +322,15 @@ def test_the_edited_workflow_passes_every_rule(workflow, table, serial):
     assert run_rules(workflow, table, serial) == []
 
 
-def test_the_rules_see_four_lanes_four_uploads_and_four_check_steps(workflow, table):
-    legs = _legs(workflow)
-    assert len(table["lanes"]) == 4
-    assert sum(1 for _, steps in legs for step in steps if _is_upload(step)) == 4
+def test_the_rules_see_one_lane_and_upload_per_shard_and_three_more_lanes(
+    workflow, table
+):
+    count = table["shards"]  # read from the lane table, never typed here
+    legs = _legs(workflow, count)
+    assert len(table["lanes"]) == count + 3
+    assert (
+        sum(1 for _, steps in legs for step in steps if _is_upload(step)) == count + 3
+    )
     assert (
         sum(
             1
@@ -272,8 +338,8 @@ def test_the_rules_see_four_lanes_four_uploads_and_four_check_steps(workflow, ta
             for step in steps
             if "scripts/ci_selection.py check" in str(step.get("run", ""))
         )
-        == 5
-    )  # one per lane (the swarm step has two legs) and the summary
+        == count + 5
+    )  # one per shard, the two swarm legs, the serial lane, the summary and the plan check
 
 
 def test_negative_control_dropping_skipped_from_the_condition_is_found(
@@ -329,7 +395,7 @@ def test_negative_control_deleting_the_serial_lane_check_is_found(
 def test_negative_control_a_parallel_command_without_the_ignore_is_found(
     workflow, table, serial
 ):
-    for step in steps_of(workflow, "test"):
+    for step in steps_of(workflow, "shard"):
         if "-n auto" in str(step.get("run", "")):
             step["run"] = step["run"].replace(
                 "--ignore=tests/cli/test_verify_sync_hooks.py", ""
@@ -352,7 +418,7 @@ def test_negative_control_the_serial_command_with_a_worker_flag_is_found(
 def test_negative_control_a_check_step_without_the_baseline_conditional_is_found(
     workflow, table, serial
 ):
-    for step in steps_of(workflow, "test"):
+    for step in steps_of(workflow, "shard"):
         if "scripts/ci_selection.py check" in str(step.get("run", "")):
             step["run"] = step["run"].replace(BASELINE_FLAG, "")
     assert any(
@@ -361,10 +427,22 @@ def test_negative_control_a_check_step_without_the_baseline_conditional_is_found
     )
 
 
+def test_negative_control_a_plan_check_step_without_the_baseline_conditional_is_found(
+    workflow, table, serial
+):
+    for step in steps_of(workflow, "plan"):
+        if "check --phase plan" in str(step.get("run", "")):
+            step["run"] = step["run"].replace(BASELINE_FLAG, "")
+    assert any(
+        "a check step of job plan does not end with the --baseline conditional" in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
 def test_negative_control_an_upload_step_that_loses_overwrite_is_found(
     workflow, table, serial
 ):
-    for step in steps_of(workflow, "test"):
+    for step in steps_of(workflow, "shard"):
         if _is_upload(step):
             del step["with"]["overwrite"]
     assert any("lacks overwrite: true" in p for p in run_rules(workflow, table, serial))
@@ -373,7 +451,7 @@ def test_negative_control_an_upload_step_that_loses_overwrite_is_found(
 def test_negative_control_an_upload_path_with_a_shell_variable_is_found(
     workflow, table, serial
 ):
-    for step in steps_of(workflow, "test"):
+    for step in steps_of(workflow, "shard"):
         if _is_upload(step):
             step["with"]["path"] = "$RUNNER_TEMP/ci-record"
     assert any("not a shell variable" in p for p in run_rules(workflow, table, serial))
@@ -384,6 +462,131 @@ def test_negative_control_a_job_missing_from_the_summary_needs_is_found(
 ):
     workflow["jobs"]["test-summary"]["needs"].remove("doctor-check")
     assert any("doctor-check" in p for p in run_rules(workflow, table, serial))
+
+
+@pytest.mark.parametrize("job", ["plan", "shard", "test"])
+def test_negative_control_a_summary_that_omits_a_split_graph_job_is_found(
+    workflow, table, serial, job
+):
+    workflow["jobs"]["test-summary"]["needs"].remove(job)
+    assert any(
+        "test-summary does not list" in p and job in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_gate_without_the_skipped_word_is_found(
+    workflow, table, serial
+):
+    for step in steps_of(workflow, "test"):
+        if "if" in step:
+            step["if"] = step["if"].replace(
+                " || contains(needs.*.result, 'skipped')", ""
+            )
+    assert any(
+        "aggregator test does not fail on skipped" in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_gate_that_is_not_an_aggregator_is_found(
+    workflow, table, serial
+):
+    workflow["jobs"]["test"]["if"] = "${{ success() }}"
+    assert any(
+        "the gate job test is not an aggregator" in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_gate_that_does_not_count_the_shard_records_is_found(
+    workflow, table, serial
+):
+    steps = steps_of(workflow, "test")
+    steps[:] = [step for step in steps if "record.json" not in str(step.get("run", ""))]
+    assert any(
+        "does not count the shard records" in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_gate_that_runs_pytest_is_found(workflow, table, serial):
+    steps_of(workflow, "test").append({"name": "x", "run": "pytest tests"})
+    assert any(
+        "the gate job test runs pytest" in p for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_planner_that_passes_a_shard_option_is_found(
+    workflow, table, serial
+):
+    for step in steps_of(workflow, "plan"):
+        if "ci_selection.py partition" in str(step.get("run", "")):
+            step["run"] = step["run"].replace(
+                "ci_selection.py partition", "ci_selection.py partition --shards 5"
+            )
+    assert any(
+        "a partition call of job plan passes a shard option" in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_shard_that_passes_a_shard_option_is_found(
+    workflow, table, serial
+):
+    for step in steps_of(workflow, "shard"):
+        if "ci_selection.py partition" in str(step.get("run", "")):
+            step["run"] = step["run"].replace(
+                "ci_selection.py partition", 'ci_selection.py partition --shards "$N"'
+            )
+    assert any(
+        "a partition call of job shard passes a shard option" in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_plan_check_that_shares_a_step_with_the_partition_is_found(
+    workflow, table, serial
+):
+    steps = steps_of(workflow, "plan")
+    check = next(s for s in steps if "check --phase plan" in str(s.get("run", "")))
+    part = next(
+        s for s in steps if "ci_selection.py partition" in str(s.get("run", ""))
+    )
+    part["run"] = check["run"] + "\n" + part["run"]
+    check["run"] = "echo done"
+    assert any("share a step" in p for p in run_rules(workflow, table, serial))
+
+
+def test_negative_control_a_planner_without_a_plan_check_or_a_partition_is_found(
+    workflow, table, serial
+):
+    steps = steps_of(workflow, "plan")
+    steps[:] = [s for s in steps if "check --phase plan" not in str(s.get("run", ""))]
+    assert any(
+        "has no step that runs check --phase plan" in p
+        for p in run_rules(workflow, table, serial)
+    )
+    workflow = copy.deepcopy(yaml.safe_load(TEXT))
+    steps = steps_of(workflow, "plan")
+    steps[:] = [
+        s for s in steps if "ci_selection.py partition" not in str(s.get("run", ""))
+    ]
+    assert any(
+        "has no step that runs partition" in p
+        for p in run_rules(workflow, table, serial)
+    )
+
+
+def test_negative_control_a_shard_upload_with_another_artifact_name_is_found(
+    workflow, table, serial
+):
+    for step in steps_of(workflow, "shard"):
+        if _is_upload(step):
+            step["with"]["name"] = "ci-record-big"
+    assert any(
+        "differ from the lane table" in p for p in run_rules(workflow, table, serial)
+    )
 
 
 def test_negative_control_a_retry_option_is_found(workflow, table, serial):
