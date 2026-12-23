@@ -93,7 +93,7 @@ In the experiment tree (`.dev/research/346-review-loop-experiments/`), to be por
 ## A5. Hard constraints and policies (binding on the framework)
 
 - **Repo targets:** IronClaude fork only (`IronbellyOrg/IronClaude`); never upstream.
-- **Models:** Fable / Tier 0 is forbidden in all pipelines. Opus 5.5 (Tier 1a) is the ceiling and used sparingly or not at all; allow Opus in a role only when an eval shows it is significantly better than Sonnet in that role (pre-registered rule, B8).
+- **Models:** Fable / Tier 0 is forbidden in all pipelines. Opus 5.6 (Tier 1a) is the ceiling and used sparingly or not at all; allow Opus in a role only when an eval shows it is significantly better than Sonnet in that role (pre-registered rule, B8).
 - **Panel mock vs live:** current runs use Haiku stand-ins for non-primary slots; live maps, before #488 (text of 2026-11-10): `claude-gw-tier1b[1m]`=Sonnet 5.5, `tier2`=GPT-6.1 Sol, `tier3`=GPT-6.1 Terra (likely GLM-5.3), `tier4`=GPT-6 Luna; as deployed (checked 2026-12-22): `tier1b`=Sonnet 5.5, `tier2`=GPT-6.1 Sol, `tier2b`=GPT-6.1 Terra, `tier3`=GLM 5.4 with Qwen 4 Max second, `tier4` off by default and leading with GPT-6 Luna. Going live must be a one-map change.
 - **No secrets in artifacts;** Jev/API keys are held by the coordinator process only, never by worker agents.
 - **Owner decision D6:** a single run is never killed for cost mid-flight; budgets act at admission (campaign/day), not by aborting a run.
@@ -167,7 +167,7 @@ id: ab5-full
 extends: ab4                           # inherit steps/components, override below
 components: {lint: reqlint@1.2, ac_sweep: on, clean_verifier: on, ledger: pn1@3, adjudicator: pn1-adj@2}
 slots:                                  # mock/live mapping lives in the slot map, not here
-  primary: sonnet-5.5
+  primary: sonnet-5.6
   t1b: tier1b
   t2:  tier2
   t2b: tier2b
@@ -196,12 +196,12 @@ caps: {reviews: 3, fixes: 2}            # structural, enforced by the engine
 ### B3.3 Slot map (`slots/<env>.yaml`): mock vs live
 ```yaml
 env: mock
-policy: {forbidden: [fable, tier0], ceiling: opus-5.5, opus_roles_allowed: []}
+policy: {forbidden: [fable, tier0], ceiling: opus-5.6, opus_roles_allowed: []}
 slots:
-  primary: {model: claude-sonnet-5-5}
-  tier1b:  {alias: "claude-gw-tier1b[1m]", model: claude-sonnet-5-5}
+  primary: {model: claude-sonnet-5-6}
+  tier1b:  {alias: "claude-gw-tier1b[1m]", model: claude-sonnet-5-6}
   tier2:   {alias: "claude-gw-tier2[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: gpt-6.1-sol}
-  tier2b:  {alias: "claude-gw-tier2b[1m]", model: claude-sonnet-5-5, stand_in: true, live_model: gpt-6.1-terra}
+  tier2b:  {alias: "claude-gw-tier2b[1m]", model: claude-sonnet-5-6, stand_in: true, live_model: gpt-6.1-terra}
   tier3:   {alias: "claude-gw-tier3[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: glm-5.4}
   tier4:   {alias: "claude-gw-tier4[1m]",  model: claude-haiku-5-5,  stand_in: true, live_model: gpt-6-luna}   # used only when the arm's panel enables t4; Tier 4 holds four models today, the answering model is recorded per run
 ```
@@ -249,7 +249,7 @@ budget: {tokens_max: 6.0e6, usd_max: 40}
 
 ## B5. Models, slots and policy
 
-- **R-POL-1** The slot map is validated at config time against a policy file: forbidden models/tiers (Fable, Tier 0), ceiling (Opus 5.5), and `opus_roles_allowed` (empty by default). A violating arm or map fails validation before any run; a test asserts no step can resolve above the ceiling. Tier ids are data and may carry letters (`tier2b`, slot `t2b`, environment names `T2bModel01` to `T2bModel04` in `src/superclaude/skills/ccsession-tag/ccsession-models.json`), so no validator or parser may assume a tier id is only digits.
+- **R-POL-1** The slot map is validated at config time against a policy file: forbidden models/tiers (Fable, Tier 0), ceiling (Opus 5.6), and `opus_roles_allowed` (empty by default). A violating arm or map fails validation before any run; a test asserts no step can resolve above the ceiling. Tier ids are data and may carry letters (`tier2b`, slot `t2b`, environment names `T2bModel01` to `T2bModel04` in `src/superclaude/skills/ccsession-tag/ccsession-models.json`), so no validator or parser may assume a tier id is only digits.
 - **R-POL-2** Opus unlock by evidence: the framework ships a **judge evaluation experiment** (B7.5). A role (adjudicator, verifier, audit, scorer, debate judge) may be added to `opus_roles_allowed` only by a recorded result meeting the pre-registered significance rule, committed with the evidence link.
 - **R-POL-3** Every run records alias, resolved model, `stand_in`, and the live model it stands for, so mock results can be re-interpreted when slots go live. Model-release watch (B10) creates candidate slot maps; it never edits the policy.
 
@@ -646,11 +646,11 @@ So the plan's earlier "P0-P3 are mostly porting" holds only for porting **from t
 
 **Status of the experiment records.** The four bullets above dated 2026-11-10 are text "before #488" (they name Terra as "today's Tier 3") and are history. The files `p18/ab5/harness.py`, `p18/ab5/decision.json`, `p18/ab5/frozen/review-panel.ab5.json`, `p18/ab5/READY.md`, `p18/ab5/tests/test_ab5.py`, `p17/LEDGER-RESULTS.md`, `p18/debate/BRIEF.md` and `p18/seams/DESIGN-AB6.md` (all under `.dev/research/346-review-loop-experiments/`) were deleted from the tree by commit e866961d8 on 2026-12-17, were added by commit ec259f1b7 (pull request 500), and are readable at `e866961d8^`. The results in them keep the labels of their time (panel `t1b, t2, t3, t4`, one reviewer each, where `tier3` meant the Tier 3 of before #488 with Terra first) and are not relabeled; the settled panel is the separately versioned definition in B3.2.
 
-**Deployed model order.** Copied from version 1.4.0 of `src/superclaude/cli/review/data/review-tiers.default.json` (checked 2026-12-22). The file is the authority; this table is a dated copy.
+**Deployed model order.** Copied from version 1.5.0 of `src/superclaude/cli/review/data/review-tiers.default.json` (checked 2026-12-23, after pull request 1654). The file is the authority; this table is a dated copy.
 
 | tier | models in order |
 |---|---|
-| tier1b | claude-sonnet-5-5, gpt-6.1-sol, muse-wonder-full-1.0 |
+| tier1b | claude-sonnet-5-6, gpt-6.1-sol, muse-wonder-full-1.0 |
 | tier2 | gpt-6.1-sol, glm-5.4, grok-4.7, qwen4-max, muse-wonder-1.0, muse-spark-1.3 |
 | tier2b | gpt-6.1-terra, glm-5.4, qwen4-max, muse-wonder-1.0 |
 | tier3 | glm-5.4, qwen4-max |
@@ -670,7 +670,7 @@ So the plan's earlier "P0-P3 are mostly porting" holds only for porting **from t
 | claude-gw-tier3 | 0 | `TIER tier3: T3Model01 -> glm-5.3; answered status=200 count=0` | glm-5.3 | 2026-12-23 | recorded |
 | claude-gw-tier4 | 0 | `TIER tier4: T4Model01 -> gpt-6-luna; answered status=200 count=0` | gpt-6-luna | 2026-12-23 | recorded |
 
-**Tier 3 answered as `glm-5.3`, not `glm-5.4`.** The tier table above comes from `review-tiers.default.json`, the IronClaude half of the mapping (changed by issue 926). The order that ccsession uses inside a workspace comes from `/etc/aidev02/aienv.d/defaults.sh`, which the Coder repository supplies (`templates/VSCode-AIDev02/image/aienv.d/defaults.sh`); its main branch still named `glm-5.3` and `Qwen3.8-max` when read on 2026-12-23. The other four rows match the tier table. This is why every run records the answering model from the proxy log and never trusts the table or the alias.
+**Tier 3 answered as `glm-5.3`, not `glm-5.4`.** The tier table above comes from `review-tiers.default.json`, the IronClaude half of the mapping (changed by issue 926). The order that ccsession uses inside a workspace comes from `/etc/aidev02/aienv.d/defaults.sh`, which the Coder repository supplies (`templates/VSCode-AIDev02/image/aienv.d/defaults.sh`); its main branch still named `glm-5.3` and `Qwen3.8-max` when read on 2026-12-23. The `claude-gw-tier1b` row also differs from the table: its probe ran before pull request 1654 moved Tier 1b to `claude-sonnet-5-6`, so it answered as `claude-sonnet-5-5` and does not confirm the new model. The other three rows match the tier table. This is why every run records the answering model from the proxy log and never trusts the table or the alias.
 
 The earlier result for `claude-gw-tier2` was recorded before #488, in the issue 392 run of 2026-11-09 (return code 0, `TIER tier2: T2Model01 -> gpt-6.1-sol`, answering model `gpt-6.1-sol`); it stays here as history, with the evidence files `.dev/issues/392/e2e/live-final-tier-summary.json` and `.dev/issues/392/e2e/live-final-proxy.log`. The 2026-12-23 row is a separate, newer result. Evidence of the 2026-12-23 run is the coordinator's results file `.dev/issues/489/live-probe/RESULTS-coordinator.md`, kept in the local checkout and not committed.
 

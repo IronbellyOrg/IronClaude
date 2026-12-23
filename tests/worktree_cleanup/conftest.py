@@ -160,6 +160,9 @@ def git_in(cwd, *args):
         GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0"
     )
     ident = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    # git may start maintenance in the background after a commit; its lock file then
+    # appears or vanishes while a test compares the files of the repository
+    ident += ["-c", "maintenance.auto=false", "-c", "gc.auto=0"]
     done = subprocess.run(
         ["git", *ident, *args],
         cwd=cwd,
