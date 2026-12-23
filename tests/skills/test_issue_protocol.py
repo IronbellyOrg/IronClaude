@@ -3609,6 +3609,10 @@ def test_create_ref_names_no_src_superclaude_path_and_no_dash():
 def _planned_calls(create: str, depth: str, *, precedent: bool, retry: bool):
     """The agent calls the text of refs/create.md plans, as (agent type, description).
 
+    These calls are built from the text, so the route test that uses them proves the
+    counting and the text, not what a real create run spawns: the real pair (requirement
+    R18) is an acceptance run that this plan does not run.
+
     One lookup worker, one screen per index part, one judge per group, the Wave 2 chooser
     of the "a flag missing" column (unless the precedent fills the flags), the Wave 4
     body worker, and for a chooser on tier 1 the tier-2 retry of the same job.

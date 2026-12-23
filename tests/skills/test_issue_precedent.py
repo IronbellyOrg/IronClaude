@@ -1382,6 +1382,22 @@ def test_a_revert_of_a_lower_ranked_issue_keeps_the_first_choice_usable(tree):
     assert [i["path"] for i in found.kept] == ["src/a.py"]
 
 
+def test_the_revert_warning_survives_a_lower_ranked_revert(tree):
+    repo, merge = tree
+    fake = FakeGh()
+    fake.reverts[40] = [60]
+    fake.search_fails = {41}
+    first = entry_for(12, 34, files=["src/changed.py"], tests=[], merge_commit=merge)
+    lower = entry_for(13, 40, files=["src/a.py"], tests=[], merge_commit=merge)
+    third = entry_for(14, 41, files=["src/changed.py"], tests=[], merge_commit=merge)
+    found = pl.assess(repo, "HEAD", [first, lower, third], fake_reader(fake), 12)
+    assert found.reverted == [40] and found.revert_check == "unavailable"
+    assert found.unusable == "" and [e["pr"] for e in found.entries] == [34, 41]
+    assert found.warnings == [
+        "precedent revert check unavailable: every kept file changed since the merge"
+    ]
+
+
 def test_a_revert_of_the_first_choice_is_unusable_even_with_a_valid_lower_issue(tree):
     repo, merge = tree
     fake = FakeGh()

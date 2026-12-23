@@ -1187,16 +1187,24 @@ def assess(
                 again.reverted = result.reverted
                 again.revert_check = result.revert_check
                 again.entries = stay
+                _warn_revert_check(again)
                 return again
-        elif (
-            result.revert_check == "unavailable"
-            and result.changed_check == "ok"
-            and all(item["changed"] for item in result.kept)
-        ):
-            result.warnings.append(
-                "precedent revert check unavailable: every kept file changed since the merge"
-            )
+        else:
+            _warn_revert_check(result)
     return result
+
+
+def _warn_revert_check(result: Assessment) -> None:
+    """Warn when the revert search failed and every kept file changed since the merge."""
+    if (
+        result.kept
+        and result.revert_check == "unavailable"
+        and result.changed_check == "ok"
+        and all(item["changed"] for item in result.kept)
+    ):
+        result.warnings.append(
+            "precedent revert check unavailable: every kept file changed since the merge"
+        )
 
 
 def _tagged(items: list[dict]) -> str:
