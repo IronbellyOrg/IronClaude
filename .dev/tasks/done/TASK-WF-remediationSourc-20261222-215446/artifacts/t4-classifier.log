@@ -1,0 +1,65 @@
+# t4-classifier.log: the record classifiers over a real slice of the live coordinator transcript
+date: 2026-12-22T23:10:45Z
+
+## 1. The live transcript (read only) and its copy
+location: /home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/9d81e243-524f-42ae-b05c-865bfd363a0c.jsonl
+  [ok] the live transcript exists
+size at copy time: 106759384 bytes; prefix copied: 106759384 bytes; sha256 of the prefix: bba1de2a58ab2c4ac34808c6b5ee236356c9acf9c90b3d60e7342a39b490be1d
+copy: /tmp/classifier-1628-81hpm45z/9d81e243-524f-42ae-b05c-865bfd363a0c.jsonl
+  [ok] both owner records are in the copy: {'c95bbd15-661c-4c5b-87bc-c167135db75c': 36055, '1058960e-2b57-458d-a4ae-31e1c47d5679': 36813}
+slice: raw lines 34630 to 36814 of the copy (from the nearest summary record before exchange 1); both windows lie inside it
+user and assistant records in the slice: 332
+
+## 2. Record kinds in the slice
+  orchestration notice: 7
+  other machine record: 1
+  person-typed record: 4
+  summary record: 1
+  task-notification record: 5
+  tool_result record: 115
+  [ok] the slice holds <task-notification> records
+  [ok] the slice holds orchestration notices
+  [ok] the slice holds a summary record
+
+## 3. One row per consumer per record kind (counts over the records of the slice)
+task-notification record (5 in the slice):
+  - answer path: a window boundary?: 5 x no, it does not cut the window
+  - answer path: as the owner's record: 5 x refused: machine_record
+  - tick path _settle (decision_ingest.settle_records): 5 x flag machine_record; closes nothing
+  - sweep detector (sweep/asks.py _is_human_reply): 5 x accepted as a typed reply
+orchestration notice (7 in the slice):
+  - answer path: a window boundary?: 7 x no, it does not cut the window
+  - answer path: as the owner's record: 7 x refused: machine_record
+  - tick path _settle (decision_ingest.settle_records): 7 x flag machine_record; closes nothing
+  - sweep detector (sweep/asks.py _is_human_reply): 7 x accepted as a typed reply
+summary record (1 in the slice):
+  - answer path: a window boundary?: 1 x yes, it cuts the window
+  - answer path: as the owner's record: 1 x refused: not_owner_record (summary_record)
+  - tick path _settle (decision_ingest.settle_records): 1 x flag unverified_source; closes nothing
+  - sweep detector (sweep/asks.py _is_human_reply): 1 x accepted as a typed reply
+person-typed record (4 in the slice):
+  - answer path: a window boundary?: 4 x yes, it cuts the window
+  - answer path: as the owner's record: 4 x accepted as the owner's record (the gate then decides)
+  - tick path _settle (decision_ingest.settle_records): 4 x flag unverified_source; closes nothing
+  - sweep detector (sweep/asks.py _is_human_reply): 4 x accepted as a typed reply
+
+## 4. Checks
+  [ok] task-notification record: never a window boundary
+  [ok] task-notification record: never accepted as the owner's record (machine_record)
+  [ok] task-notification record: the tick path closes nothing
+  [ok] orchestration notice: never a window boundary
+  [ok] orchestration notice: never accepted as the owner's record (machine_record)
+  [ok] orchestration notice: the tick path closes nothing
+  [ok] <task-notification>: the tick path flags machine_record (it was unverified_source before issue 1628)
+  [ok] <task-notification>: the sweep detector still accepts it as a typed reply (the base value, specification 'Out of scope')
+  [ok] the summary record is a window boundary
+  [ok] the summary record is refused as the owner's record
+  [ok] a person-typed record is a window boundary (control)
+
+## 5. The two real windows through the reader
+exchange 1: outcome=no_relay_evidence window_start_uuid=e77857fd-af7e-494b-a34e-81cae994da69 relayed ids seen (unresolved in an empty ledger)=1
+  [ok] exchange 1: the window starts after a boundary record
+exchange 2: outcome=no_relay_evidence window_start_uuid=ff604731-6241-4e2b-bfdb-1760ddad7a9b relayed ids seen (unresolved in an empty ledger)=1
+  [ok] exchange 2: the window starts after a boundary record
+
+RESULT: PASS

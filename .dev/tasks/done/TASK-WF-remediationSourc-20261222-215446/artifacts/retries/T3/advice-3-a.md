@@ -1,0 +1,26 @@
+model: claude-opus-5-5 family: claude rung: top launch: opus
+outcome: ready
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | Not missed. Attempt 2 was reviewed as met (review-2.md:4). The new gate is at attempt-2.diff:109-127. | Re-apply the src and test hunks of attempt-2.diff byte for byte, with no other code change. |
+| T3.AC2 | Not missed. Met per review-2.md:5. The refusal comes from `_relay_gate` at attempt-2.diff:56-74. | Keep attempt-2.diff unchanged. |
+| T3.AC3 | Not missed. Met per review-2.md:6. The `not_owner_record` refusals are at attempt-2.diff:84-89. | Keep attempt-2.diff unchanged. |
+| T3.AC4 | Not missed. Met per review-2.md:7. The `_Stop.extra` field is at attempt-2.diff:9-21 and the merge into the refusal output only is at attempt-2.diff:155-162. | Keep attempt-2.diff unchanged. |
+| T3.AC5 | Not missed. Met per review-2.md:8. | Keep attempt-2.diff unchanged. |
+| T3.AC6 | Missed in attempt 1 (review-1.md:7, :11). Fixed in attempt 2 and met per review-2.md:9. | Keep attempt-2.diff unchanged. |
+| T3.AC7 | The replay log has one "size now" value, read once before any copy was made. It prints the before and after prefix hash for the forward copy only. The reverted copy's prefixes appear only inside one summary check line that still claims "(size at copy time)". The live transcript grew between the two copies (forward copy 105401127 bytes, reverted copy 105421392 bytes), so that one size cannot be the copy-time size of both (review-2.md:13). Attempt 1 was marked met (review-1.md:8), so this was a late finding and never a code problem. The suite passes (extras-2.log:6). | Change only the replay script and rerun it. At the moment each live file is copied, record its size from `stat`, the length of the prefix cut at the last newline, and the sha256 of that prefix, and print them under the copy's label. Print the live prefix hashes for each copy in its own table: at copy time, just before that copy's pass, and after both passes. Each hash is taken over that copy's own recorded length. |
+| T3.AC8 | Not missed. Met per review-2.md:11 (`failing-first.log` lines 716-796, 26 failures, all on assertions). | Keep it. If the revert moved `failing-first.log`, regenerate it the same way on the base code. |
+| T3.AC9 | Not missed. Met per review-2.md:12. The diff changes only the docstring and the refusal output of `answer_command` (attempt-2.diff:131-162). Its options are untouched. | Keep attempt-2.diff unchanged. |
+
+differs-by: each live file's byte size is recorded inside each copy operation, separately for the forward copy and the reverted copy, and the before and after prefix hashes are printed per copy against that copy's own recorded length. No earlier attempt did this. Attempt 1 and attempt 2 logged one size taken before copying and printed the hash table for the forward copy only.
+
+steps:
+1. Re-apply the `src/superclaude/` and `tests/asks/` hunks of /home/coder/workspaces/worktrees/IronClaude/issue-1628/.dev/tasks/to-do/TASK-WF-remediationSourc-20261222-215446/artifacts/retries/T3/attempt-2.diff exactly. Run `make sync-dev`, then `uv run ruff check src tests/asks` and `uv run pytest tests/asks -q`, and expect 1103 passed as in extras-2.log:6. Do not stage `.claude/`.
+2. Edit /home/coder/workspaces/worktrees/IronClaude/issue-1628/.dev/tasks/to-do/TASK-WF-remediationSourc-20261222-215446/artifacts/t3-replay.py, which survives the revert. In `prefix_of`, return the `stat` size it reads along with the newline-cut data. In `Copy._put`, store `(dest, size_at_copy, prefix_len, sha_at_copy)` and call `say()` right there with the copy label, the live path, `size_at_copy`, `prefix_len`, and `sha_at_copy`. For the transcript, also print the copy's size on disk and the number of `"cwd"` values replaced, so the gap between prefix length and copy size is explained.
+3. In section 1, rename "size now" to "size at the existence check (not a copy-time size)" or delete the line. Then copy-time sizes come only from step 2.
+4. Just before each pass (section 5 for forward, section 6 for reverted), hash every live file of that copy over its own `prefix_len` and print it as "before".
+5. Rewrite section 7 as two separate tables, one for forward and one for reverted. Each row shows the live path, copy-time size, prefix length, the hash at copy time, the hash before the pass, and the hash after. Mark a row same only when all three hashes match. Change the final check message to name each copy and its own count. Report any `hash_mismatch` or CHANGED row as it is and do not work around it.
+6. Run the script with `uv run python`, writing to `./artifacts/t3-replay.log`. Before accepting the log, check that the forward and reverted copy-time transcript sizes are two separate printed values and that both tables are present. Stage `.dev/tasks`, but do not commit.
+
+What I did not check: I did not run the script, I did not see the moved t3-replay.log itself (I worked from the script plus review-2.md:13), and I do not know whether failing-first.log survived the revert. The risk: the live transcript keeps growing, so the two copy-time sizes will differ on every run, and that is expected. If a live row's payload hash no longer matches at replay time, the log must show it as a failure, not hide it.

@@ -16,6 +16,7 @@ import errno
 import json
 import math
 import os
+import re
 import stat
 import sys
 from dataclasses import dataclass, field
@@ -34,7 +35,7 @@ from superclaude.cli.engine.state import (
     root_key,
 )
 from superclaude.cli.sweep import ledger as run_ledger
-from superclaude.cli.sweep.asks import _is_human_reply, _text_of
+from superclaude.cli.sweep.asks import _blocks, _is_human_reply, _text_of
 
 from . import decision_match as dm
 from . import decision_record, decision_store, relay
@@ -56,6 +57,17 @@ from .store import payload_hash
 
 # Read when a command runs, so a test can shorten the wait for a busy lock.
 LOCK_TIMEOUT_S: float = LOCK_TIMEOUT_SECONDS
+
+# The relay window of a plain owner reply (issue 1628): the records between the previous person's
+# typed record (or a session-continuation summary) and the owner's record. The bounds apply to the
+# WINDOW, never to the file, and overflow refuses; the reader never truncates the far end, because
+# a dropped competitor is a way to a wrong closure. Read at run time so a test can shrink them.
+RELAY_WINDOW_LINES: int = 5000
+RELAY_WINDOW_BYTES: int = 128 * 1024 * 1024
+MAX_RELAY_LINE_BYTES: int = (
+    4 * 1024 * 1024
+)  # a longer line is not parsed: it is no evidence
+MAX_RELAY_IDS: int = 32  # distinct ask ids one window may name
 
 
 def _say(**fields: object) -> None:
@@ -408,9 +420,18 @@ def outstanding_command(
 class _Stop(Exception):
     """The answer ends here: exit 2 (refused, nothing closed) or 3 (failed), with its token."""
 
-    def __init__(self, code: int, reason: str, detail: str | None = None):
+    def __init__(
+        self,
+        code: int,
+        reason: str,
+        detail: str | None = None,
+        extra: dict[str, Any] | None = None,
+    ):
         super().__init__(reason)
         self.code, self.reason, self.detail = code, reason, detail
+        self.extra = (
+            extra  # more keys for the refusal output only (never for a stored line)
+        )
 
 
 def _stop_for(result: AppendResult) -> _Stop:
@@ -476,6 +497,317 @@ def _owner_record(transcript: Path, uuid: str, checkout: Path) -> tuple[dict, Pa
     ):
         raise refuse("the record's cwd or sessionId is not this coordinator's")
     return found, shown
+
+
+# ---------------------------------------------------- the relay window (issue 1628)
+
+_RELAY_ID_LINE = re.compile(r'^\[ASK-RELAY\] ([^\s\\"]+)\s*$')
+_RELAY_CODE = re.compile(r"\bCode: (q-[0-9a-f]{6,8})\b")
+_FENCE_LINE = re.compile(r"^\s{0,3}(```|~~~)")
+_SUMMARY_OPENING = "This session is being continued from a previous conversation"
+RELAY_CODE_MISMATCH = "relay_code_mismatch"
+RELAY_TEXT_MISMATCH = "relay_text_mismatch"
+
+
+def _is_summary(record: dict) -> bool:
+    """A session-continuation summary record: marked by the host, or by its opening words."""
+    return record.get("isCompactSummary") is True or _text_of(
+        record
+    ).lstrip().startswith(_SUMMARY_OPENING)
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _relay_lines(text: str) -> list[tuple[str, str | None, str]]:
+    """``(ask id, code of the Kind line or None, question region)`` of each relay line of ``text``.
+
+    A relay line starts a line (no indent) and is not inside a code fence or a ``>`` quote. The
+    region is the text after the blank line that follows the Kind line, up to the next line that
+    is exactly ``---`` or the end: the question, then whatever follows it (options, quality).
+    """
+    lines = text.split("\n")
+    found: list[tuple[str, str | None, str]] = []
+    in_fence = False
+    for i, line in enumerate(lines):
+        if _FENCE_LINE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence or line.lstrip().startswith(">"):
+            continue
+        match = _RELAY_ID_LINE.match(line)
+        if match is None:
+            continue
+        kind = lines[i + 1] if i + 1 < len(lines) else ""
+        code = _RELAY_CODE.search(kind) if kind.startswith("Kind:") else None
+        region: list[str] = []
+        j = i + 1
+        while (
+            j < len(lines) and lines[j].strip()
+        ):  # the header lines, up to the blank line
+            if lines[j].rstrip("\r") == "---":
+                break
+            j += 1
+        if j < len(lines) and not lines[j].strip():
+            for later in lines[j + 1 :]:
+                if later.rstrip("\r") == "---":
+                    break
+                region.append(later)
+        found.append(
+            (match.group(1), code.group(1) if code else None, "\n".join(region))
+        )
+    return found
+
+
+def _relay_texts(record: dict) -> tuple[str, list[str]]:
+    """``(form, texts)`` whose lines may hold a relay: a result's content, or an assistant's text.
+
+    Only ``tool_result`` content of a user record and ``text`` blocks of an assistant record are
+    read. The plain string of a user record (a notice, a typed line), ``tool_use`` input and
+    ``thinking`` are never relay evidence.
+    """
+    if record.get("type") == "assistant":
+        return "assistant", [
+            b["text"]
+            for b in _blocks(record)
+            if b.get("type") == "text" and isinstance(b.get("text"), str)
+        ]
+    texts: list[str] = []
+    for block in _blocks(record):
+        if block.get("type") != "tool_result":
+            continue
+        content = block.get("content")
+        if isinstance(content, str):
+            texts.append(content)
+        elif isinstance(content, list):
+            texts += [
+                b["text"]
+                for b in content
+                if isinstance(b, dict)
+                and b.get("type") == "text"
+                and isinstance(b.get("text"), str)
+            ]
+    return "tool_result", texts
+
+
+@dataclass(frozen=True)
+class RelayWindow:
+    """What the relay reader found before the owner's record.
+
+    ``outcome`` is None when at least one relay counts, else ``no_relay_evidence`` or
+    ``window_overflow`` (then ``candidates`` is empty: the window is never truncated).
+    ``candidates`` lists each relayed ask of the ledger once: ``ask_id``, ``relay_uuid`` (the first
+    record that relayed it) and ``forms``. ``dropped`` lists relays refused as stale or for a wrong
+    code; ``unresolved`` lists relayed ids no ledger row holds.
+    """
+
+    outcome: str | None
+    candidates: list[dict[str, Any]] = field(default_factory=list)
+    dropped: list[dict[str, str]] = field(default_factory=list)
+    unresolved: list[str] = field(default_factory=list)
+    window_start_uuid: str | None = None
+    last_text: str | None = None
+    unseen: bool = False
+
+    def question_shown(self, row: Row) -> bool:
+        """Whether the last assistant text before the reply showed ``row``'s question word for word.
+
+        The text holds the question (whitespace squashed) and the ask id or its code. A text over
+        the parse limit that came after the last parsed assistant text counts as not shown.
+        """
+        if self.unseen or not self.last_text or not row.question:
+            return False
+        text = self.last_text
+        named = row.ask_id in text or bool(row.code and row.code in text)
+        return named and _squash(row.question) in _squash(text)
+
+
+class _Window:
+    """The mutable state of one window while the reader walks forward; a boundary resets it."""
+
+    def __init__(self) -> None:
+        self.reset(None)
+
+    def reset(self, start_uuid: str | None) -> None:
+        self.start_uuid = start_uuid
+        self.lines = 0
+        self.bytes = 0
+        self.candidates: dict[str, dict[str, Any]] = {}
+        self.dropped: list[dict[str, str]] = []
+        self.unresolved: list[str] = []
+        self.ids: set[str] = set()
+        self.last_text: str | None = None
+        self.unseen = False
+
+    def count(self, size: int) -> None:
+        self.lines += 1
+        self.bytes += size
+
+    def drop(self, ask_id: str, reason: str) -> None:
+        entry = {"ask_id": ask_id, "reason": reason}
+        if entry not in self.dropped:
+            self.dropped.append(entry)
+
+    def take(self, record: dict, rows: dict[str, Row]) -> None:
+        """Add the relays of one window record: resolve, check the code, check the question."""
+        form, texts = _relay_texts(record)
+        for text in texts:
+            for ask_id, code, region in _relay_lines(text):
+                self.ids.add(ask_id)
+                row = rows.get(ask_id)
+                if row is None:
+                    if ask_id not in self.unresolved:
+                        self.unresolved.append(ask_id)
+                    continue
+                if code is not None and code != row.code:
+                    self.drop(ask_id, RELAY_CODE_MISMATCH)
+                    continue
+                if form == "tool_result" and (
+                    not row.question or _squash(row.question) not in _squash(region)
+                ):
+                    self.drop(ask_id, RELAY_TEXT_MISMATCH)
+                    continue
+                entry = self.candidates.setdefault(
+                    ask_id,
+                    {"ask_id": ask_id, "relay_uuid": record.get("uuid"), "forms": []},
+                )
+                if form not in entry["forms"]:
+                    entry["forms"].append(form)
+
+    def freeze(self) -> RelayWindow:
+        if (
+            self.lines > RELAY_WINDOW_LINES
+            or self.bytes > RELAY_WINDOW_BYTES
+            or len(self.ids) > MAX_RELAY_IDS
+        ):
+            return RelayWindow("window_overflow", window_start_uuid=self.start_uuid)
+        return RelayWindow(
+            None if self.candidates else "no_relay_evidence",
+            list(self.candidates.values()),
+            list(self.dropped),
+            list(self.unresolved),
+            self.start_uuid,
+            self.last_text,
+            self.unseen,
+        )
+
+
+def _relays_before(
+    shown: Path, uuid: str, session: str, rows: dict[str, Row]
+) -> RelayWindow:
+    """The relays a coordinator sent between the previous person's record and the owner's ``uuid``.
+
+    ``shown`` is the transcript ``_owner_record`` already validated (same open checks here: a
+    regular, non-symlink ``.jsonl`` file). One forward pass; a line is parsed only when its bytes
+    hold ``"type":"user"``, ``"type":"assistant"``, ``[ASK-RELAY]`` or the owner's uuid, and a
+    line over ``MAX_RELAY_LINE_BYTES`` is never parsed (no evidence). The window starts after
+    the last boundary before the owner's record: a person's typed record (a person's own words
+    that are not machine text) or a session-continuation summary. Notices, ``<task-notification>``
+    records and tool results do not cut it. Records of a sidechain or of another session are
+    skipped as relay source, as the record that showed the question and as boundary. ``rows`` are
+    all ledger rows by ask id, open or closed, with or without a code: every relayed ask that
+    resolves is a candidate. The owner's uuid must be met exactly once as a ``uuid`` field, else
+    ``no_relay_evidence``.
+    """
+    if shown.suffix != ".jsonl":
+        raise _Stop(2, "not_coordinator_transcript", "not a .jsonl file")
+    try:
+        fd = os.open(shown, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as exc:
+        if exc.errno in (errno.ENOENT, errno.ELOOP, errno.ENOTDIR):
+            raise _Stop(
+                2, "not_coordinator_transcript", "missing, or a symbolic link"
+            ) from exc
+        raise
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise _Stop(2, "not_coordinator_transcript", "not a regular file")
+    except BaseException:
+        os.close(fd)
+        raise
+    needle = uuid.encode("utf-8")
+    window = _Window()
+    hits = 0
+    frozen: RelayWindow | None = None
+    with os.fdopen(fd, "rb") as handle:
+        for raw in handle:
+            size = len(raw)
+            named = size <= MAX_RELAY_LINE_BYTES and needle in raw
+            if (
+                frozen is not None
+            ):  # past the owner's record: only a second copy of its uuid matters
+                if named and _uuid_of(raw) == uuid:
+                    hits += 1
+                continue
+            if (
+                size > MAX_RELAY_LINE_BYTES
+            ):  # never parsed: no evidence, and maybe an unseen text
+                window.unseen = window.unseen or b'"type":"assistant"' in raw
+                window.count(size)
+                continue
+            wanted = (
+                named
+                or b'"type":"user"' in raw
+                or b'"type":"assistant"' in raw
+                or b"[ASK-RELAY]" in raw
+            )
+            record = _parse(raw) if wanted else None
+            if record is None:
+                window.count(size)
+                continue
+            if named and record.get("uuid") == uuid:
+                hits += 1
+                frozen = window.freeze()
+                continue
+            if not _walk(window, record, session, rows):
+                window.count(
+                    size
+                )  # a boundary record is the window's edge, not inside it
+    if hits != 1 or frozen is None:
+        return RelayWindow("no_relay_evidence")
+    return frozen
+
+
+def _parse(raw: bytes) -> dict | None:
+    try:
+        record = json.loads(raw)
+    except ValueError:
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _uuid_of(raw: bytes) -> object:
+    record = _parse(raw)
+    return record.get("uuid") if record else None
+
+
+def _walk(window: _Window, record: dict, session: str, rows: dict[str, Row]) -> bool:
+    """Fold one record before the owner's into ``window``; True when it was a boundary.
+
+    A boundary resets the window; a sidechain or other-session record is skipped as boundary,
+    relay source and record that showed the question; any other record relays.
+    """
+    if record.get("isSidechain") is True:
+        return False
+    other = record.get("sessionId")
+    if isinstance(other, str) and other != session:
+        return False
+    kind = record.get("type")
+    if kind == "user":
+        if _is_summary(record) or (
+            _is_human_reply(record) and not dm.refuse_machine_record(_text_of(record))
+        ):
+            window.reset(record.get("uuid"))
+            return True
+    elif kind == "assistant":
+        text = _text_of(record)
+        if text.strip():  # a tool_use-only or thinking-only record is skipped
+            window.last_text, window.unseen = text, False
+    else:
+        return False
+    window.take(record, rows)
+    return False
 
 
 def _ask_of(row: Row) -> dict[str, Any]:
@@ -572,6 +904,54 @@ def _damage(result: Fold, own_source: Path) -> str | None:
     return "newer_version" if result.skipped_newer else None
 
 
+def _relay_gate(
+    row: Row,
+    words: str,
+    *,
+    shown: Path,
+    uuid: str,
+    session: str,
+    ledger: Fold,
+    line_damage: str | None,
+) -> None:
+    """Rules R2 to R8 for a record that names no code and is not the only open entry's.
+
+    Returns when ``words`` may close ``row``; else raises exit 2 ``ambiguous`` with the specific
+    ``detail`` and the refusal keys (``candidates``, ``window_start_uuid``, ``owner_record``,
+    ``dropped``). Exit 3 when a relayed id is in no ledger row and damage could hide its asked line.
+    """
+    by_id = {
+        r.ask_id: r for r in ledger.rows
+    }  # all rows: a closed or code-less ask is a competitor
+    window = _relays_before(shown, uuid, session, by_id)
+    if window.unresolved and line_damage:
+        raise _Stop(3, line_damage)
+    named = {**_ask_of(row), "open": row.status == "open"}
+    candidates = [
+        {**_ask_of(by_id[c["ask_id"]]), "relay_uuid": c["relay_uuid"]}
+        for c in window.candidates
+    ]
+    decision = dm.relay_target(
+        words, named, candidates, shown_verbatim=window.question_shown(row)
+    )
+    if decision.accepted:
+        return
+    detail = decision.detail
+    if window.outcome == "window_overflow" and detail != dm.NOT_OPEN:
+        detail = "window_overflow"  # the reader never truncates: it refuses
+    raise _Stop(
+        2,
+        "ambiguous",
+        detail,
+        {
+            "candidates": list(decision.candidates),
+            "window_start_uuid": window.window_start_uuid,
+            "owner_record": uuid,
+            "dropped": window.dropped,
+        },
+    )
+
+
 def _answer(
     target: str,
     channel: str,
@@ -603,6 +983,12 @@ def _answer(
     by = f"coordinator:{relay.OBJECTIVE_PREFIX}{repo}"
 
     record, shown = _owner_record(transcript, uuid, checkout.root)
+    # A sidechain record and a session-continuation summary are never the owner's words, on every
+    # path below (issue 1628). The summary's text is in no machine-prefix tuple, so it is named here.
+    if record.get("isSidechain") is True:
+        raise _Stop(2, "not_owner_record", "sidechain_record")
+    if _is_summary(record):
+        raise _Stop(2, "not_owner_record", "summary_record")
     text = _text_of(record)
     if not _is_human_reply(record) or dm.refuse_machine_record(text):
         raise _Stop(2, dm.MACHINE_RECORD)
@@ -672,17 +1058,28 @@ def _answer(
         if text.strip().endswith("?"):
             note("context_request", text)
             raise _Stop(2, dm.CONTEXT_REQUEST)
-        # No code in the record: only the one open entry of the whole fold may be named (7.5). A
-        # correction names its entry by the event id it corrects, and a retry of a recorded line
-        # is a no-op; neither needs the entry to be open. Anything but "the named ask is the only
-        # open entry" is exit 2 ``ambiguous`` and writes nothing (7.5), also when none or one other
-        # entry is open: the coordinator then asks the owner which question is meant.
+        # No code in the record (7.5). A correction names its entry by the event id it corrects,
+        # and a retry of a recorded line is a no-op; neither needs the entry to be open. Otherwise
+        # the record closes the named ask only when it is the one open entry of the whole fold
+        # (R1), or when the coordinator's relay window names it and the owner's words fit its
+        # ledger row while no other relayed ask fits (R2 to R8). Every other case is exit 2
+        # ``ambiguous`` with a specific ``detail`` and a candidate list, and writes nothing: the
+        # coordinator then reports it to the owner and suggests a clearer reply.
         if mode != "correct" and not again:
             only = [r.ask_id for r in ledger.outstanding]
-            if only != [row.ask_id]:
-                raise _Stop(2, "ambiguous")
-            if line_damage:  # damage could hide a second open entry
-                raise _Stop(3, line_damage)
+            if only == [row.ask_id]:
+                if line_damage:  # damage could hide a second open entry
+                    raise _Stop(3, line_damage)
+            else:
+                _relay_gate(
+                    row,
+                    text,
+                    shown=shown,
+                    uuid=uuid,
+                    session=str(record.get("sessionId")),
+                    ledger=ledger,
+                    line_damage=line_damage,
+                )
 
     binding = dm.Binding(row.code or "", row.ask_id, dm.ANSWER, words)
     if dm.check_hash(binding, ask, _hash_cited(row)).result == dm.HASH_MISMATCH:
@@ -754,12 +1151,17 @@ def answer_command(
     The answer text is never an argument: the command reads the record --record from the
     coordinator's own --transcript and writes one line to Coordinator.jsonl. Run it in the Coordinator
     checkout. Exit 0: applied, or the same line was already there. Exit 2: refused, nothing closed;
-    the reason is one of machine_record, unbound_code, ambiguous_code, ambiguous, pointer_mismatch,
-    hash_mismatch, context_request, relay_deferred, dashboard_not_released, unsupported_channel,
-    event_conflict, oversized, unmatched, not_coordinator_transcript, not_coordinator_checkout or
-    record_not_found. Exit 3: failed (lock_timeout, damaged_source, newer_version, missing_source,
-    coordinator_checkout_missing, coordinator_checkout_ambiguous, origin_unreadable,
-    worktree_list_failed, io_error, exception).
+    the reason is one of machine_record, not_owner_record (a summary or sidechain record),
+    unbound_code, ambiguous_code, ambiguous, pointer_mismatch, hash_mismatch, context_request,
+    relay_deferred, dashboard_not_released, unsupported_channel, event_conflict, oversized,
+    unmatched, not_coordinator_transcript, not_coordinator_checkout or record_not_found. An
+    ``ambiguous`` refusal (a record with no code that is not the one open entry's, and that the
+    coordinator's relays do not tie to this ask) also carries a ``detail`` (not_open,
+    no_relay_evidence, several_fit, target_not_fit, affirmation_unseen, no_fit or window_overflow),
+    ``candidates`` (per relayed ask: ask_id, code, question, fits, relay_uuid), ``window_start_uuid``,
+    ``owner_record`` and ``dropped``. Exit 3: failed (lock_timeout, damaged_source, newer_version,
+    missing_source, coordinator_checkout_missing, coordinator_checkout_ambiguous,
+    origin_unreadable, worktree_list_failed, io_error, exception).
     """
     if withdraw and corrects is not None:
         raise click.UsageError("--withdraw and --corrects exclude each other")
@@ -782,6 +1184,9 @@ def answer_command(
             "status": "refused" if stop.code == 2 else "failed",
             "reason": stop.reason,
             "detail": stop.detail,
+            **(
+                stop.extra or {}
+            ),  # the refusal keys of an ``ambiguous`` answer (issue 1628)
         }
     except LockTimeout:
         code, out = 3, {"status": "failed", "reason": "lock_timeout", "detail": None}

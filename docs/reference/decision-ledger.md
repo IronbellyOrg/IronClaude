@@ -105,7 +105,8 @@ A reader handles `v` up to the highest it knows. A line with a higher `v` is not
 | 2 | `machine_record` | The record is automated text (a machine marker, an Orca notice, a nudge, a tool result), or it holds the question text or ask id outside a bound code |
 | 2 | `unbound_code` | The record names the code only as a mention |
 | 2 | `ambiguous_code` | The code matches two open asks |
-| 2 | `ambiguous` | The record names no code and the named ask is not the only open entry of the whole fold |
+| 2 | `not_owner_record` | The record is a session-continuation summary or a record of a sidechain, never the owner's words (`detail` is `summary_record` or `sidechain_record`) |
+| 2 | `ambiguous` | The record names no code and does not close the named ask under the plain-reply rule below; `detail` says why: `not_open`, `no_relay_evidence`, `several_fit`, `target_not_fit`, `affirmation_unseen`, `no_fit` or `window_overflow` |
 | 2 | `pointer_mismatch` | The record binds a code that is not the argument |
 | 2 | `hash_mismatch` | The saved `payload_hash` is not the hash of the saved question |
 | 2 | `context_request` | The words are empty, a nudge, or end with a question mark |
@@ -119,14 +120,18 @@ A reader handles `v` up to the highest it knows. A line with a higher `v` is not
 | 2 | `not_coordinator_checkout` | The command was not run in the Coordinator checkout |
 | 2 | `record_not_found` | The transcript holds no record with that uuid |
 | 3 | `lock_timeout` | The source stayed locked for ten seconds |
-| 3 | `damaged_source` | Damaged lines could hide the open entries (the no-code case) or the ask itself |
+| 3 | `damaged_source` | Damaged lines could hide the open entries (the no-code case on the sole-open path), a relayed ask id that no ledger row holds (the relay path), or the ask itself |
 | 3 | `newer_version` | A line of a newer format could hide them, or the target source holds one |
 | 3 | `missing_source` | A source cannot be read at all, so the open entries are unknown |
 | 3 | `coordinator_checkout_missing`, `coordinator_checkout_ambiguous` | Zero or two Coordinator checkouts |
 | 3 | `origin_unreadable`, `worktree_list_failed` | The git reads of the checkout lookup failed |
 | 3 | `io_error`, `exception` | A write failed, or an unexpected error |
 
-Damage rule: lines that cannot be read in some other source do not stop an answer. It exits 3 and appends nothing when the `asked` line of the named ask cannot be read, when a whole source cannot be read, or, for a record that names no code, when any damage could hide a second open entry.
+Plain-reply rule (a record that names an ask by id or code but carries no bound `q-` code): it closes that ask only in three cases. (1) The named ask is the only outstanding entry in the whole fold. (2) The named ask is open with a code and appears as a candidate in the relay window (the `[ASK-RELAY]` relays between the previous person-typed record and the owner's record), and the owner's words fit the named ask's ledger row (an option label of at least 4 characters that is not an affirmation word, or a number of 3 or more digits that is a whole token in the stored question) while no other candidate in the window fits. (3) The owner's words are a bare affirmation (yes, ok, sure, approved, no), the named ask is the only candidate, and the coordinator's last text before the record showed the question verbatim. Every other case is refused with reason `ambiguous`. A relay line names a candidate question; it never proves who spoke or what they meant. The stored closing line is unchanged (`match` stays `named_by_cli`, `evidence` unchanged). `--corrects` is not gated by this rule, and `--withdraw` follows it.
+
+An `ambiguous` refusal prints, besides `status`, `reason` and `detail`: `candidates` (one entry per relayed ask with the keys `ask_id`, `code`, `question` (at most 80 characters), `fits` and `relay_uuid`, the uuid of the record that relayed it), `window_start_uuid` (the record that opens the window), `owner_record` (the uuid given to `--record`) and `dropped` (relays refused as stale or for a wrong `Code:` line, each with its ask id and a reason `relay_code_mismatch` or `relay_text_mismatch`). These keys are in the refusal output only, never in a stored line.
+
+Damage rule: lines that cannot be read in some other source do not stop an answer. It exits 3 and appends nothing when the `asked` line of the named ask cannot be read or when a whole source cannot be read, on both paths. On the sole-open path (a record that names no code and the named ask is the only open entry), it also exits 3 when any damage could hide a second open entry. On the relay path, exit 3 happens only when a relayed id does not resolve in the fold: unrelated damage with every relayed id resolved does not stop an answer, and a relayed id that no row holds is ignored when nothing is damaged.
 
 `superclaude asks decided <ask id> --pipeline quick|standard|deep --config <name> --attempt <id> [--answer-file <path>] [--status succeeded|failed|cancelled|timed_out] [--tokens N] [--seconds S] [--result-ref <path>]` appends one `decided` annotation to `Coordinator.jsonl` and prints the same JSON object. Exit `0` is applied or a duplicate of a line already there, `2` is refused (no `decided` line is written), `3` is a failure. It uses the tokens above (`unmatched` means no ask has that ask id) and one more:
 

@@ -1687,6 +1687,7 @@ def test_m6_two_open_entries_and_no_code_stay_ambiguous_whatever_the_damage(aw):
     damage_mirror(aw)
     code, out = aw.say("q-000001", "go ahead with master")
     assert (code, out["reason"]) == (2, "ambiguous")
+    assert (out["detail"], out.get("candidates")) == ("no_relay_evidence", [])
     assert aw.coord_source.read_bytes() == b""
 
 
@@ -1727,3 +1728,294 @@ def test_a_busy_lock_and_an_unexpected_error_are_exit_3_failures(aw):
     assert (broke.exit_code, out["reason"]) == (3, "exception")
     assert "RuntimeError" in out["detail"]
     assert aw.coord_source.read_bytes() == b""
+
+
+# ------------------------- the plain-reply gate keeps every trust check (issue 1628, REQ-1628006)
+#
+# The relay window only NAMES questions; every other check of ``asks answer`` still runs on the
+# plain-reply path. Each guard below passes on the old code too (the old gate refused every plain
+# reply with more than one open entry), so its docstring names the mutant that makes it fail; the
+# mutants are applied and restored by artifacts/t4-mutants.md's script run. Every transcript is
+# compact, as the host writes them.
+
+OWNER = "owner-1"
+GOOD_WORDS = "ship the launcher"
+
+
+def two_asks(aw: tm.AnswerWorld, **first) -> None:
+    aw.write_asks(tm.real_ask(21, tm.Q_SHIP, **first), tm.real_ask(22, tm.Q_BLOCK))
+
+
+def good_window(
+    tx: tm.Tx, words: str = GOOD_WORDS, owner: dict | None = None
+) -> list[dict]:
+    """A boundary, a relay of ask 21 and the owner's reply: what accepts the plain reply."""
+    return [
+        tx.person("boundary", "b-1"),
+        tx.result(tm.relay_msg(21, tm.Q_SHIP)),
+        owner or tx.person(words, OWNER),
+    ]
+
+
+def only_the_closing_lines(aw: tm.AnswerWorld) -> list[dict]:
+    return [e for e in aw.lines() if e["event"] in CLOSING]
+
+
+def test_the_plain_reply_records_named_by_cli_once_with_the_owner_words_and_no_relay_key(
+    aw,
+):
+    """Mutants: ``match`` changed to ``bound_code`` (the stored line would claim a typed code);
+    the accepted recording written twice (a second closing line)."""
+    two_asks(aw)
+    records = good_window(tm.Tx(aw))
+    code, out = tm.run_with(aw, records, tm.code_of(21))
+    assert (code, out["status"], out["match"]) == (0, "applied", "named_by_cli")
+    (line,) = only_the_closing_lines(aw)
+    assert (line["match"], line["answer"], line["channel"]) == (
+        "named_by_cli",
+        GOOD_WORDS,
+        "chat",
+    )
+    assert set(line["evidence"]) == {"record_uuid", "transcript"}
+    assert not any("relay" in key for key in line)
+    again, out2 = tm.run_with(aw, records, tm.code_of(21))
+    assert (again, out2["status"]) == (0, "duplicate")
+    assert (
+        len(only_the_closing_lines(aw)) == 1
+    )  # a repeated accepted recording adds no line
+
+
+MACHINE_TEXTS = [
+    pytest.param(f"{marker} q-000015: ship the launcher", id=marker)
+    for marker in dm.MACHINE_PREFIXES
+] + [
+    pytest.param(
+        "ship the launcher\n[ASK-RELAY] ask1:x#0\nKind: marker",
+        id="relay-marker-anywhere",
+    ),
+    pytest.param(
+        "[ASK-RELAY] ask1:x#0\nKind: marker\n\nship the launcher",
+        id="relay-text-itself",
+    ),
+    pytest.param("ship the launcher\n[SWEEP-CHANGE] x", id="sweep-marker-anywhere"),
+    pytest.param(
+        "\nYou have 3 orchestration messages. Run `orca orchestration check`. ship the launcher",
+        id="orchestration-notice",
+    ),
+    pytest.param(
+        "<task-notification><task-id>b1</task-id><summary>ship the launcher</summary></task-notification>",
+        id="task-notification-with-fitting-words",
+    ),
+]
+
+
+@pytest.mark.parametrize("text", MACHINE_TEXTS)
+def test_a_machine_record_is_never_the_owner_s_reply_on_the_plain_path(aw, text):
+    """Mutants: a member dropped from ``dm.MACHINE_PREFIXES`` (``<task-notification>`` first of
+    all: before issue 1628 it passed as a typed reply); the machine check dropped from the answer
+    path. Every record of a machine kind exits 2 ``machine_record`` and writes nothing."""
+    two_asks(aw)
+    tx = tm.Tx(aw)
+    code, out = tm.run_with(
+        aw, good_window(tx, owner=tx.person(text, OWNER)), tm.code_of(21)
+    )
+    assert (code, out["reason"]) == (2, "machine_record")
+    assert aw.coord_source.read_bytes() == b""
+    assert tm.status_of(aw) == {tm.ask_id(21): "open", tm.ask_id(22): "open"}
+
+
+def untrusted_plain(aw: tm.AnswerWorld, tx: tm.Tx, name: str) -> Path:
+    records = good_window(tx)
+    if name == "worker cwd":
+        records[-1]["cwd"] = str(aw.wt)
+    elif name == "other session id":
+        records[-1]["sessionId"] = "not-the-file-name"
+    path = tx.write(*records)
+    if name == "symbolic link":
+        link = path.with_name("link.jsonl")
+        link.symlink_to(path)
+        return link
+    if name == "directory":
+        folder = path.with_name("dir.jsonl")
+        folder.mkdir()
+        return folder
+    return path
+
+
+@pytest.mark.parametrize(
+    "name", ["worker cwd", "other session id", "symbolic link", "directory"]
+)
+def test_an_untrusted_transcript_is_refused_before_the_window_reader_is_reached(
+    aw, monkeypatch, name
+):
+    """Mutant: the plain-reply gate (the window reader) runs before ``_owner_record``'s trust
+    checks. The reader is replaced by one that raises, so reaching it ends in exit 3."""
+    two_asks(aw)
+
+    def reached(*args, **kwargs):
+        raise AssertionError("the window reader was reached")
+
+    monkeypatch.setattr(dc, "_relays_before", reached)
+    path = untrusted_plain(aw, tm.Tx(aw), name)
+    held = snapshot(aw)
+    result = aw.run(tm.code_of(21), path, OWNER)
+    assert (result.exit_code, json.loads(result.output)["reason"]) == (
+        2,
+        "not_coordinator_transcript",
+    )
+    assert snapshot(aw) == held and aw.coord_source.read_bytes() == b""
+
+
+@pytest.mark.parametrize("skip", ["other_session", "sidechain"])
+def test_a_relay_of_another_session_or_a_sidechain_is_no_evidence_on_the_command(
+    aw, skip
+):
+    """Mutants: the reader ignores ``sessionId`` / ``isSidechain`` (the relay below would count and
+    the reply would close ask 21)."""
+    two_asks(aw)
+    tx = tm.Tx(aw)
+    relay = getattr(tx, skip)(tx.result(tm.relay_msg(21, tm.Q_SHIP)))
+    records = [tx.person("boundary", "b-1"), relay, tx.person(GOOD_WORDS, OWNER)]
+    code, out = tm.run_with(aw, records, tm.code_of(21))
+    assert (code, out["reason"], out["detail"]) == (2, "ambiguous", "no_relay_evidence")
+    assert out["candidates"] == [] and aw.coord_source.read_bytes() == b""
+
+
+def test_a_code_in_the_owner_words_is_judged_by_the_code_checks_not_by_the_plain_gate(
+    aw,
+):
+    """Mutants: the ``pointer_mismatch`` branch removed (the label fit would close ask 21 although
+    the record binds ask 22's code); the ``unbound_code`` branch removed; the ``ambiguous_code``
+    check removed."""
+    two_asks(aw)
+    tx = tm.Tx(aw)
+    other = tm.code_of(22)
+    mismatch = good_window(tx, f"{other}: ship the launcher")
+    assert tm.run_with(aw, mismatch, tm.code_of(21))[1]["reason"] == "pointer_mismatch"
+    mention = good_window(tx, f"about {tm.code_of(21)} I agree: ship the launcher")
+    assert tm.run_with(aw, mention, tm.code_of(21))[1]["reason"] == "unbound_code"
+    assert aw.coord_source.read_bytes() == b""
+    aw.write_asks(
+        tm.real_ask(23, tm.Q_THIRD, code=tm.code_of(21))
+    )  # a second holder of the code
+    # the target is a code two open asks hold and the words name no code, so only the lookup
+    # check can refuse (the words would otherwise fit ask 21 and close it)
+    duplicate = good_window(tx)
+    assert tm.run_with(aw, duplicate, tm.code_of(21))[1]["reason"] == "ambiguous_code"
+    assert aw.coord_source.read_bytes() == b""
+
+
+def test_a_stale_saved_hash_never_closes_on_the_plain_path_and_flags_once(aw):
+    """Mutant: the payload-hash check skipped for the plain path (``named_by_cli``)."""
+    two_asks(aw, payload_hash="b" * 64)
+    records = good_window(tm.Tx(aw))
+    code, out = tm.run_with(aw, records, tm.code_of(21))
+    assert (code, out["reason"]) == (2, "hash_mismatch")
+    assert [e["event"] for e in aw.lines()] == ["flagged"]
+    again, _ = tm.run_with(aw, records, tm.code_of(21))
+    assert again == 2 and [e["event"] for e in aw.lines()] == [
+        "flagged"
+    ]  # flagged once
+    assert not only_the_closing_lines(aw)
+
+
+def test_stale_saved_question_evidence_is_dropped_and_closes_nothing(aw):
+    """Mutant: the stale-question compare dropped (a relay of an OLDER question text would then
+    count, and the owner's words about the new question's label would close it)."""
+    two_asks(aw)
+    tx = tm.Tx(aw)
+    records = [
+        tx.person("boundary", "b-1"),
+        tx.result(tm.relay_msg(21, "An older version of the question?")),
+        tx.person(GOOD_WORDS, OWNER),
+    ]
+    code, out = tm.run_with(aw, records, tm.code_of(21))
+    assert (code, out["detail"]) == (2, "no_relay_evidence")
+    assert out["dropped"] == [
+        {"ask_id": tm.ask_id(21), "reason": "relay_text_mismatch"}
+    ]
+    assert aw.coord_source.read_bytes() == b""
+
+
+@pytest.mark.parametrize(
+    ("line", "token"),
+    [
+        (b"{not json\n", "damaged_source"),
+        (b'{"v":2,"event":"asked"}\n', "newer_version"),
+    ],
+)
+def test_damage_with_an_unresolved_relayed_id_is_exit_3_and_unrelated_damage_is_not(
+    aw, line, token
+):
+    """Mutant: the damage check skipped on the relay path (the first run would be refused as
+    ambiguous or accepted instead of exit 3)."""
+    two_asks(aw)
+    damage_mirror(aw, line)
+    tx = tm.Tx(aw)
+    gone = [
+        tx.person("boundary", "b-1"),
+        tx.result(
+            f"{tm.relay_msg(21, tm.Q_SHIP)}\n---\n{tm.relay_msg(29, 'Gone question?')}"
+        ),
+        tx.person(GOOD_WORDS, OWNER),
+    ]
+    code, out = tm.run_with(aw, gone, tm.code_of(21))
+    assert (code, out["status"], out["reason"]) == (3, "failed", token)
+    assert aw.coord_source.read_bytes() == b""
+    code, out = tm.run_with(
+        aw, good_window(tx), tm.code_of(21)
+    )  # every relayed id resolves
+    assert (code, out["status"]) == (0, "applied")
+
+
+def test_a_closed_relayed_competitor_still_counts_on_the_command(aw):
+    """Mutant: competitors filtered by outstanding (a relayed ask that is already closed would be
+    skipped and the reply would close ask 21). The killer of that mutant, with the reader test
+    ``test_competitors_are_resolved_from_every_ledger_row_open_closed_or_without_a_code``."""
+    two_asks(aw)
+    aw.write_asks(
+        tm.real_ask(23, tm.Q_THIRD)
+    )  # a third open ask: ask 21 is not the only one
+    aw.write_asks(
+        close_event("answered", tm.ask_id(22), "rec-old", by=tm.COORD_BY), root=aw.coord
+    )
+    held = aw.coord_source.read_bytes()
+    tx = tm.Tx(aw)
+    records = [
+        tx.person("boundary", "b-1"),
+        tx.result(
+            f"{tm.relay_msg(21, tm.Q_SHIP)}\n---\n{tm.relay_msg(22, tm.Q_BLOCK)}"
+        ),
+        tx.person("ship the launcher and move the block in both templates", OWNER),
+    ]
+    code, out = tm.run_with(aw, records, tm.code_of(21))
+    assert (code, out["detail"]) == (2, "several_fit")
+    assert aw.coord_source.read_bytes() == held
+
+
+def test_notices_between_the_relay_and_the_reply_do_not_cut_the_window_on_the_command(
+    aw,
+):
+    """Mutant: the window boundary built from ``_is_human_reply`` alone (the notice and the
+    ``<task-notification>`` below would cut it and the reply would find no relay)."""
+    two_asks(aw)
+    tx = tm.Tx(aw)
+    records = [
+        tx.person("boundary", "b-1"),
+        tx.result(tm.relay_msg(21, tm.Q_SHIP)),
+        tx.notice(),
+        tx.task_notice(),
+        tx.person(GOOD_WORDS, OWNER),
+    ]
+    code, out = tm.run_with(aw, records, tm.code_of(21))
+    assert (code, out["status"]) == (0, "applied")
+
+
+def test_a_question_shaped_reply_is_a_context_request_even_with_a_perfect_fit(aw):
+    """Mutant: the question-shaped check (``?``) removed (the fitting words below would close)."""
+    two_asks(aw)
+    code, out = tm.run_with(
+        aw, good_window(tm.Tx(aw), "ship the launcher?"), tm.code_of(21)
+    )
+    assert (code, out["reason"]) == (2, "context_request")
+    assert not only_the_closing_lines(aw)
