@@ -34,6 +34,9 @@ ISSUE_WORKER_PINS = {
     # The Bash-free judging agent of /sc:issue --create (issue 963): one tier at
     # every depth, chosen by the 2026-12-01 measurement on all three tiers.
     "src/superclaude/agents/issue-judge-t2.md": "claude-gw-tier2",
+    # The claim-time finder of /sc:issue (issue 1616): chosen by the frozen rule of
+    # the eval of eight candidate models in that issue's plan package.
+    "src/superclaude/agents/issue-allowed-files.md": "claude-gw-qwen4-max",
 }
 
 # Owner exceptions are separate from issue workers and override generic allowance.

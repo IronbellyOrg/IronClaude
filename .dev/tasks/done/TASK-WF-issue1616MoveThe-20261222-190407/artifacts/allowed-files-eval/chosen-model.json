@@ -1,0 +1,36 @@
+{
+  "picker_id": "claude-gw-qwen4-max",
+  "expected_native": "qwen4-max",
+  "chosen_on": {
+    "model": "claude-gw-qwen4-max",
+    "cases_valid": 7,
+    "invalid": {},
+    "invalid_count": 0,
+    "missed": {
+      "touched": 2,
+      "copy": 0,
+      "byte-copy-pin": 0,
+      "wording-pin-test": 8,
+      "wording-pin-doc": 9
+    },
+    "added": {
+      "touched": 12,
+      "copy": 4,
+      "byte-copy-pin": 4,
+      "wording-pin-test": 11,
+      "wording-pin-doc": 3
+    },
+    "recategorised": 24,
+    "format_errors": 0,
+    "found": 160,
+    "gold_total": 179,
+    "recall": 0.8938547486033519,
+    "copy_pin_found": 32,
+    "copy_pin_total": 32,
+    "recall_copy_pin": 1.0,
+    "cost_usd": 3.3099942,
+    "median_seconds": 544.66
+  },
+  "rule_sha256": "38e189f46fef18e97bfc163a447b9f66f063157ae375fd80dcf3bc18cf05c8b6",
+  "results_sha256": "d76449091d9cc4e035c1ca78a367977435632f777d4b37c1ec0b8a9657c70081"
+}

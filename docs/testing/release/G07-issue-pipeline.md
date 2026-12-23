@@ -1,6 +1,6 @@
 # Issue pipeline
 
-covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-allowed-files, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
 
@@ -184,6 +184,22 @@ grep -m2 -E '^(model|tools):' ~/.claude/agents/iterplan-worker.md
 **Expected result:** the two lines `tools: Read, Grep, Glob, Edit` and `model: sonnet` (any order): the worker has no shell and no Write tool.
 
 The worker is not spawned here: its contract is to read the pointer prompt the driver names, fill the one stub the driver wrote and return that stub's path, so a bare smoke task would break its contract. It is run through the skill itself and its behaviour is covered by C1 in the folders named at the top of this file.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-allowed-files
+
+**Do:**
+
+```text
+Spawn the issue-allowed-files agent (Agent tool, subagent_type "issue-allowed-files") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-allowed-files.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob` (no shell, no Write).
+
+A model the session cannot serve (`claude-gw-qwen4-max`) is a finding, not a skip.
 
 **Result:** (the runner fills this in)
 

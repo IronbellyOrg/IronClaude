@@ -1,0 +1,8 @@
+{
+  "min_models": 6,
+  "min_cases": 5,
+  "min_recall": 0.8,
+  "min_recall_copy_pin": 0.8,
+  "tie_cost_margin": 0.1,
+  "note": "Starting values chosen on 2026-12-22 before any scored call (Task 7 of the plan). min_models: models with every case valid that report needs; min_cases: cases a run and a model need; min_recall and min_recall_copy_pin: recall floors over all gold files and over copy plus byte-copy-pin files; tie_cost_margin: two total costs tie when they differ by at most this share of the larger one, and two costs of 0.0 always tie."
+}
