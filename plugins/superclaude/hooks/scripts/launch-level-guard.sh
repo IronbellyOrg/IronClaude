@@ -622,7 +622,7 @@ if [ "$LL_BRANCH" = tool ]; then
                         done
                         case "$LL_W1 $LL_W2" in
                         'status '* | 'help '* | '--version '* | 'worktree current' | 'worktree list' | 'worktree show' | 'terminal list' | 'terminal show' | 'terminal read' | \
-                            'orchestration check' | 'orchestration inbox' | 'orchestration run-current' | 'orchestration task-list' | 'orchestration worker-show')
+                            'orchestration check' | 'orchestration inbox' | 'orchestration run-current' | 'orchestration task-list' | 'orchestration worker-show' | 'skills get' | 'skills list')
                             # the word view drops * ? [ {, so a glob could be an option the guard never saw
                             [ "$LL_GLOB" = 0 ] || LL_CLASSES+='ESCAPE ' ;;
                         'orchestration send' | 'orchestration ask') LL_SA=1 ;; # G2: decided on the raw command after the word loops
