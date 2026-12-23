@@ -61,6 +61,7 @@ WATCH_CONSUMED_FIELDS = (
     "rows[].person_started",
     "rows[].notes",
     "rows[].detail.dimensions.result",
+    "rows[].detail.dimensions.progress",  # a row going quiet must publish a report (issue 1599)
     "sources[].name",
     "sources[].unscanned",
     "ask_coverage.complete",

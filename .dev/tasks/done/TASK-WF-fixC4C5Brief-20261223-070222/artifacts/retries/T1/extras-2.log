@@ -1,0 +1,4 @@
+lint: uv run ruff check src/superclaude/cli: All checks passed
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 3424 passed, 8 skipped, 1 warning in 60.74s (0:01:00) =============
+rc=0

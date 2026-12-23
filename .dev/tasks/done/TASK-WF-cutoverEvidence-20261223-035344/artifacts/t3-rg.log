@@ -1,0 +1,2 @@
+$ rg -n "appeared or is gone from the sweep" src docs tests
+rg exit=1

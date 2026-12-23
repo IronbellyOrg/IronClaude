@@ -1,0 +1,17 @@
+file_list:
+- path: .dev/tasks/to-do/TASK-WF-harnessFixBrief-20261223-034129/TASK-WF-harnessFixBrief-20261223-034129.md
+  sha256: 4e48cc5f3d8f87cd410b6beff3ded042e8bbe183fbd67062bf5bfb18ec2ea140
+- path: .dev/tasks/to-do/TASK-WF-harnessFixBrief-20261223-034129/source.md
+  sha256: 290c7d4ae218883d300d9343e6e6e54ebe2aeac2e93254db3f751d47ded2923b
+- path: .dev/tasks/to-do/TASK-WF-harnessFixBrief-20261223-034129/artifacts/codegraph-grounding.md
+  sha256: 42c25425f639016a635152140b409a6c6b1fdb31942f53a4b053c08de4ed310f
+- path: tests/paid/harness.py
+  sha256: b373ddf4ebd2b02a3f3ab81ae93a5dddbb7cb38d56910d497abca520a566e452
+- path: tests/paid/test_harness.py
+  sha256: b40e580c19b06f75fb80d9f8809aef606c319288c4908785b37c50939f59cee2
+- path: tests/paid/budget.py
+  sha256: 8e4d2f9c278f42f3efe74aa74446a7e5a720662c8a944c9f8b4d3371d437fed6
+- path: tests/paid/test_terminal_asks_real.py
+  sha256: 9a34b1d208dde28055961826eeb644942909f13d18e469767d0c991912cd355d
+- path: tests/paid/timing.py
+  sha256: 65fc47ae23adf1ef30bbe617eba9d7ecd771854d13997257788675fe4a937fad

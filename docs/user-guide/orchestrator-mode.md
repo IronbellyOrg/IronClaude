@@ -62,7 +62,7 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
 **What you get:**
 
 - A report at `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md` ending with `Report complete`. Thirteen sections, in this order: header, source coverage, waiting on a person (a), asks waiting for the owner, waiting on a person (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. The asks section is always printed. It lists each open terminal ask (a worker terminal whose last turn ends in a `DECISION NEEDED:` line, or that stops at a pending interactive selection) with its age, whether it is past the 10 minute delivery limit, and the question printed word for word; with none found it says so and adds that this is not an all-clear. The header says which source the Run ids came from when they came from the Run ledger, and shows `Last complete ask scan: <time>` (with a lapse line when that time is older than the delivery limit) once an ask scan is recorded.
-- Every session lands in one of eight classes: `waiting on a person`, `stalled (proved)`, `fenced`, `working`, `finished`, `idle`, `person session (active)` and `could not determine`.
+- Every session lands in one of nine classes: `waiting on a person`, `stalled (proved)`, `fenced`, `working`, `finished`, `idle`, `person session (active)`, `could not determine` and `live but silent`.
 - One JSON object on standard output with the schema version, scope, window, rows, worktrees, `summary` and `report_path`.
 - Exit codes: `0` published; `1` internal error or publish failure (message starts with `[sweep <stage>]`); `2` usage error, nothing written.
 
@@ -71,7 +71,8 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
 **Limits to read before you trust a count:**
 
 - `stalled (proved)` and `fenced` are never observed yet, so a zero there means nothing. The counts carry the mark `(not observed in Phase 1)`.
-- `working` is produced. A session is `working` when Orca reports its liveness as live and its outcome as in progress, and its agent-wait field is present and empty (the field names were captured from a running worker on 2026-11-16). A worker that does not meet all four conditions, for example one whose evidence is missing, reads `could not determine`. What a non-empty agent-wait value means was never captured, so that case is UNVERIFIED: such a session is classed as waiting on a person by an earlier rule, not as `working`.
+- `working` rests first on the session's own log: a reply, its own or a helper's, in the last 45 minutes can make a session `working`, even when Orca reports its job as succeeded, partial or failed (a closed job). The rules for `waiting on a person` are tried before it and can take the row. Without such a reply, a worker can still be `working` when Orca's liveness verdict is `live`, its outcome is `in_progress`, and its `agentWait` field is present and null. The names of those fields were captured from a running worker on 2026-11-16. What a non-null `agentWait` means was never captured and stays UNVERIFIED: an earlier rule takes such a row before `working` is tried.
+- `live but silent` is a request to look at a worker, never a stall verdict. Only a worker with an Orca row and a readable log joined to it can get it, when the sweep read no reply from the session in the last 45 minutes and either Orca still calls the worker live, or a reply, its own or a helper's, came after Orca closed the job. One command that runs longer than 45 minutes can look the same. A silent session with no Orca row, a doubtful join between a row and its log, or a job that is not closed and that Orca does not call live is not reported silent.
 - `Safe to close` and `Removable` never say `yes`. `Next inspection` and the other advisory columns are observations, not advice. You or the coordinator decides.
 - Remote hosts are never scanned, so every total is a lower bound.
 - A transcript up to 4 MiB is read whole. A larger one is read backward from its end, 1 MiB at a time, until a person's reply is found, and stops at 32 MiB. A session that is cut with no person's reply found is `Ask coverage unknown` and keeps the ask scan from being complete, unless it has been idle past the window and no Orca worker joins it: then it is listed in `ask_coverage.excluded_rows` and does not count against `complete`.
@@ -97,7 +98,7 @@ New since 6.1.0. A worker's `return-contract.yaml` lives in its worktree, and th
 - **Before removing the worktree**, the coordinator runs `superclaude contract keep --check --root <coordinator checkout> --dispatch <dispatch id>` and removes the worktree only when it exits `0`. A pass is necessary and not sufficient: only the sweep can test the run id and the dispatch window.
 - **Exempt:** a child worker that was never admitted, or a discarded experiment, has no kept copy.
 
-The option table is in [CLI groups](cli-groups.md#superclaude-contract). The sweep lists settled workers whose contract it could not read under "Settled workers with no contract read".
+The option table is in [CLI groups](cli-groups.md#superclaude-contract). The sweep lists settled workers whose contract it could not read, and that match no other rule, under "Settled workers with no contract read".
 
 ## `/sc:coordinator`: opening the coordinator session
 

@@ -1,0 +1,56 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-liveFix2Source-20261223-061610
++slug: TASK-WF-liveFix2Source-20261223-063236
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-23"
+@@ -34,7 +34,7 @@
+ - The fixture holds no task text, message text, account name or real home path.
+ - Both tests assert a literal expected class and progress for every one of the twelve rows, none left out.
+ - First test: `working` and `advancing` for every row whose Dispatch is unsettled, or has a close time more than 60 seconds before its last reply, and for the two transcript rows. A row meeting neither is asserted as `could not determine` and `unknown`, and listed with both times in `./artifacts/t1-rows.md`.
+-- Second test, every reply one hour earlier: `live but silent` and `quiet` exactly for an Orca row that is unsettled and `live`, or settled and replied more than 60 seconds after the close inside the window, or settled, `live` and without a contract. Every other row, both transcript rows included, is `could not determine` and `unknown`.
++- Second test, every reply one hour earlier: `live but silent` and `quiet` exactly for an Orca row that is unsettled and `live`, or settled with its last reply more than 60 seconds after the close and that reply inside the window (F-02), or settled, `live` and without a contract. Every other row, both transcript rows included, is `could not determine` and `unknown`.
+ - Both tests fail on the base commit on class or progress, not on a missing file or import; the failing output is saved to `./artifacts/t1-red.log`.
+ 
+ ## Phase 2: Give the classifier correct inputs
+@@ -52,10 +52,10 @@
+ 
+ ## Task 3: Read the last reply time and the helper log times
+ 
+-Add `last_reply_ts` and `helper_ts`, both defaulting to None, to `TranscriptTail` (`src/superclaude/cli/sweep/models.py`). In `probes.py`, `_tail_from_bytes` sets the first from the last record of type `assistant` that has a timestamp and a session id (`src/superclaude/core/WORKER-CONTRACT.md:96`: user, queue and system records do not count). `_transcript` sets the second to the newest modification time of `<project folder>/<session id>/subagents/*.jsonl`, by `stat` only, never following a symlink out of the allowed root and never opening a file. `SessionRow` gets `last_reply`, the later of the two, filled in both row-building branches of `classify_all`.
++Add `last_reply_ts` and `helper_ts`, both defaulting to None, to `TranscriptTail` (`src/superclaude/cli/sweep/models.py`). In `probes.py`, `_tail_from_bytes` sets the first from the last record of type `assistant` that has a timestamp and a session id (`src/superclaude/core/WORKER-CONTRACT.md:96`: user, queue and system records do not count). `_transcript` sets the second to the newest modification time of `<project folder>/<session id>/subagents/*.jsonl`, by `stat` only, never following a symlink out of the allowed root and never opening a file. `SessionRow` gets `last_reply`, the later of the two, filled in both row-building branches of `classify_all`. A cut tail (`tail_complete` False) with no such record gives `last_reply` None whatever the helper logs say, so `silent` (Task 5) falls back to the Dispatch start (F-01).
+ 
+ Acceptance criteria:
+-- A transcript ending in user, queue or system records keeps the earlier assistant time as `last_reply_ts`; one with no assistant record gives None.
++- A transcript ending in user, queue or system records keeps the earlier assistant time as `last_reply_ts`; one with no assistant record gives None. A test shows a cut tail with none beside a newer helper log gives `last_reply` None (F-01).
+ - A newer helper log makes `last_reply` newer; a missing, unreadable or symlinked helper folder gives None and no failure.
+ - `last_activity`, `_exit_contradicted`, the idle and person rules and the ask detection behave as before, and `read_transcript_tail` keeps its signature.
+ 
+@@ -81,11 +81,11 @@
+ 
+ Depends on: Task 4
+ 
+-Append `live but silent` last to `CLASSES` (`models.py`) and unpack a ninth name in `classify.py` (lines 50-59; `report.py` picks classes by position, so nothing is inserted earlier). Add rule `silent` after `terminal_ask` and before `working`. It matches an Orca row with a readable joined transcript whose last reply, or the Dispatch start when there is no reply, is older than `QUIET_AFTER_S`, when the Dispatch is unsettled and Orca says `live`, or it is settled and the session replied more than `EXIT_CONTRADICTION_MARGIN` after a known close inside the window, or it is settled, Orca says `live` and the `finished` rule does not match. The same forcing exceptions as in Task 4 apply to its rows. `progress_of` gives `quiet` for them, and its docstring no longer says progress never goes with a class change. In `report.py` add its `NEXT_INSPECTION` entry (no stop, retry, release, merge or remove wording), include these rows in the shift brief and name the class in that section's heading line.
++Append `live but silent` last to `CLASSES` (`models.py`) and unpack a ninth name in `classify.py` (lines 50-59; `report.py` picks classes by position, so nothing is inserted earlier). Add rule `silent` after `terminal_ask` and before `working`. It matches an Orca row with a readable joined transcript whose last reply, or the Dispatch start when there is no reply, is older than `QUIET_AFTER_S`, when the Dispatch is unsettled and Orca says `live`, or it is settled and the session replied more than `EXIT_CONTRADICTION_MARGIN` after a known close, with that reply inside the window (F-02), or it is settled, Orca says `live` and the `finished` rule does not match. The same forcing exceptions as in Task 4 apply to its rows. `progress_of` gives `quiet` for them, and its docstring no longer says progress never goes with a class change. In `report.py` add its `NEXT_INSPECTION` entry (no stop, retry, release, merge or remove wording), include these rows in the shift brief and name the class in that section's heading line.
+ 
+ Acceptance criteria:
+ - A running live worker silent for 46 minutes reads `live but silent` and `quiet`, not `working`; at 44 minutes it reads `working` and `advancing`.
+-- A settled row whose session kept replying after the close and then went silent reads `live but silent`; one that stopped replying within 60 seconds and that Orca does not call live does not.
++- A settled row whose session kept replying after the close and then went silent reads `live but silent`, also when the close is older than the window and that reply is inside it (F-02); one that stopped replying within 60 seconds and that Orca does not call live does not.
+ - A finished row proved by its contract with no later reply stays `finished`.
+ - The class appears in the summary counts, the sessions table and the shift brief, and its evidence holds no age.
+ - The rule name list and the quiet-versus-fresh case in `tests/sweep/test_classify.py`, `tests/sweep/test_report.py` and the "eight classes" comment in `tests/sweep/test_cli_contract.py` are updated.
+@@ -128,7 +128,7 @@
+ 
+ Acceptance criteria:
+ - `grep -rnE "(8|eight) classes" docs src/superclaude plugins` prints nothing about the sweep.
+-- `./artifacts/t8-pr-limits.md` states every limit: a silent session with no Orca row, a doubtful join, or an unsettled row Orca does not call live is not reported silent; a command longer than the limit reads `live but silent`; a follow-up Dispatch in a reused terminal shows on the earlier row; the first scan may announce several silent rows; a silent row that leaves the window wakes once more; a row the watcher counts as unread wakes only as a degraded watch; `make check-plugin-mirror` does not exist and was not run.
++- `./artifacts/t8-pr-limits.md` states every limit: a silent session with no Orca row, a doubtful join, or an unsettled row Orca does not call live is not reported silent; a command longer than the limit reads `live but silent`; a follow-up Dispatch in a reused terminal shows on the earlier row; the first scan may announce several silent rows; a silent row that leaves the window wakes once more; a known row (not held) that is unread sends no wake for its change, including a `live but silent` row with an unreadable contract or a transcript changed during the read (F-03); `make check-plugin-mirror` does not exist and was not run.
+ - The guides state the first of those limits.
+ - `make verify-sync`, `make lint` and `uv run pytest tests/sweep tests/coord_watch tests/observe` pass, and no `.claude/` file is staged.
+ - Start state: none, reads no runtime id at start: src/superclaude/core/WORKER-CONTRACT.md:155

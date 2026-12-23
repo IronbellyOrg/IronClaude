@@ -1,0 +1,3 @@
+c821906faa43b246b9c82d224b418c8288d38491
+A1 r1-1 F1.2 minor docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:452 ac=scope n,n,n,n The registration recipe names the sizes pinned by test_p2_command_set_is_complete; a maintainer who adds a name to P1_COMMANDS also breaks the P1 size pin checked by test_p1_command_set_is_complete. Say so when 3.6 is next touched.
+A1 r1-1 F1.4 note docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:415 ac=scope n,n,n,n The text says task.md asks the user to confirm the tier; task.md line 95 says it prompts the user to override with the --compliance flag. Wording only.

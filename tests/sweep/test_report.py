@@ -65,6 +65,7 @@ FINISHED = "finished"
 IDLE = "idle"
 PERSON_ACTIVE = "person session (active)"
 UNKNOWN = "could not determine"
+SILENT = "live but silent"
 
 NO_RECORDS = "No matching records. This is not an all-clear."
 BOUND_LINE = "[Show cap or time budget reached; row total is a lower bound]"
@@ -1586,6 +1587,7 @@ RULE_CLASS = {
     "fenced": (FENCED, None),
     "waiting_signal": (WAITING, "b"),
     "terminal_ask": (WAITING, "a"),
+    "silent": (SILENT, None),
     "working": (WORKING, None),
     "finished": (FINISHED, None),
     "idle": (IDLE, None),
@@ -2676,3 +2678,22 @@ def test_progress_coverage_is_partial_when_the_worktree_list_may_be_short(ctx, c
     assert document["coverage"] == coverage
     assert document["project"]["activeWorktrees"] == 2  # the listed ones still count
     assert progress_contract.validate_document(document) == []
+
+
+def test_a_live_but_silent_row_is_in_the_sessions_table_and_the_shift_brief(ctx):
+    text = report.render(
+        result_of(
+            ctx,
+            [crow("orca:Q1", SILENT, "silent"), crow("orca:W1", WORKING, "working")],
+        ),
+        ctx,
+    )
+
+    cells = {r["ID"]: r for r in sessions_table(text)}
+    assert SILENT in cells["orca:Q1"].values()
+    brief = block(text, "## Shift Brief").splitlines()
+    assert (
+        "Sessions waiting on a person (a or b), live but silent or could not determine:"
+        in brief
+    )
+    assert "Distinct affected sessions: 1 (set union, not a sum)" in brief

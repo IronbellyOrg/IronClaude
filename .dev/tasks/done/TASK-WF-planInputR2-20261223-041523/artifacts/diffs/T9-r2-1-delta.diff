@@ -1,0 +1,30 @@
+diff --git a/.dev/issues/1104/research/score.py b/.dev/issues/1104/research/score.py
+index 91393e218..d231af10f 100644
+--- a/.dev/issues/1104/research/score.py
++++ b/.dev/issues/1104/research/score.py
+@@ -70,7 +70,8 @@ def measured_row(arm: str, set_name: str, pairs: list, records: list) -> dict:
+     other = [a for a in attempts if not any(a is f for f in finals)]
+     infra = [a for a in other if a.get("infra_failure")]
+     unavailable = [a for a in other if not a.get("infra_failure")]
+-    screen_only = set_name == "s10k"  # nothing is judged there
++    # At 10,000 these two judge nothing; the others do, if the coordinator runs them.
++    screen_only = set_name == "s10k" and arm in AT_10K
+     row = {
+         "arm": arm,
+         "set": set_name,
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index faf1cb39b..8e9a72b4d 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -1346,6 +1346,11 @@ def test_ten_thousand_never_decides_and_rows_say_what_they_are(tmp_path):
+     for name in ("verdicts", "ranking", "winner", "totals"):
+         assert after[name] == before[name], name
+     assert row_of(after, "jev", "s10k")["found"] is None
++    for pair in conf["pairs"]:  # the current check, if run there, is judged
++        put(tmp_path, "baseline", "s10k", pair, made())
++    judged = scored(tmp_path, conf)
++    assert row_of(judged, "baseline", "s10k")["found"] == 14
++    assert judged["ranking"] == before["ranking"]
+     assert {r["kind"] for r in after["rows"]} == {"measured"}
+     assert {r["kind"] for r in after["projected"]} == {"projected"}
+     kinds = row_of(after, "baseline", "s0")

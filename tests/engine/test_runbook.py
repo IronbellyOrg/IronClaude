@@ -245,6 +245,17 @@ def test_the_guide_and_the_runbook_agree_on_the_dates_they_state():
         assert not re.search(r"(since|from) 2026-12-15", path.read_text("utf-8")), path
 
 
+def test_each_guide_line_on_the_unseeded_day_also_says_it_has_since_seeded():
+    lines = [
+        x
+        for x in lines_of(GUIDE)
+        if re.search(r"had not seeded|not seeded that day", x)
+    ]
+    assert lines  # the dated record stays
+    for line in lines:
+        assert "has since seeded" in line and '"Cutover live"' in line, line[:80]
+
+
 # --- the cutover rows and the live line form (issue 1347, Task 15) ---
 
 CUTOVER_GATES = (
@@ -256,6 +267,8 @@ CUTOVER_GATES = (
     "LC8",
     "LC9",
     "Live no-change chat check",
+    "Cutover live",
+    "Inbox source",
 )
 
 
@@ -344,12 +357,51 @@ def test_the_d1_entry_describes_the_commands_and_the_seed_as_the_code_does():
 def test_every_cutover_row_says_its_date_its_source_and_its_status():
     for gate in CUTOVER_GATES:
         row = gate_row(gate)
-        assert re.search(r"2026-12-2[12]", row), gate  # its date
+        assert re.search(r"2026-12-2[123]", row), gate  # its date
         assert re.search(
-            r"[Rr]eported by the coordinator|Not run|Default of the plan|Run read-only",
+            r"[Rr]eported by the coordinator|Not run|Default of the plan|Run read-only|Read on the host",
             row,
         ), gate  # what it is
         assert re.search(r"[Ss]ource", row), gate
+
+
+def test_the_cutover_live_row_keeps_what_was_read_apart_from_what_was_reported():
+    row = gate_row("Cutover live")
+    assert "**Read on the host, read-only, on 2026-12-23" in row
+    assert "**Reported by the coordinator, not observed" in row
+    read, reported = row.split("**Reported by the coordinator, not observed", 1)
+    assert "no `--module` flag" in read and "seeded: true" in read
+    assert "Coordinator/.venv/bin/superclaude" in read
+    assert "/usr/local/bin/superclaude" in read
+    assert "2026-12-21" in reported and "03:32Z" in reported
+    assert "2027-01-06" in reported and "supersedes" in reported
+
+
+def test_the_lc4_row_adds_the_later_wakes_and_their_limits():
+    row = gate_row("LC4")
+    assert "hand tick" in row and "261, 265, 273 and 275" in row
+    for event in ("873423d889fd6e6d", "895248cecdf8001e", "d3acbbf8374ce81e"):
+        assert event in row
+    assert "received and handled" in row and "does not contain" in row
+    assert "`pending: null`" in row and "`send_refusals: 0`" in row
+
+
+def test_the_lc8_row_names_the_session_cron_that_was_deleted():
+    row = gate_row("LC8")
+    assert "`7fb6a11c`" in row and "run notes line 65" in row
+
+
+def test_the_stage_two_line_form_row_holds_a_reading_and_no_longer_a_default():
+    row = gate_row("Stage-two line form")
+    assert "**Read on the host, read-only, on 2026-12-23" in row
+    assert "not a reading of the host line" not in row
+
+
+def test_the_inbox_source_row_says_it_is_unscanned_and_what_stops_with_it():
+    row = gate_row("Inbox source")
+    assert "`unscanned`" in row and "no_active_sender_terminal" in row
+    assert "`inbox_new`" in row and "refused-report notice" in row
+    assert "Not fixed" in row
 
 
 def test_the_runbook_names_the_proof_commands_and_who_performs_the_host_steps():

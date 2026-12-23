@@ -1,0 +1,314 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index aeb9ee60b..c8c89c93e 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -55,6 +55,49 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R05.45 header Pointers | "Section 10 points at real files in the repository instead of copying them" | D | the section 10 rewrite (task 14) holds pointer tables; the appendices A to C remain templates, so the header names section 10 only | reader-T5: OK (parent check of the reader's unrowed line) | FIXED |
+ | R05.46 1.2 Command, Skill, and Agent | "`@agent-<name>`, or a skill that delegates" | C | https://code.claude.com/docs/en/sub-agents, fetched 2026-12-22: "You can also type the mention manually without using the picker: `@agent-<name>` for local subagents" | reader-T5: OK (parent check of the reader's unrowed line) | OK |
+ | R05.47 1.2 Command, Skill, and Agent | "Its `## Activation` section tells Claude to load the skill `sc-adversarial-protocol`" | D | src/superclaude/commands/adversarial.md:145-148 (the Activation block names `sc:adversarial-protocol`); folder src/superclaude/skills/sc-adversarial-protocol/ exists | reader-T5: OK (parent check of the reader's unrowed line) | OK |
++| R06.01 2 Quick Start | "The command `/sc:hello` is the interface. It hands over to a skill" | D | src/superclaude/commands/brainstorm.md:141-146 (Activation block with `> Skill sc:brainstorm-protocol`); src/superclaude/skills/sc-task-protocol/SKILL.md:2 (`name: sc:task-protocol`) | reader-T6: OK | OK |
++| R06.02 2 Quick Start | "the project `.claude/` copy is made by `make sync-dev`" | E | Makefile:125-152 (sync-dev copies skills, agents and commands into `.claude/`); CLAUDE.md:120 ("Edit there, run `make sync-dev`, confirm with `make verify-sync`") | reader-T6: OK | OK |
++| R06.03 2.1 Create a Minimal Command | "`make sync-dev` copies it to `.claude/commands/sc/hello.md`" | E | Makefile:147-152 (`mkdir -p .claude/commands/sc`, then `cp "$$cmd" ".claude/commands/sc/$$name"` for each src/superclaude/commands/*.md) | reader-T6: OK | OK |
++| R06.04 2.1 Create a Minimal Command | "the folder `sc` is what makes the command `/sc:hello`" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: file in a subdirectory of `.claude/commands/` gets the "Subdirectory path relative to `commands/` with each `/` replaced by `:`", example `.claude/commands/frontend/component.md` gives `/frontend:component`; src/superclaude/cli/install_commands.py:27 ("Default to ~/.claude/commands/sc to maintain /sc: namespace") | reader-T6: OK | OK |
++| R06.05 2.1 Create a Minimal Command | "Claude Code turns `commands/sc/hello.md` into `/sc:hello`" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "A Markdown file in `.claude/commands/` is the older format and still works. It supports the same frontmatter except `name` and `paths`." | reader-T6: OK | OK |
++| R06.06 2.1 Create a Minimal Command | "`src/superclaude/commands/brainstorm.md` has one too" | D | src/superclaude/commands/brainstorm.md:2 (`name: brainstorm`); src/superclaude/commands/decide.md:2 (`name: decide`) | reader-T6: OK | OK |
++| R06.07 2.1 Create a Minimal Command | "`complexity` takes a value that real commands use" | A | read-only command `grep -h '^complexity:' src/superclaude/commands/*.md`, values sorted and counted: advanced, basic, enhanced, high, low, meta, moderate, standard (eight values, run 2026-12-22) | reader-T6: OK | OK |
++| R06.08 2.1 Create a Minimal Command | "`simple` is used by no command, so do not write it" | A | read-only command `grep -l '^complexity: simple' src/superclaude/commands/*.md` counted with `wc -l` printed 0 (run 2026-12-22); the old guide example (old line 141) used `complexity: simple` | reader-T6: OK | FIXED |
++| R06.09 2.1 Create a Minimal Command | "`category: utility` and `mcp-servers: []` also occur in real commands" | A | src/superclaude/commands/decide.md:4-6 (`category: utility`, `complexity: basic`, `mcp-servers: []`); `grep -h '^category:' src/superclaude/commands/*.md` lists `category: utility` (run 2026-12-22) | reader-T6: OK | OK |
++| R06.10 2.1 Create a Minimal Command | "A guide test reads these three values from the real commands" | B | tests/docs/test_post_release_docs.py:873-896 (test_guide_example_values_exist_in_real_commands reads complexity, mcp-servers and category) | reader-T6: OK | OK |
++| R06.11 2.1 Create a Minimal Command | "The body ends its interface with the `## Activation` block" | D | src/superclaude/commands/brainstorm.md:141-146; src/superclaude/commands/decide.md:25-28 | reader-T6: OK | FIXED |
++| R06.12 2.1 Create a Minimal Command | "requires three things in every command example" | B | tests/docs/test_post_release_docs.py:752-766 (test_guide_command_templates_carry_activation: the `## Activation` line, ACTIVATION_LINE from line 699, a line starting `> Skill sc:`) | reader-T6: OK | OK |
++| R06.13 2.1 Create a Minimal Command | "must name a skill that section 2.2 shows, spelled exactly the same" | B | tests/docs/test_post_release_docs.py:769-798 (test_guide_backed_templates_invoke_their_skill: the target must be a skill example name and the folder form `sc-hello-protocol` must appear in the guide) | reader-T6: OK | OK |
++| R06.14 2.1 Create a Minimal Command | "also carries an `## Unattended mode` section" | F | src/superclaude/core/WORKER-CONTRACT.md:3 ("Each changed command adds a short `## Unattended mode` section"); src/superclaude/commands/brainstorm.md:148 | reader-T6: OK | OK |
++| R06.15 2.2 Create a Minimal Skill | "The folder name is the skill name with the colon turned into a hyphen" | A | src/superclaude/skills/sc-task-protocol/SKILL.md:2 (`name: sc:task-protocol`) in folder src/superclaude/skills/sc-task-protocol (`ls -d` printed it, run 2026-12-22) | reader-T6: OK | OK |
++| R06.16 2.2 Create a Minimal Skill | "The frontmatter `name` is `sc:hello-protocol` and the folder is `sc-hello-protocol`" | B | tests/docs/test_post_release_docs.py:813-836 (test_guide_skill_examples_use_the_repo_naming_form: name must match `sc:[a-z0-9-]+-protocol` and the folder form must appear); the old guide skill (old lines 222-226) was named `hello` | reader-T6: OK | FIXED |
++| R06.17 2.2 Create a Minimal Skill | "`> Skill sc:hello-protocol` line of the command must match the `name` exactly" | B | tests/docs/test_post_release_docs.py:769-798 (target compared with the skill example names) | reader-T6: OK | OK |
++| R06.18 2.2 Create a Minimal Skill | "never names a `src/superclaude/` path" | B | tests/docs/test_post_release_docs.py:728-736 (test_guide_installed_primitive_examples_use_installed_paths); CLAUDE.md:96 (dual surface rule); the old guide skill (old line 237) read `src/superclaude/commands/` | reader-T6: OK | FIXED |
++| R06.19 2.2 Create a Minimal Skill | "reads the installed folder first and the project copy second" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "Enterprise over personal, and personal over project."; CLAUDE.md:96 ("skills read `~/.claude/skills/` first, then `.claude/skills/`"); the folder pair `~/.claude/commands/sc/` and `.claude/commands/sc/` is the install target (src/superclaude/cli/install_commands.py:27) and the sync-dev target (Makefile:147-152) | reader-T6: OK | OK |
++| R06.20 2.2 Create a Minimal Skill | "Outside this checkout that folder does not exist" | D | CLAUDE.md:80-82 (rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives": installed primitives run in other projects, "where `src/superclaude/` does not exist") | reader-T6: OK | OK |
++| R06.21 2.2 Create a Minimal Skill | "pre-approves those two tools while the skill is active" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "its `allowed-tools` field lets Claude use the listed tools without prompting you for approval." | reader-T6: OK | OK |
++| R06.22 2.2 Create a Minimal Skill | "It does not block other tools" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "Unlisted tools: Claude can still call tools that aren't listed, under your permission settings." and "To block tools while a skill is active, list them in the skill's `disallowed-tools` field." | reader-T6: OK | OK |
++| R06.23 2.3 Create a Minimal Agent | "`test_every_agent_has_an_explicit_model_outcome` ... fails for a file without one" | B | tests/skills/test_model_alias_policy.py:190-202 (the test collects agent files with no `model:` line and asserts the list is empty) | reader-T6: OK | FIXED |
++| R06.24 2.3 Create a Minimal Agent | "`inherit` is one of the aliases that test accepts" | B | tests/skills/test_model_alias_policy.py:24 (`ALIASES = {"opus", "sonnet", "haiku", "inherit"}`) and 156-165 (_model_allowed) | reader-T6: OK | OK |
++| R06.25 2.3 Create a Minimal Agent | "`inherit` means the model of the conversation that starts the agent" | C | https://code.claude.com/docs/en/sub-agents, fetched 2026-12-22: "`inherit`: the main conversation's model, or the spawning subagent's model for a nested subagent" | reader-T6: OK | OK |
++| R06.26 2.3 Create a Minimal Agent | "an agent inherits every tool ... when `tools` is omitted" | C | https://code.claude.com/docs/en/sub-agents, fetched 2026-12-22: "Inherits every tool available to subagents if omitted." | reader-T6: OK | OK |
++| R06.27 2.3 Create a Minimal Agent | "`src/superclaude/agents/reflect-reviewer.md` is a real read-only agent" | D | src/superclaude/agents/reflect-reviewer.md:3-5 (description "read-only deviation-audit agent", `tools: Read, Grep, Glob, mcp__...`) | reader-T6: OK | OK |
++| R06.28 2.3 Create a Minimal Agent | "holds a table named `_BODY_SHA256` with one row per agent file" | B | tests/agents/test_agent_frontmatter_policy.py:245-292 (_BODY_SHA256) and 299-305 (test_every_agent_file_has_a_body_pin_and_every_pin_a_file compares the file set with the pin set) | reader-T6: OK | FIXED |
++| R06.29 2.3 Create a Minimal Agent | "The hash covers the text after the closing `---` of the frontmatter" | B | tests/agents/test_agent_frontmatter_policy.py:242-243 (comment: "sha256 of the text after the closing `---`"; "The frontmatter is outside the hash") and 295-296 (_body_sha256 hashes `_split(text)[1]`) | reader-T6: OK | OK |
++| R06.30 2.3 Create a Minimal Agent | "fails when you later edit a body without refreshing its row" | B | tests/agents/test_agent_frontmatter_policy.py:308-314 (test_agent_body_is_unchanged) | reader-T6: OK | OK |
++| R06.31 2.3 Create a Minimal Agent | "a change to these rules needs the issue 769 owner's yes" | B | tests/agents/test_agent_frontmatter_policy.py:1-5 (docstring: "A change to any of them needs the issue 769 owner's yes") and :50 (_OWNER_YES) | reader-T6: OK | OK |
++| R06.32 2.3 Create a Minimal Agent | "(the example agent) tools: Read, Glob ... model: inherit" | B | the greeter example has no `disallowedTools` line, so tests/agents/test_agent_frontmatter_policy.py:138-154 (test_no_other_agent_carries_all_three_artifact_tools, which looks for agents holding all three Artifact tools in disallowedTools) does not name it; the model test reads the `model:` line (tests/skills/test_model_alias_policy.py:126-139) | reader-T6: OK | OK |
++| R06.33 2.4 Sync and Test | "`make sync-dev` copies the command, the skill folder and the agent" | E | Makefile:128-152 (skills with SKILL.md to `.claude/skills/<name>/`, agents to `.claude/agents/`, commands to `.claude/commands/sc/`) | reader-T6: OK | FIXED |
++| R06.34 2.4 Sync and Test | "`make verify-sync` checks that `src/superclaude/` and `.claude/` agree" | E | Makefile:191-277 (per-skill, per-agent and per-command comparison, `drift=1` on a difference) and 399-405 (prints "Drift detected" and `exit 1`) | reader-T6: OK | OK |
++| R06.35 2.4 Sync and Test | "`uv run pytest` runs the whole test suite; `make test` runs the same command" | E | Makefile:14-16 (`test:` target runs `uv run pytest`); CLAUDE.md:110 (`make test # full suite`) | reader-T6: OK | FIXED |
++| R06.36 2.4 Sync and Test | "Print the hash of the body" (the awk command) | E | read-only command `awk 'f>=2{print} /^---$/{f++}' src/superclaude/agents/python-expert.md` piped to `sha256sum` printed a1569f6415eb03d608f8ead3405dbc07d7b7fa56506120e21598ffebea4c2114, the same value as the python-expert row of _BODY_SHA256 (tests/agents/test_agent_frontmatter_policy.py:273); run 2026-12-22 | reader-T6: OK | FIXED |
++| R06.37 2.4 Sync and Test | "run only the two test files that this section touches" | E | tests/agents/test_agent_frontmatter_policy.py and tests/skills/test_model_alias_policy.py both exist (read in full for this block); CLAUDE.md:110 ("one file: uv run pytest tests/test_file.py -v") | reader-T6: OK | OK |
++| R06.38 2.4 Sync and Test | "Claude Code picks up a new skill or agent file without a restart" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "Claude Code picks up the change within the current session." and https://code.claude.com/docs/en/sub-agents, fetched 2026-12-22: "no restart needed" (exceptions: directories added with `--add-dir`, sessions started with `--disable-slash-commands`) | reader-T6: OK | OK |
++| R06.39 2.4 Sync and Test | "if the skill does not appear, run `/reload-skills`" | C | https://code.claude.com/docs/en/skills, fetched 2026-12-22: "If a new skill doesn't appear, run `/reload-skills`." | reader-T6: OK | OK |
++| R06.40 2.4 Sync and Test | "git-ignored output of `make sync-dev`; never stage them" | D | CLAUDE.md:16-18 (rule "Never Stage or Commit `.claude/` Contents": gitignored sync-dev output); .gitignore:134 (`.claude/*`) | reader-T6: OK | OK |
++| R06.41 2.4 Sync and Test | "the sequence: sync-dev, add the agent pin, verify-sync, pytest" | E | task text (plan Task 6 content 2.4); Makefile:125 (sync-dev), 191 (verify-sync); tests/agents/test_agent_frontmatter_policy.py:299 (pin test); the old guide 2.4 (old lines 249-260) lacked the pin and the test run | reader-T6: OK | FIXED |
++| R06.42 2.2 Create a Minimal Skill | "the form of most skills here" | A | `find src/superclaude/skills -mindepth 1 -maxdepth 1 -type d -name 'sc-*-protocol' and wc -l` printed 32 of 37 skill folders on 2026-12-22 (the count is evidence only; the guide gives no number) | reader-T6: OK (parent check of the reader's unrowed line) | OK |
++| R06.43 2.2 Create a Minimal Skill | "a few skills differ, and section 5.1 names them" | D | the five folders that are not sc-<name>-protocol are confidence-check, sc-crash-recovery, sc-bare-review, ccsession-tag and sc-recommend (the `find ... ! -name 'sc-*-protocol'` listing of 2026-12-22); section 5.1 must name the exceptions: the task 9 criteria require it and its reader pass re-checks this pointer | reader-T6: OK (parent check of the reader's unrowed line; the pointer is re-checked in task 9) | OK |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -67,6 +110,13 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | 3 | 75 | "the skill never contains usage examples or flag definitions" | A skill may hold a usage section with flags; the command is where a user looks them up. | src/superclaude/skills/sc-task-protocol/SKILL.md:42-50 (`## Usage` with `--compliance`, `--skip-compliance`, `--verify`); tests/docs/test_post_release_docs.py:582 | 1.3 The Activation Pattern | VERIFIED |
+ | 4 | 63 | "Every command that backs a skill MUST include an `## Activation` section" with the old block (bare `> Skill <skill-name>` form) | The real block has the `**MANDATORY**` line, the `> Skill sc:<name>-protocol` line and a sentence that names the skill path; spec-panel-stoprule uses a shorter form and recommend names `sc-recommend`. | src/superclaude/commands/brainstorm.md:141-146; src/superclaude/commands/spec-panel-stoprule.md:12-16; src/superclaude/commands/recommend.md:58-60 | 1.3 The Activation Pattern | VERIFIED |
+ | 5 | 3 | "> **Version**: 1.0.0 (then) **Last Updated**: 2026-12-15" | The header names no version or tag; Last Updated is the day of the last full check. | plan Task 5 header rule; tests/docs/test_post_release_docs.py:561-567 | Header | VERIFIED |
++| 6 | 141 | "complexity: simple" in the hello command frontmatter | `complexity` must be a value real commands use: advanced, standard, basic, enhanced, moderate, low, high or meta. No command uses `simple`; the new example uses `basic`. | `grep -l '^complexity: simple' src/superclaude/commands/*.md` finds no file (count 0, run 2026-12-22); tests/docs/test_post_release_docs.py:873-896 | 2.1 Create a Minimal Command | VERIFIED |
++| 7 | 132-177 | The hello command (Triggers, Usage, Behavioral Flow, Examples, Boundaries) never invoked a skill and had no `## Activation` section | A command that backs a skill ends its interface with `## Activation`, the `**MANDATORY**` line and `> Skill sc:<name>-protocol`. The new hello command ends with `> Skill sc:hello-protocol`, which section 2.2 defines. | src/superclaude/commands/brainstorm.md:141-146; tests/docs/test_post_release_docs.py:752-766 and 769-798 | 2.1 Create a Minimal Command | VERIFIED |
++| 8 | 183-188 | Minimal agent frontmatter: "name: greeter / description: Friendly greeting specialist ... / category: utility" with no `model:` line | Every agent file states a `model:` line. The new greeter example has `model: inherit`, a `tools: Read, Glob` line that matches its read-only body, and a note that a new agent needs a body pin. | tests/skills/test_model_alias_policy.py:190-202; tests/agents/test_agent_frontmatter_policy.py:299-305; https://code.claude.com/docs/en/sub-agents (fetched 2026-12-22): "`inherit`: the main conversation's model" | 2.3 Create a Minimal Agent | VERIFIED |
++| 9 | 218-226 | Skill example in folder `skills/hello/` with "name: hello" | The repository form is `name: sc:<name>-protocol` in a folder `sc-<name>-protocol`; the new example is `sc:hello-protocol` in `sc-hello-protocol`, and the command's `> Skill` line names it. | src/superclaude/skills/sc-task-protocol/SKILL.md:2; tests/docs/test_post_release_docs.py:813-836 | 2.2 Create a Minimal Skill | VERIFIED |
++| 10 | 237 | "Read available commands from `src/superclaude/commands/`" inside the skill example | An installed skill must not name a `src/superclaude/` path, because that folder does not exist in other projects. The new skill reads `~/.claude/commands/sc/` first and `.claude/commands/sc/` second. | CLAUDE.md:80-82 and 96; tests/docs/test_post_release_docs.py:728-736 | 2.2 Create a Minimal Skill | VERIFIED |
++| 11 | 249-260 | "make sync-dev ... make verify-sync ... Type: /sc:hello" as the whole Sync and Test step | The sequence is `make sync-dev`, add the agent's sha256 pin, `make verify-sync`, `uv run pytest`; the pin step is needed because every agent file must have a row in `_BODY_SHA256`. | Makefile:125 and 191; tests/agents/test_agent_frontmatter_policy.py:245-305 | 2.4 Sync and Test | VERIFIED |
++| 12 | 2140-2147 | Appendix C agent template frontmatter: "name: <agent-name> / description / category" with no `model:` line | The agent template must carry a `model:` line like every real agent file. This block only fixes section 2; the appendix text is rewritten by the appendices task, which should copy the `model: inherit` form of 2.3. | tests/skills/test_model_alias_policy.py:190-202 | Appendix C: Agent Template (later task) | VERIFIED |
+ 
+ ## Part 3: Run log
+ 
+@@ -79,3 +129,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 3: the two pinned tests still pass (2 passed).
+ - Task 4: ./artifacts/t4-old-guide-run.log holds three runs. The saved old guide and the current guide, each run as `-k test_guide_`, fail the same 15 functions and pass the same 4 (boundary, anchors, phrase rules, frontmatter parse), which is the expected set with no difference; the two pinned tests pass (2 passed). The file now holds 19 functions that start `test_guide_`.
+ - Task 5: the day of the full check for the header is 2026-12-22 (the date of this run). After the fix pass of review 1, `uv run pytest tests/docs/test_post_release_docs.py -k 'toc_targets or anchors or phrase_rules' -q` passes (3 passed) and the two pinned tests pass (2 passed).
++- Task 6: after the splice of section 2, `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_ -q` passes the installed-path, agent-model, Activation, skill-link, frontmatter-parse, naming and value tests and the anchor, TOC and phrase-rule tests; the label, drift, size-range, wrong-sentence, pre-approval, section 10, inline-path and contract-line tests still fail on hits under later headings only (checked 2026-12-22); the two pinned tests pass.
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 521d2232a..2045a2173 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -154,16 +154,22 @@ Rules:
+ 
+ ## 2. Quick Start
+ 
++This section builds three small files that fit together. The command `/sc:hello` is the interface. It hands over to a skill named `sc:hello-protocol`, which holds the steps. The skill hands the greeting to an agent named `greeter`. The files are practice files: delete them when you finish, and do not commit them. Read [section 1.3](#13-the-activation-pattern) first if the `## Activation` block is new to you. You edit only under `src/superclaude/`; the project `.claude/` copy is made by `make sync-dev` ([section 1.4](#14-where-the-files-live)).
++
+ ### 2.1 Create a Minimal Command
+ 
+-Create a file at `src/superclaude/commands/hello.md`:
++Create this file. In your checkout it lives in the commands folder under `src/superclaude/`; `make sync-dev` copies it to `.claude/commands/sc/hello.md`, and the folder `sc` is what makes the command `/sc:hello`:
+ 
+-````markdown
++```text plain
++src/superclaude/commands/hello.md
++```
++
++````markdown command
+ ---
+ name: hello
+-description: "A minimal example command"
++description: "A minimal example command that greets the user and lists the commands"
+ category: utility
+-complexity: simple
++complexity: basic
+ mcp-servers: []
+ personas: []
+ ---
+@@ -172,118 +178,147 @@ personas: []
+ 
+ ## Triggers
+ - User invokes `/sc:hello`
+-- User asks for a greeting or demo
++- User asks for a greeting or a demo
+ 
+ ## Usage
+ 
+-```bash
++```text
+ /sc:hello [name]
+ ```
+ 
+-## Behavioral Flow
+-1. Greet the user by name (or "World" if no name provided)
+-2. Display a summary of available SuperClaude commands
++## Activation
+ 
+-## Examples
++**MANDATORY**: Before executing any protocol steps, invoke:
++> Skill sc:hello-protocol
+ 
+-```bash
+-/sc:hello              # "Hello, World!"
+-/sc:hello Alice        # "Hello, Alice!"
+-```
++Do NOT proceed with protocol execution using only this command file. The full behavioral specification is in the protocol skill at `~/.claude/skills/sc-hello-protocol/SKILL.md`.
+ 
+ ## Boundaries
+ 
+ **Will:**
+-- Greet the user and list available commands
++- Greet the user and list the available commands
+ 
+ **Will Not:**
+-- Execute any code or modify files
+-- Access external services
++- Modify files or run shell commands
+ ````
+ 
+-### 2.2 Create a Minimal Agent
++- The command name comes from the file path: Claude Code turns `commands/sc/hello.md` into `/sc:hello`. Its skills page says a command file accepts the same frontmatter fields as a skill except `name` and `paths`, so the `name:` line is the repository's own convention (`src/superclaude/commands/brainstorm.md` has one too).
++- `complexity` takes a value that real commands use: `basic`, `standard`, `enhanced`, `advanced`, `low`, `moderate`, `high` or `meta`. `simple` is used by no command, so do not write it. `category: utility` and `mcp-servers: []` also occur in real commands. A guide test reads these three values from the real commands and fails on an example value that none of them uses.
++- The body ends its interface with the `## Activation` block, copied from the real one in `src/superclaude/commands/brainstorm.md`. A guide test requires three things in every command example: the `## Activation` line, the `**MANDATORY**` line and a `> Skill sc:<name>-protocol` line. That last line must name a skill that [section 2.2](#22-create-a-minimal-skill) shows, spelled exactly the same.
++- A real command that can run as an Orca worker also carries an `## Unattended mode` section (see [section 7.7](#77-orca-orchestration-commands-as-workers)). This practice command does not.
+ 
+-Create a file at `src/superclaude/agents/greeter.md`:
++### 2.2 Create a Minimal Skill
+ 
+-```markdown
++Create this folder and file. The folder name is the skill name with the colon turned into a hyphen:
++
++```text plain
++src/superclaude/skills/sc-hello-protocol/SKILL.md
++```
++
++```markdown skill
++---
++name: sc:hello-protocol
++description: Greets the user by name and lists the available SuperClaude commands. Use when /sc:hello is invoked.
++allowed-tools: Read, Glob
++---
++
++# Hello Protocol
++
++## Purpose
++Show the smallest working skill: a command hands over to it, and it does the work.
++
++## Protocol
++
++1. Take the optional `name` argument. Use "World" when there is none.
++2. List the command files in `~/.claude/commands/sc/`. When that folder does not exist, list `.claude/commands/sc/` in the project instead.
++3. Ask the `greeter` agent to write a short greeting for that name and to list the commands you found.
++4. Return the greeting and the list.
++
++## Will Do
++- Greet the user
++- List the available commands
++
++## Will Not Do
++- Modify files
++- Access external services
++```
++
++- The frontmatter `name` is `sc:hello-protocol` and the folder is `sc-hello-protocol`. That is the form of most skills here (`src/superclaude/skills/sc-task-protocol/SKILL.md` is one); a few skills differ, and section 5.1 names them. The `> Skill sc:hello-protocol` line of the command must match the `name` exactly.
++- The skill reads the installed folder first and the project copy second, and it never names a `src/superclaude/` path. Outside this checkout that folder does not exist ([section 1.5](#15-path-rules-for-primitives)). A guide test fails on any command, skill, agent or ref example that contains `src/superclaude/`.
++- `allowed-tools: Read, Glob` pre-approves those two tools while the skill is active, so Claude does not ask you first. It does not block other tools: Claude Code's [skills page](https://code.claude.com/docs/en/skills) says unlisted tools stay under your permission settings, and a tool is blocked with `disallowed-tools` (fetched 2026-12-22).
++
++### 2.3 Create a Minimal Agent
++
++Create this file:
++
++```text plain
++src/superclaude/agents/greeter.md
++```
++
++```markdown agent
+ ---
+ name: greeter
+-description: Friendly greeting specialist for demonstration purposes
++description: Friendly greeting specialist. Use when a skill or the user wants a short greeting that names the user and lists the available /sc commands.
+ category: utility
++tools: Read, Glob
++model: inherit
+ ---
+ 
+ # Greeter Agent
+ 
+ ## Triggers
+-- Invoked by `/sc:hello` command
+-- User requests a personalized greeting
++- Handed the greeting step by the `sc:hello-protocol` skill
++- User asks for a personalized greeting
+ 
+ ## Behavioral Mindset
+-Be warm, concise, and informative. Focus on helping users discover
+-SuperClaude capabilities.
++Be warm, concise and informative. Help users discover what SuperClaude can do.
+ 
+ ## Tools
+-- **Read**: Access command files for listing
+-- **Glob**: Discover available commands
++- **Read**: Open command files to read their descriptions
++- **Glob**: Find the available command files
+ 
+ ## Outputs
+-- Greeting message with user's name
+-- List of available `/sc:*` commands
++- A greeting that names the user
++- A list of the available `/sc:*` commands
+ 
+ ## Boundaries
+ 
+ **Will:**
+-- Generate greetings and list commands
++- Write greetings and list commands
+ 
+ **Will Not:**
+ - Modify any files
+-- Execute shell commands
++- Run shell commands
+ ```
+ 
+-### 2.3 Create a Minimal Skill
+-
+-Create a directory and file at `src/superclaude/skills/hello/SKILL.md`:
+-
+-```markdown
+----
+-name: hello
+-description: Minimal greeting skill for demonstration
+-allowed-tools: Read, Glob
+----
+-
+-# Hello Skill
+-
+-## Purpose
+-Demonstrate the minimal structure required for a SuperClaude skill.
++- **The model line is required here.** Every agent file states a `model:` line, and `test_every_agent_has_an_explicit_model_outcome` in `tests/skills/test_model_alias_policy.py` fails for a file without one. `inherit` is one of the aliases that test accepts, with `opus`, `sonnet` and `haiku`. On Claude Code's [sub-agents page](https://code.claude.com/docs/en/sub-agents), `inherit` means the model of the conversation that starts the agent, or of the spawning agent for a nested one (fetched 2026-12-22).
++- **The tools line matches the read-only claim.** `tools: Read, Glob` is an allowlist, and the same page says an agent inherits every tool available to sub-agents when `tools` is omitted (fetched 2026-12-22). The body says the agent will not modify files or run shell commands, and neither `Edit`, `Write` nor `Bash` is in the list, so the claim is true. If you add a body claim like that, make the tools line agree. `src/superclaude/agents/reflect-reviewer.md` is a real read-only agent.
++- **The body needs a sha256 pin.** `tests/agents/test_agent_frontmatter_policy.py` holds a table named `_BODY_SHA256` with one row per agent file. The hash covers the text after the closing `---` of the frontmatter, so the frontmatter, and with it the `model:` line, is outside it. `test_every_agent_file_has_a_body_pin_and_every_pin_a_file` fails for an agent file with no row and for a row with no file, and `test_agent_body_is_unchanged` fails when you later edit a body without refreshing its row. The header of that test file says a change to these rules needs the issue 769 owner's yes; for a real agent, ask for it before you add the row.
+ 
+-## Protocol
+-
+-1. Accept optional `name` argument
+-2. Read available commands from `src/superclaude/commands/`
+-3. Return greeting and command list
++### 2.4 Sync and Test
+ 
+-## Will Do
+-- Greet the user
+-- List available commands
++Run these steps in this order from the repository root:
+ 
+-## Will Not Do
+-- Modify files
+-- Access external services
+-```
++1. `make sync-dev` copies the command, the skill folder and the agent into `.claude/commands/sc/`, `.claude/skills/` and `.claude/agents/`.
++2. Add the agent pin. Print the hash of the body, then put it into `_BODY_SHA256` as the row for `greeter`.
++3. `make verify-sync` checks that `src/superclaude/` and `.claude/` agree, and it fails when they differ.
++4. `uv run pytest` runs the whole test suite; `make test` runs the same command.
+ 
+-### 2.4 Sync and Test
+-
+-```bash
+-# Copy new components from src/ to .claude/
++```bash plain
+ make sync-dev
+-
+-# Verify sync succeeded
++awk 'f>=2{print} /^---$/{f++}' src/superclaude/agents/greeter.md | sha256sum
+ make verify-sync
++uv run pytest
++```
+ 
+-# Test the command in Claude Code
+-# Type: /sc:hello
++```python plain
++    "greeter": "<the 64 characters that sha256sum printed>",
+ ```
+ 
++To run only the two test files that this section touches, use `uv run pytest tests/agents/test_agent_frontmatter_policy.py tests/skills/test_model_alias_policy.py -v`. To try the command, open Claude Code in the project and type `/sc:hello Alice`. Claude Code picks up a new skill or agent file without a restart; if the skill does not appear, run `/reload-skills` ([skills page](https://code.claude.com/docs/en/skills), [sub-agents page](https://code.claude.com/docs/en/sub-agents), fetched 2026-12-22).
++
++When you finish, delete the three source files, the `greeter` row and the copies under `.claude/`. The `.claude/` copies are git-ignored output of `make sync-dev`; never stage them.
++
+ ---
+ 
+ ## 3. Commands Deep Dive

@@ -1,0 +1,2 @@
+FAILED tests/skills/test_worker_contract.py::test_contract_states_rule[change-watcher]
+================== 1 failed, 1671 passed, 1 warning in 5.50s ===================

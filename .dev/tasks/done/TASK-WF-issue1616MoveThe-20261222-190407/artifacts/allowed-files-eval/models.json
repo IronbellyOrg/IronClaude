@@ -1,0 +1,17 @@
+{
+  "gold": {
+    "picker_id": "claude-gw-tier1a",
+    "expected_native": "claude-opus-5-5",
+    "note": "Tier 1a, whose first model is Claude Opus 5.5; the isolated log of each call decides whether Opus answered"
+  },
+  "candidates": [
+    {"picker_id": "claude-gw-gpt-6.1-terra", "expected_native": "gpt-6.1-terra"},
+    {"picker_id": "claude-gw-gpt-6.1-sol", "expected_native": "gpt-6.1-sol"},
+    {"picker_id": "claude-gw-glm-5.4", "expected_native": "glm-5.4"},
+    {"picker_id": "claude-gw-qwen4-max", "expected_native": "qwen4-max"},
+    {"picker_id": "claude-gw-muse-wonder-1.0", "expected_native": "muse-wonder-1.0"},
+    {"picker_id": "claude-gw-gpt-6-luna", "expected_native": "gpt-6-luna"},
+    {"picker_id": "claude-gw-muse-ember-1.1", "expected_native": "muse-ember-1.1"},
+    {"picker_id": "claude-gw-grok-4.7", "expected_native": "grok-4.7-build"}
+  ]
+}

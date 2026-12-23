@@ -1,0 +1,6 @@
+$ (patch applied) uv run pytest tests/identity/test_ci_trial_workflow.py -q: 17 passed
+$ (patch removed, from the checkout root) git apply --check --verbose .dev/tasks/to-do/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/trials/S-01.patch
+Checking patch .github/workflows/ci-trial.yml...
+exit 0
+$ git status --short -- .github/workflows/ci-trial.yml
+clean

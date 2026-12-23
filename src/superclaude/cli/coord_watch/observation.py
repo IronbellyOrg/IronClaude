@@ -113,8 +113,9 @@ FINGERPRINT_FIELDS = (
     "progress",
 )
 # The fields that move when a finished worker's worktree is removed (issue 1443): its row becomes
-# "could not determine", so ``diff_fields`` ignores these three for a ``cleaned`` row and no others.
-CLEANUP_FIELDS = ("class", "rule", "result")
+# "could not determine", or live but silent with quiet progress when Orca still calls the worker live
+# (issue 1599), so ``diff_fields`` ignores these four for a ``cleaned`` row and no others.
+CLEANUP_FIELDS = ("class", "rule", "result", "progress")
 
 
 @dataclass(frozen=True)
@@ -140,6 +141,9 @@ class Row:
     # ``detail.dimensions.progress`` of the sweep row (issue 1599). A payload without it reads as
     # ``advancing``, so a sweep that does not publish it never produces a change.
     progress: str = PROGRESS_ADVANCING
+    # ``detail.dimensions.lifecycle`` is ``settled``. Stored in the baseline and snapshot records, but
+    # not in ``fields()`` or the fingerprint: ``changes._own_work`` reads it (issue 1599).
+    settled: bool = False
 
     @property
     def terminal_ask(self) -> bool:
@@ -276,7 +280,8 @@ def _ended(rows: list[dict[str, Any]], sources: list[dict[str, Any]]) -> frozens
     (the sweep sets it from the outcome Orca reports for that worker, ``classify._lifecycle``), and the
     Run-level worker list was read without a gap: at least one ``orca worker-list`` source is present and
     none of them carries an ``unscanned`` reason. A row exists only because that list named its dispatch,
-    and a live worker has no settled outcome, so a settled row in a fully read list is an ended worker.
+    and a settled outcome closes that dispatch, so a settled row in a fully read list is an ended worker.
+    Its session may still be live and replying (issue 1599); the row's class shows that, not this proof.
     Any worker-list gap, or no worker-list source at all, proves nothing.
     """
     lists = [
@@ -470,6 +475,7 @@ def observe(
                 cleaned=r["row_id"] in cleaned,
                 waived=r["row_id"] in waived,
                 progress=r["progress"],
+                settled=r["lifecycle"] == SETTLED,
             )
             for r in rows
         },
@@ -486,8 +492,8 @@ def diff_fields(record: dict[str, Any], row: Row) -> list[str]:
     """The fingerprint fields where ``row`` differs from a stored ``record``.
 
     A ``cleaned`` row (issue 1443) against a baseline of ``finished`` does not differ in ``class``,
-    ``rule`` or ``result``: the worker's worktree was removed, which turns it into "could not determine",
-    and that is not a change of the worker. The other fields (``waiting_kind``, ``policy``,
+    ``rule``, ``result`` or ``progress``: the worker's worktree was removed, which turns it into "could
+    not determine" (or live but silent), and that is not a change of the worker. The other fields (``waiting_kind``, ``policy``,
     ``person_started``) are still compared, so a real change on such a row is still reported. When
     nothing else differs, ``changes.detect`` takes the empty answer as "no difference" and drops a
     pending candidate, where an unread row is skipped and keeps its candidate frozen; ``changes.py`` is
@@ -524,6 +530,7 @@ def fold(previous: dict[str, Any] | None, row: Row, seen_at: str) -> dict[str, A
     if previous is None:
         return {
             **row.fields(),
+            "settled": row.settled,
             "first_seen_at": seen_at,
             "frozen": row.terminal_ask,
             "entered_in_ask": row.terminal_ask,
@@ -532,6 +539,7 @@ def fold(previous: dict[str, Any] | None, row: Row, seen_at: str) -> dict[str, A
         return {**previous, "frozen": True}
     return {
         **row.fields(),
+        "settled": row.settled,
         "first_seen_at": previous["first_seen_at"],
         "frozen": False,
         "entered_in_ask": previous.get("entered_in_ask", False),

@@ -1,0 +1,8 @@
+    count = cli.lanes.load_lanes()["shards"]
+
+tests/ci_support/test_selection_lane.py::test_a_shard_lane_without_an_assignment_is_an_error
+  /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/test_selection_lane.py:48: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1420/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1420
+    table = cli.lanes.load_lanes()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 525 passed, 3 skipped, 17 warnings in 27.64s =================

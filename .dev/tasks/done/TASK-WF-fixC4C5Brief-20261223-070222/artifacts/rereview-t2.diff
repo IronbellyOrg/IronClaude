@@ -1,0 +1,40 @@
+diff --git a/src/superclaude/cli/sweep/asks.py b/src/superclaude/cli/sweep/asks.py
+index fd4b02d77..fdad384c1 100644
+--- a/src/superclaude/cli/sweep/asks.py
++++ b/src/superclaude/cli/sweep/asks.py
+@@ -876,7 +876,12 @@ def detect_asks(
+             elif not q or q != key:
+                 continue
+             low, high = sorted((m, b))
+-            if not any(_is_human_reply(r) for r in records[low + 1 : high]):
++            # a finished background command is recorded as a user record, but nobody wrote it
++            if not any(
++                _is_human_reply(r)
++                and not _text_of(r).lstrip().startswith("<task-notification>")
++                for r in records[low + 1 : high]
++            ):
+                 return True
+         return False
+ 
+diff --git a/tests/sweep/test_asks.py b/tests/sweep/test_asks.py
+index b0b2993b0..48456d869 100644
+--- a/tests/sweep/test_asks.py
++++ b/tests/sweep/test_asks.py
+@@ -778,6 +778,17 @@ def test_a_later_independent_marker_with_the_same_words_is_still_an_ask(tmp_path
+     )  # the new marker, not the old copy
+ 
+ 
++def test_a_background_task_notice_does_not_split_a_question_in_two(tmp_path):
++    """Issue 1332: a finished background command is a user record, not a person's reply."""
++    notice = _text("user", "<task-notification>\n<status>completed</status>")
++    said = _text("assistant", "DECISION NEEDED: use A or B?")
++    assert [a.tool_use_id for a in _tail(tmp_path, [*_sent(), notice, said]).asks] == [
++        "toolu_X"
++    ]
++    person = _text("user", "Ask me again.")
++    assert len(_tail(tmp_path, [*_sent(), notice, person, said]).asks) == 2
++
++
+ # --- golden baseline of `detect_asks` (issue 1298, Task 15) ------------------------------------------
+ # Ids and payload hashes of every ask form on the tree before the shared-reader work. Records here carry
+ # fixed uuids so the ids do not depend on the order of the other tests. A later change of an id or a hash

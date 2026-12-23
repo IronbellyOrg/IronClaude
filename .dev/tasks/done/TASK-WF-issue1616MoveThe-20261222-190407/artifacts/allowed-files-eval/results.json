@@ -1,0 +1,262 @@
+{
+  "case_ids": [
+    "1454",
+    "1301",
+    "1319",
+    "1276",
+    "1270",
+    "1452",
+    "1436"
+  ],
+  "gold_model": {
+    "picker_id": "claude-gw-tier1a",
+    "expected_native": "claude-opus-5-5",
+    "note": "Tier 1a, whose first model is Claude Opus 5.5; the isolated log of each call decides whether Opus answered"
+  },
+  "rule_sha256": "38e189f46fef18e97bfc163a447b9f66f063157ae375fd80dcf3bc18cf05c8b6",
+  "n_cases": 7,
+  "models": [
+    {
+      "model": "claude-gw-gpt-6.1-terra",
+      "cases_valid": 7,
+      "invalid": {},
+      "invalid_count": 0,
+      "missed": {
+        "touched": 11,
+        "copy": 2,
+        "byte-copy-pin": 3,
+        "wording-pin-test": 12,
+        "wording-pin-doc": 16
+      },
+      "added": {
+        "touched": 3,
+        "copy": 0,
+        "byte-copy-pin": 1,
+        "wording-pin-test": 0,
+        "wording-pin-doc": 7
+      },
+      "recategorised": 8,
+      "format_errors": 0,
+      "found": 135,
+      "gold_total": 179,
+      "recall": 0.7541899441340782,
+      "copy_pin_found": 27,
+      "copy_pin_total": 32,
+      "recall_copy_pin": 0.84375,
+      "cost_usd": 0.6917115,
+      "median_seconds": 59.241
+    },
+    {
+      "model": "claude-gw-gpt-6.1-sol",
+      "cases_valid": 7,
+      "invalid": {},
+      "invalid_count": 0,
+      "missed": {
+        "touched": 6,
+        "copy": 0,
+        "byte-copy-pin": 0,
+        "wording-pin-test": 8,
+        "wording-pin-doc": 12
+      },
+      "added": {
+        "touched": 9,
+        "copy": 3,
+        "byte-copy-pin": 5,
+        "wording-pin-test": 9,
+        "wording-pin-doc": 7
+      },
+      "recategorised": 22,
+      "format_errors": 0,
+      "found": 153,
+      "gold_total": 179,
+      "recall": 0.8547486033519553,
+      "copy_pin_found": 32,
+      "copy_pin_total": 32,
+      "recall_copy_pin": 1.0,
+      "cost_usd": 5.6273051999999995,
+      "median_seconds": 200.169
+    },
+    {
+      "model": "claude-gw-glm-5.4",
+      "cases_valid": 4,
+      "invalid": {
+        "unserved": 3
+      },
+      "invalid_count": 3,
+      "missed": {
+        "touched": 29,
+        "copy": 1,
+        "byte-copy-pin": 1,
+        "wording-pin-test": 7,
+        "wording-pin-doc": 2
+      },
+      "added": {
+        "touched": 0,
+        "copy": 3,
+        "byte-copy-pin": 2,
+        "wording-pin-test": 13,
+        "wording-pin-doc": 10
+      },
+      "recategorised": 14,
+      "format_errors": 2,
+      "found": 66,
+      "gold_total": 106,
+      "recall": 0.6226415094339622,
+      "copy_pin_found": 19,
+      "copy_pin_total": 21,
+      "recall_copy_pin": 0.9047619047619048,
+      "cost_usd": 6.39724552,
+      "median_seconds": 1001.763
+    },
+    {
+      "model": "claude-gw-qwen4-max",
+      "cases_valid": 7,
+      "invalid": {},
+      "invalid_count": 0,
+      "missed": {
+        "touched": 2,
+        "copy": 0,
+        "byte-copy-pin": 0,
+        "wording-pin-test": 8,
+        "wording-pin-doc": 9
+      },
+      "added": {
+        "touched": 12,
+        "copy": 4,
+        "byte-copy-pin": 4,
+        "wording-pin-test": 11,
+        "wording-pin-doc": 3
+      },
+      "recategorised": 24,
+      "format_errors": 0,
+      "found": 160,
+      "gold_total": 179,
+      "recall": 0.8938547486033519,
+      "copy_pin_found": 32,
+      "copy_pin_total": 32,
+      "recall_copy_pin": 1.0,
+      "cost_usd": 3.3099942,
+      "median_seconds": 544.66
+    },
+    {
+      "model": "claude-gw-muse-wonder-1.0",
+      "cases_valid": 7,
+      "invalid": {},
+      "invalid_count": 0,
+      "missed": {
+        "touched": 9,
+        "copy": 5,
+        "byte-copy-pin": 2,
+        "wording-pin-test": 11,
+        "wording-pin-doc": 18
+      },
+      "added": {
+        "touched": 3,
+        "copy": 2,
+        "byte-copy-pin": 2,
+        "wording-pin-test": 3,
+        "wording-pin-doc": 5
+      },
+      "recategorised": 8,
+      "format_errors": 0,
+      "found": 134,
+      "gold_total": 179,
+      "recall": 0.7486033519553073,
+      "copy_pin_found": 25,
+      "copy_pin_total": 32,
+      "recall_copy_pin": 0.78125,
+      "cost_usd": 0.0,
+      "median_seconds": 64.483
+    },
+    {
+      "model": "claude-gw-gpt-6-luna",
+      "cases_valid": 7,
+      "invalid": {},
+      "invalid_count": 0,
+      "missed": {
+        "touched": 12,
+        "copy": 4,
+        "byte-copy-pin": 4,
+        "wording-pin-test": 18,
+        "wording-pin-doc": 26
+      },
+      "added": {
+        "touched": 2,
+        "copy": 0,
+        "byte-copy-pin": 0,
+        "wording-pin-test": 2,
+        "wording-pin-doc": 1
+      },
+      "recategorised": 19,
+      "format_errors": 0,
+      "found": 115,
+      "gold_total": 179,
+      "recall": 0.6424581005586593,
+      "copy_pin_found": 24,
+      "copy_pin_total": 32,
+      "recall_copy_pin": 0.75,
+      "cost_usd": 0.08118554,
+      "median_seconds": 70.709
+    },
+    {
+      "model": "claude-gw-muse-ember-1.1",
+      "cases_valid": 7,
+      "invalid": {},
+      "invalid_count": 0,
+      "missed": {
+        "touched": 8,
+        "copy": 4,
+        "byte-copy-pin": 2,
+        "wording-pin-test": 10,
+        "wording-pin-doc": 14
+      },
+      "added": {
+        "touched": 7,
+        "copy": 5,
+        "byte-copy-pin": 0,
+        "wording-pin-test": 4,
+        "wording-pin-doc": 2
+      },
+      "recategorised": 19,
+      "format_errors": 0,
+      "found": 141,
+      "gold_total": 179,
+      "recall": 0.7877094972067039,
+      "copy_pin_found": 26,
+      "copy_pin_total": 32,
+      "recall_copy_pin": 0.8125,
+      "cost_usd": 0.07423410000000001,
+      "median_seconds": 48.879
+    },
+    {
+      "model": "claude-gw-grok-4.7",
+      "cases_valid": 7,
+      "invalid": {},
+      "invalid_count": 0,
+      "missed": {
+        "touched": 11,
+        "copy": 3,
+        "byte-copy-pin": 2,
+        "wording-pin-test": 11,
+        "wording-pin-doc": 15
+      },
+      "added": {
+        "touched": 1,
+        "copy": 0,
+        "byte-copy-pin": 3,
+        "wording-pin-test": 3,
+        "wording-pin-doc": 4
+      },
+      "recategorised": 17,
+      "format_errors": 0,
+      "found": 137,
+      "gold_total": 179,
+      "recall": 0.7653631284916201,
+      "copy_pin_found": 27,
+      "copy_pin_total": 32,
+      "recall_copy_pin": 0.84375,
+      "cost_usd": 12.526156,
+      "median_seconds": 257.867
+    }
+  ]
+}

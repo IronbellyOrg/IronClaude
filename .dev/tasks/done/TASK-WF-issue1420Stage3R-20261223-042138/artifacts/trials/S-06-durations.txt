@@ -1,0 +1,834 @@
+$ uv run pytest tests/skills/test_release_testing_record.py -q --durations=0 -p no:cacheprovider
+2.35s call     tests/skills/test_release_testing_record.py::test_a_second_post_prints_the_existing_record_and_posts_nothing
+2.31s call     tests/skills/test_release_testing_record.py::test_post_refuses_go_when_the_third_pass_escalates
+1.77s call     tests/skills/test_release_testing_record.py::test_a_second_no_go_post_is_final_too
+1.67s call     tests/skills/test_release_testing_record.py::test_build_accepts_waivers_larger_than_one_argument_can_carry
+1.64s call     tests/skills/test_release_testing_record.py::test_a_failed_row_runs_again_after_a_fix_but_a_row_with_no_paths_stays_failed
+1.57s call     tests/skills/test_release_testing_record.py::test_an_owner_extra_is_counted_on_top_of_the_catalogue_rows
+1.55s call     tests/skills/test_release_testing_record.py::test_already_final_compares_nothing_about_the_follow_up
+1.53s call     tests/skills/test_release_testing_record.py::test_a_second_pass_after_a_fix_gives_a_pass_with_one_fix_cycle
+1.52s call     tests/skills/test_release_testing_record.py::test_post_runs_the_same_computation_as_build
+1.50s call     tests/skills/test_release_testing_record.py::test_a_waiver_is_bound_to_the_live_head
+1.35s call     tests/skills/test_release_testing_record.py::test_build_accepts_parsed_results_larger_than_one_argument_can_carry
+1.25s call     tests/skills/test_release_testing_record.py::test_no_go_go_no_go_posts_the_third_and_check_refuses
+1.24s call     tests/skills/test_release_testing_record.py::test_go_no_go_go_posts_the_third_and_check_prints_ok
+1.21s call     tests/skills/test_release_testing_record.py::test_the_newest_result_of_the_live_head_decides
+1.21s call     tests/skills/test_release_testing_record.py::test_a_marker_of_another_parent_is_not_a_row_of_this_one
+1.19s call     tests/skills/test_release_testing_record.py::test_a_skip_is_no_result_and_does_not_undo_a_pass
+1.15s call     tests/skills/test_release_testing_record.py::test_a_fast_parent_builds_its_verdict_over_the_safety_rows_only
+1.12s call     tests/skills/test_release_testing_record.py::test_post_refuses_go_when_a_row_is_missing_or_no_row_was_filed
+1.10s call     tests/skills/test_release_testing_record.py::test_a_follow_up_url_goes_in_the_record_and_check_still_prints_ok
+1.05s call     tests/skills/test_release_testing_record.py::test_a_no_go_is_posted_after_a_go_and_check_reads_the_newest
+1.04s call     tests/skills/test_release_testing_record.py::test_forged_text_in_a_waiver_cannot_change_the_line_check_prints
+1.04s call     tests/skills/test_release_testing_record.py::test_post_then_check_round_trip_prints_the_ok_line
+1.02s call     tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[another decision]
+1.02s call     tests/skills/test_release_testing_record.py::test_the_fixes_are_the_merges_after_the_promotion_merge
+1.01s call     tests/skills/test_release_testing_record.py::test_a_posted_no_go_is_not_go_for_check
+0.99s call     tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-false]
+0.99s call     tests/skills/test_release_testing_record.py::test_a_merge_without_a_pull_request_subject_after_the_promotion_is_warned
+0.95s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-false]
+0.94s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-copies]
+0.93s call     tests/skills/test_release_testing_record.py::test_a_failed_record_post_is_gh_failed
+0.93s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-true]
+0.93s call     tests/skills/test_release_testing_record.py::test_a_file_moved_between_two_other_places_keeps_a_row_current[\xe9\u4e2d.py]
+0.93s call     tests/skills/test_release_testing_record.py::test_a_merge_before_the_promotion_merge_is_not_warned
+0.93s call     tests/skills/test_release_testing_record.py::test_the_flags_parent_and_commit_are_checked
+0.92s call     tests/skills/test_release_testing_record.py::test_post_runs_the_environment_dump_test_too
+0.91s call     tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[another row]
+0.91s call     tests/skills/test_release_testing_record.py::test_check_reads_a_version_with_a_suffix
+0.91s call     tests/skills/test_release_testing_record.py::test_the_follow_up_defaults_to_none
+0.91s call     tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[a b.py-true]
+0.91s call     tests/skills/test_release_testing_record.py::test_no_escalation_while_a_row_still_waits_for_its_rerun
+0.90s call     tests/skills/test_release_testing_record.py::test_the_fixture_expands_to_the_rows_named_here
+0.90s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-true]
+0.90s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-true]
+0.90s call     tests/skills/test_release_testing_record.py::test_several_follow_up_issues_go_in_the_record_over_a_pass_with_medium_findings
+0.89s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-copies]
+0.89s call     tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[one.py-false]
+0.89s call     tests/skills/test_release_testing_record.py::test_the_coverage_has_one_line_per_group_with_x_for_the_cross_cutting_rows
+0.89s call     tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-true]
+0.89s call     tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[one.py-true]
+0.88s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-false]
+0.88s call     tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[another head]
+0.87s call     tests/skills/test_release_testing_record.py::test_a_fourth_head_escalates_because_no_pass_can_be_recorded_on_it
+0.87s call     tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[edited]
+0.87s call     tests/skills/test_release_testing_record.py::test_post_makes_no_other_write_call
+0.87s call     tests/skills/test_release_testing_record.py::test_an_older_record_never_makes_the_post_final
+0.87s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-false]
+0.87s call     tests/skills/test_release_testing_record.py::test_a_file_moved_between_two_other_places_keeps_a_row_current[one.py]
+0.86s call     tests/skills/test_release_testing_record.py::test_post_no_go_is_posted_over_a_pass_verdict_too
+0.86s call     tests/skills/test_release_testing_record.py::test_older_evidence_holds_only_when_no_changed_file_matches_the_paths
+0.86s call     tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[a b.py-false]
+0.86s call     tests/skills/test_release_testing_record.py::test_an_edited_newest_record_is_replaced_by_a_new_post
+0.85s call     tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[a stranger]
+0.84s call     tests/skills/test_release_testing_record.py::test_a_file_moved_between_two_other_places_keeps_a_row_current[a b.py]
+0.83s call     tests/skills/test_release_testing_record.py::test_never_run_rows_do_not_escalate_a_third_pass
+0.83s call     tests/skills/test_release_testing_record.py::test_post_go_writes_one_record_comment_on_the_parent
+0.83s call     tests/skills/test_release_testing_record.py::test_post_no_go_is_posted_over_a_failed_verdict
+0.83s call     tests/skills/test_release_testing_record.py::test_post_accepts_row_bodies_larger_than_one_argument_can_carry
+0.81s call     tests/skills/test_release_testing_record.py::test_a_blocking_safety_finding_is_never_waived_on_any_row
+0.81s call     tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-copies]
+0.81s call     tests/skills/test_release_testing_record.py::test_a_go_is_still_refused_when_the_verdict_is_no_longer_a_pass
+0.81s call     tests/skills/test_release_testing_record.py::test_post_runs_the_secret_scan_and_posts_nothing_when_it_finds_one
+0.81s call     tests/skills/test_release_testing_record.py::test_a_row_with_no_result_is_missing_and_fails_the_verdict
+0.80s call     tests/skills/test_release_testing_record.py::test_a_waiver_covers_a_missing_row_and_names_many_rows
+0.80s call     tests/skills/test_release_testing_record.py::test_a_third_pass_that_passes_is_a_pass_not_an_escalation
+0.79s call     tests/skills/test_release_testing_record.py::test_evidence_of_a_commit_that_is_not_an_ancestor_runs_again
+0.79s call     tests/skills/test_release_testing_record.py::test_build_makes_no_write_call
+0.79s call     tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[pass with a blocking finding]
+0.79s call     tests/skills/test_release_testing_record.py::test_a_waiver_of_a_safety_row_is_ignored_and_prints_never_waived
+0.78s call     tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[blocking with no basis]
+0.77s call     tests/skills/test_release_testing_record.py::test_the_newest_waiver_of_a_row_is_the_one_printed
+0.77s call     tests/skills/test_release_testing_record.py::test_every_row_passes_with_medium_and_note_findings
+0.77s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[another head]
+0.77s call     tests/skills/test_release_testing_record.py::test_a_failed_safety_row_stays_failed_under_a_waiver
+0.77s call     tests/skills/test_release_testing_record.py::test_a_waiver_of_a_non_safety_row_is_accepted_and_printed
+0.77s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[blank quotes]
+0.77s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[lower case id]
+0.76s call     tests/skills/test_release_testing_record.py::test_right_after_a_fix_the_rows_to_run_again_are_a_list_not_an_escalation
+0.76s call     tests/skills/test_release_testing_record.py::test_the_third_pass_that_still_fails_escalates_with_exit_11
+0.76s call     tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[fail with no blocking finding]
+0.75s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[blank reason]
+0.75s call     tests/skills/test_release_testing_record.py::test_a_strangers_comments_and_issues_are_ignored
+0.74s call     tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[finding of another shape]
+0.74s call     tests/skills/test_release_testing_record.py::test_a_go_after_a_no_go_is_still_refused_over_a_failed_verdict
+0.74s call     tests/skills/test_release_testing_record.py::test_text_of_findings_cannot_forge_a_line_or_a_record_key
+0.74s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[no reason]
+0.74s call     tests/skills/test_release_testing_record.py::test_the_record_has_exactly_the_keys_of_the_template_in_order
+0.74s call     tests/skills/test_release_testing_record.py::test_text_of_a_waiver_cannot_forge_a_line_or_a_record_key
+0.74s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[empty quotes]
+0.74s call     tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[first line not first]
+0.73s call     tests/skills/test_release_testing_record.py::test_one_failed_row_fails_the_verdict_with_its_reason
+0.73s call     tests/skills/test_release_testing_record.py::test_build_accepts_row_bodies_larger_than_one_argument_can_carry
+0.73s call     tests/skills/test_release_testing_record.py::test_build_reads_comments_and_sub_issues_with_paginate
+0.73s call     tests/skills/test_release_testing_record.py::test_go_go_the_second_post_is_final
+0.73s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[id list with a space]
+0.73s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[no head]
+0.72s call     tests/skills/test_release_testing_record.py::test_a_waiver_must_be_the_first_line_of_a_comment_of_the_parent
+0.72s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[no quotes]
+0.71s call     tests/skills/test_release_testing_record.py::test_every_reason_check_prints_is_one_of_the_four
+0.71s call     tests/skills/test_release_testing_record.py::test_a_jq_failure_computing_the_statuses_is_still_refused
+0.70s call     tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[short head]
+0.70s call     tests/skills/test_release_testing_record.py::test_without_a_promotion_merge_the_fixes_are_empty_with_a_warning
+0.69s call     tests/skills/test_release_testing_record.py::test_build_refuses_a_comment_list_that_is_not_json
+0.66s call     tests/skills/test_release_testing_record.py::test_post_refuses_go_over_a_failed_verdict
+0.66s call     tests/skills/test_release_testing_record.py::test_a_row_that_was_never_filed_is_missing
+0.62s call     tests/skills/test_release_testing_record.py::test_check_writes_nothing_on_github_or_in_the_checkout
+0.56s call     tests/skills/test_release_testing_record.py::test_build_refuses_a_failed_comment_read
+0.54s call     tests/skills/test_release_testing_record.py::test_the_cap_applies_to_a_fail_and_a_skip_on_a_fourth_head_too
+0.54s call     tests/skills/test_release_testing_record.py::test_with_no_sub_issue_at_all_every_row_is_missing
+0.54s call     tests/skills/test_release_testing_record.py::test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script
+0.54s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[unicode space bullet]
+0.54s call     tests/skills/test_release_testing_record.py::test_the_newest_record_decides
+0.51s setup    tests/skills/test_release_testing_record.py::test_valid_results_still_fill_the_cap_beside_invalid_ones
+0.46s call     tests/skills/test_release_testing_record.py::test_a_skip_is_posted_and_a_short_commit_flag_is_accepted
+0.45s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[indented declare]
+0.44s setup    tests/skills/test_release_testing_record.py::test_the_coverage_has_one_line_per_group_with_x_for_the_cross_cutting_rows
+0.44s call     tests/skills/test_release_testing_record.py::test_the_scan_is_looked_for_in_the_installed_copy_then_the_project_copy
+0.44s call     tests/skills/test_release_testing_record.py::test_check_fails_closed_when_a_read_fails
+0.43s call     tests/skills/test_release_testing_record.py::test_a_third_head_is_allowed
+0.42s call     tests/skills/test_release_testing_record.py::test_the_names_of_the_credentials_in_prose_are_not_refused
+0.42s call     tests/skills/test_release_testing_record.py::test_two_usual_name_lines_are_not_an_environment_dump
+0.42s call     tests/skills/test_release_testing_record.py::test_a_non_safety_row_may_fail_with_lower_findings
+0.40s call     tests/skills/test_release_testing_record.py::test_a_passed_safety_row_may_carry_lower_findings
+0.40s call     tests/skills/test_release_testing_record.py::test_a_fail_with_a_blocking_finding_is_posted
+0.40s call     tests/skills/test_release_testing_record.py::test_a_strangers_results_are_not_counted
+0.40s call     tests/skills/test_release_testing_record.py::test_the_forms_of_round_two_count_together
+0.39s call     tests/skills/test_release_testing_record.py::test_the_forms_of_a_dump_count_together
+0.39s call     tests/skills/test_release_testing_record.py::test_a_jq_failure_matching_the_rows_to_their_issues_is_still_refused
+0.39s call     tests/skills/test_release_testing_record.py::test_a_repeated_head_counts_once
+0.38s call     tests/skills/test_release_testing_record.py::test_a_result_of_another_row_on_this_rows_issue_does_not_count
+0.38s call     tests/skills/test_release_testing_record.py::test_the_row_issue_is_found_by_its_marker
+0.38s call     tests/skills/test_release_testing_record.py::test_a_result_on_a_head_already_counted_is_allowed_at_the_cap
+0.38s call     tests/skills/test_release_testing_record.py::test_a_skip_is_no_result_and_counts_no_head
+0.37s call     tests/skills/test_release_testing_record.py::test_a_fourth_head_is_refused
+0.37s call     tests/skills/test_release_testing_record.py::test_the_heads_are_counted_over_every_row_of_the_parent
+0.37s call     tests/skills/test_release_testing_record.py::test_the_file_is_copied_before_the_checks
+0.37s call     tests/skills/test_release_testing_record.py::test_the_live_head_is_read_from_the_staging_ref_of_the_repository
+0.36s call     tests/skills/test_release_testing_record.py::test_a_failed_post_is_gh_failed
+0.36s call     tests/skills/test_release_testing_record.py::test_other_comments_are_not_results
+0.36s call     tests/skills/test_release_testing_record.py::test_finding_words_in_the_middle_of_a_line_are_not_findings
+0.36s call     tests/skills/test_release_testing_record.py::test_a_non_ascii_version_in_the_record_is_refused_by_check_in_a_utf8_locale[6.2.0\xe9]
+0.35s call     tests/skills/test_release_testing_record.py::test_check_accepts_a_carriage_return_only_at_the_end_of_every_line
+0.35s call     tests/skills/test_release_testing_record.py::test_the_safety_row_with_only_blocking_findings_is_posted
+0.35s call     tests/skills/test_release_testing_record.py::test_a_non_ascii_version_in_the_record_is_refused_by_check_in_a_utf8_locale[\u0666.2.0]
+0.35s call     tests/skills/test_release_testing_record.py::test_a_non_ascii_version_in_the_record_is_refused_by_check_in_a_utf8_locale[6.2.\u0663]
+0.35s call     tests/skills/test_release_testing_record.py::test_a_valid_pass_is_posted_once_on_the_issue_of_the_row
+0.34s call     tests/skills/test_release_testing_record.py::test_a_stranger_cannot_supersede_or_undo_the_record_of_the_author
+0.34s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[export]
+0.34s call     tests/skills/test_release_testing_record.py::test_every_issue_is_read_when_fewer_than_three_other_heads_exist
+0.34s call     tests/skills/test_release_testing_record.py::test_invalid_results_do_not_use_up_the_pass_cap
+0.34s call     tests/skills/test_release_testing_record.py::test_the_scan_runs_through_uv_with_no_project
+0.34s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[typeset]
+0.34s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[quoted bullet]
+0.34s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[version with a space]
+0.34s call     tests/skills/test_release_testing_record.py::test_check_refuses_when_the_live_head_is_not_the_head_of_the_record
+0.34s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[numbered]
+0.33s call     tests/skills/test_release_testing_record.py::test_the_comments_and_the_sub_issues_are_read_with_paginate
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[declare -x]
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[tab]
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[plus]
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[quoted]
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[env]
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[dash]
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[backticks]
+0.33s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[en space]
+0.32s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[table]
+0.32s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[star]
+0.32s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[numbered paren]
+0.32s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[indented]
+0.31s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[nested quote]
+0.31s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[ideographic space]
+0.31s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[nested bullet]
+0.30s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[deep nested]
+0.30s call     tests/skills/test_release_testing_record.py::test_build_refuses_when_a_step_file_is_missing_at_x
+0.30s setup    tests/skills/test_release_testing_record.py::test_the_newest_result_of_the_live_head_decides
+0.30s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[narrow no-break space]
+0.29s call     tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[no-break space]
+0.29s call     tests/skills/test_release_testing_record.py::test_valid_results_still_fill_the_cap_beside_invalid_ones
+0.28s setup    tests/skills/test_release_testing_record.py::test_a_marker_of_another_parent_is_not_a_row_of_this_one
+0.28s call     tests/skills/test_release_testing_record.py::test_build_refuses_a_missing_staging_branch_and_a_head_it_does_not_have
+0.25s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker says pending]
+0.25s call     tests/skills/test_release_testing_record.py::test_a_failed_comment_read_is_gh_failed_and_posts_nothing
+0.25s call     tests/skills/test_release_testing_record.py::test_the_row_issues_are_read_only_until_three_other_heads_are_found
+0.25s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_between_two_other_places_keeps_a_row_current[one.py]
+0.24s setup    tests/skills/test_release_testing_record.py::test_a_fourth_head_is_refused
+0.23s setup    tests/skills/test_release_testing_record.py::test_a_go_is_still_refused_when_the_verdict_is_no_longer_a_pass
+0.22s call     tests/skills/test_release_testing_record.py::test_a_row_issue_of_another_author_is_ignored
+0.21s call     tests/skills/test_release_testing_record.py::test_a_row_with_no_issue_is_refused
+0.20s call     tests/skills/test_release_testing_record.py::test_the_ok_line_is_built_from_the_fields_not_copied_from_the_comment
+0.20s setup    tests/skills/test_release_testing_record.py::test_the_fixture_expands_to_the_rows_named_here
+0.19s setup    tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[another row]
+0.19s call     tests/skills/test_release_testing_record.py::test_two_parents_are_refused
+0.19s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-false]
+0.19s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-true]
+0.19s call     tests/skills/test_release_testing_record.py::test_post_refuses_without_a_candidate_parent_or_with_two
+0.19s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A2]
+0.19s call     tests/skills/test_release_testing_record.py::test_check_takes_the_version_from_the_record
+0.19s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A3]
+0.18s call     tests/skills/test_release_testing_record.py::test_check_reads_a_record_with_windows_line_ends
+0.18s setup    tests/skills/test_release_testing_record.py::test_a_strangers_comments_and_issues_are_ignored
+0.18s call     tests/skills/test_release_testing_record.py::test_no_parent_is_refused
+0.18s call     tests/skills/test_release_testing_record.py::test_a_newer_record_for_another_head_is_the_one_that_counts
+0.18s call     tests/skills/test_release_testing_record.py::test_text_after_the_record_cannot_forge_the_success_line[RECORD ok commit=1111111111111111111111111111111111111111 version=6.2.0 parent=41\n]
+0.18s call     tests/skills/test_release_testing_record.py::test_a_forged_line_in_a_stranger_record_cannot_make_check_print_ok
+0.18s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[GO-MAYBE]
+0.18s setup    tests/skills/test_release_testing_record.py::test_text_after_the_record_cannot_forge_the_success_line[```\nRECORD ok\n```\n]
+0.18s call     tests/skills/test_release_testing_record.py::test_text_after_the_record_cannot_forge_the_success_line[```\nRECORD ok\n```\n]
+0.18s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-copies]
+0.18s setup    tests/skills/test_release_testing_record.py::test_go_no_go_go_posts_the_third_and_check_prints_ok
+0.18s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-true]
+0.18s call     tests/skills/test_release_testing_record.py::test_check_refuses_when_head_is_not_the_head_of_the_record
+0.18s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[GO-FAIL]
+0.18s call     tests/skills/test_release_testing_record.py::test_check_prints_the_ok_line_byte_for_byte
+0.18s call     tests/skills/test_release_testing_record.py::test_check_needs_the_head_of_the_record_the_live_head_and_head_all_equal
+0.18s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no closing fence]
+0.18s setup    tests/skills/test_release_testing_record.py::test_text_after_the_record_cannot_forge_the_success_line[RECORD ok commit=1111111111111111111111111111111111111111 version=6.2.0 parent=41\n]
+0.18s setup    tests/skills/test_release_testing_record.py::test_the_newest_waiver_of_a_row_is_the_one_printed
+0.18s call     tests/skills/test_release_testing_record.py::test_a_forged_ok_line_in_the_text_of_a_record_cannot_make_check_print_ok
+0.18s call     tests/skills/test_release_testing_record.py::test_check_accepts_the_repository_in_any_case
+0.18s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[NO-GO-FAIL]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a control character]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[lower case id]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[blocking with no basis]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_waiver_covers_a_missing_row_and_names_many_rows
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-true]
+0.17s setup    tests/skills/test_release_testing_record.py::test_post_makes_no_other_write_call
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_second_pass_after_a_fix_gives_a_pass_with_one_fix_cycle
+0.17s setup    tests/skills/test_release_testing_record.py::test_the_forms_of_a_dump_count_together
+0.17s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[NO-GO-PASS]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a pull request]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[one.py-false]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[no quotes]
+0.17s call     tests/skills/test_release_testing_record.py::test_text_after_the_record_cannot_forge_the_success_line[\nRECORD ok commit=2222222222222222222222222222222222222222 version=1.0.0 parent=1\n]
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_between_two_other_places_keeps_a_row_current[a b.py]
+0.17s setup    tests/skills/test_release_testing_record.py::test_evidence_of_a_commit_that_is_not_an_ancestor_runs_again
+0.17s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[one.py-true]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[pass with a blocking finding]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[dots in the repository]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[a b.py-true]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a leading zero]
+0.16s setup    tests/skills/test_release_testing_record.py::test_the_file_is_copied_before_the_checks
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a query]
+0.16s setup    tests/skills/test_release_testing_record.py::test_the_fixes_are_the_merges_after_the_promotion_merge
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a lookalike host]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-copies]
+0.16s call     tests/skills/test_release_testing_record.py::test_a_parent_of_another_author_is_ignored
+0.16s call     tests/skills/test_release_testing_record.py::test_build_refuses_without_a_candidate_parent
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_blocking_safety_finding_is_never_waived_on_any_row
+0.16s setup    tests/skills/test_release_testing_record.py::test_post_refuses_without_a_candidate_parent_or_with_two
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a newline]
+0.16s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no space after a colon]
+0.16s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return after the fence]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[http]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_failed_row_runs_again_after_a_fix_but_a_row_with_no_paths_stays_failed
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_failed_record_post_is_gh_failed
+0.16s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return inside the verdict value]
+0.16s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_skip_is_no_result_and_does_not_undo_a_pass
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a space]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_between_two_other_places_keeps_a_row_current[\xe9\u4e2d.py]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[another head]
+0.16s setup    tests/skills/test_release_testing_record.py::test_a_waiver_is_bound_to_the_live_head
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_fourth_head_escalates_because_no_pass_can_be_recorded_on_it
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[two keys swapped]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker decision differs]
+0.15s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[plus]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a record key]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-copies]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[one line only with a trailing carriage return]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[no head]
+0.15s setup    tests/skills/test_release_testing_record.py::test_with_no_sub_issue_at_all_every_row_is_missing
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6.2]
+0.15s setup    tests/skills/test_release_testing_record.py::test_already_final_compares_nothing_about_the_follow_up
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[\u0665\u0667]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[dots]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[.6.2.0]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[abc]
+0.15s setup    tests/skills/test_release_testing_record.py::test_build_refuses_a_comment_list_that_is_not_json
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[\xe9\u4e2d.py-false]
+0.15s setup    tests/skills/test_release_testing_record.py::test_never_run_rows_do_not_escalate_a_third_pass
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_body_that_holds_a_nul_byte[after the fence]
+0.15s setup    tests/skills/test_release_testing_record.py::test_build_reads_comments_and_sub_issues_with_paginate
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_fast_parent_builds_its_verdict_over_the_safety_rows_only
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[blank reason]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a key missing]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[text after the fence]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[version empty]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-false]
+0.15s setup    tests/skills/test_release_testing_record.py::test_an_older_record_never_makes_the_post_final
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[no number]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a word for the number]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[id list with a space]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_row_that_was_never_filed_is_missing
+0.15s setup    tests/skills/test_release_testing_record.py::test_one_failed_row_fails_the_verdict_with_its_reason
+0.15s setup    tests/skills/test_release_testing_record.py::test_older_evidence_holds_only_when_no_changed_file_matches_the_paths
+0.15s setup    tests/skills/test_release_testing_record.py::test_forged_text_in_a_waiver_cannot_change_the_line_check_prints
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_second_post_prints_the_existing_record_and_posts_nothing
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_follow_up_url_goes_in_the_record_and_check_still_prints_ok
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a fragment]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_failed_safety_row_stays_failed_under_a_waiver
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[finding of another shape]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no opening fence]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[zero]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a crlf record with one lf line]
+0.15s call     tests/skills/test_release_testing_record.py::test_no_staging_branch_is_refused
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[no reason]
+0.15s setup    tests/skills/test_release_testing_record.py::test_several_follow_up_issues_go_in_the_record_over_a_pass_with_medium_findings
+0.15s setup    tests/skills/test_release_testing_record.py::test_post_no_go_is_posted_over_a_pass_verdict_too
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a key twice]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_into_the_paths_of_a_row_runs_that_row_again[a b.py-false]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[\uff15\uff17]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6.2.0-]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker commit differs]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a trailing slash]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[v6.2.0]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a key renamed]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_body_that_holds_a_nul_byte[in the marker line]
+0.15s setup    tests/skills/test_release_testing_record.py::test_text_of_findings_cannot_forge_a_line_or_a_record_key
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no empty line]
+0.15s setup    tests/skills/test_release_testing_record.py::test_go_go_the_second_post_is_final
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_merge_before_the_promotion_merge_is_not_warned
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_posted_no_go_is_not_go_for_check
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[another repository]
+0.15s setup    tests/skills/test_release_testing_record.py::test_build_accepts_row_bodies_larger_than_one_argument_can_carry
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[5\u0667]
+0.15s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[table]
+0.15s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return in the middle of the version]
+0.15s setup    tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[\u0663]
+0.15s setup    tests/skills/test_release_testing_record.py::test_post_runs_the_environment_dump_test_too
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_go_after_a_no_go_is_still_refused_over_a_failed_verdict
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_no_go_is_posted_over_a_failed_verdict
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return before the fence]
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6.2.0 ]
+0.14s setup    tests/skills/test_release_testing_record.py::test_build_refuses_a_failed_comment_read
+0.14s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no closing fence]
+0.14s setup    tests/skills/test_release_testing_record.py::test_an_edited_newest_record_is_replaced_by_a_new_post
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-false]
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return inside a key]
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_runs_the_secret_scan_and_posts_nothing_when_it_finds_one
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a second record block]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_waiver_of_a_non_safety_row_is_accepted_and_printed
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[commit in the block is short]
+0.14s setup    tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[another head]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_waiver_of_a_safety_row_is_ignored_and_prints_never_waived
+0.14s setup    tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[a stranger]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[first line not first]
+0.14s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[backticks]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_row_with_no_result_is_missing_and_fails_the_verdict
+0.14s setup    tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[another decision]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_no_go_is_posted_after_a_go_and_check_reads_the_newest
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[two trailing carriage returns]
+0.14s setup    tests/skills/test_release_testing_record.py::test_build_refuses_a_missing_staging_branch_and_a_head_it_does_not_have
+0.14s setup    tests/skills/test_release_testing_record.py::test_the_flags_parent_and_commit_are_checked
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6..2.0]
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_body_that_holds_a_nul_byte[inside a value]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_jq_failure_computing_the_statuses_is_still_refused
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_runs_the_same_computation_as_build
+0.14s setup    tests/skills/test_release_testing_record.py::test_the_record_has_exactly_the_keys_of_the_template_in_order
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_skip_is_posted_and_a_short_commit_flag_is_accepted
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_malformed_result_comment_is_ignored[fail with no blocking finding]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_second_no_go_post_is_final_too
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_third_pass_that_passes_is_a_pass_not_an_escalation
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[blank quotes]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[another owner]
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a bare carriage return line]
+0.14s setup    tests/skills/test_release_testing_record.py::test_follow_up_is_an_option_of_post_only
+0.14s setup    tests/skills/test_release_testing_record.py::test_build_refuses_the_upstream_project_as_origin
+0.14s setup    tests/skills/test_release_testing_record.py::test_every_row_passes_with_medium_and_note_findings
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[empty quotes]
+0.14s setup    tests/skills/test_release_testing_record.py::test_an_owner_extra_is_counted_on_top_of_the_catalogue_rows
+0.14s setup    tests/skills/test_release_testing_record.py::test_without_a_promotion_merge_the_fixes_are_empty_with_a_warning
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_merge_without_a_pull_request_subject_after_the_promotion_is_warned
+0.14s call     tests/skills/test_release_testing_record.py::test_check_ignores_a_record_that_is_not_the_first_line_of_a_comment
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_waiver_must_be_the_first_line_of_a_comment_of_the_parent
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_then_check_round_trip_prints_the_ok_line
+0.14s setup    tests/skills/test_release_testing_record.py::test_build_refuses_without_an_origin
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-true]
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[two trailing carriage returns in a crlf record]
+0.14s setup    tests/skills/test_release_testing_record.py::test_build_accepts_waivers_larger_than_one_argument_can_carry
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker with a short sha]
+0.14s call     tests/skills/test_release_testing_record.py::test_check_refuses_an_edited_record
+0.14s setup    tests/skills/test_release_testing_record.py::test_other_comments_are_not_results
+0.14s setup    tests/skills/test_release_testing_record.py::test_the_padded_bodies_are_each_below_and_together_above_one_argument
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_refuses_go_when_the_third_pass_escalates
+0.14s setup    tests/skills/test_release_testing_record.py::test_right_after_a_fix_the_rows_to_run_again_are_a_list_not_an_escalation
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_accepts_row_bodies_larger_than_one_argument_can_carry
+0.14s setup    tests/skills/test_release_testing_record.py::test_text_of_a_waiver_cannot_forge_a_line_or_a_record_key
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[another host]
+0.14s setup    tests/skills/test_release_testing_record.py::test_build_refuses_without_a_candidate_parent
+0.14s call     tests/skills/test_release_testing_record.py::test_a_comment_with_no_times_is_unreadable
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_go_writes_one_record_comment_on_the_parent
+0.14s call     tests/skills/test_release_testing_record.py::test_a_comment_that_only_says_record_ok_is_not_a_record
+0.14s setup    tests/skills/test_release_testing_record.py::test_build_refuses_two_candidate_parents
+0.14s setup    tests/skills/test_release_testing_record.py::test_no_go_go_no_go_posts_the_third_and_check_refuses
+0.14s setup    tests/skills/test_release_testing_record.py::test_the_follow_up_defaults_to_none
+0.14s setup    tests/skills/test_release_testing_record.py::test_post_refuses_go_when_a_row_is_missing_or_no_row_was_filed
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--release]
+0.14s setup    tests/skills/test_release_testing_record.py::test_a_jq_failure_matching_the_rows_to_their_issues_is_still_refused
+0.13s setup    tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[edited]
+0.13s call     tests/skills/test_release_testing_record.py::test_build_refuses_when_the_fetch_fails
+0.13s setup    tests/skills/test_release_testing_record.py::test_the_cap_applies_to_a_fail_and_a_skip_on_a_fourth_head_too
+0.13s setup    tests/skills/test_release_testing_record.py::test_the_row_issue_is_found_by_its_marker
+0.13s call     tests/skills/test_release_testing_record.py::test_an_edited_newest_record_is_not_replaced_by_an_older_unedited_one
+0.13s setup    tests/skills/test_release_testing_record.py::test_the_secret_test_runs_before_any_gh_call
+0.13s setup    tests/skills/test_release_testing_record.py::test_a_scan_that_fails_with_another_exit_code_refuses
+0.13s setup    tests/skills/test_release_testing_record.py::test_a_strangers_results_are_not_counted
+0.13s setup    tests/skills/test_release_testing_record.py::test_two_usual_name_lines_are_not_an_environment_dump
+0.13s setup    tests/skills/test_release_testing_record.py::test_check_writes_nothing_on_github_or_in_the_checkout
+0.13s setup    tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[short head]
+0.13s call     tests/skills/test_release_testing_record.py::test_check_with_no_record_comment_is_none
+0.13s setup    tests/skills/test_release_testing_record.py::test_build_refuses_when_the_fetch_fails
+0.13s setup    tests/skills/test_release_testing_record.py::test_no_escalation_while_a_row_still_waits_for_its_rerun
+0.13s setup    tests/skills/test_release_testing_record.py::test_the_third_pass_that_still_fails_escalates_with_exit_11
+0.13s setup    tests/skills/test_release_testing_record.py::test_post_refuses_go_over_a_failed_verdict
+0.13s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[numbered paren]
+0.13s setup    tests/skills/test_release_testing_record.py::test_the_noisy_results_and_the_many_waivers_are_each_below_and_together_above_one_argument
+0.13s setup    tests/skills/test_release_testing_record.py::test_build_makes_no_write_call
+0.13s setup    tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--row]
+0.13s setup    tests/skills/test_release_testing_record.py::test_build_accepts_parsed_results_larger_than_one_argument_can_carry
+0.13s setup    tests/skills/test_release_testing_record.py::test_the_live_head_is_read_from_the_staging_ref_of_the_repository
+0.13s setup    tests/skills/test_release_testing_record.py::test_an_anthropic_key_line_is_refused_and_never_printed
+0.13s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A6]
+0.13s setup    tests/skills/test_release_testing_record.py::test_an_origin_that_is_the_upstream_project_is_refused_by_result
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[tab]
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_result_on_a_head_already_counted_is_allowed_at_the_cap
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_scan_that_cannot_run_refuses_and_posts_nothing
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[indented declare]
+0.12s call     tests/skills/test_release_testing_record.py::test_check_ignores_a_record_of_a_stranger
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_failed_head_read_is_gh_failed
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_failed_comment_read_is_gh_failed_and_posts_nothing
+0.12s setup    tests/skills/test_release_testing_record.py::test_no_staging_branch_is_refused
+0.12s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[export]
+0.12s setup    tests/skills/test_release_testing_record.py::test_text_after_the_record_cannot_forge_the_success_line[\nRECORD ok commit=2222222222222222222222222222222222222222 version=1.0.0 parent=1\n]
+0.12s setup    tests/skills/test_release_testing_record.py::test_the_forms_of_round_two_count_together
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[no-break space]
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_gh_token_line_is_refused_and_never_printed
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_non_safety_row_may_fail_with_lower_findings
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[dash]
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[declare -x]
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--staging]
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[unicode space bullet]
+0.12s call     tests/skills/test_release_testing_record.py::test_a_failed_head_read_is_gh_failed
+0.12s setup    tests/skills/test_release_testing_record.py::test_no_origin_is_refused
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--development]
+0.12s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[numbered]
+0.12s setup    tests/skills/test_release_testing_record.py::test_other_usage_errors[args0]
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--file]
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[nested bullet]
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_of_three_usual_names_is_refused
+0.12s setup    tests/skills/test_release_testing_record.py::test_a_third_head_is_allowed
+0.12s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[indented]
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[quoted bullet]
+0.11s setup    tests/skills/test_release_testing_record.py::test_the_scan_is_looked_for_in_the_installed_copy_then_the_project_copy
+0.11s setup    tests/skills/test_release_testing_record.py::test_bad_form_never_prints_the_text_of_the_file
+0.11s setup    tests/skills/test_release_testing_record.py::test_the_safety_row_with_only_blocking_findings_is_posted
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_passed_safety_row_may_carry_lower_findings
+0.11s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[indented declare]
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_empty_anthropic_key_line_is_refused_too
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[numbered]
+0.11s setup    tests/skills/test_release_testing_record.py::test_other_usage_errors[args4]
+0.11s setup    tests/skills/test_release_testing_record.py::test_other_usage_errors[args2]
+0.11s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[fail with no finding at all]
+0.11s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[tab]
+0.11s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A5]
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[star]
+0.11s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[declare -x]
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_parent_of_another_author_is_ignored
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_result_of_another_row_on_this_rows_issue_does_not_count
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[en space]
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[quoted]
+0.11s call     tests/skills/test_release_testing_record.py::test_stale_head_when_the_commit_is_not_the_live_staging_head
+0.11s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[numbered paren]
+0.11s setup    tests/skills/test_release_testing_record.py::test_no_parent_is_refused
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[deep nested]
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--commit]
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_repeated_head_counts_once
+0.11s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[quoted]
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_github_token_of_36_characters_is_refused_and_never_printed
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_row_issue_of_another_author_is_ignored
+0.11s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[pass with a blocking finding]
+0.11s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[export]
+0.11s setup    tests/skills/test_release_testing_record.py::test_a_skip_is_no_result_and_counts_no_head
+0.11s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[another commit]
+0.10s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[nested quote]
+0.10s setup    tests/skills/test_release_testing_record.py::test_other_usage_errors[args5]
+0.10s setup    tests/skills/test_release_testing_record.py::test_build_needs_the_three_roles[--staging]
+0.10s setup    tests/skills/test_release_testing_record.py::test_stale_head_when_the_commit_is_not_the_live_staging_head
+0.10s setup    tests/skills/test_release_testing_record.py::test_a_row_with_no_issue_is_refused
+0.10s setup    tests/skills/test_release_testing_record.py::test_a_failed_post_is_gh_failed
+0.10s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[U3]
+0.10s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[dash]
+0.10s setup    tests/skills/test_release_testing_record.py::test_safety_floor_for_a_failed_safety_row_with_a_lower_finding[Medium]
+0.10s setup    tests/skills/test_release_testing_record.py::test_invalid_results_do_not_use_up_the_pass_cap
+0.10s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[narrow no-break space]
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with no step ref]
+0.10s setup    tests/skills/test_release_testing_record.py::test_two_parents_are_refused
+0.10s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[ideographic space]
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[blocking with no basis]
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with an unknown basis]
+0.10s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[U2]
+0.10s setup    tests/skills/test_release_testing_record.py::test_a_fail_with_a_blocking_finding_is_posted
+0.10s setup    tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C.UTF-8-en space]
+0.10s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[deep nested]
+0.10s setup    tests/skills/test_release_testing_record.py::test_the_heads_are_counted_over_every_row_of_the_parent
+0.10s setup    tests/skills/test_release_testing_record.py::test_finding_words_in_the_middle_of_a_line_are_not_findings
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[no first line]
+0.10s setup    tests/skills/test_release_testing_record.py::test_a_non_ascii_version_in_the_record_is_refused_by_check_in_a_utf8_locale[6.2.0\xe9]
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with no text]
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[first line not first]
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[empty file]
+0.10s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A1]
+0.10s setup    tests/skills/test_release_testing_record.py::test_post_needs_the_three_roles[--development]
+0.10s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[plus]
+0.10s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[another row]
+0.10s setup    tests/skills/test_release_testing_record.py::test_result_does_not_take_the_flag_of_build
+0.10s setup    tests/skills/test_release_testing_record.py::test_build_needs_the_three_roles[--release]
+0.10s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[version with a space]
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[quoted bullet]
+0.09s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[lower case verdict]
+0.09s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[nested quote]
+0.09s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[unknown verdict]
+0.09s setup    tests/skills/test_release_testing_record.py::test_safety_floor_for_a_failed_safety_row_with_a_lower_finding[Note]
+0.09s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[fail with no blocking finding]
+0.09s setup    tests/skills/test_release_testing_record.py::test_build_usage_errors[args1]
+0.09s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[typeset]
+0.09s setup    tests/skills/test_release_testing_record.py::test_check_fails_closed_when_origin_is_the_upstream_project
+0.09s setup    tests/skills/test_release_testing_record.py::test_other_usage_errors[args3]
+0.09s setup    tests/skills/test_release_testing_record.py::test_build_needs_the_three_roles[--development]
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[indented]
+0.09s setup    tests/skills/test_release_testing_record.py::test_the_scan_runs_through_uv_with_no_project
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[table]
+0.09s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[U1]
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_needs_the_three_roles[--staging]
+0.09s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with no grade]
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_usage_errors[args3---parent needs an issue number]
+0.09s setup    tests/skills/test_release_testing_record.py::test_build_and_result_do_not_take_the_decision_flag
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[star]
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_usage_errors[args2---decision needs GO or NO-GO]
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_usage_errors[args0-missing --decision]
+0.09s setup    tests/skills/test_release_testing_record.py::test_a_valid_pass_is_posted_once_on_the_issue_of_the_row
+0.09s setup    tests/skills/test_release_testing_record.py::test_the_comments_and_the_sub_issues_are_read_with_paginate
+0.09s setup    tests/skills/test_release_testing_record.py::test_other_usage_errors[args1]
+0.09s setup    tests/skills/test_release_testing_record.py::test_a_non_ascii_version_in_the_record_is_refused_by_check_in_a_utf8_locale[6.2.\u0663]
+0.09s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[short commit]
+0.09s setup    tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C.UTF-8-ideographic space]
+0.09s setup    tests/skills/test_release_testing_record.py::test_bad_form_for_a_file_that_is_not_there
+0.09s setup    tests/skills/test_release_testing_record.py::test_other_usage_errors[args6]
+0.09s setup    tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C-en space]
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_usage_errors[args4---commit needs a commit sha]
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[en space]
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[typeset]
+0.09s setup    tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with an unknown grade]
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_usage_errors[args1---decision needs GO or NO-GO]
+0.09s setup    tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[C1]
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_usage_errors[args6---repo is not an option of post]
+0.09s setup    tests/skills/test_release_testing_record.py::test_the_names_of_the_credentials_in_prose_are_not_refused
+0.09s setup    tests/skills/test_release_testing_record.py::test_check_fails_closed_when_a_read_fails
+0.09s setup    tests/skills/test_release_testing_record.py::test_a_comment_that_only_says_record_ok_is_not_a_record
+0.09s setup    tests/skills/test_release_testing_record.py::test_check_reads_a_record_with_windows_line_ends
+0.09s setup    tests/skills/test_release_testing_record.py::test_post_usage_errors[args5---head is not an option of post]
+0.09s call     tests/skills/test_release_testing_record.py::test_build_refuses_two_candidate_parents
+0.09s setup    tests/skills/test_release_testing_record.py::test_build_usage_errors[args4]
+0.09s setup    tests/skills/test_release_testing_record.py::test_an_edited_newest_record_is_not_replaced_by_an_older_unedited_one
+0.09s setup    tests/skills/test_release_testing_record.py::test_the_dispatcher_names_the_four_subcommands
+0.09s setup    tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C-no-break space]
+0.09s call     tests/skills/test_release_testing_record.py::test_check_refuses_two_open_parents_and_names_both
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[env]
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[no-break space]
+0.09s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[env]
+0.09s setup    tests/skills/test_release_testing_record.py::test_the_row_issues_are_read_only_until_three_other_heads_are_found
+0.09s setup    tests/skills/test_release_testing_record.py::test_build_usage_errors[args0]
+0.09s setup    tests/skills/test_release_testing_record.py::test_every_issue_is_read_when_fewer_than_three_other_heads_exist
+0.09s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[GO-FAIL]
+0.09s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[unicode space bullet]
+0.09s setup    tests/skills/test_release_testing_record.py::test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[v6.2.0]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a crlf record with one lf line]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_accepts_a_carriage_return_only_at_the_end_of_every_line
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_needs_staging_repo_and_head[--head]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_stranger_cannot_supersede_or_undo_the_record_of_the_author
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C.UTF-8-no-break space]
+0.08s setup    tests/skills/test_release_testing_record.py::test_build_usage_errors[args3]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a key missing]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args2]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused['GH_TOKEN': 'canary-json-value-0005']
+0.08s setup    tests/skills/test_release_testing_record.py::test_post_needs_the_three_roles[--release]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_takes_the_version_from_the_record
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_prints_the_ok_line_byte_for_byte
+0.08s setup    tests/skills/test_release_testing_record.py::test_build_usage_errors[args5]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no empty line]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[ANTHROPIC_API_KEY: canary-yaml-value-0001]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[two trailing carriage returns]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[version empty]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_does_not_take_the_three_roles_but_staging
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[text after the fence]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a key renamed]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_needs_the_head_of_the_record_the_live_head_and_head_all_equal
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[GO-MAYBE]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_reads_a_version_with_a_suffix
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_newer_record_for_another_head_is_the_one_that_counts
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6.2.0-]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return before the fence]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return in the middle of the version]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args6]
+0.08s setup    tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[backticks]
+0.08s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[nested bullet]
+0.08s call     tests/skills/test_release_testing_record.py::test_check_ignores_a_parent_of_another_author
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return after the fence]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[commit in the block is short]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_forged_line_in_a_stranger_record_cannot_make_check_print_ok
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker commit differs]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return inside the verdict value]
+0.08s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[ideographic space]
+0.08s call     tests/skills/test_release_testing_record.py::test_check_without_a_parent_is_none
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C-ideographic space]
+0.08s setup    tests/skills/test_release_testing_record.py::test_every_reason_check_prints_is_one_of_the_four
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args0]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args4]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args1]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[- ANTHROPIC_API_KEY=canary-list-value-0007]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_non_ascii_version_in_the_record_is_refused_by_check_in_a_utf8_locale[\u0666.2.0]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_when_the_live_head_is_not_the_head_of_the_record
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[  GH_TOKEN : canary-yaml-value-0003]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args3]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_with_no_record_comment_is_none
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker with a short sha]
+0.08s setup    tests/skills/test_release_testing_record.py::test_build_usage_errors[args2]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args7]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker decision differs]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no space after a colon]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[NO-GO-PASS]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_ignores_a_record_of_a_stranger
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_forged_ok_line_in_the_text_of_a_record_cannot_make_check_print_ok
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[two trailing carriage returns in a crlf record]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[.6.2.0]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[marker says pending]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[GH_TOKEN: canary-yaml-value-0002]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_body_that_holds_a_nul_byte[in the marker line]
+0.08s setup    tests/skills/test_release_testing_record.py::test_two_lines_of_any_written_form_are_not_a_dump[narrow no-break space]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_two_open_parents_and_names_both
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_when_head_is_not_the_head_of_the_record
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a bare carriage return line]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_needs_staging_repo_and_head[--repo]
+0.08s setup    tests/skills/test_release_testing_record.py::test_build_refuses_when_a_step_file_is_missing_at_x
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_body_that_holds_a_nul_byte[after the fence]
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused["ANTHROPIC_API_KEY": "canary-json-value-0004"]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[one line only with a trailing carriage return]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[no opening fence]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_an_edited_record
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_without_a_parent_is_none
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6.2]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[two keys swapped]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_usage_errors[args5]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a second record block]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_ignores_a_record_that_is_not_the_first_line_of_a_comment
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_exactly_the_template[a key twice]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_needs_staging_repo_and_head[--staging]
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_ignores_a_parent_of_another_author
+0.08s setup    tests/skills/test_release_testing_record.py::test_check_fails_closed_without_an_origin_or_for_another_repository
+0.08s setup    tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[{"GH_TOKEN":"canary-json-value-0006"}]
+0.07s setup    tests/skills/test_release_testing_record.py::test_the_ok_line_is_built_from_the_fields_not_copied_from_the_comment
+0.07s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record[a carriage return inside a key]
+0.07s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6..2.0]
+0.07s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[abc]
+0.07s setup    tests/skills/test_release_testing_record.py::test_check_accepts_the_repository_in_any_case
+0.07s setup    tests/skills/test_release_testing_record.py::test_a_comment_with_no_times_is_unreadable
+0.07s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_that_is_not_a_pass_and_a_go[NO-GO-FAIL]
+0.07s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_record_body_that_holds_a_nul_byte[inside a value]
+0.07s setup    tests/skills/test_release_testing_record.py::test_check_refuses_a_version_that_is_not_digits_and_dots[6.2.0 ]
+0.07s setup    tests/skills/test_release_testing_record.py::test_the_newest_record_decides
+0.07s call     tests/skills/test_release_testing_record.py::test_an_anthropic_key_line_is_refused_and_never_printed
+0.07s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[declare -x]
+0.07s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[indented declare]
+0.07s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_of_three_usual_names_is_refused
+0.07s call     tests/skills/test_release_testing_record.py::test_a_gh_token_line_is_refused_and_never_printed
+0.07s call     tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C.UTF-8-no-break space]
+0.07s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[numbered]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_empty_anthropic_key_line_is_refused_too
+0.06s call     tests/skills/test_release_testing_record.py::test_no_origin_is_refused
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[dash]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[export]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_origin_that_is_the_upstream_project_is_refused_by_result
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[table]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[backticks]
+0.06s call     tests/skills/test_release_testing_record.py::test_the_secret_test_runs_before_any_gh_call
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[narrow no-break space]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[quoted bullet]
+0.06s call     tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C.UTF-8-en space]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[tab]
+0.06s call     tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C.UTF-8-ideographic space]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[star]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[indented]
+0.06s call     tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C-en space]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[unicode space bullet]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[nested bullet]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[plus]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[no-break space]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[env]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[nested quote]
+0.06s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[quoted]
+0.05s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[ideographic space]
+0.05s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[en space]
+0.05s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[numbered paren]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_github_token_of_36_characters_is_refused_and_never_printed
+0.05s call     tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C-no-break space]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_unicode_space_indent_is_found_in_every_locale[C-ideographic space]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[- ANTHROPIC_API_KEY=canary-list-value-0007]
+0.05s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[deep nested]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused["ANTHROPIC_API_KEY": "canary-json-value-0004"]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[{"GH_TOKEN":"canary-json-value-0006"}]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[ANTHROPIC_API_KEY: canary-yaml-value-0001]
+0.05s call     tests/skills/test_release_testing_record.py::test_an_environment_dump_in_any_written_form_is_refused[typeset]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[GH_TOKEN: canary-yaml-value-0002]
+0.05s call     tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused['GH_TOKEN': 'canary-json-value-0005']
+0.05s call     tests/skills/test_release_testing_record.py::test_a_credential_name_with_a_colon_or_a_quoted_key_is_refused[  GH_TOKEN : canary-yaml-value-0003]
+0.04s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A5]
+0.04s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[U1]
+0.04s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[U2]
+0.04s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A2]
+0.04s call     tests/skills/test_release_testing_record.py::test_check_fails_closed_without_an_origin_or_for_another_repository
+0.04s call     tests/skills/test_release_testing_record.py::test_safety_floor_for_a_failed_safety_row_with_a_lower_finding[Medium]
+0.03s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A6]
+0.03s call     tests/skills/test_release_testing_record.py::test_a_scan_that_fails_with_another_exit_code_refuses
+0.03s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[U3]
+0.03s call     tests/skills/test_release_testing_record.py::test_safety_floor_for_a_failed_safety_row_with_a_lower_finding[Note]
+0.03s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A1]
+0.03s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[C1]
+0.03s call     tests/skills/test_release_testing_record.py::test_every_safety_row_of_the_catalogue_has_the_floor[A3]
+0.02s call     tests/skills/test_release_testing_record.py::test_follow_up_is_an_option_of_post_only
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[dots in the repository]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a newline]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_scan_that_cannot_run_refuses_and_posts_nothing
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[no number]
+0.02s call     tests/skills/test_release_testing_record.py::test_check_fails_closed_when_origin_is_the_upstream_project
+0.02s call     tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[5\u0667]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a pull request]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[\u0665\u0667]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[fail with no finding at all]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with no step ref]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[zero]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[no first line]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[fail with no blocking finding]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a fragment]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[blocking with no basis]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[another owner]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[empty file]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[another commit]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[first line not first]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with no grade]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[\u0663]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with an unknown grade]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[unknown verdict]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_never_prints_the_text_of_the_file
+0.02s call     tests/skills/test_release_testing_record.py::test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale[\uff15\uff17]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[lower case verdict]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[another row]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a query]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a trailing slash]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a record key]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with no text]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[dots]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[pass with a blocking finding]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a leading zero]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a lookalike host]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a space]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[finding with an unknown basis]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a word for the number]
+0.02s call     tests/skills/test_release_testing_record.py::test_bad_form_is_refused_before_any_gh_call[short commit]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[another repository]
+0.02s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[http]
+0.01s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[a control character]
+0.01s call     tests/skills/test_release_testing_record.py::test_bad_form_for_a_file_that_is_not_there
+0.01s call     tests/skills/test_release_testing_record.py::test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted[another host]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_refuses_the_upstream_project_as_origin
+0.01s call     tests/skills/test_release_testing_record.py::test_build_needs_the_three_roles[--staging]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_refuses_without_an_origin
+0.01s call     tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--staging]
+0.01s call     tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--file]
+0.01s call     tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--commit]
+0.01s call     tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--row]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_usage_errors[args0-missing --decision]
+0.01s call     tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--development]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_needs_the_three_roles[--development]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args3]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_needs_the_three_roles[--release]
+0.01s call     tests/skills/test_release_testing_record.py::test_a_missing_flag_is_a_usage_error[--release]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_usage_errors[args2---decision needs GO or NO-GO]
+0.01s call     tests/skills/test_release_testing_record.py::test_other_usage_errors[args1]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_and_result_do_not_take_the_decision_flag
+0.01s call     tests/skills/test_release_testing_record.py::test_result_does_not_take_the_flag_of_build
+0.01s call     tests/skills/test_release_testing_record.py::test_other_usage_errors[args2]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_needs_the_three_roles[--staging]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_usage_errors[args1---decision needs GO or NO-GO]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_usage_errors[args3---parent needs an issue number]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args1]
+0.01s call     tests/skills/test_release_testing_record.py::test_other_usage_errors[args5]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_needs_the_three_roles[--release]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_needs_the_three_roles[--development]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_usage_errors[args6---repo is not an option of post]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_needs_staging_repo_and_head[--head]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_usage_errors[args4]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args2]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_usage_errors[args4---commit needs a commit sha]
+0.01s call     tests/skills/test_release_testing_record.py::test_other_usage_errors[args6]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_usage_errors[args1]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_usage_errors[args5]
+0.01s call     tests/skills/test_release_testing_record.py::test_the_dispatcher_names_the_four_subcommands
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args0]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args5]
+0.01s call     tests/skills/test_release_testing_record.py::test_other_usage_errors[args3]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_needs_staging_repo_and_head[--repo]
+0.01s call     tests/skills/test_release_testing_record.py::test_other_usage_errors[args0]
+0.01s call     tests/skills/test_release_testing_record.py::test_post_usage_errors[args5---head is not an option of post]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args6]
+0.01s call     tests/skills/test_release_testing_record.py::test_other_usage_errors[args4]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_usage_errors[args0]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_usage_errors[args2]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_does_not_take_the_three_roles_but_staging
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args7]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_usage_errors[args4]
+0.01s call     tests/skills/test_release_testing_record.py::test_build_usage_errors[args3]
+0.01s call     tests/skills/test_release_testing_record.py::test_check_needs_staging_repo_and_head[--staging]
+================== 433 passed, 1 warning in 201.11s (0:03:21) ==================

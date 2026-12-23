@@ -1,0 +1,8 @@
+  /home/coder/workspaces/worktrees/IronClaude/issue-1599/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1599/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1599
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_live_fixture.py::test_every_replying_session_of_the_live_sweep_is_working
+FAILED tests/sweep/test_live_fixture.py::test_the_same_sessions_silent_for_an_hour_are_reported
+================== 2 failed, 1644 passed, 1 warning in 18.43s ==================

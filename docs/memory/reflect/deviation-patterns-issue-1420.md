@@ -35,3 +35,17 @@
 - Process note: panel engine refused again (ExclusionExhausted), legacy rotation (haiku analyzer, opus qa); debate converged 19 of 19; the probe's two HIGH items were adjudicated into the merge as blocking, so 4 blocking, 4 medium, 6 note. One citation dropped (plan line 20), status partial.
 - Process note: at a review after a regeneration (the package contract carries remediation_route), 4 blocking findings route to a surgical repair, never a second regeneration.
 - Full review: .dev/reflect/pre-TASK-WF-issue1420Stage2R-20261222-192102-20261222192417/REPORT.md
+
+## pre-TASK-WF-issue1420Stage3-20261223-034103-20261223034541 (UC-1, stage 3 plan: faster shards, ten trial patches, hosted-run commands, 2026-12-23)
+- Recurring pattern: a hand-over was written from scratch while the previous stage's reviewed hand-over already held the working commands (compare with --expected, trials dispatch with -f strategy, arm and manifest). Start from the last reviewed hand-over.
+- Recurring pattern: a before side built as old workflow on new tests fails its own tests; check every test that reads a file before swapping that file.
+- Recurring pattern: an acceptance line about a clean tree or a diff against HEAD assumes commits that /sc:implement never makes.
+- Recurring pattern: a pass rule that compares a margin with the raw before-side spread can never pass when the goal is smaller than that spread; check the arithmetic on the saved numbers.
+- Recurring pattern: changing a real-data fixture (the ledger) breaks tests that assert on that data; grep the tests for the old value.
+- Full review: .dev/reflect/pre-TASK-WF-issue1420Stage3-20261223-034103-20261223034541/REPORT.md
+
+## pre-TASK-WF-issue1420Stage3R-20261223-040531-20261223040759 (UC-1, rewritten stage 3 plan, 2026-12-23)
+- Recurring pattern: changing a count in a config file (shards) breaks tests that read the real config; grep the tests for the loader before naming the change complete.
+- Recurring pattern: a list of expected file-level differences hides removed tests inside those files; compare the collected ids of both sides and explain each removed one.
+- Recurring pattern: a time prediction that divides total work by the group count misses a single large file that sits alone; use the heaviest group.
+- Full review: .dev/reflect/pre-TASK-WF-issue1420Stage3R-20261223-040531-20261223040759/REPORT.md

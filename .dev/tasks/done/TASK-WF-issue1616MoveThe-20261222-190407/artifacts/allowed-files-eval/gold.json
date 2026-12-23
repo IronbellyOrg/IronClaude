@@ -1,0 +1,911 @@
+{
+  "1454": [
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/SKILL.md",
+      "category": "touched",
+      "reason": "The issue names lines 87-109 (Wave 4 and Wave 4R), and the Wave 4R paragraph says the loop \"stops earlier when the same blocker returns twice\" and that `escalate` marks the package `review_verdict: FAIL`, which is the behaviour the handoff rule replaces."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+      "category": "touched",
+      "reason": "It holds routing row R0 (`escalate` on a repeated blocker), the three-cycle cap in section 2, the re-review scope \"changed lines plus prior blockers\" in section 4 and the `escalate`/`mark --review-fail` text in section 6, which the four rules rewrite."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md",
+      "category": "touched",
+      "reason": "Lines 25-27 describe `fix_cycles`, and say `review_verdict: FAIL` is written \"when blockers stay open after the last cycle or the same blocker repeats (row R0)\". The handoff with open items changes that."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+      "category": "touched",
+      "reason": "The `route` command returns `\"escalate\"` for a repeated blocker (lines 135-137), `mark` writes `review_verdict: FAIL` (line 924), and `gate` refuses a FAIL verdict or non-empty `open_blockers` with `E-PLAN-REVIEW-FAIL` (lines 1759-1813). The handoff rule and the after-merge rule have to change this."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md",
+      "category": "touched",
+      "reason": "It defines the required `Acceptance criteria:` shape of every task (line 28). An after-merge list for criteria that can only be checked after merge, which must not block implementation, needs a gate rule here."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md",
+      "category": "touched",
+      "reason": "The plan template says to keep acceptance criteria inside each task and to add \"no plan-wide Outputs/Success Criteria/Verification sections\" (line 32), so a new after-merge list has to be allowed here."
+    },
+    {
+      "path": "src/superclaude/commands/workflow.md",
+      "category": "touched",
+      "reason": "Lines 95 and 100 say that escalation \"when the same blocker returns twice\" ends the run and leaves `review_verdict: FAIL`, which becomes false once a repeated blocker hands the plan to implementation."
+    },
+    {
+      "path": "tests/skills/test_workflow_remediation.py",
+      "category": "touched",
+      "reason": "The issue names it for the new rule tests. `test_remediation_ref_same_blocker_stop_is_script_applied` (line 3628) also quotes the R0 escalate sentences of remediation.md sections 2 and 6, which the handoff rule rewrites."
+    },
+    {
+      "path": "tests/skills/test_plan_gate.py",
+      "category": "touched",
+      "reason": "The issue names it for the after-merge test. Its cases (lines 129-180) expect `E-PLAN-REVIEW-FAIL` for `review_verdict: FAIL` and for any non-empty `open_blockers`."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/SKILL.md",
+      "category": "copy",
+      "reason": "This is the plugin twin of the workflow SKILL.md, and `tests/commands/test_workflow_command.py::test_plugin_mirror_matches_src` requires it to match byte for byte."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+      "category": "copy",
+      "reason": "This is the plugin twin of remediation.md. It is held equal by the plugin mirror test, and `test_workflow_remediation.py` line 3630 also scans it."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md",
+      "category": "copy",
+      "reason": "This is the plugin twin of return-contract.md, which the `*.md` comparison in `test_plugin_mirror_matches_src` requires to be byte-equal."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md",
+      "category": "copy",
+      "reason": "This is the plugin twin of quality-gates.md. Both `test_plugin_mirror_matches_src` and `test_workflow_criteria_citation.py` line 123 compare it byte for byte."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md",
+      "category": "copy",
+      "reason": "This is the plugin twin of the plan template. Both `test_plugin_mirror_matches_src` and `test_workflow_criteria_citation.py` line 123 compare it byte for byte."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+      "category": "copy",
+      "reason": "This is the plugin twin of remediate.py, and `test_remediate_script_plugin_twin_is_byte_equal` (test_workflow_remediation.py line 2974) requires identical bytes."
+    },
+    {
+      "path": "plugins/superclaude/commands/workflow.md",
+      "category": "copy",
+      "reason": "This is the plugin twin of the workflow command, and `test_plugin_mirror_matches_src` checks it with `filecmp.cmp(_CMD, plugin_cmd, shallow=False)`."
+    },
+    {
+      "path": "src/superclaude/templates/workflow/00_mdtm_template_simple_task.md",
+      "category": "copy",
+      "reason": "This is a second tracked copy of the plan template. `tests/commands/test_workflow_command.py` line 84 asserts the bundled ref equals it byte for byte."
+    },
+    {
+      "path": "tests/commands/test_workflow_command.py",
+      "category": "byte-copy-pin",
+      "reason": "`test_plugin_mirror_matches_src` (line 93) compares every skill `.md` and `workflow.md` against the plugin mirror. Line 84 compares the bundled template with `src/superclaude/templates/workflow/`."
+    },
+    {
+      "path": "tests/skills/test_workflow_criteria_citation.py",
+      "category": "byte-copy-pin",
+      "reason": "Line 123 asserts that the plugin refs `00_mdtm_template_simple_task.md` and `quality-gates.md` equal the src refs byte for byte."
+    },
+    {
+      "path": "tests/agents/test_workflow_reviser_readonly.py",
+      "category": "wording-pin-test",
+      "reason": "The issue names it. It quotes remediation.md phrases such as \"Fail closed\", \"never falls back to `general-purpose`\" and \"is read first by Claude Code and shadows it\" (lines 34-49), which a rewrite of the remediation ref must keep."
+    },
+    {
+      "path": "tests/skills/test_plan_gate_head.py",
+      "category": "wording-pin-test",
+      "reason": "It loads `sc-workflow-protocol/scripts/remediate.py` (line 18) and checks the `E-PLAN-REVIEW-FAIL` gate refusal, which changes if handed-off open items or after-merge criteria stop blocking."
+    },
+    {
+      "path": "tests/review/test_review_loop_end_to_end.py",
+      "category": "wording-pin-test",
+      "reason": "It reads the workflow SKILL.md (line 186) and checks the exact Wave 4 reflect call and its quick-depth sentence. A change to the Simple-plan review grading in that section would break it."
+    },
+    {
+      "path": "tests/review/test_review_cross_caller.py",
+      "category": "wording-pin-test",
+      "reason": "`test_leg_e_static_workflow_calls_reflect_with_defaults` (line 413) splits SKILL.md on \"## Wave 4 — Reflect\" and \"## Wave 4R\" and checks that section's text."
+    },
+    {
+      "path": "tests/unit/test_cli_install.py",
+      "category": "wording-pin-test",
+      "reason": "Lines 286-292 and 418-424 list the installed `sc-workflow-protocol` files, so adding a new ref file changes that expected list."
+    },
+    {
+      "path": "docs/user-guide/commands.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 1077 says the plan review \"stops earlier when the same blocker returns twice\". `test_workflow_remediation.py` line 2966 also pins phrases from this guide."
+    },
+    {
+      "path": "docs/user-guide/flags.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 93 says blocking repair \"stops earlier when the same blocker returns twice\", which the handoff rule makes false."
+    },
+    {
+      "path": "docs/developer-guide/review-severity-rule.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 85 says \"the plan review also stops earlier when the same blocker returns twice\". This page describes the grading the Simple-plan rule changes."
+    },
+    {
+      "path": "docs/designs/surgical-remediation.md",
+      "category": "wording-pin-doc",
+      "reason": "Lines 71, 83 and 159 quote the \"changed lines plus prior blockers\" scope, and say escalation leaves `review_verdict: FAIL`, which `/sc:implement` refuses."
+    },
+    {
+      "path": "src/superclaude/core/WORKER-CONTRACT.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 328 says the plan goes to the owner \"when the same blocker returns twice\", and the requested handoff replaces that."
+    },
+    {
+      "path": "src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 5 lists \"the same blocker returns twice\" as an escalation to the person, which the handoff rule replaces."
+    },
+    {
+      "path": "src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 82 says that if Wave 4R leaves blockers open the final contract says `review_verdict: FAIL`, and that this is treated as a blocker."
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 10 describes the `E-MANAGED-REVIEW-FAIL` refusal of a contract with `review_verdict: FAIL`, which is the refusal the handoff and after-merge rules must avoid."
+    },
+    {
+      "path": "src/superclaude/rules/prompts/document_review_loop_prompts.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 44 sets the re-review evidence to the changed lines, and line 63 defines `repeat_of` for `/sc:workflow` re-reviews. Both describe the scope and the repeat signal that the changed-task and handoff rules rewrite."
+    }
+  ],
+  "1301": [
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md",
+      "category": "touched",
+      "reason": "The issue names this file in its Fix approach as one of the four `/sc:issue --create` templates to align. Its `## Acceptance Criteria`, `## Priority`, `## Fix approach` and `## Test plan` headings are the ones being compared."
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md",
+      "category": "touched",
+      "reason": "The Fix approach names this as one of the four create templates to align. It shares the Priority, Fix approach and Test plan block that `test_issue_protocol.py` requires to be identical across all four."
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md",
+      "category": "touched",
+      "reason": "The Fix approach names this as one of the four create templates. Its `## Acceptance Criteria` heading sits right after `Expected Behavior`, and a test pins that position."
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md",
+      "category": "touched",
+      "reason": "The Fix approach names this as one of the four create templates. Its plan block must stay identical to the one in issue-bug-simple.md."
+    },
+    {
+      "path": "src/superclaude/core/ISSUE-HANDOFF.md",
+      "category": "touched",
+      "reason": "The Fix approach names this as one of the four rule-10 templates. It uses `## Done when`, a bold `**Priority.**` line and the `<!-- issue-template: lite -->` marker."
+    },
+    {
+      "path": "src/superclaude/core/ISSUE-BACKLOG.md",
+      "category": "touched",
+      "reason": "The Fix approach names this as one of the four rule-10 templates. A test requires it to match ISSUE-HANDOFF.md word for word up to the last section, so the two files change together."
+    },
+    {
+      "path": "src/superclaude/core/ISSUE-STANDARD.md",
+      "category": "touched",
+      "reason": "The Fix approach names this as one of the rule-10 templates. It has `## Done when` and `## Pick-up note`, and `test_issue_body_templates.py` checks for both headings."
+    },
+    {
+      "path": "src/superclaude/core/ISSUE-FULL.md",
+      "category": "touched",
+      "reason": "The Fix approach names this as one of the rule-10 templates. Its `## Done when` heading must stay within the first 20,000 characters, and a test checks that limit."
+    },
+    {
+      "path": "tests/skills/test_issue_template_consistency.py",
+      "category": "touched",
+      "reason": "The Fix approach and Test plan say to create this new test, which compares the layouts of the eight templates."
+    },
+    {
+      "path": "tests/skills/test_issue_criteria.py",
+      "category": "touched",
+      "reason": "The acceptance criteria and Test plan say to keep or add regression tests here for both the `Acceptance Criteria` and the `Done when` forms. Its fixtures already quote both headings, at lines 91, 97 and 159."
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+      "category": "touched",
+      "reason": "The issue names this file as the program that reads criteria from issue bodies. It finds a criteria section only by a heading that starts with `acceptance` or matches the `_SECTION_EQUALS` list, which begins with `done when` (lines 81 and 166). It needs an edit only if the shared criteria heading gets a new name."
+    },
+    {
+      "path": "tests/cli/test_issue_body_templates.py",
+      "category": "byte-copy-pin",
+      "reason": "It compares the installed bytes of all four rule-10 files with the source files. It also pins their wording. `_HEADINGS` requires exactly the headings `What was tried`, `Relevant files and links`, `Done when` and `Who it is for` / `Pick-up note`. Other checks require the lite marker on the last line, the phrase \"Priority, the plan and Done when are never N/A\", and `## Done when` plus `## Pick-up note` in ISSUE-STANDARD.md. One test pins the rule-10 line in core CLAUDE.md."
+    },
+    {
+      "path": "tests/skills/test_issue_protocol.py",
+      "category": "wording-pin-test",
+      "reason": "It pins the exact heading list of each create template (`BUG_SIMPLE`, `FEATURE_SIMPLE` and the others, which end in `PLAN_SECTIONS` = Priority, Fix approach, Test plan). It also requires an identical plan block across all four, `## Acceptance Criteria` right after `Expected Behavior`, the `Status:` line under `## Fix approach`, and the `<!-- sc:issue:create template=... -->` markers."
+    },
+    {
+      "path": "tests/skills/test_issue_worker_agents.py",
+      "category": "wording-pin-test",
+      "reason": "`PLAN_SECTIONS_RULE` and `_PLAN_HEADINGS` quote `## Priority`, `## Fix approach` and `## Test plan` word for word. The test requires that wording in refs/create.md and in the worker agents."
+    },
+    {
+      "path": "tests/skills/test_turn_end_marker.py",
+      "category": "wording-pin-test",
+      "reason": "`EXEMPT` uses the exact \"Allowed files: ... breaks a test that pins existing wording.\" line of each of the four create templates as a lookup key. The test fails if an entry no longer matches that line."
+    },
+    {
+      "path": "tests/commands/test_issue_command.py",
+      "category": "wording-pin-test",
+      "reason": "`RULE_10_LINE` quotes the sentence saying that the four `/sc:issue --create` templates replace rule 10's template choice (ISSUE-HANDOFF, BACKLOG, STANDARD, FULL). The test requires it word for word in commands/issue.md and SKILL.md, so it breaks if the fix makes one template family the rule."
+    },
+    {
+      "path": "tests/skills/test_issue_estimate_filter.py",
+      "category": "wording-pin-test",
+      "reason": "Its fixtures quote the `<!-- sc:issue:create template=issue-feature-simple -->` marker and the `## Acceptance Criteria`, `## Fix approach` and `## Test plan` headings (lines 69, 97, 108, 114 and 441-442). Its expectations change if the template markers or headings are renamed."
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/refs/create.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 80 says `## Priority`, `## Fix approach` and `## Test plan` are \"the last three headings of every issue-body template\". Lines 63-64 map feature and bug to the four template files."
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/SKILL.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 20 holds the rule-10 replacement sentence that a test pins. Lines 56-59 say that each create template \"ends with the required Priority, Fix approach and Test plan sections\"."
+    },
+    {
+      "path": "src/superclaude/commands/issue.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 21 holds the same pinned sentence about which template family applies, and the change is meant to make that rule consistent."
+    },
+    {
+      "path": "src/superclaude/core/CLAUDE.md",
+      "category": "wording-pin-doc",
+      "reason": "Rule 10 on line 43 sends issue writers to the ISSUE-HANDOFF, BACKLOG, STANDARD and FULL templates. The issue names this file as a downstream reader, and the rule may need to say which family applies to `[BUG]` and `[FEATURE]` issues."
+    },
+    {
+      "path": "src/superclaude/core/ISSUE-TIERS.md",
+      "category": "wording-pin-doc",
+      "reason": "Lines 28-30 map each tier to the `~/.claude/ISSUE-*.md` templates. It would be wrong if the fix changes which family covers titled bug and feature issues."
+    },
+    {
+      "path": "src/superclaude/agents/issue-worker-t1.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 34 names the three required plan headings `## Priority`, `## Fix approach` and `## Test plan`. Line 24 carries the pinned `PLAN_SECTIONS_RULE` sentence."
+    },
+    {
+      "path": "src/superclaude/agents/issue-worker-t2.md",
+      "category": "wording-pin-doc",
+      "reason": "It is a twin of issue-worker-t1.md and carries the same plan-heading wording on lines 24 and 34."
+    },
+    {
+      "path": "src/superclaude/agents/issue-worker-t3.md",
+      "category": "wording-pin-doc",
+      "reason": "It is a twin of issue-worker-t1.md and carries the same plan-heading wording on lines 24 and 34."
+    },
+    {
+      "path": "src/superclaude/skills/sc-closeout-protocol/refs/done-check.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 15 describes the done criteria as \"its acceptance criteria, Test plan and any 'Done when' list\", and the criteria sources are named `acceptance` and `done_when`. A renamed shared heading would make this description out of date."
+    },
+    {
+      "path": "docs/designs/sc-issue-command.md",
+      "category": "wording-pin-doc",
+      "reason": "Lines 284-287 list the full heading sets of the four create templates. Line 59 and decision D26 (line 476) say rule 10 and the create templates are separate families."
+    },
+    {
+      "path": "docs/developer-guide/technical-architecture.md",
+      "category": "wording-pin-doc",
+      "reason": "Lines 34-37 describe each ISSUE-*.md core file as a particular kind of issue template. The descriptions change if the layouts are merged."
+    },
+    {
+      "path": "docs/user-guide/commands.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 414 describes the closeout criteria as the acceptance criteria and the \"Done when\" list, which are the two heading names this issue reconciles."
+    },
+    {
+      "path": "docs/user-guide/orchestrator-mode.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 123 repeats the closeout description of acceptance criteria and \"Done when\" lists, which the heading change affects."
+    }
+  ],
+  "1319": [
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+      "category": "touched",
+      "reason": "`route()` at lines 65-112 holds `REGEN_CAP = 3`, the more-than-six-blockers rule and `blocking == 0` → `none`. The issue changes all of these: no regeneration after the first review, and a Medium-only pass when there are no blockers."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+      "category": "touched",
+      "reason": "Line 3 says \"Only blocking findings are ever repaired\". Routing row 1 at line 19 says Medium findings \"never start a fix pass\". Line 66 tells the reviser to \"leave Medium and Note findings alone\", and line 84 describes the cap of 3. The issue rewrites each of these."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/SKILL.md",
+      "category": "touched",
+      "reason": "Wave 4R at line 101 describes regenerating \"until the contract's `regenerations` counter reaches the cap of 3\" and \"Only blocking findings are repaired\". Line 95 says \"only for blocking findings\", and line 117 says Will Not \"change a plan for a Medium or Note finding\". Step C sequences the Medium pass here."
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md",
+      "category": "touched",
+      "reason": "Line 20 lists `remediation_route: surgical | regenerate` and line 27 documents the `regenerations` counter. A new Medium-pass route value or flag, and the retired cap, would change this contract text."
+    },
+    {
+      "path": "src/superclaude/commands/workflow.md",
+      "category": "touched",
+      "reason": "Line 54 says \"Medium and Note findings are counted and never repaired\". Line 102 says Will Not \"edit a plan for a Medium or Note finding ... regenerate more than once per run\". Both contradict the requested Medium pass."
+    },
+    {
+      "path": "src/superclaude/core/WORKER-CONTRACT.md",
+      "category": "touched",
+      "reason": "Line 325 (O8) says \"more than six blockers force a full regenerate, capped at three regenerations in total\". The owner decision that a second review never regenerates changes this."
+    },
+    {
+      "path": "src/superclaude/agents/workflow-reviser.md",
+      "category": "touched",
+      "reason": "Line 19 says \"Repair the blocking findings\" and line 30 says \"Leave Medium and Note findings alone\". The issue says the reviser must repair Medium findings during the Medium pass."
+    },
+    {
+      "path": "src/superclaude/output-styles/pragmatic.md",
+      "category": "touched",
+      "reason": "Line 319 (bullet S2) says \"never starts a fix pass and never appears in a reviser brief\". Line 323 says a Medium finding \"never triggers a fix pass\". The owner requires both changed."
+    },
+    {
+      "path": "src/superclaude/rules/prompts/document_review_loop_prompts.md",
+      "category": "touched",
+      "reason": "Line 21 limits `{{IDS}}` to \"the blocking finding ids listed in the report's `Reviser brief`, and only those\". The Medium pass reuses this REVISE prompt (remediation.md:66), so it may need a Medium-pass reading. It is shared by other review loops, so edit it only if the brief in remediation.md cannot carry the change."
+    },
+    {
+      "path": "tests/skills/test_workflow_remediation.py",
+      "category": "touched",
+      "reason": "The issue names this file for the new routing cases. Tests at lines 20-48 and 63-112 pin the current routing, for example `(7,0,0) regenerated_already → regenerate` and `test_the_regeneration_cap_is_three`. Lines 1113-1134 quote the remediation.md and SKILL.md wording about the cap."
+    },
+    {
+      "path": "tests/agents/test_workflow_reviser_readonly.py",
+      "category": "touched",
+      "reason": "The issue adds this file for the reviser-scope test. It also pins `workflow-reviser.md` byte for byte against its plugin twin (line 52) and quotes remediation.md wording (lines 34-49)."
+    },
+    {
+      "path": "tests/skills/test_worker_contract.py",
+      "category": "wording-pin-test",
+      "reason": "Lines 4587-4589 quote \"more than six blockers force a full regenerate\", \"capped at three regenerations in total\" and \"each `/sc:workflow` run still regenerates at most once\" from WORKER-CONTRACT.md O8."
+    },
+    {
+      "path": "tests/skills/test_implement_severity_static.py",
+      "category": "wording-pin-test",
+      "reason": "Line 509 asserts `\"never starts a fix pass\" in s2`. `s2` comes from `canonical_rule_bullets()`, which reads pragmatic.md line 319, so this test fails if S2 is reworded."
+    },
+    {
+      "path": "tests/skills/test_review_severity_rule.py",
+      "category": "wording-pin-test",
+      "reason": "`canonical_rule_bullets()` finds S1-S5 by their opening text in pragmatic.md. `test_c_s1_s3_copied_verbatim` requires S2 to appear word for word in the eleven files in `S1_S3_FILES`. The docstring at line 5 states the \"never trigger a fix pass\" rule."
+    },
+    {
+      "path": "tests/skills/test_review_severity_mapping.py",
+      "category": "wording-pin-test",
+      "reason": "`test_medium_tier_follows_the_untouched_s1_s5_bullets` reads the pragmatic.md line after S5 (line 323) and asserts \"never fails a review\" and \"never appears in a reviser brief\"."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+      "category": "copy",
+      "reason": "A tracked plugin twin of `remediate.py`: a search for `REGEN_CAP`/`regenerations` finds the same 22 hits as the source. It must carry the same routing change."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+      "category": "copy",
+      "reason": "Plugin mirror of remediation.md: line 19 has the same \"never start a fix pass\" row. `tests/commands/test_workflow_command.py::test_plugin_mirror_matches_src` compares every skill `.md` file byte for byte."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/SKILL.md",
+      "category": "copy",
+      "reason": "Plugin mirror of the workflow SKILL.md: lines 95 and 117 have the same wording. `test_plugin_mirror_matches_src` checks it byte for byte."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md",
+      "category": "copy",
+      "reason": "Plugin mirror of return-contract.md, covered by the same byte comparison over the skill's `.md` files in `test_plugin_mirror_matches_src`."
+    },
+    {
+      "path": "plugins/superclaude/commands/workflow.md",
+      "category": "copy",
+      "reason": "Plugin twin of the workflow command: lines 54 and 102 have the same wording. `test_plugin_mirror_matches_src` compares it with `filecmp.cmp(_CMD, plugin_cmd)`."
+    },
+    {
+      "path": "plugins/superclaude/agents/workflow-reviser.md",
+      "category": "copy",
+      "reason": "Plugin twin of the reviser agent. `test_agent_is_bundled_with_the_plugin_byte_for_byte` in tests/agents/test_workflow_reviser_readonly.py requires equal bytes."
+    },
+    {
+      "path": "plugins/superclaude/rules/prompts/document_review_loop_prompts.md",
+      "category": "copy",
+      "reason": "Plugin twin of the review-loop prompts. tests/skills/test_spec_panel_review_loop.py:160-161 lists both copies together, so any edit to the source must be made here too."
+    },
+    {
+      "path": "src/superclaude/agents/reflect-reviewer.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word, with \"never starts a fix pass\" (search hit at line 120). It is in `S1_S3_FILES`, which `test_c_s1_s3_copied_verbatim` checks."
+    },
+    {
+      "path": "src/superclaude/agents/rf-qa.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 109) and is in `S1_S3_FILES`, so it must change with pragmatic.md or the S2 copy test fails."
+    },
+    {
+      "path": "src/superclaude/agents/rf-qa-qualitative.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 109) and is in `S1_S3_FILES`."
+    },
+    {
+      "path": "src/superclaude/rules/prompts/automated_qa_workflow_qa_prompt.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 12) and is in `S1_S3_FILES`."
+    },
+    {
+      "path": "src/superclaude/rules/prompts/doc_code_analyst_qa_prompt.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 28) and is in `S1_S3_FILES`."
+    },
+    {
+      "path": "src/superclaude/rules/prompts/documentation_expert_qa_prompt.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 29) and is in `S1_S3_FILES`."
+    },
+    {
+      "path": "src/superclaude/rules/prompts/recruiting_expert_qa_prompt.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 28) and is in `S1_S3_FILES`."
+    },
+    {
+      "path": "src/superclaude/templates/documents/agent_template_qa.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 162) and is in `S1_S3_FILES` and `S5_FILES`."
+    },
+    {
+      "path": "src/superclaude/templates/documents/skill_template.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 830) and is in `S1_S3_FILES` and `S5_FILES`."
+    },
+    {
+      "path": "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 645) and is in `S1_S3_FILES` and `S5_FILES`."
+    },
+    {
+      "path": "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+      "category": "copy",
+      "reason": "It holds S2 word for word (search hit at line 656) and is in `S1_S3_FILES` and `S5_FILES`."
+    },
+    {
+      "path": "docs/designs/surgical-remediation.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 45 says Medium findings \"never start a fix pass\". Line 156 says \"a run takes the regenerate route at most once\", and line 158 says \"No fix pass ever changes text for a Medium or Note finding\". All three become false after the change."
+    },
+    {
+      "path": "docs/developer-guide/review-severity-rule.md",
+      "category": "wording-pin-doc",
+      "reason": "Row S2 at line 25 quotes the pragmatic.md rule, ending \"never start a fix pass\". It would misstate the new workflow Medium pass."
+    },
+    {
+      "path": "docs/user-guide/commands.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 829 says \"Medium and Note findings are counted and never repaired\" and \"The regenerate route ... runs at most once per run\". Both contradict the Medium pass and the new rule that only the first review can regenerate."
+    }
+  ],
+  "1276": [
+    {
+      "path": "src/superclaude/pr_submit/fsm.py",
+      "category": "touched",
+      "reason": "The issue names it for the flag, the setting and the early limits. `build_arg_parser`/`parse_args` (lines 82-158) and `SkillArgs` (lines 57-79) hold the current flags. `PROPOSE_PROMPT = \"fix these? y/n\"` is at line 49 and is set at lines 1055 and 1192, which is where the frozen report text has to be chosen instead."
+    },
+    {
+      "path": "src/superclaude/pr_submit/models.py",
+      "category": "touched",
+      "reason": "The `SkillResult.proposal` comment at lines 230-231 says the field holds only the L1 text \"fix these? y/n\". That stops being true once frozen runs set the frozen report text there."
+    },
+    {
+      "path": "src/superclaude/commands/pr-submit.md",
+      "category": "touched",
+      "reason": "The issue names it. It holds the argument-hint (line 8), the Options table (lines 44-58), the list of values passed under Activation (lines 111-113) and the **Will Not:** line (line 121). Line 64 says \"`--monitor` (default 3) and `--conflict-max-tier` (default 0) are independent ceilings\", which is no longer fully true once frozen forces tier 0."
+    },
+    {
+      "path": "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+      "category": "touched",
+      "reason": "The issue names it. Required Input is at lines 229-241, Wave 0 bullets at 298-302, the Wave 4 \"PROPOSE \\\"fix these? y/n\\\"\" at line 307, the Output Contract at 255-275 and Will Not Do at 340-350. The new frozen Wave 0 bullet and the PS-1b plan-gate skip go here."
+    },
+    {
+      "path": "src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md",
+      "category": "touched",
+      "reason": "The issue names section 5.2 (line 70). Line 45 says \"`PROPOSED` — L1 ceiling: present \\\"fix these? y/n\\\"\", and frozen runs no longer show that prompt."
+    },
+    {
+      "path": "docs/user-guide/commands.md",
+      "category": "touched",
+      "reason": "The issue names it. Line 538 quotes the full `/sc:pr-submit` usage line, and line 541 says monitor and conflict cap \"are independent ceilings\"."
+    },
+    {
+      "path": "docs/user-guide/flags.md",
+      "category": "touched",
+      "reason": "The issue names it. The PR Submit flag table (lines 212-222) needs the new row. Line 224 says \"The monitor ceiling and conflict cap are independent\"."
+    },
+    {
+      "path": "tests/pr_submit/test_skill_parse.py",
+      "category": "touched",
+      "reason": "It gets the four new parsing tests. The existing `test_conflict_max_tier_default_and_bounds` and `test_merge_guard_default_and_choices` (lines 112-133) show the pattern to follow."
+    },
+    {
+      "path": "tests/pr_submit/test_autonomy_gates.py",
+      "category": "touched",
+      "reason": "It gets the two frozen behavior tests. Line 76 already asserts `result.proposal == \"fix these? y/n\" == PROPOSE_PROMPT` for L1, and the frozen report must not reuse that text."
+    },
+    {
+      "path": "tests/pr_submit/test_merge_guard.py",
+      "category": "touched",
+      "reason": "It gets `test_frozen_head_ordinal_leaves_the_guard_inert`. It imports `superclaude.pr_submit.merge_guard`, whose `_inert` returns \"ordinal\" below the minimum ordinal (merge_guard.py line 407)."
+    },
+    {
+      "path": "tests/pr_submit/test_static_grep.py",
+      "category": "touched",
+      "reason": "It gets two protocol text tests. It also pins existing wording: the core-purity file set includes state-machine.md (line 38), `test_tn50_core_pure_no_gh_git_tokens` is at line 136, and the command's \"**Will Not:**\" text is checked at lines 757-761. New text in fsm.py or state-machine.md must not contain gh or git tokens."
+    },
+    {
+      "path": "tests/pr_submit/test_merge_guard_protocol.py",
+      "category": "touched",
+      "reason": "It gets the new user-guide test. It also pins related layout. Line 787 requires the `--merge-guard` row in flags.md to come right after `--conflict-max-tier`, and lines 487-488 require the same order in the SKILL.md flag table. Lines 375-404 pin the Wave 0 merge-guard bullet word for word and require it before Wave 1. Lines 670-683 slice state-machine.md from 5.2e to \"## 5.3\" and forbid gh and git there, so a frozen paragraph placed in that slice must avoid them."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "category": "touched",
+      "reason": "The `## [Unreleased]` section at line 5 records each new command-line feature in its own entry, so a new `/sc:pr-submit` flag likely gets one there."
+    },
+    {
+      "path": "tests/skills/test_worker_contract.py",
+      "category": "wording-pin-test",
+      "reason": "`_scan_write_verbs` (line 2856) scans src/superclaude/skills and commands for `gh pr`, `gh api`, `git push`, `git commit` and similar. Every matching line must appear word for word in `WRITE_VERB_CLASSIFICATION`, and lines that no longer exist fail as stale (lines 4317-4326). The Wave 0 plan-gate bullet (line 2976) and pr-submit.md lines (3756, 3998) are pinned there, so editing them, or adding SKILL.md or command lines with those words, needs a table update."
+    },
+    {
+      "path": "tests/pr_submit/test_pre_pr_checks.py",
+      "category": "wording-pin-test",
+      "reason": "`test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is` (lines 271-303) takes the first line starting \"- **Wave 0 plan gate\" and asserts its exact phrases and its place between \"Wave 0 (all ordinals)\" and \"Wave 0 head binding\". A PS-1b edit to that bullet, or a new bullet with that prefix, affects it."
+    },
+    {
+      "path": "tests/pr_submit/test_conflict_sync_protocol.py",
+      "category": "wording-pin-test",
+      "reason": "It quotes the SKILL.md Wave 0 text and wave block (lines 338-452), the slice of the Wave 0 head binding up to the conflict check (lines 527-528), and the command's \"push any commit besides the cycle's one fix commit\" (line 786). It also requires conflict-cap wording in both user guides (lines 64-71, 99-111). The frozen edits land in these same sections."
+    },
+    {
+      "path": "docs/testing/master-51f0c9a1/user/D06-pr-submit.md",
+      "category": "wording-pin-doc",
+      "reason": "This test guide cites line numbers in the touched files: `commands/pr-submit.md:46-47,53-55`, `fsm.py:108-114` and `115-120`, `SKILL.md:241,302,307`. It also describes the L1 `fix these? y/n` step (lines 334, 347). New rows or fields would move those citations, although the guide is pinned to the `master-51f0c9a1` commit and may be meant to stay as it is."
+    }
+  ],
+  "1270": [
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
+      "category": "touched",
+      "reason": "The issue names it as the main file. Wave 0 line 71 still matches a tag \"whose name contains it\", lines 73 and 303 hold the \"confirm a pre-tag run\" route, line 76 finds the previous tag with `git tag --sort=-creatordate`, and lines 48-49, 189-191, 197, 220 and 272 describe workstreams D and E (the two guide workstreams), which are to be removed."
+    },
+    {
+      "path": "src/superclaude/commands/post-release.md",
+      "category": "touched",
+      "reason": "The issue names the command text. Lines 3 and 40-42 advertise five workstreams, including D and E and \"human-run e2e test guides\", and line 36 says the output directory holds \"test guides\"."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md",
+      "category": "touched",
+      "reason": "Line 13 diffs `<prev_tag>..<this_tag>`, which the new baseline replaces with the highest earlier tag named in a manifest. Lines 24-27 map changes to workstreams D and E, and line 54 says \"all five workstreams\"."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/refs/workstream-playbook.md",
+      "category": "touched",
+      "reason": "Lines 12-13 and the sections at lines 114-134 are the full playbooks for workstreams D and E, and they name `templates/user-test-guide.md` and `templates/sysop-test-guide.md`. Line 3 says \"the five workstreams\" and line 40 holds a D-only scan hint."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md",
+      "category": "touched",
+      "reason": "Line 15 says \"In workstreams D and E\", line 18 says \"Workstream E finding no sysop surface\", and line 24 says \"Workstream E: nothing to author\". All three describe the workstreams that are being deleted."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md",
+      "category": "touched",
+      "reason": "Lines 19, 26 and 29 use guides as their examples (\"create this missing guide\", \"many new guides\"). These may need trimming once D and E are gone. It is not in the issue's list of 16 files, so the change is optional."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json",
+      "category": "touched",
+      "reason": "The acceptance criteria say the manifest template must drop D and E. A search found `\"sysop_guide\"` at line 29 and the `\"E_sysop_e2e_guides\"` block with `sysop_capabilities_found` at lines 65-66."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md",
+      "category": "touched",
+      "reason": "The acceptance criteria say the report template must drop D and E. Line 22 has \"User guide (D)\" and \"Sysop guide (E)\" columns, the \"Workstream D\" and \"Workstream E\" sections start at lines 64 and 71, and line 83 lists `<A–E>`."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/templates/user-test-guide.md",
+      "category": "touched",
+      "reason": "The issue says to delete this guide template. Workstream D is its only user (SKILL.md line 189, workstream-playbook.md line 120)."
+    },
+    {
+      "path": "src/superclaude/skills/sc-post-release-protocol/templates/sysop-test-guide.md",
+      "category": "touched",
+      "reason": "The issue says to delete this guide template. Line 3 says it serves workstream E, which is being removed."
+    },
+    {
+      "path": "src/superclaude/core/HOW-WE-WORK.md",
+      "category": "touched",
+      "reason": "The issue names the routing guide. In the post-release row at line 353, step 3 says \"stop at observed external-surface results, manifest and human test guides\", and the Tagged-release row at line 237 says \"human test guides with real validation\". Both describe the guide writing that goes away."
+    },
+    {
+      "path": "tests/skills/test_post_release_base_branch.py",
+      "category": "touched",
+      "reason": "The test plan adds four tests here: exact tag match with no pre-tag route, the manifest-based baseline, D and E removed, and the manifest template parsing with only A, B and C. Its existing tests pin SKILL.md lines by text, for example the \"**Anchor the scan to the tagged commit.**\" paragraph and \"then continue, anchored to the tag\"."
+    },
+    {
+      "path": "tests/unit/test_cli_install.py",
+      "category": "touched",
+      "reason": "Lines 216-223 list every installed file of `sc-post-release-protocol`, including `templates/sysop-test-guide.md` and `templates/user-test-guide.md`. Deleting the two templates breaks this list, and the issue names the edit."
+    },
+    {
+      "path": "tests/recommend/fixtures/routing_refresh_cases.json",
+      "category": "touched",
+      "reason": "The S13 case at lines 226-237 quotes the routing row: its request says \"human test guides\" and its stop phrase is \"observed external-surface results, manifest and human test guides\". Both change with the routing guide row, and the issue names this file."
+    },
+    {
+      "path": "docs/user-guide/commands.md",
+      "category": "touched",
+      "reason": "The issue names it. Line 471 says the command updates \"human-run e2e test guides\", and line 484 says the output holds \"the report, manifest and test guides\". Line 85 is the summary row for the command."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "category": "touched",
+      "reason": "The issue lists it among the 16 files for the new changelog entry. A search found no current post-release text in it, so only an addition is needed."
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md",
+      "category": "copy",
+      "reason": "This is the plugin twin of the routing guide. Lines 237 and 353 carry the same post-release rows as the source, and the issue requires `cmp` to show it equals `src/superclaude/core/HOW-WE-WORK.md`."
+    },
+    {
+      "path": "tests/commands/test_routing_plugin_parity.py",
+      "category": "byte-copy-pin",
+      "reason": "Line 38 runs `filecmp.cmp(_GUIDE, _PLUG_SKILL / \"refs/HOW-WE-WORK.md\", shallow=False)`, so the plugin copy of the routing guide must match the source byte for byte."
+    },
+    {
+      "path": "tests/core/test_how_we_work_routing_table.py",
+      "category": "wording-pin-test",
+      "reason": "The S13 case at lines 606-616 pins the post-release row phrases \"<existing release tag>\", \"supplied output\", \"tagged commit\", \"consolidated-plan gate\", \"separate outward-action approval\" and \"never fabricated success\". The issue requires these phrases to survive."
+    },
+    {
+      "path": "tests/recommend/test_routing_refresh.py",
+      "category": "wording-pin-test",
+      "reason": "Lines 172 and 226-230 read each fixture case's `stop` and `guide_phrases` and check them against the routing guide. A changed S13 stop or row phrase must therefore change in both files together."
+    },
+    {
+      "path": "tests/skills/test_worker_contract.py",
+      "category": "wording-pin-test",
+      "reason": "Lines 3394-3408 quote SKILL.md word for word: the whole \"**Anchor the scan to the tagged commit.**\" paragraph and the \"Never stage machine-generated / sync-output dirs\" guardrail line. Any edit to either line breaks this test."
+    },
+    {
+      "path": "src/superclaude/cli/eval/suites/post_release_command_contract.yaml",
+      "category": "wording-pin-test",
+      "reason": "Evals PRC1, PRC2 and PRC5 grep `post-release.md` and `SKILL.md` for `Skill sc:post-release-protocol`, `<!-- SC:POST-RELEASE:RUN` and `<!-- SC:POST-RELEASE:RESULT`, and they bar `/post-release-update` wording. Those lines must survive the edit."
+    },
+    {
+      "path": "docs/developer-guide/release-procedure.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 195 cites \"`SKILL.md` line 74 of `sc-post-release-protocol`\", a line number that moves when Wave 0 is rewritten. Line 201 says the command writes \"human-run test guides\". The issue puts this page out of scope (it belongs to issue 1269), but both statements would become false."
+    }
+  ],
+  "1452": [
+    {
+      "path": "src/superclaude/cli/sweep/asks.py",
+      "category": "touched",
+      "reason": "The issue names this file for the repeat fix (D1). `_marker_asks` builds one `ask1:<session>:rec:<record uuid>#<n>` id per assistant record, so a question repeated in 18 records gives 18 asks, and `detect_asks` is where asks are merged (`is_copy`, `_dedupe_announcements`)."
+    },
+    {
+      "path": "src/superclaude/cli/asks/relay.py",
+      "category": "touched",
+      "reason": "The issue names this file for skipping stale asks (D2). `send` relays every row from `store.pending_relays`, and `own_project_asks` filters the sweep's `asks` list before `store.observe`, so this is where a stale ask would be kept out."
+    },
+    {
+      "path": "src/superclaude/cli/asks/store.py",
+      "category": "touched",
+      "reason": "Step 4 of the issue reads this ledger. `observe`, `needs_relay` and `pending_relays` decide what counts as pending. A superseded or stale ask that leaves the scan is closed here as `reply_observed`, which may need its own resolution, and `payload_hash` and the row fields live here."
+    },
+    {
+      "path": "src/superclaude/cli/sweep/report.py",
+      "category": "touched",
+      "reason": "D2-a lists a stale ask once in the sweep report. `_asks` renders the \"Asks waiting for the owner\" table, and `to_json` builds the `asks[]` entries (with `age_seconds`, `past_limit` and `project_key`) from `_open_asks`, which already has `ctx.now` and each row's transcript for the idle-age check."
+    },
+    {
+      "path": "src/superclaude/cli/sweep/contract.py",
+      "category": "touched",
+      "reason": "`CONSUMED_FIELDS` names every sweep JSON path that `cli/asks/relay.py` reads. A new stale or idle field that the relay reads to skip an ask must be added here."
+    },
+    {
+      "path": "src/superclaude/cli/sweep/models.py",
+      "category": "touched",
+      "reason": "`AskEvidence` and `TranscriptTail` (which has `mtime` and `last_record_ts`) are the frozen dataclasses the ask and session data flow through. A stale or superseded flag on an ask would be a new field here."
+    },
+    {
+      "path": "src/superclaude/cli/sweep/probes.py",
+      "category": "touched",
+      "reason": "The idle-age rule needs to know when the session last wrote, and this file has it. `_tail_from_bytes` calls `detect_asks(parsed, path.stem, parse_time)` and also holds the transcript `mtime` (lines 951-962)."
+    },
+    {
+      "path": "tests/sweep/test_asks.py",
+      "category": "touched",
+      "reason": "The issue's \"Done when\" names this test file for the repeated-question case. It also lists the expected ask ids per fixture (around lines 636 and 941)."
+    },
+    {
+      "path": "tests/asks/test_asks.py",
+      "category": "touched",
+      "reason": "The issue's \"Done when\" names this file and the `-k stale` test of `tests/asks`. It already tests `observe`, `pending_relays` and `own_project_asks` with `ask1:...:rec:u#0` rows."
+    },
+    {
+      "path": "tests/sweep/fixtures/synthetic-ask-repeated.jsonl",
+      "category": "touched",
+      "reason": "Step 1 of the issue asks for a fixture transcript with one question repeated after automated wake prompts. The issue allows `tests/sweep/fixtures/`, and the existing hand-built fixtures there follow the `synthetic-ask-*.jsonl` naming."
+    },
+    {
+      "path": "tests/sweep/fixtures/SOURCES.md",
+      "category": "touched",
+      "reason": "This file has one row per hand-built fixture (lines 51-53 list the three `synthetic-ask-c*` files), so a new ask fixture gets a row here."
+    },
+    {
+      "path": "tests/sweep/test_relay_contract.py",
+      "category": "wording-pin-test",
+      "reason": "It asserts `set(TYPES) == set(contract.CONSUMED_FIELDS)` (line 190) and `set(MUTATION_CLASS) == set(contract.CONSUMED_FIELDS)` (line 277), so adding a field the relay reads fails it until both tables get the new path."
+    },
+    {
+      "path": "tests/sweep/test_cli_contract.py",
+      "category": "wording-pin-test",
+      "reason": "It pins the exact key set of each `asks[]` entry (lines 1033-1055) and rejects extra keys (`_misfits` test at line 1182), so a new stale field in the sweep JSON fails it."
+    },
+    {
+      "path": "tests/sweep/test_terminal_ask.py",
+      "category": "wording-pin-test",
+      "reason": "It pins the asks section and JSON for the synthetic fixtures: an exact `rec:` ask id (line 74), `age_seconds == 1200` and `past_limit` (line 78), and two asks across the three cases (line 105). An idle-age or merge rule applied to these fixtures can change those values."
+    },
+    {
+      "path": "tests/sweep/test_report.py",
+      "category": "wording-pin-test",
+      "reason": "It has 6 hits on `ASKS_HEADING`, \"Ask ID\" and \"Past limit\" and 34 hits on `to_json` and `\"asks\"`, so it pins the asks table and JSON that a stale listing would change."
+    },
+    {
+      "path": "tests/asks/test_module_relay.py",
+      "category": "wording-pin-test",
+      "reason": "It tests the engine `asks` module, which runs `relay.send` and matches `[ASK-RELAY]` relay messages. Skipping stale asks in `send` changes what it relays."
+    },
+    {
+      "path": "docs/developer-guide/orchestration-cli-internals.md",
+      "category": "wording-pin-doc",
+      "reason": "Line 50 says \"`--send` relays every unrelayed ask once\", and line 59 lists the ledger resolutions (`pending`, `reply_observed`, `coverage_excluded`, ...). Both would be false once stale asks are skipped or superseded asks get a new state."
+    },
+    {
+      "path": "docs/user-guide/orchestrator-mode.md",
+      "category": "wording-pin-doc",
+      "reason": "Lines 83-85 say the relay \"passes each one to the coordinator\" and \"sends each ask that has not been relayed to the Run's inbox once\". That stops being true when a stale ask is only listed in the report."
+    },
+    {
+      "path": "docs/developer-guide/sweep-engine.md",
+      "category": "wording-pin-doc",
+      "reason": "It describes the `asks` tick module running `asks relay --send` (line 11) and the stale rule for `excluded_rows` and the `coverage_excluded` resolution (line 67). A new idle-age rule for asks sits beside that text and changes what it says gets relayed."
+    }
+  ],
+  "1436": [
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "category": "touched",
+      "reason": "This is the file the saved diff `artifacts/recommended-template.diff` changes: it replaces `## Summary`, `## Changes` and `## Testing Methods` and adds `Scope in one line`, `Look at first`, `Changed areas`, `Verification` and `Refs #`. A search found no second copy of the template anywhere in the repository."
+    },
+    {
+      "path": "tests/core/test_pr_template_headings.py",
+      "category": "touched",
+      "reason": "Decision D4-a asks for one new test file under `tests/core/` that pins the new headings. This file does not exist yet, so the name is a placeholder for that file."
+    },
+    {
+      "path": "tests/core/test_default_branch_agreement.py",
+      "category": "wording-pin-test",
+      "reason": "Line 20 reads the template with the pattern ``rebased onto `origin/([^`]+)` ``, which matches template line 35. Fact F3 says nobody has checked whether this test passes in full with the new text."
+    },
+    {
+      "path": "tests/core/test_pr_template_launch_contexts.py",
+      "category": "wording-pin-test",
+      "reason": "Line 6 reads `.github/PULL_REQUEST_TEMPLATE.md`, and the test unpacks exactly one line starting `- [ ] Launch contexts:` and exactly one starting `- [ ] Any changed command that reads live Orca or ledger data`. It fails if the rollout drops or duplicates either line."
+    },
+    {
+      "path": "docs/developer-guide/contributing-code.md",
+      "category": "touched",
+      "reason": "Lines 219-243 hold the \"Pull Request Template\" section, which links `.github/PULL_REQUEST_TEMPLATE.md` and shows an example with `## Description` and `## Testing`. Decision D5-a updates that example to the new sections."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "category": "touched",
+      "reason": "Line 756 shows that an earlier template change got a changelog entry, and the file has an `## [Unreleased]` section at line 5 where this rollout's entry would go."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/variants/variant-c-reviewer-first.md",
+      "category": "touched",
+      "reason": "Fact F4 names an open review thread at line 51, which ties formatter work to issue 956 (now closed). `t10build.sh` line 10 builds the recommended template from everything after this file's `TEMPLATE TEXT BEGINS` marker, so the rolled-out template must match that text, and a D3-b choice would change both."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommended-template.diff",
+      "category": "byte-copy-pin",
+      "reason": "The Done-when check needs `git diff origin/integration -- .github/PULL_REQUEST_TEMPLATE.md` to show this saved diff (plus D3), so the template's new bytes must match what this diff produces."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/validate.py",
+      "category": "touched",
+      "reason": "Fact F4 names an open thread at line 142. A search shows `want = (\"not known\", \"not known\")` there, which accepts a bare \"not known\", and Step 4 makes it require `not known: <what was checked>`."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/render.py",
+      "category": "touched",
+      "reason": "Fact F4 names an open thread at line 177. A search shows that line 180 writes the bare `\"not known\", \"not known\"` verification result that the stricter check would reject."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/README.md",
+      "category": "touched",
+      "reason": "Fact F4 names an open thread at line 7, and lines 7-10 cite `.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/...`, but the package now lives under `.dev/tasks/done/`. Line 15 also describes the bare \"not known\" rule that Step 4 changes."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/tools/write_readme.py",
+      "category": "touched",
+      "reason": "This script writes `renderings/README.md` (README row 2.8 lists it among the folder's scripts), and a search finds 4 \"not known\" hits in it. A fix to the README's stale paths or rule text needs this source changed too, or a rerun would undo it."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/small-variant-c.md",
+      "category": "touched",
+      "reason": "Step 4 says to re-render the variant C samples after the check becomes strict. This rendering has 7 \"not known\" hits, which `render.py` line 180 writes as bare values."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/large-variant-c.md",
+      "category": "touched",
+      "reason": "This is one of the variant C samples Step 4 re-renders. It has 11 \"not known\" hits, which come from the bare verification rule in `render.py`."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings/pr951-variant-c.md",
+      "category": "touched",
+      "reason": "This is one of the variant C samples Step 4 re-renders. It has 7 \"not known\" hits, which come from the bare verification rule in `render.py`."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/measurements-tools/count.py",
+      "category": "touched",
+      "reason": "Fact F4 names an open thread at line 42. The `lookup` function there counts heading jumps and screen scrolls for each rendering."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/measurements-tools/counts.json",
+      "category": "touched",
+      "reason": "Step 4 says to recount if re-rendering changes anything. This is the stored output of `count.py`, which reads the renderings at `count.py` line 49."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/measurements.md",
+      "category": "touched",
+      "reason": "This document reports the counts made from the renderings. Step 4's \"recount if anything changes\" would update its numbers once the variant C samples are re-rendered."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/template-checks-tools/t10facts.sh",
+      "category": "touched",
+      "reason": "Fact F5 points here. Line 29 runs `cp /tmp/reflect-961/t10build.sh ... $ART/template-checks-tools/`, the `/tmp` copy line that the Done-when check says must be removed."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/template-checks-tools/t10check.sh",
+      "category": "touched",
+      "reason": "Fact F4 names open threads at lines 15 and 23: line 15 runs `git apply --check` and line 23 runs `exit $RC`. Line 4 also picks `ls -d /tmp/t10-recommended.* | head -1`, an unreliable choice when more than one such folder exists."
+    },
+    {
+      "path": ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/artifacts/recommendation.md",
+      "category": "wording-pin-doc",
+      "reason": "Fact F2 and the issue's evidence rows (6.4, 6.6, 6.10, 6.11, 10.4, 12.1) come from this file, and it describes variant C's verification wording. If re-rendering or recounting changes a number or the \"not known\" rule, this file would then be wrong."
+    }
+  ]
+}

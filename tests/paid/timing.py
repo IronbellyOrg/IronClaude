@@ -218,6 +218,35 @@ def _str_or_none(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+_PLAIN_HEADER = re.compile(r"(msg_[0-9a-f]+) (\S+) from \S+")
+
+
+def _plain_messages(text: str) -> list[dict] | None:
+    """The messages of a ``check`` run without ``--json``; None when the text is not one.
+
+    A message is its header line and the lines under it indented by two spaces: the subject, then
+    the body. A ``question`` has no subject line.
+    """
+    lines = text.split("\n")
+    if not _PLAIN_HEADER.fullmatch(lines[0]):
+        return None
+    found: list[tuple[str, str, list[str]]] = []
+    for line in lines:
+        header = _PLAIN_HEADER.fullmatch(line)
+        if header:
+            found.append((header[1], header[2], []))
+        elif line.startswith("  "):
+            found[-1][2].append(line[2:])
+    messages = []
+    for message_id, kind, under in found:
+        item = {"id": message_id, "type": kind, "body": "\n".join(under)}
+        # no line under a header is no subject: left out, so check_scan rejects it
+        if kind != "question" and under:
+            item["subject"], item["body"] = under[0], "\n".join(under[1:])
+        messages.append(item)
+    return messages
+
+
 def check_scan(path: Path) -> CheckScan:
     """Every message the coordinator received through ``orchestration check``; never raises."""
     try:
@@ -271,8 +300,12 @@ def check_scan(path: Path) -> CheckScan:
             try:
                 data = json.loads(rest)
             except ValueError:
-                unparsed += 1
-                continue
+                plain = _plain_messages(rest)
+                if plain is None:
+                    unparsed += 1
+                    continue
+                # the plain layout carries no delivery id and no run id
+                data = {"ok": True, "result": {"messages": plain}}
             result = data.get("result") if isinstance(data, dict) else None
             raw = result.get("messages") if isinstance(result, dict) else None
             if (
@@ -290,6 +323,9 @@ def check_scan(path: Path) -> CheckScan:
                 continue
             built: list[CheckMessage] = []
             for item in raw:
+                # Orca's question message has no subject
+                if isinstance(item, dict) and item.get("type") == "question":
+                    item = {"subject": "", **item}
                 if (
                     not isinstance(item, dict)
                     or not all(

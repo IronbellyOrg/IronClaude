@@ -52,7 +52,7 @@ def _row(action: str) -> dict:
         "why_roi_too_low": "seconds saved far exceed the risk",
         "still_covered_by": ["tests/a/test_y.py::test_two"],
         "revert_path": "git revert the pull request",
-        "approver": "an owner",
+        "approver": "owner: a name, 2026-12-23",
     }
 
 
@@ -96,10 +96,37 @@ def test_a_keep_row_needs_the_literal_not_applicable(cli, field):
     assert any(field in p and NA in p for p in cli.validate_rows([row]))
 
 
-def test_the_pending_approver_counts_on_keep_rows_only(cli):
-    row = _row("drop")
-    row["approver"] = "pending: reviewer of this pull request"
-    assert any("counts only on a keep row" in p for p in cli.validate_rows([row]))
+@pytest.mark.parametrize("action", ["drop", "merge", "move", "reduce"])
+@pytest.mark.parametrize(
+    "approver",
+    [
+        "COORD-IronClaude, 2026-12-23",
+        "pending: owner",
+        "pending: reviewer of this pull request",
+        "some-worker",
+        "owner: ",
+        "owner: 2026-12-23",
+        "owner: a name",
+        "owner: a name 2026-12-23",
+        "owner: a name, 2026-12-23 pending",
+        "owner: a name, 2026-99-99",
+        "owner: a name, 2026-02-30",
+        5,
+    ],
+)
+def test_only_an_owner_approver_counts_on_a_row_that_changes_a_test(
+    cli, action, approver
+):
+    row = _row(action)
+    row["approver"] = approver
+    problems = cli.validate_rows([row])
+    assert any("row 1" in p and "only the owner approves" in p for p in problems)
+
+
+def test_a_coordinator_approver_counts_on_a_keep_row(cli):
+    row = _row("keep")
+    row["approver"] = "COORD-IronClaude, 2026-12-23"
+    assert cli.validate_rows([row]) == []
 
 
 @pytest.mark.parametrize("action", ["drop", "merge", "move", "reduce"])

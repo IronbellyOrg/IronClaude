@@ -6,8 +6,8 @@ An ask exists only in four shapes (WORKER-CONTRACT.md WC-20 and S14):
 * ``marker``: a line that starts exactly ``DECISION NEEDED:`` in a text block of the last
   assistant record that has text;
 * ``selection``: an ``AskUserQuestion`` tool use with no tool result after it;
-* ``dispatch``: a Bash ``orca orchestration ask --question ...`` tool use with no answering
-  tool result; a marker line that repeats its question is the same ask (issue 980, ruling B);
+* ``dispatch``: a Bash ``orca orchestration ask --question ...`` tool use with no answer yet;
+  a marker line that repeats its question is the same ask (issue 980, ruling B);
 * ``file``: an ask block written into a file by a ``Write`` or ``Edit`` record (issue 1298).
 
 Typed input, the startup placeholder and grey suggestions are screen state and never reach a
@@ -16,8 +16,13 @@ uses and results and have no ``uuid``; only ``assistant`` and ``user`` records w
 are read, so a copy can neither mint an ask nor settle one.
 
 What settles an ask: a selection, only its own ``tool_result``; a marker ask, a later human
-user record (not a tool result, not an injected system record, not a bare nudge). Elapsed time
-and a later assistant record settle nothing; a later assistant record only sets ``moved_on``.
+user record (not a tool result, not an injected system record, not a bare nudge); a Bash ask,
+its own ``tool_result``, unless that reports a failure or only says the question is still out
+(a send receipt, a background notice, a timeout). A ``Re: Question`` reply in a later ordinary
+``check`` result answers the latest question that was out when the reply's id was first seen
+and is still open, once. Orca's own notices under that subject answer nothing, and a refused
+question gets no reply. Elapsed time and a later assistant record settle nothing; a later
+assistant record only sets ``moved_on``.
 The injected-prefix list is UNVERIFIED against a live capture (decision record, step C1b).
 """
 
@@ -347,24 +352,132 @@ def _bash_questions(records: list[dict]) -> list[tuple[int, str, bool]]:
     return found
 
 
+_ORCA_CHECK = re.compile(r"\borchestration\s+check\b")
+_OLD_MESSAGES = re.compile(r"--(?:all|peek)\b")  # a check that re-reads or only looks
+# The question is out: Orca's send receipt, or Claude Code put the command in the background.
+_SENT = re.compile(
+    r'^\s*Question msg_\S+ sent\.|"pending"\s*:\s*true'
+    r"|\A\s*Command (?:running in|was moved to the) background",
+    re.MULTILINE,
+)
+_RESUMABLE = re.compile(r"timed out|timeout|--resume", re.IGNORECASE)
+_REPLY_SUBJECT = "Re: Question"
+# Orca's own messages under the reply subject. None of them answers.
+_ORCA_NOTICES = (
+    "Decide it yourself and say what you chose",
+    "may already be answered. Check the replies",
+    "will not be answered. Decide without it",
+)
+
+
+def _reply_ids(text: str) -> list[str]:
+    """The message ids of the answering replies in a ``check`` result, JSON or plain text."""
+    lines = text.split("\n")
+    while lines and lines[0].startswith('{"_keepalive"'):
+        lines.pop(0)
+    rest = "\n".join(lines)
+    try:
+        data = json.loads(rest)
+    except ValueError:
+        # plain layout: a message runs from its ``msg_`` line to the next one
+        found = [
+            (
+                block.split()[0],
+                block,
+                any(ln.strip() == _REPLY_SUBJECT for ln in block.splitlines()),
+            )
+            for block in re.split(r"(?m)^(?=msg_)", rest)
+            if block.startswith("msg_")
+        ]
+    else:
+        result = data.get("result") if isinstance(data, dict) else None
+        messages = result.get("messages") if isinstance(result, dict) else None
+        found = [
+            (str(m.get("id")), str(m.get("body")), m.get("subject") == _REPLY_SUBJECT)
+            for m in (messages if isinstance(messages, list) else [])
+            if isinstance(m, dict)
+        ]
+    return [
+        mid
+        for mid, body, is_reply in found
+        if is_reply and not any(notice in body for notice in _ORCA_NOTICES)
+    ]
+
+
+def _bash_answers(records: list[dict]) -> dict[str, str]:
+    """``{tool use id of a Bash ask: uuid of the record that answered it}``.
+
+    The ask's own result answers it, unless it reports a failure or only says the question is
+    still out. A reply can answer only the asks that were out when its id was first seen in any
+    ``check`` result; an ordinary ``check`` then gives it to the latest of them still open, once.
+    """
+    asked: dict[str, int] = {}  # tool use id -> order of the ask
+    checks: dict[
+        str, bool
+    ] = {}  # tool use id -> an ordinary check, one that may answer
+    waiting: set[str] = set()
+    can_answer: dict[
+        str, set[str]
+    ] = {}  # reply id -> asks waiting when it was first seen
+    answered: dict[str, str] = {}
+    for record in records:
+        for b in _blocks(record):
+            if record["type"] == "assistant":
+                tool_input = b.get("input")
+                command = (
+                    tool_input.get("command") if isinstance(tool_input, dict) else None
+                )
+                tid = b.get("id")
+                if (
+                    b.get("type") != "tool_use"
+                    or b.get("name") != "Bash"
+                    or not isinstance(tid, str)
+                    or not isinstance(command, str)
+                ):
+                    continue
+                if (
+                    _ORCA_ASK.search(command)
+                    and ask_format.read_question_arg(command)[0]
+                ):
+                    asked[tid] = len(asked)
+                if _ORCA_CHECK.search(command):
+                    checks[tid] = not _OLD_MESSAGES.search(command)
+                continue
+            tid = b.get("tool_use_id")
+            if b.get("type") != "tool_result":
+                continue
+            text = _result_text(b)
+            sent = _SENT.search(text)
+            if tid in asked and tid in checks and sent:
+                # printed above the receipt: read before this question went out
+                for mid in _reply_ids(text[: sent.start()]):
+                    can_answer.setdefault(mid, set(waiting))
+            if tid in asked:
+                failed = b.get("is_error") or _PENDING_RESULT.search(text)
+                if not failed and not sent:
+                    answered[tid] = record["uuid"]
+                elif sent or _RESUMABLE.search(text):
+                    waiting.add(tid)  # a refused ask never waits: no reply is its own
+            if tid in checks:
+                for mid in _reply_ids(text):
+                    seen_by = can_answer.setdefault(mid, set(waiting))
+                    open_asks = seen_by - answered.keys()
+                    if checks[tid] and not b.get("is_error") and open_asks:
+                        can_answer[mid] = set()  # one reply answers once
+                        latest = max(open_asks, key=asked.__getitem__)
+                        answered[latest] = record["uuid"]
+    return answered
+
+
 def _dispatch_all(
     records: list[dict], session_id: str, parse_time: ParseTime
 ) -> list[tuple[AskEvidence, bool]]:
     """Every Bash ``orca orchestration ask --question ...`` of the records as ``(ask, answered)``.
 
-    Its id is ``tu:<tool use id>``, settled only by that tool use's own ``tool_result`` (a result
-    that only reports a timeout or offers ``--resume`` is not an answer). A question that could
-    not be read exactly carries the quality id ``unparsed``.
+    Its id is ``tu:<tool use id>``; ``_bash_answers`` says whether it was answered. A question
+    that could not be read exactly carries the quality id ``unparsed``.
     """
-    answered = {
-        b.get("tool_use_id")
-        for r in records
-        if r["type"] == "user"
-        for b in _blocks(r)
-        if b.get("type") == "tool_result"
-        and not b.get("is_error")
-        and not _PENDING_RESULT.search(_result_text(b))
-    }
+    answered = _bash_answers(records)
     asks: list[tuple[AskEvidence, bool]] = []
     for k, record in enumerate(records):
         if record["type"] != "assistant":
@@ -763,7 +876,12 @@ def detect_asks(
             elif not q or q != key:
                 continue
             low, high = sorted((m, b))
-            if not any(_is_human_reply(r) for r in records[low + 1 : high]):
+            # a finished background command is recorded as a user record, but nobody wrote it
+            if not any(
+                _is_human_reply(r)
+                and not _text_of(r).lstrip().startswith("<task-notification>")
+                for r in records[low + 1 : high]
+            ):
                 return True
         return False
 

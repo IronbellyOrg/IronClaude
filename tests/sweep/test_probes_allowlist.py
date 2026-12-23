@@ -5803,3 +5803,85 @@ def test_a_bound_package_decides_the_stage_before_a_spec_run(
 
     assert (facts.stage_index, facts.basis, facts.active) == (2, "ledger+plan", True)
     assert _states(facts)["enrichment"] == "missing"  # the milestones are still shown
+
+
+# Issue 1599: the last reply of a session and the times of its helper logs.
+def _lines(*records: tuple[str, str]) -> bytes:
+    return "".join(
+        json.dumps({"type": kind, "timestamp": ts, "sessionId": "s1"}) + "\n"
+        for kind, ts in records
+    ).encode("utf-8")
+
+
+def _helper_log(path: Path, when: datetime, name: str = "agent-1.jsonl") -> Path:
+    folder = path.parent / path.stem / "subagents"
+    folder.mkdir(parents=True, exist_ok=True)
+    log = folder / name
+    log.write_text("not json: never opened")
+    os.utime(log, (when.timestamp(), when.timestamp()))
+    return log
+
+
+def test_only_an_assistant_record_sets_the_last_reply_time(sweep_root):
+    path = sweep_root.transcript(
+        raw=_lines(
+            ("assistant", "2026-11-08T07:00:00Z"),
+            ("user", "2026-11-08T08:00:00Z"),
+            ("queue-operation", "2026-11-08T08:00:01Z"),
+            ("system", "2026-11-08T08:00:02Z"),
+        )
+    )
+
+    tail = probes.read_transcript_tail(path)
+
+    assert tail.last_reply_ts == datetime(2026, 11, 8, 7, 0, tzinfo=UTC)
+    assert tail.last_record_ts == datetime(2026, 11, 8, 8, 0, 2, tzinfo=UTC)
+    assert tail.helper_ts is None  # no helper folder
+
+
+def test_a_transcript_with_no_assistant_record_has_no_last_reply_time(sweep_root):
+    path = sweep_root.transcript(raw=_lines(("user", "2026-11-08T08:00:00Z")))
+
+    assert probes.read_transcript_tail(path).last_reply_ts is None
+
+
+def test_the_newest_helper_log_sets_the_helper_time(sweep_root):
+    path = sweep_root.transcript(raw=_lines(("assistant", "2026-11-08T07:00:00Z")))
+    newest = datetime(2026, 11, 8, 9, 0, tzinfo=UTC)
+    _helper_log(path, datetime(2026, 11, 8, 8, 0, tzinfo=UTC))
+    _helper_log(path, newest, "agent-2.jsonl")
+    _helper_log(path, datetime(2026, 11, 8, 10, 0, tzinfo=UTC), "notes.txt")
+
+    assert probes.read_transcript_tail(path).helper_ts == newest
+
+
+@pytest.mark.parametrize("linked", ["session", "subagents", "log"])
+def test_a_symlinked_helper_path_gives_no_helper_time(sweep_root, tmp_path, linked):
+    path = sweep_root.transcript(raw=_lines(("assistant", "2026-11-08T07:00:00Z")))
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    real = _helper_log(elsewhere / path.name, datetime(2026, 11, 8, 9, 0, tzinfo=UTC))
+    session = path.parent / path.stem
+    link, target = {
+        "session": (session, real.parent.parent),
+        "subagents": (session / "subagents", real.parent),
+        "log": (session / "subagents" / real.name, real),
+    }[linked]
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(target)
+
+    assert probes.read_transcript_tail(path).helper_ts is None
+
+
+def test_an_unreadable_helper_folder_gives_no_helper_time(sweep_root, monkeypatch):
+    path = sweep_root.transcript(raw=_lines(("assistant", "2026-11-08T07:00:00Z")))
+    _helper_log(path, datetime(2026, 11, 8, 9, 0, tzinfo=UTC))
+
+    def refuse(folder):
+        raise PermissionError(folder)
+
+    monkeypatch.setattr(probes.os, "scandir", refuse)
+
+    tail = probes.read_transcript_tail(path)
+
+    assert (tail.readable, tail.helper_ts) == (True, None)

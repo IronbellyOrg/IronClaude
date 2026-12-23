@@ -1233,6 +1233,33 @@ def test_a_dispatch_result_is_reported_as_settled_but_never_answers(world, tmp_p
     assert outstanding_ids(world) == [dispatch_id]
 
 
+@pytest.mark.stand_in
+def test_a_dispatch_ask_answered_by_a_later_check_is_settled_by_that_reply(
+    world, tmp_path
+):
+    tape = tape_path(world, tmp_path)
+    put(
+        tape,
+        tm.uses(
+            "d1",
+            "toolu_dsp",
+            "Bash",
+            {"command": "orca orchestration ask --question 'Use A or B?'"},
+            1,
+        ),
+        tm.returns("u1", "toolu_dsp", "Question msg_1 sent.", 2),
+        tm.uses("d2", "toolu_chk", "Bash", {"command": "orca orchestration check"}, 3),
+        tm.returns(
+            "u2", "toolu_chk", "msg_2 status from run:r\n  Re: Question\n  Use A.", 4
+        ),
+    )
+
+    out = tick(world, tmp_path, tape)
+
+    [found] = out.asks
+    assert found.settled_by == "u2"
+
+
 # ------------------------------------------------ where asks go, and the relay's own scan
 
 

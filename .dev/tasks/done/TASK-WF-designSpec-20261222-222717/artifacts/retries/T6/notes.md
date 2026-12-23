@@ -1,0 +1,3 @@
+50c8b0431bf175261eb0ba9b4dd0a3ad35342c8d
+A4 r4-1 F4.1 note docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:309 ac=scope n,n,n,n The awk and sha256sum recipe gives the same hash as the test only when the agent file ends with a newline; say so if the recipe is edited again.
+A4 r4-1 F4.2 note .dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md:58 ac=T6.AC3 n,n,n,n The sentence that Claude Code picks up a new skill or agent file without a restart rests on quotes of the sub-agents page fetched 2026-12-22; the final re-fetch of task 16 re-checks it (the page lists exceptions such as added directories, bare mode and disabled slash commands).

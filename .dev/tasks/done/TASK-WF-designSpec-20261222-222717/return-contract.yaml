@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261222-221656
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 3}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: ad7daec6ab363788bcaeaf020470847be9181b31dcb007bb75ac11768dafd869
+status: success
+slug: TASK-WF-designSpec-20261222-222717
+plan_path: ./TASK-WF-designSpec-20261222-222717.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-194801-issue-1582-developer-guide-rewrite/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1582/.dev/reflect/rereview-TASK-WF-designSpec-20261222-222717-final/report.md
+unresolved:
+  - "Follow-up candidates, not repaired (final review of the Medium pass): Medium, the fence rule of _prose_lines names only '##' lines inside fences while headings now span '#' to '###' (add a fenced bash '# ' comment line to the Task 1 fixture); Note, _fenced_blocks states no heading levels."
+  - "First review of the plan (full review, 2 reviewers, report /home/coder/workspaces/worktrees/IronClaude/issue-1582/.dev/reflect/pre-designSpec-20261222212326/REPORT.md, status partial: 7 citations dropped or corrected): 4 Blocking and 5 Medium findings were handled by the regeneration; the Notes N1 to N6 are not repaired, and the Medium finding M3 (reflect coverage inventory gaps) needs no plan edit."
+  - "Re-review of the regenerated plan (/home/coder/workspaces/worktrees/IronClaude/issue-1582/.dev/reflect/rereview-TASK-WF-designSpec-20261222-221656-1/report.md): all 4 earlier blockers resolved; Notes F2 and F4 and the Task 6 inline-path check (section 2 dead paths) remain as follow-up candidates."

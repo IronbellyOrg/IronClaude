@@ -1,0 +1,10 @@
+selected_tier: 1
+fired_rule_number: null   # section 5.1 hard override (--depth quick), so no rubric row fired
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 3
+per_signal_breakdown: {scope_size: 1, task_count: 0, blast_radius: 1, spec_density: 1, ambiguity_signals: 0}
+escalation_reason: "--depth quick pins Tier 1; confidence 0.73 and parsed-sparse both overridden with a warning"
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null

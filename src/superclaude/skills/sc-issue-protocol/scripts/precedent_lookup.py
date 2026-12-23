@@ -786,6 +786,13 @@ class Choice:
         return max(mine, key=lambda e: e["pr"]) if mine else None
 
 
+def _routed(match: str, entries: list[dict], issue: int) -> Choice:
+    """A matched choice; ``ambiguous`` when its entries disagree on mode or area."""
+    ambiguous = len({(e["mode"], e["area"]) for e in entries}) > 1
+    status = "ambiguous" if ambiguous else "matched"
+    return Choice(match, status, entries, issue, ambiguous=ambiguous)
+
+
 def choose(result: ScanResult, text: str, named: int | None) -> Choice:
     """Pick the precedent for a request from the valid entries of a scan."""
     if named is not None:
@@ -793,7 +800,7 @@ def choose(result: ScanResult, text: str, named: int | None) -> Choice:
             return Choice("unavailable", "unavailable", issue=named, why="conflict")
         entries = [e for e in result.entries if e["issue"] == named]
         if entries:
-            return Choice("named", "matched", entries, named)
+            return _routed("named", entries, named)
         return Choice("none", "none", issue=named, why="no_entry")
     words = request_words(text)
     hits = [e for e in result.entries if kind_matches(e, words)]
@@ -807,15 +814,7 @@ def choose(result: ScanResult, text: str, named: int | None) -> Choice:
         ranked = ranked[:MAX_MATCHES]
         issues = [item[1]["issue"] for item in ranked]
         entries = [e for e in result.entries if e["issue"] in issues]
-        routing = {(e["mode"], e["area"]) for e in entries}
-        ambiguous = len(routing) > 1
-        return Choice(
-            "kind",
-            "ambiguous" if ambiguous else "matched",
-            entries,
-            issues[0],
-            ambiguous=ambiguous,
-        )
+        return _routed("kind", entries, issues[0])
     near = [(overlap(e, words), e["pr"], e) for e in result.entries]
     near = [n for n in near if n[0] >= MIN_PATH_OVERLAP]
     if near:

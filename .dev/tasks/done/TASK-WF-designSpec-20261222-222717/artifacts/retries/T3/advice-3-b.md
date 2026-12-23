@@ -1,0 +1,28 @@
+model: gpt-6.1-sol family: gpt rung: T1 launch: opus family-fallback: no verified spawn path for a GPT T1 model on this install
+outcome: ready
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | Not missed. The reviewer marked it met (review-2.md:2), and the four names are at attempt-2.diff:57, 69, 78 and 87. | Keep the four function names as they are. Add no new `test_guide_` function, because Task 4 needs exactly 19 in total. |
+| T3.AC2 | The run was marked met (review-2.md:3), but the drift test was blocked on scope. Its allow-list at attempt-2.diff:20-23 exempts a whole line once two words appear anywhere on it. The word "section" comes from the guide's own links, for example guide lines 309, 800-805 and 1099. A line with a forbidden count therefore passes for a weak reason (review-2.md:5-6). The comment at attempt-2.diff:18-19 claims a check about the section heading that the code does not make. The reviewer's other suggested fix, "the literal file name together with a heading title" (review-2.md:6), would also break this AC. Old line 987 holds `~/.claude/WORKER-CONTRACT.md` and the real contract heading "Before the first task-create for a command" (WORKER-CONTRACT.md:291). That fix would silently exempt 987, which must stay a hit. | Check each match, not each line. A match is exempt only when three things hold: (1) the line names a rule id (WC-N); (2) the line holds the exact title of the contract heading under which that rule is defined, read from the contract through `REPO`; (3) the matched text appears word for word in that contract section, so the number really is quoted from the rule. Every other match is a hit, and that includes a count that has no allowed form. Drop the 500-line allowance from the filter. "500 lines" matches none of the drift patterns (attempt-2.diff:11-17), so the allowance never had anything to exempt. Pin that fact with a self-check instead. |
+| T3.AC3 | Not missed (review-2.md:4). The attempt adds lines only, after the Task 2 tests (attempt-2.diff:5-9). | No change. The retry replaces only the attempt's own added lines, so the file still differs from HEAD by added lines only. |
+
+differs-by: the allowance becomes a check on each match, tied to the contract itself. The cited WC rule's heading is read from WORKER-CONTRACT.md through `REPO`, and the matched number must appear in that rule's section. Earlier attempts used a lookahead over the whole line on free words ("section" in attempt 2).
+
+steps:
+1. Delete `DRIFT_ALLOWED` (attempt-2.diff:20-23) and its comment (attempt-2.diff:18-19). Keep `DRIFT_PATTERNS` (attempt-2.diff:11-17) unchanged.
+2. Add `_contract_rule_sections(contract_text)`. It runs the existing `_prose_lines` over the contract text, so fenced lines are skipped. It maps each rule id to two things: the title of the heading it is defined under (heading text with its `#` marks stripped), and the joined text of the lines under that heading. A rule counts as defined on its first `- **WC-N.` bullet or on a `### WC-N.` heading, where the heading is itself. On the live contract, for example, WC-10 maps to "2. Command-side rules" (WORKER-CONTRACT.md:28, 49).
+3. Add `_drift_hits(guide_text, contract_text)`. For every prose line, it finds each match of each drift pattern (`finditer`). It skips a match only when the line holds some rule id from step 2, that rule's heading title, and the matched text inside that rule's section text. It returns `(n, heading, line)` for every line that has a match it did not skip.
+4. Rewrite the body of `test_guide_has_no_drifting_counts_or_tag_fact_base`. First come in-memory self-checks with a small made-up contract (`"## 2. X\n- **WC-99. R.** keep 3 commands\n"`):
+   - `"3 commands (WC-99, 2. X)"` gives no hit.
+   - `"4 commands (WC-99, 2. X)"` gives a hit.
+   - The F2.1 line `"the 13 phase 1 commands by default (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers))"` gives a hit, checked against the real contract.
+   - A 500-line advice line with `https://code.claude.com/docs/en/skills` gives no hit.
+
+   Then assert that `_drift_hits(_guide_text(), (REPO / "src/superclaude/core/WORKER-CONTRACT.md").read_text())` is empty, with the message built by `_hits_message`.
+5. Leave the other three functions and the `_section_lines` helper (attempt-2.diff:35-94) unchanged.
+6. Run `uv run ruff check`, `uv run ruff format --check` and `uv run pytest tests/docs/test_post_release_docs.py -k test_guide_`. Confirm that the drift failure still names old lines 415, 419, 981, 986, 987, 1000, 1002 and 1154, that 987 is not exempted, and that the fenced line 278 is absent. Then run the two pinned tests and copy the failing function names into the run log of ./artifacts/guide-evidence.md.
+
+Files: /home/coder/workspaces/worktrees/IronClaude/issue-1582/tests/docs/test_post_release_docs.py, /home/coder/workspaces/worktrees/IronClaude/issue-1582/src/superclaude/core/WORKER-CONTRACT.md, /home/coder/workspaces/worktrees/IronClaude/issue-1582/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+
+Not run: I did not run the proposed code. I did check that none of the current hit lines (415, 419, 981, 986, 987, 1000, 1002 and 1154) holds a WC id together with its defining heading. Risk: the live contract has drift-pattern counts only in "## 5. Coordinator brief template" (WORKER-CONTRACT.md:533, 534, 542), and no WC rule is defined there. So today no guide line can use the exemption, and the section 8 rewrite has to remove those counts, not quote them. That fits the Constraints, but the person writing section 8 should know it.

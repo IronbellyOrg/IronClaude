@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1420Stage3R-20261223-042138
+plan_path: ./TASK-WF-issue1420Stage3R-20261223-042138.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 3 of 4: PASS with notes, scope changed lines plus prior blockers
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1420/.dev/tasks/to-do/TASK-WF-issue1420Stage3R-20261223-042138/artifacts/re-review/review-3.md
+unresolved:
+  - "Medium pass skipped: medium-ids read no id from ./artifacts/re-review/review-3.md and ./artifacts/prior-findings.md (3 unreadable)"
+  - "Follow-up candidates, re-review: trial jobs.json is saved before its folder exists; Tasks 9 and 11 write no explicit left-out id list; outcomes not compared across renamed test ids"
+  - "Follow-up candidates, review 2: M-07 patch files and commit hooks; M-08 no saved split-run records for Task 4; M-09 save folders not created"
+supersedes: TASK-WF-issue1420Stage3R-20261223-040531
+remediation_route: surgical
+finding_counts: {"blocking": 6, "label_high": 0, "medium": 3, "note": 1}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 7d14be52c6664d91ff0bc79a91af50e6a609be999c1c5419e86d70f1970c226d

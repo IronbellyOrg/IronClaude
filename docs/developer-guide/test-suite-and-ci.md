@@ -51,12 +51,12 @@ A change to these files fails a test even when the behaviour is fine. Change the
 | Job | What it runs | Evidence |
 |---|---|---|
 | `plan` ("Plan the shards") | Since the change for issue 1420: `scripts/ci_selection.py check --phase plan`, then `partition`, which reads the shard count from `tests/ci_support/lanes.yaml` and hands the count, the assignment hash and the shard indexes to the next jobs | `test.yml` (working tree, job `plan`; the tag has one job `test` at `test.yml:11-47`) |
-| `shard` ("Test shard N of K", one job per shard) | Installs `.[dev]` and `pytest-xdist`, runs `make sync-dev`, recomputes the files of its shard and compares the assignment hash, then `pytest -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py "@<file list>"` | `test.yml` (working tree, job `shard`) |
+| `shard` ("Test shard N of K", one job per shard) | Installs `.[dev]` and `pytest-xdist`, runs `make sync-dev`, recomputes the files of its shard and compares the assignment hash, then `pytest -n auto --dist worksteal --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py "@<file list>"` | `test.yml` (working tree, job `shard`) |
 | `test` ("Test on Python 3.10", the gate) | Needs `plan` and `shard`, requires one record per expected shard and fails unless every needed job succeeded; it runs no pytest | `test.yml` (working tree, job `test`) |
 | `swarm-marker-matrix` | `pytest tests/swarm/ -m imm` and `-m inv`, one lane each | `test.yml:49-80` |
 | `lint` ("Lint, Plugin, Sync and Dependency Checks") | `scripts/ruff.sh check src/ tests/`, `scripts/ruff.sh format --check src/ tests/`, the plugin-loaded and fixtures checks, `make verify-deps`, `make sync-dev`, `make verify-sync`, `make lint-architecture`, then `tests/cli/test_verify_sync_hooks.py` serially | `test.yml:82-142` |
 | `doctor-check` | Installs the Claude CLI, runs `superclaude install` and `superclaude doctor --verbose` | `test.yml:144-189` |
-| `test-summary` ("Test Summary") | At the tag it needs the four jobs above (`test`, `swarm-marker-matrix`, `lint`, `doctor-check`) and fails if any failed or was cancelled; since the change for issue 1420 it needs `plan`, `shard`, `test`, `swarm-marker-matrix`, `lint` and `doctor-check`, fails unless every one succeeded (a skipped job fails it too) and checks the recorded lanes (see the last section) | `test.yml:191-200` (at the tag) |
+| `test-summary` ("Test Summary") | At the tag it needs the four jobs above (`test`, `swarm-marker-matrix`, `lint`, `doctor-check`) and fails if any failed or was cancelled; since the change for issue 1420 it needs `plan`, `shard`, `swarm-marker-matrix`, `lint` and `doctor-check` (the gate `test` runs beside it), fails unless every one succeeded (a skipped job fails it too) and checks the recorded lanes (see the last section) | `test.yml:191-200` (at the tag) |
 
 Two rules follow from the file:
 
@@ -71,7 +71,7 @@ This section describes how the Python 3.10 job is made faster (issue 1420). It a
 
 ### The job graph
 
-The planner `plan` ("Plan the shards") checks the plan and runs `partition`; it hands the shard count `K`, the assignment hash and the list of shard indexes to the shard jobs. Each shard job "Test shard N of K" recomputes the files of its shard, fails if its assignment hash differs from the planner's or its list is empty, and runs those files through a pytest argument file (`"@<file>"`, which needs pytest 8.2 or later). The gate job `test`, which keeps the display name "Test on Python 3.10" that the staging parity script and the branch protection list, needs `plan` and `shard`, requires one record per expected shard and runs no pytest. `test-summary` ("Test Summary") needs all of them. The shard count is written once, as `shards` in `tests/ci_support/lanes.yaml`; the workflow never types it. A change of `shards` changes the job names that the staging parity check compares between the proof head and the latest merged pull request head, so a new count is merged into the development branch before the next staging proof is cut.
+The planner `plan` ("Plan the shards") checks the plan and runs `partition`; it hands the shard count `K`, the assignment hash and the list of shard indexes to the shard jobs. Each shard job "Test shard N of K" recomputes the files of its shard, fails if its assignment hash differs from the planner's or its list is empty, and runs those files through a pytest argument file (`"@<file>"`, which needs pytest 8.2 or later). The gate job `test`, which keeps the display name "Test on Python 3.10" that the staging parity script and the branch protection list, needs `plan` and `shard`, requires one record per expected shard, checks out nothing and runs no pytest. `test-summary` ("Test Summary") needs the planner, the shards, the swarm lanes, `lint` and `doctor-check`, but not the gate: it runs beside the gate and has every need the gate has, so a red gate still turns the run red and a missing shard record still fails the summary. The planner and the summary check out only `tests` and `scripts` (with the top-level files). The shard count is written once, as `shards` in `tests/ci_support/lanes.yaml`; the workflow never types it. A change of `shards` changes the job names that the staging parity check compares between the proof head and the latest merged pull request head, so a new count is merged into the development branch before the next staging proof is cut.
 
 ### Recording and the lane table
 
@@ -96,7 +96,7 @@ Locally: `make ci-check` runs the inventory, `ledger --validate` and the plan ph
 
 ### The ledger
 
-`tests/ci_support/ledger.yaml` lists every test that is dropped, merged, moved, reduced or kept on purpose, so that a test that disappears from a lane is always explained. The five actions are `drop`, `merge`, `move`, `reduce` and `keep`. A row other than `keep` needs the protection lost, why the return on investment is too low, what still covers it, how to revert it, an approver, and the time saved (measured worker seconds and run links). The file starts with one `keep` row for every id that the big job and a swarm lane both collect today; their approver reads "pending: reviewer of this pull request" until the owner names who approves ledger actions.
+`tests/ci_support/ledger.yaml` lists every test that is dropped, merged, moved, reduced or kept on purpose, so that a test that disappears from a lane is always explained. The five actions are `drop`, `merge`, `move`, `reduce` and `keep`. A row other than `keep` needs the protection lost, why the return on investment is too low, what still covers it, how to revert it, an approver, and the time saved (measured worker seconds and run links). The file starts with one `keep` row for every id that the big job and a swarm lane both collect today; the coordinator approved them on 2026-12-23 (approver `COORD-IronClaude, 2026-12-23`). On a `drop`, `merge`, `move` or `reduce` row the approver must read `owner: <name>, <date>`, and `ledger --validate` refuses anything else. That guards against mistakes only: the tool cannot tell who typed the text.
 
 ### Fail-closed aggregation and the artifacts
 
@@ -108,8 +108,13 @@ Each lane (every shard lane, `swarm-imm`, `swarm-inv` and `lint-serial`) writes 
 
 Because a workflow that only starts by hand has no run on a pull request head, the staging proof (row P3 of `docs/developer-guide/branch-protection.md`) has one extra step: once `ci-trial.yml` is on the staging branch, the owner starts `gh workflow run "CI trial" --repo IronbellyOrg/IronClaude --ref <the proof head branch>` and the run must show in the run list of the proof head.
 
-### The owner's answer and the decisions still open
+### The owner's rules
 
-On 2026-12-22 the owner answered the question whether splitting the one job into jobs that run side by side counts toward the five times target (decision D1 of the design): "9) yes - we also have the capacity to spin up more runners if needed". The longest shard job therefore counts, and the time until every required result is printed beside it; whether that time is also a target stays open. The five times target is not claimed as a result of this change: no hosted run of the split graph has measured it yet, and a prediction from the timing record is not a result.
+On 2026-12-22 the owner answered the question whether splitting the one job into jobs that run side by side counts toward the five times target (decision D1 of the design): "9) yes - we also have the capacity to spin up more runners if needed". On 2026-12-23 the owner answered the remaining questions in chat: "everything approved except 10 - hold until 80%" (item 10 is not about this issue). The four rules that answer settles:
 
-Three decisions are still open and are not decided here: the sample rule for the baseline and final runs (until the owner rules, at least three runs of each and the median with its spread), who approves ledger actions (the 191 `keep` rows still read "pending: reviewer of this pull request"), and whether tests may move to a later lane (no `move` row is written).
+1. Sample rule: at least three runs before and at least three after, and the median is reported with its spread.
+2. The total wait until every required result is in is also part of the five times target, beside the longest shard job.
+3. The coordinator approves `keep` rows of the ledger; only the owner approves a row that drops, merges, moves or reduces a test.
+4. No test moves to a later lane without the owner's own yes for that test.
+
+The five times target is not claimed as a result of this change: a prediction from the timing record is not a result.

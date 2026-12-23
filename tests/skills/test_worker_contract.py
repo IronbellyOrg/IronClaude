@@ -407,6 +407,7 @@ RULE_PHRASES = {
         [
             "**Change watcher (issue 1347).** A model-free job, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes",
             "sends one `status` wake whose first body line is `[SWEEP-CHANGE] <event id>`",
+            "when a row changed or appeared, or a worker or session row is gone from the sweep (a pull request or inbox message that leaves its list is not announced)",
             "It takes the Run from that report, so no command binds it, and it never runs a sweep of its own and never decides anything.",
             "Its health is shown by `superclaude engine status`, which the coordinator reads beside `superclaude asks net-status` on every start, wake and wait timeout",
             "reinstalling it needs the owner's go",
@@ -5688,6 +5689,27 @@ def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical
     assert "after the coordinator's O2 instruction" in text
     assert "only under standing order O3" in text
     assert mirror.read_bytes() == guide.read_bytes()
+
+
+def test_no_installed_text_still_says_the_engine_tick_is_not_scheduled():
+    for path in (
+        _REPO / "src" / "superclaude" / "core" / "HOW-WE-WORK.md",
+        _REPO
+        / "plugins"
+        / "superclaude"
+        / "skills"
+        / "sc-recommend"
+        / "refs"
+        / "HOW-WE-WORK.md",
+        _REPO / "src" / "superclaude" / "commands" / "sweep.md",
+    ):
+        text = path.read_text(encoding="utf-8")
+        assert "not yet scheduled" not in text, path
+        assert "nothing starts that tick" not in text, path
+        assert (
+            "The engine tick starts on a timer only where a host cron line was installed; "
+            "no `superclaude` command installs one."
+        ) in text, path
 
 
 _F12_COMMIT = "27e91dc2d3e70d3da4e1c62e165f54983313793e"

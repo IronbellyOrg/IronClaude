@@ -1,0 +1,4 @@
+    table = cli.lanes.load_lanes()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========== 722 passed, 3 skipped, 21 warnings in 176.80s (0:02:56) ============

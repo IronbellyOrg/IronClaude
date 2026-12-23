@@ -1,0 +1,265 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index 6ff2d11da..0ebcaaf93 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -1114,6 +1114,13 @@ def finish_attempt(attempt: dict, target: int, steps) -> dict:
+         attempt["target_kind"] = kind
+         attempt["found"] = attempt["target_flagged"] and kind not in (None, "None")
+     attempt["seconds"]["total"] = time.monotonic() - started
++    tokens = attempt["tokens"]
++    attempt["input_total"] = (
++        tokens["input"]
++        + tokens["cache_write"]
++        + tokens["cache_read"]
++        + attempt.get("jev_tokens", {}).get("input", 0)
++    )
+     return attempt
+ 
+ 
+@@ -1250,6 +1257,151 @@ def arm_wordrank(ctx: Ctx, run: Run, set_name: str, case: dict, records: dict) -
+ ARMS["wordrank"] = arm_wordrank
+ 
+ 
++# ------------------------------------------------------------------------- Jev screen
++
++
++def jev_batches(conf: dict, description_text: str, lines: list):
++    """(number, index line) pairs, packed under both request limits."""
++    settings = conf["settings"]
++    start = len(description_text) // 4  # an estimate: four characters to a token
++    batch, size = [], start
++    for number, line in lines:
++        cost = len(line) // 4 + 1
++        if batch and (
++            len(batch) >= settings["jev_questions_per_request"]
++            or size + cost > settings["jev_state_tokens_per_request"]
++        ):
++            yield batch
++            batch, size = [], start
++        batch.append((number, line))
++        size += cost
++    if batch:
++        yield batch
++
++
++def jev_request(conf: dict, description_text: str, batch: list) -> tuple[dict, dict]:
++    settings = conf["settings"]
++    state = {
++        "new_issue": description_text,
++        "existing_issues": "\n".join(line for _, line in batch),
++    }
++    criteria = {
++        "true": settings["jev_criteria_true"],
++        "false": settings["jev_criteria_false"],
++    }
++    questions = {
++        f"i{number}": {
++            "type": "noul",
++            "instructions": settings["jev_question"].format(number=f"#{number}"),
++            "criteria": criteria,
++        }
++        for number, _ in batch
++    }
++    return state, questions
++
++
++def reserve_spend(ctx: Ctx, conf: dict, requests: list) -> bool:
++    """Add the list price of the requests to the running total, unless it passes the limit.
++
++    The total is an estimate kept over all freezes; measured token counts are separate.
++    """
++    settings = conf["settings"]
++    path = ctx.data / "jev-spend.json"
++    total = read_json(path)["usd"] if path.is_file() else 0.0
++    price = settings["jev_usd_per_million_input_tokens"] / 1_000_000
++    total += sum(len(json.dumps(r)) // 4 for r in requests) * price
++    if total > settings["jev_spend_limit_usd"]:
++        return False
++    write_json(path, {"usd": total})
++    return True
++
++
++def add_jev(attempt: dict, call: Call) -> None:
++    attempt["calls"] += 1
++    if call.tokens:  # only what the reply reported; never an estimate
++        total = attempt.setdefault("jev_tokens", {"input": 0, "output": 0})
++        for name, value in call.tokens.items():
++            total[name] += value
++    served = attempt.setdefault("jev_served", [])
++    served += [m for m in call.served if m not in served]
++
++
++def jev_screen(
++    ctx: Ctx, run: Run, attempt: dict, description_text: str, records: list[dict]
++) -> set[int]:
++    """One Noul question per candidate over its index line; the flagged numbers."""
++    index_line = fetch_module(ctx).index_line
++    lines = [(r["number"], index_line(r)) for r in records]
++    pending = list(jev_batches(run.conf, description_text, sorted(lines)))
++    flagged: set[int] = set()
++    for round_number in (1, 2):
++        requests = [jev_request(run.conf, description_text, b) for b in pending]
++        if not reserve_spend(ctx, run.conf, requests):
++            attempt["stop"] = True
++            raise Unfinished("unavailable", "the Jev spend limit is reached")
++        with ThreadPoolExecutor(run.conf["settings"]["parallel_calls"]) as pool:
++            calls = list(pool.map(lambda r: call_jev(run.conf, *r), requests))
++        for call in calls:
++            add_jev(attempt, call)
++        for call in calls:
++            if call.status in ("infra", "unavailable"):
++                raise Unfinished(call.status, f"Jev: {call.reason}")
++        invalid = []
++        for batch, call in zip(pending, calls):
++            if call.status == "invalid":
++                invalid.append(batch)
++                continue
++            threshold = run.conf["settings"]["jev_threshold"]
++            flagged |= {n for n, _ in batch if call.answers[f"i{n}"] >= threshold}
++        if not invalid:
++            return flagged
++        pending = invalid
++        if round_number == 1:
++            attempt["retries"] += len(invalid)
++    raise Refused("a Jev reply was invalid twice")
++
++
++def write_screen_replies(work: Path, flagged: set[int]) -> None:
++    """The flagged numbers as screen replies over the same index parts."""
++    for k in range(1, part_count(work) + 1):
++        text = (work / f"index-{k}.txt").read_text(encoding="utf-8")
++        here = [int(n) for n in re.findall(r"(?m)^#(\d+) \[", text)]
++        picked = [f"#{n}" for n in here if n in flagged]
++        (work / f"screen-{k}.md").write_text(
++            "\n".join(picked) or "None", encoding="utf-8"
++        )
++
++
++def arm_jev(ctx: Ctx, run: Run, set_name: str, case: dict, records: dict) -> dict:
++    """Jev replaces the screen; the flagged issues go to the current judge."""
++    attempt = new_attempt()
++    pool = [records[n] for n in case["numbers"]]
++
++    def steps() -> None:
++        flagged = timed(
++            attempt,
++            "screen",
++            lambda: jev_screen(ctx, run, attempt, case["description"], pool),
++        )
++        if set_name == "s10k":  # the screen only
++            attempt["flagged"] = sorted(flagged)
++            return
++        work = new_work(ctx, pool, case["description"])
++        write_screen_replies(work, flagged)
++        if build_shortlist(ctx, work)[0] != 0:
++            raise Refused("the screen replies were refused")
++        attempt["flagged"] = read_shortlist(work)
++        judge_and_merge(ctx, run, attempt, work, run.conf["settings"]["baseline_model"])
++
++    finish_attempt(attempt, case["existing"], steps)
++    if set_name == "s10k":
++        attempt["found"] = None  # nothing was judged
++    return attempt
++
++
++ARMS["jev"] = arm_jev
++
++
+ def cmd_measure(ctx: Ctx, args) -> int:
+     freeze = check_freeze(ctx)
+     if args.arm in freeze["blocked"]:
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 4019da475..ee9ad085c 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -935,3 +935,90 @@ def test_word_ranking_on_ten_thousand_keeps_retention_only(crowded, model):
+     result = record_["attempts"][0]
+     assert result["retention"]["union"] is False and result["found"] is None
+     assert result["calls"] == 0 and model.asked == []
++
++
++@pytest.fixture
++def jev(monkeypatch):
++    """A scripted Jev service behind the real `call_jev`."""
++    monkeypatch.setenv("JEV_API_URL", "http://example.invalid")
++    monkeypatch.setenv("JEV_API_KEY", KEY)
++    script = SimpleNamespace(
++        probability={10: 0.3, 11: 0.29}, posts=[], timeout=False, drop_usage=False
++    )
++
++    def post(url, headers, data, timeout):
++        body = json.loads(data)
++        script.posts.append(body)
++        if script.timeout:
++            raise TimeoutError
++        answers = {
++            qid: {"noul": script.probability.get(int(qid[1:]), 0.01)}
++            for qid in body["questions"]
++        }
++        reply = {"model": body["model"], "answers": answers}
++        if not script.drop_usage:
++            reply["usage"] = {"input_tokens": 1000, "output_tokens": 7}
++        return json.dumps(reply).encode()
++
++    monkeypatch.setattr(runner, "http_post", post)
++    return script
++
++
++def test_jev_requests_stay_under_both_limits(ctx):
++    conf = runner.manifest(ctx)
++    short = [(n, f"#{n} [OPEN] x") for n in range(300)]
++    batches = list(runner.jev_batches(conf, "new", short))
++    assert [len(b) for b in batches] == [128, 128, 44]
++    long = [(n, "word " * 200) for n in range(300)]  # about 250 tokens each
++    batches = list(runner.jev_batches(conf, "new", long))
++    assert sum(map(len, batches)) == 300
++    assert all(sum(len(t) // 4 + 1 for _, t in b) <= 24_000 for b in batches)
++
++
++def test_jev_flags_at_the_threshold_and_the_judge_gets_those(ready, model, jev):
++    freeze(ready)
++    result = measured(ready, arm="jev")["attempts"][0]
++    assert result["flagged"] == [10] and result["found"] is True
++    group = model.asked[0][3]["group-1.md"]
++    assert re.findall(r"(?m)^=+ issue #(\d+) ", group) == ["10"]
++    assert not any("index-1.txt" in files for _, _, files, _ in model.asked)
++    assert result["jev_tokens"] == {"input": 1000, "output": 7}
++    assert result["tokens"]["input"] == 10  # the judge alone
++    assert result["input_total"] == 10 + 2 + 3 + 1000
++
++
++@pytest.mark.parametrize("failure", ["timeout", "drop_usage"])
++def test_a_failed_jev_call_stores_no_token_count(ready, model, jev, failure):
++    setattr(jev, failure, True)
++    freeze(ready)
++    record_ = measured(ready, arm="jev")
++    result = record_["attempts"][0]
++    assert record_["status"] == ("infra" if failure == "timeout" else "unavailable")
++    assert "jev_tokens" not in result and result["input_total"] == 0
++    assert result["found"] is None and model.asked == []
++
++
++def test_the_jev_spend_total_outlives_a_new_freeze(ready, model, jev):
++    freeze(ready)
++    measure(ready, arm="jev")
++    spent = runner.read_json(ready.data / "jev-spend.json")["usd"]
++    assert spent > 0
++    conf = runner.manifest(ready)
++    conf["settings"]["jev_spend_limit_usd"] = spent
++    runner.save_manifest(ready, conf)
++    freeze(ready, replace=True)
++    sent = len(jev.posts)
++    with pytest.raises(runner.Stop, match="spend limit"):
++        measure(ready, arm="jev")
++    assert len(jev.posts) == sent
++    fid = runner.read_json(runner.freeze_path(ready))["id"]
++    kept = runner.read_json(ready.data / "records" / fid / "jev/s0/p20-10.json")
++    assert "spend limit" in kept["attempts"][0]["reason"]
++    assert runner.read_json(ready.data / "jev-spend.json")["usd"] == spent
++
++
++def test_jev_on_ten_thousand_screens_only(ready, model, jev):
++    freeze(ready)
++    result = measured(ready, arm="jev", set_name="s10k")["attempts"][0]
++    assert result["flagged"] == [10] and result["target_flagged"] is True
++    assert result["found"] is None and model.asked == []

@@ -1,0 +1,15 @@
+Options of each scripts/ci_selection.py command in hosted-run-commands.md, against that subcommand's --help:
+  report --baseline: listed
+  report --candidate: listed
+  check --phase: listed
+  check --baseline-records: listed
+  check --candidate-records: listed
+  check --expected: listed
+  check --phase value compare: listed
+  trials --verify: listed
+Each -f input of the dispatch commands, against .github/workflows/ci-trial.yml:
+  strategy (input): values S-01, S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-10 all in options
+  arm (input): value baseline in options
+  manifest (input): manifest exists for every strategy
+  arm (input): value candidate in options
+result: ok

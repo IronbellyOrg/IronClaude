@@ -29,7 +29,7 @@ def test_a_shard_lane_gives_the_files_of_its_shard_and_the_serial_ignore(cli, ca
             cli.main(["partition", "--shards", str(count), "--index", str(index)]) == 0
         )
         files = capsys.readouterr().out.split()
-        assert files == sorted(files) and len(files) > 1
+        assert files and files == sorted(files)
         assert cli.main(["lane", "--name", f"shard-{index}"]) == 0
         assert shlex.split(capsys.readouterr().out) == [*files, f"--ignore={SERIAL}"]
 

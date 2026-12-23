@@ -71,6 +71,7 @@ CELL_MAX: int = 200  # SP-23 (D4): a table cell is cut to this many characters
 
 _IDLE = CLASSES[5]  # "idle": the Historical sessions rows
 _UNKNOWN = CLASSES[7]  # "could not determine"
+_SILENT = CLASSES[8]  # "live but silent" (issue 1599)
 
 NO_RECORDS = "No matching records. This is not an all-clear."
 DISTINCT = "Distinct affected sessions: {n} (set union, not a sum)"
@@ -144,6 +145,7 @@ NEXT_INSPECTION: dict[str, str] = {
     "terminal_ask": "read the open ask in the worker's last transcript lines: the marker "
     "line, or the selection with its options",
     "working": "read the worker's last transcript lines to confirm it is active",
+    "silent": "read the worker's last transcript lines and check what it is waiting for",
     "finished": "read the worker's report file and its contract",
     "idle": "read the session's last transcript lines",
     "person_active": "read the session's last transcript lines",
@@ -767,13 +769,13 @@ def _shift_brief(result: SweepResult, ctx: SweepContext) -> str:
         r.row.row_id
         for r in result.rows
         if r.classification.waiting_kind in ("a", "b")
-        or r.classification.class_name == _UNKNOWN
+        or r.classification.class_name in (_UNKNOWN, _SILENT)
     }
     return "\n".join(
         [
             "## Shift Brief",
             "",
-            "Sessions waiting on a person (a or b) or could not determine:",
+            "Sessions waiting on a person (a or b), live but silent or could not determine:",
             _distinct(needing),
             "Raw logs are omitted. This brief is not an assurance of completeness.",
         ]

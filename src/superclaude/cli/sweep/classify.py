@@ -56,6 +56,7 @@ JOIN_PATH = "B"
     C_IDLE,
     C_PERSON_ACTIVE,
     C_UNKNOWN,
+    C_SILENT,
 ) = CLASSES
 
 # Notes and reasons, byte-exact from DESIGN section 7.2 and the R3 fixes.
@@ -101,6 +102,8 @@ NOTE_NO_CONTRACT = "no contract read for this row; finished needs a parsed contr
 # Prefix of the note a parsed contract that fails ``contract_problems`` adds to its row.
 # Must equal ``report.INVALID_CONTRACT``.
 NOTE_INVALID_CONTRACT = "invalid contract:"
+# Forced notes that do not undo a row classed by its log (issue 1599).
+_LOG_EXEMPT = frozenset({NOTE_CONTRACT_UNREADABLE, NOTE_INCONSISTENT})
 REASON_WORKTREE_UNREADABLE = "unscanned: worktree not readable"
 REASON_NOT_OBSERVABLE = (
     "report read, open PR and unmerged commits not observable"  # SPEC section 7
@@ -322,6 +325,30 @@ def _exit_contradicted(row: SessionRow, ctx: SweepContext) -> bool:
     )
 
 
+def _replying(row: SessionRow, ctx: SweepContext) -> bool:
+    """A fresh reply shows the session is working, whatever Orca says (issue 1599).
+
+    A settled Dispatch needs a reply past its close, by the same margin as the exit check, and a
+    session with no Orca row that a person started is left to the person rules.
+    """
+    last = row.last_reply
+    if (
+        row.transcript_readable is not True
+        or last is None
+        or not 0 <= (ctx.now - last).total_seconds() <= QUIET_AFTER_S
+    ):
+        return False
+    orca = row.orca
+    if orca is None:
+        return row.person_started is not True
+    if not _settled(orca):
+        return True
+    return (
+        orca.dispatch_ended is not None
+        and last > orca.dispatch_ended + EXIT_CONTRADICTION_MARGIN
+    )
+
+
 def _rule_blocked_contract(row: SessionRow, ctx: SweepContext) -> Classification | None:
     return _blocked_contract(row)[0]
 
@@ -387,6 +414,47 @@ def _rule_terminal_ask(row: SessionRow, ctx: SweepContext) -> Classification | N
     )
 
 
+def _rule_silent(row: SessionRow, ctx: SweepContext) -> Classification | None:
+    """A live, or resumed, worker that has not replied for over ``QUIET_AFTER_S`` (issue 1599).
+
+    A request to inspect, never a stall proof: one command running longer than the limit reads
+    the same. With no reply at all the Dispatch start is the reference.
+    """
+    orca = row.orca
+    if orca is None or row.transcript_readable is not True:
+        return None
+    since = row.last_reply or orca.dispatch_started
+    if since is None or (ctx.now - since).total_seconds() <= QUIET_AFTER_S:
+        return None
+    live = orca.liveness_verdict == "live"
+    if not _settled(orca):
+        matched = live
+    else:
+        resumed = (
+            orca.dispatch_ended is not None
+            and row.last_reply is not None
+            and row.last_reply > orca.dispatch_ended + EXIT_CONTRADICTION_MARGIN
+            and row.last_reply >= ctx.window_start
+        )
+        matched = resumed or (live and _rule_finished(row, ctx) is None)
+    if not matched:
+        return None
+    # With no reply time, a reply may still lie before a cut tail, so only the reading is claimed.
+    what = (
+        "no reply since" if row.last_reply else "no reply read since the Dispatch start"
+    )
+    evidence = (
+        f"{what} {since.isoformat()}; Orca outcome {orca.outcome}, "
+        f"liveness_verdict {orca.liveness_verdict}"
+    )
+    return _classification(C_SILENT, "silent", evidence)
+
+
+def _by_log(cls: Classification, row: SessionRow, ctx: SweepContext) -> bool:
+    """True when the class rests on what the session's log shows (issue 1599)."""
+    return cls.rule == "silent" or (cls.rule == "working" and _replying(row, ctx))
+
+
 def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     # The four conditions of DESIGN 7.2 (SP-24), with the names captured from a running
     # worker on 2026-11-16: projection.liveness.verdict "live", projection.outcome
@@ -394,6 +462,17 @@ def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     # agentWait present with value null. A non-null agentWait never gets here: rule 4
     # takes it first. What a non-null agentWait means is UNVERIFIED (never captured).
     orca = row.orca
+    # Issue 1599: tried first, so the evidence names the reply time when the log proves work.
+    if _replying(row, ctx):
+        assert row.last_reply is not None
+        unused = (
+            "no Orca row"
+            if orca is None
+            else f"Orca outcome {orca.outcome} and liveness_verdict "
+            f"{orca.liveness_verdict} not used"
+        )
+        evidence = f"session replied at {row.last_reply.isoformat()}; {unused}"
+        return _classification(C_WORKING, "working", evidence)
     if (
         orca is not None
         and orca.liveness_verdict == "live"
@@ -528,6 +607,7 @@ RULES: tuple[Rule, ...] = (
     Rule("fenced", _rule_fenced),
     Rule("waiting_signal", _rule_waiting_signal),
     Rule("terminal_ask", _rule_terminal_ask),
+    Rule("silent", _rule_silent),
     Rule("working", _rule_working),
     Rule("finished", _rule_finished),
     Rule("idle", _rule_idle),
@@ -570,7 +650,12 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
         notes.append(f"{NOTE_INVALID_CONTRACT} " + "; ".join(problems))
     result = replace(result, notes=_unique(notes))
     if _kept_conflict(row.contract, row.orca):
-        result = _force_unknown(result, (NOTE_KEPT_CONFLICT,))
+        if _by_log(result, row, ctx):  # the log stands (issue 1599)
+            result = replace(
+                result, notes=_unique(result.notes + (NOTE_KEPT_CONFLICT,))
+            )
+        else:
+            result = _force_unknown(result, (NOTE_KEPT_CONFLICT,))
     if row.transcript_readable is False:
         result = _force_unknown(result, (NOTE_TRANSCRIPT_UNREADABLE,))
     return result
@@ -998,6 +1083,14 @@ def _last_activity(tail: TranscriptTail) -> tuple[datetime, str]:
     return tail.mtime, "transcript st_mtime"
 
 
+def _last_reply(tail: TranscriptTail) -> datetime | None:
+    """The later of the last assistant record and the newest helper log (issue 1599)."""
+    if tail.last_reply_ts is None and not tail.tail_complete:
+        return None  # the reply may be before the cut: no helper log stands in
+    times = [t for t in (tail.last_reply_ts, tail.helper_ts) if t is not None]
+    return max(times, default=None)
+
+
 def _lifecycle(orca: OrcaObservation | None) -> str:
     # REPORT:1248: source is the Orca outcome; settled -> settled, else running;
     # no outcome observed -> unknown.
@@ -1009,11 +1102,16 @@ def _lifecycle(orca: OrcaObservation | None) -> str:
 def progress_of(row: SessionRow, cls: Classification, ctx: SweepContext) -> str:
     """The progress value of a row (issue 1599): ``quiet`` is a request to inspect, never a stall proof.
 
-    Only a running Orca row that is not waiting on a person (that wake already exists) and has a joined
-    transcript with a usable ``last_activity`` gets ``advancing`` or ``quiet``; anything else is
-    ``unknown``. The class, rule and counts are never changed by this value.
+    A ``working`` row with a fresh reply is ``advancing``, settled and transcript rows included.
+    Otherwise only a running Orca row that is not waiting on a person (that wake already exists) and
+    has a joined transcript with a ``last_reply`` gets ``advancing`` or ``quiet``; anything else is
+    ``unknown``. A ``live but silent`` row is ``quiet``.
     """
-    last = row.last_activity
+    if cls.class_name == C_SILENT:
+        return PROGRESS_QUIET
+    if cls.class_name == C_WORKING and _replying(row, ctx):
+        return PROGRESS_ADVANCING
+    last = row.last_reply
     if (
         row.orca is None
         or row.lifecycle != "running"
@@ -1114,6 +1212,10 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
         ordered, inp.tab_map, orca_rows, inp.collected_start, conflicts
     )
     guard = _guard(inp, ctx, orca_rows, joins)
+    # Record times are compared with the end of collection, so a session that writes while the
+    # sweep reads it is not "in the future" (issue 1599). ``ctx`` still gives the window, the
+    # printed ``observed_at`` and ``SweepResult.context``.
+    clock = replace(ctx, now=max(ctx.now, inp.collected_end))
 
     built: list[tuple[SessionRow, tuple[str, ...], tuple[str, ...], str]] = []
     for o in orca_rows:
@@ -1128,6 +1230,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             transcript_path=tail.path if tail is not None else None,
             transcript_readable=tail.readable if tail is not None else None,
             last_activity=last,
+            last_reply=_last_reply(tail) if tail is not None else None,
             gate_policy=_gate_policy(o.task_spec_text),
             row_id=f"orca:{o.dispatch}",
             lifecycle=_lifecycle(o),
@@ -1152,7 +1255,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
         entries = [e for e in inp.tab_map if e.session_id == tail.session_id]
         person, notes = _person_origin(idx, bool(entries), joins, guard)
         last, source = _last_activity(tail)
-        age_ok = person is True and last <= ctx.now
+        age_ok = person is True and last <= clock.now
         stale = last < ctx.window_start
         # shortcut: an ask over 4 MiB before the end of an idle unjoined session is uncovered once it is older than the window, and a worker with no tab-map entry is not protected (F1)
         excluded = tail.ask_coverage_unknown and stale and idx not in joins.left
@@ -1165,10 +1268,11 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             transcript_path=tail.path,
             transcript_readable=tail.readable,
             last_activity=last,
+            last_reply=_last_reply(tail),
             gate_policy=None,
             row_id=f"transcript:{sid}",
             freshness=("stale" if stale else "fresh") if age_ok else "unknown",
-            freshness_age_s=int((ctx.now - last).total_seconds()) if age_ok else None,
+            freshness_age_s=int((clock.now - last).total_seconds()) if age_ok else None,
             asks=tail.asks,
             ask_coverage_unknown=tail.ask_coverage_unknown and not excluded,
             ask_coverage_excluded=excluded,
@@ -1190,7 +1294,9 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
 
     classified: list[ClassifiedRow] = []
     for row, info, forced, source in sorted(built, key=lambda b: b[0].row_id):
-        cls = classify(row, ctx)
+        cls = classify(row, clock)
+        by_log = _by_log(cls, row, clock)
+        doubtful = bool(forced)  # keeps progress ``unknown`` (issue 1599)
         if row.orca is None:
             cls = replace(cls, notes=_unique(info + cls.notes))
         else:
@@ -1203,10 +1309,15 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             # Any other forced note (several rows, moved pane, unobservable window, source
             # flags, a conflict) still ends in could not determine.
             cls = replace(cls, notes=_unique(cls.notes + forced))
+        elif by_log and set(forced) <= _LOG_EXEMPT:
+            # Issue 1599: what the log shows stands when only the contract could not be read
+            # or a file changed while being read; the notes stay on the row.
+            cls = replace(cls, notes=_unique(cls.notes + forced))
+            doubtful = False
         elif forced:
             cls = _force_unknown(cls, forced)
-        if not forced:  # a doubtful join of the row to its transcript leaves ``unknown`` (issue 1599)
-            row = replace(row, progress=progress_of(row, cls, ctx))
+        if not doubtful:
+            row = replace(row, progress=progress_of(row, cls, clock))
         wt = None
         if row.orca is not None and row.orca.worktree_path is not None:
             wt = by_path.get(_norm(row.orca.worktree_path))

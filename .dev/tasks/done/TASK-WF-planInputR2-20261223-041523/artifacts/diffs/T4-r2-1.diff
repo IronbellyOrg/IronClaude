@@ -1,0 +1,427 @@
+diff --git a/.dev/issues/1104/research/run.py b/.dev/issues/1104/research/run.py
+index e7c751d32..0227630d1 100644
+--- a/.dev/issues/1104/research/run.py
++++ b/.dev/issues/1104/research/run.py
+@@ -25,6 +25,7 @@ import time
+ import urllib.error
+ import urllib.request
+ import uuid
++from collections import Counter
+ from concurrent.futures import ThreadPoolExecutor
+ from dataclasses import dataclass, field
+ from pathlib import Path
+@@ -713,12 +714,228 @@ def cmd_label(ctx: Ctx, args) -> int:
+     return 0
+ 
+ 
++# --------------------------------------------------------------- freeze and measure
++
++SETS = ("s0", "holdout", "s1k", "s10k")
++ARM_NAMES = ("baseline", "wordrank", "panel", "jev")
++FINISHED = ("ok", "invalid")  # every other status is asked again on a rerun
++# Settings that can change what a headless call does. An edit of anything else in the
++# user settings file does not force a new freeze.
++CALL_SETTINGS = (
++    "hooks",
++    "permissions",
++    "env",
++    "outputStyle",
++    "enabledPlugins",
++    "effortLevel",
++    "alwaysThinkingEnabled",
++)
++CHECK_FILES = (
++    "src/superclaude/agents/issue-judge-t2.md",
++    "src/superclaude/skills/sc-issue-protocol/refs/create.md",
++    "src/superclaude/skills/sc-issue-protocol/templates/related-issues.md",
++    "src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py",
++    "src/superclaude/skills/sc-issue-protocol/scripts/build_shortlist.py",
++    "src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py",
++    "src/superclaude/skills/sc-issue-protocol/scripts/merge_related_issues.py",
++    "src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py",
++)
++ARMS: dict = {}  # name -> fn(ctx, run, set_name, case, records) -> one attempt
++
++
++@dataclass
++class Run:
++    """What one `measure` call works under."""
++
++    conf: dict
++    probe: dict
++    freeze_id: str
++
++
++def set_pairs(conf: dict, set_name: str) -> list[list[int]]:
++    """The pairs of a set as the manifest names them, not as folders happen to exist."""
++    if set_name == "holdout":
++        return conf.get("holdout", {}).get("pairs", [])
++    return conf["pairs"]
++
++
++def case_pairs(ctx: Ctx, set_name: str) -> list[Path]:
++    """One case folder per pair of the set; a missing one is missing, never skipped."""
++    folder = ctx.data / "cases" / set_name
++    return [folder / pair_id(*p) for p in set_pairs(manifest(ctx), set_name)]
++
++
++def frozen_files(ctx: Ctx) -> dict[str, Path]:
++    """Every file a freeze covers, by the name `freeze.json` records it under."""
++    names = ["run.py", "score.py", "manifest.json", "data/probe.json"]
++    names.append("data/panel-resolution.json")
++    names += [f"data/pools/{n}.json" for n in ("s0", "s1k", "s10k", "today")]
++    for set_name in SETS:
++        for folder in case_pairs(ctx, set_name):
++            base = folder.relative_to(ctx.research)
++            names += [f"{base}/description.md", f"{base}/case.json"]
++    files = {f"research/{name}": ctx.research / name for name in names}
++    files.update({name: ctx.root / name for name in CHECK_FILES})
++    return files
++
++
++def installed_hashes(ctx: Ctx) -> dict[str, str]:
++    """Hashes, never contents, of what a call reads outside the repository."""
++    skill = ctx.home / ".claude/skills/sc-issue-protocol"
++    found = {}
++    for name, path in (
++        ("installed create.md", skill / "refs/create.md"),
++        ("installed related-issues.md", skill / "templates/related-issues.md"),
++    ):
++        found[name] = sha256_file(path) if path.is_file() else "absent"
++    settings = ctx.home / ".claude/settings.json"
++    if settings.is_file():
++        try:
++            data = read_json(settings)
++            chosen = {key: data.get(key) for key in CALL_SETTINGS}
++            packed = json.dumps(chosen, sort_keys=True).encode()
++            found["user settings"] = hashlib.sha256(packed).hexdigest()
++        except (ValueError, AttributeError):
++            found["user settings"] = sha256_file(settings)
++    else:
++        found["user settings"] = "absent"
++    return found
++
++
++def freeze_path(ctx: Ctx) -> Path:
++    return ctx.research / "freeze.json"
++
++
++def cmd_freeze(ctx: Ctx, args) -> int:
++    conf = manifest(ctx)
++    holdout = conf.get("holdout")
++    if not holdout or not holdout.get("labelled"):
++        raise Stop("the hold-out is not labelled: run label first")
++    if holdout["pending"]:
++        raise Stop(f"{len(holdout['pending'])} pairs lack a verdict: run label again")
++    if not probe_path(ctx).is_file():
++        raise Stop("run probe first")
++    arms = read_json(probe_path(ctx))["arms"]
++    if arms["baseline"]["status"] != "pass":
++        raise Stop("the baseline probe failed: nothing can be frozen")
++    files = frozen_files(ctx)
++    missing = [name for name, path in files.items() if not path.is_file()]
++    if missing:
++        raise Stop(f"missing: {', '.join(missing[:5])}")
++    target = freeze_path(ctx)
++    if target.is_file():
++        if not args.replace:
++            raise Stop("a freeze exists: use freeze --replace and measure again")
++        target.rename(target.with_name(f"freeze-{read_json(target)['id']}.json"))
++    hashes = {name: sha256_file(path) for name, path in files.items()}
++    commit = subprocess.run(
++        ["git", "rev-parse", "HEAD"], cwd=ctx.root, capture_output=True, text=True
++    ).stdout.strip()
++    now = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
++    short = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()[:8]
++    freeze_id = f"{now}-{short}"
++    suffix = 1
++    while (ctx.data / "records" / freeze_id).exists() or (
++        ctx.research / f"freeze-{freeze_id}.json"
++    ).exists():
++        suffix += 1
++        freeze_id = f"{now}-{short}-{suffix}"
++    blocked = [a for a in ARM_NAMES if arms[a]["status"] != "pass"]
++    write_json(
++        target,
++        {
++            "id": freeze_id,
++            "git_commit": commit,
++            "files": hashes,
++            "installed": installed_hashes(ctx),
++            "blocked": blocked,
++        },
++    )
++    print(f"freeze {freeze_id}: {len(hashes)} files")
++    if blocked:
++        print(f"blocked arms: {', '.join(blocked)}")
++    return 0
++
++
++def check_freeze(ctx: Ctx, installed: bool = True) -> dict:
++    """The freeze, or a Stop naming the first thing that differs from it."""
++    if not freeze_path(ctx).is_file():
++        raise Stop("there is no freeze: run freeze first")
++    freeze = read_json(freeze_path(ctx))
++    files = frozen_files(ctx)
++    for name in sorted(set(files) | set(freeze["files"])):
++        path = files.get(name)
++        now = sha256_file(path) if path and path.is_file() else "absent"
++        if now != freeze["files"].get(name):
++            raise Stop(f"differs from the freeze: {name}")
++    if installed:
++        for name, value in installed_hashes(ctx).items():
++            if value != freeze["installed"].get(name):
++                raise Stop(f"differs from the freeze: {name}")
++    return freeze
++
++
++def record_path(ctx: Ctx, freeze_id: str, arm: str, set_name: str, key: str) -> Path:
++    return ctx.data / "records" / freeze_id / arm / set_name / f"{key}.json"
++
++
++def cmd_measure(ctx: Ctx, args) -> int:
++    freeze = check_freeze(ctx)
++    if args.arm in freeze["blocked"]:
++        raise Stop(f"the {args.arm} arm failed its probe and is blocked")
++    if args.arm not in ARMS:
++        raise Stop(f"the {args.arm} arm is not built")
++    run = Run(manifest(ctx), read_json(probe_path(ctx)), freeze["id"])
++    records = {r["number"]: r for r in read_json(pool_path(ctx, args.set))}
++    done = Counter()
++    for folder in case_pairs(ctx, args.set):
++        path = record_path(ctx, run.freeze_id, args.arm, args.set, folder.name)
++        record = read_json(path) if path.is_file() else {"attempts": []}
++        if record.get("status") in FINISHED:
++            done["kept"] += 1
++            continue
++        case = read_json(folder / "case.json")
++        case["description"] = (folder / "description.md").read_text(encoding="utf-8")
++        attempt = ARMS[args.arm](ctx, run, args.set, case, records)
++        attempt["infra_failure"] = attempt["status"] == "infra"
++        record["attempts"].append(attempt)
++        record.update(
++            {
++                "arm": args.arm,
++                "set": args.set,
++                "freeze_id": run.freeze_id,
++                "new": case["new"],
++                "existing": case["existing"],
++                "status": attempt["status"],
++                "parallel_calls": run.conf["settings"]["parallel_calls"],
++            }
++        )
++        write_json(path, record)
++        done[attempt["status"]] += 1
++        print(
++            f"{folder.name}: {attempt['status']} {attempt.get('reason', '')}".rstrip()
++        )
++        if attempt.get("stop"):
++            raise Stop(attempt["reason"])
++    print(f"{args.arm} {args.set}: " + ", ".join(f"{k}={v}" for k, v in done.items()))
++    return 0
++
++
+ # ------------------------------------------------------------------------------ main
+ 
+ 
+ def build_parser() -> argparse.ArgumentParser:
+     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+     sub = parser.add_subparsers(dest="command", required=True)
++    freeze = sub.add_parser("freeze", help="hash everything a scored call depends on")
++    freeze.add_argument(
++        "--replace", action="store_true", help="keep the old, write new"
++    )
++    freeze.set_defaults(func=cmd_freeze)
++    measure = sub.add_parser("measure", help="run one arm on one set")
++    measure.add_argument("--arm", required=True, choices=ARM_NAMES)
++    measure.add_argument("--set", required=True, choices=SETS)
++    measure.set_defaults(func=cmd_measure)
+     mine = sub.add_parser("mine", help="candidate hold-out pairs from body markers")
+     mine.set_defaults(func=cmd_mine)
+     label = sub.add_parser("label", help="two readers judge each candidate pair")
+diff --git a/tests/skills/test_issue_research_runner.py b/tests/skills/test_issue_research_runner.py
+index 0e4ff9143..ff75412eb 100644
+--- a/tests/skills/test_issue_research_runner.py
++++ b/tests/skills/test_issue_research_runner.py
+@@ -530,3 +530,181 @@ def test_a_pending_pair_is_asked_again_past_the_target(ctx, labelling):
+     runner.cmd_label(ctx, None)
+     held = runner.manifest(ctx)["holdout"]
+     assert held["count"] == 3 and held["pending"] == []
++
++
++# -------------------------------------------------------------------- freeze and measure
++
++SMALL_PAIRS = [[20, 10], [21, 11]]
++SKILL = "src/superclaude/skills/sc-issue-protocol"
++
++
++def small_issues() -> list[dict]:
++    return [record(n) for n in (10, 11, 12, 13, 20, 21)]
++
++
++@pytest.fixture
++def ready(tmp_path):
++    """A runner that can freeze: its own root, a fake home and two tiny pairs."""
++    root, research, home = tmp_path / "root", tmp_path / "research", tmp_path / "home"
++    shutil.copytree(ROOT / SKILL, root / SKILL)
++    for name in (
++        "src/superclaude/agents/issue-judge-t2.md",
++        "src/superclaude/skills/ccsession-tag/models.py",
++    ):
++        (root / name).parent.mkdir(parents=True, exist_ok=True)
++        shutil.copy(ROOT / name, root / name)
++    research.mkdir()
++    shutil.copy(RESEARCH / "run.py", research / "run.py")
++    (research / "score.py").write_text("# stand-in until the scorer exists\n")
++    installed = home / ".claude/skills/sc-issue-protocol"
++    (installed / "refs").mkdir(parents=True)
++    (installed / "templates").mkdir()
++    (installed / "refs/create.md").write_text("rules\n")
++    (installed / "templates/related-issues.md").write_text("template\n")
++    (home / ".claude/settings.json").write_text('{"hooks": {}, "theme": "dark"}')
++    ctx = runner.Ctx(root=root, research=research, home=home)
++    conf = json.loads((RESEARCH / "manifest.json").read_text())
++    conf["pairs"] = SMALL_PAIRS
++    conf["holdout"] = {"labelled": True, "pending": [], "pairs": [[21, 11]]}
++    conf["panel_seats"] = 3
++    runner.save_manifest(ctx, conf)
++    runner.protect_data(ctx)
++    for name in ("s0", "s1k", "s10k", "today"):
++        runner.write_json(ctx.data / "pools" / f"{name}.json", small_issues())
++    for name in ("s0", "s1k", "s10k"):
++        runner.write_cases(ctx, name, SMALL_PAIRS, small_issues())
++    runner.write_cases(ctx, "holdout", [[21, 11]], small_issues())
++    write_probe(ctx)
++    runner.write_json(ctx.data / "panel-resolution.json", {"reviewers": []})
++    return ctx
++
++
++def write_probe(ctx, **failed):
++    arms = {n: {"status": "pass", "reason": ""} for n in runner.ARM_NAMES + ("label",)}
++    for name in failed:
++        arms[name] = {"status": "fail", "reason": "no"}
++    runner.write_json(runner.probe_path(ctx), {"arms": arms, "served": {}, "seats": []})
++
++
++def freeze(ctx, replace=False) -> dict:
++    runner.cmd_freeze(ctx, SimpleNamespace(replace=replace))
++    return runner.read_json(runner.freeze_path(ctx))
++
++
++def measure(ctx, arm="baseline", set_name="s0"):
++    return runner.cmd_measure(ctx, SimpleNamespace(arm=arm, set=set_name))
++
++
++def attempt(status, tokens=5, **extra):
++    return {"status": status, "tokens": {"input": tokens}, **extra}
++
++
++@pytest.fixture
++def scripted(monkeypatch):
++    """Replace every arm with one that replays statuses, per pair."""
++    script = SimpleNamespace(statuses={}, calls=[])
++
++    def arm(ctx, run, set_name, case, records):
++        key = case["new"]
++        script.calls.append(key)
++        queue = script.statuses.get(key, [])
++        return attempt(queue.pop(0) if queue else "ok")
++
++    monkeypatch.setattr(runner, "ARMS", {name: arm for name in runner.ARM_NAMES})
++    return script
++
++
++@pytest.mark.parametrize(
++    "target",
++    [
++        "research/score.py",
++        "research/data/cases/s0/p20-10/description.md",
++        "root/src/superclaude/agents/issue-judge-t2.md",
++    ],
++)
++def test_one_changed_byte_stops_measure_and_names_the_file(ready, scripted, target):
++    freeze(ready)
++    base, _, rest = target.partition("/")
++    path = (ready.research if base == "research" else ready.root) / rest
++    path.write_text(path.read_text() + " ")
++    with pytest.raises(runner.Stop, match=Path(rest).name):
++        measure(ready)
++    assert scripted.calls == []
++
++
++@pytest.mark.parametrize(
++    ("path", "text"),
++    [
++        (".claude/skills/sc-issue-protocol/refs/create.md", "other rules\n"),
++        (".claude/skills/sc-issue-protocol/templates/related-issues.md", "other\n"),
++        (".claude/settings.json", '{"hooks": {"PreToolUse": []}, "theme": "dark"}'),
++    ],
++)
++def test_a_changed_installed_copy_or_setting_stops_measure(ready, scripted, path, text):
++    freeze(ready)
++    (ready.home / path).write_text(text)
++    with pytest.raises(runner.Stop, match="differs from the freeze"):
++        measure(ready)
++
++
++def test_an_unrelated_setting_does_not_stop_measure(ready, scripted):
++    freeze(ready)
++    (ready.home / ".claude/settings.json").write_text('{"hooks": {}, "theme": "light"}')
++    assert measure(ready) == 0
++
++
++def test_a_second_freeze_is_refused_and_replace_keeps_the_old(ready, scripted):
++    first = freeze(ready)
++    measure(ready)
++    with pytest.raises(runner.Stop, match="--replace"):
++        freeze(ready)
++    second = freeze(ready, replace=True)
++    assert second["id"] != first["id"]
++    old = ready.research / f"freeze-{first['id']}.json"
++    assert runner.read_json(old)["id"] == first["id"]
++    measure(ready)
++    records = ready.data / "records"
++    assert sorted(p.name for p in records.iterdir()) == sorted(
++        [first["id"], second["id"]]
++    )
++
++
++def test_only_unfinished_records_are_asked_again(ready, scripted):
++    freeze(ready)
++    scripted.statuses = {20: ["infra", "ok"], 21: ["invalid"]}
++    measure(ready)
++    measure(ready)
++    measure(ready)
++    assert scripted.calls == [20, 21, 20]
++    folder = ready.data / "records"
++    fid = runner.read_json(runner.freeze_path(ready))["id"]
++    kept = runner.read_json(folder / fid / "baseline/s0/p20-10.json")
++    assert kept["status"] == "ok" and kept["parallel_calls"] == 8
++    assert [a["infra_failure"] for a in kept["attempts"]] == [True, False]
++    assert [a["tokens"]["input"] for a in kept["attempts"]] == [5, 5]
++
++
++def test_probe_results_block_arms(ready, scripted):
++    write_probe(ready, baseline=True)
++    with pytest.raises(runner.Stop, match="baseline probe failed"):
++        freeze(ready)
++    write_probe(ready, panel=True)
++    assert freeze(ready)["blocked"] == ["panel"]
++    with pytest.raises(runner.Stop, match="blocked"):
++        measure(ready, arm="panel")
++    assert measure(ready, arm="jev") == 0
++
++
++def test_freeze_refuses_a_pair_without_a_verdict(ready):
++    conf = runner.manifest(ready)
++    conf["holdout"]["pending"] = ["24-14"]
++    runner.save_manifest(ready, conf)
++    with pytest.raises(runner.Stop, match="lack a verdict"):
++        freeze(ready)
++
++
++@pytest.mark.parametrize("folder", ["s10k/p21-11", "holdout/p21-11"])
++def test_freeze_refuses_a_missing_pair_folder(ready, folder):
++    shutil.rmtree(ready.data / "cases" / folder)
++    with pytest.raises(runner.Stop, match=folder):
++        freeze(ready)

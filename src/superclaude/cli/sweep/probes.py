@@ -1087,6 +1087,7 @@ def _tail_from_bytes(
     parsed: list[object] = []
     session_id: str | None = None
     last_ts: datetime | None = None
+    reply_ts: datetime | None = None
     for line in data.decode("utf-8", "replace").splitlines():
         if not line.strip():
             continue
@@ -1102,6 +1103,8 @@ def _tail_from_bytes(
             session_id = sid  # a complete record: both fields
             last_ts = ts  # only a complete record sets the last time (a trailing
             # record without a timestamp must not blank it)
+            if record.get("type") == "assistant":
+                reply_ts = ts
     readable = session_id is not None
     # Open asks (issue 980): read from the records already parsed above, no extra read.
     asks = detect_asks(parsed, path.stem, parse_time) if readable else ()
@@ -1121,6 +1124,7 @@ def _tail_from_bytes(
         asks=asks,
         ask_coverage_unknown=readable and not complete and not saw_reply,
         start_ts=start_ts if readable and not complete else None,
+        last_reply_ts=reply_ts,
     )
 
 
@@ -1170,6 +1174,29 @@ def _read_backward(
         if has_human_reply(records):
             break
     return b"".join(reversed(wholes)), False
+
+
+def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
+    """Newest modification time of the session's helper logs, or None (issue 1599).
+
+    A session waiting on its helpers writes nothing to its own transcript. The logs are only
+    ``stat``ed, never opened, and no symlink is followed.
+    """
+    session = path.parent / path.stem
+    folder = session / "subagents"
+    try:
+        if session.is_symlink() or folder.is_symlink():
+            return None
+        _check_inside(folder, root)
+        with os.scandir(folder) as scan:
+            times = [
+                e.stat(follow_symlinks=False).st_mtime
+                for e in scan
+                if e.name.endswith(".jsonl") and e.is_file(follow_symlinks=False)
+            ]
+        return datetime.fromtimestamp(max(times), timezone.utc) if times else None
+    except (ReadFailed, OSError, ValueError, OverflowError):
+        return None
 
 
 def _transcript(
@@ -1223,7 +1250,8 @@ def _transcript(
     except OSError:
         return unreadable(mtime, "transcript not readable")
     data, complete, start_ts = result  # type: ignore[misc]
-    return _tail_from_bytes(path, data, complete, mtime, start_ts), reason
+    tail = _tail_from_bytes(path, data, complete, mtime, start_ts)
+    return replace(tail, helper_ts=_helper_mtime(path, root)), reason
 
 
 def read_transcript_tail(path: Path, root: Path | None = None) -> TranscriptTail:

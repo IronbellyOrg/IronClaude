@@ -1,0 +1,7 @@
+tree=b50c3a5799ff984d40fe424e1bf520caa4bc55ef copy=/tmp/clean-sync.n14MkM5v
+sync-dev exit=0
+verify-sync exit=0
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.

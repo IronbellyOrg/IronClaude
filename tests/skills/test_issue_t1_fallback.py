@@ -86,6 +86,11 @@ def test_no_tier1a_left_in_the_issue_workers_or_skill():
         ROOT / "src/superclaude/agents/issue-worker-t1.md",
         *SKILL.rglob("*"),
     ]
+    # The allowed-files eval (issue 1616) is not a worker: its one mention is a
+    # docstring about the tier id of its gold model, and the script is frozen with the
+    # eval's results, so the line cannot be reworded without rerunning the eval.
+    frozen_eval = SKILL / "scripts/eval_allowed_files.py"
     for p in paths:
         if p.is_file() and p.suffix in {".md", ".py", ".json"}:
-            assert "claude-gw-tier1a" not in p.read_text(encoding="utf-8"), p
+            mentions = p.read_text(encoding="utf-8").count("claude-gw-tier1a")
+            assert mentions == (1 if p == frozen_eval else 0), p

@@ -1,0 +1,16 @@
+$ uv run pytest tests/skills/test_release_testing_file_tests.py -q -o addopts= -p no:cacheprovider
+  before the change: 106 passed, 1 warning in 102.56s (0:01:42)
+  change applied: 105 passed, 1 warning in 101.32s (0:01:41)
+Faulty inputs, change applied, each run of the merged test (exit 1 means it failed as it should):
+  command, type merge: uv run pytest tests/skills/test_release_testing_file_tests.py -q -o addopts= -p no:cacheprovider -k without_a_type_or_of_another_type
+  command, propose merge: uv run pytest tests/skills/test_release_testing_file_tests.py -q -o addopts= -p no:cacheprovider -k assignment_flags_and_propose_are_gone
+  type merge, first input has the right type: exit 1: 1 failed, 104 deselected, 1 warning in 0.86s
+  type merge, second input has the right type: exit 1: 1 failed, 104 deselected, 1 warning in 1.53s
+  propose merge, the script prints to stdout on an unknown subcommand: exit 1: 1 failed, 104 deselected, 1 warning in 1.38s
+  propose merge, the script exits 2 with the message but no usage text: exit 1: 1 failed, 104 deselected, 1 warning in 0.26s
+Faulty inputs that keep exit code 1, run of the merged parent-type test, with the line of the test that failed:
+  command: uv run pytest tests/skills/test_release_testing_file_tests.py -q -o addopts= -p no:cacheprovider --tb=short -k without_a_type_or_of_another_type
+  line count, first input: wrong type and no label, so two UNSET lines: exit 1: failed at `(line,) = unset_lines(res)`
+  line count, second input: wrong type and no label: exit 1: failed at `(line,) = unset_lines(res)`
+  line prefix, first input: right type and no label, so one label line: exit 1: failed at `assert line.startswith("UNSET parent type: "), type_name`
+  line prefix, second input: right type and no label: exit 1: failed at `assert line.startswith("UNSET parent type: "), type_name`

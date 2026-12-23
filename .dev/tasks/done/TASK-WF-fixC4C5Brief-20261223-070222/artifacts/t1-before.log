@@ -1,0 +1,258 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1332
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 220 items
+
+tests/sweep/test_asks.py .................................FFFFFFFFFFFFFF [ 21%]
+FFFFFFFFFFFFFF.......................................................... [ 54%]
+................................................                         [ 75%]
+tests/asks/test_decision_cursor.py ..................................... [ 92%]
+.......F........                                                         [100%]
+
+=================================== FAILURES ===================================
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-result1] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-Question msg_1cebaa22ba17 sent.\nNext: End your turn; Orca wakes you with the answer.] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-{"ok":true,"result":{"messageId":"msg_1cebaa22ba17","pending":true}}] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-result1] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-Question msg_1cebaa22ba17 sent.\nNext: End your turn; Orca wakes you with the answer.] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-{"ok":true,"result":{"messageId":"msg_1cebaa22ba17","pending":true}}] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-result1] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-Question msg_1cebaa22ba17 sent.\nNext: End your turn; Orca wakes you with the answer.] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-{"ok":true,"result":{"messageId":"msg_1cebaa22ba17","pending":true}}] _
+tests/sweep/test_asks.py:510: in test_a_send_receipt_or_background_notice_is_not_an_answer
+    assert _open(tmp_path, [_bash("toolu_X", command), _says("toolu_X", result)]) == [
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_later_reply_answers_a_sent_ask[msg_1 status from run:run_1\n  Re: Question\n  Use A.] _
+tests/sweep/test_asks.py:528: in test_a_later_reply_answers_a_sent_ask
+    assert _open(tmp_path, _sent()) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+________________ test_a_later_reply_answers_a_sent_ask[result1] ________________
+tests/sweep/test_asks.py:528: in test_a_later_reply_answers_a_sent_ask
+    assert _open(tmp_path, _sent()) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+________________ test_a_later_reply_answers_a_sent_ask[result2] ________________
+tests/sweep/test_asks.py:528: in test_a_later_reply_answers_a_sent_ask
+    assert _open(tmp_path, _sent()) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+________________ test_a_later_reply_answers_a_sent_ask[result3] ________________
+tests/sweep/test_asks.py:528: in test_a_later_reply_answers_a_sent_ask
+    assert _open(tmp_path, _sent()) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_later_reply_answers_a_sent_ask[msg_1 status from run:run_1\n  Re: Question\n  Use A, the timeout is fine.] _
+tests/sweep/test_asks.py:528: in test_a_later_reply_answers_a_sent_ask
+    assert _open(tmp_path, _sent()) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_orcas_own_notice_is_not_an_answer[Decide it yourself and say what you chose.] _
+tests/sweep/test_asks.py:543: in test_orcas_own_notice_is_not_an_answer
+    assert _open(tmp_path, [*_sent(), *_checked("toolu_C", result)]) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_orcas_own_notice_is_not_an_answer[Your question there may already be answered. Check the replies in this thread.] _
+tests/sweep/test_asks.py:543: in test_orcas_own_notice_is_not_an_answer
+    assert _open(tmp_path, [*_sent(), *_checked("toolu_C", result)]) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_orcas_own_notice_is_not_an_answer[Your question there will not be answered. Decide without it, or ask again.] _
+tests/sweep/test_asks.py:543: in test_orcas_own_notice_is_not_an_answer
+    assert _open(tmp_path, [*_sent(), *_checked("toolu_C", result)]) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+__________ test_only_an_ordinary_check_after_the_ask_brings_its_reply __________
+tests/sweep/test_asks.py:549: in test_only_an_ordinary_check_after_the_ask_brings_its_reply
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+___________ test_one_reply_answers_the_latest_waiting_ask_only_once ____________
+tests/sweep/test_asks.py:557: in test_one_reply_answers_the_latest_waiting_ask_only_once
+    assert _open(tmp_path, [*asks, *once, *again]) == ["toolu_1"]
+E   AssertionError: assert [] == ['toolu_1']
+E     
+E     Right contains one more item: 'toolu_1'
+E     Use -v to get more diff
+___________________ test_a_refused_later_ask_takes_no_reply ____________________
+tests/sweep/test_asks.py:566: in test_a_refused_later_ask_takes_no_reply
+    assert _open(tmp_path, records) == ["toolu_1", "toolu_2"]
+E   AssertionError: assert ['toolu_2'] == ['toolu_1', 'toolu_2']
+E     
+E     At index 0 diff: 'toolu_2' != 'toolu_1'
+E     Right contains one more item: 'toolu_2'
+E     Use -v to get more diff
+_ test_a_reply_seen_before_the_ask_never_answers_it[orca-ide orchestration check --wait --timeout-ms 500000] _
+tests/sweep/test_asks.py:575: in test_a_reply_seen_before_the_ask_never_answers_it
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_reply_seen_before_the_ask_never_answers_it[orca-ide orchestration check --wait --timeout-ms 500000 --peek] _
+tests/sweep/test_asks.py:575: in test_a_reply_seen_before_the_ask_never_answers_it
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_reply_seen_before_the_ask_never_answers_it[orca-ide orchestration check --wait --timeout-ms 500000 --all] _
+tests/sweep/test_asks.py:575: in test_a_reply_seen_before_the_ask_never_answers_it
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+__________ test_a_reply_seen_between_two_asks_answers_only_the_first ___________
+tests/sweep/test_asks.py:584: in test_a_reply_seen_between_two_asks_answers_only_the_first
+    assert _open(tmp_path, records) == ["toolu_1", "toolu_2"]
+E   AssertionError: assert [] == ['toolu_1', 'toolu_2']
+E     
+E     Right contains 2 more items, first extra item: 'toolu_1'
+E     Use -v to get more diff
+________ test_one_command_that_checks_and_asks_reads_the_reply_in_order ________
+tests/sweep/test_asks.py:593: in test_one_command_that_checks_and_asks_reads_the_reply_in_order
+    assert run(f"{CHECK} && {ORCA_ASK}", f"{REPLY}\n{RECEIPT}") == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+____ test_a_dispatch_ask_answered_by_a_later_check_is_settled_by_that_reply ____
+tests/asks/test_decision_cursor.py:1260: in test_a_dispatch_ask_answered_by_a_later_check_is_settled_by_that_reply
+    assert found.settled_by == "u2"
+E   AssertionError: assert 'u1' == 'u2'
+E     
+E     - u2
+E     + u1
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1332
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-result1]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-Question msg_1cebaa22ba17 sent.\nNext: End your turn; Orca wakes you with the answer.]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000-{"ok":true,"result":{"messageId":"msg_1cebaa22ba17","pending":true}}]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-result1]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-Question msg_1cebaa22ba17 sent.\nNext: End your turn; Orca wakes you with the answer.]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000 --wait-{"ok":true,"result":{"messageId":"msg_1cebaa22ba17","pending":true}}]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-Command running in background with ID: bfdjzbixq. Output is being written to: /tmp/x.output.]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-result1]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-Question msg_1cebaa22ba17 sent.\nNext: End your turn; Orca wakes you with the answer.]
+FAILED tests/sweep/test_asks.py::test_a_send_receipt_or_background_notice_is_not_an_answer[orca-ide orchestration ask --question 'DECISION NEEDED: drop --wait?' --timeout-ms 1500000-{"ok":true,"result":{"messageId":"msg_1cebaa22ba17","pending":true}}]
+FAILED tests/sweep/test_asks.py::test_a_later_reply_answers_a_sent_ask[msg_1 status from run:run_1\n  Re: Question\n  Use A.]
+FAILED tests/sweep/test_asks.py::test_a_later_reply_answers_a_sent_ask[result1]
+FAILED tests/sweep/test_asks.py::test_a_later_reply_answers_a_sent_ask[result2]
+FAILED tests/sweep/test_asks.py::test_a_later_reply_answers_a_sent_ask[result3]
+FAILED tests/sweep/test_asks.py::test_a_later_reply_answers_a_sent_ask[msg_1 status from run:run_1\n  Re: Question\n  Use A, the timeout is fine.]
+FAILED tests/sweep/test_asks.py::test_orcas_own_notice_is_not_an_answer[Decide it yourself and say what you chose.]
+FAILED tests/sweep/test_asks.py::test_orcas_own_notice_is_not_an_answer[Your question there may already be answered. Check the replies in this thread.]
+FAILED tests/sweep/test_asks.py::test_orcas_own_notice_is_not_an_answer[Your question there will not be answered. Decide without it, or ask again.]
+FAILED tests/sweep/test_asks.py::test_only_an_ordinary_check_after_the_ask_brings_its_reply
+FAILED tests/sweep/test_asks.py::test_one_reply_answers_the_latest_waiting_ask_only_once
+FAILED tests/sweep/test_asks.py::test_a_refused_later_ask_takes_no_reply - As...
+FAILED tests/sweep/test_asks.py::test_a_reply_seen_before_the_ask_never_answers_it[orca-ide orchestration check --wait --timeout-ms 500000]
+FAILED tests/sweep/test_asks.py::test_a_reply_seen_before_the_ask_never_answers_it[orca-ide orchestration check --wait --timeout-ms 500000 --peek]
+FAILED tests/sweep/test_asks.py::test_a_reply_seen_before_the_ask_never_answers_it[orca-ide orchestration check --wait --timeout-ms 500000 --all]
+FAILED tests/sweep/test_asks.py::test_a_reply_seen_between_two_asks_answers_only_the_first
+FAILED tests/sweep/test_asks.py::test_one_command_that_checks_and_asks_reads_the_reply_in_order
+FAILED tests/asks/test_decision_cursor.py::test_a_dispatch_ask_answered_by_a_later_check_is_settled_by_that_reply
+================== 29 failed, 191 passed, 1 warning in 5.10s ===================
+rc=1

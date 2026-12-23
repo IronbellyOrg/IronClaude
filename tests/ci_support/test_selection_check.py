@@ -45,7 +45,7 @@ DROP_A2 = {
     "why_roi_too_low": "tiny",
     "still_covered_by": ["tests/a/test_a.py::test_a1"],
     "revert_path": "revert the pull request",
-    "approver": "an owner",
+    "approver": "owner: a name, 2026-12-23",
 }
 
 
@@ -1242,11 +1242,19 @@ def test_every_phase_fails_on_a_malformed_ledger_row(cli, capsys, tmp_path):
     capsys.readouterr()
 
 
-def test_the_pending_approver_of_the_seeded_rows_is_printed_as_pending(cli, capsys):
+def test_the_approved_seeded_rows_print_no_pending_note(cli, capsys):
     assert cli.main(["check", "--phase", "plan"]) == 0
     out = capsys.readouterr().out
-    assert "pending: 191 keep row(s) still wait for their approver" in out
+    assert "wait for their approver" not in out
     assert "check plan: ok" in out
+
+
+def test_a_pending_keep_row_is_printed_as_pending(cli, capsys, tmp_path):
+    ledger = tmp_path / "ledger.yaml"
+    ledger.write_text(json.dumps([KEEP_IMM]), encoding="utf-8")
+    cli.main(["check", "--phase", "plan", "--ledger", str(ledger)])
+    out = capsys.readouterr().out
+    assert "pending: 1 keep row(s) still wait for their approver" in out
 
 
 def test_the_shipped_ledger_holds_one_keep_row_per_double_collected_swarm_id(cli):

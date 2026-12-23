@@ -1,0 +1,30 @@
+# ruff check
+All checks passed!
+# ruff format --check
+1 file already formatted
+# pytest -k test_guide_
+E       line 75 under ### The Activation Pattern: This pattern enforces separation of concerns: the command owns the interface, the skill owns the protocol. The command never contains execution logic; the skill
+E       line 307 under ### 3.1 Anatomy of a Command File: | `## Unattended mode` | This command's gate resolutions, report file, report directory flag and nested invocations under `--unattended` ([section 7.7](#77-orca
+E       line 370 under ### 3.4 Performance Profiles: Each command declares a performance profile that affects resource allocation:
+E       line 592 under ### 5.4 Tool Allowlisting: The `allowed-tools` field is the **primary safety boundary** for skills. It restricts which tools Claude Code can use when executing the skill.
+E       line 1215 under ### 9.3 Skill Design: - Use `allowed-tools` as the primary safety boundary
+E   assert not [(59, '### The Three-Tier Architecture', '**Every skill MUST have a command in front of it.** The command is the user-...se when executing the skill.'), (1215, '### 9.3 Skill Design', '- Use `allowed-tools` as the primary safety boundary')]
+_____________ test_guide_allowed_tools_is_described_as_preapproval _____________
+tests/docs/test_post_release_docs.py:644: in test_guide_allowed_tools_is_described_as_preapproval
+    assert not missing, f"section 5 does not name {missing}"
+E   AssertionError: section 5 does not name ['disallowed-tools', 'https://code.claude.com/docs/en/skills']
+E   assert not ['disallowed-tools', 'https://code.claude.com/docs/en/skills']
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1582/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1582/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1582
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/docs/test_post_release_docs.py::test_guide_toc_targets_exist - A...
+FAILED tests/docs/test_post_release_docs.py::test_guide_never_as_worker_line_matches_the_contract
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_drifting_counts_or_tag_fact_base
+FAILED tests/docs/test_post_release_docs.py::test_guide_has_no_typical_size_ranges
+FAILED tests/docs/test_post_release_docs.py::test_guide_old_wrong_sentences_are_gone
+FAILED tests/docs/test_post_release_docs.py::test_guide_allowed_tools_is_described_as_preapproval
+============ 6 failed, 3 passed, 18 deselected, 1 warning in 0.39s =============

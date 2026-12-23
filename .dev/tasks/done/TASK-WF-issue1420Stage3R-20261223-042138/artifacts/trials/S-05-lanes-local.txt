@@ -1,0 +1,4 @@
+$ uv run pytest tests/swarm -m imm -q -p no:cacheprovider
+================ 84 passed, 3254 deselected, 1 warning in 8.31s ================
+$ uv run pytest tests/swarm -m inv -q -p no:cacheprovider
+=============== 107 passed, 3231 deselected, 1 warning in 2.49s ================

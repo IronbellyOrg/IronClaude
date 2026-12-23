@@ -487,3 +487,14 @@ def test_two_ticks_over_unchanged_facts_stay_quiet_with_the_same_progress_revisi
     # the clock moved (the scan's own ``observed_at`` is the progress ``generatedAt``)
     assert second["progress"]["generatedAt"] == second["observed_at"]
     assert second["progress"]["generatedAt"] != first["progress"]["generatedAt"]
+
+
+def test_scans_that_differ_only_in_one_rows_progress_are_not_a_quiet_tick():
+    def scan(progress):
+        row = {"row_id": "a", "detail": {"dimensions": {"progress": progress}}}
+        return {"window": "6h", "rows": [row]}
+
+    assert contract.fingerprint(scan("advancing")) != contract.fingerprint(
+        scan("quiet")
+    )
+    assert contract.fingerprint(scan("quiet")) == contract.fingerprint(scan("quiet"))

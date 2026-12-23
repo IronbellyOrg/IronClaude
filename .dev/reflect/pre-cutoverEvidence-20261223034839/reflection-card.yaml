@@ -1,0 +1,67 @@
+mode: pre
+tier: 1
+plan: .dev/tasks/to-do/TASK-WF-cutoverEvidence-20261223-034345/TASK-WF-cutoverEvidence-20261223-034345.md
+spec: .dev/tasks/to-do/TASK-WF-cutoverEvidence-20261223-034345/source.md
+verdict: FAIL
+coverage:
+  parsed_requirements: 0
+  inferred_requirements: 14
+  union_mapped: 13
+  coverage_pct_union: 0.9286
+  match_method: by reading (the deterministic containment script was not run)
+  rows:
+    - {id: INF-001, cite: "source.md:20", text: "engine cron line runs since 2026-12-21", tasks: [1]}
+    - {id: INF-002, cite: "source.md:21", text: "in-chat recurring prompt 7fb6a11c deleted", tasks: [1]}
+    - {id: INF-003, cite: "source.md:22", text: "X-006 wake send met 2026-12-14", tasks: [], note: "already recorded at runbook line 25"}
+    - {id: INF-004, cite: "source.md:23", text: "real wakes handled", tasks: [1]}
+    - {id: INF-005, cite: "source.md:27", text: "two limits written as they are", tasks: [1]}
+    - {id: INF-006, cite: "source.md:38", text: "record watcher seeded and running", tasks: [1]}
+    - {id: INF-007, cite: "source.md:38", text: "record inbox source unscanned with error", tasks: [1]}
+    - {id: INF-008, cite: "source.md:39", text: "guide keeps dated record, adds later fact", tasks: [2]}
+    - {id: INF-009, cite: "source.md:40", text: "correct contract sentence line 175", tasks: [3]}
+    - {id: INF-010, cite: "source.md:41", text: "extend tests", tasks: [1, 2, 3]}
+    - {id: INF-011, cite: "source.md:46", text: "no host step, message or GitHub write", tasks: [], note: "plan Constraints"}
+    - {id: INF-012, cite: "source.md:50", text: "tests pass, new assertions fail before", tasks: [1, 2, 3]}
+    - {id: INF-013, cite: "source.md:51", text: "verify-sync and lint pass", tasks: [3]}
+    - {id: INF-014, cite: "source.md:5", text: "what is left is text the live host has made stale or that is wrong", tasks: [1, 2, 3], note: "PARTIAL: finding F1"}
+findings:
+  - id: F1
+    severity: HIGH
+    grade: "Blocking (Missing)"
+    title: Two instruction files still say the engine tick is not scheduled, and no task changes them
+    evidence:
+      - "src/superclaude/core/HOW-WE-WORK.md:429 says: an engine tick that is not yet scheduled; nothing starts that tick yet, so WC-16 stays the live rule"
+      - "src/superclaude/commands/sweep.md:22 says: the cadence of an engine tick that is not yet scheduled"
+      - "docs/developer-guide/sweep-engine.md:154 says those two sentences describe the tick the host cron line, installed on 2026-12-14, starts every minute"
+      - "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md:429 is the byte-for-byte copy"
+    consequence: after the plan runs, installed rule text still tells sessions nothing starts the tick, although the host runs it; the source's goal of correcting text the cutover left stale is not met
+    fix: add a task that rewords both sentences so they hold on any install (a tick runs only where a host cron line was installed, no superclaude command installs one, the coordinator rule stays as written in WC-16), copies HOW-WE-WORK.md byte for byte to the plugins copy, runs make sync-dev and make verify-sync, and pins the new wording in a test
+  - id: F2
+    severity: MEDIUM
+    grade: "Medium:"
+    title: The inbox row does not say what else stops working
+    evidence:
+      - "src/superclaude/core/WORKER-CONTRACT.md:148 says a refused-report notice arrives as an inbox row through the change watcher"
+      - "source.md:34 reads the inbox source as unscanned on this host"
+    consequence: a reader of the runbook does not learn that the refused-report notice does not reach the coordinator by that route on this host
+    fix: Task 1's Inbox source row also says the refused-report notice of the worker contract does not arrive through the watcher on this host
+  - id: F3
+    severity: MINOR
+    grade: "Note:"
+    title: Task 1 says a test reads runbook line 19; none does
+    evidence:
+      - "the plan, Task 1, Tests paragraph"
+      - "tests/engine/test_runbook.py has no assertion on the intro paragraph (searched 6.4.0, dated, UNVERIFIED)"
+    consequence: none on outcome
+  - id: F4
+    severity: MINOR
+    grade: "Note:"
+    title: Acceptance does not check the rule that receipt of the merged-code wake is written only if confirmed
+    evidence:
+      - "the plan, Task 1, LC4 bullet and second acceptance bullet"
+    consequence: the rule is in the task body only
+checked_and_sound:
+  - "contract clause at WORKER-CONTRACT.md:175 against changes.py:421-434"
+  - "row and test names in tests/engine/test_runbook.py lines 250 to 352 against Task 1's new rows"
+  - "the five guide lines of Task 2 against a search for 'not seeded'"
+  - "no other 'gone from the sweep' claim in src, docs, tests, plugins"

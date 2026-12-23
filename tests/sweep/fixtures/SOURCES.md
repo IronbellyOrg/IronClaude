@@ -40,6 +40,13 @@ All files here were copied from the step 1.0a read-only capture (item 7.16) and 
 | `captured-tab-map-4.json` | 13 | same folder (worker `ctx_9a3728b21883`, file `00000000-0000-4000-8000-000000000027+00000000-0000-4000-8000-000000000028`) | n/a | Same wrapper. |
 | `captured-tab-map-5.json` | 13 | same folder (worker `ctx_dad78c5c1332`, file `00000000-0000-4000-8000-000000000031+00000000-0000-4000-8000-000000000032`) | n/a | Same wrapper. |
 
+## Live rows of 2026-12-23 (`live-20261223/`, issue 1599)
+
+| File | Source | Holds | Rules |
+|---|---|---|---|
+| `worker-shows.json` | `orca orchestration worker-show --dispatch <id> --json --full` for the ten Dispatches whose sessions were writing at the sweep of 2026-12-23T05:32:38Z, captured by the coordinator at about 06:43Z | only the fields `parse_worker_show` reads | rules 1 to 3 (fake UUIDs from number 200). The replies are later than the sweep, so `liveness.verdict`, `outcome` and `dispatch.status` hold the values of that sweep's report, `agentWait` is null and the one then-unsettled Dispatch has no close time |
+| `record-times.json` | the transcripts of those ten sessions and of two sessions with no Orca row (the coordinator's own and one whose pane had moved on) | times only, in seconds relative to the sweep's `observed_at`; no record text | session ids are fake UUIDs |
+
 ## Notes
 
 - Items 1 and 13 of the capture are plain text, not JSON. Each is stored as a small JSON wrapper that holds the captured text unchanged, so every fixture here is a `captured-*.json` file (21 files, one of them hand-shaped) and the folder also holds `ask-format-coverage.jsonl`, the synthetic transcripts below and this file. A first version stored them as `.txt` and plain tab-map files; the item 7.20 check on this folder allows only `captured-*.json` and `SOURCES.md`, so they were converted (logged in `### Phase 7 Findings`).

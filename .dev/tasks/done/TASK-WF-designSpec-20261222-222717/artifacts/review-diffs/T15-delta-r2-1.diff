@@ -1,0 +1,47 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+index 1e5ecea2c..dc60c34e4 100644
+--- a/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261222-222717/artifacts/guide-evidence.md
+@@ -972,7 +972,7 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R15.06 Appendix A: SKILL.md Skeleton Template | "`success`, `partial`, `failed`" | D | src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:48 (`## Output Contract`) and :55 (`report_path` row); guide section 5.5 (live lines 741-747, same skeleton); the status values differ per skill and the guide says so (5.5 line 749) | reader-T15: OK | OK |
+ | R15.07 Appendix A: SKILL.md Skeleton Template | "Under `--unattended`, say how each step that waits for a person resolves" | F | src/superclaude/core/WORKER-CONTRACT.md:32 (WC-2: each gate resolves by a default, a caller flag or blocked, listed in the command's `## Unattended mode` section); replaces old skeleton line 2033 (kept the same rule, dropped the guide-section pointer) | reader-T15: OK | OK |
+ | R15.08 Appendix A: SKILL.md Skeleton Template | "must equal the skill's `name` exactly" | D | guide section 5.1 (live line 627: "The name in that line must equal the skill's `name` exactly"); src/superclaude/commands/brainstorm.md:144 (`> Skill sc:brainstorm-protocol`) against src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:2; tests/docs/test_post_release_docs.py:769-798 | reader-T15: OK | OK |
+-| R15.09 Appendix A: SKILL.md Skeleton Template | "The skill needs no command in front of it" | D | the loop of guide section 1.2 lists skills with no command (confidence-check, sc-bare-review, sc-crash-recovery, ccsession-tag); src/superclaude/skills/sc-bare-review/SKILL.md:3 ("Delegate-only - no slash command") | reader-T15: OK | OK |
++| R15.09 Appendix A: SKILL.md Skeleton Template | "A skill in a `sc-<name>-protocol` folder needs a command file `<name>.md`, or `make lint-architecture` fails" | D | Makefile:437-443 (Check 2 errors for a `sc-*-protocol` folder with no command file) and :541 (the target exits 1); guide section 8.3 | reader-T15: OK | FIXED |
+ | R15.10 Appendix A: SKILL.md Skeleton Template | "`allowed-tools` pre-approves the tools it lists. It does not block" | C | https://code.claude.com/docs/en/skills: "Tools Claude can temporarily use without asking permission once this skill is invoked." (fetched 2026-12-23); guide section 5.3 (live line 690, quotes "Claude can still call tools that aren't listed, under your permission settings") | reader-T15: OK | OK |
+ | R15.11 Appendix A: SKILL.md Skeleton Template | "Real skills use other headings for their input and return contracts" | A | a `grep -nE` anchored to level 2 and level 3 heading lines, for the four texts (Required Input with its STOP note, Return Contract, Input Contract, Output Contract) over src/superclaude/skills/sc-*-protocol/SKILL.md, prints headings that differ from the skeleton's, for example `## Output Contract` (sc-auggie-review-protocol/SKILL.md:48) and `## Input Contract` (sc-cli-eval-protocol/SKILL.md:35, sc-swarm-wizard-protocol/SKILL.md:43) (run 2026-12-23); guide section 5.5 names the same headings | reader-T15: OK | FIXED |
+ | R15.12 Appendix A: SKILL.md Skeleton Template | "Keep `SKILL.md` under 500 lines. Move detailed reference material" | C | https://code.claude.com/docs/en/skills: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (fetched 2026-12-23) | reader-T15: OK | OK |
+@@ -1084,6 +1084,7 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ | R15.120 Appendix E: Glossary | "old row: **sc- prefix** Skill prefix indicating it backs a `/sc:` command" | D | wrong: sc-bare-review and sc-crash-recovery have the prefix and no command (loop of guide section 1.2); src/superclaude/cli/install_skills.py:7-21 treats the prefix by folder name only; guide section 5.1 holds the naming form; row dropped | reader-T15: OK | REMOVED |
+ | R15.121 Appendix E: Glossary | "old row: **STOP pattern** Explicit halt condition" | D | the guide names the real heading `## Required Input (STOP if missing)` in section 5.5 (src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:24); the term STOP pattern itself has no source file; row dropped | reader-T15: OK | REMOVED |
+ | R15.122 Appendix D: File Path Reference | "Paths in the source column are relative to the repository root." | D | every source cell of the table starts with src/superclaude/; `ls -d` from the repository root finds src/superclaude/commands, agents, skills, core, core/WORKER-CONTRACT.md, hooks/scripts, scripts/session-init.sh and templates (run 2026-12-23) | reader-T15: OK | OK |
++| R15.123 Appendix B: Command Template | "**Resume input.** <the input a resumed run takes, or none>" | F | guide section 7.7 (this guide's template convention: the section names its report directory flag and its resume input, if any); template placeholder | reader-T15: OK | FIXED |
+ 
+ ## Part 2: Corrections table
+ 
+@@ -1219,3 +1220,4 @@ This file is never linked from the guide. Claim classes: A counts and value sets
+ - Task 14: after the splice of section 10 and the reader rounds, test_guide_section_10_copies_no_frontmatter and test_guide_inline_repo_paths_exist pass in full and the two pinned tests pass (checked 2026-12-23).
+ - Task 14: attempt 3 (escalation after the second review failed): the guide section was restored from the attempt 2 state, three table cells and one line of section 3.1 were narrowed, and the whole R14 block with corrections 91 to 97 was re-read five times in full; the last reader file is artifacts/readers/T14-reader-10.md (161 OK, 0 mismatch, 0 unrowed); the script check of every R14 quote against section 10 prints nothing (2026-12-23).
+ - Task 15: appendices A to E spliced in; all 19 test_guide_ functions and the two pinned tests pass (first full pass, 2026-12-23); the second reader's 12 mismatches and 3 unrowed lines, then 5 more on the changed rows, were fixed and re-read (artifacts/readers/T15-reader.md, T15-reader2.md, T15-reader3.md).
++- Task 15: after the first review the two false statements (a protocol skill needs no command; the command template names a resume input) were fixed, rows R15.09 and R15.123 re-read (artifacts/readers/T15-reader4.md); guide tests and pinned tests pass, 21 passed (2026-12-23).
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 0cbf73493..4b87b312b 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1379,7 +1379,7 @@ allowed-tools: <the tools the skill needs, separated by commas>
+ - <constraint 2>
+ ```
+ 
+-- **Name.** If a command backs the skill, the command's `> Skill sc:<name>-protocol` line must equal the skill's `name` exactly ([section 5.1](#51-anatomy-and-naming-of-a-skill)). The skill needs no command in front of it ([section 1.2](#12-command-skill-and-agent)).
++- **Name.** If a command backs the skill, the command's `> Skill sc:<name>-protocol` line must equal the skill's `name` exactly ([section 5.1](#51-anatomy-and-naming-of-a-skill)). A skill in a `sc-<name>-protocol` folder needs a command file `<name>.md`, or `make lint-architecture` fails ([section 8.3](#83-creating-a-new-component-full-workflow)).
+ - **Tools.** `allowed-tools` pre-approves the tools it lists. It does not block the others ([section 5.3](#53-pre-approving-and-blocking-tools)). List only the tools the skill needs.
+ - **Headings.** The headings above are a starting shape. Real skills use other headings for their input and return contracts, so the content matters more than the heading text ([section 5.5](#55-input-and-return-contracts), [section 5.6](#56-skill-authoring-checklist)).
+ - **Size.** Claude Code advises: "Keep `SKILL.md` under 500 lines. Move detailed reference material to separate files." (https://code.claude.com/docs/en/skills, fetched 2026-12-23). Put detail in files under `refs/` and say in `SKILL.md` when each one is loaded ([section 5.4](#54-size-and-the-refs-pattern)).
+@@ -1452,6 +1452,7 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
+ - **Contract.** `<report-dir>/return-contract.yaml` is written on every outcome. `report_path` is <the main deliverable>.
+ - **Gates.** <each step that waits for a person, and how it resolves: a default, a flag, or blocked with the question>
+ - **Nested invocations.** <each nested /sc: command and its nested report directory, or none>
++- **Resume input.** <the input a resumed run takes, or none>
+ - **Outward actions.** It pushes, commits and stages nothing.
+ 
+ ## Boundaries

@@ -1,0 +1,2 @@
+58cb06b8fa337cc06ab3e903a711b5f41e678d0c
+ruff check and format pass on the three changed test files with the patch applied; the runs are in artifacts/trials/S-08-run.txt.
