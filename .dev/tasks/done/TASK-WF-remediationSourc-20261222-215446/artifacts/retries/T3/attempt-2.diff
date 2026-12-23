@@ -1,0 +1,684 @@
+diff --git a/src/superclaude/cli/asks/decision_commands.py b/src/superclaude/cli/asks/decision_commands.py
+index 8013ebc23..39fddcd0b 100644
+--- a/src/superclaude/cli/asks/decision_commands.py
++++ b/src/superclaude/cli/asks/decision_commands.py
+@@ -420,9 +420,18 @@ def outstanding_command(
+ class _Stop(Exception):
+     """The answer ends here: exit 2 (refused, nothing closed) or 3 (failed), with its token."""
+ 
+-    def __init__(self, code: int, reason: str, detail: str | None = None):
++    def __init__(
++        self,
++        code: int,
++        reason: str,
++        detail: str | None = None,
++        extra: dict[str, Any] | None = None,
++    ):
+         super().__init__(reason)
+         self.code, self.reason, self.detail = code, reason, detail
++        self.extra = (
++            extra  # more keys for the refusal output only (never for a stored line)
++        )
+ 
+ 
+ def _stop_for(result: AppendResult) -> _Stop:
+@@ -895,6 +904,54 @@ def _damage(result: Fold, own_source: Path) -> str | None:
+     return "newer_version" if result.skipped_newer else None
+ 
+ 
++def _relay_gate(
++    row: Row,
++    words: str,
++    *,
++    shown: Path,
++    uuid: str,
++    session: str,
++    ledger: Fold,
++    line_damage: str | None,
++) -> None:
++    """Rules R2 to R8 for a record that names no code and is not the only open entry's.
++
++    Returns when ``words`` may close ``row``; else raises exit 2 ``ambiguous`` with the specific
++    ``detail`` and the refusal keys (``candidates``, ``window_start_uuid``, ``owner_record``,
++    ``dropped``). Exit 3 when a relayed id is in no ledger row and damage could hide its asked line.
++    """
++    by_id = {
++        r.ask_id: r for r in ledger.rows
++    }  # all rows: a closed or code-less ask is a competitor
++    window = _relays_before(shown, uuid, session, by_id)
++    if window.unresolved and line_damage:
++        raise _Stop(3, line_damage)
++    named = {**_ask_of(row), "open": row.status == "open"}
++    candidates = [
++        {**_ask_of(by_id[c["ask_id"]]), "relay_uuid": c["relay_uuid"]}
++        for c in window.candidates
++    ]
++    decision = dm.relay_target(
++        words, named, candidates, shown_verbatim=window.question_shown(row)
++    )
++    if decision.accepted:
++        return
++    detail = decision.detail
++    if window.outcome == "window_overflow" and detail != dm.NOT_OPEN:
++        detail = "window_overflow"  # the reader never truncates: it refuses
++    raise _Stop(
++        2,
++        "ambiguous",
++        detail,
++        {
++            "candidates": list(decision.candidates),
++            "window_start_uuid": window.window_start_uuid,
++            "owner_record": uuid,
++            "dropped": window.dropped,
++        },
++    )
++
++
+ def _answer(
+     target: str,
+     channel: str,
+@@ -926,6 +983,12 @@ def _answer(
+     by = f"coordinator:{relay.OBJECTIVE_PREFIX}{repo}"
+ 
+     record, shown = _owner_record(transcript, uuid, checkout.root)
++    # A sidechain record and a session-continuation summary are never the owner's words, on every
++    # path below (issue 1628). The summary's text is in no machine-prefix tuple, so it is named here.
++    if record.get("isSidechain") is True:
++        raise _Stop(2, "not_owner_record", "sidechain_record")
++    if _is_summary(record):
++        raise _Stop(2, "not_owner_record", "summary_record")
+     text = _text_of(record)
+     if not _is_human_reply(record) or dm.refuse_machine_record(text):
+         raise _Stop(2, dm.MACHINE_RECORD)
+@@ -995,17 +1058,28 @@ def _answer(
+         if text.strip().endswith("?"):
+             note("context_request", text)
+             raise _Stop(2, dm.CONTEXT_REQUEST)
+-        # No code in the record: only the one open entry of the whole fold may be named (7.5). A
+-        # correction names its entry by the event id it corrects, and a retry of a recorded line
+-        # is a no-op; neither needs the entry to be open. Anything but "the named ask is the only
+-        # open entry" is exit 2 ``ambiguous`` and writes nothing (7.5), also when none or one other
+-        # entry is open: the coordinator then asks the owner which question is meant.
++        # No code in the record (7.5). A correction names its entry by the event id it corrects,
++        # and a retry of a recorded line is a no-op; neither needs the entry to be open. Otherwise
++        # the record closes the named ask only when it is the one open entry of the whole fold
++        # (R1), or when the coordinator's relay window names it and the owner's words fit its
++        # ledger row while no other relayed ask fits (R2 to R8). Every other case is exit 2
++        # ``ambiguous`` with a specific ``detail`` and a candidate list, and writes nothing: the
++        # coordinator then reports it to the owner and suggests a clearer reply.
+         if mode != "correct" and not again:
+             only = [r.ask_id for r in ledger.outstanding]
+-            if only != [row.ask_id]:
+-                raise _Stop(2, "ambiguous")
+-            if line_damage:  # damage could hide a second open entry
+-                raise _Stop(3, line_damage)
++            if only == [row.ask_id]:
++                if line_damage:  # damage could hide a second open entry
++                    raise _Stop(3, line_damage)
++            else:
++                _relay_gate(
++                    row,
++                    text,
++                    shown=shown,
++                    uuid=uuid,
++                    session=str(record.get("sessionId")),
++                    ledger=ledger,
++                    line_damage=line_damage,
++                )
+ 
+     binding = dm.Binding(row.code or "", row.ask_id, dm.ANSWER, words)
+     if dm.check_hash(binding, ask, _hash_cited(row)).result == dm.HASH_MISMATCH:
+@@ -1077,12 +1151,17 @@ def answer_command(
+     The answer text is never an argument: the command reads the record --record from the
+     coordinator's own --transcript and writes one line to Coordinator.jsonl. Run it in the Coordinator
+     checkout. Exit 0: applied, or the same line was already there. Exit 2: refused, nothing closed;
+-    the reason is one of machine_record, unbound_code, ambiguous_code, ambiguous, pointer_mismatch,
+-    hash_mismatch, context_request, relay_deferred, dashboard_not_released, unsupported_channel,
+-    event_conflict, oversized, unmatched, not_coordinator_transcript, not_coordinator_checkout or
+-    record_not_found. Exit 3: failed (lock_timeout, damaged_source, newer_version, missing_source,
+-    coordinator_checkout_missing, coordinator_checkout_ambiguous, origin_unreadable,
+-    worktree_list_failed, io_error, exception).
++    the reason is one of machine_record, not_owner_record (a summary or sidechain record),
++    unbound_code, ambiguous_code, ambiguous, pointer_mismatch, hash_mismatch, context_request,
++    relay_deferred, dashboard_not_released, unsupported_channel, event_conflict, oversized,
++    unmatched, not_coordinator_transcript, not_coordinator_checkout or record_not_found. An
++    ``ambiguous`` refusal (a record with no code that is not the one open entry's, and that the
++    coordinator's relays do not tie to this ask) also carries a ``detail`` (not_open,
++    no_relay_evidence, several_fit, target_not_fit, affirmation_unseen, no_fit or window_overflow),
++    ``candidates`` (per relayed ask: ask_id, code, question, fits, relay_uuid), ``window_start_uuid``,
++    ``owner_record`` and ``dropped``. Exit 3: failed (lock_timeout, damaged_source, newer_version,
++    missing_source, coordinator_checkout_missing, coordinator_checkout_ambiguous,
++    origin_unreadable, worktree_list_failed, io_error, exception).
+     """
+     if withdraw and corrects is not None:
+         raise click.UsageError("--withdraw and --corrects exclude each other")
+@@ -1105,6 +1184,9 @@ def answer_command(
+             "status": "refused" if stop.code == 2 else "failed",
+             "reason": stop.reason,
+             "detail": stop.detail,
++            **(
++                stop.extra or {}
++            ),  # the refusal keys of an ``ambiguous`` answer (issue 1628)
+         }
+     except LockTimeout:
+         code, out = 3, {"status": "failed", "reason": "lock_timeout", "detail": None}
+diff --git a/tests/asks/test_decision_matching.py b/tests/asks/test_decision_matching.py
+index 7af77da70..68db41f95 100644
+--- a/tests/asks/test_decision_matching.py
++++ b/tests/asks/test_decision_matching.py
+@@ -8,6 +8,7 @@ flags (check C).
+ 
+ from __future__ import annotations
+ 
++import dataclasses
+ import hashlib
+ import json
+ import os
+@@ -1115,6 +1116,7 @@ def test_check_l_a_record_naming_no_code_while_two_are_open_is_ambiguous_and_wri
+     world.write_asks(real_ask(1), real_ask(2))
+     code, out = world.say("q-000001", "go ahead with master")
+     assert (code, out["status"], out["reason"]) == (2, "refused", "ambiguous")
++    assert (out["detail"], out.get("candidates")) == ("no_relay_evidence", [])
+     assert world.coord_source.read_bytes() == b""
+     assert status_of(world) == {ask_id(1): "open", ask_id(2): "open"}
+ 
+@@ -1264,6 +1266,7 @@ def test_the_same_record_again_is_a_duplicate_and_adds_no_line(world):
+     # entry is not the only open entry (requirements 7.5: ``ambiguous``, never ``unmatched``)
+     late = world.say("q-000002", "no, the other one", "rec-3")
+     assert (late[0], late[1]["reason"]) == (2, "ambiguous")
++    assert (late[1]["detail"], late[1].get("candidates")) == ("not_open", [])
+     assert world.coord_source.read_bytes() == held
+ 
+ 
+@@ -1277,6 +1280,7 @@ def test_a_no_code_record_naming_a_closed_ask_while_another_is_open_is_ambiguous
+     # open entry, so the command refuses with ``ambiguous`` and writes nothing
+     code, out = world.say("q-000001", "no code in this one", "rec-2")
+     assert (code, out["reason"]) == (2, "ambiguous")
++    assert (out["detail"], out.get("candidates")) == ("not_open", [])
+     assert world.coord_source.read_bytes() == held
+ 
+ 
+@@ -2120,3 +2124,483 @@ def test_the_reader_refuses_a_symlink_and_a_non_regular_file(world, tmp_path):
+         "not_coordinator_transcript",
+         "not a regular file",
+     )
++
++
++# ------------------------------- the plain-reply gate through the real command (issue 1628, R1-R9)
++#
++# ``asks answer`` with no ``q-`` code: closes the named ask only when it is the sole open entry
++# (R1), or when the coordinator's relay window names it, the owner's words fit its ledger row and
++# no other relayed ask fits (R2-R8). Every transcript is compact, as the host writes them.
++
++Q_SHIP = (
++    "Which launcher do we ship? Options: - Ship the launcher: now. - Hold the launcher: later. "
++    "Recommend: Ship the launcher."
++)
++Q_BLOCK = "Move the block? Options: - Move the block in both templates: yes. - Leave them alone: no."
++Q_THIRD = "Third one? Options: - Alpha path here: a - Beta path here: b"
++
++
++def code_of(n: int) -> str:
++    return f"q-{n:06x}"
++
++
++def run_with(world: AnswerWorld, records: list[dict], target: str, *flags: str):
++    """Write ``records`` as the transcript and run ``asks answer`` on the record ``owner-1``."""
++    path = Tx(world).write(*records)
++    result = world.run(target, path, "owner-1", *flags)
++    return result.exit_code, json.loads(result.output)
++
++
++def launcher_exchange(tx: Tx, n: int = 10) -> list[dict]:
++    """Exchange 1 of the live ledger: the relay only in a tool_result, the coordinator paraphrases."""
++    return [
++        tx.summary("summary-1"),
++        *[tx.filler() for _ in range(30)],
++        tx.result(relay_msg(n, Q_LAUNCHER)),
++        tx.says("Does the freeze rule also cover the launcher program?"),
++        tx.task_notice(),
++        tx.notice(),
++        tx.person(OWNER_LAUNCHER, "owner-1"),
++    ]
++
++
++def priority_exchange(tx: Tx, n: int = 11, owner: str = "owner-2") -> list[dict]:
++    """Exchange 2: the relay in a tool_result and again in assistant text, a notice between."""
++    return [
++        tx.result(relay_msg(n, Q_PRIORITY)),
++        tx.notice(),
++        tx.says(relay_msg(n, Q_PRIORITY)),
++        tx.task_notice(),
++        tx.person(OWNER_PRIORITY, owner),
++    ]
++
++
++@pytest.mark.parametrize("unrelated", [5, 255])
++def test_the_two_live_layouts_close_exactly_the_named_ask_with_the_owner_s_exact_words(
++    world, unrelated
++):
++    """REQ-1628001/3. Mutants: the old whole-ledger gate (both replies refused ``ambiguous``);
++    fit always false; the window cut at a notice."""
++    world.write_asks(
++        *[real_ask(n) for n in range(1, unrelated + 1)],
++        real_ask(1001, Q_LAUNCHER),
++        real_ask(1002, Q_PRIORITY),
++    )
++    tx = Tx(world)
++    first = launcher_exchange(tx, 1001)
++    second = [*first, *priority_exchange(tx, 1002)]
++    code, out = run_with(world, first, code_of(1001))
++    assert (code, out["status"], out.get("match")) == (0, "applied", "named_by_cli"), (
++        out
++    )
++    (line,) = world.lines()
++    assert line["event"] == "answered" and line["ask_id"] == ask_id(1001)
++    assert (
++        line["answer"] == OWNER_LAUNCHER
++    )  # the owner's exact words, not the suggestion
++    assert line["evidence"]["record_uuid"] == "owner-1"
++    assert set(line["evidence"]) == {"record_uuid", "transcript"}
++    assert not any("relay" in key for key in line)  # no relay key in the stored line
++    open_now = [a for a, s in status_of(world).items() if s == "open"]
++    assert len(open_now) == unrelated + 1 and ask_id(1001) not in open_now
++    # exchange 2, in the same transcript, with the first reply behind it
++    path = Tx(world).write(*second)
++    result = world.run(code_of(1002), path, "owner-2")
++    out = json.loads(result.output)
++    assert (result.exit_code, out["status"], out.get("match")) == (
++        0,
++        "applied",
++        "named_by_cli",
++    )
++    assert [e["answer"] for e in world.lines()] == [OWNER_LAUNCHER, OWNER_PRIORITY]
++    assert world.lines()[1]["evidence"]["record_uuid"] == "owner-2"
++    resolved = {r.ask_id: r for r in world.folded().resolved}
++    assert resolved[ask_id(1001)].answer == OWNER_LAUNCHER
++    assert resolved[ask_id(1002)].answer == OWNER_PRIORITY
++    assert resolved[ask_id(1002)].evidence["record_uuid"] == "owner-2"
++    assert len([a for a, s in status_of(world).items() if s == "open"]) == unrelated
++
++
++def test_two_relayed_questions_that_both_fit_leave_both_open_despite_an_explicit_target(
++    world,
++):
++    """Mutant: ``fit`` always true for the named ask, or the competitor check removed."""
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK), real_ask(23, Q_THIRD))
++    tx = Tx(world)
++    both = [
++        tx.person("boundary", "b-1"),
++        tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(22, Q_BLOCK)}"),
++        tx.person("ship the launcher and move the block in both templates", "owner-1"),
++    ]
++    code, out = run_with(world, both, code_of(21))
++    assert (code, out["reason"], out["detail"]) == (2, "ambiguous", "several_fit")
++    assert world.coord_source.read_bytes() == b""
++    assert {c["ask_id"]: c["fits"] for c in out["candidates"]} == {
++        ask_id(21): True,
++        ask_id(22): True,
++    }
++    assert status_of(world)[ask_id(21)] == status_of(world)[ask_id(22)] == "open"
++
++
++def test_a_reply_ending_in_a_question_mark_is_a_context_request_with_no_candidates(
++    world,
++):
++    """Passes on the old code too. Mutants: the ``?`` refusal moved after the relay gate (the reply
++    would be refused ``ambiguous`` with ``candidates``), or ``candidates`` added to the
++    ``context_request`` output."""
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(relay_msg(21, Q_SHIP)),
++        tx.person("which launcher do you mean?", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["reason"]) == (2, "context_request")
++    assert "candidates" not in out  # only an ``ambiguous`` refusal carries them
++    (flag,) = world.lines()
++    assert (flag["event"], flag["reason"]) == ("flagged", "context_request")
++    assert flag["words"] == "which launcher do you mean?"
++
++
++def test_a_bare_yes_is_accepted_only_when_the_question_was_shown_verbatim(world):
++    """Mutant: the byte prefilter skips assistant lines without the marker (the paraphrase below
++    would then be invisible and the older verbatim relay would look like the last text)."""
++    world.write_asks(real_ask(1), real_ask(2))
++    tx = Tx(world)
++    shown = [
++        tx.person("boundary", "b-1"),
++        tx.says(relay_msg(1)),  # the id line and the question word for word
++        tx.person("yes", "owner-1"),
++    ]
++    code, out = run_with(world, shown, code_of(1))
++    assert (code, out["status"], out.get("match")) == (0, "applied", "named_by_cli")
++    assert world.lines()[0]["answer"] == "yes"
++    # a later paraphrase without the marker: the last assistant text no longer shows it
++    world.coord_source.write_bytes(b"")  # a fresh ledger copy for the second case
++    paraphrase = [
++        tx.person("boundary", "b-1"),
++        tx.says(relay_msg(1)),
++        tx.says("I asked you about the first one."),
++        tx.person("yes", "owner-1"),
++    ]
++    code, out = run_with(world, paraphrase, code_of(1))
++    assert (code, out["reason"], out["detail"]) == (
++        2,
++        "ambiguous",
++        "affirmation_unseen",
++    )
++    assert world.coord_source.read_bytes() == b""
++
++
++def test_a_competitor_relayed_only_as_a_paraphrased_assistant_text_still_counts(world):
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(relay_msg(21, Q_SHIP)),
++        tx.says(relay_msg(22, "A paraphrase of the block question.")),
++        tx.person("ship the launcher and move the block in both templates", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["detail"]) == (2, "several_fit")
++    assert world.coord_source.read_bytes() == b""
++
++
++def test_a_relayed_ask_whose_ledger_row_has_no_code_still_counts_as_a_competitor(
++    world, monkeypatch
++):
++    """R1:F4. Mutant: competitors filtered by code (looked up in ``rows`` instead of
++    ``ledger.rows``). An ``asked`` event always has a code, so the row is added to the fold."""
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(23, Q_THIRD))
++    real_fold = dc.fold
++
++    def with_codeless(pairs):
++        folded = real_fold(pairs)
++        extra = Row(ask_id=ask_id(22), status="open", code=None, question=Q_BLOCK)
++        return dataclasses.replace(folded, rows=[*folded.rows, extra])
++
++    monkeypatch.setattr(dc, "fold", with_codeless)
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(22, Q_BLOCK, code=None)}"),
++        tx.person("ship the launcher and move the block in both templates", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["detail"]) == (2, "several_fit")
++    assert world.coord_source.read_bytes() == b""
++
++
++def test_refusal_not_open_for_a_closed_named_ask(world):
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    world.write_asks(
++        close_event("answered", ask_id(21), "rec-old", by=COORD_BY), root=world.coord
++    )
++    held = world.coord_source.read_bytes()
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(relay_msg(21, Q_SHIP)),
++        tx.person("ship the launcher", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["reason"], out["detail"]) == (2, "ambiguous", "not_open")
++    assert world.coord_source.read_bytes() == held
++
++
++def test_refusal_no_relay_evidence_when_the_named_ask_was_not_relayed(world):
++    """REQ-1628004: the command's target is never evidence by itself."""
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(relay_msg(22, Q_BLOCK)),  # only the other ask was relayed
++        tx.person("ship the launcher", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["reason"], out["detail"]) == (2, "ambiguous", "no_relay_evidence")
++    assert [c["ask_id"] for c in out["candidates"]] == [ask_id(22)]
++    # and a window that a person's typed line cut holds no relay at all
++    cut = [
++        tx.result(relay_msg(21, Q_SHIP)),
++        tx.person("a typed line"),
++        tx.person("ship the launcher", "owner-1"),
++    ]
++    code, out = run_with(world, cut, code_of(21))
++    assert (out["detail"], out["candidates"]) == ("no_relay_evidence", [])
++    assert world.coord_source.read_bytes() == b""
++
++
++def test_refusal_target_not_fit_when_only_another_relayed_ask_fits(world):
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(22, Q_BLOCK)}"),
++        tx.person("move the block in both templates", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["detail"]) == (2, "target_not_fit")
++    assert [c["fits"] for c in out["candidates"]] == [False, True]
++    assert world.coord_source.read_bytes() == b""
++
++
++def test_refusal_no_fit_when_no_relayed_ask_fits(world):
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(22, Q_BLOCK)}"),
++        tx.person("do whatever seems best to you", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["detail"]) == (2, "no_fit")
++    assert [c["fits"] for c in out["candidates"]] == [False, False]
++    assert world.coord_source.read_bytes() == b""
++
++
++def test_refusal_window_overflow_for_more_than_32_relayed_asks(world):
++    world.write_asks(*[real_ask(n) for n in range(1, 35)])
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        *[tx.result(relay_msg(n)) for n in range(1, 34)],
++        tx.person("question 1 please", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(1))
++    assert (code, out["reason"], out["detail"]) == (2, "ambiguous", "window_overflow")
++    assert out["candidates"] == [] and world.coord_source.read_bytes() == b""
++
++
++def test_the_refusal_output_carries_the_candidate_keys_and_the_window_ids(world):
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    relay_record = tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(22, Q_BLOCK)}")
++    records = [
++        tx.person("boundary", "b-1"),
++        relay_record,
++        tx.person("ship the launcher and move the block in both templates", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["status"], out["reason"]) == (2, "refused", "ambiguous")
++    assert (out.get("window_start_uuid"), out.get("owner_record")) == ("b-1", "owner-1")
++    assert out["dropped"] == []
++    for entry in out["candidates"]:
++        assert set(entry) == {"ask_id", "code", "question", "fits", "relay_uuid"}
++        assert entry["relay_uuid"] == relay_record["uuid"]
++        assert len(entry["question"]) <= 80
++    assert world.coord_source.read_bytes() == b""
++
++
++def test_a_refusal_lists_a_dropped_relay_with_its_reason(world):
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(relay_msg(22, "Another question altogether?")),
++        tx.person("ship the launcher", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["detail"]) == (2, "no_relay_evidence")
++    assert out["dropped"] == [{"ask_id": ask_id(22), "reason": "relay_text_mismatch"}]
++
++
++def test_retrying_an_accepted_recording_is_a_duplicate_and_leaves_the_bytes_alone(
++    world,
++):
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK), real_ask(23, Q_THIRD))
++    tx = Tx(world)
++    records = [
++        tx.person("boundary", "b-1"),
++        tx.result(relay_msg(21, Q_SHIP)),
++        tx.person("ship the launcher", "owner-1"),
++    ]
++    code, out = run_with(world, records, code_of(21))
++    assert (code, out["status"]) == (0, "applied")
++    held = world.coord_source.read_bytes()
++    world.write_asks(real_ask(24))  # the ledger gained another entry since
++    again, out = run_with(world, records, code_of(21))
++    assert (again, out["status"]) == (0, "duplicate")
++    assert world.coord_source.read_bytes() == held
++
++
++@pytest.mark.parametrize(
++    ("owner", "detail"),
++    [
++        (lambda tx: tx.summary("owner-1"), "summary_record"),
++        (lambda tx: tx.sidechain(tx.person("go ahead", "owner-1")), "sidechain_record"),
++    ],
++)
++@pytest.mark.parametrize("path", ["sole_open", "bound_code", "correction"])
++def test_a_summary_or_sidechain_record_is_never_the_owner_s_record(
++    world, owner, detail, path
++):
++    """R1:F9. Mutant: drop the check after ``_owner_record`` (the sole-open path would accept the
++    summary text as the owner's answer)."""
++    world.write_asks(real_ask(1))
++    tx = Tx(world)
++    flags = {
++        "sole_open": (),
++        "bound_code": (),
++        "correction": ("--corrects", "answered:x"),
++    }
++    record = owner(tx)
++    code, out = run_with(world, [record], code_of(1), *flags[path])
++    assert (code, out["status"], out["reason"], out["detail"]) == (
++        2,
++        "refused",
++        "not_owner_record",
++        detail,
++    )
++    assert world.coord_source.read_bytes() == b""
++    if path == "bound_code":  # the same refusal when the record binds the code itself
++        bound = {**record, "message": {"role": "user", "content": "q-000001: approved"}}
++        code, out = run_with(world, [bound], code_of(1))
++        assert (code, out["reason"], out["detail"]) == (2, "not_owner_record", detail)
++
++
++def test_a_refused_then_clarified_exchange_records_the_owner_s_next_reply_only(world):
++    """REQ-1628005. The coordinator's suggestion is assistant text: it never reaches the ledger.
++    The coordinator's message repeats the relay line, so the owner's clearer reply has relay
++    evidence of its own (the window restarts at the owner's refused reply)."""
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    tx = Tx(world)
++    relay = tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(22, Q_BLOCK)}")
++    vague = tx.person("do the first one", "owner-1")
++    suggestion = "Please reply: ship the launcher (this closes the first question)."
++    clarify = [
++        tx.person("boundary", "b-1"),
++        relay,
++        vague,
++        tx.says(f"{suggestion}\n{relay_msg(21, Q_SHIP)}"),
++        tx.person("ship the launcher", "owner-2"),
++    ]
++    path = tx.write(*clarify)
++    first = world.run(code_of(21), path, "owner-1")
++    refusal = json.loads(first.output)
++    assert (first.exit_code, refusal["detail"]) == (2, "no_fit")
++    # the refusal lists both relayed asks, each with its keys, and says neither fits
++    assert {c["ask_id"]: c["fits"] for c in refusal["candidates"]} == {
++        ask_id(21): False,
++        ask_id(22): False,
++    }
++    assert all(
++        set(c) == {"ask_id", "code", "question", "fits", "relay_uuid"}
++        for c in refusal["candidates"]
++    )
++    assert world.coord_source.read_bytes() == b""
++    second = world.run(code_of(21), path, "owner-2")
++    out = json.loads(second.output)
++    assert (second.exit_code, out["status"]) == (0, "applied")
++    (line,) = world.lines()
++    assert line["ask_id"] == ask_id(21)  # the right ask: not the other relayed one
++    assert line["answer"] == "ship the launcher"
++    assert line["evidence"]["record_uuid"] == "owner-2"
++    assert status_of(world) == {ask_id(21): "answered", ask_id(22): "open"}
++    assert suggestion not in world.coord_source.read_text(encoding="utf-8")
++
++
++def test_corrects_stays_ungated_and_withdraw_follows_the_same_rules(world):
++    # a third open ask keeps ask 22 from being the only open entry after ask 21 is withdrawn
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK), real_ask(23, Q_THIRD))
++    tx = Tx(world)
++    relay = tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(22, Q_BLOCK)}")
++    fit = [
++        tx.person("boundary", "b-1"),
++        relay,
++        tx.person("drop the ship the launcher one", "owner-1"),
++    ]
++    code, out = run_with(world, fit, code_of(21), "--withdraw")
++    assert (code, out["status"]) == (0, "applied")
++    assert world.lines()[0]["event"] == "withdrawn"
++    other = [tx.person("boundary", "b-1"), relay, tx.person("never mind it", "owner-1")]
++    code, out = run_with(world, other, code_of(22), "--withdraw")
++    assert (code, out["detail"]) == (2, "no_fit")
++    # a bare "no" follows R7: unseen question refuses, a question shown verbatim is accepted
++    bare = [tx.person("boundary", "b-1"), relay, tx.person("no", "owner-1")]
++    assert (
++        run_with(world, bare, code_of(22), "--withdraw")[1]["detail"]
++        == "affirmation_unseen"
++    )
++    shown = [
++        tx.person("boundary", "b-1"),
++        tx.says(relay_msg(22, Q_BLOCK)),
++        tx.person("no", "owner-1"),
++    ]
++    code, out = run_with(world, shown, code_of(22), "--withdraw")
++    assert (code, out["status"]) == (0, "applied")
++    # --corrects is not gated by the relay rule: plain words that fit nothing are recorded
++    closing = world.lines()[0]["event_id"]
++    words = [tx.person("something that fits no label at all", "owner-1")]
++    code, out = run_with(world, words, code_of(21), "--corrects", closing)
++    assert (code, out["status"], out.get("match")) == (0, "applied", "named_by_cli")
++
++
++def test_unrelated_damage_does_not_stop_a_relay_answer_but_an_unresolved_relayed_id_does(
++    world,
++):
++    """R1:F3. Damage that could hide a second open entry stops only the sole-open path."""
++    world.write_asks(real_ask(21, Q_SHIP), real_ask(22, Q_BLOCK))
++    mirror = world.coord / ".dev" / "decisions" / "issue-5.jsonl"
++    mirror.write_bytes(b"{not json\n")
++    tx = Tx(world)
++    unresolved = [
++        tx.person("boundary", "b-1"),
++        tx.result(f"{relay_msg(21, Q_SHIP)}\n---\n{relay_msg(29, 'Gone question?')}"),
++        tx.person("ship the launcher", "owner-1"),
++    ]
++    code, out = run_with(world, unresolved, code_of(21))
++    assert (code, out["status"], out["reason"]) == (3, "failed", "damaged_source")
++    assert world.coord_source.read_bytes() == b""
++    resolved = [
++        tx.person("boundary", "b-1"),
++        tx.result(relay_msg(21, Q_SHIP)),
++        tx.person("ship the launcher", "owner-1"),
++    ]
++    code, out = run_with(world, resolved, code_of(21))
++    assert (code, out["status"]) == (0, "applied")
++    mirror.unlink()  # with no damage an unresolved relayed id is ignored
++    world.coord_source.write_bytes(b"")
++    code, out = run_with(world, unresolved, code_of(21))
++    assert (code, out["status"]) == (0, "applied")

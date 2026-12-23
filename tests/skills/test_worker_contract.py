@@ -372,6 +372,18 @@ RULE_PHRASES = {
             "Every coordinator start, wake and wait timeout runs `superclaude asks net-status` and `superclaude engine status`",
         ],
     ),
+    # Issue 1628: a plain owner reply with no `q-` code is recorded through the relay window; a
+    # refusal is reported, checked against the original exchange and answered with a suggestion
+    # that is never recorded as the owner's answer.
+    "plain-owner-replies": (
+        None,
+        [
+            "need not type a code",
+            "never recorded as the owner's answer",
+            "only the owner's next reply is recorded",
+            "exactly as typed",
+        ],
+    ),
     # Issue 1347: the change watcher, its receiver rule and the status reads (Edits 3, 4, 6, 8, 9)
     "net-status-reads": (
         None,

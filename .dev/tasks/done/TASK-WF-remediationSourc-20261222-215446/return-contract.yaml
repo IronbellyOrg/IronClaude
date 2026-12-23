@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-215446
+plan_path: ./TASK-WF-remediationSourc-20261222-215446.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1628/.dev/troubleshoot/bug-asks-answer-refuses-plain-20261222182908/remediation-source-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1628/.dev/reflect/pre-remediationSourc-20261222203841/final-review.md
+unresolved:
+  - "reflect_status records the final review verdict (PASS, outside the 4-review cap) of the changed lines of the Medium pass only, not a full review of the plan; the full Tier 2 review of the regenerated plan is /home/coder/workspaces/worktrees/IronClaude/issue-1628/.dev/reflect/pre-remediationSourc-20261222203841/REPORT.md"
+  - "Final review N1 (Medium, not repaired: the Medium pass is used): the Task 6 sweep check (git diff --quiet origin/integration...HEAD and git diff --quiet) misses an edit to src/superclaude/cli/sweep/asks.py that is staged but not committed; add git diff --quiet --cached or use git diff --quiet HEAD at implement time. Task 4 classifier row still catches the likely edit"
+  - "Final review N2 (Note): Tasks 1 and 2 append base-code runs to artifacts/failing-first.log that fail on a missing name, next to Task 3's rule that its command-level tests fail on an assertion; wording only"
+  - "9 Medium rows of REPORT.md, rereview-3-of-4.md and rereview-4-of-4.md are repeats of the repaired findings or follow-ups M1, M3 and are not readable by remediate.py medium-ids; follow-ups M1, M2 and M3 and Notes F8, F10 and F12 were deliberately not repaired"
+  - "Reviser risk note R1:F5: skipping records with a different sessionId could drop a real relay or competitor in a resumed transcript; the effect is a no_relay_evidence refusal or a wider window"
+  - "Task 3 replay needs a live-file read at implement time: the transcript ~/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/9d81e243-524f-42ae-b05c-865bfd363a0c.jsonl and the Coordinator ledger, read through copies only"
+supersedes: TASK-WF-remediationSourc-20261222-214956
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 16, "note": 3}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: fd15e7ebb6223cc9fd6c78687d2cfd807055210b5f91a4c7685020f56f831a25

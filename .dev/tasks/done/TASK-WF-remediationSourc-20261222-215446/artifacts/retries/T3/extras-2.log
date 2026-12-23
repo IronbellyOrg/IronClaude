@@ -1,0 +1,6 @@
+$ uv run ruff check src tests/asks
+All checks passed!
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks -q --no-header -p no:cacheprovider
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 1103 passed, 1 warning in 37.29s =======================
