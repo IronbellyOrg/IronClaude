@@ -1732,3 +1732,304 @@
   revert_path: "not applicable (keep)"
   strategy: S-05
   approver: "COORD-IronClaude, 2026-12-23"
+
+# Stage 4: the test ids that pull requests 1653 and 1688 removed or changed, approved by the owner.
+- node_ids:
+  - tests/ci_support/test_lanes.py::test_table_has_the_four_lanes_with_distinct_artifacts
+  action: drop
+  protection_lost: it checked that the lane table had exactly the four lanes big, swarm-imm, swarm-inv and lint-serial, with their artifact names and marker expressions
+  why_roi_too_low: 'not a speed saving: the one big lane became one lane per test group, so the list of four is no longer true'
+  still_covered_by: tests/ci_support/test_lanes.py::test_table_has_one_lane_per_shard_and_the_three_other_lanes
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.032
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/ci_support/test_selection_check.py::test_the_pending_approver_of_the_seeded_rows_is_printed_as_pending
+  action: drop
+  protection_lost: it checked that the plan check printed that the 191 keep rows still waited for an approver
+  why_roi_too_low: 'not a speed saving: the rows were approved, so nothing is pending'
+  still_covered_by: tests/ci_support/test_selection_check.py::test_the_approved_seeded_rows_print_no_pending_note and ::test_a_pending_keep_row_is_printed_as_pending
+  revert_path: restore it from b1c6f99dc~1 (pull request 1688 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.341
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/ci_support/test_selection_lane.py::test_the_four_lanes_give_the_words_of_their_workflow_commands
+  action: drop
+  protection_lost: it checked that the lane command printed the pytest words of each of the four lanes
+  why_roi_too_low: 'not a speed saving: the big lane became the group lanes'
+  still_covered_by: tests/ci_support/test_selection_lane.py::test_the_real_lanes_give_the_words_of_their_workflow_commands and ::test_a_shard_lane_gives_the_files_of_its_shard_and_the_serial_ignore
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.033
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/ci_support/test_selection_ledger.py::test_the_pending_approver_counts_on_keep_rows_only
+  action: drop
+  protection_lost: it checked that a pending approver was refused on a drop row
+  why_roi_too_low: 'not a speed saving: the owner''s rule replaced it: only an owner approver counts on a row that changes a test'
+  still_covered_by: tests/ci_support/test_selection_ledger.py::test_only_an_owner_approver_counts_on_a_row_that_changes_a_test (its values include both pending texts)
+  revert_path: restore it from b1c6f99dc~1 (pull request 1688 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/ci_support/test_selection_report.py::test_the_borderline_rule_uses_the_larger_of_the_baseline_and_final_spread
+  action: drop
+  protection_lost: it checked that the report judged a result against the larger of the two spreads
+  why_roi_too_low: 'not a speed saving: the rule was changed: only the spread of the after runs decides'
+  still_covered_by: tests/ci_support/test_selection_report.py::test_only_the_candidate_spread_decides_and_the_baseline_spread_is_printed
+  revert_path: restore it from b1c6f99dc~1 (pull request 1688 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.004
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/ci_support/test_trial_manifests.py::test_only_the_first_two_manifests_wait_for_a_remainder_set
+  action: drop
+  protection_lost: it checked that only the trial lists S-01 and S-02 were marked incomplete
+  why_roi_too_low: 'not a speed saving: both lists were completed'
+  still_covered_by: tests/ci_support/test_trial_manifests.py::test_no_manifest_is_marked_incomplete
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.004
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/docs/test_test_suite_and_ci_page.py::test_every_command_and_name_is_in_the_section[ci-record-big]
+  action: drop
+  protection_lost: it checked that the guide's section named the artifact ci-record-big
+  why_roi_too_low: 'not a speed saving: the artifact is now one per group'
+  still_covered_by: tests/docs/test_test_suite_and_ci_page.py::test_every_command_and_name_is_in_the_section[ci-record-shard-]
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/docs/test_test_suite_and_ci_page.py::test_every_ledger_action_and_the_four_lanes_are_named
+  action: drop
+  protection_lost: it checked that the developer guide named every ledger action and the four lanes
+  why_roi_too_low: 'not a speed saving: it was renamed, with the same body, when the lanes changed'
+  still_covered_by: tests/docs/test_test_suite_and_ci_page.py::test_every_ledger_action_and_the_lanes_are_named
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/docs/test_test_suite_and_ci_page.py::test_every_path_the_section_names_exists_and_is_named_in_it[tests/ci_support/drafts/reading-a-test.yml.draft]
+  action: drop
+  protection_lost: it checked that the draft workflow file existed and the guide named it
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: 'nothing: the draft file no longer exists'
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/docs/test_test_suite_and_ci_page.py::test_the_open_owner_decision_is_said_to_be_unsettled
+  action: drop
+  protection_lost: it checked that the guide said that the owner's decision D1 was open and that five times faster was not a result
+  why_roi_too_low: 'not a speed saving: the owner answered, so the guide no longer says it is open'
+  still_covered_by: tests/docs/test_test_suite_and_ci_page.py::test_the_section_quotes_the_owners_answers_and_states_the_four_rules (it asserts that the five times target is not claimed as a result)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/docs/test_test_suite_and_ci_page.py::test_the_section_names_the_split_draft_by_its_real_path
+  action: drop
+  protection_lost: it checked that the guide named the draft workflow file by its path
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: tests/docs/test_test_suite_and_ci_page.py::test_no_page_text_calls_the_split_graph_a_draft_or_not_wired (the opposite check)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_ci_trial_workflow.py::test_the_install_and_mirror_steps_equal_those_of_the_test_job
+  action: drop
+  protection_lost: it checked that the trial workflow repeated the install steps of the test job
+  why_roi_too_low: 'not a speed saving: the install steps moved from the test job to the group jobs'
+  still_covered_by: tests/identity/test_ci_trial_workflow.py::test_the_install_and_mirror_steps_equal_those_of_the_shard_job
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_a_shard_recomputes_its_files_compares_the_hash_and_records
+  action: drop
+  protection_lost: it checked that a draft group job recomputed its files, compared the planner's hash and recorded
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_a_shard_recomputes_its_files_compares_the_hash_and_records (same name, on the live workflow)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_negative_control_a_gate_that_no_longer_runs_pytest_is_found
+  action: drop
+  protection_lost: it checked that a check of the live workflow found a test job that stopped running pytest (the split was not yet on)
+  why_roi_too_low: 'not a speed saving: since the split the test job is a gate that must not run pytest'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_negative_control_a_gate_that_runs_pytest_is_found (the opposite check)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.023
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_negative_control_an_added_shard_or_plan_job_is_found
+  action: drop
+  protection_lost: it checked that a check of the live workflow found a planner or group job added before the switch
+  why_roi_too_low: 'not a speed saving: those jobs are now part of the live workflow'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_the_live_workflow_holds_the_planner_the_shards_and_the_gate (the opposite check)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.021
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_the_draft_is_a_file_outside_the_workflow_folder
+  action: drop
+  protection_lost: it checked that the draft workflow was a file that GitHub would not run
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: 'nothing: the draft file no longer exists'
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_the_draft_parses_and_keeps_the_two_display_names
+  action: drop
+  protection_lost: it checked that the draft parsed and kept the two required job names
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_the_live_workflow_holds_the_planner_the_shards_and_the_gate and ::test_the_planner_outputs_and_the_summary_names
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.018
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_the_draft_uses_only_subcommands_and_flags_that_exist
+  action: drop
+  protection_lost: it checked that every call of the selection script in the draft used commands and options that exist
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_every_call_of_the_selection_script_uses_what_the_parser_defines
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.004
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_the_gate_job_needs_the_planner_and_the_shards_and_fails_closed
+  action: drop
+  protection_lost: it checked that the draft gate needed the planner and every group and failed when one did not succeed
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_the_live_workflow_holds_the_planner_the_shards_and_the_gate and tests/identity/test_workflow_aggregators.py (the gate runs after failures and counts the group records)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_the_live_workflow_is_not_wired_to_the_split_graph
+  action: drop
+  protection_lost: it checked that the live workflow did not yet use the split
+  why_roi_too_low: 'not a speed saving: the split was switched on on purpose'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_the_live_workflow_holds_the_planner_the_shards_and_the_gate (the opposite check)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.02
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_the_planner_emits_only_the_count_the_hash_and_the_count_as_a_list
+  action: drop
+  protection_lost: it checked that the draft planner passed on only the group count, the hash and the list of group numbers
+  why_roi_too_low: 'not a speed saving: the split was switched on by pull request 1653, so the draft workflow file it read is gone'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_the_planner_outputs_and_the_summary_names
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.001
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_reading_a_not_wired.py::test_the_summary_job_needs_all_jobs
+  action: drop
+  protection_lost: it checked that the draft summary job needed every other job, the gate included
+  why_roi_too_low: 'not a speed saving: the summary no longer waits for the gate (pull request 1688)'
+  still_covered_by: tests/identity/test_split_graph_wired.py::test_the_planner_outputs_and_the_summary_names (it requires every other job but leaves the gate out)
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.002
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
+- node_ids:
+  - tests/identity/test_workflow_aggregators.py::test_the_rules_see_four_lanes_four_uploads_and_four_check_steps
+  action: drop
+  protection_lost: it checked that the workflow had four lanes, four uploads and the check steps to match
+  why_roi_too_low: 'not a speed saving: the number of lanes now follows the number of test groups'
+  still_covered_by: tests/identity/test_workflow_aggregators.py::test_the_rules_see_one_lane_and_upload_per_shard_and_three_more_lanes
+  revert_path: restore it from fcb55ed82~1 (pull request 1653 removed or changed it)
+  approver: 'owner: ironbelly, 2026-12-23'
+  owner_words: '"1420 yes" (the owner, in chat on 2026-12-23, to the coordinator''s question, which named the 21 removed and 2 changed tests of merged pull requests 1653 and 1688)'
+  time_saved:
+    measured_worker_seconds: 0.023
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015
