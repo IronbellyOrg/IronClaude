@@ -42,7 +42,7 @@ MODELS_FILE = (
 )
 
 PANEL_TIERS = ("tier1b", "tier2", "tier2b", "tier3", "tier4")
-# The data file has no model above the Opus 5.5 ceiling, so the test adds one to its own copy.
+# The data file has no model above the Opus 5.6 ceiling, so the test adds one to its own copy.
 ABOVE_CEILING = "claude-opus-9-9"
 UNKNOWN_MODEL = "claude-unknown-1-0"
 
@@ -88,7 +88,7 @@ def policy_violations(slot_map: dict, tiers: dict) -> list:
     """Test-local policy check; the issue 487 validator replaces it."""
     policy = slot_map["policy"]
     classes = tiers["classes"]
-    # The policy spells the ceiling "opus-5.5"; model ids are "claude-opus-5-5".
+    # The policy spells the ceiling "opus-5.6"; model ids are "claude-opus-5-6".
     ceiling_id = "claude-" + policy["ceiling"].replace(".", "-")
     errors = []
     for name, slot in slot_map["slots"].items():
@@ -162,7 +162,7 @@ def test_appendix_d_table_matches_the_data_in_order(tiers: dict) -> None:
 def test_real_map_has_no_policy_violation(slot_map: dict, tiers: dict) -> None:
     policy = slot_map["policy"]
     assert {"fable", "tier0"} <= set(policy["forbidden"])
-    assert policy["ceiling"] == "opus-5.5"
+    assert policy["ceiling"] == "opus-5.6"
     assert policy["opus_roles_allowed"] == []
     assert ABOVE_CEILING not in tiers["classes"], (
         "the data now has a model above the ceiling"
@@ -172,7 +172,7 @@ def test_real_map_has_no_policy_violation(slot_map: dict, tiers: dict) -> None:
 
 @pytest.mark.parametrize("tier", PANEL_TIERS)
 @pytest.mark.parametrize(
-    "model", ["claude-fable-5-1", "claude-opus-5-5", ABOVE_CEILING, UNKNOWN_MODEL]
+    "model", ["claude-fable-5-1", "claude-opus-5-6", ABOVE_CEILING, UNKNOWN_MODEL]
 )
 def test_policy_rejects_forbidden_opus_and_unknown_models(
     tier: str, model: str, slot_map: dict, tiers: dict
@@ -188,7 +188,7 @@ def test_ceiling_comparison_with_an_opus_role_allowed(
     """Only a non-empty `opus_roles_allowed` tells a ceiling check from a blanket no-Opus rule."""
     data = with_synthetic_classes(tiers)
     slot_map["policy"]["opus_roles_allowed"] = ["adjudicator"]
-    slot_map["slots"][tier]["model"] = "claude-opus-5-5"
+    slot_map["slots"][tier]["model"] = "claude-opus-5-6"
     assert policy_violations(slot_map, data) == []
     slot_map["slots"][tier]["model"] = ABOVE_CEILING
     assert policy_violations(slot_map, data)
@@ -197,7 +197,7 @@ def test_ceiling_comparison_with_an_opus_role_allowed(
 def test_policy_rejects_a_tier0_slot(slot_map: dict, tiers: dict) -> None:
     slot_map["slots"]["tier0"] = {
         "alias": "claude-gw-tier0[1m]",
-        "model": "claude-sonnet-5-5",
+        "model": "claude-sonnet-5-6",
     }
     errors = policy_violations(slot_map, with_synthetic_classes(tiers))
     assert any("tier0" in error for error in errors), errors

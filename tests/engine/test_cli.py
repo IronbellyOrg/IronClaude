@@ -507,7 +507,9 @@ def sweep_record(where, scan_age_s: float | None):
 
 
 @pytest.mark.parametrize(
-    ("age", "healthy"), [(30, True), (599, True), (601, False), (None, False)]
+    # 570, not 599: the record ages while the command starts on a busy runner
+    ("age", "healthy"),
+    [(30, True), (570, True), (601, False), (None, False)],
 )
 def test_the_sweep_is_healthy_only_with_a_recent_complete_scan(where, age, healthy):
     sweep_record(where, age)

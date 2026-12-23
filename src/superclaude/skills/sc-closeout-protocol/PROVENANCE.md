@@ -83,6 +83,8 @@ Each upstream element has one row. The label is one of three words. `kept as is`
 
 Only what the issue asks for: `scripts/settle.sh` (the two settle steps (the issue and the task), the evidence read and the check), the templates, the refs, `scripts/deny-names.txt`, the done-check by a model's judgment, the command file, the never-as-worker entry, the registration edits and the tests.
 
+The precedent step (issue 1456, `settle.sh precedent` with `templates/precedent-note.md`, step (d2) of `SKILL.md`) is new code of this version and adopts nothing from the two upstream files, so it adds no row to the table of section 3.1: after a done closeout it posts one marked comment on the solved issue, with the merged pull request's files and tests, for a later `/sc:issue` to read.
+
 ## 5. Drift review
 
 Nothing is fetched automatically. To review drift, read the two upstream files at the commits above and compare them with the "Where it went" files by the rows in section 3. A later pin updates the table in section 1 in the same change that updates the adopted file.

@@ -14,6 +14,8 @@
 # Usage   : settle.sh issue    <PR> [--issue N] [--match M] [--verdict F --dir D] [--what TEXT]
 #           settle.sh evidence <PR> --issue N [--match M]     (prints dir=<path> on its line)
 #           settle.sh audit    <PR> [--issue N] [--match M] [--verdict F --dir D]   (reads only)
+#           settle.sh precedent <PR> --issue N --match M [--verdict F --dir D] [--kind K] [--area A]
+#                                [--what TEXT]   (posts one marked precedent comment on the solved issue)
 #           settle.sh task     <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]
 #           settle.sh terminal <PR> [--dispatch ID] [--handback-clear] [--match M]   (reads the
 #                                ISSUE, TASK and AUDIT lines on stdin; ends the worker's terminal)
@@ -36,17 +38,25 @@
 #           clear or flagged; "remaining=<k>" ends a flagged line) or "AUDIT escalated ...
 #           why=<token>". It writes nothing; the link word decides no status of the issue
 #           item, and a flagged line only reports.
+#           precedent prints "PRECEDENT <status> n=<N> pr=<P> how=<token>" or "... why=<token>";
+#           the status is recorded, already_present, conflict, not_written or failed, and the exit
+#           code is 0 for every status: a registry failure never changes the ISSUE, TASK or
+#           TERMINAL result. It writes one comment with a marker and a JSON block, and nothing
+#           in the checkout.
 #           terminal prints "TERMINAL <status> dispatch_id=<ID|none> terminal=<HANDLE|none>
 #           how=<token>" or "... why=<token>", with " state=<terminalState>" at the end once the
 #           row was read; the status is released, already_gone, not_applicable, kept or failed.
 # Exit    : 0 for settled, already_final and none_found; 1 for escalated and for a failed
 #           terminal release; 2 for bad arguments ("SETTLE_FAIL <reason>") and for a failed
 #           check ("CHECK_FAIL <item>"). terminal exits 0 for released, already_gone,
-#           not_applicable and kept.
+#           not_applicable and kept. precedent exits 0 for every status and 2 only for bad
+#           arguments and for the environment failures that every step shares (SETTLE_FAIL
+#           no_jq, no_origin, mktemp_failed and deny_names_unreadable).
 # Contract: no stdin read except in check and terminal, no prompt, never prints an
 #           environment value.
 # Writes  : gh issue comment and gh issue close for the issue, the Orca task update and the
-#           Orca terminal release. Nothing else is written to GitHub, and nothing in the checkout.
+#           Orca terminal release. The comments are the closing note, the not-done note and
+#           the precedent comment. Nothing else is written to GitHub, and nothing in the checkout.
 
 set -u -o pipefail
 
@@ -217,6 +227,10 @@ TOKEN_PATTERNS
     # criterion) must never carry one into a posted note, where a later run would count it.
     if grep -qF -e 'sc:closeout pr=' -- "$file"; then
         printf 'settle: the text holds a closeout marker\n' >&2
+        return 0
+    fi
+    if grep -qF -e 'sc:precedent' -- "$file"; then
+        printf 'settle: the text holds a precedent marker\n' >&2
         return 0
     fi
     if [ -n "$title" ] && grep -qiF -- "$title" "$file"; then
@@ -415,24 +429,34 @@ read_issue() {
     jq -e 'type == "object"' >/dev/null 2>&1 <<<"$IV" || issue_out escalated why=issue_lookup_failed none
 }
 
-reopen_guard() {
+REOPEN_RES=""
+reopen_status() {
+    # reopen_status <proof time>: sets REOPEN_RES to reopened, clear or failed. It prints
+    # nothing and never exits, so both the issue step and the precedent step can use it.
     # Reads every page of the timeline, kept to the closed and reopened events.
-    # A reopen at or after the marker note counts: the times are whole seconds, so a
+    # A reopen at or after the proof time counts: the times are whole seconds, so a
     # reopen in the same second as the note cannot be told from one after it.
-    local tl line ev at reopened=0 re
+    local proof=$1 tl line ev at reopened=0 re
     re=$'^(closed|reopened)\t[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+    REOPEN_RES=failed
     tl=$(gh api --paginate "repos/$GH_REPO/issues/$ISSUE_N/timeline?per_page=100" --jq '.[] | select(.event=="closed" or .event=="reopened") | [.event, .created_at] | @tsv' </dev/null 2>/dev/null) ||
-        issue_out escalated why=issue_lookup_failed already_there
+        return 0
     while IFS= read -r line; do
         [ -n "$line" ] || continue
-        [[ "$line" =~ $re ]] || issue_out escalated why=issue_lookup_failed already_there
+        [[ "$line" =~ $re ]] || return 0
         ev=${line%%"$TAB"*}
         at=${line#*"$TAB"}
-        if [ "$ev" = reopened ] && [[ "$at" > "$MARK_AT" || "$at" == "$MARK_AT" ]]; then reopened=1; fi
+        if [ "$ev" = reopened ] && [[ "$at" > "$proof" || "$at" == "$proof" ]]; then reopened=1; fi
     done <<<"$tl"
-    if [ "$reopened" -eq 1 ]; then
-        issue_out escalated why=reopened already_there
-    fi
+    if [ "$reopened" -eq 1 ]; then REOPEN_RES=reopened; else REOPEN_RES=clear; fi
+}
+
+reopen_guard() {
+    reopen_status "$MARK_AT"
+    case "$REOPEN_RES" in
+        failed) issue_out escalated why=issue_lookup_failed already_there ;;
+        reopened) issue_out escalated why=reopened already_there ;;
+    esac
 }
 
 # ---------------------------------------------------------------------------
@@ -949,6 +973,238 @@ cmd_audit() {
             ;;
     esac
     issue_out escalated why=no_verdict none
+}
+
+# ---------------------------------------------------------------------------
+# precedent: one marked comment on a solved issue, which /sc:issue reads later
+# (issue 1456). It checks, posts at most one comment and always exits 0, so a
+# registry failure never changes the ISSUE, TASK or TERMINAL result.
+# ---------------------------------------------------------------------------
+
+precedent_out() {
+    # precedent_out <status> <how=... or why=...>: the one PRECEDENT line; always exit 0.
+    printf 'PRECEDENT %s n=%s pr=%s %s\n' "$1" "${OPT_ISSUE:-none}" "$PR" "$2"
+    exit 0
+}
+
+prec_issue_out() {
+    # The stand-in for issue_out while this step runs: load_pr and read_issue end
+    # through issue_out, which exits 1 on escalated.
+    case "$2" in
+        why=not_merged) precedent_out not_written why=not_merged ;;
+        *) precedent_out failed why=read_failed ;;
+    esac
+}
+
+prec_entry() {
+    # prec_entry <files json> <merge commit> <base> <kind> <mode> <area> <summary> <closed_at>:
+    # prints the entry as sorted JSON (section 3.2 of the design). The files come from one
+    # read of the pull request; a deleted path is listed in deleted and nowhere else.
+    jq -S --arg repo "$GH_REPO" --argjson issue "$OPT_ISSUE" --argjson pr "$PR" \
+        --arg mc "$2" --arg base "$3" --arg kind "$4" --arg mode "$5" --arg area "$6" \
+        --arg summary "$7" --arg closed "$8" --argjson total "$PR_FILES" '
+        def safe: type == "string"
+            and test("^[A-Za-z0-9_][A-Za-z0-9._/-]{0,299}$")
+            and ((split("/") | index("..")) == null)
+            and (test("//") | not)
+            and (startswith(".git/") | not);
+        def istest: test("(^|/)(tests?|__tests__)/") or test("(^|/)test_[^/]*$")
+            or test("_test\\.[a-z]+$") or test("\\.(test|spec)\\.[a-z]+$");
+        (.files // [])[0:100] as $listed
+        | [$listed[] | select((.changeType // "") != "DELETED") | .path | select(safe)] as $files
+        | [$listed[] | select((.changeType // "") == "DELETED") | .path | select(safe)] as $deleted
+        | {v: 1, repo: $repo, issue: $issue, pr: $pr, merge_commit: $mc, base: $base,
+           kind: $kind, mode: $mode, area: $area, files: $files,
+           tests: [$files[] | select(istest)],
+           files_truncated: ($total > ($listed | length)),
+           deleted: $deleted, summary: $summary, closed_at: $closed,
+           other_merged_prs: []}' <<<"$1"
+}
+
+PREC_SAME=0
+PREC_DIFF=0
+PREC_STOP=0
+prec_scan() {
+    # prec_scan <issue json> <entry> <full>: counts the comments that carry the marker of this
+    # key and come from an author who can close the issue (the rule of scan_marker). PREC_SAME
+    # counts those whose payload equals the entry, PREC_DIFF the others (an unreadable payload
+    # included), and PREC_STOP is 1 when a permission lookup failed. With full 0 the summary
+    # and the closing date are left out of the comparison, because a later run words them
+    # again; with full 1 the whole payload must match.
+    local json=$1 want=$2 full=$3 rows row login assoc payload got filter='.'
+    PREC_SAME=0 PREC_DIFF=0 PREC_STOP=0
+    [ "$full" -eq 1 ] || filter='del(.summary, .closed_at)'
+    want=$(jq -S -c "$filter" <<<"$want" 2>/dev/null) || want=""
+    rows=$(jq -c --arg m "$PREC_MARK" '.comments[]? | select((.body // "") | contains($m))
+        | {login: (.author.login // ""), assoc: (.authorAssociation // ""),
+           payload: ((.body // "") | split($m) | (.[1] // "") | split("```json\n") | (.[1] // "")
+                     | split("\n```") | .[0])}' <<<"$json" 2>/dev/null) || {
+        PREC_STOP=1
+        return 0
+    }
+    while IFS= read -r row; do
+        [ -n "$row" ] || continue
+        login=$(jq -r '.login' <<<"$row")
+        assoc=$(jq -r '.assoc' <<<"$row")
+        case "$assoc" in
+            OWNER | MEMBER | COLLABORATOR) ;;
+            *) continue ;;
+        esac
+        perm_lookup "$login"
+        case "$PERM_RES" in
+            yes) ;;
+            fail)
+                PREC_STOP=1
+                continue
+                ;;
+            *) continue ;;
+        esac
+        payload=$(jq -r '.payload' <<<"$row")
+        got=$(jq -S -c "$filter" <<<"$payload" 2>/dev/null) || got=""
+        if [ -n "$got" ] && [ "$got" = "$want" ]; then
+            PREC_SAME=$((PREC_SAME + 1))
+        else
+            PREC_DIFF=$((PREC_DIFF + 1))
+        fi
+    done <<<"$rows"
+}
+
+cmd_precedent() {
+    [ $# -ge 1 ] || setfail usage "precedent needs <PR>"
+    parse_pr "$1"
+    shift
+    OPT_ISSUE="" OPT_MATCH="" OPT_VERDICT="" OPT_DIR="" OPT_WHAT="" OPT_KIND="" OPT_AREA=""
+    while [ $# -gt 0 ]; do
+        once "$1"
+        case "$1" in
+            --issue)
+                need_value "$1" $#
+                is_number "$2" || setfail usage "--issue needs a number"
+                OPT_ISSUE=$((10#$2))
+                shift 2
+                ;;
+            --match) need_value "$1" $#; set_match "$2"; shift 2 ;;
+            --verdict) need_value "$1" $#; OPT_VERDICT=$2; shift 2 ;;
+            --dir) need_value "$1" $#; OPT_DIR=$2; shift 2 ;;
+            --what) need_value "$1" $#; OPT_WHAT=$2; shift 2 ;;
+            --kind) need_value "$1" $#; OPT_KIND=$2; shift 2 ;;
+            --area) need_value "$1" $#; OPT_AREA=$2; shift 2 ;;
+            *) setfail usage "unknown argument $1" ;;
+        esac
+    done
+    [ -n "$OPT_MATCH" ] || setfail usage "precedent needs --match"
+    ISSUE_N=$OPT_ISSUE
+    # Step 1: the merge. A match that differs, or a pull request that has not merged, ends here.
+    if [ "$OPT_MATCH" = differs ]; then
+        precedent_out not_written why=merge_differs
+    fi
+    [ -n "$OPT_ISSUE" ] && [ "$OPT_ISSUE" -ne "$PR" ] || precedent_out not_written why=no_issue
+    resolve_repo
+    make_work
+    issue_out() { prec_issue_out "$@"; }
+    DONE_MARK="<!-- sc:closeout pr=$PR -->"
+    PREC_MARK="<!-- sc:precedent v1 pr=$PR issue=$OPT_ISSUE -->"
+    load_pr
+    local mc fj
+    mc=$(jq -r '.mergeCommit.oid // ""' <<<"$PRJ")
+    [[ "$mc" =~ ^[0-9a-f]{40}$ ]] || precedent_out failed why=bad_merge_commit
+    fj=$(gh pr view "$PR" --repo "$GH_REPO" --json files,baseRefName </dev/null 2>/dev/null) ||
+        precedent_out failed why=read_failed
+    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$fj" || precedent_out failed why=read_failed
+
+    # Step 2: the issue is closed as completed, and it is the issue of this run.
+    read_issue
+    local state sr
+    state=$(jq -r '.state // ""' <<<"$IV")
+    sr=$(jq -r '.stateReason // ""' <<<"$IV")
+    [ "$state" = CLOSED ] || precedent_out not_written why=not_closed
+    [ "$sr" = COMPLETED ] || precedent_out not_written why=not_completed
+
+    # Step 3: proof that the issue is done, then the reopen check at the proof time.
+    local proof="" proof_at="" ev mt mat
+    if [ -n "$OPT_VERDICT" ] && verdict_load; then
+        case "$V_WORD" in
+            done) proof=V ;;
+            *) precedent_out not_written why=not_done ;;
+        esac
+    fi
+    if [ "$proof" = V ]; then
+        ev="$OPT_DIR/evidence.md"
+        mt=$(stat -c %Y "$ev" 2>/dev/null || stat -f %m "$ev" 2>/dev/null) || mt=""
+        mat=$(jq -rn --arg t "$(jq -r '.mergedAt // ""' <<<"$PRJ")" '$t | fromdateiso8601' 2>/dev/null) || mat=""
+        if ! is_number "$mt" || ! is_number "$mat"; then
+            precedent_out failed why=read_failed
+        fi
+        [ "$mt" -gt "$mat" ] || precedent_out not_written why=stale_evidence
+        proof_at=$(jq -rn --argjson e "$mt" '$e | todate')
+    else
+        scan_marker "$DONE_MARK" "$IV" 1
+        [ "$MARK_STOP" -eq 0 ] || precedent_out failed why=read_failed
+        [ "$MARK_FOUND" -eq 1 ] || precedent_out not_written why=no_proof
+        proof_at=$MARK_AT
+    fi
+    reopen_status "$proof_at"
+    case "$REOPEN_RES" in
+        reopened) precedent_out not_written why=reopened ;;
+        failed) precedent_out failed why=timeline_unavailable ;;
+    esac
+
+    # Step 4: the entry. Missing metadata never skips it.
+    local tj tname mode kind area what summary closed base entry body
+    tj=$(gh issue view "$OPT_ISSUE" --repo "$GH_REPO" --json issueType </dev/null 2>/dev/null) || tj=""
+    tname=$(jq -r '.issueType.name // ""' <<<"$tj" 2>/dev/null) || tname=""
+    case "$tname" in
+        '') mode=unknown ;;
+        [Bb]ug) mode=bug ;;
+        *) mode=feature ;;
+    esac
+    kind=$OPT_KIND
+    [[ "$kind" =~ ^[a-z][a-z0-9-]{1,39}$ ]] || kind=uncategorized
+    case "$OPT_AREA" in
+        cicd | command | skill | agent | hook | cli | core | docs | tests | install | other) area=$OPT_AREA ;;
+        *) area=other ;;
+    esac
+    what=$(printf '%s' "$OPT_WHAT" | tr '\r\n' '  ')
+    printf '%s\n' "$what" >"$WORK/what.txt"
+    if [ -z "$what" ] || text_refused "$WORK/what.txt" "$PR_TITLE"; then
+        what="$PR_FILES files changed."
+    fi
+    summary=$(printf '%s' "$what" | awk '{n = (NF > 25) ? 25 : NF; out = $1; for (i = 2; i <= n; i++) out = out " " $i; print out}')
+    # The reader refuses a summary over 500 characters, so the writer keeps to the same limit.
+    [ "${#summary}" -le 500 ] || summary="$PR_FILES files changed."
+    closed=${proof_at%%T*}
+    [[ "$closed" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || closed=$(jq -r '(.mergedAt // "") | split("T")[0]' <<<"$PRJ")
+    base=$(jq -r '.baseRefName // ""' <<<"$fj")
+    [[ "$base" =~ ^[A-Za-z0-9._/-]{1,100}$ ]] || base=unknown
+    entry=$(prec_entry "$fj" "$mc" "$base" "$kind" "$mode" "$area" "$summary" "$closed") ||
+        precedent_out failed why=read_failed
+
+    # Step 5: repeat safety. Read the comments again; a comment of a trusted author with the
+    # marker of this key decides whether to post at all.
+    read_issue
+    prec_scan "$IV" "$entry" 0
+    [ "$PREC_STOP" -eq 0 ] || precedent_out failed why=read_failed
+    [ "$PREC_DIFF" -eq 0 ] || precedent_out conflict why=differing_payload
+    [ "$PREC_SAME" -eq 0 ] || precedent_out already_present how=already_there
+    body=$(render "$TEMPLATES_DIR/precedent-note.md" "PR=$PR" "ISSUE=$OPT_ISSUE" "PAYLOAD=$entry") ||
+        precedent_out failed why=note_failed
+    [ "$(printf '%s' "$body" | wc -c)" -le 49152 ] || precedent_out not_written why=too_large
+    printf '%s\n' "$body" | grep -vF -e 'sc:precedent' >"$WORK/note.txt" || true
+    if text_refused "$WORK/note.txt" ""; then
+        precedent_out not_written why=refused_text
+    fi
+
+    # Post once, then read the comments back whatever the post said: a post whose answer was
+    # lost may have landed, and nothing is posted again in this run. The whole payload is
+    # compared, not only the marker.
+    gh issue comment "$OPT_ISSUE" --repo "$GH_REPO" --body "$body" </dev/null >/dev/null 2>"$WORK/post.err" || true
+    IV=$(gh issue view "$OPT_ISSUE" --repo "$GH_REPO" --json state,stateReason,comments </dev/null 2>/dev/null) ||
+        precedent_out failed why=note_failed
+    prec_scan "$IV" "$entry" 1
+    [ "$PREC_STOP" -eq 0 ] || precedent_out failed why=note_failed
+    [ "$PREC_DIFF" -eq 0 ] || precedent_out failed why=read_back_mismatch
+    [ "$PREC_SAME" -ge 1 ] || precedent_out failed why=note_failed
+    precedent_out recorded how=posted
 }
 
 # ---------------------------------------------------------------------------
@@ -1537,6 +1793,7 @@ shift
 case "$sub" in
     issue) cmd_issue "$@" ;;
     audit) cmd_audit "$@" ;;
+    precedent) cmd_precedent "$@" ;;
     evidence) cmd_evidence "$@" ;;
     task) cmd_task "$@" ;;
     terminal) cmd_terminal "$@" ;;

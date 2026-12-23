@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261222-issue-1456-solved-issue-registry/adversarial/merged-output.md"
+  convergence_score: 1.0  # 35 of 35 debate points agreed after Round 2 (33 of 35 after Round 1)
+  artifacts_dir: ".dev/brainstorms/20261222-issue-1456-solved-issue-registry/adversarial/adversarial/"
+  status: "partial"  # completed with a warning: one HIGH invariant finding (INV-013) needs an owner decision
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: "INV-013"
+      category: "sufficiency_challenge"
+      assumption: "REQ-1456004: a matching model swap uses one worker instead of six, skips the judge, and the body carries the precedent's file and test lists"
+      severity: "HIGH"
+  # INV-004, INV-006 and INV-014 (also HIGH) were resolved in the merged text (refactor-plan.md Changes 5, 12, 15) after the orchestrator checked their sources;
+  # INV-013 stays open because the criterion as written cannot be met with both standing rules kept; it is Owner decision 1 in merged-output.md.
