@@ -109,6 +109,8 @@ def test_a_keep_row_needs_the_literal_not_applicable(cli, field):
         "owner: a name",
         "owner: a name 2026-12-23",
         "owner: a name, 2026-12-23 pending",
+        "owner: a name, 2026-99-99",
+        "owner: a name, 2026-02-30",
         5,
     ],
 )

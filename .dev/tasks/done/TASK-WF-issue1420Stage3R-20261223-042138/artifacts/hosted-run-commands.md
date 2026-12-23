@@ -110,7 +110,25 @@ gh run download <id> --repo IronbellyOrg/IronClaude --dir .dev/issues/1420/trial
 find .dev/issues/1420/trials/S-xx/<arm> -name 'timing-*.json' -exec jq -r '.items|to_entries[]|"\(.key)\t\(.value.outcome)"' {} + | sort > .dev/issues/1420/trials/S-xx/<arm>.tsv
 ```
 
-Then:
+S-04 and S-07 rename tests. For those two only, first give the old ids in `baseline.tsv` their new names, so a renamed test is compared with its own old outcome:
+
+```bash
+# pair <file of "old -> new" lines> <test file> <trial>
+pair() {
+  f=.dev/issues/1420/trials/$3/baseline.tsv
+  awk -F'\t' -v OFS='\t' -v p="$2::" 'NR==FNR { if (split($0, m, " -> ") == 2) new[p m[1]] = p m[2]; next }
+    $1 in new { $1 = new[$1]; n++ } { print }
+    END { print n+0 " ids renamed" > "/dev/stderr" }' "$1" "$f" | LC_ALL=C sort -u -o "$f"
+  LC_ALL=C sort -u -o .dev/issues/1420/trials/$3/candidate.tsv .dev/issues/1420/trials/$3/candidate.tsv
+}
+# S-04 only, must print 2572
+pair "$PKG/artifacts/trials/S-04-id-map.md" tests/hooks/test_launch_level_guard.py S-04
+# S-07 only, must print 2 (two tests became one, so two equal old outcomes fold into one line)
+new=test_a_parent_without_a_type_or_of_another_type_is_unset_type
+pair <(printf '%s -> %s\n' test_a_parent_without_a_type_is_unset_type $new test_a_parent_of_another_type_is_unset_type $new) tests/skills/test_release_testing_file_tests.py S-07
+```
+
+If the printed number differs, stop. Then:
 
 ```bash
 diff .dev/issues/1420/trials/S-xx/baseline.tsv .dev/issues/1420/trials/S-xx/candidate.tsv
@@ -119,7 +137,7 @@ git branch -D trial/S-xx
 git push origin --delete trial/S-xx
 ```
 
-Every id on one side only must be in the strategy's left-out list or rename map under `$PKG/artifacts/trials/`; any other difference, a changed outcome included, means reject. Where each list is: S-04 `S-04-id-map.md`; S-05 the ids of `S-05-collect-imm.txt` and `S-05-collect-inv.txt`; S-06 the table in `S-06.md`; S-07 the map in `S-07.md`; the other strategies leave no id out.
+Every id on one side only must be in the strategy's left-out list under `$PKG/artifacts/trials/`; any other difference, a changed outcome included, means reject. Where each list is: S-04 the "Step 2" list in `S-04-id-map.md`; S-05 the ids of `S-05-collect-imm.txt` and `S-05-collect-inv.txt`; S-06 the table in `S-06.md`; the other strategies leave no id out.
 
 Then add a row to the results table below. One pair of runs is indicative only. The commit above holds only the patched files (no `-a`), so rows you have added and not committed stay in your checkout when you switch branches.
 

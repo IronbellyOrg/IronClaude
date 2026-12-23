@@ -186,6 +186,15 @@ def _row_label(index: int, row: object) -> str:
     return f"row {index}"
 
 
+def _real_date(text: str) -> bool:
+    """A date the calendar has: the pattern above only checks the digits' places."""
+    try:
+        datetime.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
+
+
 def validate_rows(rows: list) -> list[str]:
     """Every problem of the ledger, each naming the row and the field; an empty list means valid."""
     problems: list[str] = []
@@ -226,7 +235,9 @@ def validate_rows(rows: list) -> list[str]:
             need(field, f"is required on a {action} row")
         approver = row.get("approver")
         if not _blank(approver) and not (
-            isinstance(approver, str) and OWNER_APPROVER.fullmatch(approver)
+            isinstance(approver, str)
+            and OWNER_APPROVER.fullmatch(approver)
+            and _real_date(approver[-10:])
         ):
             problems.append(
                 f"{label}: only the owner approves a {action} row; approver must be "
