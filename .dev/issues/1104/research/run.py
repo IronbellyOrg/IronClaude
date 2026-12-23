@@ -34,9 +34,10 @@ from pathlib import Path
 from superclaude.cli.pipeline.process import ClaudeProcess
 from superclaude.cli.review.decide.eval.evidence import same_model
 
-# The address rule of the other eval runners: https, or http only to this machine.
+# The address rules of the other eval runners: strict for the Jev key, wider for our own server.
 from superclaude.cli.review.decide.eval.runner_env import (
     _upstream_is_safe,
+    gateway_is_allowed,
     read_settings_env,
     settings_file,
 )
@@ -290,7 +291,7 @@ AGENT_NAME = "issue1104-agent"
 CALL_TOOLS = "Read,Grep,Glob"
 CLAUDE_VARS = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN")
 JEV_VARS = ("JEV_API_URL", "JEV_API_KEY")
-CLEARTEXT = "is unencrypted and not on this machine: use an https address"
+CLEARTEXT = "is unencrypted and not allowed: use an https address"
 TOKEN_FIELDS = {
     "input": "input_tokens",
     "cache_write": "cache_creation_input_tokens",
@@ -376,7 +377,7 @@ def cleartext_gateway(ctx: Ctx) -> bool:
     """
     settings = read_settings_env(user_settings(ctx))
     configured = (os.environ.get(CLAUDE_VARS[0]), settings.get(CLAUDE_VARS[0]))
-    return any(url and not _upstream_is_safe(url) for url in configured)
+    return any(url and not gateway_is_allowed(url) for url in configured)
 
 
 def call_claude(

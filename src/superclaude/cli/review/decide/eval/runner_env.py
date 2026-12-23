@@ -259,7 +259,7 @@ def resolve_upstream(
         environ.get("CCSESSION_GATEWAY_URL"),
     ):
         if value and value.startswith(("http://", "https://")):
-            if not _upstream_is_safe(value):
+            if not gateway_is_allowed(value):
                 raise RunnerError(
                     "the gateway upstream is a cleartext http address outside our own "
                     "networks; its credentials and every prompt would cross the network "
@@ -270,25 +270,22 @@ def resolve_upstream(
     return None
 
 
-# Loopback, private and Tailscale ranges: our own servers are on-prem and behind Tailscale,
-# so plain `http` to them is allowed (owner decision, 2026-12-23).
+# Private and Tailscale ranges: our own model servers are on-prem and behind Tailscale, so
+# plain `http` to them is allowed (owner decision, 2026-12-23).
 OWN_NETWORKS = tuple(
     ipaddress.ip_network(net)
     for net in (
-        "127.0.0.0/8",
         "10.0.0.0/8",
         "172.16.0.0/12",
         "192.168.0.0/16",
         "100.64.0.0/10",
-        "::1/128",
         "fc00::/7",
     )
 )
 
 
 def _upstream_is_safe(url: str) -> bool:
-    """True for any `https` address and for `http` only to `localhost` or an IP address of our
-    own networks; a host name over `http` is refused (never echoes the URL)."""
+    """True for any `https` address and for `http` only on a loopback host (never echoes the URL)."""
     try:
         parts = urlsplit(url)
         host = parts.hostname
@@ -301,10 +298,22 @@ def _upstream_is_safe(url: str) -> bool:
     if host == "localhost":
         return True
     try:
-        address = ipaddress.ip_address(host)
+        return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
-    return any(address in net for net in OWN_NETWORKS)
+
+
+def gateway_is_allowed(url: str) -> bool:
+    """`_upstream_is_safe`, or plain `http` to an IP address of our own networks. For our model
+    gateway only: a vendor's key keeps the strict rule. A host name over `http` is refused."""
+    if _upstream_is_safe(url):
+        return True
+    try:
+        parts = urlsplit(url)
+        address = ipaddress.ip_address(parts.hostname or "")
+    except ValueError:
+        return False
+    return parts.scheme == "http" and any(address in net for net in OWN_NETWORKS)
 
 
 def gateway_credentials(environ: Mapping[str, str], settings: Path) -> dict[str, str]:
