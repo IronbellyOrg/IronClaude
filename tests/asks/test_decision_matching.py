@@ -2030,6 +2030,13 @@ def test_a_question_region_is_cut_at_its_byte_cap_and_a_cut_question_is_dropped(
     # the region of every relay line of one text stays under the cap, so the copies stay small
     many = "\n".join(head + "Short?\n" + "pad\n" * 60 for _ in range(5))
     assert all(len(r) <= 100 for _, _, r in dc._relay_lines(many)[0])
+    # the cap counts encoded bytes: 100 four-byte characters are 400 bytes, over a cap of 300
+    monkeypatch.setattr(dc, "MAX_RELAY_REGION_BYTES", 300)
+    wide = head + "Short?\n" + "\U0001f600" * 100
+    assert "\U0001f600" not in dc._relay_lines(wide)[0][0][2]
+    assert dc._relay_lines(head + "Short?\n" + "\U0001f600" * 20)[0][0][2].endswith(
+        "\U0001f600" * 20
+    )
     # a question that does not fit in the cut region is dropped as stale, never accepted
     monkeypatch.setattr(dc, "MAX_RELAY_REGION_BYTES", 10)
     window = window_of(world, [tx.result(relay_msg(1)), tx.person("reply", "owner-1")])

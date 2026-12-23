@@ -583,7 +583,7 @@ def _relay_lines(text: str) -> tuple[list[tuple[str, str | None, str]], bool]:
             size = 0
             for k in range(j + 1, len(lines)):
                 later = lines[k]
-                size += len(later) + 1
+                size += len(later.encode("utf-8")) + 1  # bytes, not code points
                 if later.rstrip("\r") == "---" or size > MAX_RELAY_REGION_BYTES:
                     break
                 region.append(later)
