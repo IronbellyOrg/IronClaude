@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -225,6 +226,7 @@ class _Item:
     def __init__(self, paid: bool):
         self.keywords = {"paid_real": True} if paid else {}
         self.marks: list = []
+        self.path = Path(__file__)  # the hook also orders items by their file
 
     def add_marker(self, mark):
         self.marks.append(mark)
