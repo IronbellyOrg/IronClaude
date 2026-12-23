@@ -11,7 +11,7 @@ Isolation guardrails:
 
 FR-3 input derivation, FR-4 pinned output dir + ``.claude`` STOP, G1 max_turns
 default (Open Question OQ6), OQ1 base-branch default: the development role of
-``.github/branch-roles.conf`` as committed on ``origin/HEAD``, read at call time.
+``.github/branch-roles.conf`` as committed on ``refs/remotes/origin/HEAD``, read at call time.
 """
 
 from __future__ import annotations
@@ -79,12 +79,15 @@ def _git(cwd: Path, *args: str) -> str:
 def _development_branch(cwd: Path) -> str:
     """Read the development role from the remote's default branch, at call time.
 
-    The roles file is read from ``origin/HEAD``, never from the working tree: the
-    branch being audited could set ``development = HEAD`` and make the default
-    diff empty. A role named ``HEAD`` is refused as well.
+    The roles file is read from ``refs/remotes/origin/HEAD``, never from the working
+    tree: the branch being audited could set ``development = HEAD`` and make the
+    default diff empty. A role named ``HEAD`` is refused as well. The ref is spelled
+    in full because git resolves the short name ``origin/HEAD`` through ``refs/``,
+    ``refs/tags/`` and ``refs/heads/`` before ``refs/remotes/``, so a local branch,
+    tag or ref of that name would let the audited branch supply its own roles file.
     """
     try:
-        text = _git(cwd, "show", f"origin/HEAD:{ROLES_FILE}")
+        text = _git(cwd, "show", f"refs/remotes/origin/HEAD:{ROLES_FILE}")
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError(
             f"{ROLES_FILE} cannot be read from origin/HEAD ({exc}); "

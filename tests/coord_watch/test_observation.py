@@ -25,6 +25,7 @@ from superclaude.cli.coord_watch.observation import (
 from superclaude.cli.sweep import probes
 from superclaude.cli.sweep.classify import (
     NOTE_CONTRACT_UNREADABLE,
+    NOTE_EXITED_CONTRADICTED,
     NOTE_EXITED_UNREADABLE,
     NOTE_INCONSISTENT,
     NOTE_ORCA_NOT_OBSERVED,
@@ -53,11 +54,14 @@ def row(
     notes=(),
     result=None,
     lifecycle=None,
+    progress=None,
     **kw,
 ):
     dims = {"result": result}
     if lifecycle is not None:  # None leaves the key out: a payload with no lifecycle
         dims["lifecycle"] = lifecycle
+    if progress is not None:  # None leaves the key out: a payload with no progress
+        dims["progress"] = progress
     return {
         "row_id": row_id,
         "class": cls,
@@ -365,6 +369,45 @@ def test_a_settled_terminal_ask_row_with_the_exit_note_is_read_and_is_not_a_deci
     assert unread_ids(obs) == []
     assert obs.complete is True
     assert [r.row_id for r in obs.rows.values() if r.decision] == []
+
+
+def test_the_contradicted_exit_note_is_not_an_unread_note(tmp_path):
+    # issue 1620: a display note must neither create a trigger nor block the first seeding (issue 1443).
+    # It fails if the note were changed to start with an ``UNREAD_NOTES`` string.
+    assert not NOTE_EXITED_CONTRADICTED.startswith(observation.UNREAD_NOTES)
+    rows = [
+        row("orca:d1", notes=[NOTE_EXITED_CONTRADICTED]),
+        settled("orca:d2", notes=[NOTE_EXITED_UNREADABLE, NOTE_EXITED_CONTRADICTED]),
+    ]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_gaining_the_contradicted_exit_note_alone_is_not_a_change(tmp_path):
+    # the note is not in the fingerprint: the detector sees the same row before and after
+    before = observe(
+        payload(tmp_path, rows=[settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE])]),
+        tmp_path,
+    ).rows["orca:d1"]
+    after = observe(
+        payload(
+            tmp_path,
+            rows=[
+                settled(
+                    "orca:d1", notes=[NOTE_EXITED_UNREADABLE, NOTE_EXITED_CONTRADICTED]
+                )
+            ],
+        ),
+        tmp_path,
+    ).rows["orca:d1"]
+
+    record = fold(None, before, T0)
+
+    assert NOTE_EXITED_CONTRADICTED in after.notes
+    assert diff_fields(record, after) == []
 
 
 def live_shaped(tmp_path):
@@ -877,9 +920,49 @@ def test_cleaned_is_not_a_fingerprint_field_and_a_row_without_it_is_valid():
         "policy",
         "person_started",
         "result",
+        "progress",
     )
     assert set(built(cleaned=True).fields()) == set(observation.FINGERPRINT_FIELDS)
     assert built().cleaned is False  # a Row built without it, as the other tests do
+
+
+# --- progress (issue 1599): only an exact "quiet" differs from the old behaviour -------------------
+
+
+@pytest.mark.parametrize(
+    ("given", "read"),
+    [
+        ("quiet", "quiet"),
+        ("advancing", "advancing"),
+        ("unknown", "advancing"),
+        (None, "advancing"),  # the key is left out of the payload
+        (7, "advancing"),
+        ("", "advancing"),
+        ("QUIET", "advancing"),
+    ],
+)
+def test_only_an_exact_quiet_progress_is_read_as_quiet(tmp_path, given, read):
+    obs = observe(payload(tmp_path, rows=[row("orca:d1", progress=given)]), tmp_path)
+
+    assert isinstance(
+        obs, Observation
+    )  # an odd or missing value never makes the payload unusable
+    assert obs.rows["orca:d1"].progress == read
+
+
+def test_diff_fields_reads_a_record_without_progress_as_advancing():
+    record = fold(None, built(), T0)
+    del record["progress"]  # a baseline file written before issue 1599
+
+    assert diff_fields(record, built()) == []
+    assert diff_fields(record, built(progress="quiet")) == ["progress"]
+
+
+def test_a_progress_only_difference_is_the_one_changed_field():
+    record = fold(None, built(progress="quiet"), T0)
+
+    assert diff_fields(record, built(progress="advancing")) == ["progress"]
+    assert diff_fields(record, built(progress="quiet")) == []
 
 
 @pytest.mark.parametrize(
@@ -1024,3 +1107,103 @@ def test_an_incomplete_workers_scan_leaves_workers_out_of_the_scanned_sources(
 
     assert obs.complete is False
     assert obs.scanned_sources == {"pr"}
+
+
+# --- a large worktree that the sweep reads, beside removed-worker rows (issue 1443, stage 2) --------------
+#
+# The real producer (``probes.read_worktree``) runs against a stand-in for ``probes._git`` whose tracked-path
+# list is longer than 8 MiB. The sweep reports a worktree it read as no source at all and one it could not
+# read as an unscanned ``git status`` source; the watcher must seed over the first and, as before, over the
+# second, while a contract that is truly unreadable keeps its row unread. The stand-in has no size bound, so
+# these cases do not pin batching (``tests/sweep/test_probes_allowlist.py`` and
+# ``tests/sweep/test_git_config_hole.py`` do).
+
+
+def _large_git_stand_in(*, fail_attr=False):
+    paths = [b"d%07d/" % n + b"x" * 87 + b".txt" for n in range(90_000)]
+    listing = b"".join(p + b"\0" for p in paths)
+    assert len(listing) > probes.OUTPUT_LIMIT
+
+    def stand_in(cwd, *args, timeout, stdin=None, binary=False, limit=None):
+        probes.check_git_args(args)
+        if args[0] == "status":
+            return "## main\0"
+        if args[0] == "config":
+            return b"file:/x\0filter.lfs.clean\ncat\0"
+        if args[0] == "ls-files":
+            return listing
+        if fail_attr:
+            raise probes.GitCallFailed("git exited 128")
+        parts: list[bytes] = []
+        for item in stdin.split(b"\0")[:-1]:
+            parts += [item, b"filter", b"unspecified"]
+        return b"\0".join(parts) + b"\0"
+
+    return stand_in
+
+
+def _worktree_sources(path):
+    """The sources the sweep reports for the worktree ``path``: none when it was read."""
+    state, git_row = probes.read_worktree(path, probes.Budget())
+    sources = (
+        [] if git_row.unscanned is None else [source(git_row.name, git_row.unscanned)]
+    )
+    return state, git_row, sources
+
+
+def _removed_worker_rows():
+    return [
+        settled("orca:d1", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE]),
+        settled("orca:d2", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE]),
+    ]
+
+
+def test_a_large_worktree_that_was_read_leaves_the_scan_complete(tmp_path, monkeypatch):
+    monkeypatch.setattr(probes, "_git", _large_git_stand_in())
+    state, git_row, sources = _worktree_sources(tmp_path)
+    sources += [gone("d1"), gone("d2")]
+
+    obs = observe(
+        payload(tmp_path, rows=_removed_worker_rows(), sources=sources), tmp_path
+    )
+
+    assert (git_row.coverage, state.status_read) == ("read", True)
+    assert not any(s["name"].startswith("git status") for s in sources)
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_a_large_worktree_that_failed_is_an_unscanned_source_and_still_never_blocks(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(probes, "_git", _large_git_stand_in(fail_attr=True))
+    state, git_row, sources = _worktree_sources(tmp_path)
+    sources += [gone("d1"), gone("d2")]
+
+    obs = observe(
+        payload(tmp_path, rows=_removed_worker_rows(), sources=sources), tmp_path
+    )
+
+    assert (git_row.coverage, state.status_read) == ("unscanned", False)
+    assert [(s["name"], s["unscanned"]) for s in sources[:1]] == [
+        (f"git status {tmp_path}", "worktree not readable")
+    ]  # a failed Git read is shown as unscanned, never as read
+    assert unread_ids(obs) == []
+    assert obs.complete is True  # a git status source alone never blocks seeding
+
+
+def test_a_truly_unreadable_contract_beside_a_large_worktree_keeps_its_row_unread(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(probes, "_git", _large_git_stand_in())
+    _state, _git_row, sources = _worktree_sources(tmp_path)
+    rows = [
+        *_removed_worker_rows(),
+        settled("orca:d3", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE]),
+    ]
+    sources += [gone("d1"), gone("d2"), source("contract d3", "worktree not readable")]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d3"]
+    assert obs.complete is False

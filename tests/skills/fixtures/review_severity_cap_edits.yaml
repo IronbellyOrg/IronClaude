@@ -141,14 +141,6 @@ rows:
     new: "N+3. **Maximum 3 fix cycles** — After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
-  - id: C-022
-    file: src/superclaude/templates/documents/skill_template.md
-    line: 427
-    group: templates
-    old: "in parallel, max 2 fix cycles, partitioning >6 files."
-    new: "in parallel, max 3 fix cycles, partitioning >6 files."
-    kind: cap
-    occurrences: 1
   - id: C-023
     file: src/superclaude/templates/modularization-template-review/qa-consolidated-findings_template.md
     line: 102

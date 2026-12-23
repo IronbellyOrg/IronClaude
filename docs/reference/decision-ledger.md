@@ -49,8 +49,8 @@ In the tables below "optional" means the key may be absent. Every other listed k
 | `withdrawn` | The `answered` fields, except that `channel` is always `chat` and `match` is never `tool_result`, plus `reason` (string, the owner's verbatim record text) |
 | `corrected` | `corrects` (string, the `event_id` being corrected); `status` (one of `open`, `answered`, `withdrawn`); `answer` (string or null, the owner's verbatim words); `channel` (always `chat`); `match` (one of `bound_code`, `named_by_cli`); `evidence_at`; `payload_hash`; `evidence` |
 | `flagged` | `reason` (see the flag reasons below); `candidates` (list of ask ids, may be empty); `words` (string or null, verbatim text); `evidence` (object or null); optional `offset` (integer byte offset, required for `torn_tail`); optional `refused` (object, the refused event body, for `event_conflict` and `payload_conflict`) |
-| `classified` | `category`, `complexity` and `taxonomy_version` (strings). It changes neither the question text nor who may close an ask. Version 1 writes none; the example is labelled example-only |
-| `decided` | `pipeline` (one of `quick`, `standard`, `deep`); `config`; `attempt`; `answer` (string or null); optional `status` (one of `succeeded`, `failed`, `cancelled`, `timed_out`); `tokens` (integer or null); `seconds` (number or null); `result_ref` (string or null). The fields are provisional until issue 917 merges, and a missing value is null, never zero |
+| `classified` | `category`, `complexity` and `taxonomy_version` (strings); optional `fields` (an object that holds the parsed question: `question`, `options` as a list of `label` and `effect`, `recommend`, `context`, `risk`, `evidence`, `prior_answer`, `multi_select` and `quality`). It changes neither the question text nor who may close an ask. The asks tick writes one for an ask it first ingests with one of the five categories of the ask format (issue 1623); an ask already in the ledger is never backfilled, and an ask with no readable category gets none. The example below is labelled example-only |
+| `decided` | `pipeline` (one of `quick`, `standard`, `deep`); `config`; `attempt`; `answer` (string or null); optional `status` (one of `succeeded`, `failed`, `cancelled`, `timed_out`); `tokens` (integer or null); `seconds` (number or null); `result_ref` (string or null); optional `route` (`answer`, `escalate` or null), `reason` (string or null), `would_route` (`answer`, `escalate` or null), `confidence` (string or null) and `pick` (string or null), written by `asks decide route`. A v0 result is recorded with `--pipeline standard --config v0`: the pipeline is the `depth` of its `result.json`, which defaults to `standard`. A missing value is null, never zero |
 | `repaired` | `source` (the source file name); `evidence_copy` (the path of the preserved original); `valid_bytes` (the length of the validated prefix that was kept) |
 | `source_retired` | `source` (the source file name); `retired_at` (UTC time of the retire step) |
 
@@ -133,6 +133,8 @@ An `ambiguous` refusal prints, besides `status`, `reason` and `detail`: `candida
 
 Damage rule: lines that cannot be read in some other source do not stop an answer. It exits 3 and appends nothing when the `asked` line of the named ask cannot be read or when a whole source cannot be read, on both paths. On the sole-open path (a record that names no code and the named ask is the only open entry), it also exits 3 when any damage could hide a second open entry. On the relay path, exit 3 happens only when a relayed id does not resolve in the fold: unrelated damage with every relayed id resolved does not stop an answer, and a relayed id that no row holds is ignored when nothing is damaged.
 
+`superclaude asks outstanding` reads a never-created Coordinator ledger as empty and fails with `missing_source` only for one that was deleted; its tokens are listed in the [user guide](../user-guide/cli-groups.md).
+
 `superclaude asks decided <ask id> --pipeline quick|standard|deep --config <name> --attempt <id> [--answer-file <path>] [--status succeeded|failed|cancelled|timed_out] [--tokens N] [--seconds S] [--result-ref <path>]` appends one `decided` annotation to `Coordinator.jsonl` and prints the same JSON object. Exit `0` is applied or a duplicate of a line already there, `2` is refused (no `decided` line is written), `3` is a failure. It uses the tokens above (`unmatched` means no ask has that ask id) and one more:
 
 | Exit | Token | Meaning |
@@ -142,6 +144,62 @@ Damage rule: lines that cannot be read in some other source do not stop an answe
 A `decided` line never closes an ask. A call with a changed body under one `decided:<ask id>:<pipeline>:<config>:<attempt>` event id exits 2 `event_conflict`, and the ledger writer then records one `flagged` line `event_conflict` for the ask (a flag is shown like any other). A value that was not given is null, never zero.
 
 The tokens of `outstanding` and `repair` are listed with their commands in the user guide.
+
+### `superclaude asks decide` (issue 1623)
+
+The coordinator runs these five subcommands on each newly relayed Dispatch question. Each prints one JSON object (`sent` prints plain lines) and uses the exit codes of `asks decided`: `0` applied, `2` refused with a token, `3` failed. The rule they apply is in "Routing a Decide result" below.
+
+| Subcommand | What it does | Refusals (exit 2) |
+|---|---|---|
+| `build <ask id> [--out-root DIR]` | Writes `request.json` in a new run folder `<out-root>/<UTC stamp>-<code>/` (default `.dev/decide` of the Coordinator checkout). The folder must not exist yet, so a planted link is never followed. The request names the worker's checkout as `origin.worktree` (the path of the one registered checkout whose folder name is the row's `worktree`) and the output prints it as `worktree`: Decide reads the files of the question there, and the absolute `output_dir` stays in the Coordinator checkout | the nine build refusals below, and `run_dir_exists` |
+| `route <ask id> --run-dir DIR [--live] [--dry-run]` | Reads `request.json` and `result.json`, applies the rule, records one `decided` line before it prints (its `pipeline` is the `depth` of the result and its `config` the result's `config`, which default to `standard` and `v0`; its `attempt` is the folder name), and prints `route`, `reason`, `would_route`, the matched reserved entry and, only for the route `answer`, the `reply_text`. `--dry-run` records nothing | `unmatched`, `not_open`, `no_request`, `request_mismatch` (the folder was built for another ask) |
+| `reply-text <ask id> --kind decide\|fact\|owner [--run-dir DIR] [--fact TEXT] [--source CITATION ...]` | Prints the text a coordinator sends a worker: a labelled Decide recommendation (only for a run whose recorded route is `answer`), a cited fact labelled "Not an owner decision" (needs a source), or the owner's recorded words quoted with channel and date | `unmatched`, `no_request`, `request_mismatch`, `record_changed` (the folder no longer gives the pick and rationale `route` recorded), `not_routed_answer`, `no_fact`, `no_source`, `not_answered`, `no_pick`, `confidence_not_high` |
+| `delivered <ask id> --run-dir DIR --message-id ID` | Run only after the send succeeded. Writes `delivered.json` (schema `decide-delivered/1`: ask id, attempt, the id of the worker message the reply answered, time) in the run folder, written to a temporary file and renamed into place so an interrupted write leaves no half note (a missing, empty or cut note is written again on the retry); the same call again adds nothing. It needs a recorded route `answer` for that run folder | `unmatched`, `no_request`, `request_mismatch`, `not_routed_answer`, `bad_message_id`, `delivered_conflict` (a note of another ask or attempt is in the way) |
+| `sent [--since UTC_TIME]` | Prints one plain line for every open ask whose latest `decided` route is `answer` and whose send `delivered` recorded, and for every ask with such a route `answer` line recorded at or after `--since` (inclusive; the time of the Decide line counts, never the owner's answer time). Open asks whose latest route is `answer` with no recorded send follow under the heading "Routed but not sent (the worker has not received these):" so they are not lost. Prints "No Decide answers are waiting for the owner." when there are none of either | `bad_since` |
+
+`route` prints `answer` only when it is called with `--live`. Without it every result is a draft: the route is `escalate`, the reason is `shadow_phase`, the route the rule would have given is recorded as `would_route`, and the coordinator shows the draft to the person. A draft and a live call on one run folder carry one event id with two different bodies, so the second is an `event_conflict`: an ask drafted in the shadow phase is not answered by Decide later, and only asks first seen after live answering is on can be.
+
+A Dispatch ask answered by Decide stays open in the ledger until the owner answers or withdraws it, because a Dispatch ask's tool result never closes it. `sent` therefore lists it in every report until then. `route` records the answer before anything is sent, and the coordinator sends nothing when the worker's message id is unknown, so `sent` lists an answer as sent only when `delivered` recorded the send; a routed answer with no recorded send is listed apart, under "Routed but not sent".
+
+## Routing a Decide result
+
+The written escalation rule of issue 1623. `superclaude asks decide route` runs the checks below in this order; the first that fires gives `escalate` with its token, and `answer` is given only when none fires and `--live` is set. The code is `ROUTE_TOKENS` and `RESERVED_WORDS` in `src/superclaude/cli/asks/decision_decide.py`, and a test keeps this section and the code equal.
+
+| Order | Token | Fires when |
+|---|---|---|
+| 1 | `not_dispatch` | the ledger row's kind is not `dispatch`, or its `dispatch` field is empty (a marker, selection or file question is a screen question) |
+| 2 | `no_category` | there is no `classified` annotation, or its category is not one of the five |
+| 3 | `bad_quality` | the classified quality list holds a hard-fail id of the ask format or `unparsed` |
+| 4 | `category_reserved` | the category is `high-stakes`, `owner-only` or `prior-answer` |
+| 5 | `reserved_action` | the question line, an option label or an option effect holds a reserved word (list below) |
+| 6 | `multi_question` | the classified fields hold `multi_select: true`, or the quality list holds `multi_question` |
+| 7 | `repeat` | another `decided` line of the same ask id with another attempt has route `answer`, or another ask of the same worktree with the same normalised question has one; the line of this run's own pipeline, config and attempt never counts |
+| 8 | `no_result` | the run folder holds no readable `result.json` |
+| 9 | `not_ready` | the result's `state` is not `READY` |
+| 10 | `unknown_config` | the result's `config` is not `v0` |
+| 11 | `row_failed` | the decision row's `status` is `failed` or `BLOCKED` |
+| 12 | `no_pick` | `pick_option_id` is null or not one of the request's option ids |
+| 13 | `confidence_low` | `confidence_level` is not `high`; a missing level counts as low |
+| 14 | `disagrees` | the asker's `Recommend:` label is not `none` and differs from Decide's pick label (case-insensitive), unless both Decide's confidence and the worker's confidence are `high` |
+| 15 | `shadow_phase` | every check above passed but `--live` was not given |
+
+`asks decide build` refuses with no Decide run and no draft, for these tokens only, tried in this order:
+
+| Token | Meaning |
+|---|---|
+| `unmatched` | no ask has that ask id |
+| `not_open` | the ask is answered or withdrawn |
+| `already_decided` | the ask id already has a `decided` line |
+| `no_category` | the ask has no `classified` annotation (the old backlog never reaches Decide) |
+| `bad_quality` | a hard-fail quality id or `unparsed` |
+| `multi_question` | `multi_select` is true or the quality list holds `multi_question` |
+| `fewer_than_two_options` | the ask has fewer than two options; a question of fact is answered through `reply-text --kind fact` instead |
+| `no_worktree` | the ledger row names no worker checkout, so the files of the question could only be read in some other checkout |
+| `worktree_gone` | the checkout the row names is not listed by `git worktree list`, is listed more than once, or is no longer on disk (a retired worktree read from its mirror); Decide is not run and never reads another checkout |
+
+The reserved words of `reserved_action`, matched case-insensitively with each word of an entry taken as a word stem (a text word that starts with it matches, so `merg` matches merge, merging and merged): `ruling`, `plan approval`, `approv the plan`, `plan hash`, `grant`, `permiss`, `merg`, `push`, `publish`, `releas`, `delet`, `forc`, `paid run`, `instal`, `clos the issue`, `deploy`, `drop`, `upload`, `revert`, `reset`, `send`, `pay`, `subscrib`, `remov`, `eras`, `overwrit`, `truncat`, `wipe`, `purg`, `purchas`, `rotat`, `revok`, `secret`, `credential`, `password`, `migrat`, `rollback`, `roll back`, `restor`, `disabl`, `sent`, `paid`. The last two are the irregular past forms that the stems `send` and `pay` cannot reach. The matched entry is printed so the list can be tuned; no hit rate is claimed. A word list cannot catch every phrasing, so it is a second net behind the category rule, not proof of safety.
+
+The ask block has no confidence field for the asker's `Recommend:` line, so the worker side of a disagreement is never high until the ask format carries a confidence, and every disagreement escalates. The screen-question rule of the worker contract is unchanged: the coordinator shows every relay to the person first, and a screen question, a Ruling, a grant row, a plan approval and a permission prompt are never answered by Decide.
 
 ## Examples
 

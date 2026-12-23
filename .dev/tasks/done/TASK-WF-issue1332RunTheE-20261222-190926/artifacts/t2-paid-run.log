@@ -1,0 +1,227 @@
+starting-state checks, started 2026-12-22T19:17:52Z
+HEAD: f7c1963696a890f0533447002aa50a54882effb0
+origin/integration: f7c1963696a890f0533447002aa50a54882effb0
+rev-list count HEAD..origin/integration: 0
+diff stat origin/integration -- src tests: []
+status -- src tests: []
+evidence folder entries: 0
+launchers: /home/coder/.local/bin/orca-ide /usr/local/bin/claude 
+Using CPython 3.11.15
+Creating virtual environment at: .venv
+   Building superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-1332
+      Built superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-1332
+Installed 27 packages in 119ms
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1332/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1332
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 172 items
+
+tests/paid/test_budget.py::test_with_no_variable_set_every_limit_is_its_constant PASSED [  0%]
+tests/paid/test_budget.py::test_an_empty_variable_keeps_the_constant PASSED [  1%]
+tests/paid/test_budget.py::test_the_cost_cap_override_raises_the_stop PASSED [  1%]
+tests/paid/test_budget.py::test_the_call_cap_override_raises_the_stop PASSED [  2%]
+tests/paid/test_budget.py::test_the_admission_overrides_lift_the_old_ceilings PASSED [  2%]
+tests/paid/test_budget.py::test_the_failed_case_limit_override PASSED    [  3%]
+tests/paid/test_budget.py::test_a_non_finite_cost_limit_raises_instead_of_disabling_the_cap[nan] PASSED [  4%]
+tests/paid/test_budget.py::test_a_non_finite_cost_limit_raises_instead_of_disabling_the_cap[inf] PASSED [  4%]
+tests/paid/test_budget.py::test_a_non_finite_cost_limit_raises_instead_of_disabling_the_cap[-inf] PASSED [  5%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_CAP_USD] PASSED [  5%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_CAP_CALLS] PASSED [  6%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_ADMIT_USD] PASSED [  6%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_ADMIT_CALLS] PASSED [  7%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_MAX_FAILED_CASES] PASSED [  8%]
+tests/paid/test_budget.py::test_the_counter_stops_at_the_cost_cap PASSED [  8%]
+tests/paid/test_budget.py::test_the_counter_stops_at_the_call_cap PASSED [  9%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[claude-opus-5-5] PASSED [  9%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[Claude-OPUS-4] PASSED [ 10%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[us.anthropic.opus-x] PASSED [ 11%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[opus] PASSED [ 11%]
+tests/paid/test_budget.py::test_other_model_ids_are_accepted PASSED      [ 12%]
+tests/paid/test_budget.py::test_an_unknown_cost_fails_closed[bad0] PASSED [ 12%]
+tests/paid/test_budget.py::test_an_unknown_cost_fails_closed[bad1] PASSED [ 13%]
+tests/paid/test_budget.py::test_admission_uses_the_ceiling_and_the_in_flight_reserve PASSED [ 13%]
+tests/paid/test_budget.py::test_two_failed_cases_and_at_most_two_retries PASSED [ 14%]
+tests/paid/test_budget.py::test_a_transcript_gives_calls_models_and_the_last_cost_state PASSED [ 15%]
+tests/paid/test_budget.py::test_a_running_session_is_priced_by_a_high_estimate_and_flagged PASSED [ 15%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[True-env0-True] PASSED [ 16%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[True-env1-False] PASSED [ 16%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[False-env2-False] PASSED [ 17%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[True-env3-False] PASSED [ 18%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[False-env4-False] PASSED [ 18%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[False-env0-True] PASSED [ 19%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[True-env1-True] PASSED [ 19%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[False-env2-True] PASSED [ 20%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[True-env3-False] PASSED [ 20%]
+tests/paid/test_gate_canary.py::test_the_gate_is_open_only_when_both_switches_are_set PASSED [ 21%]
+tests/paid/test_harness.py::test_the_listing_is_changed_plus_untracked_plus_sync_dev_files PASSED [ 22%]
+tests/paid/test_harness.py::test_copy_verify_and_install PASSED          [ 22%]
+tests/paid/test_harness.py::test_a_different_set_or_hash_stops_the_run PASSED [ 23%]
+tests/paid/test_harness.py::test_nothing_outside_core_is_installed PASSED [ 23%]
+tests/paid/test_harness.py::test_orca_failures_are_harness_errors PASSED [ 24%]
+tests/paid/test_harness.py::test_reply_parsing_finds_nested_keys_and_run_ids PASSED [ 25%]
+tests/paid/test_harness.py::test_env_prefix_isolates_home_and_keeps_xdg PASSED [ 25%]
+tests/paid/test_harness.py::test_claude_command_is_one_line_and_quotes_the_prompt PASSED [ 26%]
+tests/paid/test_harness.py::test_claude_command_denies_tools_after_the_quoted_prompt PASSED [ 26%]
+tests/paid/test_harness.py::test_only_the_coordinator_launch_denies_ask_user_question PASSED [ 27%]
+tests/paid/test_harness.py::test_claude_config_trusts_the_worktree_and_allows_orca PASSED [ 27%]
+tests/paid/test_harness.py::test_delivery_time_comes_from_the_two_transcripts PASSED [ 28%]
+tests/paid/test_harness.py::test_a_selection_gives_its_labels_in_array_order PASSED [ 29%]
+tests/paid/test_harness.py::test_a_push_message_gives_its_time_only_for_a_matching_needle PASSED [ 29%]
+tests/paid/test_harness.py::test_a_bash_orchestration_ask_gives_its_time_and_tool_use_id PASSED [ 30%]
+tests/paid/test_harness.py::test_the_real_net_command_uses_the_isolated_home_ledger_and_run PASSED [ 30%]
+tests/paid/test_harness.py::test_the_automation_run_history_is_asked_with_the_named_id_flag PASSED [ 31%]
+tests/paid/test_harness.py::test_the_throwaway_automation_is_created_unique_and_removed PASSED [ 31%]
+tests/paid/test_harness.py::test_the_create_argv_the_harness_sends_matches_the_enumerated_one PASSED [ 32%]
+tests/paid/test_harness.py::test_the_launch_retry_ignores_the_wrapper_warning PASSED [ 33%]
+tests/paid/test_harness.py::test_mailbox_arrival_is_the_tool_result_not_the_printed_line PASSED [ 33%]
+tests/paid/test_harness.py::test_the_launch_retry_resends_only_on_the_real_exec_failure PASSED [ 34%]
+tests/paid/test_harness.py::test_automation_sessions_join_the_budget_once PASSED [ 34%]
+tests/paid/test_harness.py::test_the_budget_window_starts_before_the_automation_is_created PASSED [ 35%]
+tests/paid/test_harness.py::test_an_outstanding_bash_call_needs_its_tool_use_and_no_result PASSED [ 36%]
+tests/paid/test_harness.py::test_busy_when_the_relay_was_sent_inside_the_sleep_and_read_after_it PASSED [ 36%]
+tests/paid/test_harness.py::test_not_busy_when_delivered_at_is_before_the_sleep_started PASSED [ 37%]
+tests/paid/test_harness.py::test_not_busy_when_the_margin_does_not_fit_before_the_sleep_result PASSED [ 37%]
+tests/paid/test_harness.py::test_not_busy_when_the_mailbox_arrival_is_before_the_sleep_result PASSED [ 38%]
+tests/paid/test_harness.py::test_an_undecided_busy_input_is_not_busy_with_a_reason PASSED [ 38%]
+tests/paid/test_harness.py::test_the_sleep_window_pairs_the_tool_use_and_result_by_id PASSED [ 39%]
+tests/paid/test_harness.py::test_a_mailbox_only_c5_failure_still_records_the_busy_evidence PASSED [ 40%]
+tests/paid/test_harness.py::test_the_busy_prompt_carries_the_sleep_and_the_bash_timeout PASSED [ 40%]
+tests/paid/test_harness.py::test_c5_waits_until_just_after_the_next_five_minute_tick PASSED [ 41%]
+tests/paid/test_harness.py::test_the_coordinator_brief_keeps_the_parts_the_relay_depends_on PASSED [ 41%]
+tests/paid/test_harness.py::test_check_scan_reads_one_relay_message_after_any_number_of_keepalive_lines[22] PASSED [ 42%]
+tests/paid/test_harness.py::test_check_scan_reads_one_relay_message_after_any_number_of_keepalive_lines[10] PASSED [ 43%]
+tests/paid/test_harness.py::test_check_scan_reads_one_relay_message_after_any_number_of_keepalive_lines[3] PASSED [ 43%]
+tests/paid/test_harness.py::test_check_scan_gives_an_identical_scan_for_string_content_and_text_blocks PASSED [ 44%]
+tests/paid/test_harness.py::test_check_scan_counts_empty_results_for_keepalive_only_and_timed_out_checks PASSED [ 44%]
+tests/paid/test_harness.py::test_check_scan_counts_a_broken_remainder_as_unparsed_never_as_a_message PASSED [ 45%]
+tests/paid/test_harness.py::test_check_scan_rejects_an_envelope_with_only_a_request_id_and_an_ok_false_one PASSED [ 45%]
+tests/paid/test_harness.py::test_check_scan_ignores_an_error_result_and_a_body_quoted_by_another_bash_call PASSED [ 46%]
+tests/paid/test_harness.py::test_check_scan_collects_the_acknowledged_ids_also_from_results_without_messages PASSED [ 47%]
+tests/paid/test_harness.py::test_check_scan_never_raises_on_a_missing_or_unreadable_transcript PASSED [ 47%]
+tests/paid/test_harness.py::test_check_scan_never_raises_on_a_malformed_tool_use_or_tool_result_shape PASSED [ 48%]
+tests/paid/test_harness.py::test_the_same_message_id_in_two_deliveries_is_two_objects_and_one_distinct_id PASSED [ 48%]
+tests/paid/test_harness.py::test_two_different_ids_for_one_ask_are_two_distinct_ids PASSED [ 49%]
+tests/paid/test_harness.py::test_a_message_without_an_id_is_kept_and_a_later_one_beside_a_valid_id_too PASSED [ 50%]
+tests/paid/test_harness.py::test_ask_ids_that_share_a_prefix_never_cross_match PASSED [ 50%]
+tests/paid/test_harness.py::test_only_an_ask_relay_status_message_counts_as_a_relay_and_push_message_is_the_rest PASSED [ 51%]
+tests/paid/test_harness.py::test_a_push_then_an_ack_in_the_next_empty_check_leaves_no_unacked_delivery PASSED [ 51%]
+tests/paid/test_harness.py::test_a_delivery_that_is_never_acknowledged_stays_listed PASSED [ 52%]
+tests/paid/test_harness.py::test_env_prefix_adds_the_ledger_only_when_one_is_given PASSED [ 52%]
+tests/paid/test_harness.py::test_the_suite_prefix_makes_the_ledger_resolve_to_the_suite_file[default-xdg] PASSED [ 53%]
+tests/paid/test_harness.py::test_the_suite_prefix_makes_the_ledger_resolve_to_the_suite_file[custom-xdg] PASSED [ 54%]
+tests/paid/test_harness.py::test_the_suite_prefix_makes_the_ledger_resolve_to_the_suite_file[inherited-wrong-ledger] PASSED [ 54%]
+tests/paid/test_harness.py::test_the_suite_prefix_makes_the_ledger_resolve_to_the_suite_file[both] PASSED [ 55%]
+tests/paid/test_harness.py::test_every_literal_relay_command_lives_in_a_function_that_runs_under_the_prefix PASSED [ 55%]
+tests/paid/test_harness.py::test_a_stub_relay_under_the_prefix_never_touches_the_owners_ledger PASSED [ 56%]
+tests/paid/test_harness.py::test_net_command_holds_exactly_one_ledger_assignment PASSED [ 56%]
+tests/paid/test_harness.py::test_paid_test_title_has_a_run_form_and_a_pending_form PASSED [ 57%]
+tests/paid/test_harness.py::test_suite_terminal_passes_the_built_title_and_the_coordinator_is_pending PASSED [ 58%]
+tests/paid/test_harness.py::test_coordinator_on_menu_reads_the_menu_footer_and_never_raises PASSED [ 58%]
+tests/paid/test_harness.py::test_wait_relay_names_the_question_menu_at_once_unless_a_message_was_found PASSED [ 59%]
+tests/paid/test_harness.py::test_a_question_menu_stops_the_suite_through_case PASSED [ 59%]
+tests/paid/test_harness.py::test_tool_names_lists_the_tool_calls_in_file_order_and_never_raises PASSED [ 60%]
+tests/paid/test_harness.py::test_case_saves_the_coordinators_tools_when_the_question_menu_stops_the_suite PASSED [ 61%]
+tests/paid/test_harness.py::test_case_keeps_its_own_error_and_saves_when_the_coordinator_path_is_unresolved[assertion] PASSED [ 61%]
+tests/paid/test_harness.py::test_case_keeps_its_own_error_and_saves_when_the_coordinator_path_is_unresolved[budget] PASSED [ 62%]
+tests/paid/test_harness.py::test_wait_relay_returns_the_earliest_relay_message_or_none PASSED [ 62%]
+tests/paid/test_harness.py::test_print_relay_emits_the_body_once_and_appends_one_line_per_call PASSED [ 63%]
+tests/paid/test_harness.py::test_parse_relay_summary_joins_wrapped_lines_and_takes_the_last_summary PASSED [ 63%]
+tests/paid/test_harness.py::test_parse_relay_summary_keeps_the_unknown_rows_key PASSED [ 64%]
+tests/paid/test_harness.py::test_parse_relay_summary_is_none_for_text_that_holds_no_summary PASSED [ 65%]
+tests/paid/test_harness.py::test_relay_pass_summary_is_the_summary_of_that_pass_alone PASSED [ 65%]
+tests/paid/test_harness.py::test_relay_pass_summary_is_cut_under_the_terminal_lock PASSED [ 66%]
+tests/paid/test_harness.py::test_run_in_still_returns_the_code_and_the_whole_screen PASSED [ 66%]
+tests/paid/test_harness.py::test_the_title_capture_saves_the_list_and_one_show_file_per_dispatch PASSED [ 67%]
+tests/paid/test_harness.py::test_the_title_capture_uses_only_read_only_verbs_on_the_sweep_allow_list PASSED [ 68%]
+tests/paid/test_harness.py::test_a_failed_title_capture_is_written_down_and_never_halts_the_suite PASSED [ 68%]
+tests/paid/test_harness.py::test_the_sweep_captures_run_both_commands_under_dev_sweeps PASSED [ 69%]
+tests/paid/test_harness.py::test_a_failed_sweep_capture_records_the_exit_code_and_stderr_and_never_raises PASSED [ 69%]
+tests/paid/test_harness.py::test_each_first_time_gate_note_is_written_by_the_case_that_owns_it PASSED [ 70%]
+tests/paid/test_harness.py::test_case_c4_takes_the_rerun_captures_at_the_ask_and_at_the_end PASSED [ 70%]
+tests/paid/test_harness.py::test_a_message_at_the_limit_with_its_ledger_row_passes_and_is_shown_once PASSED [ 71%]
+tests/paid/test_harness.py::test_a_message_over_the_limit_or_before_the_ask_fails PASSED [ 72%]
+tests/paid/test_harness.py::test_a_message_with_no_time_and_an_unreadable_transcript_fail PASSED [ 72%]
+tests/paid/test_harness.py::test_a_valid_message_passes_with_no_assistant_text_and_an_echo_alone_fails PASSED [ 73%]
+tests/paid/test_harness.py::test_one_witness_is_never_enough_and_the_text_names_the_ledger_delivery PASSED [ 73%]
+tests/paid/test_harness.py::test_two_distinct_ids_fail_and_a_replay_of_one_id_counts_once PASSED [ 74%]
+tests/paid/test_harness.py::test_a_relay_message_without_an_id_is_unverified_alone_or_beside_a_valid_one PASSED [ 75%]
+tests/paid/test_harness.py::test_the_later_pass_leaves_the_row_alone_in_the_stand_in_case PASSED [ 75%]
+tests/paid/test_harness.py::test_a_later_pass_that_changes_the_row_or_fails_fails_the_case[receipt] PASSED [ 76%]
+tests/paid/test_harness.py::test_a_later_pass_that_changes_the_row_or_fails_fails_the_case[delivered_at] PASSED [ 76%]
+tests/paid/test_harness.py::test_a_later_pass_that_changes_the_row_or_fails_fails_the_case[duplicate] PASSED [ 77%]
+tests/paid/test_harness.py::test_a_later_pass_that_changes_the_row_or_fails_fails_the_case[exit-code] PASSED [ 77%]
+tests/paid/test_harness.py::test_two_asks_in_one_case_each_keep_their_own_message_time_and_row PASSED [ 78%]
+tests/paid/test_harness.py::test_the_module_docstring_states_what_a_pass_proves_and_the_tail_is_gone PASSED [ 79%]
+tests/paid/test_harness.py::test_c0_passes_only_when_the_senders_own_summary_relayed_the_ask PASSED [ 79%]
+tests/paid/test_harness.py::test_c0_reads_the_summary_from_the_senders_tool_result_and_nowhere_else PASSED [ 80%]
+tests/paid/test_harness.py::test_stand_in_is_off_for_the_whole_block_and_restored_also_on_failure PASSED [ 80%]
+tests/paid/test_harness.py::test_the_c0_case_turns_the_stand_in_off_before_it_creates_the_ask PASSED [ 81%]
+tests/paid/test_harness.py::test_the_ticker_relays_nothing_while_the_stand_in_is_off_and_again_after PASSED [ 81%]
+tests/paid/test_harness.py::test_c2_reads_the_option_order_from_the_first_relay_message_body_only PASSED [ 82%]
+tests/paid/test_harness.py::test_c2_no_longer_reads_the_reply_text PASSED [ 83%]
+tests/paid/test_harness.py::test_c3_fails_closed_for_an_unreadable_or_incomplete_or_relaying_pass[unparseable] PASSED [ 83%]
+tests/paid/test_harness.py::test_c3_fails_closed_for_an_unreadable_or_incomplete_or_relaying_pass[incomplete-scan] PASSED [ 84%]
+tests/paid/test_harness.py::test_c3_fails_closed_for_an_unreadable_or_incomplete_or_relaying_pass[failed-scan] PASSED [ 84%]
+tests/paid/test_harness.py::test_c3_fails_closed_for_an_unreadable_or_incomplete_or_relaying_pass[relayed-something] PASSED [ 85%]
+tests/paid/test_harness.py::test_c3_accepts_a_complete_scan_that_relayed_nothing_and_the_old_check_is_gone PASSED [ 86%]
+tests/paid/test_harness.py::test_c1_failure_names_the_scan_and_the_unknown_rows_and_saves_both_summaries PASSED [ 86%]
+tests/paid/test_harness.py::test_c1_failure_without_a_summary_is_still_an_assertion_error PASSED [ 87%]
+tests/paid/test_harness.py::test_c3_pass_clean_names_the_unknown_rows PASSED [ 87%]
+tests/paid/test_harness.py::test_a_failing_c3_pass_leaves_its_summary_in_the_saved_notes PASSED [ 88%]
+tests/paid/test_harness.py::test_c3_positive_control_one_marker_ask_and_none_for_a_suggestion_or_a_quote PASSED [ 88%]
+tests/paid/test_harness.py::test_c4_finds_the_push_then_the_relay_after_its_ack_and_nothing_is_unacked PASSED [ 89%]
+tests/paid/test_harness.py::test_c4_reports_a_relay_that_appears_only_after_the_window_as_outside_it PASSED [ 90%]
+tests/paid/test_harness.py::test_c4_keeps_a_push_that_is_never_acknowledged_in_unacked_deliveries_and_the_notes PASSED [ 90%]
+tests/paid/test_harness.py::test_c4_duplicate_check_counts_ids_not_deliveries_and_no_longer_uses_relay_count PASSED [ 91%]
+tests/paid/test_harness.py::test_c5_passes_with_a_busy_coordinator_and_the_harness_relays_nothing PASSED [ 91%]
+tests/paid/test_harness.py::test_c5_fails_for_an_open_or_missing_window_receipt_time_run_or_second_relay[open window-undecided: the busy step has no tool result yet] PASSED [ 92%]
+tests/paid/test_harness.py::test_c5_fails_for_an_open_or_missing_window_receipt_time_run_or_second_relay[missing window-undecided: the coordinator transcript holds no busy step] PASSED [ 93%]
+tests/paid/test_harness.py::test_c5_fails_for_an_open_or_missing_window_receipt_time_run_or_second_relay[missing receipt-does not show a clean delivery] PASSED [ 93%]
+tests/paid/test_harness.py::test_c5_fails_for_an_open_or_missing_window_receipt_time_run_or_second_relay[unknown time-did not send the ask] PASSED [ 94%]
+tests/paid/test_harness.py::test_c5_fails_for_an_open_or_missing_window_receipt_time_run_or_second_relay[no run-Orca shows no run of the automation] PASSED [ 94%]
+tests/paid/test_harness.py::test_c5_fails_for_an_open_or_missing_window_receipt_time_run_or_second_relay[second id-relayed more than once] PASSED [ 95%]
+tests/paid/test_harness.py::test_c5_with_the_ticker_off_finds_the_relay_message_without_any_harness_pass PASSED [ 95%]
+tests/paid/test_terminal_asks_real.py::test_c0_pilot PASSED              [ 96%]
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch FAILED [ 97%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask PASSED      [ 97%]
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote PASSED [ 98%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask FAILED [ 98%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPEDt + 1.50 expected + 0.00 reserve is over 22.0 USD) [ 99%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPEDt + 1.50 expected + 0.00 reserve is over 22.0 USD) [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:324: in test_c1_marker_ask_without_dispatch
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:146: in delivered_within_limit
+    assert message is not None, (
+E   AssertionError: no relay message for ask1:e247d21f-c16c-490b-ab46-46c6bdc16ef9:rec:d81e774a-600c-460b-95cc-45b1e93b4440#0 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery None; 0 unparsed check results
+E   assert None is not None
+_________________________ test_c4_dispatch_worker_ask __________________________
+tests/paid/test_terminal_asks_real.py:482: in test_c4_dispatch_worker_ask
+    with case(suite, "C4") as notes:
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+tests/paid/test_terminal_asks_real.py:88: in case
+    suite.check_budget(name)
+tests/paid/harness.py:833: in check_budget
+    self.budget.admit(EXPECTED_USD[case])
+tests/paid/budget.py:192: in admit
+    raise BudgetStop(
+E   tests.paid.budget.BudgetStop: admission refused: 24.66 spent + 1.50 expected + 0.00 reserve is over 22.0 USD
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1332/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1332
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch - AssertionError: no relay message for ask1:e247d21f-c16c-490b-ab46-46c6bdc16ef9:rec:d81e774a-600c-460b-95cc-45b1e93b4440#0 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery None; 0 unparsed check results
+assert None is not None
+FAILED tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask - tests.paid.budget.BudgetStop: admission refused: 24.66 spent + 1.50 expected + 0.00 reserve is over 22.0 USD
+======= 2 failed, 168 passed, 2 skipped, 1 warning in 2639.99s (0:43:59) =======
+exit status: 1

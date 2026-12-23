@@ -15,7 +15,7 @@ created_date: "YYYY-MM-DD"
 
 Field rules (outside the machine example; write values bare, never with trailing `#` comments): `source` is the package-relative snapshot, never the original absolute path. `slug` equals the package directory name, e.g. `TASK-WF-authLogin-20261001-063000`. `priority` is the source's own priority, else `Medium`; never inferred. `created_date` is today (UTC) from the session date; never invented.
 
-Body = `00_mdtm_template_simple_task.md` shape: `# <title>`, `Source: ./source.md`, `Goal:`, optional `## Constraints`, `## Phase N:` group headings, `## Task N:` items with `Acceptance criteria:`.
+Body = `00_mdtm_template_simple_task.md` shape: `# <title>`, `Source: ./source.md`, `Goal:`, optional `## Constraints`, `## Phase N:` group headings, `## Task N:` items with `Acceptance criteria:`, and an optional last `## After merge` of plain bullets.
 
 Operational lookup fields and links are package-relative (`./…`) or repo-relative; none may embed an absolute path or an old `.dev/tasks/to-do/` prefix (the package later moves to `done/`). Quoting source text or forensic paths in prose is fine.
 

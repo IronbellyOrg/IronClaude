@@ -30,7 +30,9 @@ from superclaude.cli.engine.clock import iso_utc, utc_now
 from superclaude.cli.engine.state import (
     LOCK_TIMEOUT_SECONDS,
     LockTimeout,
+    locked,
     module_state_path,
+    private_umask,
     read_module_state,
     root_key,
 )
@@ -46,9 +48,12 @@ from .decision_record import MAX_EVENT_BYTES, Problem, build_event_id
 from .decision_store import (
     COORDINATOR_SOURCE,
     FILE_LEVEL,
+    LOCK_NAME,
     AppendResult,
     Failure,
     ReadResult,
+    _fsync_dir,
+    _on_network_fs,
     _origin_name,
     append,
     coordinator_checkout,
@@ -172,9 +177,11 @@ def _read_world(git_runner: decision_store.GitRunner, root: Path) -> _World:
     """Read every source the way requirements 6.7 and 8.1 say; raise ``_Failed`` when none can be trusted.
 
     A registered source is read live, else (when it cannot be opened) from its mirror (``read_from``
-    in the view). A source that is gone while its mirror exists, or ``Coordinator.jsonl`` absent or
-    unreadable (FR-018), carries a file-level ``missing_source`` problem. A mirror with no registered
-    source is a retired source and is read as complete history (6.7 step 5).
+    in the view). A source that is gone while its mirror exists, or a ``Coordinator.jsonl`` that was
+    created (its marker exists, issue 1558) and is now absent or unreadable (FR-018), carries a
+    file-level ``missing_source`` problem; a ``Coordinator.jsonl`` that was never created reads as
+    an empty ledger. A mirror with no registered source is a retired source and is read as complete
+    history (6.7 step 5).
     """
     coordinator = decision_store.coordinator_checkout(git_runner, root)
     if isinstance(coordinator, Failure):
@@ -233,9 +240,9 @@ def _read_world(git_runner: decision_store.GitRunner, root: Path) -> _World:
         world.add(name, decision_store.read_source(path), path, "mirror")
     own = coordinator.source_path
     result = decision_store.read_source(own)
-    if not os.path.lexists(
-        own
-    ):  # FR-018: a registered source that is absent is missing evidence
+    if (
+        not os.path.lexists(own) and decision_store.was_created(own)
+    ):  # FR-018: a ledger that existed and is now absent is missing evidence; a never-created one is empty
         result = ReadResult(problems=[Problem(str(own), FILE_LEVEL, "missing_source")])
     world.add(f"{COORDINATOR_SOURCE}.jsonl", result, own, "source")
     return world
@@ -1201,6 +1208,110 @@ def answer_command(
     sys.exit(code)
 
 
+# ------------------------------------------------------------------ create-ledger (issue 1558)
+
+
+def _ledger_state(source: Path) -> str | None:
+    """``exists`` when the ledger and its marker are both there, None when a write is needed.
+
+    The ledger absent while its marker exists is a deleted ledger: it is never recreated here
+    (``missing_source``), so the outstanding view keeps failing for it.
+    """
+    present = os.path.lexists(source)
+    if present and not source.is_file():  # a directory or a special file is no ledger
+        raise _Stop(3, "not_a_regular_file", str(source))
+    marked = decision_store.was_created(source)
+    if present and marked:
+        return "exists"
+    if marked:
+        # the marker path is the detail: it is the file to delete when the checkout was recreated
+        raise _Stop(3, "missing_source", str(decision_store.created_marker(source)))
+    return None
+
+
+def _create_ledger(git_runner: decision_store.GitRunner) -> dict[str, Any]:
+    """Run ``asks create-ledger``: create the empty Coordinator ledger and its marker, once."""
+    cwd = Path.cwd()
+    checkout = coordinator_checkout(git_runner, cwd)
+    if isinstance(checkout, Failure):
+        raise _Stop(3, checkout.reason)
+    if cwd.resolve() != checkout.root.resolve():
+        raise _Stop(2, "not_coordinator_checkout", str(checkout.root))
+    source = checkout.source_path
+    if any(p.is_symlink() for p in (source, source.parent, source.parent / LOCK_NAME)):
+        raise _Stop(3, "symlink")
+    if _on_network_fs(source):
+        raise _Stop(3, "not_local_disk")
+    # a refusal or a no-op is decided before the lock, so it never makes the folder or the lock file
+    status = _ledger_state(source)
+    if status is None:
+        try:
+            with private_umask(), locked(source, LOCK_NAME, LOCK_TIMEOUT_S):
+                status = _ledger_state(source)  # again under the lock
+                if status is None:
+                    if os.path.lexists(source):
+                        status = "marked"  # a ledger written before the marker existed
+                    else:
+                        fd = os.open(
+                            source,
+                            os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC,
+                            0o600,
+                        )
+                        try:
+                            os.fsync(fd)
+                        finally:
+                            os.close(fd)
+                        _fsync_dir(source.parent)
+                        status = "created"
+                    # last: a failure here leaves a file with no marker, which a rerun marks
+                    decision_store.mark_created(source)
+        except OSError as exc:
+            raise _Stop(3, "io_error", f"{type(exc).__name__}: {exc}") from exc
+    return {
+        "status": status,
+        "ledger": str(source),
+        "marker": str(decision_store.created_marker(source)),
+    }
+
+
+@click.command("create-ledger")
+def create_ledger_command() -> None:
+    """Create the empty Coordinator ledger once; safe to run again (workspace setup calls it).
+
+    Run in the Coordinator checkout. Prints one JSON line. Exit 0 with status created (file and
+    marker made), marked (the ledger existed without a marker: only the marker was written) or
+    exists (nothing to do); the line names the ledger and its creation marker. Exit 2:
+    not_coordinator_checkout. Exit 3: missing_source (the ledger was created and then deleted; it
+    is never recreated; the line's detail is the path of its creation marker: delete that file
+    when the Coordinator checkout was recreated at the same path), not_a_regular_file (the
+    ledger path is a directory or another special file; its path is the detail), symlink,
+    not_local_disk, lock_timeout,
+    coordinator_checkout_missing, coordinator_checkout_ambiguous, origin_unreadable,
+    worktree_list_failed, io_error, exception.
+    """
+    try:
+        out = _create_ledger(decision_store.default_git_runner)
+        code = 0
+    except _Stop as stop:
+        code = stop.code
+        out = {
+            "status": "refused" if stop.code == 2 else "failed",
+            "reason": stop.reason,
+            "detail": stop.detail,
+        }
+    except LockTimeout:
+        code, out = 3, {"status": "failed", "reason": "lock_timeout", "detail": None}
+    except Exception as exc:  # a signal (BaseException) must still kill the process
+        code = 3
+        out = {
+            "status": "failed",
+            "reason": "exception",
+            "detail": f"{type(exc).__name__}: {exc}",
+        }
+    click.echo(json.dumps(out))
+    sys.exit(code)
+
+
 # ------------------------------------------------------------------ decided (requirements 10.1, 10.4)
 
 
@@ -1243,6 +1354,8 @@ def _decided(
     answer_file: Path | None,
     git_runner: decision_store.GitRunner,
     now: datetime,
+    *,
+    answer_text: str | None = None,
 ) -> dict[str, Any]:
     """Run ``asks decided``; return what happened, or raise ``_Stop`` (refused or failed).
 
@@ -1250,8 +1363,15 @@ def _decided(
     is only an annotation: the fold never lets it change a status and the fingerprint never reads
     it (requirements 5.3, 10.4), so it may arrive after the owner has answered. Missing values are
     null, never zero (requirements 5.3).
+
+    ``answer_text`` (issue 1623) is the recommendation text itself, used instead of reading
+    ``answer_file``, so ``asks decide route`` needs no temporary file; ``fields`` may also carry the
+    optional ``route``, ``reason``, ``would_route``, ``confidence`` and ``pick``.
     """
-    answer = None if answer_file is None else _read_answer_file(answer_file)
+    if answer_text is not None:
+        answer = answer_text
+    else:
+        answer = None if answer_file is None else _read_answer_file(answer_file)
     cwd = Path.cwd()
     checkout = coordinator_checkout(git_runner, cwd)
     if isinstance(checkout, Failure):

@@ -1,0 +1,67 @@
+input_tree_sha256: 0d22fed9d1d58a62296097075d17e910435734433d792e33b2b3d885c6899bbb
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR2-20261222-145506/TASK-WF-designSpecR2-20261222-145506.md
+    sha256: 1a0b24bdaecc976452042b4d1d1a24a5ebd0b13cf8243b813a6d74aebe360d58
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR2-20261222-145506/source.md
+    sha256: 835aa4615c46b0958f34619bc248eb47fab03eb63fb3195cdd058f6d3374057f
+  - path: docs/designs/sc-issue-command.md
+    sha256: 128d23d7d83312df9f8c84ae1ea5b59468ce022014e65165fb6cb5fdde7276f1
+  - path: docs/testing/release/G01-routing-help.md
+    sha256: 62cb0edcaeb72fb24aeb3ba5307a7e8cbe6a843c47aae24b6bf1802969837c9a
+  - path: docs/user-guide/flags.md
+    sha256: b0f9a98af9292120e792e06664ce5b3afbc504adcf4a9cd61aa78c712a74df76
+  - path: src/superclaude/agents/issue-worker-t1.md
+    sha256: 8820698e7a1b47cf9da4e3cb527dd446241b7490294d10c8a8336d2d319e73f7
+  - path: src/superclaude/cli/sweep/ask_format.py
+    sha256: 0dc2eea4875e4ad15afb908348f1c8f807adc32a5091ff23ad8ce6cbb7f99138
+  - path: src/superclaude/commands/issue.md
+    sha256: 718e96cb5c2b4cfdcbebcd4745d53336a4b97cdf5202f3f04b7db346a6f89463
+  - path: src/superclaude/core/CLAUDE.md
+    sha256: 7eab6fe7c9515a4acd2f62f48e1da8d626228cb27ce092ad441e4dfa7519d490
+  - path: src/superclaude/core/ISSUE-BACKLOG.md
+    sha256: 058c86d04746b8e3c25b17489be03f9df1ca174fa56cf2c3c3157b513909b79a
+  - path: src/superclaude/core/ISSUE-FULL.md
+    sha256: 0801d963679f78dcf4e02b3a591ca3e1c42dfdf8ff9b2e05e48b3cf63c5e5ef8
+  - path: src/superclaude/core/ISSUE-HANDOFF.md
+    sha256: 60833edf55eb39e65de71356cdfd66f074e01a01d6ed134cec877787e01cde2e
+  - path: src/superclaude/core/ISSUE-STANDARD.md
+    sha256: a50d41af4ac18b604b12fdc779ab59613e7e5605cb3f8f9f5e3595ed085ab3aa
+  - path: src/superclaude/core/ISSUE-TIERS.md
+    sha256: 4d63cfdb0b34f6d84fdcec77b026b3ee33113921610fe44596fa1abee52ea753
+  - path: src/superclaude/skills/sc-closeout-protocol/refs/done-check.md
+    sha256: 51bb15d4e42e50ab41df0640a043ab5b43e5865df09b326e03d5b039286dd3da
+  - path: src/superclaude/skills/sc-issue-protocol/SKILL.md
+    sha256: b86af73ab399c1d53aea9647a8d8f191018ce47bc71f9f4adf536df13679a0d4
+  - path: src/superclaude/skills/sc-issue-protocol/refs/chains.md
+    sha256: 108a55ec13d5824689627f63b5bd224bfc5d12abe248bf0989be360d8f195afe
+  - path: src/superclaude/skills/sc-issue-protocol/refs/create.md
+    sha256: ae7ea94ecf314acd94a6bf29f02c1489523af3eb0ac09b22edecba25f9eb223f
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py
+    sha256: 31d9e7befa329c4bfe9f85cc4e723b1f5ad67543f89d97625d6996d9cd508ee6
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/issue_prepare.py
+    sha256: 1565f94d7261e1fa5b548d9af04f953ad7bd4fb467c29cdbe1d3c9b3301e0ffa
+  - path: src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md
+    sha256: 5ccd5a649a5aa4564c62b1d718905e080619612d4ea927221b1f99f332305e29
+  - path: src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md
+    sha256: 7ef564bf9fb93a4a9308bfb5aa2950571dcacf45d6ff4aa6d9b6863ac22dfcdd
+  - path: src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md
+    sha256: 74350829882e5a75810b9c698b932f6b6076af147aec2c40303f3be459f8f243
+  - path: src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md
+    sha256: 51422b2b61ca2bb7c059b10ad71123ccd1c3acc1497e20cb50d5270091c8e2c0
+  - path: src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh
+    sha256: ba9beb70d06801df4ae5d25712771dd08caa364d03a5e314a27054217fd6e03e
+  - path: tests/cli/test_ask_format.py
+    sha256: 2a9840944c80f8070a1649fc3143482adc04628b897368fa57218bde5fc9b3dc
+  - path: tests/cli/test_issue_body_templates.py
+    sha256: 3a8f9b1b52a94067c0fa4bf9925fe31aaa27b97b3c2c8536cba57d359b4908ff
+  - path: tests/commands/test_issue_command.py
+    sha256: e43045bdcdf0044ae1541f97f87e331387191c0a4a7c6477a51eededd6372ed0
+  - path: tests/skills/test_issue_criteria.py
+    sha256: 21deed7e0b19a58e70bef6522d0dd6e677127386a78a47ad330f5ed3b24682d0
+  - path: tests/skills/test_issue_prepare.py
+    sha256: cf116012ad8b2163d07616d623670d9477b7c8c58b2ed12684f5bc6021482707
+  - path: tests/skills/test_issue_protocol.py
+    sha256: 60d0bb3da2da09e526ff5534456196f054419914593f940eed8382378789ebbf
+  - path: tests/skills/test_issue_worker_agents.py
+    sha256: 65a67d64074585228e2708a8c5f1044d996e528165eec92adf2bc49011d42bb9
+file_count: 32

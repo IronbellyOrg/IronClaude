@@ -170,6 +170,50 @@ SHAPES = {
     ),
     "free_form": ("I think it should work.\n\n## Context\nstuff\n", []),
     "empty_body": ("", []),
+    # Layout rows (issue 1301): Priority first, and the old and the new criteria names.
+    "core_layout_priority_first": (
+        "## Priority\n\nHigh: blocked\n- Urgent: data loss\n- High: a gate fails\n\n"
+        "**TL;DR.** one line\n\n## What was tried\n\nnothing\n\n"
+        "## Acceptance Criteria\n\n- it works\n\n## Who it is for\n\nsomeone\n",
+        ["it works"],
+    ),
+    "core_layout_old_bold_priority_and_done_when": (
+        "**Priority.** High: blocked\n- Urgent: data loss\n- High: a gate fails\n\n"
+        "**TL;DR.** one line\n\n## Done when\n\n- it works\n\n## Who it is for\n\nsomeone\n",
+        ["it works"],
+    ),
+    "create_bug_layout_priority_first_expected_and_acceptance": (
+        "## Priority\n\nHigh: a gate fails\n\n## Bug Summary\n\nIt breaks.\n\n"
+        "## Expected Behavior\n\nIt exits 0.\n\n## Acceptance Criteria\n\n- exit 0\n\n"
+        "## Steps to Reproduce\n\n1. run it\n\n## Fix approach\n\nDo it.\n\n"
+        "## Test plan\n\nRun it.\n",
+        ["It exits 0.", "exit 0"],
+    ),
+    "priority_bullets_before_empty_criteria": (
+        "## Priority\n\nHigh: x\n- Urgent: data loss\n- High: a gate fails\n\n"
+        "## Acceptance Criteria\n\n## Out of Scope\n\n- not this\n",
+        [],
+    ),
+    "full_style_nested_criteria": (
+        "## Priority\n\nHigh: x\n- Urgent: data loss\n\n"
+        "## Acceptance Criteria\n\n### Part A: first\n- a one\n\n"
+        "<details>\n<summary>More</summary>\n\n- hidden item\n</details>\n\n"
+        "### Part B: second\n- b one\n\n### Out of scope\n\n- not this\n",
+        ["a one", "b one"],
+    ),
+    "both_old_names_acceptance_first": (
+        "## Acceptance Criteria\n\n- Same work\n\n## Done when\n\n- same   WORK\n- Other work\n",
+        ["Same work", "Other work"],
+    ),
+    "both_old_names_done_when_first": (
+        "## Done when\n\n- same   WORK\n\n## Acceptance Criteria\n\n- Same work\n- Other work\n",
+        ["same WORK", "Other work"],
+    ),
+    "priority_hidden_between_items": (
+        "## Acceptance Criteria\n- first item\n<!--\n## Priority\nHigh: hidden\n-->\n"
+        "```\n## Priority\nLow: hidden\n```\n- second item\n",
+        ["first item", "second item"],
+    ),
 }
 
 
@@ -397,6 +441,105 @@ def test_a_block_inside_fenced_code_is_left_alone(tmp_path):
     result = run("append", "--criteria", crit, "--to", target)
     assert json.loads(result.stdout)["replaced"] == 0
     assert target.read_text(encoding="utf-8").count("<!-- sc:issue:criteria v1") == 2
+
+
+def test_append_keeps_a_fenced_handed_off_example_and_an_unrelated_record(tmp_path):
+    crit = _block(tmp_path)  # a source with no handed-off records
+    fenced = "Handed off to Acme/other-repo: REQ-899001 (split file /w/d/split.md)"
+    unrelated = "Handed off to Acme/x: REQ-899002 (split file /w/y.md)"
+    original = (
+        f"# Design\n\n```text\n{ic._HANDED_HEADER}\n{fenced}\n```\n\n{unrelated}\n"
+    )
+    target = tmp_path / "design.md"
+    target.write_text(original, encoding="utf-8")
+    result = run("append", "--criteria", crit, "--to", target)
+    summary = json.loads(result.stdout)
+    assert summary["replaced"] == 0 and "handed_off" not in summary
+    text = target.read_text(encoding="utf-8")
+    assert text.startswith(original)
+    assert {ic._HANDED_HEADER, fenced, unrelated} <= set(text.splitlines())
+    assert run("verify", "--document", target).returncode == 0
+
+
+def test_append_removes_only_the_records_directly_after_the_replaced_block(tmp_path):
+    crit = _block(tmp_path)  # a source with no handed-off records
+    block = crit.read_text(encoding="utf-8")
+    header = ic._HANDED_HEADER
+    adjacent = "Handed off to Acme/other-repo: REQ-899001 (split file /w/d/split.md)"
+    fenced = "Handed off to Acme/other-repo: REQ-899002 (split file /w/e/split.md)"
+    unrelated = "Handed off to Acme/x: REQ-899003 (split file /w/y.md)"
+    target = tmp_path / "design.md"
+    target.write_text(
+        f"before\n{block}{header}\n{adjacent}\nnote\n"
+        f"```text\n{header}\n{fenced}\n```\n{unrelated}\n",
+        encoding="utf-8",
+    )
+    result = run("append", "--criteria", crit, "--to", target)
+    summary = json.loads(result.stdout)
+    assert summary["replaced"] == 1 and "handed_off" not in summary
+    assert target.read_text(encoding="utf-8") == (
+        f"before\n{block}note\n```text\n{header}\n{fenced}\n```\n{unrelated}\n"
+    )
+
+
+def test_append_removes_the_record_run_after_each_replaced_block(tmp_path):
+    crit = _block(tmp_path)  # a source with no handed-off records
+    block = crit.read_text(encoding="utf-8")
+    header = ic._HANDED_HEADER
+    first = "Handed off to Acme/other-repo: REQ-899001 (split file /w/d/a.md)"
+    second = "Handed off to Acme/other-repo: REQ-899002 (split file /w/d/b.md)"
+    target = tmp_path / "design.md"
+    target.write_text(
+        f"before\n{block}{header}\n{first}\nmiddle\n{block}{header}\n{second}\nafter\n",
+        encoding="utf-8",
+    )
+    result = run("append", "--criteria", crit, "--to", target)
+    assert json.loads(result.stdout)["replaced"] == 2
+    assert target.read_text(encoding="utf-8") == f"before\n{block}middle\nafter\n"
+
+
+def test_append_replaces_a_crlf_record_run_after_the_block(tmp_path):
+    crit = _block(tmp_path)
+    block = crit.read_text(encoding="utf-8")
+    ids = re.findall(r"^- (REQ-\d+):", block, re.M)
+    good = f"Handed off to Acme/other-repo: {ids[0]} (split file /w/d/split.md)"
+    with crit.open("a", encoding="utf-8") as stream:
+        stream.write(f"{good}\n")
+    old = "Handed off to Acme/other-repo: REQ-899002 (split file /w/d/old.md)"
+    target = tmp_path / "design.md"
+    target.write_bytes(
+        f"before\n{block}{ic._HANDED_HEADER}\r\n{old}\r\n".encode("utf-8")
+    )
+    first = run("append", "--criteria", crit, "--to", target)
+    assert json.loads(first.stdout)["handed_off"] == 1
+    text = target.read_text(encoding="utf-8")
+    assert text.endswith(f"<!-- /sc:issue:criteria -->\n{ic._HANDED_HEADER}\n{good}\n")
+    assert text.count(ic._HANDED_HEADER) == 1 and old not in text
+    run("append", "--criteria", crit, "--to", target)
+    assert target.read_text(encoding="utf-8") == text
+
+
+def test_append_handles_a_last_record_line_without_a_newline(tmp_path):
+    crit = _block(tmp_path)  # a source with no handed-off records
+    block = crit.read_text(encoding="utf-8")
+    record = "Handed off to Acme/other-repo: REQ-899001 (split file /w/d/split.md)"
+    target = tmp_path / "design.md"
+    target.write_text(f"before\n{block}{record}", encoding="utf-8")
+    result = run("append", "--criteria", crit, "--to", target)
+    assert json.loads(result.stdout)["replaced"] == 1
+    assert target.read_text(encoding="utf-8") == f"before\n{block}"
+    assert run("verify", "--document", target).returncode == 0
+
+
+def test_a_record_separated_from_the_block_by_a_blank_line_is_kept(tmp_path):
+    crit = _block(tmp_path)  # a source with no handed-off records
+    block = crit.read_text(encoding="utf-8")
+    record = "Handed off to Acme/other-repo: REQ-899001 (split file /w/d/split.md)"
+    target = tmp_path / "design.md"
+    # a record that is not directly after the block is the author's text
+    target.write_text(f"before\n{block}\n{record}\n", encoding="utf-8")
+    run("append", "--criteria", crit, "--to", target)
+    assert target.read_text(encoding="utf-8") == f"before\n{block}\n{record}\n"
 
 
 def test_append_refuses_a_criteria_file_with_a_wrong_items_hash(tmp_path):

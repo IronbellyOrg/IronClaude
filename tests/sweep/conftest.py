@@ -75,15 +75,18 @@ class GitFake:
     def respond_inspect(self, cwd: Path | str, verb: str, output: object) -> None:
         self.responses[(str(cwd), verb)] = output
 
-    def __call__(self, cwd, *args, timeout=10.0, stdin=None, binary=False):
+    def __call__(self, cwd, *args, timeout=10.0, stdin=None, binary=False, limit=None):
         from superclaude.cli.sweep import probes
 
         probes.check_git_args(args)  # the real seam rejects anything else first
+        # None, not probes.OUTPUT_LIMIT, as the default: ``probes`` is imported here, not at module level.
+        limit = probes.OUTPUT_LIMIT if limit is None else limit
         record = {
             "cwd": Path(cwd),
             "args": tuple(args),
             "timeout": timeout,
             "stdin": stdin,
+            "limit": limit,
             "argv": [
                 "git",
                 "--no-optional-locks",
@@ -101,6 +104,12 @@ class GitFake:
         else:
             self.precheck_calls.append(record)
             out = self.responses.get((str(cwd), args[0]), b"")
+        if isinstance(out, BaseException):
+            raise out
+        if callable(
+            out
+        ):  # a canned response may compute its reply from the stdin it receives
+            out = out(stdin)
         if isinstance(out, BaseException):
             raise out
         if binary:

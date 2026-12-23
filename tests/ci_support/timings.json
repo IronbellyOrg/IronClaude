@@ -1,7 +1,7135 @@
 {
- "commit": null,
- "files": {},
+ "commit": "7959bdb7adda115c5ca85c070387ddb54ad5e8ff",
+ "files": {
+  "tests/adversarial/test_scoring_contract_376.py": {
+   "items": 181,
+   "seconds": 0.916
+  },
+  "tests/agents/test_agent_frontmatter_policy.py": {
+   "items": 223,
+   "seconds": 0.251
+  },
+  "tests/agents/test_codegraph_rosters.py": {
+   "items": 10,
+   "seconds": 0.012
+  },
+  "tests/agents/test_tavily_tool_parity.py": {
+   "items": 6,
+   "seconds": 0.046
+  },
+  "tests/agents/test_workflow_reviser_readonly.py": {
+   "items": 6,
+   "seconds": 0.008
+  },
+  "tests/asks/test_asks.py": {
+   "items": 168,
+   "seconds": 3.423
+  },
+  "tests/asks/test_decision_append.py": {
+   "items": 19,
+   "seconds": 0.508
+  },
+  "tests/asks/test_decision_authority.py": {
+   "items": 179,
+   "seconds": 7.207
+  },
+  "tests/asks/test_decision_consumers.py": {
+   "items": 28,
+   "seconds": 0.328
+  },
+  "tests/asks/test_decision_cursor.py": {
+   "items": 52,
+   "seconds": 1.704
+  },
+  "tests/asks/test_decision_limits.py": {
+   "items": 17,
+   "seconds": 2.302
+  },
+  "tests/asks/test_decision_matching.py": {
+   "items": 114,
+   "seconds": 0.33
+  },
+  "tests/asks/test_decision_rollup.py": {
+   "items": 95,
+   "seconds": 2.311
+  },
+  "tests/asks/test_decision_store.py": {
+   "items": 111,
+   "seconds": 0.396
+  },
+  "tests/asks/test_decision_view.py": {
+   "items": 82,
+   "seconds": 1.301
+  },
+  "tests/asks/test_failclosed_sentinels.py": {
+   "items": 13,
+   "seconds": 1.349
+  },
+  "tests/asks/test_module_check.py": {
+   "items": 10,
+   "seconds": 0.021
+  },
+  "tests/asks/test_module_relay.py": {
+   "items": 28,
+   "seconds": 18.033
+  },
+  "tests/asks/test_run_discovery.py": {
+   "items": 59,
+   "seconds": 0.132
+  },
+  "tests/asks/test_sentinel_pins.py": {
+   "items": 10,
+   "seconds": 0.062
+  },
+  "tests/asks/test_spec_examples.py": {
+   "items": 40,
+   "seconds": 0.051
+  },
+  "tests/audit-trail/test_audit_writer.py": {
+   "items": 22,
+   "seconds": 0.081
+  },
+  "tests/audit/test_ac_validation.py": {
+   "items": 40,
+   "seconds": 0.044
+  },
+  "tests/audit/test_agent_regression.py": {
+   "items": 42,
+   "seconds": 0.044
+  },
+  "tests/audit/test_already_tracked.py": {
+   "items": 7,
+   "seconds": 0.006
+  },
+  "tests/audit/test_anti_lazy.py": {
+   "items": 8,
+   "seconds": 0.009
+  },
+  "tests/audit/test_artifact_emitter.py": {
+   "items": 11,
+   "seconds": 0.012
+  },
+  "tests/audit/test_auto_config.py": {
+   "items": 11,
+   "seconds": 0.018
+  },
+  "tests/audit/test_axis_column_populated.py": {
+   "items": 10,
+   "seconds": 0.013
+  },
+  "tests/audit/test_batch_decomposer.py": {
+   "items": 15,
+   "seconds": 0.023
+  },
+  "tests/audit/test_batch_retry.py": {
+   "items": 11,
+   "seconds": 0.017
+  },
+  "tests/audit/test_benchmark.py": {
+   "items": 9,
+   "seconds": 0.021
+  },
+  "tests/audit/test_budget.py": {
+   "items": 29,
+   "seconds": 0.028
+  },
+  "tests/audit/test_budget_caveat.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/audit/test_checkpoint.py": {
+   "items": 6,
+   "seconds": 0.009
+  },
+  "tests/audit/test_classification.py": {
+   "items": 14,
+   "seconds": 0.013
+  },
+  "tests/audit/test_concurrent_isolation.py": {
+   "items": 8,
+   "seconds": 0.015
+  },
+  "tests/audit/test_consolidation.py": {
+   "items": 12,
+   "seconds": 0.014
+  },
+  "tests/audit/test_coverage.py": {
+   "items": 7,
+   "seconds": 0.007
+  },
+  "tests/audit/test_credential_scanner.py": {
+   "items": 14,
+   "seconds": 0.014
+  },
+  "tests/audit/test_dead_code.py": {
+   "items": 8,
+   "seconds": 0.007
+  },
+  "tests/audit/test_dependency_graph.py": {
+   "items": 10,
+   "seconds": 0.012
+  },
+  "tests/audit/test_dir_assessment.py": {
+   "items": 12,
+   "seconds": 0.014
+  },
+  "tests/audit/test_dnsp_all_agents_fail_bypass.py": {
+   "items": 48,
+   "seconds": 0.05
+  },
+  "tests/audit/test_dnsp_dedup_collapse.py": {
+   "items": 22,
+   "seconds": 0.018
+  },
+  "tests/audit/test_dnsp_does_not_serialize_cohort.py": {
+   "items": 31,
+   "seconds": 0.04
+  },
+  "tests/audit/test_dnsp_twice_exhaust.py": {
+   "items": 34,
+   "seconds": 0.037
+  },
+  "tests/audit/test_docs_audit.py": {
+   "items": 13,
+   "seconds": 0.012
+  },
+  "tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py": {
+   "items": 5,
+   "seconds": 0.006
+  },
+  "tests/audit/test_dry_run.py": {
+   "items": 12,
+   "seconds": 0.013
+  },
+  "tests/audit/test_duplication.py": {
+   "items": 9,
+   "seconds": 0.008
+  },
+  "tests/audit/test_dynamic_enumeration_inv_010.py": {
+   "items": 15,
+   "seconds": 0.037
+  },
+  "tests/audit/test_dynamic_imports.py": {
+   "items": 12,
+   "seconds": 0.011
+  },
+  "tests/audit/test_env_matrix.py": {
+   "items": 16,
+   "seconds": 0.016
+  },
+  "tests/audit/test_escalation.py": {
+   "items": 12,
+   "seconds": 0.011
+  },
+  "tests/audit/test_eval_wiring_multifile.py": {
+   "items": 9,
+   "seconds": 0.034
+  },
+  "tests/audit/test_evidence_bound_tb_add_8.py": {
+   "items": 10,
+   "seconds": 0.011
+  },
+  "tests/audit/test_execution_context_full.py": {
+   "items": 5,
+   "seconds": 0.005
+  },
+  "tests/audit/test_execution_context_minimal_buildrequest.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/audit/test_execution_context_no_file_paths.py": {
+   "items": 5,
+   "seconds": 0.015
+  },
+  "tests/audit/test_filetype_rules.py": {
+   "items": 22,
+   "seconds": 0.023
+  },
+  "tests/audit/test_five_axes_overlay.py": {
+   "items": 10,
+   "seconds": 0.013
+  },
+  "tests/audit/test_full_docs_audit.py": {
+   "items": 19,
+   "seconds": 0.021
+  },
+  "tests/audit/test_gitignore_checker.py": {
+   "items": 8,
+   "seconds": 0.009
+  },
+  "tests/audit/test_hidden_input_guard.py": {
+   "items": 16,
+   "seconds": 0.019
+  },
+  "tests/audit/test_inherited_verdict_freshness_inv_002.py": {
+   "items": 18,
+   "seconds": 0.843
+  },
+  "tests/audit/test_invariant_preservation_NFR_6_through_10.py": {
+   "items": 18,
+   "seconds": 0.057
+  },
+  "tests/audit/test_known_issues.py": {
+   "items": 12,
+   "seconds": 0.017
+  },
+  "tests/audit/test_known_issues_lifecycle.py": {
+   "items": 12,
+   "seconds": 0.014
+  },
+  "tests/audit/test_monotonicity_halt_F_5_5_5.py": {
+   "items": 11,
+   "seconds": 0.01
+  },
+  "tests/audit/test_nfr_conv_6_self_contained.py": {
+   "items": 10,
+   "seconds": 0.014
+  },
+  "tests/audit/test_nfr_conv_9_zero_trust.py": {
+   "items": 34,
+   "seconds": 0.035
+  },
+  "tests/audit/test_profile_generator.py": {
+   "items": 17,
+   "seconds": 0.047
+  },
+  "tests/audit/test_profiler.py": {
+   "items": 29,
+   "seconds": 0.03
+  },
+  "tests/audit/test_regression_halt_pass1_fail2.py": {
+   "items": 15,
+   "seconds": 0.02
+  },
+  "tests/audit/test_report_completeness.py": {
+   "items": 11,
+   "seconds": 0.01
+  },
+  "tests/audit/test_report_depth.py": {
+   "items": 18,
+   "seconds": 0.016
+  },
+  "tests/audit/test_report_limitations.py": {
+   "items": 7,
+   "seconds": 0.006
+  },
+  "tests/audit/test_resume.py": {
+   "items": 7,
+   "seconds": 0.007
+  },
+  "tests/audit/test_scanner_schema.py": {
+   "items": 13,
+   "seconds": 0.011
+  },
+  "tests/audit/test_self_audit_inv_019.py": {
+   "items": 24,
+   "seconds": 0.034
+  },
+  "tests/audit/test_sequencing_PR06_before_PR04.py": {
+   "items": 17,
+   "seconds": 0.042
+  },
+  "tests/audit/test_severity_floor_unweakened.py": {
+   "items": 8,
+   "seconds": 0.018
+  },
+  "tests/audit/test_slow_shrink_continues.py": {
+   "items": 12,
+   "seconds": 0.017
+  },
+  "tests/audit/test_spot_check.py": {
+   "items": 10,
+   "seconds": 0.015
+  },
+  "tests/audit/test_synthetic_dnsp_dedup_not_regression.py": {
+   "items": 13,
+   "seconds": 0.015
+  },
+  "tests/audit/test_tiered_keep.py": {
+   "items": 13,
+   "seconds": 0.014
+  },
+  "tests/audit/test_tool_orchestrator.py": {
+   "items": 16,
+   "seconds": 0.018
+  },
+  "tests/audit/test_validation.py": {
+   "items": 9,
+   "seconds": 0.019
+  },
+  "tests/audit/test_validation_output.py": {
+   "items": 8,
+   "seconds": 0.007
+  },
+  "tests/audit/test_wiring_analyzer.py": {
+   "items": 19,
+   "seconds": 0.034
+  },
+  "tests/audit/test_wiring_gate.py": {
+   "items": 79,
+   "seconds": 0.266
+  },
+  "tests/audit/test_wiring_integration.py": {
+   "items": 4,
+   "seconds": 0.009
+  },
+  "tests/ci_support/test_lanes.py": {
+   "items": 9,
+   "seconds": 0.082
+  },
+  "tests/ci_support/test_record.py": {
+   "items": 19,
+   "seconds": 2.914
+  },
+  "tests/ci_support/test_record_xdist.py": {
+   "items": 2,
+   "seconds": 2.089
+  },
+  "tests/ci_support/test_selection_check.py": {
+   "items": 53,
+   "seconds": 3.039
+  },
+  "tests/ci_support/test_selection_inventory.py": {
+   "items": 5,
+   "seconds": 0.357
+  },
+  "tests/ci_support/test_selection_lane.py": {
+   "items": 7,
+   "seconds": 0.078
+  },
+  "tests/ci_support/test_selection_ledger.py": {
+   "items": 43,
+   "seconds": 1.198
+  },
+  "tests/ci_support/test_selection_partition.py": {
+   "items": 15,
+   "seconds": 5.359
+  },
+  "tests/ci_support/test_selection_report.py": {
+   "items": 25,
+   "seconds": 0.088
+  },
+  "tests/ci_support/test_selection_trials.py": {
+   "items": 22,
+   "seconds": 1.042
+  },
+  "tests/ci_support/test_serial_guard.py": {
+   "items": 2,
+   "seconds": 1.525
+  },
+  "tests/ci_support/test_trial_manifests.py": {
+   "items": 5,
+   "seconds": 0.161
+  },
+  "tests/cli/eval/test_artifact_layout.py": {
+   "items": 19,
+   "seconds": 0.025
+  },
+  "tests/cli/eval/test_artifact_reproducibility.py": {
+   "items": 8,
+   "seconds": 0.031
+  },
+  "tests/cli/eval/test_atomic_setup.py": {
+   "items": 19,
+   "seconds": 0.035
+  },
+  "tests/cli/eval/test_ban_import_rule.py": {
+   "items": 3,
+   "seconds": 0.845
+  },
+  "tests/cli/eval/test_capability_classifications.py": {
+   "items": 20,
+   "seconds": 0.037
+  },
+  "tests/cli/eval/test_capability_dataclass.py": {
+   "items": 16,
+   "seconds": 0.024
+  },
+  "tests/cli/eval/test_capability_gates.py": {
+   "items": 18,
+   "seconds": 0.023
+  },
+  "tests/cli/eval/test_capability_report.py": {
+   "items": 10,
+   "seconds": 0.012
+  },
+  "tests/cli/eval/test_claude_process_adapter.py": {
+   "items": 13,
+   "seconds": 0.301
+  },
+  "tests/cli/eval/test_config.py": {
+   "items": 6,
+   "seconds": 0.011
+  },
+  "tests/cli/eval/test_containment.py": {
+   "items": 31,
+   "seconds": 0.053
+  },
+  "tests/cli/eval/test_coverage_gate.py": {
+   "items": 28,
+   "seconds": 0.043
+  },
+  "tests/cli/eval/test_coverage_gate_integration.py": {
+   "items": 6,
+   "seconds": 0.146
+  },
+  "tests/cli/eval/test_defense_in_depth.py": {
+   "items": 19,
+   "seconds": 0.025
+  },
+  "tests/cli/eval/test_describe.py": {
+   "items": 25,
+   "seconds": 0.73
+  },
+  "tests/cli/eval/test_disk_budget.py": {
+   "items": 33,
+   "seconds": 0.999
+  },
+  "tests/cli/eval/test_doctor.py": {
+   "items": 48,
+   "seconds": 0.09
+  },
+  "tests/cli/eval/test_doctor_version.py": {
+   "items": 17,
+   "seconds": 0.039
+  },
+  "tests/cli/eval/test_eval_context.py": {
+   "items": 29,
+   "seconds": 0.061
+  },
+  "tests/cli/eval/test_eval_group.py": {
+   "items": 5,
+   "seconds": 0.013
+  },
+  "tests/cli/eval/test_eval_id_regex.py": {
+   "items": 67,
+   "seconds": 0.09
+  },
+  "tests/cli/eval/test_eval_lifecycle.py": {
+   "items": 22,
+   "seconds": 0.041
+  },
+  "tests/cli/eval/test_eval_outcome.py": {
+   "items": 24,
+   "seconds": 0.031
+  },
+  "tests/cli/eval/test_eval_result.py": {
+   "items": 16,
+   "seconds": 0.016
+  },
+  "tests/cli/eval/test_eval_run.py": {
+   "items": 19,
+   "seconds": 1.816
+  },
+  "tests/cli/eval/test_exit_codes.py": {
+   "items": 5,
+   "seconds": 2.092
+  },
+  "tests/cli/eval/test_expect_duration.py": {
+   "items": 19,
+   "seconds": 0.04
+  },
+  "tests/cli/eval/test_expect_exit_code.py": {
+   "items": 20,
+   "seconds": 0.106
+  },
+  "tests/cli/eval/test_expect_failure.py": {
+   "items": 13,
+   "seconds": 0.023
+  },
+  "tests/cli/eval/test_expect_file.py": {
+   "items": 18,
+   "seconds": 0.042
+  },
+  "tests/cli/eval/test_expect_jsonl.py": {
+   "items": 19,
+   "seconds": 0.044
+  },
+  "tests/cli/eval/test_expect_primitives.py": {
+   "items": 27,
+   "seconds": 0.053
+  },
+  "tests/cli/eval/test_expect_result.py": {
+   "items": 12,
+   "seconds": 0.021
+  },
+  "tests/cli/eval/test_expect_settings_json.py": {
+   "items": 21,
+   "seconds": 0.051
+  },
+  "tests/cli/eval/test_expect_stdio.py": {
+   "items": 23,
+   "seconds": 0.063
+  },
+  "tests/cli/eval/test_hard_guard_real_home.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/cli/eval/test_home_isolation.py": {
+   "items": 27,
+   "seconds": 0.126
+  },
+  "tests/cli/eval/test_home_isolation_extend.py": {
+   "items": 37,
+   "seconds": 0.224
+  },
+  "tests/cli/eval/test_hook_adapter.py": {
+   "items": 12,
+   "seconds": 0.048
+  },
+  "tests/cli/eval/test_isolation_dataclass.py": {
+   "items": 32,
+   "seconds": 0.031
+  },
+  "tests/cli/eval/test_list.py": {
+   "items": 19,
+   "seconds": 0.734
+  },
+  "tests/cli/eval/test_mcp_retry_once.py": {
+   "items": 26,
+   "seconds": 0.049
+  },
+  "tests/cli/eval/test_no_mcp_skip.py": {
+   "items": 12,
+   "seconds": 0.64
+  },
+  "tests/cli/eval/test_no_pty_exclusion.py": {
+   "items": 14,
+   "seconds": 0.645
+  },
+  "tests/cli/eval/test_no_shared_state.py": {
+   "items": 10,
+   "seconds": 0.389
+  },
+  "tests/cli/eval/test_orchestrator.py": {
+   "items": 22,
+   "seconds": 0.575
+  },
+  "tests/cli/eval/test_parallel_15.py": {
+   "items": 7,
+   "seconds": 2.093
+  },
+  "tests/cli/eval/test_path_containment.py": {
+   "items": 47,
+   "seconds": 0.066
+  },
+  "tests/cli/eval/test_path_traversal.py": {
+   "items": 15,
+   "seconds": 0.017
+  },
+  "tests/cli/eval/test_perf_home_setup.py": {
+   "items": 3,
+   "seconds": 0.413
+  },
+  "tests/cli/eval/test_perf_resource_bounds.py": {
+   "items": 2,
+   "seconds": 0.509
+  },
+  "tests/cli/eval/test_pty_driver.py": {
+   "items": 21,
+   "seconds": 5.054
+  },
+  "tests/cli/eval/test_pty_lifecycle.py": {
+   "items": 5,
+   "seconds": 1.555
+  },
+  "tests/cli/eval/test_pty_stream.py": {
+   "items": 30,
+   "seconds": 1.262
+  },
+  "tests/cli/eval/test_reporter.py": {
+   "items": 25,
+   "seconds": 0.071
+  },
+  "tests/cli/eval/test_reporter_contract.py": {
+   "items": 4,
+   "seconds": 0.048
+  },
+  "tests/cli/eval/test_retention_policy.py": {
+   "items": 6,
+   "seconds": 0.628
+  },
+  "tests/cli/eval/test_retry_policy.py": {
+   "items": 11,
+   "seconds": 0.021
+  },
+  "tests/cli/eval/test_run_report.py": {
+   "items": 19,
+   "seconds": 0.082
+  },
+  "tests/cli/eval/test_run_summary.py": {
+   "items": 25,
+   "seconds": 0.034
+  },
+  "tests/cli/eval/test_runner_class.py": {
+   "items": 11,
+   "seconds": 1.086
+  },
+  "tests/cli/eval/test_schema_id_rejection.py": {
+   "items": 20,
+   "seconds": 0.185
+  },
+  "tests/cli/eval/test_schema_load.py": {
+   "items": 13,
+   "seconds": 0.06
+  },
+  "tests/cli/eval/test_schema_validate.py": {
+   "items": 14,
+   "seconds": 0.205
+  },
+  "tests/cli/eval/test_scratch_root_allowlist.py": {
+   "items": 20,
+   "seconds": 0.021
+  },
+  "tests/cli/eval/test_scratch_root_policy.py": {
+   "items": 18,
+   "seconds": 0.023
+  },
+  "tests/cli/eval/test_scratch_snapshot_race.py": {
+   "items": 14,
+   "seconds": 0.118
+  },
+  "tests/cli/eval/test_signal_handling.py": {
+   "items": 25,
+   "seconds": 0.518
+  },
+  "tests/cli/eval/test_single_command.py": {
+   "items": 2,
+   "seconds": 0.747
+  },
+  "tests/cli/eval/test_suite_loader.py": {
+   "items": 25,
+   "seconds": 0.253
+  },
+  "tests/cli/eval/test_suite_runtime.py": {
+   "items": 7,
+   "seconds": 0.524
+  },
+  "tests/cli/eval/test_summary_schema.py": {
+   "items": 17,
+   "seconds": 0.074
+  },
+  "tests/cli/eval/test_symlink_attacks.py": {
+   "items": 14,
+   "seconds": 0.036
+  },
+  "tests/cli/eval/test_tavily_eval_capability.py": {
+   "items": 3,
+   "seconds": 0.308
+  },
+  "tests/cli/eval/test_validation_commands.py": {
+   "items": 18,
+   "seconds": 0.024
+  },
+  "tests/cli/reflect/test_base_precedence.py": {
+   "items": 15,
+   "seconds": 0.188
+  },
+  "tests/cli/reflect/test_classify_fix.py": {
+   "items": 11,
+   "seconds": 0.013
+  },
+  "tests/cli/reflect/test_claudeprocess_reflect_children_restricted.py": {
+   "items": 5,
+   "seconds": 0.015
+  },
+  "tests/cli/reflect/test_cli_smoke.py": {
+   "items": 18,
+   "seconds": 0.085
+  },
+  "tests/cli/reflect/test_contract_fallback_metadata.py": {
+   "items": 8,
+   "seconds": 0.017
+  },
+  "tests/cli/reflect/test_contract_status_cli.py": {
+   "items": 8,
+   "seconds": 0.744
+  },
+  "tests/cli/reflect/test_docs_cli_parity.py": {
+   "items": 2,
+   "seconds": 0.002
+  },
+  "tests/cli/reflect/test_ensemble_fallback_engage.py": {
+   "items": 3,
+   "seconds": 0.091
+  },
+  "tests/cli/reflect/test_ensemble_fallback_stub.py": {
+   "items": 12,
+   "seconds": 0.127
+  },
+  "tests/cli/reflect/test_ensemble_stub_integration.py": {
+   "items": 17,
+   "seconds": 0.344
+  },
+  "tests/cli/reflect/test_ensemble_unit.py": {
+   "items": 26,
+   "seconds": 0.078
+  },
+  "tests/cli/reflect/test_fallback_classify.py": {
+   "items": 6,
+   "seconds": 0.013
+  },
+  "tests/cli/reflect/test_fallback_config.py": {
+   "items": 5,
+   "seconds": 0.085
+  },
+  "tests/cli/reflect/test_fallback_plan.py": {
+   "items": 13,
+   "seconds": 0.024
+  },
+  "tests/cli/reflect/test_fallback_select.py": {
+   "items": 10,
+   "seconds": 0.012
+  },
+  "tests/cli/reflect/test_fallback_slot_factory.py": {
+   "items": 2,
+   "seconds": 0.003
+  },
+  "tests/cli/reflect/test_fix_loop.py": {
+   "items": 13,
+   "seconds": 0.193
+  },
+  "tests/cli/reflect/test_grader_yaml_root.py": {
+   "items": 1,
+   "seconds": 0.006
+  },
+  "tests/cli/reflect/test_isolate_reviewers_cli.py": {
+   "items": 7,
+   "seconds": 0.013
+  },
+  "tests/cli/reflect/test_marker_suppression.py": {
+   "items": 6,
+   "seconds": 0.05
+  },
+  "tests/cli/reflect/test_no_nesting_guard.py": {
+   "items": 5,
+   "seconds": 0.017
+  },
+  "tests/cli/reflect/test_panel_contract_lint.py": {
+   "items": 42,
+   "seconds": 3.956
+  },
+  "tests/cli/reflect/test_panel_engine.py": {
+   "items": 19,
+   "seconds": 0.635
+  },
+  "tests/cli/reflect/test_preflight_phase_complete.py": {
+   "items": 8,
+   "seconds": 0.009
+  },
+  "tests/cli/reflect/test_preview_matches_process.py": {
+   "items": 32,
+   "seconds": 0.206
+  },
+  "tests/cli/reflect/test_promote_plumbing.py": {
+   "items": 9,
+   "seconds": 0.033
+  },
+  "tests/cli/reflect/test_remediation_route_table.py": {
+   "items": 10,
+   "seconds": 0.027
+  },
+  "tests/cli/reflect/test_remediation_source_template.py": {
+   "items": 5,
+   "seconds": 0.006
+  },
+  "tests/cli/reflect/test_reviewer_brief_constraints.py": {
+   "items": 3,
+   "seconds": 0.006
+  },
+  "tests/cli/reflect/test_reviewer_finding_parity.py": {
+   "items": 5,
+   "seconds": 0.017
+  },
+  "tests/cli/reflect/test_reviewer_isolation_gate.py": {
+   "items": 4,
+   "seconds": 0.02
+  },
+  "tests/cli/reflect/test_reviewer_readonly_tools.py": {
+   "items": 5,
+   "seconds": 0.006
+  },
+  "tests/cli/reflect/test_reviewer_swarm_target_grounding.py": {
+   "items": 2,
+   "seconds": 0.017
+  },
+  "tests/cli/reflect/test_runner_e2e.py": {
+   "items": 10,
+   "seconds": 0.079
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py": {
+   "items": 20,
+   "seconds": 66.648
+  },
+  "tests/cli/reflect/test_shadow_skill_contract.py": {
+   "items": 11,
+   "seconds": 0.107
+  },
+  "tests/cli/reflect/test_verdict_mapping.py": {
+   "items": 38,
+   "seconds": 0.129
+  },
+  "tests/cli/reflect/test_verdict_replay_script.py": {
+   "items": 13,
+   "seconds": 5.49
+  },
+  "tests/cli/reflect/test_verify_denylist_git_mutations.py": {
+   "items": 3,
+   "seconds": 0.004
+  },
+  "tests/cli/reflect/test_writeback.py": {
+   "items": 4,
+   "seconds": 0.018
+  },
+  "tests/cli/test_ask_format.py": {
+   "items": 54,
+   "seconds": 0.065
+  },
+  "tests/cli/test_bash_inspection_policy.py": {
+   "items": 3,
+   "seconds": 0.006
+  },
+  "tests/cli/test_cli_registration.py": {
+   "items": 10,
+   "seconds": 0.038
+  },
+  "tests/cli/test_codegraph_session_start_hook.py": {
+   "items": 12,
+   "seconds": 2.085
+  },
+  "tests/cli/test_contract_keep.py": {
+   "items": 45,
+   "seconds": 0.164
+  },
+  "tests/cli/test_coordinator_standing_alert.py": {
+   "items": 20,
+   "seconds": 0.053
+  },
+  "tests/cli/test_coordinator_standing_commands.py": {
+   "items": 17,
+   "seconds": 0.463
+  },
+  "tests/cli/test_coordinator_standing_contract.py": {
+   "items": 34,
+   "seconds": 0.091
+  },
+  "tests/cli/test_coordinator_standing_decide_connected.py": {
+   "items": 27,
+   "seconds": 0.344
+  },
+  "tests/cli/test_coordinator_standing_decide_idle.py": {
+   "items": 26,
+   "seconds": 0.082
+  },
+  "tests/cli/test_coordinator_standing_decide_match.py": {
+   "items": 27,
+   "seconds": 0.021
+  },
+  "tests/cli/test_coordinator_standing_evidence.py": {
+   "items": 24,
+   "seconds": 0.044
+  },
+  "tests/cli/test_coordinator_standing_interface_doc.py": {
+   "items": 11,
+   "seconds": 0.013
+  },
+  "tests/cli/test_coordinator_standing_owned.py": {
+   "items": 19,
+   "seconds": 0.055
+  },
+  "tests/cli/test_coordinator_standing_store.py": {
+   "items": 31,
+   "seconds": 0.046
+  },
+  "tests/cli/test_estimate_registered.py": {
+   "items": 9,
+   "seconds": 0.075
+  },
+  "tests/cli/test_help_examples.py": {
+   "items": 2,
+   "seconds": 0.008
+  },
+  "tests/cli/test_how_we_work_install.py": {
+   "items": 9,
+   "seconds": 0.048
+  },
+  "tests/cli/test_ic_launcher.py": {
+   "items": 48,
+   "seconds": 0.256
+  },
+  "tests/cli/test_init_lite.py": {
+   "items": 45,
+   "seconds": 0.116
+  },
+  "tests/cli/test_install_codegraph.py": {
+   "items": 58,
+   "seconds": 1.24
+  },
+  "tests/cli/test_install_failures.py": {
+   "items": 6,
+   "seconds": 0.021
+  },
+  "tests/cli/test_install_hooks.py": {
+   "items": 57,
+   "seconds": 0.655
+  },
+  "tests/cli/test_install_keep.py": {
+   "items": 53,
+   "seconds": 0.799
+  },
+  "tests/cli/test_install_mcp_cli.py": {
+   "items": 25,
+   "seconds": 0.042
+  },
+  "tests/cli/test_install_mcp_registry.py": {
+   "items": 18,
+   "seconds": 0.018
+  },
+  "tests/cli/test_install_mcp_tavily.py": {
+   "items": 16,
+   "seconds": 0.015
+  },
+  "tests/cli/test_install_retired_files.py": {
+   "items": 37,
+   "seconds": 1.176
+  },
+  "tests/cli/test_install_retired_mcp.py": {
+   "items": 84,
+   "seconds": 1.401
+  },
+  "tests/cli/test_install_user_setup.py": {
+   "items": 69,
+   "seconds": 0.233
+  },
+  "tests/cli/test_issue_body_templates.py": {
+   "items": 28,
+   "seconds": 0.042
+  },
+  "tests/cli/test_issue_pipeline_registered.py": {
+   "items": 1,
+   "seconds": 0.004
+  },
+  "tests/cli/test_mcp_project_config.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/cli/test_pragmatic_helper.py": {
+   "items": 20,
+   "seconds": 0.026
+  },
+  "tests/cli/test_ruff_launcher.py": {
+   "items": 21,
+   "seconds": 0.287
+  },
+  "tests/cli/test_update_command.py": {
+   "items": 32,
+   "seconds": 2.221
+  },
+  "tests/cli/test_update_script.py": {
+   "items": 5,
+   "seconds": 0.21
+  },
+  "tests/commands/test_auggie_review_remediation_chain.py": {
+   "items": 12,
+   "seconds": 0.034
+  },
+  "tests/commands/test_auggie_review_revagent.py": {
+   "items": 12,
+   "seconds": 0.014
+  },
+  "tests/commands/test_closeout_command.py": {
+   "items": 11,
+   "seconds": 0.013
+  },
+  "tests/commands/test_coordinator_command.py": {
+   "items": 11,
+   "seconds": 0.016
+  },
+  "tests/commands/test_frontmatter_delimiters.py": {
+   "items": 1,
+   "seconds": 0.002
+  },
+  "tests/commands/test_git_command.py": {
+   "items": 20,
+   "seconds": 0.035
+  },
+  "tests/commands/test_graph_command.py": {
+   "items": 52,
+   "seconds": 0.052
+  },
+  "tests/commands/test_handoff_command.py": {
+   "items": 6,
+   "seconds": 0.01
+  },
+  "tests/commands/test_help_command.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/commands/test_help_text_fixes.py": {
+   "items": 17,
+   "seconds": 0.023
+  },
+  "tests/commands/test_impact_command.py": {
+   "items": 81,
+   "seconds": 0.088
+  },
+  "tests/commands/test_issue_command.py": {
+   "items": 65,
+   "seconds": 0.096
+  },
+  "tests/commands/test_iteration_clickup_command.py": {
+   "items": 3,
+   "seconds": 0.006
+  },
+  "tests/commands/test_iteration_plan_command.py": {
+   "items": 9,
+   "seconds": 0.015
+  },
+  "tests/commands/test_plain_language_rule.py": {
+   "items": 22,
+   "seconds": 0.029
+  },
+  "tests/commands/test_post_release_command.py": {
+   "items": 14,
+   "seconds": 0.023
+  },
+  "tests/commands/test_pragmatic_plain_english.py": {
+   "items": 6,
+   "seconds": 0.007
+  },
+  "tests/commands/test_release_command.py": {
+   "items": 11,
+   "seconds": 0.018
+  },
+  "tests/commands/test_release_prep_command.py": {
+   "items": 13,
+   "seconds": 0.03
+  },
+  "tests/commands/test_release_testing_command.py": {
+   "items": 20,
+   "seconds": 0.021
+  },
+  "tests/commands/test_research_command.py": {
+   "items": 2,
+   "seconds": 0.003
+  },
+  "tests/commands/test_routing_plugin_parity.py": {
+   "items": 6,
+   "seconds": 0.01
+  },
+  "tests/commands/test_sweep_command.py": {
+   "items": 128,
+   "seconds": 0.193
+  },
+  "tests/commands/test_workflow_command.py": {
+   "items": 23,
+   "seconds": 0.036
+  },
+  "tests/commands/test_worktrees_command.py": {
+   "items": 21,
+   "seconds": 0.033
+  },
+  "tests/complexity_facts/test_complexity_facts.py": {
+   "items": 55,
+   "seconds": 0.085
+  },
+  "tests/complexity_facts/test_rescore_scripts.py": {
+   "items": 7,
+   "seconds": 4.76
+  },
+  "tests/contracts/test_arch_lint.py": {
+   "items": 19,
+   "seconds": 0.033
+  },
+  "tests/coord_watch/test_changes.py": {
+   "items": 83,
+   "seconds": 0.146
+  },
+  "tests/coord_watch/test_module.py": {
+   "items": 30,
+   "seconds": 0.164
+  },
+  "tests/coord_watch/test_observation.py": {
+   "items": 137,
+   "seconds": 0.188
+  },
+  "tests/coord_watch/test_pending.py": {
+   "items": 61,
+   "seconds": 1.105
+  },
+  "tests/coord_watch/test_send.py": {
+   "items": 13,
+   "seconds": 0.578
+  },
+  "tests/coord_watch/test_state.py": {
+   "items": 41,
+   "seconds": 0.095
+  },
+  "tests/coord_watch/test_target.py": {
+   "items": 20,
+   "seconds": 0.04
+  },
+  "tests/core/test_approved_plan_rule_copies.py": {
+   "items": 14,
+   "seconds": 0.048
+  },
+  "tests/core/test_claude_md_routing_block.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/core/test_claude_md_worktree_rule.py": {
+   "items": 5,
+   "seconds": 0.004
+  },
+  "tests/core/test_codegraph_guide.py": {
+   "items": 17,
+   "seconds": 0.08
+  },
+  "tests/core/test_default_branch_agreement.py": {
+   "items": 2,
+   "seconds": 0.004
+  },
+  "tests/core/test_how_we_work_post_release_route.py": {
+   "items": 5,
+   "seconds": 0.006
+  },
+  "tests/core/test_how_we_work_routing_table.py": {
+   "items": 123,
+   "seconds": 0.301
+  },
+  "tests/core/test_how_we_work_worktree_policy.py": {
+   "items": 108,
+   "seconds": 0.165
+  },
+  "tests/core/test_orca_session_launch_guidance.py": {
+   "items": 5,
+   "seconds": 0.005
+  },
+  "tests/core/test_pr_template_headings.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/core/test_pr_template_launch_contexts.py": {
+   "items": 2,
+   "seconds": 0.002
+  },
+  "tests/core/test_project_claude_md_absolute_rules.py": {
+   "items": 43,
+   "seconds": 0.05
+  },
+  "tests/core/test_research_config.py": {
+   "items": 4,
+   "seconds": 0.005
+  },
+  "tests/core/test_research_routing_rule.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/core/test_start_rule_block.py": {
+   "items": 4,
+   "seconds": 0.004
+  },
+  "tests/docs/test_branch_protection_rulesets.py": {
+   "items": 25,
+   "seconds": 0.03
+  },
+  "tests/docs/test_chrome_devtools_mcp_removed.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/docs/test_onboarding_deck.py": {
+   "items": 3,
+   "seconds": 0.027
+  },
+  "tests/docs/test_post_release_docs.py": {
+   "items": 18,
+   "seconds": 0.027
+  },
+  "tests/docs/test_private_repo_protection_decision.py": {
+   "items": 50,
+   "seconds": 0.128
+  },
+  "tests/docs/test_release_procedure.py": {
+   "items": 83,
+   "seconds": 0.096
+  },
+  "tests/docs/test_retired_docs_absent.py": {
+   "items": 2,
+   "seconds": 0.116
+  },
+  "tests/docs/test_tavily_doc_alignment.py": {
+   "items": 5,
+   "seconds": 1.308
+  },
+  "tests/docs/test_test_suite_and_ci_page.py": {
+   "items": 33,
+   "seconds": 0.059
+  },
+  "tests/docs/test_watcher_docs_wording.py": {
+   "items": 7,
+   "seconds": 0.008
+  },
+  "tests/docs/test_watcher_runbook_unified.py": {
+   "items": 8,
+   "seconds": 0.01
+  },
+  "tests/engine/test_allowlist_asks.py": {
+   "items": 66,
+   "seconds": 0.074
+  },
+  "tests/engine/test_allowlist_gh.py": {
+   "items": 36,
+   "seconds": 0.036
+  },
+  "tests/engine/test_allowlist_inbox.py": {
+   "items": 23,
+   "seconds": 0.02
+  },
+  "tests/engine/test_allowlist_isolation.py": {
+   "items": 17,
+   "seconds": 0.02
+  },
+  "tests/engine/test_allowlist_sweep.py": {
+   "items": 17,
+   "seconds": 0.02
+  },
+  "tests/engine/test_allowlist_watch.py": {
+   "items": 17,
+   "seconds": 0.017
+  },
+  "tests/engine/test_callsite_inventory.py": {
+   "items": 16,
+   "seconds": 0.882
+  },
+  "tests/engine/test_callsite_static.py": {
+   "items": 18,
+   "seconds": 1.343
+  },
+  "tests/engine/test_cli.py": {
+   "items": 54,
+   "seconds": 9.63
+  },
+  "tests/engine/test_clock_identity.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/engine/test_discover.py": {
+   "items": 44,
+   "seconds": 0.069
+  },
+  "tests/engine/test_import_boundaries.py": {
+   "items": 20,
+   "seconds": 0.157
+  },
+  "tests/engine/test_orca_identity.py": {
+   "items": 2,
+   "seconds": 0.002
+  },
+  "tests/engine/test_quiet_tick.py": {
+   "items": 31,
+   "seconds": 54.066
+  },
+  "tests/engine/test_registry.py": {
+   "items": 13,
+   "seconds": 0.014
+  },
+  "tests/engine/test_registry_modules.py": {
+   "items": 7,
+   "seconds": 0.006
+  },
+  "tests/engine/test_runbook.py": {
+   "items": 26,
+   "seconds": 0.044
+  },
+  "tests/engine/test_schedule.py": {
+   "items": 26,
+   "seconds": 0.035
+  },
+  "tests/engine/test_state_identity.py": {
+   "items": 6,
+   "seconds": 0.11
+  },
+  "tests/engine/test_state_record.py": {
+   "items": 54,
+   "seconds": 0.066
+  },
+  "tests/engine/test_worker.py": {
+   "items": 102,
+   "seconds": 38.407
+  },
+  "tests/engine/test_workspace.py": {
+   "items": 29,
+   "seconds": 5.575
+  },
+  "tests/engine/test_zero_invocation.py": {
+   "items": 54,
+   "seconds": 0.076
+  },
+  "tests/estimate/test_acquire.py": {
+   "items": 22,
+   "seconds": 0.772
+  },
+  "tests/estimate/test_active_time.py": {
+   "items": 21,
+   "seconds": 0.07
+  },
+  "tests/estimate/test_build_dataset.py": {
+   "items": 26,
+   "seconds": 0.819
+  },
+  "tests/estimate/test_classify_paths.py": {
+   "items": 39,
+   "seconds": 0.148
+  },
+  "tests/estimate/test_collect.py": {
+   "items": 23,
+   "seconds": 0.777
+  },
+  "tests/estimate/test_committed_privacy.py": {
+   "items": 7,
+   "seconds": 0.009
+  },
+  "tests/estimate/test_estimate_table.py": {
+   "items": 26,
+   "seconds": 0.544
+  },
+  "tests/estimate/test_estimator_status.py": {
+   "items": 8,
+   "seconds": 0.009
+  },
+  "tests/estimate/test_gh_calls.py": {
+   "items": 28,
+   "seconds": 0.067
+  },
+  "tests/estimate/test_raw_manifest.py": {
+   "items": 2,
+   "seconds": 0.038
+  },
+  "tests/estimate/test_rebuild.py": {
+   "items": 9,
+   "seconds": 0.362
+  },
+  "tests/estimate/test_records.py": {
+   "items": 42,
+   "seconds": 0.579
+  },
+  "tests/estimate/test_survey.py": {
+   "items": 18,
+   "seconds": 0.053
+  },
+  "tests/estimate/test_table.py": {
+   "items": 36,
+   "seconds": 0.449
+  },
+  "tests/estimate/test_transcripts.py": {
+   "items": 19,
+   "seconds": 0.038
+  },
+  "tests/estimate/test_visibility.py": {
+   "items": 26,
+   "seconds": 0.031
+  },
+  "tests/hooks/test_ask_format_check.py": {
+   "items": 80,
+   "seconds": 2.97
+  },
+  "tests/hooks/test_ask_format_check_registration.py": {
+   "items": 7,
+   "seconds": 0.008
+  },
+  "tests/hooks/test_auggie_first.py": {
+   "items": 7,
+   "seconds": 0.161
+  },
+  "tests/hooks/test_auggie_flag_clear_mcp_prefix.py": {
+   "items": 8,
+   "seconds": 0.104
+  },
+  "tests/hooks/test_block_bare_python.py": {
+   "items": 130,
+   "seconds": 4.268
+  },
+  "tests/hooks/test_estimate_agent_guard.py": {
+   "items": 186,
+   "seconds": 49.694
+  },
+  "tests/hooks/test_freshness_pre_edit_create_case.py": {
+   "items": 3,
+   "seconds": 0.133
+  },
+  "tests/hooks/test_freshness_subagent_start_policy.py": {
+   "items": 49,
+   "seconds": 2.296
+  },
+  "tests/hooks/test_launch_job_identity.py": {
+   "items": 165,
+   "seconds": 29.238
+  },
+  "tests/hooks/test_launch_level_guard.py": {
+   "items": 4422,
+   "seconds": 483.667
+  },
+  "tests/hooks/test_launch_level_guard_l2_tokens.py": {
+   "items": 139,
+   "seconds": 4.607
+  },
+  "tests/hooks/test_launch_level_guard_registration.py": {
+   "items": 12,
+   "seconds": 0.013
+  },
+  "tests/hooks/test_launch_level_guard_with_identity.py": {
+   "items": 6,
+   "seconds": 0.611
+  },
+  "tests/hooks/test_launch_level_guard_worker.py": {
+   "items": 164,
+   "seconds": 12.481
+  },
+  "tests/hooks/test_launch_level_observations.py": {
+   "items": 21,
+   "seconds": 0.124
+  },
+  "tests/hooks/test_launch_level_pre_push.py": {
+   "items": 379,
+   "seconds": 482.995
+  },
+  "tests/hooks/test_launch_level_pre_push_probes.py": {
+   "items": 20,
+   "seconds": 1.629
+  },
+  "tests/hooks/test_launch_level_pre_push_records.py": {
+   "items": 29,
+   "seconds": 3.791
+  },
+  "tests/hooks/test_ob_ctx_check.py": {
+   "items": 19,
+   "seconds": 0.031
+  },
+  "tests/hooks/test_pragmatic_subagent.py": {
+   "items": 3,
+   "seconds": 0.132
+  },
+  "tests/hooks/test_require_orca_worktree_agent.py": {
+   "items": 60,
+   "seconds": 1.581
+  },
+  "tests/hooks/test_require_orca_worktree_agent_governed.py": {
+   "items": 1,
+   "seconds": 0.028
+  },
+  "tests/hooks/test_worker_stop_guard.py": {
+   "items": 47,
+   "seconds": 2.079
+  },
+  "tests/hooks/test_worker_stop_guard_block.py": {
+   "items": 16,
+   "seconds": 3.444
+  },
+  "tests/hooks/test_worker_stop_guard_cap.py": {
+   "items": 11,
+   "seconds": 3.522
+  },
+  "tests/hooks/test_worker_stop_guard_identity.py": {
+   "items": 33,
+   "seconds": 8.183
+  },
+  "tests/hooks/test_worker_stop_guard_registration.py": {
+   "items": 4,
+   "seconds": 0.005
+  },
+  "tests/identity/test_ci_trial_workflow.py": {
+   "items": 17,
+   "seconds": 0.058
+  },
+  "tests/identity/test_github_files_and_floors.py": {
+   "items": 18,
+   "seconds": 0.119
+  },
+  "tests/identity/test_no_typed_names.py": {
+   "items": 35,
+   "seconds": 0.528
+  },
+  "tests/identity/test_reading_a_not_wired.py": {
+   "items": 10,
+   "seconds": 0.091
+  },
+  "tests/identity/test_roles_file.py": {
+   "items": 34,
+   "seconds": 0.095
+  },
+  "tests/identity/test_staging_parity.py": {
+   "items": 51,
+   "seconds": 19.479
+  },
+  "tests/identity/test_workflow_aggregators.py": {
+   "items": 14,
+   "seconds": 0.299
+  },
+  "tests/integration/test_pytest_plugin.py": {
+   "items": 19,
+   "seconds": 0.038
+  },
+  "tests/issue_pipeline/test_approval_concurrency.py": {
+   "items": 2,
+   "seconds": 0.226
+  },
+  "tests/issue_pipeline/test_approval_crash.py": {
+   "items": 3,
+   "seconds": 1.216
+  },
+  "tests/issue_pipeline/test_approval_line.py": {
+   "items": 40,
+   "seconds": 0.058
+  },
+  "tests/issue_pipeline/test_approval_record.py": {
+   "items": 53,
+   "seconds": 0.794
+  },
+  "tests/issue_pipeline/test_brief.py": {
+   "items": 198,
+   "seconds": 0.773
+  },
+  "tests/issue_pipeline/test_claim_status.py": {
+   "items": 36,
+   "seconds": 0.232
+  },
+  "tests/issue_pipeline/test_complete.py": {
+   "items": 128,
+   "seconds": 0.193
+  },
+  "tests/issue_pipeline/test_complete_cli.py": {
+   "items": 25,
+   "seconds": 0.053
+  },
+  "tests/issue_pipeline/test_discover.py": {
+   "items": 127,
+   "seconds": 0.904
+  },
+  "tests/issue_pipeline/test_handoff.py": {
+   "items": 67,
+   "seconds": 0.822
+  },
+  "tests/issue_pipeline/test_handoff_cli.py": {
+   "items": 37,
+   "seconds": 0.169
+  },
+  "tests/issue_pipeline/test_handoff_concurrency.py": {
+   "items": 5,
+   "seconds": 4.593
+  },
+  "tests/issue_pipeline/test_handoff_crash.py": {
+   "items": 5,
+   "seconds": 1.702
+  },
+  "tests/issue_pipeline/test_membership_parity.py": {
+   "items": 132,
+   "seconds": 0.224
+  },
+  "tests/issue_pipeline/test_pending_list_cli.py": {
+   "items": 18,
+   "seconds": 0.176
+  },
+  "tests/issue_pipeline/test_plan_hash.py": {
+   "items": 15,
+   "seconds": 0.029
+  },
+  "tests/issue_pipeline/test_publish_ok.py": {
+   "items": 28,
+   "seconds": 0.124
+  },
+  "tests/issue_pipeline/test_reads.py": {
+   "items": 21,
+   "seconds": 0.109
+  },
+  "tests/issue_pipeline/test_release.py": {
+   "items": 30,
+   "seconds": 0.127
+  },
+  "tests/issue_pipeline/test_release_docs.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/issue_pipeline/test_route_floor.py": {
+   "items": 67,
+   "seconds": 0.083
+  },
+  "tests/issue_pipeline/test_route_floor_start_rule.py": {
+   "items": 956,
+   "seconds": 1.72
+  },
+  "tests/issue_pipeline/test_stage_predicates.py": {
+   "items": 49,
+   "seconds": 0.072
+  },
+  "tests/issue_pipeline/test_stage_status.py": {
+   "items": 47,
+   "seconds": 0.545
+  },
+  "tests/issue_pipeline/test_stage_steps.py": {
+   "items": 65,
+   "seconds": 0.091
+  },
+  "tests/issue_pipeline/test_start_fault.py": {
+   "items": 2,
+   "seconds": 0.06
+  },
+  "tests/issue_pipeline/test_steps_check_cli.py": {
+   "items": 8,
+   "seconds": 0.016
+  },
+  "tests/issue_watch/test_approvers_repo_files.py": {
+   "items": 14,
+   "seconds": 0.015
+  },
+  "tests/issue_watch/test_audit.py": {
+   "items": 231,
+   "seconds": 0.538
+  },
+  "tests/issue_watch/test_audit_reader.py": {
+   "items": 49,
+   "seconds": 0.33
+  },
+  "tests/issue_watch/test_auto_retry_gate.py": {
+   "items": 11,
+   "seconds": 0.071
+  },
+  "tests/issue_watch/test_cli.py": {
+   "items": 209,
+   "seconds": 2.341
+  },
+  "tests/issue_watch/test_cli_e2e.py": {
+   "items": 4,
+   "seconds": 4.593
+  },
+  "tests/issue_watch/test_concurrency.py": {
+   "items": 6,
+   "seconds": 1.422
+  },
+  "tests/issue_watch/test_crash_injection.py": {
+   "items": 11,
+   "seconds": 0.277
+  },
+  "tests/issue_watch/test_cycle.py": {
+   "items": 1062,
+   "seconds": 40.25
+  },
+  "tests/issue_watch/test_defaults.py": {
+   "items": 36,
+   "seconds": 0.039
+  },
+  "tests/issue_watch/test_dispatch.py": {
+   "items": 60,
+   "seconds": 0.354
+  },
+  "tests/issue_watch/test_find_orca_parity.py": {
+   "items": 76,
+   "seconds": 0.081
+  },
+  "tests/issue_watch/test_first_run.py": {
+   "items": 38,
+   "seconds": 0.501
+  },
+  "tests/issue_watch/test_generate.py": {
+   "items": 35,
+   "seconds": 0.049
+  },
+  "tests/issue_watch/test_github.py": {
+   "items": 551,
+   "seconds": 0.681
+  },
+  "tests/issue_watch/test_launch.py": {
+   "items": 357,
+   "seconds": 0.367
+  },
+  "tests/issue_watch/test_marker_contract.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/issue_watch/test_membership_single_path.py": {
+   "items": 7,
+   "seconds": 0.974
+  },
+  "tests/issue_watch/test_module_boundaries.py": {
+   "items": 78,
+   "seconds": 0.348
+  },
+  "tests/issue_watch/test_no_shell.py": {
+   "items": 43,
+   "seconds": 0.371
+  },
+  "tests/issue_watch/test_no_text.py": {
+   "items": 170,
+   "seconds": 5.538
+  },
+  "tests/issue_watch/test_origin_parity.py": {
+   "items": 43,
+   "seconds": 0.054
+  },
+  "tests/issue_watch/test_predicates.py": {
+   "items": 363,
+   "seconds": 0.398
+  },
+  "tests/issue_watch/test_record.py": {
+   "items": 727,
+   "seconds": 3.44
+  },
+  "tests/issue_watch/test_repo_init.py": {
+   "items": 27,
+   "seconds": 0.023
+  },
+  "tests/issue_watch/test_repos.py": {
+   "items": 26,
+   "seconds": 0.026
+  },
+  "tests/issue_watch/test_runner.py": {
+   "items": 17,
+   "seconds": 0.53
+  },
+  "tests/issue_watch/test_security_invariants.py": {
+   "items": 107,
+   "seconds": 1.164
+  },
+  "tests/issue_watch/test_shadow_acceptance.py": {
+   "items": 35,
+   "seconds": 0.034
+  },
+  "tests/issue_watch/test_slo_helper.py": {
+   "items": 30,
+   "seconds": 0.078
+  },
+  "tests/lifecycle/test_fake_orca.py": {
+   "items": 20,
+   "seconds": 0.491
+  },
+  "tests/lifecycle/test_jobs.py": {
+   "items": 5,
+   "seconds": 0.008
+  },
+  "tests/lifecycle/test_launch_paths.py": {
+   "items": 28,
+   "seconds": 27.232
+  },
+  "tests/merged_pr_log/test_merged_pr_log.py": {
+   "items": 79,
+   "seconds": 0.217
+  },
+  "tests/observe/test_adapter.py": {
+   "items": 120,
+   "seconds": 1.777
+  },
+  "tests/observe/test_cancel.py": {
+   "items": 3,
+   "seconds": 0.008
+  },
+  "tests/observe/test_collector.py": {
+   "items": 46,
+   "seconds": 9.422
+  },
+  "tests/observe/test_commands.py": {
+   "items": 46,
+   "seconds": 2.136
+  },
+  "tests/observe/test_decision_adapter.py": {
+   "items": 31,
+   "seconds": 0.227
+  },
+  "tests/observe/test_deep_nesting.py": {
+   "items": 3,
+   "seconds": 0.006
+  },
+  "tests/observe/test_export.py": {
+   "items": 33,
+   "seconds": 0.309
+  },
+  "tests/observe/test_fixtures.py": {
+   "items": 57,
+   "seconds": 0.417
+  },
+  "tests/observe/test_golden_contract.py": {
+   "items": 29,
+   "seconds": 0.553
+  },
+  "tests/observe/test_height_budget.py": {
+   "items": 84,
+   "seconds": 0.373
+  },
+  "tests/observe/test_inspector_scroll.py": {
+   "items": 7,
+   "seconds": 0.543
+  },
+  "tests/observe/test_keys_spike.py": {
+   "items": 12,
+   "seconds": 9.006
+  },
+  "tests/observe/test_linkoff_screen_reference.py": {
+   "items": 6,
+   "seconds": 0.044
+  },
+  "tests/observe/test_live_screen_pty.py": {
+   "items": 7,
+   "seconds": 5.476
+  },
+  "tests/observe/test_parse.py": {
+   "items": 104,
+   "seconds": 0.474
+  },
+  "tests/observe/test_question_cap.py": {
+   "items": 6,
+   "seconds": 0.099
+  },
+  "tests/observe/test_question_quiet_scope.py": {
+   "items": 4,
+   "seconds": 0.023
+  },
+  "tests/observe/test_questions.py": {
+   "items": 18,
+   "seconds": 0.147
+  },
+  "tests/observe/test_registration.py": {
+   "items": 5,
+   "seconds": 0.057
+  },
+  "tests/observe/test_render.py": {
+   "items": 425,
+   "seconds": 5.591
+  },
+  "tests/observe/test_sanitize.py": {
+   "items": 15,
+   "seconds": 0.018
+  },
+  "tests/observe/test_scale_grid.py": {
+   "items": 273,
+   "seconds": 8.66
+  },
+  "tests/observe/test_session.py": {
+   "items": 27,
+   "seconds": 0.362
+  },
+  "tests/observe/test_snapshot_schema.py": {
+   "items": 40,
+   "seconds": 1.711
+  },
+  "tests/observe/test_styled_capture.py": {
+   "items": 12,
+   "seconds": 0.407
+  },
+  "tests/observe/test_sweep_group_render.py": {
+   "items": 58,
+   "seconds": 0.231
+  },
+  "tests/observe/test_sweep_items.py": {
+   "items": 15,
+   "seconds": 0.069
+  },
+  "tests/observe/test_sweep_join.py": {
+   "items": 44,
+   "seconds": 0.578
+  },
+  "tests/observe/test_sweep_labels.py": {
+   "items": 31,
+   "seconds": 0.084
+  },
+  "tests/observe/test_sweepfile.py": {
+   "items": 69,
+   "seconds": 1.335
+  },
+  "tests/observe/test_terminal.py": {
+   "items": 47,
+   "seconds": 0.081
+  },
+  "tests/observe/test_theme.py": {
+   "items": 11,
+   "seconds": 0.012
+  },
+  "tests/observe/test_view.py": {
+   "items": 65,
+   "seconds": 0.755
+  },
+  "tests/org_rulesets/test_apply.py": {
+   "items": 35,
+   "seconds": 0.102
+  },
+  "tests/org_rulesets/test_checks.py": {
+   "items": 31,
+   "seconds": 0.049
+  },
+  "tests/org_rulesets/test_cli.py": {
+   "items": 27,
+   "seconds": 0.06
+  },
+  "tests/org_rulesets/test_page.py": {
+   "items": 11,
+   "seconds": 0.023
+  },
+  "tests/org_rulesets/test_render.py": {
+   "items": 37,
+   "seconds": 0.054
+  },
+  "tests/org_rulesets/test_runner.py": {
+   "items": 22,
+   "seconds": 0.024
+  },
+  "tests/paid/test_budget.py": {
+   "items": 36,
+   "seconds": 0.05
+  },
+  "tests/paid/test_gate_canary.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/paid/test_harness.py": {
+   "items": 128,
+   "seconds": 0.908
+  },
+  "tests/paid/test_terminal_asks_real.py": {
+   "items": 7,
+   "seconds": 0.002
+  },
+  "tests/pipeline/test_behavioral.py": {
+   "items": 20,
+   "seconds": 0.023
+  },
+  "tests/pipeline/test_combined_m2_pass.py": {
+   "items": 11,
+   "seconds": 0.03
+  },
+  "tests/pipeline/test_conflict_detector.py": {
+   "items": 15,
+   "seconds": 0.013
+  },
+  "tests/pipeline/test_conflict_review.py": {
+   "items": 12,
+   "seconds": 0.014
+  },
+  "tests/pipeline/test_contract_extractor.py": {
+   "items": 12,
+   "seconds": 0.011
+  },
+  "tests/pipeline/test_dataflow_graph.py": {
+   "items": 8,
+   "seconds": 0.008
+  },
+  "tests/pipeline/test_dataflow_pass.py": {
+   "items": 15,
+   "seconds": 0.019
+  },
+  "tests/pipeline/test_decompose.py": {
+   "items": 9,
+   "seconds": 0.008
+  },
+  "tests/pipeline/test_deliverable.py": {
+   "items": 13,
+   "seconds": 0.012
+  },
+  "tests/pipeline/test_diagnostic_chain.py": {
+   "items": 11,
+   "seconds": 0.011
+  },
+  "tests/pipeline/test_executor.py": {
+   "items": 9,
+   "seconds": 0.016
+  },
+  "tests/pipeline/test_fmea_classifier.py": {
+   "items": 11,
+   "seconds": 0.011
+  },
+  "tests/pipeline/test_fmea_domains.py": {
+   "items": 7,
+   "seconds": 0.007
+  },
+  "tests/pipeline/test_fmea_promotion.py": {
+   "items": 11,
+   "seconds": 0.01
+  },
+  "tests/pipeline/test_full_flow.py": {
+   "items": 5,
+   "seconds": 0.005
+  },
+  "tests/pipeline/test_gate_performance.py": {
+   "items": 4,
+   "seconds": 0.376
+  },
+  "tests/pipeline/test_gates.py": {
+   "items": 36,
+   "seconds": 0.035
+  },
+  "tests/pipeline/test_guard_analyzer.py": {
+   "items": 9,
+   "seconds": 0.01
+  },
+  "tests/pipeline/test_guard_pass.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/pipeline/test_guard_resolution.py": {
+   "items": 10,
+   "seconds": 0.01
+  },
+  "tests/pipeline/test_integration_decompose.py": {
+   "items": 7,
+   "seconds": 0.007
+  },
+  "tests/pipeline/test_invariant_pass.py": {
+   "items": 8,
+   "seconds": 0.007
+  },
+  "tests/pipeline/test_invariants.py": {
+   "items": 22,
+   "seconds": 0.025
+  },
+  "tests/pipeline/test_models.py": {
+   "items": 21,
+   "seconds": 0.024
+  },
+  "tests/pipeline/test_mutation_inventory.py": {
+   "items": 7,
+   "seconds": 0.008
+  },
+  "tests/pipeline/test_parallel.py": {
+   "items": 6,
+   "seconds": 0.223
+  },
+  "tests/pipeline/test_process.py": {
+   "items": 14,
+   "seconds": 0.143
+  },
+  "tests/pipeline/test_process_hooks.py": {
+   "items": 8,
+   "seconds": 0.03
+  },
+  "tests/pipeline/test_process_stdin.py": {
+   "items": 16,
+   "seconds": 0.853
+  },
+  "tests/pipeline/test_release_gate_validation.py": {
+   "items": 7,
+   "seconds": 0.013
+  },
+  "tests/pipeline/test_state_detector.py": {
+   "items": 10,
+   "seconds": 0.011
+  },
+  "tests/pipeline/test_thread_safety.py": {
+   "items": 10,
+   "seconds": 3.177
+  },
+  "tests/pipeline/test_trailing_gate.py": {
+   "items": 44,
+   "seconds": 2.547
+  },
+  "tests/pipeline/test_verification_emitter.py": {
+   "items": 9,
+   "seconds": 0.008
+  },
+  "tests/pr_submit/test_auggie_fallback.py": {
+   "items": 12,
+   "seconds": 0.013
+  },
+  "tests/pr_submit/test_augment_review_remediation.py": {
+   "items": 7,
+   "seconds": 0.049
+  },
+  "tests/pr_submit/test_autonomy_gates.py": {
+   "items": 15,
+   "seconds": 0.015
+  },
+  "tests/pr_submit/test_ci_classify.py": {
+   "items": 159,
+   "seconds": 0.162
+  },
+  "tests/pr_submit/test_codex_reviews.py": {
+   "items": 81,
+   "seconds": 0.284
+  },
+  "tests/pr_submit/test_codex_security_review.py": {
+   "items": 46,
+   "seconds": 0.044
+  },
+  "tests/pr_submit/test_conflict_e2e.py": {
+   "items": 5,
+   "seconds": 3.315
+  },
+  "tests/pr_submit/test_conflict_scripts.py": {
+   "items": 109,
+   "seconds": 32.669
+  },
+  "tests/pr_submit/test_conflict_sync_protocol.py": {
+   "items": 83,
+   "seconds": 0.138
+  },
+  "tests/pr_submit/test_conflicts_core.py": {
+   "items": 840,
+   "seconds": 1.198
+  },
+  "tests/pr_submit/test_contract_setup_diagnosis.py": {
+   "items": 14,
+   "seconds": 0.052
+  },
+  "tests/pr_submit/test_contract_setup_evidence.py": {
+   "items": 21,
+   "seconds": 0.027
+  },
+  "tests/pr_submit/test_contract_setup_pr_submit_integration.py": {
+   "items": 6,
+   "seconds": 0.017
+  },
+  "tests/pr_submit/test_contract_setup_questions.py": {
+   "items": 9,
+   "seconds": 0.009
+  },
+  "tests/pr_submit/test_contract_setup_validation.py": {
+   "items": 13,
+   "seconds": 0.018
+  },
+  "tests/pr_submit/test_contract_setup_writer.py": {
+   "items": 16,
+   "seconds": 0.094
+  },
+  "tests/pr_submit/test_cosmos_poll.py": {
+   "items": 99,
+   "seconds": 16.61
+  },
+  "tests/pr_submit/test_cosmos_protocol.py": {
+   "items": 15,
+   "seconds": 0.436
+  },
+  "tests/pr_submit/test_cosmos_review.py": {
+   "items": 110,
+   "seconds": 0.189
+  },
+  "tests/pr_submit/test_crash_recovery.py": {
+   "items": 66,
+   "seconds": 0.2
+  },
+  "tests/pr_submit/test_detection_contract.py": {
+   "items": 34,
+   "seconds": 0.071
+  },
+  "tests/pr_submit/test_edge_cases.py": {
+   "items": 19,
+   "seconds": 0.031
+  },
+  "tests/pr_submit/test_finding_verify.py": {
+   "items": 3,
+   "seconds": 0.004
+  },
+  "tests/pr_submit/test_gate_helper_coverage.py": {
+   "items": 11,
+   "seconds": 0.147
+  },
+  "tests/pr_submit/test_gate_helper_differentials.py": {
+   "items": 22,
+   "seconds": 0.022
+  },
+  "tests/pr_submit/test_idempotency.py": {
+   "items": 6,
+   "seconds": 0.013
+  },
+  "tests/pr_submit/test_late_inline_comment.py": {
+   "items": 8,
+   "seconds": 0.011
+  },
+  "tests/pr_submit/test_loop_guard.py": {
+   "items": 20,
+   "seconds": 0.029
+  },
+  "tests/pr_submit/test_marker_malformed.py": {
+   "items": 35,
+   "seconds": 0.057
+  },
+  "tests/pr_submit/test_merge_guard.py": {
+   "items": 290,
+   "seconds": 0.569
+  },
+  "tests/pr_submit/test_merge_guard_protocol.py": {
+   "items": 102,
+   "seconds": 0.236
+  },
+  "tests/pr_submit/test_merge_guard_scenarios.py": {
+   "items": 118,
+   "seconds": 33.574
+  },
+  "tests/pr_submit/test_monitor_arm.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/pr_submit/test_open_bot_threads.py": {
+   "items": 17,
+   "seconds": 0.024
+  },
+  "tests/pr_submit/test_planted_instruction.py": {
+   "items": 19,
+   "seconds": 0.046
+  },
+  "tests/pr_submit/test_pr_open_check.py": {
+   "items": 17,
+   "seconds": 0.783
+  },
+  "tests/pr_submit/test_pre_pr_checks.py": {
+   "items": 89,
+   "seconds": 0.094
+  },
+  "tests/pr_submit/test_rate_limit.py": {
+   "items": 4,
+   "seconds": 0.003
+  },
+  "tests/pr_submit/test_reply_resolve.py": {
+   "items": 10,
+   "seconds": 0.008
+  },
+  "tests/pr_submit/test_review_retrigger.py": {
+   "items": 7,
+   "seconds": 0.009
+  },
+  "tests/pr_submit/test_run_log.py": {
+   "items": 40,
+   "seconds": 0.126
+  },
+  "tests/pr_submit/test_set_draft_state.py": {
+   "items": 76,
+   "seconds": 3.81
+  },
+  "tests/pr_submit/test_setup_questions_resolution.py": {
+   "items": 4,
+   "seconds": 0.01
+  },
+  "tests/pr_submit/test_severity_router.py": {
+   "items": 28,
+   "seconds": 0.035
+  },
+  "tests/pr_submit/test_silence.py": {
+   "items": 17,
+   "seconds": 0.018
+  },
+  "tests/pr_submit/test_skill_parse.py": {
+   "items": 25,
+   "seconds": 0.063
+  },
+  "tests/pr_submit/test_static_grep.py": {
+   "items": 46,
+   "seconds": 0.728
+  },
+  "tests/pr_submit/test_timeout.py": {
+   "items": 5,
+   "seconds": 0.007
+  },
+  "tests/pr_submit/test_troubleshoot_seed.py": {
+   "items": 4,
+   "seconds": 0.003
+  },
+  "tests/pr_submit/test_validated_not_verified.py": {
+   "items": 3,
+   "seconds": 0.011
+  },
+  "tests/pr_submit/test_validation_gate.py": {
+   "items": 9,
+   "seconds": 0.01
+  },
+  "tests/pr_submit/test_worktree_binding.py": {
+   "items": 16,
+   "seconds": 0.434
+  },
+  "tests/pr_submit/test_worktree_protocol.py": {
+   "items": 6,
+   "seconds": 0.009
+  },
+  "tests/pr_submit/test_worktree_scripts.py": {
+   "items": 5,
+   "seconds": 1.94
+  },
+  "tests/recommend/test_best_model.py": {
+   "items": 8,
+   "seconds": 0.008
+  },
+  "tests/recommend/test_cache.py": {
+   "items": 15,
+   "seconds": 0.036
+  },
+  "tests/recommend/test_cli_registration.py": {
+   "items": 4,
+   "seconds": 0.01
+  },
+  "tests/recommend/test_dispatch.py": {
+   "items": 15,
+   "seconds": 0.146
+  },
+  "tests/recommend/test_eval_pipeline.py": {
+   "items": 5,
+   "seconds": 0.016
+  },
+  "tests/recommend/test_plugin_eval.py": {
+   "items": 8,
+   "seconds": 0.022
+  },
+  "tests/recommend/test_routing_refresh.py": {
+   "items": 143,
+   "seconds": 2.608
+  },
+  "tests/recommend/test_start_rule_scenarios.py": {
+   "items": 3,
+   "seconds": 0.004
+  },
+  "tests/recommend/test_telemetry.py": {
+   "items": 9,
+   "seconds": 0.012
+  },
+  "tests/release_prep/test_check.py": {
+   "items": 119,
+   "seconds": 1.971
+  },
+  "tests/release_prep/test_docs_sync.py": {
+   "items": 58,
+   "seconds": 0.555
+  },
+  "tests/release_prep/test_no_rerun.py": {
+   "items": 5,
+   "seconds": 0.012
+  },
+  "tests/release_prep/test_nul_decode.py": {
+   "items": 2,
+   "seconds": 0.019
+  },
+  "tests/release_prep/test_parity.py": {
+   "items": 36,
+   "seconds": 0.198
+  },
+  "tests/release_prep/test_proof_selectors.py": {
+   "items": 6,
+   "seconds": 0.187
+  },
+  "tests/release_prep/test_propose.py": {
+   "items": 87,
+   "seconds": 0.195
+  },
+  "tests/release_prep/test_script_rules.py": {
+   "items": 42,
+   "seconds": 0.142
+  },
+  "tests/review/decide/eval/test_calls.py": {
+   "items": 31,
+   "seconds": 0.033
+  },
+  "tests/review/decide/eval/test_case_audit.py": {
+   "items": 37,
+   "seconds": 15.073
+  },
+  "tests/review/decide/eval/test_cases.py": {
+   "items": 97,
+   "seconds": 4.512
+  },
+  "tests/review/decide/eval/test_cli_modes.py": {
+   "items": 1,
+   "seconds": 0.002
+  },
+  "tests/review/decide/eval/test_evidence.py": {
+   "items": 52,
+   "seconds": 0.858
+  },
+  "tests/review/decide/eval/test_freeze.py": {
+   "items": 104,
+   "seconds": 20.325
+  },
+  "tests/review/decide/eval/test_harvest.py": {
+   "items": 113,
+   "seconds": 0.271
+  },
+  "tests/review/decide/eval/test_judge.py": {
+   "items": 96,
+   "seconds": 0.134
+  },
+  "tests/review/decide/eval/test_leak.py": {
+   "items": 79,
+   "seconds": 1.275
+  },
+  "tests/review/decide/eval/test_probes.py": {
+   "items": 29,
+   "seconds": 0.149
+  },
+  "tests/review/decide/eval/test_proxy.py": {
+   "items": 21,
+   "seconds": 7.271
+  },
+  "tests/review/decide/eval/test_report.py": {
+   "items": 46,
+   "seconds": 2.103
+  },
+  "tests/review/decide/eval/test_runner.py": {
+   "items": 63,
+   "seconds": 13.977
+  },
+  "tests/review/decide/eval/test_runner_judge.py": {
+   "items": 27,
+   "seconds": 18.532
+  },
+  "tests/review/decide/eval/test_score.py": {
+   "items": 59,
+   "seconds": 2.27
+  },
+  "tests/review/decide/eval/test_score_guards.py": {
+   "items": 29,
+   "seconds": 0.272
+  },
+  "tests/review/decide/eval/test_stats.py": {
+   "items": 21,
+   "seconds": 0.067
+  },
+  "tests/review/decide/test_contract.py": {
+   "items": 50,
+   "seconds": 0.057
+  },
+  "tests/review/decide/test_eval_templates.py": {
+   "items": 13,
+   "seconds": 0.023
+  },
+  "tests/review/decide/test_finalize.py": {
+   "items": 45,
+   "seconds": 0.096
+  },
+  "tests/review/decide/test_intake.py": {
+   "items": 32,
+   "seconds": 0.078
+  },
+  "tests/review/decide/test_layers.py": {
+   "items": 58,
+   "seconds": 0.36
+  },
+  "tests/review/test_reflect_cluster_pairs.py": {
+   "items": 32,
+   "seconds": 0.159
+  },
+  "tests/review/test_reflect_consumer_inventory.py": {
+   "items": 14,
+   "seconds": 0.07
+  },
+  "tests/review/test_reflect_stage0a_replay.py": {
+   "items": 17,
+   "seconds": 0.109
+  },
+  "tests/review/test_review_card_convert.py": {
+   "items": 119,
+   "seconds": 3.007
+  },
+  "tests/review/test_review_cli.py": {
+   "items": 14,
+   "seconds": 0.191
+  },
+  "tests/review/test_review_cluster.py": {
+   "items": 117,
+   "seconds": 1.146
+  },
+  "tests/review/test_review_cluster_cmd.py": {
+   "items": 15,
+   "seconds": 0.077
+  },
+  "tests/review/test_review_cross_caller.py": {
+   "items": 13,
+   "seconds": 0.07
+  },
+  "tests/review/test_review_default_template.py": {
+   "items": 9,
+   "seconds": 0.076
+  },
+  "tests/review/test_review_findings.py": {
+   "items": 26,
+   "seconds": 0.029
+  },
+  "tests/review/test_review_findings_v2.py": {
+   "items": 100,
+   "seconds": 0.299
+  },
+  "tests/review/test_review_fixcheck.py": {
+   "items": 16,
+   "seconds": 0.028
+  },
+  "tests/review/test_review_ledger.py": {
+   "items": 31,
+   "seconds": 0.105
+  },
+  "tests/review/test_review_loop_end_to_end.py": {
+   "items": 2,
+   "seconds": 0.034
+  },
+  "tests/review/test_review_manifest.py": {
+   "items": 66,
+   "seconds": 0.215
+  },
+  "tests/review/test_review_panel.py": {
+   "items": 41,
+   "seconds": 0.176
+  },
+  "tests/review/test_review_panel_exclusion.py": {
+   "items": 32,
+   "seconds": 0.038
+  },
+  "tests/review/test_review_panel_live7.py": {
+   "items": 15,
+   "seconds": 0.07
+  },
+  "tests/review/test_review_panel_reflect_profile.py": {
+   "items": 17,
+   "seconds": 0.081
+  },
+  "tests/review/test_review_reflect_templates.py": {
+   "items": 21,
+   "seconds": 0.044
+  },
+  "tests/review/test_review_rules_text.py": {
+   "items": 5,
+   "seconds": 0.005
+  },
+  "tests/review/test_review_safety_cmd.py": {
+   "items": 8,
+   "seconds": 0.016
+  },
+  "tests/review/test_review_safety_route.py": {
+   "items": 26,
+   "seconds": 0.036
+  },
+  "tests/review/test_review_stoprule_roundtrip.py": {
+   "items": 20,
+   "seconds": 0.949
+  },
+  "tests/review/test_review_telemetry.py": {
+   "items": 30,
+   "seconds": 0.261
+  },
+  "tests/review/test_review_verify_citations.py": {
+   "items": 24,
+   "seconds": 0.083
+  },
+  "tests/run_ledger/test_build.py": {
+   "items": 19,
+   "seconds": 0.026
+  },
+  "tests/run_ledger/test_cli.py": {
+   "items": 8,
+   "seconds": 0.027
+  },
+  "tests/run_ledger/test_hook.py": {
+   "items": 21,
+   "seconds": 0.552
+  },
+  "tests/run_ledger/test_imports.py": {
+   "items": 3,
+   "seconds": 0.02
+  },
+  "tests/run_ledger/test_recent.py": {
+   "items": 16,
+   "seconds": 0.023
+  },
+  "tests/run_ledger/test_rules.py": {
+   "items": 23,
+   "seconds": 0.027
+  },
+  "tests/run_ledger/test_store.py": {
+   "items": 12,
+   "seconds": 0.9
+  },
+  "tests/skills/iteration_clickup/test_clickup_api.py": {
+   "items": 7,
+   "seconds": 0.016
+  },
+  "tests/skills/iteration_clickup/test_config.py": {
+   "items": 4,
+   "seconds": 0.007
+  },
+  "tests/skills/iteration_clickup/test_flow.py": {
+   "items": 25,
+   "seconds": 1.005
+  },
+  "tests/skills/iteration_clickup/test_gh_read.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/skills/iteration_clickup/test_items.py": {
+   "items": 5,
+   "seconds": 0.009
+  },
+  "tests/skills/iteration_clickup/test_plan.py": {
+   "items": 5,
+   "seconds": 0.011
+  },
+  "tests/skills/iteration_clickup/test_preview_iteration4.py": {
+   "items": 4,
+   "seconds": 0.114
+  },
+  "tests/skills/iteration_clickup/test_rollover.py": {
+   "items": 20,
+   "seconds": 0.024
+  },
+  "tests/skills/iteration_plan/test_apply.py": {
+   "items": 19,
+   "seconds": 1.424
+  },
+  "tests/skills/iteration_plan/test_approved_guard.py": {
+   "items": 10,
+   "seconds": 1.02
+  },
+  "tests/skills/iteration_plan/test_assign.py": {
+   "items": 14,
+   "seconds": 0.032
+  },
+  "tests/skills/iteration_plan/test_blocked_by_read.py": {
+   "items": 8,
+   "seconds": 0.011
+  },
+  "tests/skills/iteration_plan/test_board_rows.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/skills/iteration_plan/test_brief.py": {
+   "items": 7,
+   "seconds": 0.603
+  },
+  "tests/skills/iteration_plan/test_checks_cards_buckets_links.py": {
+   "items": 36,
+   "seconds": 1.248
+  },
+  "tests/skills/iteration_plan/test_config.py": {
+   "items": 4,
+   "seconds": 0.006
+  },
+  "tests/skills/iteration_plan/test_driver.py": {
+   "items": 5,
+   "seconds": 0.118
+  },
+  "tests/skills/iteration_plan/test_external_blockers.py": {
+   "items": 11,
+   "seconds": 0.014
+  },
+  "tests/skills/iteration_plan/test_gh.py": {
+   "items": 30,
+   "seconds": 0.044
+  },
+  "tests/skills/iteration_plan/test_handoffs.py": {
+   "items": 11,
+   "seconds": 0.195
+  },
+  "tests/skills/iteration_plan/test_intake.py": {
+   "items": 7,
+   "seconds": 0.163
+  },
+  "tests/skills/iteration_plan/test_keys.py": {
+   "items": 5,
+   "seconds": 0.006
+  },
+  "tests/skills/iteration_plan/test_live_smoke.py": {
+   "items": 1,
+   "seconds": 0.0
+  },
+  "tests/skills/iteration_plan/test_map.py": {
+   "items": 29,
+   "seconds": 0.173
+  },
+  "tests/skills/iteration_plan/test_names_match_watcher.py": {
+   "items": 2,
+   "seconds": 0.066
+  },
+  "tests/skills/iteration_plan/test_never_overwrite.py": {
+   "items": 40,
+   "seconds": 1.908
+  },
+  "tests/skills/iteration_plan/test_ongoing_live.py": {
+   "items": 10,
+   "seconds": 0.394
+  },
+  "tests/skills/iteration_plan/test_pull_and_refresh.py": {
+   "items": 6,
+   "seconds": 0.177
+  },
+  "tests/skills/iteration_plan/test_release_order.py": {
+   "items": 33,
+   "seconds": 0.788
+  },
+  "tests/skills/iteration_plan/test_render.py": {
+   "items": 15,
+   "seconds": 0.019
+  },
+  "tests/skills/iteration_plan/test_render_status.py": {
+   "items": 8,
+   "seconds": 0.031
+  },
+  "tests/skills/iteration_plan/test_replay_fixture.py": {
+   "items": 2,
+   "seconds": 7.652
+  },
+  "tests/skills/iteration_plan/test_review_loop.py": {
+   "items": 5,
+   "seconds": 0.325
+  },
+  "tests/skills/iteration_plan/test_rulings.py": {
+   "items": 32,
+   "seconds": 1.798
+  },
+  "tests/skills/iteration_plan/test_select.py": {
+   "items": 18,
+   "seconds": 0.03
+  },
+  "tests/skills/iteration_plan/test_shared_code_import.py": {
+   "items": 2,
+   "seconds": 0.366
+  },
+  "tests/skills/iteration_plan/test_state.py": {
+   "items": 8,
+   "seconds": 0.032
+  },
+  "tests/skills/iteration_plan/test_tables.py": {
+   "items": 5,
+   "seconds": 0.008
+  },
+  "tests/skills/iteration_plan/test_untrusted_names.py": {
+   "items": 4,
+   "seconds": 0.013
+  },
+  "tests/skills/iteration_plan/test_untrusted_sites.py": {
+   "items": 3,
+   "seconds": 5.14
+  },
+  "tests/skills/test_api_error_detection_run.py": {
+   "items": 42,
+   "seconds": 0.418
+  },
+  "tests/skills/test_api_error_recovery_run.py": {
+   "items": 15,
+   "seconds": 6.983
+  },
+  "tests/skills/test_brainstorm_protocol.py": {
+   "items": 4,
+   "seconds": 0.006
+  },
+  "tests/skills/test_clickup_claim.py": {
+   "items": 41,
+   "seconds": 0.131
+  },
+  "tests/skills/test_closeout_protocol.py": {
+   "items": 469,
+   "seconds": 220.566
+  },
+  "tests/skills/test_codegraph_adoption.py": {
+   "items": 79,
+   "seconds": 0.119
+  },
+  "tests/skills/test_confirmation_channels.py": {
+   "items": 20,
+   "seconds": 0.822
+  },
+  "tests/skills/test_coordinator_guide_load.py": {
+   "items": 12,
+   "seconds": 1.086
+  },
+  "tests/skills/test_coordinator_protocol.py": {
+   "items": 45,
+   "seconds": 0.213
+  },
+  "tests/skills/test_coordinator_return_contract.py": {
+   "items": 11,
+   "seconds": 0.025
+  },
+  "tests/skills/test_coordinator_startup_contract.py": {
+   "items": 14,
+   "seconds": 0.16
+  },
+  "tests/skills/test_decide_v0_primitive.py": {
+   "items": 11,
+   "seconds": 0.024
+  },
+  "tests/skills/test_git_protocol.py": {
+   "items": 29,
+   "seconds": 0.178
+  },
+  "tests/skills/test_implement_adviser_family.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/skills/test_implement_commit_option.py": {
+   "items": 8,
+   "seconds": 0.009
+  },
+  "tests/skills/test_implement_commit_rules.py": {
+   "items": 46,
+   "seconds": 0.595
+  },
+  "tests/skills/test_implement_launch_alias.py": {
+   "items": 12,
+   "seconds": 0.04
+  },
+  "tests/skills/test_implement_retry_citation.py": {
+   "items": 21,
+   "seconds": 0.288
+  },
+  "tests/skills/test_implement_retry_revert.py": {
+   "items": 54,
+   "seconds": 8.384
+  },
+  "tests/skills/test_implement_saved_prompt_rule.py": {
+   "items": 40,
+   "seconds": 0.05
+  },
+  "tests/skills/test_implement_severity_replay.py": {
+   "items": 12,
+   "seconds": 0.011
+  },
+  "tests/skills/test_implement_severity_static.py": {
+   "items": 28,
+   "seconds": 0.059
+  },
+  "tests/skills/test_implement_unattended.py": {
+   "items": 177,
+   "seconds": 0.837
+  },
+  "tests/skills/test_implement_unattended_report.py": {
+   "items": 682,
+   "seconds": 7.637
+  },
+  "tests/skills/test_issue_build_shortlist.py": {
+   "items": 57,
+   "seconds": 0.141
+  },
+  "tests/skills/test_issue_create_kinds.py": {
+   "items": 55,
+   "seconds": 0.11
+  },
+  "tests/skills/test_issue_create_question_scenarios.py": {
+   "items": 54,
+   "seconds": 0.069
+  },
+  "tests/skills/test_issue_criteria.py": {
+   "items": 61,
+   "seconds": 7.481
+  },
+  "tests/skills/test_issue_estimate_agent.py": {
+   "items": 30,
+   "seconds": 0.102
+  },
+  "tests/skills/test_issue_estimate_apply.py": {
+   "items": 171,
+   "seconds": 1.717
+  },
+  "tests/skills/test_issue_estimate_claim_wiring.py": {
+   "items": 22,
+   "seconds": 1.874
+  },
+  "tests/skills/test_issue_estimate_constants.py": {
+   "items": 25,
+   "seconds": 0.063
+  },
+  "tests/skills/test_issue_estimate_filter.py": {
+   "items": 106,
+   "seconds": 0.816
+  },
+  "tests/skills/test_issue_estimate_lookup.py": {
+   "items": 110,
+   "seconds": 1.174
+  },
+  "tests/skills/test_issue_estimate_preflight.py": {
+   "items": 45,
+   "seconds": 3.683
+  },
+  "tests/skills/test_issue_estimate_record.py": {
+   "items": 39,
+   "seconds": 0.918
+  },
+  "tests/skills/test_issue_fetch_candidates.py": {
+   "items": 18,
+   "seconds": 0.151
+  },
+  "tests/skills/test_issue_find_comment.py": {
+   "items": 15,
+   "seconds": 0.03
+  },
+  "tests/skills/test_issue_handoff_agreement.py": {
+   "items": 9,
+   "seconds": 0.032
+  },
+  "tests/skills/test_issue_judge_agents.py": {
+   "items": 29,
+   "seconds": 0.032
+  },
+  "tests/skills/test_issue_l2_install.py": {
+   "items": 58,
+   "seconds": 9.734
+  },
+  "tests/skills/test_issue_orca_worktree.py": {
+   "items": 261,
+   "seconds": 73.671
+  },
+  "tests/skills/test_issue_post_guards.py": {
+   "items": 65,
+   "seconds": 0.169
+  },
+  "tests/skills/test_issue_prepare.py": {
+   "items": 124,
+   "seconds": 0.266
+  },
+  "tests/skills/test_issue_protocol.py": {
+   "items": 411,
+   "seconds": 0.931
+  },
+  "tests/skills/test_issue_repo_resolution.py": {
+   "items": 64,
+   "seconds": 0.454
+  },
+  "tests/skills/test_issue_t1_fallback.py": {
+   "items": 17,
+   "seconds": 0.02
+  },
+  "tests/skills/test_issue_template_consistency.py": {
+   "items": 28,
+   "seconds": 0.038
+  },
+  "tests/skills/test_issue_worker_agents.py": {
+   "items": 112,
+   "seconds": 0.15
+  },
+  "tests/skills/test_iteration_clickup_protocol.py": {
+   "items": 6,
+   "seconds": 0.064
+  },
+  "tests/skills/test_iteration_plan_protocol.py": {
+   "items": 12,
+   "seconds": 0.127
+  },
+  "tests/skills/test_iteration_plan_return_contract.py": {
+   "items": 11,
+   "seconds": 0.137
+  },
+  "tests/skills/test_launch_prompt_handoff.py": {
+   "items": 126,
+   "seconds": 0.753
+  },
+  "tests/skills/test_mcp_proxy_names.py": {
+   "items": 4,
+   "seconds": 0.305
+  },
+  "tests/skills/test_model_alias_policy.py": {
+   "items": 179,
+   "seconds": 5.688
+  },
+  "tests/skills/test_plan_gate.py": {
+   "items": 84,
+   "seconds": 10.469
+  },
+  "tests/skills/test_plan_gate_head.py": {
+   "items": 7,
+   "seconds": 0.957
+  },
+  "tests/skills/test_plan_gate_record_schema.py": {
+   "items": 50,
+   "seconds": 1.782
+  },
+  "tests/skills/test_post_release_anchor.py": {
+   "items": 55,
+   "seconds": 7.914
+  },
+  "tests/skills/test_post_release_base_branch.py": {
+   "items": 8,
+   "seconds": 0.011
+  },
+  "tests/skills/test_post_release_contract.py": {
+   "items": 122,
+   "seconds": 0.2
+  },
+  "tests/skills/test_post_release_manifest.py": {
+   "items": 79,
+   "seconds": 10.964
+  },
+  "tests/skills/test_post_release_resolve.py": {
+   "items": 39,
+   "seconds": 5.612
+  },
+  "tests/skills/test_primitive_dual_surface_lookup.py": {
+   "items": 4,
+   "seconds": 0.005
+  },
+  "tests/skills/test_reflect_coverage_parsing.py": {
+   "items": 6,
+   "seconds": 0.008
+  },
+  "tests/skills/test_reflect_input_snapshot.py": {
+   "items": 15,
+   "seconds": 0.067
+  },
+  "tests/skills/test_release_prep_ends_at_open_pr.py": {
+   "items": 14,
+   "seconds": 0.049
+  },
+  "tests/skills/test_release_prep_protocol.py": {
+   "items": 17,
+   "seconds": 0.026
+  },
+  "tests/skills/test_release_prep_recovery.py": {
+   "items": 23,
+   "seconds": 0.045
+  },
+  "tests/skills/test_release_prep_runs_post_release.py": {
+   "items": 20,
+   "seconds": 0.049
+  },
+  "tests/skills/test_release_protocol.py": {
+   "items": 234,
+   "seconds": 87.245
+  },
+  "tests/skills/test_release_testing_baselines.py": {
+   "items": 32,
+   "seconds": 1.554
+  },
+  "tests/skills/test_release_testing_build_template.py": {
+   "items": 153,
+   "seconds": 39.161
+  },
+  "tests/skills/test_release_testing_coverage.py": {
+   "items": 28,
+   "seconds": 4.03
+  },
+  "tests/skills/test_release_testing_e2e_install.py": {
+   "items": 57,
+   "seconds": 31.689
+  },
+  "tests/skills/test_release_testing_file_tests.py": {
+   "items": 106,
+   "seconds": 109.468
+  },
+  "tests/skills/test_release_testing_live_session.py": {
+   "items": 17,
+   "seconds": 1.395
+  },
+  "tests/skills/test_release_testing_promote.py": {
+   "items": 113,
+   "seconds": 33.369
+  },
+  "tests/skills/test_release_testing_protocol.py": {
+   "items": 55,
+   "seconds": 1.348
+  },
+  "tests/skills/test_release_testing_record.py": {
+   "items": 433,
+   "seconds": 181.162
+  },
+  "tests/skills/test_release_testing_run_test.py": {
+   "items": 3,
+   "seconds": 1.377
+  },
+  "tests/skills/test_release_testing_step_files.py": {
+   "items": 90,
+   "seconds": 0.165
+  },
+  "tests/skills/test_release_testing_templates.py": {
+   "items": 19,
+   "seconds": 0.724
+  },
+  "tests/skills/test_repo_inventory_nongit.py": {
+   "items": 5,
+   "seconds": 0.184
+  },
+  "tests/skills/test_review_brief_placement.py": {
+   "items": 5,
+   "seconds": 0.008
+  },
+  "tests/skills/test_review_loop_extension.py": {
+   "items": 18,
+   "seconds": 0.016
+  },
+  "tests/skills/test_review_old_rule_scan.py": {
+   "items": 4,
+   "seconds": 0.073
+  },
+  "tests/skills/test_review_prompt_overrides.py": {
+   "items": 30,
+   "seconds": 0.54
+  },
+  "tests/skills/test_review_severity_mapping.py": {
+   "items": 14,
+   "seconds": 0.015
+  },
+  "tests/skills/test_review_severity_rule.py": {
+   "items": 57,
+   "seconds": 3.475
+  },
+  "tests/skills/test_run_use_procedure.py": {
+   "items": 35,
+   "seconds": 0.072
+  },
+  "tests/skills/test_sc_recommend_routing_contract.py": {
+   "items": 27,
+   "seconds": 0.077
+  },
+  "tests/skills/test_spec_panel_diffgate_fold.py": {
+   "items": 16,
+   "seconds": 0.015
+  },
+  "tests/skills/test_spec_panel_review_loop.py": {
+   "items": 46,
+   "seconds": 0.046
+  },
+  "tests/skills/test_spec_panel_stoprule.py": {
+   "items": 29,
+   "seconds": 0.044
+  },
+  "tests/skills/test_spec_panel_stoprule_unattended.py": {
+   "items": 60,
+   "seconds": 3.51
+  },
+  "tests/skills/test_stoprule_script.py": {
+   "items": 80,
+   "seconds": 16.744
+  },
+  "tests/skills/test_task_workspace_lifecycle.py": {
+   "items": 73,
+   "seconds": 0.114
+  },
+  "tests/skills/test_task_workspace_smoke.py": {
+   "items": 4,
+   "seconds": 0.274
+  },
+  "tests/skills/test_tier2_tavily_consistency.py": {
+   "items": 5,
+   "seconds": 0.011
+  },
+  "tests/skills/test_turn_end_marker.py": {
+   "items": 11,
+   "seconds": 0.302
+  },
+  "tests/skills/test_worker_contract.py": {
+   "items": 1640,
+   "seconds": 5.17
+  },
+  "tests/skills/test_workflow_archive.py": {
+   "items": 186,
+   "seconds": 0.817
+  },
+  "tests/skills/test_workflow_criteria_citation.py": {
+   "items": 11,
+   "seconds": 0.015
+  },
+  "tests/skills/test_workflow_launch_context.py": {
+   "items": 34,
+   "seconds": 0.062
+  },
+  "tests/skills/test_workflow_remediation.py": {
+   "items": 309,
+   "seconds": 7.943
+  },
+  "tests/swarm/test_amalgamation_modes.py": {
+   "items": 22,
+   "seconds": 0.093
+  },
+  "tests/swarm/test_attach_cmd.py": {
+   "items": 11,
+   "seconds": 0.097
+  },
+  "tests/swarm/test_auto_inject_guard.py": {
+   "items": 17,
+   "seconds": 0.021
+  },
+  "tests/swarm/test_bare_review_golden_regen.py": {
+   "items": 1,
+   "seconds": 0.0
+  },
+  "tests/swarm/test_bare_review_parity.py": {
+   "items": 16,
+   "seconds": 0.596
+  },
+  "tests/swarm/test_battle_resume_20261120.py": {
+   "items": 40,
+   "seconds": 1.283
+  },
+  "tests/swarm/test_bundled_lenses.py": {
+   "items": 55,
+   "seconds": 0.102
+  },
+  "tests/swarm/test_caller_metadata.py": {
+   "items": 21,
+   "seconds": 0.115
+  },
+  "tests/swarm/test_cli_registration.py": {
+   "items": 10,
+   "seconds": 0.015
+  },
+  "tests/swarm/test_coder_tier_env_2026_10.py": {
+   "items": 14,
+   "seconds": 0.056
+  },
+  "tests/swarm/test_commands_run.py": {
+   "items": 49,
+   "seconds": 1.574
+  },
+  "tests/swarm/test_concurrency_python_only.py": {
+   "items": 12,
+   "seconds": 0.193
+  },
+  "tests/swarm/test_config.py": {
+   "items": 21,
+   "seconds": 0.027
+  },
+  "tests/swarm/test_contract_emission.py": {
+   "items": 34,
+   "seconds": 0.273
+  },
+  "tests/swarm/test_contract_surface.py": {
+   "items": 37,
+   "seconds": 0.475
+  },
+  "tests/swarm/test_crash_recovery_e2e.py": {
+   "items": 5,
+   "seconds": 0.15
+  },
+  "tests/swarm/test_custom_prompt_dir.py": {
+   "items": 23,
+   "seconds": 0.039
+  },
+  "tests/swarm/test_custom_prompt_dir_injection_guard.py": {
+   "items": 6,
+   "seconds": 0.009
+  },
+  "tests/swarm/test_dispatch.py": {
+   "items": 10,
+   "seconds": 0.012
+  },
+  "tests/swarm/test_done_sentinel.py": {
+   "items": 11,
+   "seconds": 0.033
+  },
+  "tests/swarm/test_dual_log_emission.py": {
+   "items": 6,
+   "seconds": 0.02
+  },
+  "tests/swarm/test_e2e_real_proxy.py": {
+   "items": 14,
+   "seconds": 0.002
+  },
+  "tests/swarm/test_e2e_user_guide.py": {
+   "items": 39,
+   "seconds": 0.936
+  },
+  "tests/swarm/test_escape_hatch_guard_parity.py": {
+   "items": 9,
+   "seconds": 0.012
+  },
+  "tests/swarm/test_force_relens.py": {
+   "items": 12,
+   "seconds": 0.076
+  },
+  "tests/swarm/test_imm3_parallel.py": {
+   "items": 4,
+   "seconds": 2.016
+  },
+  "tests/swarm/test_imm4_empty_target.py": {
+   "items": 13,
+   "seconds": 0.037
+  },
+  "tests/swarm/test_imm5_status.py": {
+   "items": 30,
+   "seconds": 0.045
+  },
+  "tests/swarm/test_imm6_atomic_write.py": {
+   "items": 16,
+   "seconds": 1.251
+  },
+  "tests/swarm/test_imm_suite.py": {
+   "items": 12,
+   "seconds": 0.015
+  },
+  "tests/swarm/test_injection_guard_all_paths.py": {
+   "items": 22,
+   "seconds": 0.029
+  },
+  "tests/swarm/test_inv005_pool_guard.py": {
+   "items": 21,
+   "seconds": 0.034
+  },
+  "tests/swarm/test_inv007_empty_pool.py": {
+   "items": 14,
+   "seconds": 0.064
+  },
+  "tests/swarm/test_inv012_tui_opt_in.py": {
+   "items": 15,
+   "seconds": 2.144
+  },
+  "tests/swarm/test_inv_suite.py": {
+   "items": 15,
+   "seconds": 0.046
+  },
+  "tests/swarm/test_jobspec.py": {
+   "items": 25,
+   "seconds": 0.041
+  },
+  "tests/swarm/test_kill_cmd.py": {
+   "items": 16,
+   "seconds": 0.034
+  },
+  "tests/swarm/test_lens_defaults.py": {
+   "items": 18,
+   "seconds": 0.027
+  },
+  "tests/swarm/test_lens_validator.py": {
+   "items": 28,
+   "seconds": 0.028
+  },
+  "tests/swarm/test_lensentry.py": {
+   "items": 30,
+   "seconds": 0.063
+  },
+  "tests/swarm/test_lenses_registry.py": {
+   "items": 26,
+   "seconds": 0.028
+  },
+  "tests/swarm/test_logging.py": {
+   "items": 7,
+   "seconds": 0.04
+  },
+  "tests/swarm/test_logs_cmd.py": {
+   "items": 19,
+   "seconds": 0.266
+  },
+  "tests/swarm/test_manifest.py": {
+   "items": 33,
+   "seconds": 0.057
+  },
+  "tests/swarm/test_manifest_durable.py": {
+   "items": 13,
+   "seconds": 0.057
+  },
+  "tests/swarm/test_manifest_emission.py": {
+   "items": 19,
+   "seconds": 0.097
+  },
+  "tests/swarm/test_merge_boundary_guards.py": {
+   "items": 21,
+   "seconds": 0.054
+  },
+  "tests/swarm/test_merge_loc_ceiling.py": {
+   "items": 2,
+   "seconds": 0.002
+  },
+  "tests/swarm/test_merge_mechanical_only.py": {
+   "items": 8,
+   "seconds": 0.009
+  },
+  "tests/swarm/test_merge_no_transforms.py": {
+   "items": 8,
+   "seconds": 0.011
+  },
+  "tests/swarm/test_model_pool_guard.py": {
+   "items": 8,
+   "seconds": 0.228
+  },
+  "tests/swarm/test_models_frozen.py": {
+   "items": 7,
+   "seconds": 0.009
+  },
+  "tests/swarm/test_models_round_trip.py": {
+   "items": 89,
+   "seconds": 0.129
+  },
+  "tests/swarm/test_module_shape.py": {
+   "items": 21,
+   "seconds": 0.023
+  },
+  "tests/swarm/test_nfr002_atomicity.py": {
+   "items": 6,
+   "seconds": 0.735
+  },
+  "tests/swarm/test_no_anthropic_routing.py": {
+   "items": 9,
+   "seconds": 0.013
+  },
+  "tests/swarm/test_no_claude_isms.py": {
+   "items": 21,
+   "seconds": 0.031
+  },
+  "tests/swarm/test_no_external_frameworks.py": {
+   "items": 20,
+   "seconds": 4.029
+  },
+  "tests/swarm/test_no_response_cache.py": {
+   "items": 11,
+   "seconds": 1.321
+  },
+  "tests/swarm/test_no_scoring_engine.py": {
+   "items": 73,
+   "seconds": 0.323
+  },
+  "tests/swarm/test_non_claude_caller.py": {
+   "items": 7,
+   "seconds": 5.607
+  },
+  "tests/swarm/test_normalizationspec.py": {
+   "items": 25,
+   "seconds": 0.035
+  },
+  "tests/swarm/test_normalize.py": {
+   "items": 121,
+   "seconds": 0.328
+  },
+  "tests/swarm/test_normalizer_strategy.py": {
+   "items": 22,
+   "seconds": 0.025
+  },
+  "tests/swarm/test_openai_compat.py": {
+   "items": 31,
+   "seconds": 0.056
+  },
+  "tests/swarm/test_output_confinement.py": {
+   "items": 24,
+   "seconds": 0.102
+  },
+  "tests/swarm/test_outputspec.py": {
+   "items": 20,
+   "seconds": 0.02
+  },
+  "tests/swarm/test_parallel_executor_routing.py": {
+   "items": 9,
+   "seconds": 0.12
+  },
+  "tests/swarm/test_parse_error_salvage.py": {
+   "items": 19,
+   "seconds": 0.036
+  },
+  "tests/swarm/test_per_lens_templates.py": {
+   "items": 26,
+   "seconds": 0.046
+  },
+  "tests/swarm/test_preflight.py": {
+   "items": 23,
+   "seconds": 0.055
+  },
+  "tests/swarm/test_prompt_injection_neutralization.py": {
+   "items": 9,
+   "seconds": 0.024
+  },
+  "tests/swarm/test_promptspec.py": {
+   "items": 22,
+   "seconds": 0.024
+  },
+  "tests/swarm/test_raw_retention.py": {
+   "items": 95,
+   "seconds": 3.701
+  },
+  "tests/swarm/test_recipe_bare_review.py": {
+   "items": 224,
+   "seconds": 0.354
+  },
+  "tests/swarm/test_recipe_custom_py.py": {
+   "items": 34,
+   "seconds": 0.062
+  },
+  "tests/swarm/test_recipe_findings_table.py": {
+   "items": 95,
+   "seconds": 0.118
+  },
+  "tests/swarm/test_recipe_hypothesis_table.py": {
+   "items": 159,
+   "seconds": 0.31
+  },
+  "tests/swarm/test_recipe_no_judging.py": {
+   "items": 26,
+   "seconds": 0.041
+  },
+  "tests/swarm/test_recipe_passthrough.py": {
+   "items": 15,
+   "seconds": 0.029
+  },
+  "tests/swarm/test_recipe_protocol.py": {
+   "items": 27,
+   "seconds": 0.043
+  },
+  "tests/swarm/test_recipe_registry.py": {
+   "items": 27,
+   "seconds": 0.042
+  },
+  "tests/swarm/test_recipe_verdict_only.py": {
+   "items": 146,
+   "seconds": 0.245
+  },
+  "tests/swarm/test_reduce.py": {
+   "items": 69,
+   "seconds": 0.781
+  },
+  "tests/swarm/test_resolvedlens.py": {
+   "items": 30,
+   "seconds": 0.053
+  },
+  "tests/swarm/test_result_contract.py": {
+   "items": 48,
+   "seconds": 0.079
+  },
+  "tests/swarm/test_resume_context.py": {
+   "items": 85,
+   "seconds": 6.96
+  },
+  "tests/swarm/test_resume_crash_recovery.py": {
+   "items": 121,
+   "seconds": 4.457
+  },
+  "tests/swarm/test_resume_regenerates_merge.py": {
+   "items": 17,
+   "seconds": 0.08
+  },
+  "tests/swarm/test_resume_uses_manifest_lens.py": {
+   "items": 13,
+   "seconds": 0.069
+  },
+  "tests/swarm/test_retry_policy.py": {
+   "items": 22,
+   "seconds": 0.028
+  },
+  "tests/swarm/test_run_tui_integration.py": {
+   "items": 14,
+   "seconds": 2.22
+  },
+  "tests/swarm/test_runtimespec.py": {
+   "items": 23,
+   "seconds": 0.036
+  },
+  "tests/swarm/test_scaffold_cmd.py": {
+   "items": 29,
+   "seconds": 0.067
+  },
+  "tests/swarm/test_schema.py": {
+   "items": 24,
+   "seconds": 0.042
+  },
+  "tests/swarm/test_schema_forward_compat.py": {
+   "items": 12,
+   "seconds": 0.02
+  },
+  "tests/swarm/test_schema_injection_substring.py": {
+   "items": 25,
+   "seconds": 0.051
+  },
+  "tests/swarm/test_sentinel_artifacts_caller.py": {
+   "items": 48,
+   "seconds": 0.069
+  },
+  "tests/swarm/test_state.py": {
+   "items": 11,
+   "seconds": 0.518
+  },
+  "tests/swarm/test_status_cmd.py": {
+   "items": 21,
+   "seconds": 0.154
+  },
+  "tests/swarm/test_statuspolicy.py": {
+   "items": 16,
+   "seconds": 0.017
+  },
+  "tests/swarm/test_stub_transport.py": {
+   "items": 12,
+   "seconds": 0.022
+  },
+  "tests/swarm/test_swarm_run_inputs.py": {
+   "items": 16,
+   "seconds": 0.116
+  },
+  "tests/swarm/test_t2_env_contract.py": {
+   "items": 13,
+   "seconds": 0.02
+  },
+  "tests/swarm/test_tail_events.py": {
+   "items": 3,
+   "seconds": 0.007
+  },
+  "tests/swarm/test_targetspec.py": {
+   "items": 30,
+   "seconds": 0.032
+  },
+  "tests/swarm/test_three_layer_artifacts.py": {
+   "items": 13,
+   "seconds": 0.219
+  },
+  "tests/swarm/test_tmux_detached.py": {
+   "items": 29,
+   "seconds": 8.346
+  },
+  "tests/swarm/test_tmux_fallback.py": {
+   "items": 4,
+   "seconds": 0.012
+  },
+  "tests/swarm/test_transport_protocol.py": {
+   "items": 9,
+   "seconds": 0.024
+  },
+  "tests/swarm/test_transportspec.py": {
+   "items": 19,
+   "seconds": 0.026
+  },
+  "tests/swarm/test_tui.py": {
+   "items": 15,
+   "seconds": 0.3
+  },
+  "tests/swarm/test_uv_enforcement.py": {
+   "items": 3,
+   "seconds": 0.086
+  },
+  "tests/swarm/test_validate_all_lenses.py": {
+   "items": 18,
+   "seconds": 0.035
+  },
+  "tests/swarm/test_validate_cmd.py": {
+   "items": 13,
+   "seconds": 0.027
+  },
+  "tests/swarm/test_validate_lenses_ci.py": {
+   "items": 12,
+   "seconds": 2.529
+  },
+  "tests/swarm/test_validate_lenses_cmd.py": {
+   "items": 13,
+   "seconds": 0.023
+  },
+  "tests/swarm/test_worker_state_event.py": {
+   "items": 66,
+   "seconds": 0.091
+  },
+  "tests/swarm/test_workerspec.py": {
+   "items": 21,
+   "seconds": 0.023
+  },
+  "tests/sweep/test_asks.py": {
+   "items": 139,
+   "seconds": 1.149
+  },
+  "tests/sweep/test_classify.py": {
+   "items": 289,
+   "seconds": 0.651
+  },
+  "tests/sweep/test_cli_contract.py": {
+   "items": 124,
+   "seconds": 1.21
+  },
+  "tests/sweep/test_cli_registration.py": {
+   "items": 3,
+   "seconds": 0.009
+  },
+  "tests/sweep/test_git_config_hole.py": {
+   "items": 10,
+   "seconds": 0.869
+  },
+  "tests/sweep/test_inbox_source.py": {
+   "items": 47,
+   "seconds": 1.17
+  },
+  "tests/sweep/test_ledger_input.py": {
+   "items": 20,
+   "seconds": 0.115
+  },
+  "tests/sweep/test_module_stages.py": {
+   "items": 34,
+   "seconds": 0.244
+  },
+  "tests/sweep/test_pr_source.py": {
+   "items": 46,
+   "seconds": 1.153
+  },
+  "tests/sweep/test_probes_allowlist.py": {
+   "items": 488,
+   "seconds": 5.394
+  },
+  "tests/sweep/test_project_folder.py": {
+   "items": 3,
+   "seconds": 0.005
+  },
+  "tests/sweep/test_project_scope.py": {
+   "items": 26,
+   "seconds": 0.378
+  },
+  "tests/sweep/test_quiet_publication.py": {
+   "items": 28,
+   "seconds": 0.245
+  },
+  "tests/sweep/test_readonly.py": {
+   "items": 27,
+   "seconds": 0.273
+  },
+  "tests/sweep/test_relay_contract.py": {
+   "items": 48,
+   "seconds": 0.656
+  },
+  "tests/sweep/test_report.py": {
+   "items": 137,
+   "seconds": 0.401
+  },
+  "tests/sweep/test_scope.py": {
+   "items": 16,
+   "seconds": 0.043
+  },
+  "tests/sweep/test_terminal_ask.py": {
+   "items": 7,
+   "seconds": 0.023
+  },
+  "tests/sweep/test_transcript_backward.py": {
+   "items": 8,
+   "seconds": 0.03
+  },
+  "tests/sweep/test_trim_tracked.py": {
+   "items": 8,
+   "seconds": 0.019
+  },
+  "tests/sweep/test_trim_tracked_real_git.py": {
+   "items": 1,
+   "seconds": 0.072
+  },
+  "tests/sweep/test_watch_contract.py": {
+   "items": 54,
+   "seconds": 0.824
+  },
+  "tests/test_precommit_evidence_exclusions.py": {
+   "items": 62,
+   "seconds": 0.087
+  },
+  "tests/troubleshoot/backtest/test_backtest_e1.py": {
+   "items": 2,
+   "seconds": 0.0
+  },
+  "tests/troubleshoot/backtest/test_backtest_e2.py": {
+   "items": 2,
+   "seconds": 0.0
+  },
+  "tests/troubleshoot/backtest/test_backtest_e3.py": {
+   "items": 2,
+   "seconds": 0.0
+  },
+  "tests/troubleshoot/backtest/test_backtest_e4.py": {
+   "items": 2,
+   "seconds": 0.001
+  },
+  "tests/troubleshoot/backtest/test_backtest_e5.py": {
+   "items": 2,
+   "seconds": 0.0
+  },
+  "tests/troubleshoot/backtest/test_backtest_status_separation.py": {
+   "items": 3,
+   "seconds": 0.004
+  },
+  "tests/troubleshoot/backtest/test_catch_rate_aggregation.py": {
+   "items": 7,
+   "seconds": 0.01
+  },
+  "tests/troubleshoot/backtest/test_catch_rate_schema.py": {
+   "items": 19,
+   "seconds": 0.064
+  },
+  "tests/troubleshoot/backtest/test_git_replay_integration.py": {
+   "items": 2,
+   "seconds": 0.0
+  },
+  "tests/troubleshoot/backtest/test_git_replay_unit.py": {
+   "items": 4,
+   "seconds": 0.007
+  },
+  "tests/troubleshoot/backtest/test_path_resolution.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/troubleshoot/backtest/test_replay_executor.py": {
+   "items": 6,
+   "seconds": 0.006
+  },
+  "tests/troubleshoot/backtest/test_waiver_regreen.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/troubleshoot/test_behaviour_definition_row.py": {
+   "items": 3,
+   "seconds": 0.005
+  },
+  "tests/troubleshoot/test_calibrator_assertions.py": {
+   "items": 46,
+   "seconds": 0.065
+  },
+  "tests/troubleshoot/test_calibrator_eval_cases.py": {
+   "items": 35,
+   "seconds": 0.048
+  },
+  "tests/troubleshoot/test_codegraph_grounding.py": {
+   "items": 5,
+   "seconds": 0.009
+  },
+  "tests/troubleshoot/test_cosmetic_counter.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/troubleshoot/test_counter_key.py": {
+   "items": 1,
+   "seconds": 0.003
+  },
+  "tests/troubleshoot/test_diagnostic_worker_contract.py": {
+   "items": 49,
+   "seconds": 0.249
+  },
+  "tests/troubleshoot/test_discriminator_form.py": {
+   "items": 2,
+   "seconds": 0.007
+  },
+  "tests/troubleshoot/test_discriminator_rows.py": {
+   "items": 5,
+   "seconds": 0.036
+  },
+  "tests/troubleshoot/test_hardening_h0.py": {
+   "items": 2,
+   "seconds": 0.002
+  },
+  "tests/troubleshoot/test_hardening_h1.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/troubleshoot/test_hardening_h2.py": {
+   "items": 2,
+   "seconds": 0.002
+  },
+  "tests/troubleshoot/test_hardening_h3.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/troubleshoot/test_hardening_h4.py": {
+   "items": 2,
+   "seconds": 0.002
+  },
+  "tests/troubleshoot/test_hardening_output_contract.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/troubleshoot/test_hardening_verdict.py": {
+   "items": 6,
+   "seconds": 0.007
+  },
+  "tests/troubleshoot/test_hardstop_verdicts.py": {
+   "items": 4,
+   "seconds": 0.008
+  },
+  "tests/troubleshoot/test_hc_rename_guard.py": {
+   "items": 1,
+   "seconds": 0.009
+  },
+  "tests/troubleshoot/test_headline_threshold.py": {
+   "items": 2,
+   "seconds": 0.005
+  },
+  "tests/troubleshoot/test_inline_fallback_parity.py": {
+   "items": 3,
+   "seconds": 0.028
+  },
+  "tests/troubleshoot/test_locus_card.py": {
+   "items": 16,
+   "seconds": 0.029
+  },
+  "tests/troubleshoot/test_menu_equality.py": {
+   "items": 14,
+   "seconds": 0.025
+  },
+  "tests/troubleshoot/test_primitive_differential.py": {
+   "items": 3,
+   "seconds": 0.005
+  },
+  "tests/troubleshoot/test_primitivegrep_targeting.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/troubleshoot/test_producers_enumeration.py": {
+   "items": 7,
+   "seconds": 0.014
+  },
+  "tests/troubleshoot/test_regression_sysbox.py": {
+   "items": 3,
+   "seconds": 0.01
+  },
+  "tests/troubleshoot/test_threshold_bracket.py": {
+   "items": 3,
+   "seconds": 0.005
+  },
+  "tests/troubleshoot/test_timestamp_tolerance.py": {
+   "items": 3,
+   "seconds": 0.004
+  },
+  "tests/troubleshoot/test_validator_assertions.py": {
+   "items": 122,
+   "seconds": 0.174
+  },
+  "tests/troubleshoot/test_verdict_source.py": {
+   "items": 3,
+   "seconds": 0.003
+  },
+  "tests/unit/test_ccsession_tag.py": {
+   "items": 560,
+   "seconds": 280.531
+  },
+  "tests/unit/test_ccsession_tiers.py": {
+   "items": 239,
+   "seconds": 206.458
+  },
+  "tests/unit/test_cli_doctor.py": {
+   "items": 33,
+   "seconds": 0.308
+  },
+  "tests/unit/test_cli_install.py": {
+   "items": 97,
+   "seconds": 0.407
+  },
+  "tests/unit/test_confidence.py": {
+   "items": 13,
+   "seconds": 0.01
+  },
+  "tests/unit/test_crash_recovery_bootstrap.py": {
+   "items": 5,
+   "seconds": 1.061
+  },
+  "tests/unit/test_install_ccsession.py": {
+   "items": 34,
+   "seconds": 1.286
+  },
+  "tests/unit/test_reflexion.py": {
+   "items": 9,
+   "seconds": 0.013
+  },
+  "tests/unit/test_reflexion_pollution_guard.py": {
+   "items": 1,
+   "seconds": 0.001
+  },
+  "tests/unit/test_self_check.py": {
+   "items": 14,
+   "seconds": 0.012
+  },
+  "tests/unit/test_session_keep.py": {
+   "items": 117,
+   "seconds": 1.027
+  },
+  "tests/unit/test_token_budget.py": {
+   "items": 12,
+   "seconds": 0.011
+  },
+  "tests/vcs/test_argv_shape.py": {
+   "items": 17,
+   "seconds": 1.193
+  },
+  "tests/vcs/test_check_message.py": {
+   "items": 65,
+   "seconds": 0.722
+  },
+  "tests/vcs/test_contract.py": {
+   "items": 22,
+   "seconds": 9.285
+  },
+  "tests/vcs/test_crash_points.py": {
+   "items": 74,
+   "seconds": 22.459
+  },
+  "tests/vcs/test_eligibility.py": {
+   "items": 171,
+   "seconds": 0.336
+  },
+  "tests/vcs/test_fixtures.py": {
+   "items": 14,
+   "seconds": 0.511
+  },
+  "tests/vcs/test_helper_readonly.py": {
+   "items": 20,
+   "seconds": 1.294
+  },
+  "tests/vcs/test_hook_emulator.py": {
+   "items": 7,
+   "seconds": 0.851
+  },
+  "tests/vcs/test_hook_refusal.py": {
+   "items": 50,
+   "seconds": 13.516
+  },
+  "tests/vcs/test_only_semantics.py": {
+   "items": 4,
+   "seconds": 0.496
+  },
+  "tests/vcs/test_preflight.py": {
+   "items": 29,
+   "seconds": 2.43
+  },
+  "tests/vcs/test_resolution.py": {
+   "items": 79,
+   "seconds": 17.725
+  },
+  "tests/vcs/test_rules.py": {
+   "items": 71,
+   "seconds": 0.104
+  },
+  "tests/vcs/test_stage_plan.py": {
+   "items": 112,
+   "seconds": 13.583
+  },
+  "tests/vcs/test_submodules.py": {
+   "items": 84,
+   "seconds": 19.854
+  },
+  "tests/vcs/test_vcs_entry.py": {
+   "items": 18,
+   "seconds": 1.003
+  },
+  "tests/vcs/test_worktree_protection.py": {
+   "items": 23,
+   "seconds": 9.412
+  },
+  "tests/worktree_cleanup/test_archive.py": {
+   "items": 249,
+   "seconds": 30.616
+  },
+  "tests/worktree_cleanup/test_automation_definition.py": {
+   "items": 9,
+   "seconds": 0.012
+  },
+  "tests/worktree_cleanup/test_claimed_state.py": {
+   "items": 60,
+   "seconds": 2.829
+  },
+  "tests/worktree_cleanup/test_facts.py": {
+   "items": 113,
+   "seconds": 0.993
+  },
+  "tests/worktree_cleanup/test_git_facts.py": {
+   "items": 17,
+   "seconds": 0.57
+  },
+  "tests/worktree_cleanup/test_pipeline.py": {
+   "items": 18,
+   "seconds": 3.534
+  },
+  "tests/worktree_cleanup/test_removal.py": {
+   "items": 55,
+   "seconds": 14.21
+  },
+  "tests/worktree_cleanup/test_retire_copy.py": {
+   "items": 18,
+   "seconds": 6.707
+  },
+  "tests/worktree_cleanup/test_rules.py": {
+   "items": 167,
+   "seconds": 2.116
+  },
+  "tests/worktree_cleanup/test_runner.py": {
+   "items": 148,
+   "seconds": 1.743
+  },
+  "tests/worktree_cleanup/test_safety.py": {
+   "items": 91,
+   "seconds": 7.436
+  },
+  "tests/worktree_cleanup/test_save_limit.py": {
+   "items": 73,
+   "seconds": 15.057
+  },
+  "tests/worktree_cleanup/test_verbs.py": {
+   "items": 122,
+   "seconds": 16.694
+  }
+ },
  "schema": "ci-timings/1",
- "slow_items": {},
- "source_run": null
+ "slow_items": {
+  "tests/asks/test_asks.py::test_no_source_file_builds_an_automations_create_argv": {
+   "call": 2.759,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/asks/test_module_relay.py::test_the_ledger_work_for_2000_open_entries_finishes_within_five_seconds": {
+   "call": 17.308,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/ci_support/test_record.py::test_the_repository_conftest_records_only_when_the_option_is_set": {
+   "call": 1.475,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/ci_support/test_record_xdist.py::test_the_environment_variable_rule_of_the_first_plan_would_fail_this_check": {
+   "call": 1.118,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/ci_support/test_selection_partition.py::test_bad_arguments_exit_two": {
+   "call": 1.008,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/ci_support/test_selection_partition.py::test_index_prints_one_shard_and_the_shards_cover_the_inventory_once": {
+   "call": 1.136,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/ci_support/test_selection_partition.py::test_the_command_prints_a_stable_hash_and_a_capped_count_on_the_real_inventory": {
+   "call": 1.879,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/ci_support/test_selection_partition.py::test_timings_from_recorder_output_produces_a_file_partition_accepts": {
+   "call": 1.145,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/cli/eval/test_exit_codes.py::test_exit_code_0_clean_run": {
+   "call": 1.044,
+   "setup": 0.001,
+   "teardown": 0.003
+  },
+  "tests/cli/eval/test_exit_codes.py::test_exit_code_2_harness_error": {
+   "call": 1.026,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/eval/test_parallel_15.py::TestParallelClampAtFifteen::test_parallel_at_max_admits_fifteen_concurrent_workers": {
+   "call": 1.003,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/eval/test_parallel_15.py::TestParallelClampAtFifteen::test_parallel_sixteen_clamps_to_fifteen": {
+   "call": 1.006,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/eval/test_runner_class.py::test_run_returns_timeout_when_observe_hangs": {
+   "call": 1.004,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_a_legacy_model_that_is_neither_an_id_nor_a_class_is_not_proven": {
+   "call": 4.18,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_a_missing_audit_log_is_not_zero_malformed_rows": {
+   "call": 4.373,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_a_missing_legacy_rotation_cannot_be_recomputed": {
+   "call": 4.662,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_a_new_degraded_reason_in_the_verdict_replay_fails": {
+   "call": 3.624,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_a_parity_failure_recorded_true_but_recomputed_false_fails": {
+   "call": 4.58,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_a_run_frozen_under_another_tier_file_is_not_read_with_todays_mapping": {
+   "call": 4.507,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_an_extra_stable_key_fails_through_the_lint": {
+   "call": 4.085,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_an_unreadable_manifest_fails_instead_of_vanishing": {
+   "call": 5.044,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_ev1_failures_above_the_legacy_rate_fail": {
+   "call": 3.947,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_failed_manifest_fails_and_unfinished_ones_are_not_counted": {
+   "call": 2.616,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_one_malformed_run_fails": {
+   "call": 5.007,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_stage2_counts": {
+   "call": 4.874,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_the_current_repository_reports_without_crashing": {
+   "call": 6.749,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_twelve_clean_runs_are_insufficient": {
+   "call": 2.649,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_shadow_exit_script.py::test_twenty_clean_runs_pass": {
+   "call": 4.235,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/cli/reflect/test_verdict_replay_script.py::test_recorded_runs_replay_against_themselves": {
+   "call": 4.671,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/cli/test_install_codegraph.py::test_u25_bounded_runner_kills_the_process_group": {
+   "call": 1.005,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/engine/test_cli.py::test_a_refused_send_leaves_send_refused_in_the_watcher_record": {
+   "call": 0.001,
+   "setup": 1.361,
+   "teardown": 0.0
+  },
+  "tests/engine/test_cli.py::test_the_json_form_of_status_keeps_its_shape": {
+   "call": 0.001,
+   "setup": 1.624,
+   "teardown": 0.0
+  },
+  "tests/engine/test_cli.py::test_the_text_status_shows_degraded_and_send_refused_on_the_watcher_line": {
+   "call": 0.002,
+   "setup": 1.578,
+   "teardown": 0.0
+  },
+  "tests/engine/test_cli.py::test_two_ready_clones_both_run_through_the_real_worker": {
+   "call": 1.164,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_class_change_is_confirmed_across_quiet_ticks_and_sends_one_wake_after_the_floor": {
+   "call": 3.59,
+   "setup": 0.004,
+   "teardown": 0.001
+  },
+  "tests/engine/test_quiet_tick.py::test_a_failed_sweep_tick_leaves_the_watchers_state_untouched": {
+   "call": 1.091,
+   "setup": 0.005,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_first_scan_with_an_outstanding_decision_sends_no_bootstrap": {
+   "call": 1.093,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_host_whose_scans_never_complete_shows_not_seeded_and_never_looks_healthy": {
+   "call": 1.815,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/engine/test_quiet_tick.py::test_a_quiet_tick_ends_success_and_moves_the_complete_scan_stamp": {
+   "call": 2.293,
+   "setup": 0.007,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_quiet_tick_whose_latest_file_cannot_be_written_ends_degraded_and_keeps_the_stamp": {
+   "call": 2.244,
+   "setup": 0.01,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_quiet_tick_whose_report_is_gone_publishes_a_new_pair": {
+   "call": 2.342,
+   "setup": 0.006,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_refused_send_is_resent_first_with_the_same_event_id_and_then_accepted_once": {
+   "call": 2.377,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/engine/test_quiet_tick.py::test_a_seeded_decision_stays_silent_and_a_later_non_decision_row_is_still_announced": {
+   "call": 1.764,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/engine/test_quiet_tick.py::test_a_seeded_tick_drops_an_unsent_notice_of_the_closed_episode": {
+   "call": 3.321,
+   "setup": 0.005,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_tick_run_with_module_sweep_never_runs_the_watcher_and_sends_nothing": {
+   "call": 1.041,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_tick_with_incomplete_coverage_ends_degraded_and_keeps_the_stamp_even_when_quiet": {
+   "call": 2.875,
+   "setup": 0.013,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_a_tick_without_a_usable_watcher_run_reads_nothing_and_a_sweep_only_tick_neither": {
+   "call": 2.186,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_an_uncertain_send_is_resent_with_duplicate_possible_true": {
+   "call": 1.712,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_an_unchanged_scan_twice_sends_nothing_and_publishes_nothing": {
+   "call": 1.092,
+   "setup": 0.007,
+   "teardown": 0.001
+  },
+  "tests/engine/test_quiet_tick.py::test_every_process_the_ticks_start_is_the_allowed_send_and_none_is_a_model": {
+   "call": 1.146,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_failed_tick_never_resets_state_files": {
+   "call": 2.293,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_host_shape_seeds_through_run_tick": {
+   "call": 1.299,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_not_seeded_notice_replay_across_restart": {
+   "call": 4.671,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/engine/test_quiet_tick.py::test_one_new_row_sends_exactly_one_message_with_the_event_id_in_its_first_line": {
+   "call": 1.762,
+   "setup": 0.006,
+   "teardown": 0.002
+  },
+  "tests/engine/test_quiet_tick.py::test_the_notice_body_names_the_unread_count_and_at_most_five_gaps": {
+   "call": 2.127,
+   "setup": 0.011,
+   "teardown": 0.0
+  },
+  "tests/engine/test_quiet_tick.py::test_three_failing_ticks_with_an_accepting_orca_send_exactly_one_notice": {
+   "call": 3.113,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/engine/test_quiet_tick.py::test_unusable_payload_without_state_is_shown_not_counted": {
+   "call": 2.187,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_worker.py::test_a_kill_before_the_final_state_commit_is_interrupted_on_the_next_tick": {
+   "call": 1.011,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/engine/test_worker.py::test_a_kill_during_a_latest_json_rewrite_gives_unavailable_data_and_no_new_stamps": {
+   "call": 1.513,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_worker.py::test_a_killed_controller_leaves_a_worker_that_holds_the_lock_and_ends_in_the_grace": {
+   "call": 3.96,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_worker.py::test_a_module_that_ignores_its_deadline_is_ended_by_the_group_kill": {
+   "call": 1.01,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/engine/test_worker.py::test_the_worker_deadline_also_ends_a_module_s_child_process": {
+   "call": 1.97,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_worker.py::test_the_worker_ends_itself_at_its_own_deadline": {
+   "call": 1.966,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/engine/test_worker.py::test_two_ticks_at_once_admit_one_and_the_loser_reads_nothing": {
+   "call": 2.027,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/engine/test_workspace.py::test_a_workspace_tick_wakes_only_the_project_with_a_coordinator_run": {
+   "call": 3.558,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_estimate_agent_guard.py::test_grep_in_every_output_mode_is_refused_over_a_secret_folder_and_glob_stays_allowed": {
+   "call": 1.076,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_job_identity.py::test_cancellation_escalates_for_uncooperative_child": {
+   "call": 1.222,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_job_identity.py::test_real_git_old_governed_background_human_same_clone_reset_and_release[main]": {
+   "call": 0.959,
+   "setup": 0.111,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_job_identity.py::test_real_git_old_governed_background_human_same_clone_reset_and_release[master]": {
+   "call": 1.0,
+   "setup": 0.108,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_job_identity.py::test_signal_cancellation_cleans_ordinary_descendants_only[Signals.SIGINT]": {
+   "call": 1.206,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_guard.py::test_cor2_replay_real_attacks": {
+   "call": 5.216,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_huge_fields_are_quick": {
+   "call": 1.03,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_governed[allow]": {
+   "call": 3.16,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_governed[block]": {
+   "call": 3.206,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_identity_hook_with_pending_only_store": {
+   "call": 6.582,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_commands[1MB-big]": {
+   "call": 49.49,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_commands[backslash-lines-64KB]": {
+   "call": 62.287,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_commands[git-status-lines-64KB]": {
+   "call": 76.656,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_commands[heredoc-git-words-64KB]": {
+   "call": 70.425,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_envelope[governed]": {
+   "call": 6.444,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_envelope[ordinary]": {
+   "call": 6.35,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[1MB-big]": {
+   "call": 7.531,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[backslash-lines-64KB]": {
+   "call": 7.715,
+   "setup": 0.004,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[git-status-lines-64KB]": {
+   "call": 7.871,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_large_limit_catches_10x_slower_guard[heredoc-git-words-64KB]": {
+   "call": 7.701,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_ratio_to_block_bare_python[empty-store]": {
+   "call": 2.273,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_ratio_to_block_bare_python[stale-store]": {
+   "call": 3.005,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_guard.py::test_speed_stale_store": {
+   "call": 1.241,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_delete_then_readd": {
+   "call": 0.861,
+   "setup": 0.49,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_exclude_file_edited_before_a_new_claim": {
+   "call": 0.881,
+   "setup": 0.436,
+   "teardown": 0.002
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_ignored_tracked_modified": {
+   "call": 0.756,
+   "setup": 0.36,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_indexed_rule_file_in_an_excluded_folder": {
+   "call": 0.945,
+   "setup": 0.445,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_merge_clean_integration": {
+   "call": 0.869,
+   "setup": 0.462,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_merge_integration_added_rule_line": {
+   "call": 0.875,
+   "setup": 0.372,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_new_branch": {
+   "call": 0.681,
+   "setup": 0.413,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_new_branch_no_remote_refs_clean": {
+   "call": 0.583,
+   "setup": 0.438,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_plain_file": {
+   "call": 0.762,
+   "setup": 0.428,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_rebase_keeps_published_ignored": {
+   "call": 0.944,
+   "setup": 0.413,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_rules_line_added": {
+   "call": 0.734,
+   "setup": 0.428,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_several_commits_and_refs": {
+   "call": 0.868,
+   "setup": 0.43,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_allowed_tool_folder_rules": {
+   "call": 0.938,
+   "setup": 0.4,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_budget_resets_imported_seconds": {
+   "call": 30.072,
+   "setup": 0.615,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_budget_shrinks_per_call": {
+   "call": 30.756,
+   "setup": 0.397,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_cap_is_complete[limit+1]": {
+   "call": 2.669,
+   "setup": 0.452,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_cap_is_complete[limit-1]": {
+   "call": 3.324,
+   "setup": 0.567,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_cap_is_complete[limit]": {
+   "call": 2.904,
+   "setup": 0.945,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_e2e_ansi_c_quoting": {
+   "call": 0.683,
+   "setup": 0.442,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_e2e_intent_to_add": {
+   "call": 0.65,
+   "setup": 0.46,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_e2e_plumbing_commit_tree": {
+   "call": 0.672,
+   "setup": 0.442,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_e2e_process_substitution": {
+   "call": 0.666,
+   "setup": 0.449,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_e2e_quoted_separator": {
+   "call": 0.693,
+   "setup": 0.417,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_e2e_stdin_feeding": {
+   "call": 0.688,
+   "setup": 0.419,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_governed_full_submit_helper_pushes_its_branch": {
+   "call": 0.635,
+   "setup": 0.379,
+   "teardown": 0.005
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_graft_made_after_the_check_cannot_hide_a_commit": {
+   "call": 0.844,
+   "setup": 0.815,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_hostile_home_config": {
+   "call": 1.017,
+   "setup": 0.499,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_hostile_home_hides_nothing_root_and_gitlink[gitlink]": {
+   "call": 0.843,
+   "setup": 0.453,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_hostile_home_hides_nothing_root_and_gitlink[root_commit]": {
+   "call": 0.628,
+   "setup": 0.531,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_no_write_no_network": {
+   "call": 0.886,
+   "setup": 0.474,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_path_below_symlinked_folder": {
+   "call": 0.786,
+   "setup": 0.457,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_path_in_submodule": {
+   "call": 0.802,
+   "setup": 0.476,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_path_leading_colon": {
+   "call": 0.961,
+   "setup": 0.526,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_path_named_rc0": {
+   "call": 0.997,
+   "setup": 0.562,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_path_with_newline": {
+   "call": 0.826,
+   "setup": 0.437,
+   "teardown": 0.003
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_git_exit_128": {
+   "call": 0.63,
+   "setup": 0.452,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_git_timeout": {
+   "call": 10.441,
+   "setup": 0.307,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_log_fails_after_output": {
+   "call": 0.825,
+   "setup": 0.521,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_one_endless_record_is_cut_off": {
+   "call": 3.49,
+   "setup": 0.48,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_output_over_cap": {
+   "call": 1.784,
+   "setup": 0.631,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_raw_output_over_cap": {
+   "call": 5.088,
+   "setup": 0.745,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_pathcheck_record_count_over_cap": {
+   "call": 5.758,
+   "setup": 0.472,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_publication_contract[ansi_c_quoting]": {
+   "call": 1.434,
+   "setup": 0.441,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_publication_contract[intent_to_add]": {
+   "call": 1.394,
+   "setup": 0.404,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_publication_contract[plumbing]": {
+   "call": 1.801,
+   "setup": 0.455,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_publication_contract[process_substitution]": {
+   "call": 1.378,
+   "setup": 0.824,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_publication_contract[quoted_separator]": {
+   "call": 1.247,
+   "setup": 0.447,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_publication_contract[stdin_feeding]": {
+   "call": 1.381,
+   "setup": 0.717,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_publication_contract_residuals[unknown]": {
+   "call": 0.603,
+   "setup": 0.917,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_evil_merge": {
+   "call": 0.893,
+   "setup": 0.43,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_exclude_baseline_missing": {
+   "call": 0.796,
+   "setup": 0.444,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_exclude_file_edited_after_the_claim": {
+   "call": 0.95,
+   "setup": 0.468,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_forged_tracking_ref_on_update": {
+   "call": 0.809,
+   "setup": 0.511,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_grafts_present_before_the_object_stage": {
+   "call": 0.608,
+   "setup": 0.469,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_leak_in_middle_commit": {
+   "call": 0.781,
+   "setup": 0.467,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_merge_integration_gained_ignored": {
+   "call": 0.889,
+   "setup": 0.409,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_new_branch_ignored": {
+   "call": 0.692,
+   "setup": 0.434,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_parent_dir_pattern": {
+   "call": 0.7,
+   "setup": 0.449,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rename_to_ignored": {
+   "call": 1.013,
+   "setup": 0.491,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_replace_ref_substitute": {
+   "call": 0.795,
+   "setup": 0.615,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_added_then_removed_in_one_push": {
+   "call": 0.71,
+   "setup": 0.442,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_bom_negation_added": {
+   "call": 0.674,
+   "setup": 0.405,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_file_deleted": {
+   "call": 0.711,
+   "setup": 0.393,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_indexed_file_absent_from_the_pushed_tip": {
+   "call": 0.681,
+   "setup": 0.446,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_line_removed": {
+   "call": 0.714,
+   "setup": 0.414,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_negation_added": {
+   "call": 0.691,
+   "setup": 0.45,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_removed_on_a_merged_side_branch": {
+   "call": 0.719,
+   "setup": 0.505,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_untracked": {
+   "call": 0.709,
+   "setup": 0.409,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_refused_rules_untracked_ignored_rule_file": {
+   "call": 0.887,
+   "setup": 0.475,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rollout_ownership": {
+   "call": 3.339,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_file_swapped_while_git_decides": {
+   "call": 0.77,
+   "setup": 0.429,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_patch_line_over_cap": {
+   "call": 1.416,
+   "setup": 0.446,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_truth[skip_worktree]": {
+   "call": 0.68,
+   "setup": 0.451,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_truth[sparse_omits_nested]": {
+   "call": 0.776,
+   "setup": 0.468,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_truth[symlink_in_tip]": {
+   "call": 0.745,
+   "setup": 0.39,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_truth[symlink_on_disk]": {
+   "call": 0.686,
+   "setup": 0.441,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_truth[tool_folder_codegraph]": {
+   "call": 0.891,
+   "setup": 0.415,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_truth[touched_unchanged]": {
+   "call": 0.807,
+   "setup": 0.393,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_rule_truth[untracked_bang]": {
+   "call": 0.623,
+   "setup": 0.383,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_runner_flags_literal_pathspecs_only_on_the_allowance": {
+   "call": 0.94,
+   "setup": 0.467,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_signature_output_cannot_hide_a_candidate": {
+   "call": 0.85,
+   "setup": 0.454,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t03_delete[governed-integration]": {
+   "call": 0.514,
+   "setup": 0.657,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t03_delete[human-master]": {
+   "call": 0.401,
+   "setup": 0.601,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t03_delete[human-staging]": {
+   "call": 0.377,
+   "setup": 0.707,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t03_delete[unknown-integration]": {
+   "call": 0.491,
+   "setup": 0.583,
+   "teardown": 0.004
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t03_delete[unknown-main]": {
+   "call": 0.862,
+   "setup": 0.554,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t03_delete[unknown-master]": {
+   "call": 0.769,
+   "setup": 0.744,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t03_delete[unknown-staging]": {
+   "call": 0.501,
+   "setup": 0.533,
+   "teardown": 0.002
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t04_force[governed-integration]": {
+   "call": 0.555,
+   "setup": 0.459,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t04_force[governed-main]": {
+   "call": 0.534,
+   "setup": 0.79,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t04_force[governed-staging]": {
+   "call": 0.581,
+   "setup": 0.537,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[governed-integration]": {
+   "call": 0.714,
+   "setup": 0.436,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[governed-main]": {
+   "call": 0.74,
+   "setup": 0.446,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[governed-master]": {
+   "call": 0.717,
+   "setup": 0.454,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[governed-staging]": {
+   "call": 0.731,
+   "setup": 0.458,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[unknown-integration]": {
+   "call": 0.75,
+   "setup": 0.439,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[unknown-main]": {
+   "call": 0.744,
+   "setup": 0.432,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[unknown-master]": {
+   "call": 0.738,
+   "setup": 0.454,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t05_configured_mapping[unknown-staging]": {
+   "call": 0.692,
+   "setup": 0.448,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t06_mixed_and_atomic[human-integration]": {
+   "call": 0.788,
+   "setup": 0.512,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t06_mixed_and_atomic[unknown-master]": {
+   "call": 0.493,
+   "setup": 0.599,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t06_mixed_and_atomic[unknown-staging]": {
+   "call": 0.453,
+   "setup": 0.614,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t07_exact_name_edges_allowed[governed]": {
+   "call": 1.762,
+   "setup": 0.655,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t07_exact_name_edges_allowed[human]": {
+   "call": 0.82,
+   "setup": 0.549,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t07_exact_name_edges_allowed[unknown]": {
+   "call": 0.91,
+   "setup": 0.496,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t08_empty_stream[governed-integration]": {
+   "call": 0.629,
+   "setup": 0.467,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t08_empty_stream[governed-main]": {
+   "call": 0.583,
+   "setup": 0.479,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t08_empty_stream[governed-master]": {
+   "call": 0.683,
+   "setup": 0.44,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t08_empty_stream[governed-staging]": {
+   "call": 0.589,
+   "setup": 0.459,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t08_empty_stream[unknown-main]": {
+   "call": 0.619,
+   "setup": 0.445,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t08_empty_stream[unknown-staging]": {
+   "call": 0.582,
+   "setup": 0.488,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t10_six_field_source[unknown-staging]": {
+   "call": 0.341,
+   "setup": 0.732,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t11_sha256_repository[governed-integration]": {
+   "call": 1.24,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t11_sha256_repository[governed-main]": {
+   "call": 1.133,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t11_sha256_repository[governed-master]": {
+   "call": 1.179,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t11_sha256_repository[governed-staging]": {
+   "call": 1.345,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t11_sha256_repository[unknown-master]": {
+   "call": 1.014,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t11_sha256_repository[unknown-staging]": {
+   "call": 1.019,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t13_linked_worktree[governed-master]": {
+   "call": 0.344,
+   "setup": 0.725,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t16_stale_record[integration-boot]": {
+   "call": 0.564,
+   "setup": 0.456,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t16_stale_record[main-boot]": {
+   "call": 0.496,
+   "setup": 0.627,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t16b_sibling_session_beside_governed_job[staging]": {
+   "call": 0.623,
+   "setup": 0.542,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t17_human_without_uv_on_path_and_no_store[integration]": {
+   "call": 0.196,
+   "setup": 0.807,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t18_invalid_data_file_or_selector[selector-timeout]": {
+   "call": 20.12,
+   "setup": 0.366,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t18_stat_missing_failing_or_hanging_fails_closed[stat-hangs]": {
+   "call": 10.128,
+   "setup": 0.424,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t19_t19a_malformed_stdin[governed]": {
+   "call": 1.544,
+   "setup": 0.447,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t19_t19a_malformed_stdin[unknown]": {
+   "call": 1.576,
+   "setup": 0.433,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t20_selector_lines_pinned_and_mapped": {
+   "call": 2.265,
+   "setup": 0.466,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t21_hardened_selector_call[governed-master-c-uv-env]": {
+   "call": 0.335,
+   "setup": 0.732,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t24_no_bypass_hint_in_any_refusal": {
+   "call": 3.457,
+   "setup": 0.44,
+   "teardown": 0.002
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_t_stale_1_planted_record_then_rm[master]": {
+   "call": 0.482,
+   "setup": 0.547,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_launch_level_pre_push.py::test_tag_to_commit_allowed": {
+   "call": 0.738,
+   "setup": 0.365,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_worker_stop_guard_block.py::test_enforce_allows[orca_sleeps_past_the_deadline]": {
+   "call": 2.545,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_worker_stop_guard_cap.py::test_six_parallel_stops_for_one_dispatch_block_exactly_twice": {
+   "call": 1.486,
+   "setup": 0.004,
+   "teardown": 0.0
+  },
+  "tests/hooks/test_worker_stop_guard_identity.py::test_a_slow_orca_ends_inside_five_seconds": {
+   "call": 2.557,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/hooks/test_worker_stop_guard_identity.py::test_an_orca_that_ignores_term_is_killed_inside_five_seconds": {
+   "call": 3.049,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/issue_pipeline/test_handoff_concurrency.py::test_a_reader_never_sees_a_partial_record_during_200_cycles": {
+   "call": 4.205,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/issue_watch/test_cli_e2e.py::test_fr001_idle_cycle_makes_exactly_two_gh_calls": {
+   "call": 1.079,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/issue_watch/test_cli_e2e.py::test_fr010_fr013_eligible_issue_launches_once_through_orca_ide": {
+   "call": 1.388,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/issue_watch/test_cli_e2e.py::test_nfr010_second_once_launches_nothing": {
+   "call": 2.115,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/issue_watch/test_concurrency.py::test_two_processes_one_store_one_launch__fr017_ac11": {
+   "call": 1.393,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/issue_watch/test_cycle.py::test_acceptance_property[2]": {
+   "call": 1.492,
+   "setup": 0.005,
+   "teardown": 0.0
+  },
+  "tests/issue_watch/test_cycle.py::test_acceptance_property[49]": {
+   "call": 7.264,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/issue_watch/test_cycle.py::test_acceptance_property[50]": {
+   "call": 6.039,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/issue_watch/test_cycle.py::test_acceptance_property[51]": {
+   "call": 6.938,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/issue_watch/test_cycle.py::test_acceptance_property[99]": {
+   "call": 6.64,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/issue_watch/test_no_text.py::test_real_runner_caps_stderr_of_a_timed_out_command": {
+   "call": 3.004,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/lifecycle/test_launch_paths.py::test_a_child_that_never_exits_is_killed_with_its_group": {
+   "call": 2.004,
+   "setup": 0.009,
+   "teardown": 0.0
+  },
+  "tests/lifecycle/test_launch_paths.py::test_bound_then_binding_lost[pruned_empty]": {
+   "call": 1.217,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_bound_then_binding_lost[several]": {
+   "call": 1.291,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_bound_then_binding_lost[zero]": {
+   "call": 1.12,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_explicit_run_delivers": {
+   "call": 1.837,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_first_superclaude_on_path_serves_both_processes": {
+   "call": 1.176,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_foreign_project_ask_is_not_relayed": {
+   "call": 1.187,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_fresh_session": {
+   "call": 1.935,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_match_then_malformed_row": {
+   "call": 1.054,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/lifecycle/test_launch_paths.py::test_one_run_delivers[bound]": {
+   "call": 2.393,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_one_run_delivers[discovered]": {
+   "call": 1.934,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_restart_does_not_resend": {
+   "call": 4.058,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/lifecycle/test_launch_paths.py::test_unbound_with_two_project_runs[order_pq]": {
+   "call": 1.086,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/observe/test_adapter.py::test_production_runner_kills_and_reaps_a_child_that_sleeps_past_the_timeout": {
+   "call": 1.503,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/observe/test_collector.py::test_readers_never_see_a_half_built_result_while_cycles_publish": {
+   "call": 8.282,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/observe/test_keys_spike.py::test_burst_of_keys_is_received_in_order_while_repainting": {
+   "call": 1.873,
+   "setup": 0.001,
+   "teardown": 0.101
+  },
+  "tests/observe/test_keys_spike.py::test_lone_escape_and_arrow_sequences_are_told_apart": {
+   "call": 0.96,
+   "setup": 0.001,
+   "teardown": 0.102
+  },
+  "tests/observe/test_keys_spike.py::test_terminal_attributes_restored[exception]": {
+   "call": 1.073,
+   "setup": 0.002,
+   "teardown": 0.101
+  },
+  "tests/observe/test_keys_spike.py::test_terminal_attributes_restored[sigterm]": {
+   "call": 0.952,
+   "setup": 0.001,
+   "teardown": 0.101
+  },
+  "tests/pipeline/test_thread_safety.py::TestRunnerThreadSafety::test_thread_safety_cancel_terminates_within_timeout": {
+   "call": 3.004,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/pipeline/test_trailing_gate.py::TestTrailingGateRunner::test_cancel_propagates": {
+   "call": 1.001,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/pipeline/test_trailing_gate.py::TestTrailingGateRunner::test_wait_for_pending_bounded_timeout": {
+   "call": 1.501,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/pr_submit/test_conflict_scripts.py::test_without_timeout_a_hung_read_is_stopped_at_the_budget": {
+   "call": 4.406,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/pr_submit/test_conflict_scripts.py::test_without_timeout_a_normal_run_still_succeeds": {
+   "call": 2.105,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/pr_submit/test_merge_guard_scenarios.py::test_guard_crash_boundaries_and_push_recovery_abc": {
+   "call": 2.079,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/pr_submit/test_merge_guard_scenarios.py::test_guard_rebinds_a_held_guard_to_the_next_cycle": {
+   "call": 1.141,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/pr_submit/test_merge_guard_scenarios.py::test_ready_call_bound_on_a_ci_fix_path": {
+   "call": 1.081,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/recommend/test_routing_refresh.py::test_every_mapped_test_function_exists": {
+   "call": 2.379,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_case_audit.py::test_after_one_drop_freeze_accepts_n_equal_to_the_survivors_and_refuses_one_more": {
+   "call": 1.148,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_case_audit.py::test_no_leak_reader_call_of_a_whole_run_holds_key_bytes": {
+   "call": 2.704,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_proxy.py::test_several_slots_run_side_by_side_with_their_own_ports_and_logs": {
+   "call": 1.463,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_proxy.py::test_stop_returns_only_after_the_process_exited_and_nothing_is_written_afterwards": {
+   "call": 1.071,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_proxy.py::test_the_default_log_is_a_fresh_file_when_none_is_given": {
+   "call": 0.996,
+   "setup": 0.106,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_proxy.py::test_unknown_ownership_needs_the_proxys_own_listening_line": {
+   "call": 1.536,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_runner.py::test_ten_percent_exactly_does_not_stop_an_arm": {
+   "call": 1.349,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_runner_judge.py::test_a_missed_insufficient_evidence_example_fails_the_fourteen_probe_form": {
+   "call": 1.382,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_runner_judge.py::test_a_study_run_by_the_runner_is_scored_by_score_study_without_a_layout_error": {
+   "call": 1.54,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_runner_judge.py::test_the_calibration_thresholds[wrong0-equal0-True]": {
+   "call": 1.112,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_runner_judge.py::test_the_calibration_thresholds[wrong1-equal1-False]": {
+   "call": 1.055,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/decide/eval/test_runner_judge.py::test_the_calibration_thresholds[wrong4-equal4-True]": {
+   "call": 1.2,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/review/decide/eval/test_runner_judge.py::test_the_calibration_thresholds[wrong6-equal6-False]": {
+   "call": 1.166,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/test_review_card_convert.py::test_unlisted_inputs_count_as_one_unconverted_unit[text7-yaml]": {
+   "call": 1.77,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/review/test_review_cluster.py::test_review_merge_v1_output_is_byte_identical_with_and_without_the_module": {
+   "call": 1.001,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/skills/iteration_plan/test_approved_guard.py::test_the_text_of_the_write_stands_at_its_three_named_sites_and_nowhere_else": {
+   "call": 1.005,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_approves_writes_and_closes_the_run": {
+   "call": 6.228,
+   "setup": 0.001,
+   "teardown": 0.002
+  },
+  "tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_reaches_the_approval_brief_offline": {
+   "call": 1.419,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/iteration_plan/test_untrusted_sites.py::test_apply_writes_none_of_an_injected_name_raw": {
+   "call": 5.135,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_a_clean_run_on_a_merged_pull_request_ends_complete_without_an_entry_line": {
+   "call": 1.084,
+   "setup": 0.004,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_a_filled_copy_of_the_verdict_template_passes": {
+   "call": 1.391,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_a_flagged_audit_leaves_the_issue_line_as_an_unflagged_run_does[CLOSED]": {
+   "call": 1.816,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_a_flagged_audit_leaves_the_issue_line_as_an_unflagged_run_does[OPEN]": {
+   "call": 1.87,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_a_not_done_verdict_never_completes_a_title_matched_task": {
+   "call": 1.196,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_every_gh_call_names_the_origin_repository_and_the_files_carry_repo": {
+   "call": 1.272,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_evidence_step_is_bounded_and_read_only": {
+   "call": 1.74,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_hand_run_with_no_orchestrator_and_no_orca": {
+   "call": 1.013,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_issue_failed_close_rerun_posts_no_second_note[close_fails]": {
+   "call": 1.243,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_issue_failed_close_rerun_posts_no_second_note[close_noop]": {
+   "call": 1.263,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_issue_note_value_of_each_case": {
+   "call": 2.451,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_issue_open_with_a_done_verdict_comments_then_closes": {
+   "call": 1.184,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_issue_second_run_on_a_closed_issue_writes_nothing": {
+   "call": 1.079,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[closing]": {
+   "call": 2.206,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[refs]": {
+   "call": 2.056,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_marker_by_an_author_who_cannot_close_is_absent[CONTRIBUTOR-maintain-0]": {
+   "call": 1.042,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_marker_by_an_author_who_cannot_close_is_absent[FIRST_TIME_CONTRIBUTOR-maintain-0]": {
+   "call": 1.14,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_marker_by_an_author_who_cannot_close_is_absent[MEMBER--1]": {
+   "call": 1.086,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_marker_by_an_author_who_cannot_close_is_absent[MEMBER-NOLOGIN-0]": {
+   "call": 1.015,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_marker_by_an_author_who_cannot_close_is_absent[MEMBER-none-1]": {
+   "call": 1.426,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_marker_by_an_author_who_cannot_close_is_absent[MEMBER-perm6-1]": {
+   "call": 1.183,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_marker_by_an_author_who_cannot_close_is_absent[MEMBER-read-1]": {
+   "call": 1.205,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_not_done_posts_one_marked_note_and_never_closes": {
+   "call": 1.04,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_rendered_notes_hold_no_slot_and_no_slot_list": {
+   "call": 1.583,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_rendered_notes_say_completed_merged_and_never_the_released_word": {
+   "call": 1.558,
+   "setup": 0.004,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_scripts_never_print_or_write_a_secret": {
+   "call": 1.042,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_terminal_a_full_run_has_one_task_update_one_release_and_a_safe_rerun": {
+   "call": 2.09,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_the_only_writes_of_a_full_run_are_one_note_one_close_and_one_task_update": {
+   "call": 1.001,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_unclear_and_missing_verdict_write_nothing": {
+   "call": 1.273,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[last_file_of_last_pr]": {
+   "call": 1.811,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[middle_pr]": {
+   "call": 1.552,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_and_linked]": {
+   "call": 1.628,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_first]": {
+   "call": 1.598,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_names_inside_a_path_are_not_refused": {
+   "call": 1.261,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_a_quoted_pull_request_title": {
+   "call": 2.105,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[A\\u2013B]": {
+   "call": 2.273,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[A\\u2014B]": {
+   "call": 2.739,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[anthropic]": {
+   "call": 4.108,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[claude]": {
+   "call": 4.01,
+   "setup": 0.002,
+   "teardown": 0.002
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[fable]": {
+   "call": 4.165,
+   "setup": 0.002,
+   "teardown": 0.003
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[gemini]": {
+   "call": 3.545,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[gpt]": {
+   "call": 3.926,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[haiku]": {
+   "call": 4.126,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[llama]": {
+   "call": 3.19,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[mistral]": {
+   "call": 3.198,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[openai]": {
+   "call": 3.728,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[opus]": {
+   "call": 3.831,
+   "setup": 0.002,
+   "teardown": 0.002
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_refuses_an_agent_or_model_name_or_a_dash[sonnet]": {
+   "call": 3.82,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_shape_accepts_each_closed_word": {
+   "call": 2.484,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_shape_refuses_a_malformed_file[reason_on_two_lines]": {
+   "call": 0.943,
+   "setup": 0.085,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[absent_file]": {
+   "call": 1.479,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[last_character_cut_off]": {
+   "call": 1.31,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[listed_under_another_pr]": {
+   "call": 1.319,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_with_cited_facts_that_are_in_the_evidence_passes": {
+   "call": 3.017,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_closeout_protocol.py::test_verdict_without_a_usable_dir_is_refused_as_no_verdict": {
+   "call": 1.066,
+   "setup": 0.001,
+   "teardown": 0.001
+  },
+  "tests/skills/test_coordinator_guide_load.py::test_timeout_is_refused": {
+   "call": 1.008,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/skills/test_issue_orca_worktree.py::test_fo6_create_timeout_is_followed_by_the_second_list": {
+   "call": 3.156,
+   "setup": 0.119,
+   "teardown": 0.001
+  },
+  "tests/skills/test_issue_orca_worktree.py::test_fo6_create_timeout_with_no_new_row_is_failed_not_a_crash": {
+   "call": 1.127,
+   "setup": 0.052,
+   "teardown": 0.0
+  },
+  "tests/skills/test_issue_orca_worktree.py::test_ft4_a_timed_out_create_closes_nothing": {
+   "call": 3.136,
+   "setup": 0.05,
+   "teardown": 0.0
+  },
+  "tests/skills/test_issue_orca_worktree.py::test_la3_launch_failure_removes_the_record_and_prints_a_hand_command[timeout]": {
+   "call": 1.14,
+   "setup": 0.12,
+   "teardown": 0.0
+  },
+  "tests/skills/test_model_alias_policy.py::test_python_selection_constants_are_not_full_model_ids": {
+   "call": 5.325,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_merge_rerun_after_the_merge_is_already_final_with_no_second_merge": {
+   "call": 1.049,
+   "setup": 0.093,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_protocol.py::test_tag_a_record_for_an_older_head_stops_and_the_current_head_tags": {
+   "call": 1.099,
+   "setup": 0.115,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_reads_the_parent_from_the_end_of_the_tag_message": {
+   "call": 1.246,
+   "setup": 0.144,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_a_tagged_run_resumes_when_staging_moved": {
+   "call": 0.924,
+   "setup": 0.092,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_close_accepts_the_evidence_the_running_account_posted": {
+   "call": 0.98,
+   "setup": 0.085,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_close_posts_the_evidence_once_reads_it_back_and_closes_rows_then_the_parent": {
+   "call": 0.935,
+   "setup": 0.088,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_close_rerun_after_a_refused_parent_close_posts_nothing_again": {
+   "call": 1.442,
+   "setup": 0.164,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_in_tagged_and_in_done_reads_no_prep": {
+   "call": 0.935,
+   "setup": 0.09,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_publish_rerun_after_a_refused_create_finishes_and_never_creates_twice": {
+   "call": 0.969,
+   "setup": 0.164,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits[199]": {
+   "call": 2.012,
+   "setup": 0.09,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits[200]": {
+   "call": 1.991,
+   "setup": 0.094,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_protocol.py::test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits[201]": {
+   "call": 1.94,
+   "setup": 0.083,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_a_dispatch_call_that_times_out_is_reconciled_with_the_run_list_and_the_build_is_followed": {
+   "call": 1.254,
+   "setup": 0.097,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_a_dispatch_call_that_times_out_with_no_new_run_is_also_uncertain": {
+   "call": 1.922,
+   "setup": 0.098,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_a_gh_call_that_hangs_is_cut_at_its_bound_also_when_timeout_is_not_on_the_path": {
+   "call": 1.031,
+   "setup": 0.092,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_a_gh_call_that_hangs_past_its_bound_is_a_failed_read": {
+   "call": 1.02,
+   "setup": 0.12,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_a_run_that_does_not_finish_in_the_wait_bound_is_timeout_and_nothing_is_cancelled": {
+   "call": 1.204,
+   "setup": 0.091,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_a_run_view_that_hangs_ends_the_script_within_its_bounds": {
+   "call": 1.156,
+   "setup": 0.092,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_guard_a_real_promoted_line_gives_the_commit_the_dispatch_carries": {
+   "call": 1.341,
+   "setup": 0.099,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_the_baseline_is_the_newest_dispatch_runs_not_the_newest_of_all_events": {
+   "call": 1.167,
+   "setup": 0.095,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_build_template.py::test_the_scan_stops_at_its_bound": {
+   "call": 2.139,
+   "setup": 0.094,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_coverage.py::test_every_paths_glob_matches_a_real_path": {
+   "call": 3.885,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_a4_real_path_is_green_when_nothing_leaks_and_keeps_its_root": {
+   "call": 2.387,
+   "setup": 0.023,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_a4_real_path_is_red_when_the_install_prints_the_token": {
+   "call": 2.5,
+   "setup": 0.023,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_a4_with_a_private_origin_keeps_its_injection_and_goes_green": {
+   "call": 2.465,
+   "setup": 0.039,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_a_reachable_origin_installs_from_the_git_url": {
+   "call": 2.542,
+   "setup": 0.032,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_an_origin_that_cannot_serve_the_commit_installs_from_a_local_archive[unpublished-origin lists no ref at commit ]": {
+   "call": 2.367,
+   "setup": 0.022,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_an_origin_that_cannot_serve_the_commit_installs_from_a_local_archive[unreachable-origin cannot be read without a credential]": {
+   "call": 2.398,
+   "setup": 0.021,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_install_scenario_installs_the_candidate_and_keeps_its_root": {
+   "call": 1.32,
+   "setup": 0.025,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_other_scenario_real_path_never_forwards_the_callers_tokens": {
+   "call": 2.356,
+   "setup": 0.028,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_real_home_change_is_reported_red": {
+   "call": 2.398,
+   "setup": 0.031,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_the_source_is_decided_once_for_a_run_with_two_installs": {
+   "call": 2.318,
+   "setup": 0.078,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_u1_real_path_is_green_and_removes_its_root": {
+   "call": 2.259,
+   "setup": 0.021,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_e2e_install.py::test_u1_real_path_names_each_failed_check_and_keeps_the_root": {
+   "call": 2.391,
+   "setup": 0.02,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_a_fast_open_writes_the_mode_line_and_rows_files_only_the_safety_rows": {
+   "call": 1.204,
+   "setup": 0.129,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_a_fast_parent_counts_the_100_row_limit_on_the_safety_rows": {
+   "call": 4.664,
+   "setup": 0.115,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_helper_is_found_in_the_home_copy_first_then_the_project_copy": {
+   "call": 1.014,
+   "setup": 0.105,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_helper_text_never_forges_a_line_or_carries_a_control_character": {
+   "call": 7.136,
+   "setup": 0.127,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_created_row_that_is_not_listed_is_an_orphan": {
+   "call": 1.309,
+   "setup": 0.11,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_failed_create_stops_the_run_and_names_the_row": {
+   "call": 1.184,
+   "setup": 0.088,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_failed_set_on_one_row_never_stops_the_pass[reply0-UNSET G02 #102 Iteration current: no iteration covers today]": {
+   "call": 1.188,
+   "setup": 0.066,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_failed_set_on_one_row_never_stops_the_pass[reply1-UNSET G02 #102 settings: ]": {
+   "call": 1.129,
+   "setup": 0.065,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_failed_set_on_one_row_never_stops_the_pass[reply2-UNSET G02 #102 settings: ]": {
+   "call": 1.285,
+   "setup": 0.068,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_failed_view_is_an_unset_for_type_label_and_body": {
+   "call": 1.367,
+   "setup": 0.104,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_heading_inside_a_fenced_block_is_not_a_step": {
+   "call": 1.624,
+   "setup": 0.239,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_partial_rerun_files_only_the_missing_rows": {
+   "call": 1.259,
+   "setup": 0.201,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_run_of_braces_is_neutralised_to_the_end": {
+   "call": 1.617,
+   "setup": 0.332,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_safety_row_gets_urgent_and_the_others_high": {
+   "call": 1.492,
+   "setup": 0.081,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_third_brace_cannot_rebuild_a_slot_from_step_text[PARENT]": {
+   "call": 1.828,
+   "setup": 0.141,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_a_third_brace_cannot_rebuild_a_slot_from_step_text[ROW]": {
+   "call": 1.731,
+   "setup": 0.329,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_body_is_the_template_filled": {
+   "call": 1.704,
+   "setup": 0.302,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_comment_marks_in_step_text_are_neutralised_in_the_body": {
+   "call": 1.651,
+   "setup": 0.112,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_create_argument_vector_is_exact": {
+   "call": 1.925,
+   "setup": 0.125,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_cross_cutting_rows_are_taken_as_they_are": {
+   "call": 0.966,
+   "setup": 0.12,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_expansion_group_with_and_without_tier_c": {
+   "call": 3.346,
+   "setup": 0.129,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_files_a_row_whose_criteria_are_larger_than_one_argument": {
+   "call": 3.615,
+   "setup": 0.071,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_files_every_row_and_prints_the_summary": {
+   "call": 1.451,
+   "setup": 0.127,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_helper_and_gh_text_never_forge_a_line": {
+   "call": 1.372,
+   "setup": 0.114,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_ignores_a_lookalike_of_another_author_or_another_parent": {
+   "call": 1.462,
+   "setup": 0.089,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_more_than_100_rows_refuses_before_any_create": {
+   "call": 4.593,
+   "setup": 0.099,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_never_prints_a_title_or_login_from_the_sub_issue_list": {
+   "call": 0.995,
+   "setup": 0.079,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_no_promotion_pr_fills_none_found_and_warns_once[empty]": {
+   "call": 1.429,
+   "setup": 0.109,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_no_promotion_pr_fills_none_found_and_warns_once[fails]": {
+   "call": 1.272,
+   "setup": 0.077,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_no_promotion_pr_fills_none_found_and_warns_once[not_json]": {
+   "call": 1.43,
+   "setup": 0.075,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_no_promotion_pr_fills_none_found_and_warns_once[stranger]": {
+   "call": 1.423,
+   "setup": 0.077,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_promotion_pr_is_the_newest_one_of_the_running_login": {
+   "call": 1.465,
+   "setup": 0.1,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_read_back_failures_are_unset_lines_of_the_row": {
+   "call": 1.48,
+   "setup": 0.093,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_reads_a_paginated_sub_issue_list": {
+   "call": 0.992,
+   "setup": 0.106,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_refuses_a_commit_that_is_not_the_parents": {
+   "call": 1.479,
+   "setup": 0.079,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_rerun_finds_every_row_by_its_marker_and_creates_nothing": {
+   "call": 1.266,
+   "setup": 0.184,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_runs_the_helper_after_all_rows_are_created": {
+   "call": 1.598,
+   "setup": 0.096,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_step_text_cannot_forge_a_marker_a_slot_or_a_control_character": {
+   "call": 1.689,
+   "setup": 0.119,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_the_type_the_label_and_the_helper_are_checked_before_any_create": {
+   "call": 1.255,
+   "setup": 0.099,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_unset_counts_every_unset_line_and_exit_code_follows": {
+   "call": 1.38,
+   "setup": 0.092,
+   "teardown": 0.001
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_with_nothing_created_reads_the_list_once": {
+   "call": 1.029,
+   "setup": 0.066,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_file_tests.py::test_rows_without_the_marker_replacement_the_raw_text_reaches_the_body": {
+   "call": 1.525,
+   "setup": 0.128,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_promote.py::test_run_refuses_a_merge_commit_that_is_not_the_candidate[tree]": {
+   "call": 0.72,
+   "setup": 0.353,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_promote.py::test_the_ci_wait_always_makes_one_poll": {
+   "call": 1.428,
+   "setup": 0.101,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_promote.py::test_the_ci_wait_is_bounded_by_wall_time_not_by_attempts": {
+   "call": 2.73,
+   "setup": 0.065,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_promote.py::test_the_merge_checkout_and_bookmark_exist_until_the_merge": {
+   "call": 0.969,
+   "setup": 0.093,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_failed_row_runs_again_after_a_fix_but_a_row_with_no_paths_stays_failed": {
+   "call": 1.549,
+   "setup": 0.135,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_failed_safety_row_stays_failed_under_a_waiver": {
+   "call": 0.985,
+   "setup": 0.246,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_fast_parent_builds_its_verdict_over_the_safety_rows_only": {
+   "call": 1.247,
+   "setup": 0.137,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-copies]": {
+   "call": 0.881,
+   "setup": 0.132,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-false]": {
+   "call": 0.933,
+   "setup": 0.153,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[a b.py-true]": {
+   "call": 0.887,
+   "setup": 0.139,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-copies]": {
+   "call": 1.016,
+   "setup": 0.142,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-false]": {
+   "call": 0.897,
+   "setup": 0.14,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_file_moved_out_of_the_paths_of_a_row_runs_that_row_again[one.py-true]": {
+   "call": 0.861,
+   "setup": 0.149,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_fourth_head_escalates_because_no_pass_can_be_recorded_on_it": {
+   "call": 0.875,
+   "setup": 0.14,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_merge_before_the_promotion_merge_is_not_warned": {
+   "call": 1.021,
+   "setup": 0.164,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_merge_without_a_pull_request_subject_after_the_promotion_is_warned": {
+   "call": 1.126,
+   "setup": 0.157,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_second_no_go_post_is_final_too": {
+   "call": 1.263,
+   "setup": 0.1,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_second_pass_after_a_fix_gives_a_pass_with_one_fix_cycle": {
+   "call": 1.647,
+   "setup": 0.124,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_second_post_prints_the_existing_record_and_posts_nothing": {
+   "call": 1.807,
+   "setup": 0.098,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_strangers_comments_and_issues_are_ignored": {
+   "call": 0.744,
+   "setup": 0.265,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_waiver_is_bound_to_the_live_head": {
+   "call": 1.745,
+   "setup": 0.176,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_a_waiver_without_quoted_words_or_reason_or_head_is_ignored[no head]": {
+   "call": 1.049,
+   "setup": 0.173,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_already_final_compares_nothing_about_the_follow_up": {
+   "call": 1.124,
+   "setup": 0.095,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_an_owner_extra_is_counted_on_top_of_the_catalogue_rows": {
+   "call": 1.576,
+   "setup": 0.15,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_build_accepts_parsed_results_larger_than_one_argument_can_carry": {
+   "call": 0.949,
+   "setup": 0.096,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_build_accepts_waivers_larger_than_one_argument_can_carry": {
+   "call": 1.183,
+   "setup": 0.119,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_build_refuses_a_comment_list_that_is_not_json": {
+   "call": 0.842,
+   "setup": 0.185,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_check_reads_a_version_with_a_suffix": {
+   "call": 0.947,
+   "setup": 0.097,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_go_no_go_go_posts_the_third_and_check_prints_ok": {
+   "call": 1.061,
+   "setup": 0.099,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_never_run_rows_do_not_escalate_a_third_pass": {
+   "call": 0.918,
+   "setup": 0.156,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_no_go_go_no_go_posts_the_third_and_check_refuses": {
+   "call": 0.916,
+   "setup": 0.218,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final[another decision]": {
+   "call": 0.884,
+   "setup": 0.377,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_post_refuses_go_when_a_row_is_missing_or_no_row_was_filed": {
+   "call": 0.929,
+   "setup": 0.098,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_post_refuses_go_when_the_third_pass_escalates": {
+   "call": 1.832,
+   "setup": 0.096,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_post_runs_the_same_computation_as_build": {
+   "call": 1.17,
+   "setup": 0.096,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_post_then_check_round_trip_prints_the_ok_line": {
+   "call": 1.165,
+   "setup": 0.158,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_several_follow_up_issues_go_in_the_record_over_a_pass_with_medium_findings": {
+   "call": 1.09,
+   "setup": 0.105,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_text_of_a_waiver_cannot_forge_a_line_or_a_record_key": {
+   "call": 0.865,
+   "setup": 0.209,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_the_fixes_are_the_merges_after_the_promotion_merge": {
+   "call": 1.019,
+   "setup": 0.17,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_the_flags_parent_and_commit_are_checked": {
+   "call": 1.035,
+   "setup": 0.138,
+   "teardown": 0.0
+  },
+  "tests/skills/test_release_testing_record.py::test_the_newest_waiver_of_a_row_is_the_one_printed": {
+   "call": 0.861,
+   "setup": 0.147,
+   "teardown": 0.0
+  },
+  "tests/skills/test_review_severity_rule.py::test_f_no_old_cap_numbers_outside_implement_protocol": {
+   "call": 1.015,
+   "setup": 0.0,
+   "teardown": 0.0
+  },
+  "tests/skills/test_review_severity_rule.py::test_i_no_swept_wording_in_tracked_primitives": {
+   "call": 1.456,
+   "setup": 0.0,
+   "teardown": 0.0
+  },
+  "tests/skills/test_spec_panel_stoprule_unattended.py::test_every_finalized_fixture_report_passes_check": {
+   "call": 0.0,
+   "setup": 3.058,
+   "teardown": 0.0
+  },
+  "tests/skills/test_stoprule_script.py::test_review4_escalation_holds_cap_sentence_and_unadjudicated_items": {
+   "call": 1.037,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/swarm/test_no_external_frameworks.py::test_swarm_sources_token_audit": {
+   "call": 3.976,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/swarm/test_no_response_cache.py::test_no_forbidden_dotted_cache_targets": {
+   "call": 1.066,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/swarm/test_non_claude_caller.py::test_caller_kind_does_not_alter_structural_contract": {
+   "call": 1.212,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/swarm/test_non_claude_caller.py::test_sh_wrapper_and_direct_subprocess_produce_byte_identical_contract": {
+   "call": 1.341,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/swarm/test_non_claude_caller.py::test_stdout_summary_matches_between_harnesses": {
+   "call": 1.232,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/swarm/test_tmux_detached.py::test_detached_live_cli_child_publishes_completion[absolute]": {
+   "call": 1.237,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/swarm/test_tmux_detached.py::test_detached_live_cli_child_publishes_completion[relative]": {
+   "call": 1.248,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/sweep/test_inbox_source.py::test_a_hung_peek_is_stopped_inside_the_budget": {
+   "call": 1.022,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/sweep/test_pr_source.py::test_a_hung_gh_executable_is_stopped_inside_the_budget": {
+   "call": 1.014,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/sweep/test_probes_allowlist.py::test_contract_fields_are_read_by_yaml_safe_load[nested-too-deep]": {
+   "call": 1.762,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_a_birth_time_of_zero_still_reads_times_unavailable": {
+   "call": 1.274,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_a_helper_that_fails_or_answers_short_leaves_the_list_unchanged": {
+   "call": 1.899,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_a_hidden_agent_row_of_another_worktree_is_not_an_other_worktree_session": {
+   "call": 1.088,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_a_live_lock_holder_is_waited_for_and_a_killed_one_frees_it": {
+   "call": 2.063,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_a_blank_line_means_enter": {
+   "call": 2.083,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_a_name_with_spaces_is_a_name": {
+   "call": 1.823,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores": {
+   "call": 1.094,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_gives_up_after_the_limit_with_exit_1": {
+   "call": 1.247,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_hint_placeholder_follows_the_limit": {
+   "call": 1.095,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question": {
+   "call": 5.967,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_limit_starts_again_after_a_star": {
+   "call": 3.491,
+   "setup": 0.005,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_limit_with_leading_zeros_is_read_as_the_number": {
+   "call": 2.208,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_ask_star_lists_the_saved_sessions_and_asks_again": {
+   "call": 1.255,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_ccsession_launch_origin_follows_terminal_and_claudecode": {
+   "call": 1.083,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_here_lists_this_worktree_then_removed_ones_and_counts_the_rest": {
+   "call": 1.402,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_list_warns_on_stderr_only_and_only_when_retention_is_short": {
+   "call": 1.683,
+   "setup": 0.004,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listing_creates_and_changes_no_file_in_home_or_tmp": {
+   "call": 1.769,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listing_never_writes_the_name_lists": {
+   "call": 1.734,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listing_starts_a_fixed_number_of_processes_per_saved_name[args0-per_row0]": {
+   "call": 2.648,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listing_starts_a_fixed_number_of_processes_per_saved_name[args1-per_row1]": {
+   "call": 1.456,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_listing_starts_a_fixed_number_of_processes_per_saved_name[args2-per_row2]": {
+   "call": 1.519,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listings_and_the_question_never_fail_on_a_bad_keep_days[-4]": {
+   "call": 1.31,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listings_and_the_question_never_fail_on_a_bad_keep_days[0]": {
+   "call": 1.254,
+   "setup": 0.011,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listings_and_the_question_never_fail_on_a_bad_keep_days[29]": {
+   "call": 1.137,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_listings_and_the_question_never_fail_on_a_bad_keep_days[abc]": {
+   "call": 1.278,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_listings_say_when_agent_sessions_are_past_the_days": {
+   "call": 1.131,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_name_holder_and_repo_name_direct[name-holder near misses]": {
+   "call": 1.395,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_a_new_tab_or_a_rerun_is_still_asked[same terminal, run again by hand]": {
+   "call": 1.209,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_ask_question_hint_follows_the_limit_and_the_timeout_auto_names": {
+   "call": 2.698,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_ccsession_name_longer_than_the_limit_is_dropped_not_cut": {
+   "call": 1.041,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_coordinator_refuses_live_holder[holder killed before the launch]": {
+   "call": 1.006,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal": {
+   "call": 1.086,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_invalid_ccsession_name_never_stops_claude[300 characters]": {
+   "call": 1.327,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_invalid_ccsession_name_never_stops_claude[blank]": {
+   "call": 1.245,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_invalid_ccsession_name_never_stops_claude[newline]": {
+   "call": 1.325,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_invalid_ccsession_name_never_stops_claude[tab]": {
+   "call": 1.297,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_prefill_passes_through_and_its_text_is_not_a_flag": {
+   "call": 1.165,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_print_mode_is_untagged_and_never_asked[--print]": {
+   "call": 1.019,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_print_mode_is_untagged_and_never_asked[-p-only]": {
+   "call": 1.195,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_print_mode_is_untagged_and_never_asked[-p]": {
+   "call": 1.028,
+   "setup": 0.003,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_relaunch_whose_conversation_is_gone_is_asked": {
+   "call": 1.27,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_relaunch_without_a_terminal_or_autostart_changes_nothing": {
+   "call": 1.236,
+   "setup": 0.004,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_tab_follows_a_rename_of_the_launched_session[native]": {
+   "call": 1.065,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_two_tabs_never_reopen_the_same_session": {
+   "call": 2.001,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_typed_option_looking_text_at_the_question": {
+   "call": 1.551,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_orca_unanswered_question_is_auto_named": {
+   "call": 1.704,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_profiles_launch_expected_models_and_windows": {
+   "call": 3.466,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_refresh_never_waits_past_its_limit": {
+   "call": 1.554,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_renamed_profiles_are_rejected": {
+   "call": 1.519,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_sessions_renamed_to_one_name_at_once_both_stay_listed": {
+   "call": 2.891,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_shim_is_detected_without_lsof": {
+   "call": 1.589,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[escaped-quote-and-backslash]": {
+   "call": 1.218,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[first-cwd-no-match]": {
+   "call": 1.234,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[invalid-utf8]": {
+   "call": 1.334,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[non-ascii]": {
+   "call": 1.352,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[nul-byte]": {
+   "call": 1.518,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[small-file]": {
+   "call": 1.45,
+   "setup": 0.002,
+   "teardown": 0.002
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[straddles-the-head-cut-big-file]": {
+   "call": 1.486,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[straddles-the-head-cut]": {
+   "call": 1.502,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[tail-only]": {
+   "call": 1.4,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[tail-starts-mid-line]": {
+   "call": 1.533,
+   "setup": 0.003,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_start_folder_as_the_shell[unread-middle]": {
+   "call": 1.524,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_transcripts_as_the_shell[missing]": {
+   "call": 1.09,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_transcripts_as_the_shell[names-with-escapes]": {
+   "call": 1.24,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_transcripts_as_the_shell[one-name]": {
+   "call": 1.215,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_transcripts_as_the_shell[other-folder]": {
+   "call": 1.074,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_transcripts_as_the_shell[two-copies]": {
+   "call": 1.084,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_helper_finds_the_same_transcripts_as_the_shell[unreadable-topic]": {
+   "call": 1.029,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_the_transcript_index_is_built_once_for_the_whole_list": {
+   "call": 1.486,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_with_the_helper_a_listing_starts_two_dates_and_a_stat_per_saved_name[args0]": {
+   "call": 1.627,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_with_the_helper_a_listing_starts_two_dates_and_a_stat_per_saved_name[args1]": {
+   "call": 1.508,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tag.py::test_with_the_helper_a_listing_starts_two_dates_and_a_stat_per_saved_name[args2]": {
+   "call": 1.559,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_a_busy_shim_is_never_stopped_by_a_new_launch": {
+   "call": 8.642,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_anthropic_model_from_a_tier_the_user_may_not_use_is_ignored": {
+   "call": 1.556,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_anthropic_model_is_the_default_when_in_an_allowed_tier": {
+   "call": 1.415,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_connect_timeout_is_unreachable_not_a_switch": {
+   "call": 2.114,
+   "setup": 0.002,
+   "teardown": 0.387
+  },
+  "tests/unit/test_ccsession_tiers.py::test_cooldown_expires_and_repeats": {
+   "call": 2.519,
+   "setup": 0.002,
+   "teardown": 0.499
+  },
+  "tests/unit/test_ccsession_tiers.py::test_default_tier_unset_or_invalid_is_reported": {
+   "call": 1.257,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_every_shim_launch_gets_the_port_for_its_settings": {
+   "call": 1.327,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_forced_in_window_shim_port_is_skipped": {
+   "call": 8.82,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_headers_slow_after_the_first_byte_are_not_a_stall": {
+   "call": 3.115,
+   "setup": 0.002,
+   "teardown": 0.39
+  },
+  "tests/unit/test_ccsession_tiers.py::test_https_gateway_start_timer_switches": {
+   "call": 3.118,
+   "setup": 0.062,
+   "teardown": 0.325
+  },
+  "tests/unit/test_ccsession_tiers.py::test_launch_never_attaches_to_a_shim_that_won_the_port_race": {
+   "call": 4.505,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_limited_user_gets_only_their_tiers": {
+   "call": 3.13,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_limited_user_may_name_a_suffixed_picker_id": {
+   "call": 2.474,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_listed_user_starts_on_their_tier": {
+   "call": 2.361,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_long_pause_after_a_reply_starts_is_not_cut": {
+   "call": 2.633,
+   "setup": 0.003,
+   "teardown": 0.477
+  },
+  "tests/unit/test_ccsession_tiers.py::test_lowercase_accept_encoding_still_fails_over": {
+   "call": 0.611,
+   "setup": 0.002,
+   "teardown": 0.389
+  },
+  "tests/unit/test_ccsession_tiers.py::test_mac_and_todays_coder_env_keep_profiles": {
+   "call": 1.502,
+   "setup": 0.009,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_model_and_tier_flags_win_over_anthropic_model": {
+   "call": 1.368,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]": {
+   "call": 1.311,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]": {
+   "call": 1.181,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]": {
+   "call": 1.286,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[non-tier]": {
+   "call": 1.063,
+   "setup": 0.005,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]": {
+   "call": 1.24,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]": {
+   "call": 1.253,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]": {
+   "call": 1.276,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[warmup-failure]": {
+   "call": 1.265,
+   "setup": 0.002,
+   "teardown": 0.001
+  },
+  "tests/unit/test_ccsession_tiers.py::test_no_reply_before_timeout_switches": {
+   "call": 1.109,
+   "setup": 0.002,
+   "teardown": 0.498
+  },
+  "tests/unit/test_ccsession_tiers.py::test_no_time_limit_once_a_reply_starts[claude-gw-kimi-k3]": {
+   "call": 3.114,
+   "setup": 0.002,
+   "teardown": 0.499
+  },
+  "tests/unit/test_ccsession_tiers.py::test_no_time_limit_once_a_reply_starts[claude-gw-tier2]": {
+   "call": 3.111,
+   "setup": 0.003,
+   "teardown": 0.499
+  },
+  "tests/unit/test_ccsession_tiers.py::test_no_time_limit_once_a_reply_starts[gpt-6.1-sol]": {
+   "call": 3.116,
+   "setup": 0.003,
+   "teardown": 0.499
+  },
+  "tests/unit/test_ccsession_tiers.py::test_non_streamed_tier_request_waits_without_limit": {
+   "call": 2.614,
+   "setup": 0.002,
+   "teardown": 0.498
+  },
+  "tests/unit/test_ccsession_tiers.py::test_owner_unknown_with_access_set_says_so": {
+   "call": 3.158,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_relative_defaults_path_keeps_each_directory_on_its_own_shim": {
+   "call": 2.673,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_retry_after_sets_the_cooldown": {
+   "call": 1.316,
+   "setup": 0.002,
+   "teardown": 0.5
+  },
+  "tests/unit/test_ccsession_tiers.py::test_role_holder_launches_on_tier1a_and_named_models_take_env_windows": {
+   "call": 2.29,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_shim_outlives_the_terminal_that_started_it": {
+   "call": 5.619,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_show_all_launch_runs_its_own_shim": {
+   "call": 1.204,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_small_streamed_events_are_passed_on_at_once[claude-gw-tier2]": {
+   "call": 4.615,
+   "setup": 0.002,
+   "teardown": 0.391
+  },
+  "tests/unit/test_ccsession_tiers.py::test_small_streamed_events_are_passed_on_at_once[gpt-6.1-sol]": {
+   "call": 4.616,
+   "setup": 0.002,
+   "teardown": 0.389
+  },
+  "tests/unit/test_ccsession_tiers.py::test_tier_flag_and_named_model": {
+   "call": 4.645,
+   "setup": 0.004,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_tier_launch_permissions_default_keeps_tier_routing": {
+   "call": 1.402,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_tiers_off_launch_never_takes_over_a_tier_shim": {
+   "call": 2.404,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_unlisted_user_starts_on_the_default_tier_with_every_tier": {
+   "call": 3.226,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_upgraded_code_starts_a_new_shim_and_keeps_the_old": {
+   "call": 3.217,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_windows_go_straight_to_claude_code_with_no_file": {
+   "call": 1.639,
+   "setup": 0.001,
+   "teardown": 0.0
+  },
+  "tests/unit/test_ccsession_tiers.py::test_workspace_without_tier1a_and_tier1b_exports_only_its_tiers": {
+   "call": 1.365,
+   "setup": 0.002,
+   "teardown": 0.0
+  },
+  "tests/vcs/test_contract.py::test_every_verb_carries_the_fields_the_design_lists": {
+   "call": 1.359,
+   "setup": 0.222,
+   "teardown": 0.0
+  },
+  "tests/vcs/test_contract.py::test_every_verb_prints_one_sorted_json_line_with_the_envelope": {
+   "call": 1.148,
+   "setup": 0.18,
+   "teardown": 0.0
+  },
+  "tests/vcs/test_contract.py::test_two_runs_on_the_same_inputs_give_the_same_bytes": {
+   "call": 2.294,
+   "setup": 0.332,
+   "teardown": 0.0
+  },
+  "tests/vcs/test_worktree_protection.py::test_an_orphan_hook_rewrites_files_after_git_was_killed": {
+   "call": 2.314,
+   "setup": 0.043,
+   "teardown": 0.0
+  },
+  "tests/vcs/test_worktree_protection.py::test_every_edit_outside_s_is_restorable_after_an_interrupted_hook[timeout]": {
+   "call": 1.296,
+   "setup": 0.043,
+   "teardown": 0.0
+  },
+  "tests/worktree_cleanup/test_retire_copy.py::test_the_script_launched_by_absolute_path_runs_retire_copy_from_its_own_checkout": {
+   "call": 2.26,
+   "setup": 0.055,
+   "teardown": 0.0
+  },
+  "tests/worktree_cleanup/test_safety.py::test_no_command_of_any_verb_on_any_branch_is_forbidden": {
+   "call": 0.001,
+   "setup": 1.03,
+   "teardown": 0.0
+  },
+  "tests/worktree_cleanup/test_safety.py::test_no_output_holds_a_forbidden_word_or_a_secret": {
+   "call": 0.003,
+   "setup": 1.02,
+   "teardown": 0.0
+  },
+  "tests/worktree_cleanup/test_safety.py::test_the_token_goes_only_to_gh_the_landed_check_and_the_evidence_push": {
+   "call": 0.05,
+   "setup": 0.966,
+   "teardown": 0.0
+  },
+  "tests/worktree_cleanup/test_save_limit.py::test_the_save_keeps_exactly_the_limit_and_drops_the_rest": {
+   "call": 5.779,
+   "setup": 0.096,
+   "teardown": 0.0
+  }
+ },
+ "source_run": "https://github.com/IronbellyOrg/IronClaude/actions/runs/51151346015"
 }

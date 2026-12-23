@@ -24,7 +24,7 @@ from typing import Any
 from superclaude.cli.sweep.asks import MACHINE_PREFIXES as _DETECTOR_PREFIXES
 from superclaude.cli.sweep.asks import NUDGES
 
-# One constant of machine markers: the detector's six injected prefixes, the three texts this
+# One constant of machine markers: the detector's seven injected prefixes, the three texts this
 # system sends itself and the host's background-task notice (issue 1628: the host records it as a
 # typed user record, so it must not cut a relay window or pass as an owner's reply; it is added
 # here only, never to the sweep detector's tuple). A record whose stripped text starts with a

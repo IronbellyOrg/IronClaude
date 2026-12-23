@@ -1,0 +1,22 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-issue1599WithThe-20261222-184033
++slug: TASK-WF-issue1599WithThe-20261222-184246
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -109,8 +109,8 @@
+ Covers: REQ-1599002
+ 
+ Acceptance criteria:
+-- A seeded `working` row observed `quiet` creates a candidate and sends nothing on the first observation, sends exactly one `class_changed` change (its `from` is `{"progress": "advancing"}` and its `to` is `{"progress": "quiet"}`) on an observation at least `HYSTERESIS_S` later, and sends nothing on a third observation with the value unchanged (the quiet-flip wake test).
+-- A row that returns to `advancing` before confirmation sends nothing (revert), and one that returns after the wake sends one `class_changed` back to `advancing` and nothing more while the value is unchanged.
++- A seeded `working` row observed `quiet` creates a candidate and sends nothing on the first observation, sends exactly one `class_changed` change (its `from` is `{"progress": "advancing"}` and its `to` is `{"progress": "quiet"}`) on an observation at least `HYSTERESIS_S` later, and, once the test has stored the wake result's `snapshot` as the baseline (a `DetectorState` built from it, as the pending-slot code does on an accepted send, because `Detection.state()` keeps the old baseline until then; R3:F2), sends nothing on a third observation with the value unchanged (the quiet-flip wake test).
++- A row that returns to `advancing` before confirmation sends nothing (revert), and one that returns after the wake (fed to the same stored-snapshot baseline; R3:F2) sends one `class_changed` back to `advancing` and nothing more while the value is unchanged.
+ - A baseline record written without a `progress` key (built by deleting the key from a `fold` record) against an `advancing` row sends nothing.
+ - The existing new-row test near `test_changes.py` line 119 passes with `"progress": "advancing"` in the expected `to` value.
+ - The new tests fail when `"progress"` is removed from `FINGERPRINT_FIELDS` and pass with it (recorded once in `./artifacts/t6-fails-without.md`); the whole of `tests/coord_watch/` passes.

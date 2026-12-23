@@ -4,7 +4,7 @@ Loaded in create Wave 5.
 
 Spawn workers with `subagent_type: issue-worker-t<N>` and never pass the `model` parameter. (No worker is spawned in Wave 5; the rule is repeated here so every ref carries it. Workers are `~/.claude/agents/issue-worker-t3.md`, `~/.claude/agents/issue-worker-t2.md` and `~/.claude/agents/issue-worker-t1.md`, project `.claude/agents/` copy first; they run `/sc:analyze` by following `~/.claude/commands/sc/analyze.md` (project `.claude/commands/sc/analyze.md` in a checkout).)
 
-`--create` classifies the new issue in three ways: a mode label, a GitHub issue type and the Complexity issue field of the organization. These are the only classifications `/sc:issue` ever sets (B7). The trigger label, which create requests by default as the watcher's discovery marker, is not a classification, and neither are the Status and the Pipeline that `--prepare` sets: only the Status and the Pipeline stay `--prepare` setup (`refs/prepare.md`). It never creates a label, an issue type or an issue field. `--claim` changes no label, type or field unless `--prepare` is typed (the rules are in `refs/prepare.md`).
+`--create` classifies the new issue in four ways: a mode label, a GitHub issue type, the Complexity issue field of the organization and the Priority issue field of the organization (with the Project's Priority field). These are the only classifications `/sc:issue` ever sets (B7). The trigger label, which create requests by default as the watcher's discovery marker, is not a classification, and neither are the Status and the Pipeline that `--prepare` sets: only the Status and the Pipeline stay `--prepare` setup (`refs/prepare.md`). It never creates a label, an issue type or an issue field. `--claim` changes no label, type or field unless `--prepare` is typed (the rules are in `refs/prepare.md`).
 
 ## Mode label
 
@@ -39,6 +39,16 @@ Complexity follows depth. The value is the option name of the Complexity field o
 | standard | Medium |
 | deep | Complex |
 
+## Priority field
+
+The Priority issue field is the source of an issue's priority; the `## Priority` line of the body is a copy of it. Create step 6d (`refs/create.md`) reads the level word from the drafted body (Urgent, High, Medium or Low) and passes it in lowercase to the helper `scripts/issue_prepare.py` with `--priority`, which does the writes and the check:
+
+- It sets the organization's Priority issue field (the POST of step 4 of the run-time list below, read back by option name) and the Priority field of the issue's live Project item (the one `updateProjectV2ItemFieldValue` mutation the helper uses for Status and Pipeline), each only when the value differs, and reads each back.
+- It compares four places and prints one `priority check:` line: the issue field, the Project field, the issue's priority labels (a label named `priority` followed by a separator and a level word, for example `priority: high`) and the level of the body.
+- Labels are checked, never written or removed: the repository has no priority label today, so a label that disagrees is reported as a mismatch and left alone.
+- A missing organization field, option, Project, item, Project field or Project option is a `not set` line and never a STOP; nothing is created. A mismatch makes the helper print `prepare: partial`.
+- A Project result that is not a confirmed absence is never `agree`: a failed read, a Project the helper cannot choose (`project_ambiguous`), a Project other than the watcher's (`project_mismatch`) and more than one live item all show `project unread` and end `unchecked (project not checked)`, and the run is `prepare: partial`. Only no Project at all, an issue that is on no Project after every membership read, and a Project without a Priority field or option stay `n/a` or `not set` as before.
+
 ## At run time
 
 1. Labels: the wanted labels are the mode label and the trigger label `issue-watch:trigger`. Intersect each with the repo labels that `scout.md` lists (create Wave 1 read them with `gh label list --repo <R> --limit 200 --json name`). Pass each kept label as its own `--label "<name>"` to `gh issue create --repo <R>`. When the inventory holds exactly 200 labels (the cap), a wanted label that is not in it is looked up by name with `gh label list --repo <R> --search "<name>" --json name` before it counts as missing; the search is fuzzy, so the label counts as present only when a returned name equals `<name>` exactly. List each missing one as `not applied: label missing in repo: <name>`. Never create one.
@@ -57,6 +67,9 @@ For a single-select field, the read-back's `value` is an option id, not an optio
 not applied: label missing in repo: <name>
 not set: issue type <name>: <type missing in repo | lookup failed | not applied after create>
 not set: field Complexity <value>: <field not found in org | option not found | lookup failed | write failed (<error>) | not applied after create>
+not set: field Priority <value>: <field not found in org | option not found | lookup failed | write denied (<error>) | not applied after write | level unreadable in the draft>
+not set: Project Priority <value>: <project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | field not found | option not found | write denied (<error>) | not applied after write | lookup failed | issue is closed>
+priority check: field <value|unset> | project <value|unset|n/a> | labels <none|value> | body <value>: <agree|mismatch (<places>)>
 not set: dependency <blocked-by | blocks> #<M>: <write failed (<error>) | not applied after create | not supported | not confirmed>
 related: #<M> (<Duplicate | Overlap | Related | Blocked by | Blocks>)
 dependency recorded: #<A> blocked by #<B>

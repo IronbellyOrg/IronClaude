@@ -62,7 +62,7 @@ Decision R1 (`DECISIONS.md:17`) only replaced a stalled worker during the implem
 - **Output style.** `superclaude install` copies `src/superclaude/output-styles/` to `~/.claude/output-styles/` (`install_output_styles` in `src/superclaude/cli/install_user_setup.py`). A plain install keeps a file that already exists and names it when it differs from the shipped one; `--force` saves a differing file as `<name>.bak.<UTC time>` and then replaces it (`_copy_tree` in `install_user_setup.py`, `backup_if_differs` in `install_keep.py`). An existing installation therefore gets the current rule only after `superclaude install --force`.
 - **SubagentStart hook.** `src/superclaude/hooks/hooks.json:169-177` registers `node "$HOME/.claude/hooks/pragmatic-subagent.js"` (timeout 5 s) on SubagentStart, and `install_hooks.py:66-68` installs the script. The script reads `~/.claude/output-styles/pragmatic-helper.md`, the helper version generated from marked sections of `pragmatic.md` (at most 9,600 characters, because Claude Code cuts hook text over 10,000 characters to a 2,000-character preview), strips its frontmatter and returns it as `additionalContext` prefixed with `PRAGMATIC MODE ACTIVE` (`src/superclaude/hooks/scripts/pragmatic-subagent.js:7-18`). Main sessions keep loading the full `pragmatic.md` through the `outputStyle` setting. The helper version does not carry S1-S5, so a subagent does not get these rules from this hook.
 - **Failure mode.** If the helper style file (`pragmatic-helper.md`) is missing or unreadable, the script writes `Failed to load Pragmatic instructions from <path>` to stderr and exits 1 (`pragmatic-subagent.js:19-21`); the subagent then starts without the rule. The hook needs `node` on `PATH` (`install_hooks.py:67`).
-- **Copies in primitives.** Eleven tracked files carry S1-S3 word for word, and six of them also carry S5, so the rule holds where a primitive is read without the hook (for example by a CLI pipeline): `rf-qa.md`, `rf-qa-qualitative.md`, the QA agent and skill templates, both MDTM task templates, four legacy QA rule prompts, and (added after 5.0.0) `reflect-reviewer.md`, whose grade bullets a separate test pins (`test_c_s1_s3_copied_verbatim` and `test_c_reflect_reviewer_grade_bullets_pinned` in `tests/skills/test_review_severity_rule.py`).
+- **Copies in primitives.** Ten tracked files carry S1-S3 word for word, and five of them also carry S5, so the rule holds where a primitive is read without the hook (for example by a CLI pipeline): `rf-qa.md`, `rf-qa-qualitative.md`, the QA agent template, both MDTM task templates, four legacy QA rule prompts, and (added after 5.0.0) `reflect-reviewer.md`, whose grade bullets a separate test pins (`test_c_s1_s3_copied_verbatim` and `test_c_reflect_reviewer_grade_bullets_pinned` in `tests/skills/test_review_severity_rule.py`).
 
 ## Where the rule applies
 
@@ -71,7 +71,7 @@ The 5.0.0 changelog lists the scope (`CHANGELOG.md`, `[5.0.0]` section, sub-head
 | Area | What changed | Where to look |
 |---|---|---|
 | Pragmatic output style | S1-S5 replace "any issue of ANY severity fails" | `src/superclaude/output-styles/pragmatic.md:318-322` |
-| rf-qa, rf-qa-qualitative agents; QA and skill templates; both MDTM templates | PASS allows minor findings as notes; FAIL needs a blocking finding; fix agents receive, apply and recheck blocking findings only | `CHANGELOG.md` (same sub-heading, the bullet that starts "The rf-qa, rf-qa-qualitative"); copies pinned by `test_c_s1_s3_copied_verbatim` |
+| rf-qa, rf-qa-qualitative agents; QA agent template; both MDTM templates | PASS allows minor findings as notes; FAIL needs a blocking finding; fix agents receive, apply and recheck blocking findings only | `CHANGELOG.md` (same sub-heading, the bullet that starts "The rf-qa, rf-qa-qualitative"); copies pinned by `test_c_s1_s3_copied_verbatim` |
 | At-cap behaviour everywhere | HALT and escalate the open blocking findings instead of turning them into Open Questions and proceeding | `CHANGELOG.md` (same sub-heading, the bullet that starts "At the cap") |
 
 ## The `/sc:implement` exception
@@ -96,14 +96,14 @@ uv run pytest tests/skills/test_review_severity_rule.py -v
 |---|---|---|
 | (b) canonical bullets | S1-S5 missing, out of order, or not directly after the binary-verdict bullet in `pragmatic.md` | `test_b_canonical_bullets_follow_binary_verdict_bullet` (uses `canonical_rule_bullets`) |
 | (a) any-severity wording | Phrases such as "any issue of any severity", "regardless of severity", "must still be fixed" in `src/`, `plugins/`, `commands/`, `agents/` | `test_a_no_any_severity_wording_in_tracked_primitives` |
-| (c) copies | S1-S3 (and S5 where required) not verbatim in the eleven-file set; the `reflect-reviewer.md` grade bullets missing | `test_c_s1_s3_copied_verbatim`, `test_c_reflect_reviewer_grade_bullets_pinned` |
+| (c) copies | S1-S3 (and S5 where required) not verbatim in the ten-file set; the `reflect-reviewer.md` grade bullets missing | `test_c_s1_s3_copied_verbatim`, `test_c_reflect_reviewer_grade_bullets_pinned` |
 | (d) cap text | The canonical cap text or the at-cap HALT clause missing | `test_d_canonical_cap_text_in_style`, `test_d_at_cap_clause_present_where_cap_rows_add_it` |
-| (e), (j) edit tables | Any of the 52 cap-edit or 25 sweep-edit rows (counted by their `old:` keys; the test asserts `len(rows) == 52` and `== 25`; fixtures in `tests/skills/fixtures/review_severity_cap_edits.yaml` and `review_severity_sweep_edits.yaml`) not applied | `test_e_every_cap_edits_row_holds`, `test_j_every_sweep_edits_row_holds` |
+| (e), (j) edit tables | Any of the 51 cap-edit or 24 sweep-edit rows (counted by their `old:` keys; the test asserts `len(rows) == 51` and `== 24`; fixtures in `tests/skills/fixtures/review_severity_cap_edits.yaml` and `review_severity_sweep_edits.yaml`) not applied | `test_e_every_cap_edits_row_holds`, `test_j_every_sweep_edits_row_holds` |
 | (f) old caps | A review-loop cap above 3 ("Max 4 fix cycles", "after 4 failed cycles", ...: the pattern matches 4 to 9) outside `sc-implement-protocol`; the allowlist `CAP_REGRESSION_ALLOW` is empty | `test_f_no_old_cap_numbers_outside_implement_protocol` |
-| (g) verdict suffixes | "Only PASS or FAIL, no conditional pass." removed from the skill template (`src/superclaude/templates/documents/skill_template.md`, the only file the test lists) | `test_g_no_conditional_pass_kept` |
 | (h) plugin twins | `plugins/superclaude/skills/sc-implement-protocol/` not byte-equal to `src/` | `test_h_implement_protocol_plugin_twins_byte_equal` |
 | (i) site sweep | Old fix-loop wordings ("If findings exist", "logged for human review", ...) that would send minor findings to a fix pass | `test_i_no_swept_wording_in_tracked_primitives` |
 | (k) zero tolerance | "zero tolerance" without a qualifier such as fabrication, verification or blocking | `test_k_zero_tolerance_only_with_a_qualifier` |
+| (l) retired starter | A tracked file names the retired skill starter without an explained key in the history map, or a fixture or live edit table names it | `test_retired_template_names_only_in_history` |
 
 ## Open questions
 
@@ -112,7 +112,7 @@ There are no open questions at tag `v6.4.0`. One earlier item is resolved: the `
 ## Changing the rule
 
 1. Edit S1-S5 in `src/superclaude/output-styles/pragmatic.md` and keep each bullet's opening phrase, which the guard test checks (`test_review_severity_rule.py:69-75`).
-2. Update the copies in the eleven-file set (`test_review_severity_rule.py:181-193`), and the edit-table fixtures if a pinned row changes.
+2. Update the copies in the ten-file set (`S1_S3_FILES` and `S5_FILES` in `test_review_severity_rule.py`), and the edit-table fixtures if a pinned row changes.
 3. A new review loop in any primitive states blocking versus minor, caps at 3 fix cycles, and HALTs with the open blocking findings at the cap. A protocol that needs its own severity model says so explicitly, as `/sc:implement` does (`qa.md:93`).
 4. Run `make sync-dev`, `make verify-sync` and `uv run pytest tests/skills/test_review_severity_rule.py tests/skills/test_implement_severity_static.py -v`.
 5. Existing installations pick up a changed style only after `superclaude install --force` (see [How the rule reaches every agent](#how-the-rule-reaches-every-agent)).

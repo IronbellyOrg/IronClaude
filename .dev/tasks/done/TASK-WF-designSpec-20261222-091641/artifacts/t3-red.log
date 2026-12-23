@@ -1,0 +1,7 @@
+E   AssertionError: must not name the retired starter: .dev/review-severity-rule/cap-edits.yaml
+E     must not name the retired starter: .dev/review-severity-rule/sweep-edits.yaml
+E     unexplained reference: docs/developer-guide/review-severity-rule.md
+E     must not name the retired starter: tests/skills/fixtures/review_severity_cap_edits.yaml
+E     must not name the retired starter: tests/skills/fixtures/review_severity_sweep_edits.yaml
+FAILED tests/skills/test_review_severity_rule.py::test_retired_template_names_only_in_history
+======================= 1 failed, 59 deselected in 0.83s =======================

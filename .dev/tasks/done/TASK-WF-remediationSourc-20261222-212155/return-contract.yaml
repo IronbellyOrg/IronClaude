@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-212155
+plan_path: ./TASK-WF-remediationSourc-20261222-212155.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1636/.dev/troubleshoot/bug-launch-level-guard-blocks-orca-skills-20261222200225/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1636/.dev/reflect/pre-remediationSourc-20261222202847/rereview-2/REPORT.md
+unresolved:
+  - "The Medium findings of the re-review (R2-F1, R2-F2) were not repaired: medium-ids returned no readable id, so the one Medium pass was skipped by rule. See the re-review report named in reflect_report_path."
+  - "The first-review report is .dev/reflect/pre-remediationSourc-20261222202847/REPORT.md (Tier 2, verdict FAIL on F1, repaired by one surgical fix cycle)."
+supersedes: TASK-WF-remediationSourc-20261222-202535
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 1, "note": 4}
+fix_cycles: 1
+reviewed_plan_sha256: 0a5efefc57a7528840a8e4dfffa6f1a667a1964d36c437fbb586d3c0e493888f

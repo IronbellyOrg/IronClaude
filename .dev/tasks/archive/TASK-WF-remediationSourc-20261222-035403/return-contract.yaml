@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-035403
+plan_path: ./TASK-WF-remediationSourc-20261222-035403.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-asks-outstanding-missing-source-20261222014832/remediation-source-2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1558/.dev/reflect/pre-remediationSourc-20261222030046/REPORT.md
+unresolved:
+  - "Re-review of the repaired plan (review 3 of 4, scoped: changed lines plus prior blockers) passed: .dev/reflect/pre-remediationSourc-20261222030046/re-review-1/review-3-of-4.md"
+  - "Medium pass skipped: the reflect report carries no findings-v1 block, so the 3 Medium findings (D-003 Task 6 sends a lint failure to a finished task; D-004 Task 5 wording contradicts itself; D-005 file limit looser than the source's) could not be read as ids; see REPORT.md of the reflect run"
+  - "Note D-006 (new reference sentence placed between the two token tables) is not repaired"
+  - "SUPERSEDED by TASK-WF-remediationSourc-20261222-040214: do not run /sc:implement on this package."
+supersedes: TASK-WF-remediationSourc-20261222-025711
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 1, "medium": 3, "note": 1}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 274fd6294d3e3eccb971ca241c84d4a17e1b44746a261346bcdb989b7f50fab1
+superseded_by: TASK-WF-remediationSourc-20261222-040214

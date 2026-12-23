@@ -1,0 +1,22 @@
+# implement ledger — source: ./TASK-WF-remediationSourc-20261222-181606.md — created: 2026-12-22T18:21:18Z
+PLAN: sha256=88ee736b0f6da250d51c340464e2b7810ee9ed4cfc032c58b2ffc656391b32be source_sha256=49913c6a63cf63f21d9f49af86d2b595c665b1bf0fa53212f459b3699634811e
+T1: start sha=a3b4280296130b9e18f5e43942237b6944731a43
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@src/superclaude/core/WORKER-CONTRACT.md:95,T1.AC2@src/superclaude/core/WORKER-CONTRACT.md:181,T1.AC3@./artifacts/t1-test.log:5,T1.AC4@src/superclaude/core/WORKER-CONTRACT.md:92 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md
+T2: start sha=5b2523be720fd40633c014660d444537185124e1
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@src/superclaude/core/WORKER-CONTRACT.md:217,T2.AC2@src/superclaude/core/WORKER-CONTRACT.md:208-215,T2.AC3@./artifacts/t2-test.log:2,T2.AC4@src/superclaude/core/WORKER-CONTRACT.md:217 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md
+T3: start sha=806aed248c0bb5b4f76cfc34b74dfb05ec6cc188
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@src/superclaude/core/WORKER-CONTRACT.md:148,T3.AC2@src/superclaude/core/WORKER-CONTRACT.md:78,T3.AC3@./artifacts/t3-test.log:2,T3.AC4@src/superclaude/core/WORKER-CONTRACT.md:73,notes@./artifacts/retries/T3/notes.md:1-2 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md
+T4: start sha=fc50fe2300ffdb3a03c61f00dd08f93202eb4dbe
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4 evidence=T4.AC1@src/superclaude/cli/sweep/classify.py:301-328,T4.AC2@src/superclaude/cli/sweep/classify.py:301-318,T4.AC3@./artifacts/t4-test.log:2,T4.AC3@./artifacts/t4-lint.log:1,T4.AC4@src/superclaude/cli/sweep/classify.py:546 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/classify.py
+T5: start sha=b7a5ec2a4e20cfb8523281f4fc7a4d0c475166cb
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4 evidence=T5.AC1@tests/sweep/test_classify.py:878-1034,T5.AC2@tests/sweep/test_classify.py:988-1010,T5.AC3@tests/sweep/test_classify.py:988,T5.AC4@./artifacts/t5-test.log:2 extras=lint:pass,typecheck:skip,test:pass files=tests/sweep/test_classify.py
+T6: start sha=64ad9780ad4c6bfb94620fbee63b5ccb8db79e1f
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2 evidence=T6.AC1@tests/coord_watch/test_observation.py:371-407,T6.AC1@./artifacts/t6-test.log:4,T6.AC2@tests/coord_watch/test_observation.py:371-383 extras=lint:pass,typecheck:skip,test:pass files=tests/coord_watch/test_observation.py
+T7: start sha=5f124322b6b36b48ded12eeaa8b8a689ecc5b4c3
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2 evidence=T7.AC1@tests/sweep/test_inbox_source.py:283-299,T7.AC2@./artifacts/t7-test.log:2 extras=lint:pass,typecheck:skip,test:pass files=tests/sweep/test_inbox_source.py
+T8: start sha=1193d30291735a73594fbfb3d3d71a501b25d5d9
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2 evidence=T8.AC1@tests/skills/test_worker_contract.py:8278-8366,T8.AC2@./artifacts/t8-test.log:2,notes@./artifacts/retries/T8/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/test_worker_contract.py
+T9: start sha=0b72d79a4cb820305eafae2428847f8699cc49c8
+T9: complete verdict=compliant ac=T9.AC1,T9.AC2,T9.AC3,T9.AC4 evidence=T9.AC1@docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:890,T9.AC1@docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:948,T9.AC2@./artifacts/t9-verify.log:1-2,T9.AC3@./artifacts/t9-lint.log:1-4,T9.AC3@./artifacts/t9-dirs-test.log:2,T9.AC4@./artifacts/hc5-off-path-review.md:5-6,notes@./artifacts/retries/T9/notes.md:1-4 extras=lint:pass,typecheck:skip,test:pass files=docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+FINAL: pass evidence=src/superclaude/core/WORKER-CONTRACT.md:96,src/superclaude/core/WORKER-CONTRACT.md:148,src/superclaude/core/WORKER-CONTRACT.md:78,src/superclaude/cli/sweep/classify.py:301-328,tests/sweep/test_classify.py:988-998,tests/coord_watch/test_observation.py:371-407,tests/sweep/test_inbox_source.py:283-299,tests/skills/test_worker_contract.py:8279-8369,docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:890,./artifacts/t9-dirs-test.log:2,./artifacts/hc5-off-path-review.md:5-6 state=c3e46488e8b813a950e298465ff13aa4528d242972dc6b87fbe912964382b805
+ARCHIVE: start id=TASK-WF-remediationSourc-20261222-181606 token=1f8d06b46b6abb3f

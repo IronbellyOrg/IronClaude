@@ -113,6 +113,16 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/block-detached-background.sh",
+            "timeout": 3
+          }
+        ]
+      },
+      {
         "matcher": "^(Bash|AskUserQuestion|Write|Edit)$",
         "hooks": [
           {

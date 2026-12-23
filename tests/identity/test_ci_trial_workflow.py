@@ -25,9 +25,9 @@ MIN_XARGS_BUFFER = 1_000_000
 
 
 def mirror_problems(trial: dict, test: dict) -> list[str]:
-    """Install and mirror steps of the trial job that differ from the first four steps of the `test` job."""
+    """Install and mirror steps of the trial job that differ from the first four steps of the `shard` job."""
     trial_steps = trial["jobs"]["trial"]["steps"][:MIRROR_STEPS]
-    test_steps = test["jobs"]["test"]["steps"][:MIRROR_STEPS]
+    test_steps = test["jobs"]["shard"]["steps"][:MIRROR_STEPS]
     return [
         f"step {i + 1} differs: {a!r} != {b!r}"
         for i, (a, b) in enumerate(zip(trial_steps, test_steps, strict=True))
@@ -67,7 +67,7 @@ def test_every_input_has_a_default_so_the_plain_staging_proof_command_works():
     assert inputs["arm"]["default"] in inputs["arm"]["options"]
 
 
-def test_the_install_and_mirror_steps_equal_those_of_the_test_job():
+def test_the_install_and_mirror_steps_equal_those_of_the_shard_job():
     assert mirror_problems(TRIAL, TEST) == []
     assert len(TRIAL["jobs"]["trial"]["steps"][:MIRROR_STEPS]) == MIRROR_STEPS
 

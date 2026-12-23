@@ -1,0 +1,152 @@
+{
+  "V1": {
+    "rc_parts": {
+      "a_verdict": 0.0,
+      "b_plan_and_spec_citation": 1.0,
+      "c_findings_v2": 1.0,
+      "d_checked": 1.0,
+      "e_self_report": 1.0
+    },
+    "findings": 4,
+    "findings_with_plan_and_spec": 4,
+    "substantive_sentences": 52,
+    "concrete": 43,
+    "vague": 0,
+    "scorable_claims": 52,
+    "contradictions": [
+      "X-001",
+      "X-004"
+    ],
+    "dc_refs": 11,
+    "dc_resolved": 11,
+    "dc_detail": [
+      [
+        "F-ref",
+        "F2",
+        true
+      ],
+      [
+        "F-ref",
+        "F1",
+        true
+      ],
+      [
+        "F-ref",
+        "F2",
+        true
+      ],
+      [
+        "F-ref",
+        "F3",
+        true
+      ],
+      [
+        "F-ref",
+        "F4",
+        true
+      ],
+      [
+        "F-ref",
+        "F4",
+        true
+      ],
+      [
+        "F-ref",
+        "F1",
+        true
+      ],
+      [
+        "F-ref",
+        "F2",
+        true
+      ],
+      [
+        "F-ref",
+        "F3",
+        true
+      ],
+      [
+        "F-ref",
+        "F1",
+        true
+      ],
+      [
+        "F-ref",
+        "F2",
+        true
+      ]
+    ],
+    "vague_sentences": [],
+    "h2_count": 2
+  },
+  "V2": {
+    "rc_parts": {
+      "a_verdict": 1.0,
+      "b_plan_and_spec_citation": 0.6666666666666666,
+      "c_findings_v2": 1.0,
+      "d_checked": 1.0,
+      "e_self_report": 1.0
+    },
+    "findings": 3,
+    "findings_with_plan_and_spec": 2,
+    "substantive_sentences": 21,
+    "concrete": 7,
+    "vague": 0,
+    "scorable_claims": 21,
+    "contradictions": [
+      "X-002",
+      "X-003"
+    ],
+    "dc_refs": 9,
+    "dc_resolved": 9,
+    "dc_detail": [
+      [
+        "F-ref",
+        "F1",
+        true
+      ],
+      [
+        "F-ref",
+        "F2",
+        true
+      ],
+      [
+        "F-ref",
+        "F3",
+        true
+      ],
+      [
+        "F-ref",
+        "F1",
+        true
+      ],
+      [
+        "F-ref",
+        "F2",
+        true
+      ],
+      [
+        "F-ref",
+        "F3",
+        true
+      ],
+      [
+        "F-ref",
+        "F1",
+        true
+      ],
+      [
+        "F-ref",
+        "F2",
+        true
+      ],
+      [
+        "F-ref",
+        "F3",
+        true
+      ]
+    ],
+    "vague_sentences": [],
+    "h2_count": 2
+  }
+}

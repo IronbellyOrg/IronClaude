@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "ci_selection.py"
@@ -163,6 +165,124 @@ def test_index_prints_one_shard_and_the_shards_cover_the_inventory_once():
         assert result.returncode == 0
         seen.extend(result.stdout.splitlines())
     assert sorted(seen) == sorted(inventory) and len(seen) == len(set(seen))
+
+
+def _lanes_with_shards(tmp_path: Path, count: int) -> Path:
+    """A copy of the real lane table with another shard count (the table's own default stays untouched)."""
+    text = (REPO_ROOT / "tests" / "ci_support" / "lanes.yaml").read_text(
+        encoding="utf-8"
+    )
+    path = tmp_path / f"lanes-{count}.yaml"
+    path.write_text(
+        re.sub(r"^shards: .*$", f"shards: {count}", text, flags=re.M), encoding="utf-8"
+    )
+    return path
+
+
+def _job_record(tmp_path: Path, name: str, files: list[str]) -> Path:
+    path = tmp_path / name
+    path.write_text(
+        json.dumps(
+            {
+                "collected": [f"{f}::test_x" for f in files],
+                "deselected": [],
+                "skipped_files": [],
+                "args": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_index_prints_exactly_the_files_that_the_job_check_plans_for_that_shard(
+    tmp_path,
+):
+    """One function decides (``shard_bins``), so ``partition --index`` and ``check --phase job`` cannot drift."""
+    lanes_file = _lanes_with_shards(tmp_path, 3)
+    for index in range(3):
+        printed = _run(
+            "partition",
+            "--shards",
+            "3",
+            "--index",
+            str(index),
+            "--lanes",
+            str(lanes_file),
+        ).stdout.split()
+        assert len(printed) > 1
+        job = ["check", "--phase", "job", "--lane", f"shard-{index}"]
+        job += ["--lanes", str(lanes_file)]
+        whole = _run(
+            *job, "--record", str(_job_record(tmp_path, f"whole-{index}.json", printed))
+        )
+        assert whole.returncode == 0, whole.stdout
+        short = _run(
+            *job,
+            "--record",
+            str(_job_record(tmp_path, f"short-{index}.json", printed[1:])),
+        )
+        assert short.returncode == 1 and printed[0] in short.stdout
+        extra = _run(
+            *job,
+            "--record",
+            str(
+                _job_record(
+                    tmp_path, f"extra-{index}.json", [*printed, "tests/zz/test_zz.py"]
+                )
+            ),
+        )
+        assert extra.returncode == 1 and "tests/zz/test_zz.py" in extra.stdout
+
+
+def test_the_plan_check_passes_on_the_real_tree_and_fails_for_too_many_shards(tmp_path):
+    ok = _run("check", "--phase", "plan")
+    assert ok.returncode == 0 and "check plan: ok" in ok.stdout
+    too_many = _run(
+        "check", "--phase", "plan", "--lanes", str(_lanes_with_shards(tmp_path, 3000))
+    )
+    assert too_many.returncode == 1
+    assert "exceeds the file count" in too_many.stdout
+
+
+def test_partition_without_shards_uses_the_lane_table_and_matches_the_explicit_count(
+    tmp_path,
+):
+    real = yaml.safe_load(
+        (REPO_ROOT / "tests" / "ci_support" / "lanes.yaml").read_text(encoding="utf-8")
+    )["shards"]
+    from_table = _run("partition")
+    explicit = _run("partition", "--shards", str(real))
+    assert from_table.returncode == 0 and from_table.stdout == explicit.stdout
+    assert (
+        _run("partition", "--json").stdout
+        == _run("partition", "--shards", str(real), "--json").stdout
+    )
+    # an explicit count never goes through the table: a table of 5 shards and --shards 3 gives 3
+    five = _lanes_with_shards(tmp_path, 5)
+    assert "shards: 5" in _run("partition", "--lanes", str(five)).stdout
+    assert (
+        "shards: 3" in _run("partition", "--shards", "3", "--lanes", str(five)).stdout
+    )
+
+
+def test_partition_with_neither_an_option_nor_a_table_count_exits_two(tmp_path):
+    text = (REPO_ROOT / "tests" / "ci_support" / "lanes.yaml").read_text(
+        encoding="utf-8"
+    )
+    # no template lane, so `shards: null` is a valid table
+    lanes_file = tmp_path / "lanes-null.yaml"
+    lanes_file.write_text(
+        re.sub(r"^shards: .*$", "shards: null", text, flags=re.M).replace(
+            "selection:\n      sharded: true", "selection:\n      paths: [tests]"
+        ),
+        encoding="utf-8",
+    )
+    result = _run("partition", "--lanes", str(lanes_file))
+    assert result.returncode == 2 and "--shards" in result.stderr
+    assert (
+        _run("partition", "--shards", "3", "--lanes", str(lanes_file)).returncode == 0
+    )
 
 
 def test_bad_arguments_exit_two():

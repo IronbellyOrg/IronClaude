@@ -238,11 +238,13 @@ readback_parent() {
 
 # body_problem <body> <template> <marker line> <marker name>: BODY_WHY = what the body lacks
 # (empty when it is whole): the headings of templates/<template> in order, the marker line
-# and the closing marker, each as a whole line.
+# and the closing marker, each as a whole line. A body filed before Priority moved to the top
+# of the template (issue 1301) keeps ## Priority just before ## Fix approach; an open release
+# test may hold such a body, so that older order is accepted as well.
 BODY_WHY=""
 body_problem() {
-    local line i=0 has_cand=0 has_close=0 head marker=$3 what=$4
-    local -a heads=()
+    local line i=0 j=0 has_cand=0 has_close=0 head marker=$3 what=$4
+    local -a heads=() legacy=()
     local tpl="$SELF_DIR/../templates/$2"
     BODY_WHY=""
     while IFS= read -r head; do
@@ -252,15 +254,23 @@ body_problem() {
         BODY_WHY="the template has no headings to compare with"
         return 0
     fi
+    for head in "${heads[@]}"; do
+        [ "$head" != "## Priority" ] || continue
+        [ "$head" != "## Fix approach" ] || legacy+=("## Priority")
+        legacy+=("$head")
+    done
     while IFS= read -r line; do
         line=${line%$'\r'}
         if [ "$i" -lt "${#heads[@]}" ] && [ "$line" = "${heads[$i]}" ]; then
             i=$((i + 1))
         fi
+        if [ "$j" -lt "${#legacy[@]}" ] && [ "$line" = "${legacy[$j]}" ]; then
+            j=$((j + 1))
+        fi
         [ "$line" != "$marker" ] || has_cand=1
         [ "$line" != "$CLOSING_MARKER" ] || has_close=1
     done <<<"$1"
-    if [ "$i" -lt "${#heads[@]}" ]; then
+    if [ "$i" -lt "${#heads[@]}" ] && [ "$j" -lt "${#legacy[@]}" ]; then
         BODY_WHY="the heading '${heads[$i]}' is missing or out of order"
     elif [ "$has_cand" -eq 0 ]; then
         BODY_WHY="$what is missing"

@@ -19,6 +19,15 @@ from .scope import ProjectScope
 
 JSON_SCHEMA_VERSION = 1
 
+# The progress value of a running Orca row (issue 1599): ``quiet`` when its joined transcript shows no
+# activity for more than QUIET_AFTER_S seconds, ``advancing`` when it does, ``unknown`` when it cannot be
+# said. ``quiet`` is a request to inspect, never a stall proof. The 45 minutes are the cap of Deadline W in
+# "Liveness supervision" of WORKER-CONTRACT.md.
+PROGRESS_ADVANCING = "advancing"
+PROGRESS_QUIET = "quiet"
+PROGRESS_UNKNOWN = "unknown"
+QUIET_AFTER_S = 45 * 60
+
 # Shared by ``probes`` (which reads a contract through a row's report folder) and
 # ``classify`` (which attaches that contract to the row), so the two cannot drift.
 CONTRACT_FILE = "return-contract.yaml"
@@ -313,6 +322,8 @@ class SessionRow:
     ask_coverage_excluded: bool = False
     # The real launch folder of the transcript (``TranscriptTail.launch_folder``); None without a transcript.
     transcript_folder: str | None = None
+    # Issue 1599: ``PROGRESS_*``; set by ``classify_all`` for a running Orca row, ``unknown`` elsewhere.
+    progress: str = PROGRESS_UNKNOWN
 
 
 @dataclass(frozen=True)

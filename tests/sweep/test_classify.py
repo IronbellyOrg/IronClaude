@@ -855,6 +855,198 @@ def test_settled_orca_row_without_a_contract_names_the_missing_contract(now):
         assert N_NO_CONTRACT in again.notes, outcome
 
 
+# --- A contradicted exit is only noted (issue 1620) ----------------------------------------
+N_CONTRADICTED = "exit contradicted: transcript has records after the Dispatch closed"
+N_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
+
+
+def contradiction_row(
+    last: datetime | None = at(11),
+    *,
+    ended: datetime | None = at(10),
+    readable: bool | None = True,
+    verdict: str = "exited",
+    **kw,
+) -> SessionRow:
+    """An Orca row closed at 10:00 whose joined transcript last wrote at ``last``."""
+    kw.setdefault("worker_done_seen", False)
+    kw.setdefault("fenced_evidence", "absent")
+    observed = orca(liveness_verdict=verdict, dispatch_ended=ended, **kw)
+    return row(orca=observed, transcript_readable=readable, last_activity=last)
+
+
+def test_exit_contradicted_note_text_is_literal_and_not_an_unread_note():
+    from superclaude.cli.coord_watch.observation import UNREAD_NOTES
+
+    assert classify_module.NOTE_EXITED_CONTRADICTED == N_CONTRADICTED
+    # issue 1443: a note that starts with an unread note would block watcher seeding
+    assert not N_CONTRADICTED.startswith(UNREAD_NOTES)
+
+
+def test_a_later_record_gives_the_note_and_keeps_the_unreadable_note_and_fallback(now):
+    c = classify(
+        contradiction_row(at(10, 5), fenced_evidence="unreadable"), make_ctx(now)
+    )
+    assert (c.class_name, c.rule) == (UNKNOWN, "fallback")
+    assert N_EXITED in c.notes
+    assert N_CONTRADICTED in c.notes
+
+
+@pytest.mark.parametrize(
+    "seconds, flagged",
+    [
+        pytest.param(60, False, id="exactly-60-seconds"),
+        pytest.param(61, True, id="61-seconds"),
+    ],
+)
+def test_exit_contradiction_margin_bounds(now, seconds, flagged):
+    last = at(10) + timedelta(seconds=seconds)
+    c = classify(contradiction_row(last), make_ctx(now))
+    assert (N_CONTRADICTED in c.notes) is flagged
+
+
+def test_a_genuine_exit_gets_no_note_and_stays_stalled(now):
+    c = classify(contradiction_row(at(9, 59)), make_ctx(now))
+    assert N_CONTRADICTED not in c.notes
+    assert (c.class_name, c.rule) == (STALLED, "orca_exit_proof")
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        pytest.param(dict(ended=None), id="no-close-time"),
+        pytest.param(dict(last=None), id="no-last-record"),
+        pytest.param(dict(readable=False), id="transcript-unreadable"),
+        pytest.param(dict(readable=None), id="no-transcript-joined"),
+        pytest.param(dict(verdict="live"), id="verdict-not-exited"),
+    ],
+)
+def test_no_contradiction_without_the_evidence(now, kw):
+    c = classify(contradiction_row(**kw), make_ctx(now))
+    assert N_CONTRADICTED not in c.notes
+
+
+def test_rule_2_declines_stalled_when_later_records_exist(now):
+    c = classify(contradiction_row(at(11)), make_ctx(now))
+    assert c.rule != "orca_exit_proof"
+    assert c.class_name != STALLED
+    assert N_CONTRADICTED in c.notes
+
+
+def test_an_exit_with_no_record_after_the_close_stays_unconfirmed(now):
+    c = classify(contradiction_row(at(10)), make_ctx(now))  # last record == close time
+    assert N_CONTRADICTED not in c.notes
+    assert (c.class_name, c.rule) == (STALLED, "orca_exit_proof")
+
+
+def test_the_note_survives_the_forced_could_not_determine_path(now):
+    settled = orca(
+        liveness_verdict="exited",
+        dispatch_ended=at(10),
+        status="completed",
+        outcome="failed",
+        worker_done_seen=False,
+        fenced_evidence="unreadable",
+    )
+    kept = contract("succeeded", kept_dispatch="D1")  # disagrees with outcome failed
+    c = classify(
+        row(
+            orca=settled, contract=kept, transcript_readable=True, last_activity=at(11)
+        ),
+        make_ctx(now),
+    )
+    assert (c.class_name, c.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in c.notes
+    assert N_CONTRADICTED in c.notes
+
+
+def test_the_note_changes_nothing_but_the_notes(now):
+    flagged = classify(
+        contradiction_row(at(11), fenced_evidence="unreadable"), make_ctx(now)
+    )
+    control = classify(
+        contradiction_row(at(9, 59), fenced_evidence="unreadable"), make_ctx(now)
+    )
+    assert N_CONTRADICTED in flagged.notes
+    assert N_CONTRADICTED not in control.notes
+    assert replace(flagged, notes=()) == replace(control, notes=())
+
+
+def exited_pane_row():
+    """A path B row closed at 10:30 that Orca calls exited, with no worker_done seen."""
+    return pane_row(
+        "D1",
+        at(10),
+        at(10, 30),
+        "completed",
+        liveness_verdict="exited",
+        worker_done_seen=False,
+        fenced_evidence="absent",
+    )
+
+
+def test_classify_all_replay_a_session_that_kept_writing_is_flagged(path_b):
+    # The positive replay (pipeline hardening check HC1): this test fails when
+    # ``_exit_contradicted`` is reverted to always false, because the note is gone and
+    # rule 2 stalls the row again. The control below passes either way.
+    result = b_result([exited_pane_row()], [tail("S", **S_TAIL, first=at(10, 5))])
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_readable is True
+    assert c.row.last_activity == at(11, 30)
+    assert N_CONTRADICTED in c.classification.notes
+    assert c.classification.rule != "orca_exit_proof"
+    assert c.classification.class_name == UNKNOWN
+
+
+def test_classify_all_control_a_session_that_stopped_at_the_close_has_no_note(path_b):
+    # A control only: it also passes with an always-false detector.
+    result = b_result(
+        [exited_pane_row()], [tail("S", last=at(10, 20), first=at(10, 5))]
+    )
+    c = by_id(result)["orca:D1"]
+    assert N_CONTRADICTED not in c.classification.notes
+    assert (c.classification.class_name, c.classification.rule) == (
+        STALLED,
+        "orca_exit_proof",
+    )
+
+
+def test_a_path_b_old_session_is_flagged_and_a_replacement_session_is_not_counted(
+    path_b,
+):
+    old = tail("S", **S_TAIL, first=at(10, 5))
+    # the replacement started after the 10:30 close
+    replacement = tail("R", last=at(11, 45), first=at(10, 45))
+    result = b_result([exited_pane_row()], [old, replacement])
+    c = by_id(result)["orca:D1"]
+    assert c.row.last_activity == at(11, 30)  # the old session, not the replacement
+    assert N_CONTRADICTED in c.classification.notes
+
+
+def test_a_replacement_session_alone_does_not_contradict_the_exit(path_b):
+    replacement = tail("R", last=at(11, 45), first=at(10, 45))  # after the 10:30 close
+    result = b_result([exited_pane_row()], [replacement], (entry("R"),))
+    c = by_id(result)["orca:D1"]
+    assert N_CONTRADICTED not in c.classification.notes
+    assert N_MOVED in c.classification.notes
+
+
+def test_a_later_queue_operation_record_alone_still_gives_the_note(path_b):
+    # Known limit (probes.py transcript tail): last_activity counts every timestamped record,
+    # so a queued input after the close flags the row though no assistant record follows.
+    data = (
+        b'{"type":"assistant","timestamp":"2026-11-08T10:05:00Z","sessionId":"S"}\n'
+        b'{"type":"queue-operation","timestamp":"2026-11-08T11:30:00Z","sessionId":"S"}\n'
+    )
+    read = probes._tail_from_bytes(
+        Path("/home/u/.claude/projects/key/S.jsonl"), data, True, at(11, 30)
+    )
+    assert read.last_record_ts == at(11, 30)
+    result = b_result([exited_pane_row()], [read])
+    c = by_id(result)["orca:D1"]
+    assert N_CONTRADICTED in c.classification.notes
+
+
 @pytest.mark.parametrize(
     "case_row",
     [
@@ -936,6 +1128,107 @@ def test_the_lifecycle_the_change_watcher_reads_leaves_to_json_with_its_row(
     assert [
         (r["row_id"], r["detail"]["dimensions"]["lifecycle"]) for r in data["rows"]
     ] == [("orca:D1", lifecycle)]
+
+
+# --- The progress value of a running Orca row (issue 1599) ------------------------------------
+
+
+def _joined(
+    age_s: int,
+    *,
+    outcome: str = "in_progress",
+    end=None,
+    status="dispatched",
+    asks=(),
+    sources=None,
+):
+    """A path-B sweep at 12:00 whose one Orca row joined a transcript last written ``age_s`` seconds ago."""
+    now = at(12)
+    d1 = pane_row("D1", at(10), end, status, outcome=outcome)
+    s = tail("S", now - timedelta(seconds=age_s), first=at(10, 5), asks=asks)
+    if sources is None:
+        return b_result([d1], [s], now=now)
+    inp = sweep_input(
+        now, orca_rows=[d1], transcripts=[s], tab_map=(entry("S"),), sources=sources
+    )
+    return run(inp, make_ctx(now))
+
+
+@pytest.mark.parametrize(
+    ("age_s", "progress"),
+    [
+        pytest.param(2700 - 1, "advancing", id="44m59s"),
+        pytest.param(2700, "advancing", id="exactly-45m"),
+        pytest.param(2700 + 1, "quiet", id="45m01s"),
+        pytest.param(60, "advancing", id="newer-record-resumes-progress"),
+    ],
+)
+def test_a_running_orca_row_is_quiet_only_after_more_than_45_minutes(
+    path_b, age_s, progress
+):
+    c = by_id(_joined(age_s))["orca:D1"]
+
+    assert c.row.lifecycle == "running"
+    assert c.row.progress == progress
+
+
+def test_progress_is_unknown_without_a_joined_transcript_for_a_settled_row_a_waiting_row_and_a_person_session(
+    path_b,
+):
+    now = at(12)
+    no_tail = run(
+        sweep_input(now, orca_rows=[orca(outcome="in_progress")]), make_ctx(now)
+    )
+    settled = _joined(3 * 3600, outcome="succeeded", end=at(11), status="completed")
+    asking = _joined(2 * 3600, asks=(marker_ask(at(10, 30)),))
+    person = run(
+        sweep_input(now, transcripts=[tail("P", now - 3 * HOUR)]), make_ctx(now)
+    )
+
+    assert by_id(no_tail)["orca:D1"].row.progress == "unknown"
+    assert by_id(settled)["orca:D1"].row.lifecycle == "settled"
+    assert by_id(settled)["orca:D1"].row.progress == "unknown"
+    waiting = by_id(asking)["orca:D1"]
+    assert waiting.classification.class_name == WAITING
+    assert waiting.row.progress == "unknown"
+    assert by_id(person)["transcript:P"].row.progress == "unknown"
+
+
+def test_a_doubtful_join_keeps_progress_unknown_so_it_never_reads_quiet(path_b):
+    """A joined running row forced to could not determine must not read ``quiet``.
+
+    The transcript joined and is 2 hours old, so a sound join gives ``quiet``; an unreadable
+    contract source forces the row, and only the guard in ``classify_all`` keeps it ``unknown``.
+    """
+    sound = by_id(_joined(2 * 3600))["orca:D1"]
+    assert sound.row.progress == "quiet"
+
+    flagged_sources = ok_sources("R1") + (src("contract D1", "contract not readable"),)
+    forced = by_id(_joined(2 * 3600, sources=flagged_sources))["orca:D1"]
+    assert forced.row.transcript_path is not None  # the transcript did join
+    assert_unknown(forced, N_CONTRACT)
+    assert forced.row.progress == "unknown"
+
+
+def test_a_quiet_row_differs_from_a_fresh_one_only_in_its_progress(path_b):
+    quiet = _joined(2 * 3600)
+    fresh = _joined(60)
+    q, f = by_id(quiet)["orca:D1"], by_id(fresh)["orca:D1"]
+
+    assert (q.row.progress, f.row.progress) == ("quiet", "advancing")
+    assert q.classification == f.classification
+    assert quiet.summary == fresh.summary
+
+
+def test_the_progress_of_a_row_leaves_to_json_with_its_row(path_b):
+    now = at(12)
+    result = _joined(2 * 3600)
+    data = report_module.to_json(result, make_ctx(now), "")
+
+    assert by_id(result)["orca:D1"].row.progress == "quiet"
+    assert [
+        (r["row_id"], r["detail"]["dimensions"]["progress"]) for r in data["rows"]
+    ] == [("orca:D1", "quiet")]
 
 
 def test_rule1_without_orca_row_declines_unless_ruling_halt(now):

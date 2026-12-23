@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-designSpecR2-20261222-145506/artifacts/reflect-pre/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-designSpecR2-20261222-145506/artifacts/reflect-pre/adversarial/adversarial"
+  status: "partial"
+  base_variant: "V1"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-004, category: sufficiency_challenge, assumption: "tests/skills/test_worker_contract.py (exact-line write-verb audit) is untouched by the Task 18 and Task 19 rewrites, so Task 21 can go green inside the declared Scope", severity: HIGH}

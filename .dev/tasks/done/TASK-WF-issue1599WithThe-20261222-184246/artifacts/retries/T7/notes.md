@@ -1,0 +1,3 @@
+2ca726156e121d605f0c6fe8d5b856514268fb15
+A1 r1-1 F1.1 note src/superclaude/hooks/scripts/block-detached-background.sh:33 ac=T7.AC4 n,n,n,n the three ceilings used a semicolon before "upgrade when" instead of the comma of the stated form; changed to the comma after the review (comment text only)
+A1 r1-1 advisory note src/superclaude/hooks/scripts/block-detached-background.sh:84 ac=scope n,n,n,n a lone ampersand inside $(( )) arithmetic, in the replacement text of ${x//a/&} and in the case terminator ;;& reads as lone (false blocks only); not in the task text, recorded for the header ceilings if it is ever reported

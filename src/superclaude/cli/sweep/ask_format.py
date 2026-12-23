@@ -29,7 +29,7 @@ BLOCK_KEYS = (
 )
 RESERVED_KEYS = ("Decide", "Deadline", "Answer", "Answered", "Ledger")
 CATEGORIES = ("fact", "prior-answer", "open-decision", "high-stakes", "owner-only")
-# The seven labels of src/superclaude/core/ISSUE-STANDARD.md line 13, in that order.
+# The seven labels of the sentence in src/superclaude/core/ISSUE-STANDARD.md that contains "Only Owner answer", in that order.
 AUTHORITY_LABELS = (
     "Owner answer",
     "ruling",

@@ -1,0 +1,27 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-issue1599WithThe-20261222-183800
++slug: TASK-WF-issue1599WithThe-20261222-184033
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -186,13 +186,14 @@
+ 
+ Depends on: Task 8
+ 
+-Edit `src/superclaude/core/WORKER-CONTRACT.md` (installed to `~/.claude/WORKER-CONTRACT.md`, the one source). First, append one sentence to the end of the WC-10 bullet (`- **WC-10. Liveness during long waits.**`), leaving its existing sentences word for word (`tests/skills/test_worker_contract.py` pins `at the cadence its preamble sets` and `split into waits of at most 4 minutes`): a Bash call that starts a long job makes the job itself the background task (`run_in_background` true) and never hides it behind a lone `&` inside the command, because the tracked task then ends at once and nothing is left to watch; the detached-background gate hook refuses that form. Second, add one bullet under `**The sweep.**` in `### Liveness supervision`, after the `Starting values` bullet: when a worker says it waits on a background run, the coordinator checks on each later wake that the process still runs and when its output file last changed (a `stat` of the file and a process check), not the screen text; a `[SWEEP-CHANGE]` wake whose change shows `progress` moving to `quiet` is an inspection prompt for that check (one L1 probe), never a stall verdict, because only Orca's stall proofs make a worker stalled; a wake that shows `progress` moving back to `advancing` needs no action. Do not edit `### WC-16. Coordinator loop`, the 45-minute cap sentence or any other text. Then run `make sync-dev`, and run the repository's lint, verify-sync and the tests named in the acceptance criteria.
++Edit `src/superclaude/core/WORKER-CONTRACT.md` (installed to `~/.claude/WORKER-CONTRACT.md`, the one source). First, append one sentence to the end of the WC-10 bullet (`- **WC-10. Liveness during long waits.**`), leaving its existing sentences word for word (`tests/skills/test_worker_contract.py` pins `at the cadence its preamble sets` and `split into waits of at most 4 minutes`): a Bash call that starts a long job makes the job itself the background task (`run_in_background` true) and never hides it behind a lone `&` inside the command, because the tracked task then ends at once and nothing is left to watch; the detached-background gate hook refuses that form. Second, add one bullet under `**The sweep.**` in `### Liveness supervision`, after the `Starting values` bullet: when a worker says it waits on a background run, the coordinator checks on each later wake that the process still runs and when the output file the worker named last changed (a `stat` of that file and a process check), not the screen text; the same bullet says this read-only check of that output file is the one stated exception to the sentence of WC-11 that the liveness `stat` reads only the worker's own contract path and report directory, that the exception covers only the output file the worker said it waits on and the process check, and that it is an L1 probe (read-only) (G1); a `[SWEEP-CHANGE]` wake whose change shows `progress` moving to `quiet` is an inspection prompt for that check (one L1 probe), never a stall verdict, because only Orca's stall proofs make a worker stalled; a wake that shows `progress` moving back to `advancing` needs no action. Do not edit `### WC-16. Coordinator loop`, the 45-minute cap sentence or any other text. Then run `make sync-dev`, and run the repository's lint, verify-sync and the tests named in the acceptance criteria.
+ 
+ Covers: REQ-1599003, REQ-1599004
+ 
+ Acceptance criteria:
+ - `git diff` on `src/superclaude/core/WORKER-CONTRACT.md` shows only the one appended WC-10 sentence and the one new bullet; `tests/skills/test_worker_contract.py` passes unchanged.
+ - The new WC-10 sentence and the new Liveness bullet contain no backticked span that ends in `.sh`, `.py`, `.js`, `.ts`, `.rb` or `.pl`, so `tests/skills/test_worker_contract.py` passes unchanged (F1).
++- The new Liveness bullet names the read-only output-file check as the one stated exception to the WC-11 sentence that the liveness `stat` reads only the worker's own contract path and report directory, limited to the output file the worker named and the process check, so WC-11 (unedited) and the new bullet do not contradict (G1).
+ - The repository's lint target and its verify-sync target (which names the installer list check) pass after `make sync-dev`, and the tests of `tests/sweep/`, `tests/coord_watch/`, `tests/hooks/`, `tests/cli/test_install_hooks.py` and `tests/skills/test_worker_contract.py` pass; the launch prompt's regression gate saves their output under `.dev/issues/1599/`, so this task writes no log file.
+ - The paths changed in the working tree (`git status --short`, ignoring `.dev/`) are only the files this plan names, plus the one `tests/cli/test_install_hooks.py` line of Task 8 when the plan approval allowed it.
+ - This plan makes no commit, push or pull request: the pull request goes through `/sc:pr-submit --monitor 3` under the launch prompt's submit steps, after the coordinator's go, and its URL starts with the fork's pull request address.

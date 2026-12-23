@@ -24,8 +24,8 @@ WRITING_WAVES = {
 }
 WAVE_COUNT = 10
 MAX_REF_LINES = 25
-# Waves whose body is built (issue 785 built wave 0, issue 784 built the wave 9 result block); every other ref is a short scaffold.
-BUILT_WAVES = {0, 9}
+# Waves whose body is built (issue 785 built wave 0, issue 784 built the wave 9 result block, issue 1623 built the wave 5 Decide step); every other ref is a short scaffold.
+BUILT_WAVES = {0, 5, 9}
 MAX_BUILT_REF_LINES = 60
 MAX_SKILL_LINES = 200
 
@@ -689,10 +689,12 @@ def test_a_missing_allowed_table_fails_the_command_check(copy: Path) -> None:
 
 
 def test_twelve_allowed_rows_pass_and_a_thirteenth_fails(copy: Path) -> None:
-    # The real table has 2 rows: ten more distinct rows reach the cap of 12.
-    _add_rows(copy, WORKER_START_ROW, range(10))
+    # Count the rows of the real table: as many more distinct rows as it takes reach the cap of 12.
+    need = MAX_ALLOWED_ROWS - len(_allowed_commands(copy))
+    assert need >= 1
+    _add_rows(copy, WORKER_START_ROW, range(need))
     check_orca_commands(copy)
-    _add_rows(copy, _extra_row(9), range(10, 11))
+    _add_rows(copy, _extra_row(need - 1), range(need, need + 1))
     with pytest.raises(AssertionError, match="13 rows"):
         check_orca_commands(copy)
 

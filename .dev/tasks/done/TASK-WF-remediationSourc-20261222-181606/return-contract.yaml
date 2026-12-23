@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-181606
+plan_path: ./TASK-WF-remediationSourc-20261222-181606.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-orca-reports-live-worker-agents-20261222160825/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1620/.dev/reflect/pre-remediationSourc-20261222173403/rereview-1/REPORT.md
+unresolved:
+  - "First review (reflect status partial, report /home/coder/workspaces/worktrees/IronClaude/issue-1620/.dev/reflect/pre-remediationSourc-20261222173403/REPORT.md): the six Medium findings F2, F3, F5, F6, F7, F8 were not repaired, because that report holds no readable findings block (remediate.py medium-ids: 6 unreadable, 0 ids), so the Medium pass was skipped as refs/remediation.md section 2a step 2 says."
+  - "Re-review follow-up N1 (Medium, not repaired): the HC5 acceptance bullet in Task 9 names no file under ./artifacts/ for the record the final review makes."
+  - "Two high-severity invariants of the first review's adversarial debate stayed open (INV-001 where HC5 lives, INV-002 how the revert log is cited); the repair follows the guidance of F1 and F4 for both."
+remediation_route: surgical
+supersedes: TASK-WF-remediationSourc-20261222-173103
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 6, "note": 7}
+fix_cycles: 1
+reviewed_plan_sha256: 88ee736b0f6da250d51c340464e2b7810ee9ed4cfc032c58b2ffc656391b32be

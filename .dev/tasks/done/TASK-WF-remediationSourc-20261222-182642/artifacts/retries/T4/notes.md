@@ -1,0 +1,2 @@
+ceaf9f6f1abd7157108b4f9db7be23d1a5cb5e73
+A1 r1-1 F4.1 note docs/developer-guide/sweep-engine.md:58 ac=T4.AC4 amiss:n,false:n,harm:n,constraint:n the doc says the Budget must hold 30 s plus per_call_s "when the lookup starts" where the brief says "at the re-check"; the reviewer answered constraint:y but its anchor is the doc text, not the quoted instruction, so the yes fails its Read-back and the finding is a note; the sentence is a true minimum (target.py checks 30 s again after the git read against the same room)
