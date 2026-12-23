@@ -29,6 +29,10 @@ Two models meet both recall floors: qwen4-max (0.89, copy and byte-copy-pin 1.00
 
 qwen4-max is slow: median 545 seconds per case (about 9 minutes), against 200 for gpt-6.1-sol and 49 to 71 for the fastest models. The claim waits for the finder, so this is added claim time whenever it exceeds the other claim work. The rule was frozen before the run and is not changed here; changing the model is an owner decision.
 
+## Which code these results belong to
+
+The results belong to the merge commit of pull request 1693: `refs/allowed-files.md`, `scripts/issue_allowed_files.py` and `scripts/eval_allowed_files.py` of the issue skill are, at that commit, the bytes `manifest.json` hashes. A later change of these files needs a new lock (a new freeze) and a rerun of every scored call. Two faults found in review are tracked in issue 1694 (graded Low by the coordinator) and are left in place for that reason.
+
 ## Limits of the comparison
 
 The gold list is what Opus produced; nobody re-derived it, so "missed" and "wrongly added" mean differences from Opus, not proven errors. Seven issues, one scored reply per model and case. Cost is computed by the script from token counts and `prices.json`; a call that hit the time limit records no tokens, so what it cost is not in any total. The known limit in `results.md` (headless main session in the eval, agent-file subagent in production) applies.
