@@ -471,6 +471,8 @@ def build(
         raise Refused(
             "store_missing" if exc.reason == "store_missing" else "store_invalid"
         ) from None
+    # W13 stage 2: a compact row is listed as the claim it stands for
+    doc = record.expand_completed(doc)
     found = claims(doc, Path(state_dir), Path(approvals_dir))
     claimed = frozenset(n for n, e in doc.entries.items() if e.state == "claimed")
     files, too_large = scan_files(Path(worktrees_root), claimed)

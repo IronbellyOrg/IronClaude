@@ -769,7 +769,7 @@ picker also lists each model:
 
 ```bash
 export CCSESSION_TIER_RULES="role:owner=tier1a+models role:auditor=tier1a+models *=tier2:tier2,tier3,tier4"
-export CCSESSION_MODEL_ORDER="claude-fable-5-1 claude-opus-5-5 ... qwen4-max"
+export CCSESSION_MODEL_ORDER="claude-fable-5-1 claude-opus-5-6 ... qwen4-max"
 ```
 
 Entries are space-separated `<who>=<start tier>[:<tier>,<tier>,...][+models]`.
@@ -863,7 +863,7 @@ ccsession notes --profile gpt --shim
 
 | Profile | Starts on | Holds | Needs `--shim` |
 |---|---|---|---|
-| `claude` | Opus 5.5, large-window version | 1,000,000 | no |
+| `claude` | Opus 5.6, large-window version | 1,000,000 | no |
 | `gpt` | GPT 6.1 Sol | 850,000 | yes |
 | `grok` | Grok 4.7 | 500,000 | yes |
 | `muse` | Muse Spark 1.3 | 950,000 | yes |
@@ -894,7 +894,7 @@ ccsession never touches this folder, and nothing in it is ever shared.
 
 ```bash
 ccsession_profile_mine() {
-  PROFILE_MODEL="claude-opus-5-5[1m]"   # empty: let Claude Code choose
+  PROFILE_MODEL="claude-opus-5-6[1m]"   # empty: let Claude Code choose
   PROFILE_CONTEXT="1000000"              # empty: no context override
   PROFILE_COMPACT_WINDOW="1000000"
   PROFILE_REQUIRES_SHIM=0

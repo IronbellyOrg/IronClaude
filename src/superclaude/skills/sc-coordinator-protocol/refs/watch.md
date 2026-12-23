@@ -20,3 +20,4 @@ Do this for each `[ASK-RELAY] <ask id>` message of this wake:
 - Neither a fact reply nor an owner reply needs the owner's live words; only a Decide answer waits for them.
 - Whenever you show the outstanding decisions, print `superclaude asks decide sent --since <the time of your previous owner report, kept in your run notes>` right after them. It lists routed answers that have no recorded send under their own heading, so none is lost.
 - The rule itself is the section "Routing a Decide result" of `docs/reference/decision-ledger.md`.
+- Plain owner replies with no `q-` code: record and refusal handling follow the "Plain owner replies" bullet in `~/.claude/WORKER-CONTRACT.md`.

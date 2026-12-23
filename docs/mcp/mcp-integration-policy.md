@@ -315,7 +315,7 @@ Post-Implementation:
     - Others: None (file-based documentation)
 
   Output:
-    - Session state → <project>/.superclaude/memory/ (summary-<timestamp>.md, last_session.md,
+    - Session state → <project>/.superclaude/memory/ (session-<timestamp>.md, last_session.md,
       next_actions.md)
     - Success pattern → docs/patterns/ in the user's project (the agent creates it when needed)
     - Failure with prevention → docs/mistakes/ in the user's project (created when needed)

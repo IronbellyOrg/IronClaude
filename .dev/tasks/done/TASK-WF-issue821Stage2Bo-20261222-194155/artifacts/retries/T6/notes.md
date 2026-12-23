@@ -1,0 +1,3 @@
+8004f24e9b188864601a0dda369f42c2d1ce3b9c
+A1 r1-1 F1.1 note tests/issue_watch/test_cycle.py:10836 ac=T6.AC3 n,n,n,n the failed-discovery test leaves the store unchanged, so the commit step skips its save and never reaches compact_store; a dirty store with failed discovery would also warn about size (the stage 1 rule), so the plan's no-warning wording is kept for the unchanged store only.
+A1 r1-1 F1.2 note tests/issue_watch/test_cycle.py:10691 ac=scope n,n,n,n the plan text says the stage 1 failed-save test uses FailingStore, but it patches write_prepared_bytes; the new test follows the plan and uses FailingStore.

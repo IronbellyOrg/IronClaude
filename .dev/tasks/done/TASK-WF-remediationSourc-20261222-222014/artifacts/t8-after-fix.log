@@ -1,0 +1,21 @@
+# after the fix pass of F1.1 (here-string replaced by a process substitution): the Task 8 tests and the records file
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1622
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 438 items / 396 deselected / 42 selected
+
+tests/hooks/test_launch_level_pre_push.py ................               [ 38%]
+tests/hooks/test_launch_level_pre_push_records.py ...................... [ 90%]
+....                                                                     [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 42 passed, 396 deselected, 1 warning in 22.98s ================
+rc=0

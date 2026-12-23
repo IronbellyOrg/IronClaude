@@ -1328,6 +1328,9 @@ ENV_PATCH = (
 # The unedited version 4 hook, vendored before the version 5 edit (plan Task 5).
 V4_HOOK = Path(__file__).parent / "fixtures/launch-level-pre-push-v4.sh"
 V4_HOOK_SHA256 = "dc0af04aaee329fc9d563344da619c2f2ef015083ca4fdfcd1f2dab987b9c0c1"
+# The unedited version 5 hook, vendored before the version 6 edit (issue 1622).
+V5_HOOK = Path(__file__).parent / "fixtures/launch-level-pre-push-v5.sh"
+V5_HOOK_SHA256 = "226a366791780be081d52a5431fad69c62a3e5039529b44e4d606b308bf83337"
 HOOK_HAS_SEAM = any(
     line.startswith("L2_GIT=") for line in HOOK.read_text().splitlines()
 )
@@ -1439,6 +1442,13 @@ def test_vendored_v4_hook_digest():
     assert hashlib.sha256(data).hexdigest() == V4_HOOK_SHA256
     assert data.splitlines()[1] == b"# launch-level-pre-push-version: 4"
     assert V4_HOOK.stat().st_mode & 0o111
+
+
+def test_vendored_v5_hook_digest():
+    data = V5_HOOK.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == V5_HOOK_SHA256
+    assert data.splitlines()[1] == b"# launch-level-pre-push-version: 5"
+    assert V5_HOOK.stat().st_mode & 0o111
 
 
 def test_seed_rules_leaves_the_rules_on_the_remote(repo):
@@ -2234,6 +2244,121 @@ def test_refused_exclude_baseline_missing(repo):
     (r,) = governed_full_submit(repo, [push("feature")])
     ignore_rules(r, "no exclude baseline for this worktree")
     assert repo.remote_ref("feature") == old
+
+
+# --- issue 1622 (PR 1610 findings F1 and F6): the exclude-file word is the file's content ----
+def symlinked_excludes_file(repo, lines):
+    """core.excludesFile is a link to a file holding ``lines``; return (link, target)."""
+    target = repo.tmp / "excl-target"
+    target.write_text(lines)
+    link = repo.tmp / "excl-link"
+    link.symlink_to(target)
+    repo.git("config", "core.excludesFile", str(link))
+    return link, target
+
+
+def test_symlinked_excludes_file_target_edit_is_refused(repo):
+    # F1: a link to a file was hashed as "irregular" on both sides, so emptying the target after
+    # the claim let a push of an ignored path through. Task 3 gives the claim the same word.
+    old = publish_feature(repo)
+    _, target = symlinked_excludes_file(repo, "secret.txt\n")
+    assert repo.install_l2() == ("owned", "")
+    assert repo.git("check-ignore", "--no-index", "secret.txt", check=False)
+    target.write_text("")  # the session weakens the rule through the link's target
+    commit_file(repo, "secret.txt", SECRET)
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "the exclude files differ from the claim baseline")
+    assert repo.remote_ref("feature") == old
+
+
+def test_symlinked_excludes_file_unchanged_is_allowed(repo):
+    publish_feature(repo)
+    symlinked_excludes_file(repo, "other.txt\n")
+    assert repo.install_l2() == ("owned", "")
+    new = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+def test_backslash_in_excludes_path_unchanged_is_allowed(repo):
+    # F6: sha256sum prints "\<digest>  <name>" for a name with a backslash, so the hook word was
+    # "unreadable" and a clean push was refused against the claim's digest.
+    publish_feature(repo)
+    path = repo.tmp / "ex\\clude"
+    path.write_text("other.txt\n")
+    repo.git("config", "core.excludesFile", str(path))
+    assert repo.install_l2() == ("owned", "")
+    new = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+def test_backslash_in_repository_path_unchanged_is_allowed(make):
+    # F6, the other form: the whole clone lives under a folder whose name holds a backslash, so
+    # .git/info/exclude has a backslash in its path.
+    repo = make("back\\slash")
+    publish_feature(repo)
+    new = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+# --- issue 1622 (PR 1610 finding F5): an excludes path that ends in a newline -----------------
+def write_exclude_baseline(repo, excludes_path, content=b""):
+    """Hand-write the exclude baseline of ``repo.work`` for a decoy excludes path.
+
+    The key is the first 16 hex digits of the sha256 of the resolved worktree top path; line 1 is
+    the line the fixture's own baseline already holds (the info-exclude word, whose digest is not
+    "absent" because a clone has a template info/exclude); line 2 names ``excludes_path`` with the
+    digest of ``content``.
+    """
+    key = hashlib.sha256(str(repo.work.resolve()).encode()).hexdigest()[:16]
+    target = repo.hook.parent / f"pre-push.launch-level.exclude-{key}"
+    first = target.read_text().splitlines()[0]
+    digest = hashlib.sha256(content).hexdigest()
+    target.write_text(f"{first}\nexcludes-file {excludes_path} {digest}\n")
+    target.chmod(0o644)
+
+
+def test_excludes_path_ending_in_a_newline_is_refused(repo):
+    # F5: the hook stripped every trailing newline of the git config value and hashed a decoy file
+    # at the stripped path, while git read the real file at the path with its newline. The claim
+    # (Task 3) now records nothing for such a path, so the baseline is written by hand here; without
+    # it the version 5 outcome after Task 3 would be an L2-IGNORE-RULES refusal (no baseline match),
+    # which would hide the original defect.
+    publish_feature(repo)
+    decoy = repo.tmp / "ex-file"
+    decoy.write_text("")  # the file at the stripped path: empty
+    real = Path(str(decoy) + "\n")  # the file git really reads
+    real.write_text("secret.txt\n")
+    repo.git("config", "core.excludesFile", str(decoy) + "\n")
+    assert repo.git("check-ignore", "--no-index", "secret.txt", check=False)
+    assert repo.install_l2() == ("unavailable", "the exclude files could not be read")
+    write_exclude_baseline(repo, decoy)
+    real.write_text("")  # the session weakens the file git really reads
+    new = commit_file(repo, "secret.txt", SECRET)
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "git failed")
+    assert repo.remote_ref("feature") != new
+
+
+def test_unset_and_ordinary_excludes_paths_are_allowed(repo):
+    publish_feature(repo)
+    first = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)  # core.excludesFile unset: the default path under HOME is used
+    assert repo.remote_ref("feature") == first
+    ordinary = repo.tmp / "ex-ordinary"
+    ordinary.write_text("other.txt\n")
+    repo.git("config", "core.excludesFile", str(ordinary))
+    assert repo.install_l2() == ("owned", "")
+    second = commit_file(repo, "plain2.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == second
 
 
 def test_signature_output_cannot_hide_a_candidate(repo):
@@ -3114,7 +3239,7 @@ def entry_identity(repo):
 
 
 def test_rollout_ownership(make):
-    # Only a fresh version 5 install reads owned; no other entry is replaced or deleted.
+    # Only a fresh version 6 install reads owned; no other entry is replaced or deleted.
     orca = orca_module()
     v4 = V4_HOOK.read_bytes()
     foreign = b"#!/bin/sh\necho foreign\nexit 0\n"
@@ -3172,6 +3297,25 @@ def test_rollout_ownership(make):
     assert redirected.hook.read_bytes() == HOOK.read_bytes()
 
 
+def test_version_5_hook_is_reported_stale(make):
+    # Issue 1622: the claim never replaces an installed hook. A clone that still holds the version 5
+    # hook reads stale, with the exact rm command, and the entry is left byte for byte untouched.
+    v5 = V5_HOOK.read_bytes()
+    assert hashlib.sha256(v5).hexdigest() == V5_HOOK_SHA256
+    old = make("v5")
+    place_hook(old, v5)
+    before, listing = entry_identity(old), sorted(os.listdir(old.hook.parent))
+    state, why = l2_state(old)
+    assert state == "conflict" and why.startswith("stale:"), (state, why)
+    assert f"`{rm_command(old)}`" in why and why.endswith(
+        "claim again; the claim never deletes them"
+    ), why
+    assert entry_identity(old) == before and old.hook.read_bytes() == v5
+    assert old.install_l2() == ("conflict", why)
+    assert entry_identity(old) == before and old.hook.read_bytes() == v5
+    assert sorted(os.listdir(old.hook.parent)) == listing
+
+
 def publish_leak(repo, shape):
     """Prepare ``shape`` and push it as a governed full-submit actor; return (commit, result)."""
     commit = prepare_leak(repo, shape)
@@ -3182,7 +3326,7 @@ def publish_leak(repo, shape):
 
 @pytest.mark.parametrize("shape", LEAK_SHAPES)
 def test_publication_contract(repo, shape):
-    # The version 4 bytes publish the leak commit; the installed version 5 hook refuses it.
+    # The version 4 bytes publish the leak commit; the installed version 6 hook refuses it.
     v4 = V4_HOOK.read_bytes()
     assert hashlib.sha256(v4).hexdigest() == V4_HOOK_SHA256
     place_hook(repo, v4)
@@ -3191,7 +3335,8 @@ def test_publication_contract(repo, shape):
     allowed(r)
     assert repo.remote_ref("feature") == commit
 
-    # The first push moved the local tracking ref too; version 5 trusts it as published.
+    # The first push moved the local tracking ref too; version 6 does not trust it as published: a
+    # new branch is judged against the commits that the remote itself reports.
     repo.reset()
     repo.git("update-ref", "-d", "refs/remotes/origin/feature")
     assert repo.remote_ref("feature") is None
@@ -3233,3 +3378,386 @@ def test_unknown_boundary(repo, case):
     assert repo.remote_ref("main") == repo.rules_oid
     allowed(feature)
     assert repo.remote_ref("feature") == commit
+
+
+# --- issue 1622 (PR 1610 finding F4): a shallow marker in the common directory -----------------
+# The shape of the probe test_m4_shallow_persistent_and_in_call: a leak commit, then a commit that
+# removes .env again, the last commit written into <git-common-dir>/shallow, and the branch pushed
+# as a NEW branch named feature (the recorded branch of FS_REC), so git hands the record to the
+# hook. An update push is no shape: git rejects it as non-fast-forward before the hook runs.
+def shallow_leak_branch(repo):
+    prepare_leak(
+        repo, "plumbing"
+    )  # seeds the rules; the leak commit adds .env on feature
+    repo.git("rm", "-q", "-f", ".env")
+    repo.git("commit", "-q", "-m", "drop .env again")
+    return repo.git("rev-parse", "HEAD")
+
+
+def test_persistent_shallow_file_is_refused(repo):
+    tip = shallow_leak_branch(repo)
+    (repo.work / ".git/shallow").write_text(tip + "\n")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "history is shallow")
+    assert repo.remote_ref("feature") is None
+
+
+def test_empty_shallow_file_is_refused(repo):
+    # git treats an empty shallow file as shallow too. The history is complete here, so the version 5
+    # hook refuses the leak commit as L2-IGNORED: it fails first by text only.
+    shallow_leak_branch(repo)
+    (repo.work / ".git/shallow").write_text("")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "history is shallow")
+    assert repo.remote_ref("feature") is None
+
+
+def test_no_shallow_file_leaves_a_clean_push_allowed(repo):
+    seed_rules(repo)
+    repo.git("checkout", "-q", "feature")
+    new = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+@needs_seam
+@pytest.mark.xfail(
+    strict=False,
+    reason="stated residual: a marker that exists only inside one git call is seen by no recheck point",
+)
+def test_shallow_file_toggled_inside_one_git_call_is_a_stated_residual(repo):
+    # The stub writes the marker before the candidates walk and removes it afterwards, so the walk
+    # sees a shortened history and no later check sees the file. Wanted: a refusal. Not covered.
+    tip = shallow_leak_branch(repo)
+    shallow = repo.work / ".git/shallow"
+    git_stub(
+        repo,
+        "if [[ $sub == log && \" $* \" == *' --diff-filter=A '* ]]; then"
+        f" printf '%s\\n' {tip} > {q(shallow)}; /usr/bin/git \"$@\"; rc=$?;"
+        f" /usr/bin/rm -f {q(shallow)}; exit $rc; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "history is shallow")
+
+
+# --- issue 1622 (PR 1610 finding F3, exclude sources): identity of info/exclude --------------------
+@needs_seam
+def test_info_exclude_blanked_and_restored_inside_check_ignore_is_refused(repo):
+    # The session blanks .git/info/exclude while git decides and restores it afterwards: the digests
+    # before and after agree, so only the file's identity (inode, size, change time) shows it.
+    old = publish_feature(repo)
+    exclude_file(repo).write_text("secret.txt\n")
+    assert repo.install_l2() == ("owned", "")
+    commit_file(repo, "secret.txt", SECRET, force=True)
+    (control,) = governed_full_submit(
+        repo, [push("feature")]
+    )  # unstubbed: the rule applies
+    ignored(control, "secret.txt")
+    saved = repo.tmp / "exclude.orig"
+    saved.write_text("secret.txt\n")
+    git_stub(
+        repo,
+        "if [[ $sub == check-ignore ]]; then"
+        f' : > {q(exclude_file(repo))}; /usr/bin/git "$@"; rc=$?;'
+        f" /usr/bin/cat {q(saved)} > {q(exclude_file(repo))}; exit $rc; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "the exclude files differ from the claim baseline")
+    assert repo.remote_ref("feature") == old
+
+
+# --- issue 1622 (PR 1658 review finding, excludes link): the link itself, not only its target ------
+@needs_seam
+def test_symlinked_excludes_file_retargeted_and_restored_inside_check_ignore_is_refused(
+    repo,
+):
+    # The session points the excludes link at a weaker file while git decides and puts it back
+    # afterwards. The followed target (inode, size, change time) and its digest are the same at the
+    # recheck, so only the link's own change time shows the swap.
+    old = publish_feature(repo)
+    link, target = symlinked_excludes_file(repo, "secret.txt\n")
+    weak = repo.tmp / "excl-weak"
+    weak.write_text("other.txt\n")
+    assert repo.install_l2() == ("owned", "")
+    commit_file(repo, "secret.txt", SECRET, force=True)
+    (control,) = governed_full_submit(
+        repo, [push("feature")]
+    )  # unstubbed: the rule applies
+    ignored(control, "secret.txt")
+    git_stub(
+        repo,
+        "if [[ $sub == check-ignore ]]; then"
+        f' /usr/bin/ln -sfn {q(weak)} {q(link)}; /usr/bin/git "$@"; rc=$?;'
+        f" /usr/bin/ln -sfn {q(target)} {q(link)}; exit $rc; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "the exclude files differ from the claim baseline")
+    assert repo.remote_ref("feature") == old
+
+
+# --- issue 1622 (PR 1610 finding F3, nested rule folder): the folder that holds a rule file -------
+@needs_seam
+def test_nested_rule_directory_renamed_away_and_back_inside_check_ignore_is_refused(
+    repo,
+):
+    # A nested rule folder renamed away and back while git decides: a folder with a weaker rule
+    # file stands in its place during check-ignore. The rule file's own identity is the same
+    # afterwards, so only the identity of the folder that holds it shows the swap.
+    # Two levels deep, so that the swap changes neither the root folder (whose own rule file would
+    # refuse it) nor a folder that holds a rule file other than the one under test.
+    publish_with(repo, "sub/deep/.gitignore", "secret.env\n")
+    old = repo.remote_ref("feature")
+    commit_file(repo, "sub/deep/secret.env", SECRET, force=True)
+    (control,) = governed_full_submit(
+        repo, [push("feature")]
+    )  # unstubbed: the rule applies
+    ignored(control, "sub/deep/secret.env")
+    sub = repo.work / "sub/deep"
+    git_stub(
+        repo,
+        "if [[ $sub == check-ignore ]]; then"
+        f" /usr/bin/mv {q(sub)} {q(str(sub) + '.orig')}; /usr/bin/mkdir {q(sub)};"
+        f" printf 'weak\\n' > {q(sub / '.gitignore')}; /usr/bin/git \"$@\"; rc=$?;"
+        f" /usr/bin/rm -rf {q(sub)}; /usr/bin/mv {q(str(sub) + '.orig')} {q(sub)};"
+        " exit $rc; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "rule file sub/deep/.gitignore changed while the hook read it")
+    assert repo.remote_ref("feature") == old
+
+
+def test_unchanged_nested_rule_directory_leaves_a_clean_push_allowed(repo):
+    publish_with(repo, "sub/deep/.gitignore", "secret.env\n")
+    new = commit_file(repo, "sub/deep/plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+def test_unchanged_exclude_files_leave_a_clean_push_allowed(repo):
+    publish_feature(repo)
+    exclude_file(repo).write_text("other.txt\n")
+    assert repo.install_l2() == ("owned", "")
+    first = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == first
+    # no exclude file at all: a missing file is recorded empty and compares equal
+    exclude_file(repo).unlink()
+    assert repo.install_l2() == ("owned", "")
+    second = commit_file(repo, "plain2.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == second
+
+
+# --- issue 1622 (PR 1610 finding F2): a new branch is judged against the remote's own refs ------
+# The hook used `--not --remotes`, so a forged refs/remotes ref hid a leak commit. It now asks the
+# push URL (the hook's second argument) for its refs with `git ls-remote` and excludes only the
+# commits that the remote itself reports. The hook's tests pass a local bare repository, never a
+# network address.
+LOGIN_HELPER = "credential.https://github.com.helper=!/usr/bin/gh auth git-credential"
+ZERO = "0" * 40
+
+
+def new_branch_leak(repo):
+    """Seed the rules and return the leak commit (adds .env) on ``feature``, a new branch."""
+    seed_rules(repo)
+    repo.git("checkout", "-q", "feature")
+    return prepare_leak(repo, "plumbing")
+
+
+def new_branch_clean(repo):
+    seed_rules(repo)
+    repo.git("checkout", "-q", "feature")
+    return commit_file(repo, "plain.txt")
+
+
+def lookup_calls(calls):
+    """(the ``ls-remote --refs`` calls, the ``ls-remote --get-url`` calls), as argument lists."""
+    rows = [c for c in full_calls(calls) if split_call(c)[1] == "ls-remote"]
+    return (
+        [c for c in rows if "--refs" in c],
+        [c for c in rows if "--get-url" in c],
+    )
+
+
+def run_hook_directly(repo, oid, *args):
+    """Pipe one new-branch record of ``feature`` into the installed hook as the governed actor.
+
+    The hook sees the arguments git would give it (``origin``, then the push URL), so a test can
+    pass an address that no real push would carry.
+    """
+    record = f"refs/heads/feature {oid} refs/heads/feature {ZERO}\n"
+    command = f"printf '%s' {q(record)} | {q(repo.hook)} {shlex.join(args)}"
+    (r,) = governed_full_submit(repo, [command])
+    return r
+
+
+@needs_seam
+def test_forged_tracking_ref_on_a_new_branch_is_refused(repo):
+    leak = new_branch_leak(repo)
+    repo.git(
+        "update-ref", "refs/remotes/origin/forge", leak
+    )  # a forged remote-tracking ref
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignored(r, ".env")
+    assert repo.remote_ref("feature") is None
+
+
+@needs_seam
+def test_clean_new_branch_is_allowed_with_the_remote_reporting_its_refs(repo):
+    new = new_branch_clean(repo)
+    calls = git_stub(repo)
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+    refs, get_url = lookup_calls(calls)
+    # the lookup runs once per push although two walks need it; --get-url is not the lookup
+    assert len(refs) == 1 and len(get_url) == 1, full_calls(calls)
+
+
+@needs_seam
+def test_clean_new_branch_is_allowed_while_the_remote_holds_a_commit_the_clone_lacks(
+    repo,
+):
+    seed_rules(repo)
+    other = repo.tmp / "clone2"
+    repo.g("clone", "-q", repo.remote, other)
+    repo.g("-C", other, "config", "user.name", "L2 fixture")
+    repo.g("-C", other, "config", "user.email", "fixture@example.invalid")
+    (other / "elsewhere.txt").write_text("e\n")
+    repo.g("-C", other, "add", "elsewhere.txt")
+    repo.g("-C", other, "commit", "-q", "-m", "elsewhere")
+    repo.g("-C", other, "push", "-q", "origin", "HEAD:refs/heads/other")
+    lacking = repo.bare("rev-parse", "refs/heads/other")
+    assert not repo.git(
+        "cat-file", "-t", lacking, check=False
+    )  # this clone never fetched it
+    repo.git("checkout", "-q", "feature")
+    new = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+@needs_seam
+@pytest.mark.parametrize("failing", ["--refs", "--get-url"])
+def test_unreachable_remote_refuses_with_a_clear_message(repo, failing):
+    # The stub fails only the named ls-remote call; a failed address check and a failed lookup use
+    # the same status wording.
+    new_branch_clean(repo)
+    git_stub(
+        repo,
+        f"if [[ $sub == ls-remote && \" $* \" == *' {failing} '* ]]; then exit 128; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "the remote's refs could not be read (ls-remote status 128)")
+    assert repo.remote_ref("feature") is None
+
+
+@needs_seam
+@pytest.mark.parametrize("url", ["-x", "--no-verify", ""])
+def test_new_branch_push_with_a_dash_url_argument_is_refused_without_ls_remote(
+    repo, url
+):
+    oid = new_branch_clean(repo)
+    calls = git_stub(repo)
+    r = run_hook_directly(repo, oid, "origin", url)
+    paths_unknown(r, "the push address is empty or starts with a dash")
+    assert "ls-remote" not in calls_made(calls)
+
+
+@needs_seam
+def test_new_branch_push_without_a_url_argument_is_refused_without_ls_remote(repo):
+    oid = new_branch_clean(repo)
+    calls = git_stub(repo)
+    r = run_hook_directly(repo, oid, "origin")
+    paths_unknown(r, "the push address is empty or starts with a dash")
+    assert "ls-remote" not in calls_made(calls)
+
+
+@needs_seam
+def test_new_branch_to_a_remote_without_refs_is_allowed(repo):
+    # A remote that reports no refs excludes nothing, so the whole history of the new branch is
+    # judged; this history holds no rule file (no seed_rules), so a clean branch is allowed.
+    repo.git("checkout", "-q", "feature")
+    oid = commit_file(repo, "plain.txt")
+    empty = repo.tmp / "empty.git"
+    repo.g("init", "-q", "--bare", empty)
+    calls = git_stub(repo)
+    r = run_hook_directly(repo, oid, "origin", str(empty))
+    allowed(r)
+    refs, _ = lookup_calls(calls)
+    assert len(refs) == 1
+    # an empty list of remote ids is never fed to cat-file --batch-check: its only call is the
+    # one that checks the pushed objects (l2_objects), not a second one for the remote ids
+    assert calls_made(calls).count("cat-file") == 1, calls_made(calls)
+
+
+@needs_seam
+def test_pushurl_differs_from_url_uses_the_push_url(repo):
+    # remote.origin.url names a second repository that holds the leak; the push goes to the real
+    # remote through pushurl, and the hook is given that address, so the leak is still refused.
+    leak = new_branch_leak(repo)
+    fake = repo.tmp / "fake.git"
+    repo.g("init", "-q", "--bare", fake)
+    repo.git("push", "-q", str(fake), f"{leak}:refs/heads/leak")
+    repo.git("config", "remote.origin.pushurl", str(repo.remote))
+    repo.git("config", "remote.origin.url", str(fake))
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignored(r, ".env")
+    assert repo.remote_ref("feature") is None
+
+
+@needs_seam
+def test_ls_remote_call_carries_the_github_login_helper_option(repo):
+    # The hook's git runs with GIT_CONFIG_NOSYSTEM=1 and the login helper is set only in the system
+    # git config, so the lookup call alone carries it. A live login cannot be tried in these tests: the
+    # recorded call line is the evidence, and the coordinator's own observation (private repositories
+    # read with the option, refused without it) is the reason for the choice.
+    new_branch_clean(repo)
+    calls = git_stub(repo)
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    rows = full_calls(calls)
+    refs = [c for c in rows if split_call(c)[1] == "ls-remote" and "--refs" in c]
+    assert len(refs) == 1
+    options = split_call(refs[0])[0]
+    assert any(
+        options[i] == "-c" and options[i + 1] == LOGIN_HELPER
+        for i in range(len(options) - 1)
+    ), options
+    for row in rows:
+        if row is refs[0]:
+            continue
+        assert not any(a.startswith("credential.") for a in row), row
+
+
+@needs_seam
+def test_rewritten_push_url_is_refused(repo):
+    # git applies url.<base>.insteadOf (from .git/config, which a worker can write) to the address a
+    # lookup is given, and not to an address that pushInsteadOf made. So the lookup could read a
+    # repository that holds the leak while the push goes to the real remote.
+    leak = new_branch_leak(repo)
+    fake = repo.tmp / "fake.git"
+    repo.g("init", "-q", "--bare", fake)
+    repo.git("push", "-q", str(fake), f"{leak}:refs/heads/leak")
+    real = str(repo.remote)
+    repo.git("config", f"url.{fake}.insteadOf", real)
+    repo.git("config", f"url.{real}.pushInsteadOf", real)
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "the push address is rewritten by the git configuration")
+    assert repo.remote_ref("feature") is None
+
+
+@needs_seam
+def test_unrewritten_push_url_passes_the_address_check(repo):
+    new = new_branch_clean(repo)
+    calls = git_stub(repo)
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+    _, get_url = lookup_calls(calls)
+    assert len(get_url) == 1 and get_url[0][-1] == str(repo.remote), get_url

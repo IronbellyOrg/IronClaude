@@ -1,0 +1,28 @@
+stage: pre
+candidates_scanned: 1
+neighbours_found: 0
+max_overlap: 0.25
+degraded: []
+sampled: false
+findings:
+  - candidate: greet(name)
+    capability_tag: pure string formatter, "Hello, <name>!" with "Hello, world!" fallback for ""
+    neighbours: []
+    C_cap: 0.20
+    C_shape: 0.30
+    C_aug: 0.25
+    S_reuse: 0.25
+    confidence: 0.85
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+discarded_near_misses:
+  - path: tests/swarm/fixtures/bare_review_v1/golden/_review_target.py
+    lines: 6-7
+    reason: frozen review fixture (hash baked into a golden file); no empty-name fallback, no "!", different casing
+  - path: tests/skills/test_task_workspace_smoke.py
+    lines: 82
+    reason: string written into a temp dir by a test; not a function in the repo
+persisted_by: orchestrator (the reuse-auditor agent returns findings only)

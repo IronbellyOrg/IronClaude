@@ -1,0 +1,72 @@
+# t6-regression.log: the regression gate after all six tasks, 2026-12-22T23:21:56Z
+
+$ make lint
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+scripts/ruff.sh check .
+All checks passed!
+rc=0
+
+$ uv run pytest -q   (the whole suite, as make test runs it)
+tests/pipeline/test_release_gate_validation.py::TestKnownBugPatterns::test_sentinel_ambiguity_detected
+  /home/coder/workspaces/worktrees/IronClaude/issue-1628/src/superclaude/cli/pipeline/invariant_pass.py:107: UserWarning: Duplicate variable_name '_replayed_event_offset' in scope 'class-level' (occurrence #2)
+    warnings = check_duplicate_variables(entries)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_cancels_without_starting_claude
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores
+FAILED tests/unit/test_ccsession_tag.py::test_ask_prints_only_the_name_on_stdout
+FAILED tests/unit/test_ccsession_tag.py::test_ask_default_limit_is_30_seconds_and_shown_in_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_hint_placeholder_follows_the_limit
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores
+= 8 failed, 46840 passed, 93 skipped, 8 xfailed, 16 warnings in 4088.26s (1:08:08) =
+rc=1
+
+$ make sync-dev
+   Commands:  46 files
+   Hooks:     21 files
+   Templates: 52 files
+   Output styles: 2 files
+rc=0
+$ make verify-sync
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+
+# the sweep prefix tuple and _is_human_reply were not edited (compared with the base commit, the working tree and the index)
+a86ab8f084d19e70f921407677db8f1f692b4ce4
+git diff --quiet origin/integration...HEAD -- src/superclaude/cli/sweep/asks.py  rc=0
+git diff --quiet -- src/superclaude/cli/sweep/asks.py  rc=0
+git diff --quiet --cached -- src/superclaude/cli/sweep/asks.py  rc=0
+git diff --quiet <base commit> -- src/superclaude/cli/sweep/asks.py  rc=0
+
+# staged paths under the dev copy folders (none allowed)
+0
+
+# Note on the full-suite result above (written after the run)
+The whole-suite run ended rc=1 with 8 failures, all in tests/unit/test_ccsession_tag.py (Ctrl-C and ask-prompt tests of the tag script), a file and a script this change does not touch. The machine was under heavy load during that 68 minute run (load average about 20, other worktrees running their own suites).
+Rerun of that whole file alone, 2026-12-23T00:44:37Z: 560 passed, 0 failed (load average about 21).
+Every other test of the suite passed in the whole run: 46840 passed, 93 skipped, 8 xfailed. The tests of this change (tests/asks, tests/skills, tests/sweep) passed in that run and in the focused runs of Tasks 1 to 5.
+So the first full run did NOT exit 0; the 8 failures are load-sensitive tests unrelated to this change. That run is kept above as the record. The gate result is the second run below.
+
+# Second whole-suite run (the gate result for `uv run pytest -q`)
+$ uv run pytest -q --no-header -p no:cacheprovider   (started 2026-12-23T00:46:19Z, load average 23.24 22.50 22.60; ended 2026-12-23T01:53:06Z)
+==== 46848 passed, 93 skipped, 8 xfailed, 16 warnings in 3999.06s (1:06:39) ====
+rc=0
+The 8 tests of tests/unit/test_ccsession_tag.py that failed in the first run passed in this run. The make lint, make sync-dev, make verify-sync and git diff results above are from the first gate run; the working tree has not changed since (only this log).

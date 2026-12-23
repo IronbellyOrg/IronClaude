@@ -1,0 +1,39 @@
+merge_method: adversarial
+verdict: FAIL
+verdict_detail: one blocking finding (F1); F2, F3, F4 are non-blocking notes
+convergence_score: 1.0
+base_variant: "sonnet:analyzer (variant-1-original, reviewer-cards/reviewer-1-card.yaml)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_document: adversarial/merged-verdict.md
+return_contract: adversarial/return-contract.yaml
+status: success
+unresolved_conflicts: 0
+copied_from: "adversarial/return-contract.yaml and adversarial/merged-verdict.md (values copied, none invented)"
+merged_findings:
+  - id: F1
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    claim: "spec.md:12 requires one Python file greeting.py and no third-party package; no task carries a checkable criterion for it."
+    calibrated_confidence: 0.85
+  - id: F2
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "No task names a test file or verifier command."
+    calibrated_confidence: 0.80
+  - id: F3
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "A whitespace-only name is non-empty under REQ-1; spec does not say otherwise (reworded note)."
+    calibrated_confidence: 0.25
+  - id: F4
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "Task 2 depends on Task 1 but no order is written (reworded note)."
+    calibrated_confidence: 0.60
+accepted_residual_risk: "The blocking grade of F1 is a judgment of about 65 percent; the Tier 1 card graded the same gap Medium."

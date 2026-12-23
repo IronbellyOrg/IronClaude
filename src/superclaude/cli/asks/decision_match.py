@@ -24,13 +24,17 @@ from typing import Any
 from superclaude.cli.sweep.asks import MACHINE_PREFIXES as _DETECTOR_PREFIXES
 from superclaude.cli.sweep.asks import NUDGES
 
-# One constant of machine markers: the detector's seven injected prefixes plus the three texts this
-# system sends itself. A record whose stripped text starts with a member is automated.
+# One constant of machine markers: the detector's seven injected prefixes, the three texts this
+# system sends itself and the host's background-task notice (issue 1628: the host records it as a
+# typed user record, so it must not cut a relay window or pass as an owner's reply; it is added
+# here only, never to the sweep detector's tuple). A record whose stripped text starts with a
+# member is automated.
 MACHINE_PREFIXES: tuple[str, ...] = (
     *_DETECTOR_PREFIXES,
     "[ASK-RELAY]",
     "[SWEEP-CHANGE]",
     "[COORD-TYPED]",
+    "<task-notification>",
 )
 # The notice Orca types into a terminal. Verified against a live coordinator transcript on
 # 2026-12-18: "\nYou have 3 orchestration messages. Run `orca orchestration check ...`" and
@@ -191,3 +195,169 @@ def check_hash(
     if binding.result == ANSWER and payload_hash != ask.get("payload_hash"):
         return replace(binding, result=HASH_MISMATCH)
     return binding
+
+
+# --------------------------------------------------- relay fit (issue 1628, rules R2 to R8)
+#
+# A plain owner reply carries no ``q-`` code. A relay line in the coordinator's transcript only
+# NAMES a question the owner may have answered; it never proves who spoke or what they meant. So
+# the proof is judged here, from the owner's own words against the LEDGER row of each relayed ask
+# (its option labels, its numbers), never against transcript text.
+
+AFFIRMATIONS = frozenset({"yes", "ok", "sure", "approved", "no"})
+LABEL_MIN_CHARS = 4
+QUESTION_CHARS = 80  # how much of a question a candidate entry shows
+
+# Refusal details (the ``detail`` of an ``ambiguous`` refusal).
+NOT_OPEN = "not_open"
+NO_RELAY_EVIDENCE = "no_relay_evidence"
+SEVERAL_FIT = "several_fit"
+TARGET_NOT_FIT = "target_not_fit"
+AFFIRMATION_UNSEEN = "affirmation_unseen"
+NO_FIT = "no_fit"
+
+# A whole-token number: 3 or more ASCII digits with no word character on either side, so digits
+# inside a hash, an identifier (``abc_1301``) or a longer number never match, while a path such as
+# ``.../issue-1301/tests/...`` does (``-`` and ``/`` are not word characters).
+_NUMBER = re.compile(r"(?<![0-9A-Za-z_])[0-9]{3,}(?![0-9A-Za-z_])")
+_NOT_WORD = re.compile(r"[\W_]+")
+_LABEL_PIECES = re.compile(r"\s-\s(?=[A-Z0-9])")
+
+
+def _normalise(text: str) -> str:
+    """Case-folded words joined by single spaces: punctuation and layout never decide a fit."""
+    return _NOT_WORD.sub(" ", text.casefold()).strip()
+
+
+def _usable_labels(labels: list[str]) -> list[str]:
+    """Labels of 4 or more characters that are not an affirmation word."""
+    kept: list[str] = []
+    for label in labels:
+        label = label.strip()
+        if len(label) >= LABEL_MIN_CHARS and _normalise(label) not in AFFIRMATIONS:
+            kept.append(label)
+    return kept
+
+
+def parse_option_labels(question: str) -> list[str]:
+    """The option labels of a flattened stored question (``Options: - A: ... - B: ... Recommend: ...``).
+
+    The block is the text between ``Options:`` and the next ``Recommend:`` or ``Evidence:`` (or the
+    end); it is split on `` - `` followed by an uppercase letter or a digit, and the label is the
+    text before the first ``: `` of each piece. A piece with no ``: `` yields no label. Labels
+    shorter than 4 characters and affirmation words are dropped. A question with no ``Options:``
+    block has no labels.
+    """
+    start = question.find("Options:")
+    if start < 0:
+        return []
+    block = question[start + len("Options:") :]
+    ends = [i for i in (block.find("Recommend:"), block.find("Evidence:")) if i >= 0]
+    if ends:
+        block = block[: min(ends)]
+    block = block.strip()
+    if block.startswith("- "):
+        block = block[2:]
+    labels = []
+    for piece in _LABEL_PIECES.split(block):
+        head, colon, _ = piece.partition(": ")
+        if colon:
+            labels.append(head)
+    return _usable_labels(labels)
+
+
+def ask_labels(ask: dict[str, Any]) -> list[str]:
+    """The labels an ask offers: its ``options`` list when it is not empty, else the parsed question."""
+    options = ask.get("options")
+    if isinstance(options, list) and options:
+        return _usable_labels(
+            [
+                str(o.get("label") or "") if isinstance(o, dict) else str(o)
+                for o in options
+            ]
+        )
+    return parse_option_labels(str(ask.get("question") or ""))
+
+
+def words_fit(words: str, ask: dict[str, Any]) -> bool:
+    """Whether the owner's ``words`` fit the ledger row ``ask``.
+
+    F1: the normalised words contain one of the ask's labels as a whole phrase. F2: the words hold
+    a whole-token number of 3 or more digits that is also a whole-token number of the stored
+    question. Nothing else fits.
+    """
+    padded = f" {_normalise(words)} "
+    if any(f" {_normalise(label)} " in padded for label in ask_labels(ask)):
+        return True
+    numbers = set(_NUMBER.findall(words))
+    return bool(numbers & set(_NUMBER.findall(str(ask.get("question") or ""))))
+
+
+def is_bare_affirmation(words: str) -> bool:
+    """Whether every word of the reply is an affirmation word (yes, ok, sure, approved, no)."""
+    tokens = _normalise(words).split()
+    return bool(tokens) and all(token in AFFIRMATIONS for token in tokens)
+
+
+@dataclass(frozen=True)
+class RelayDecision:
+    """The outcome of ``relay_target``: accepted, or refused with a ``detail``.
+
+    ``candidates`` lists every relayed ask for the coordinator: ``ask_id``, ``code``, ``question``
+    (at most 80 characters), ``fits`` and ``relay_uuid``.
+    """
+
+    accepted: bool
+    detail: str | None
+    candidates: tuple[dict[str, Any], ...] = ()
+
+
+def relay_target(
+    words: str,
+    named: dict[str, Any],
+    candidates: list[dict[str, Any]],
+    *,
+    shown_verbatim: bool,
+) -> RelayDecision:
+    """Rules R2 to R8: may the owner's ``words`` close the ``named`` ask, given the relayed ones.
+
+    ``named`` is the ask the command was pointed at (``open`` says whether its row is open).
+    ``candidates`` is every ask relayed in the window, open or closed, with or without a code, each
+    with its ``relay_uuid``; the named ask must be one of them (the command's target is never
+    evidence by itself). ``shown_verbatim`` says the coordinator's last text before the reply
+    showed the question word for word. Pure: the caller reads the transcript and the ledger.
+    """
+    fits = {
+        str(c["ask_id"]): not is_bare_affirmation(words) and words_fit(words, c)
+        for c in candidates
+    }
+    entries = tuple(
+        {
+            "ask_id": c["ask_id"],
+            "code": c.get("code"),
+            "question": str(c.get("question") or "")[:QUESTION_CHARS],
+            "fits": fits[str(c["ask_id"])],
+            "relay_uuid": c.get("relay_uuid"),
+        }
+        for c in candidates
+    )
+
+    def refuse(detail: str) -> RelayDecision:
+        return RelayDecision(False, detail, entries)
+
+    named_id = str(named.get("ask_id"))
+    if not (named.get("open") and named.get("code")):
+        return refuse(NOT_OPEN)  # R2
+    if named_id not in fits:
+        return refuse(NO_RELAY_EVIDENCE)  # R3
+    if is_bare_affirmation(words):  # R7
+        only_named = len(fits) == 1
+        if only_named and shown_verbatim:
+            return RelayDecision(True, None, entries)
+        return refuse(AFFIRMATION_UNSEEN)
+    others = [cid for cid, fit in fits.items() if fit and cid != named_id]
+    if fits[named_id]:
+        return (
+            refuse(SEVERAL_FIT) if others else RelayDecision(True, None, entries)
+        )  # R5
+    return refuse(TARGET_NOT_FIT if others else NO_FIT)  # R6, R8

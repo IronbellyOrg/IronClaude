@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261222-223628
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 075b4277c634abf5ad4c2fe33fc7b569a33b7daea508887df3acc74643d2580f
+status: success
+slug: TASK-WF-designSpec-20261222-224230
+plan_path: ./TASK-WF-designSpec-20261222-224230.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-issue-1456-solved-issue-registry/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1456/.dev/issues/1456/worker-spec/rereview-2/REPORT.md
+unresolved:
+  - "Review chain: first plan TASK-WF-designSpec-20261222-210028 (4 blocking, 16 medium, 12 note) was regenerated; the regenerated plan (2 blocking, 12 medium, 13 note) got fix cycle 2, one Medium pass (12 ids applied) and fix cycle 3 (1 blocking from the final review); the last re-review (4 of 4) is a scoped PASS: changed lines plus prior blockers. Reports: /home/coder/workspaces/worktrees/IronClaude/issue-1456/.dev/reflect/pre-designSpec-20261222210800/REPORT.md, /home/coder/workspaces/worktrees/IronClaude/issue-1456/.dev/reflect/pre-designSpec-20261222220233/REPORT.md, /home/coder/workspaces/worktrees/IronClaude/issue-1456/.dev/issues/1456/worker-spec/rereview-1/REPORT.md, /home/coder/workspaces/worktrees/IronClaude/issue-1456/.dev/issues/1456/worker-spec/final-review-1/REPORT.md, /home/coder/workspaces/worktrees/IronClaude/issue-1456/.dev/issues/1456/worker-spec/rereview-2/REPORT.md."
+  - "Follow-up candidates not repaired (Medium): F2 of the final review (Task 14 requires the table names to equal source section 5, but some section 5 cells are prose) and F3 (no Task 3 bullet pins the failed comment-page read of the repeat scan); the 13 Notes of the second review and the two MINOR notes of the last re-review are not repaired by rule."
+  - "The reflect report of the second review has no machine-readable findings block, so medium-ids counted its 12 Medium findings once from a hand-made copy (.dev/issues/1456/worker-spec/medium-pass-1/REPORT.md) and once as unreadable; the 12 unreadable ids are the same findings, already repaired."
+  - "Owner decisions carried from source.md section 9: amend the create criterion (REQ-1456004) before the pull request may say Fixes; accept a second marked comment kind on solved issues. Neither blocks the plan; the pull request says Refs."

@@ -1482,3 +1482,83 @@ def test_claims_are_identical_before_and_after_a_trim__w13(world):
     after = listing(world, True)
     assert after == before  # the same claimed entries, rows, files and counts
     assert before["counts"]["claimed"] == 2
+
+
+# --- W13 stage 2: a compact row is listed as the claim it stands for (issue 821) -------
+
+OLD = NOW - timedelta(days=40)  # old enough for a claimed entry to compact
+
+
+def store_compacted(
+    world: World, doc: record.StoreDoc
+) -> tuple[record.StoreDoc, tuple]:
+    """Save ``doc`` after compaction; return the compacted document and its issues."""
+    compacted, done, _ = record.compact_store(doc, frozenset(), NOW, 0)
+    if (world.state / "dispatch.json").exists():
+        record.FileStore(world.state).save(compacted)
+    else:
+        record.init_state(world.state, NOW).save(compacted)
+    return compacted, done
+
+
+def test_a_compacted_claimed_entry_stays_in_the_listing_and_its_files_are_found__w13s2(
+    world,
+):
+    doc = doc_of(
+        entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD),
+        entry(12, launch_prompt=prompt(12, "none", "plan")),  # young
+    )
+    record.init_state(world.state, NOW).save(doc)
+    put(world, "issue-9", 9, "result.md", "abc")
+    put(world, "issue-12", 12, "result.md", "defg")
+    before = listing(world, True)
+    twelve = [r for r in before["unadopted"] if r["issue"] == 12]
+    assert len(twelve) == 1  # the young neighbour is listed before the compaction
+    files_before = json.dumps(before["files"], sort_keys=True)
+    compacted, done = store_compacted(world, doc)
+    assert done == (9,) and sorted(compacted.completed) == [9]
+    assert 9 not in compacted.entries  # only a row is stored for issue 9
+    after = listing(world, True)
+    assert after["counts"]["claimed"] == before["counts"]["claimed"] == 2
+    assert json.dumps(after["files"], sort_keys=True) == files_before
+    assert [r["issue"] for r in after["files"]] == [9, 12]
+    assert [r for r in after["unadopted"] if r["issue"] == 12] == twelve  # neighbour
+    assert json.dumps(after["files"][1], sort_keys=True) == json.dumps(
+        before["files"][1], sort_keys=True
+    )
+
+
+def test_a_turned_back_claim_without_a_kept_line_is_a_report_row__w13s2(world):
+    doc = doc_of(entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD))
+    store_compacted(world, doc)
+    out = listing(world, True)
+    assert out["report"] == [{"issue": 9, "word": discover.LEVEL_UNKNOWN}]
+    assert out["unadopted"] == out["governed"] == out["adopted"] == []
+    assert out["counts"]["claimed"] == 1 and out["counts"]["report"] == 1
+
+
+def test_a_turned_back_claim_with_a_kept_line_is_listed_by_it__w13s2(world):
+    doc = doc_of(entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD))
+    store_compacted(world, doc)
+    world.keep(n9=prompt(9, "full", "plan"))
+    governed = listing(world, True)
+    assert governed["report"] == [] and governed["unadopted"] == []
+    [row] = governed["governed"]
+    assert (row["issue"], row["level"], row["level_source"]) == (9, "full", "kept-line")
+    world.keep(n9=prompt(9, "none", "plan"))
+    unadopted = listing(world, True)
+    assert unadopted["report"] == [] and unadopted["governed"] == []
+    [row] = unadopted["unadopted"]
+    assert (row["issue"], row["stage"], row["level_source"]) == (9, "plan", "kept-line")
+    assert row["approval_event_id"] == 1009  # the row keeps the approval event
+    assert row["ready"] is False  # no launch folder is known
+
+
+def test_build_never_saves_the_store_it_expands__w13s2(world):
+    doc = doc_of(entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD))
+    store_compacted(world, doc)
+    path = world.state / "dispatch.json"
+    before = (path.read_bytes(), path.stat().st_mtime_ns)
+    listing(world, True)
+    assert (path.read_bytes(), path.stat().st_mtime_ns) == before
+    assert sorted(record.FileStore(world.state).load().completed) == [9]  # still a row

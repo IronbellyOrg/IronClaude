@@ -63,8 +63,18 @@ def test_skill_changes_are_confined_to_the_allowed_sections():
         above = [h for i, h in headings if i <= lineno]
         return above[-1] if above else ""
 
-    # 9.1 holds the 1.9.0 heading, finding_counts and the version sentence; 17.6 holds the grader row
-    allowed = ("### 3.1 ", "### 4.3a ", "### 5.4 ", "### 9.1 ", "### 9.2 ", "## 17.6 ")
+    # 9.1 holds the 1.9.0 heading, finding_counts and the version sentence; 17.6 holds the grader row;
+    # issue 1361: 4.5 holds the draft-and-publish step (5.1) and the 9. intro holds the report_path wording
+    allowed = (
+        "### 3.1 ",
+        "### 4.3a ",
+        "### 4.5 ",
+        "### 5.4 ",
+        "## 9. ",
+        "### 9.1 ",
+        "### 9.2 ",
+        "## 17.6 ",
+    )
     seen = set()
     for m in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.M):
         start, count = int(m.group(1)), int(m.group(2) or 1)

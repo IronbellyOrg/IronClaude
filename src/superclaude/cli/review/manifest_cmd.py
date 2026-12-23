@@ -192,16 +192,33 @@ def init_cmd(
     type=click.Path(exists=True, file_okay=False),
     help="published only: stage REPORT.md, return-contract.yaml and audit.log from this directory with temporaries and renames.",
 )
+@click.option(
+    "--report-draft",
+    default=None,
+    type=click.Path(dir_okay=False),
+    help="published only: take the report from this draft (an allowed name such as REPORT.md.draft inside --out, or inside --publish-from) and create REPORT.md from it by rename.",
+)
 @click.option("--reason", default=None, help="With --stage failed.")
 def advance_cmd(
-    out, stage, payload, reviewer_id, attempt_id, completion, publish_from, reason
+    out,
+    stage,
+    payload,
+    reviewer_id,
+    attempt_id,
+    completion,
+    publish_from,
+    report_draft,
+    reason,
 ) -> None:
     """Commit the next stage, record a reviewer attempt, or mark the run failed.
 
     `--stage published` without --publish-from and without a payload `outputs` map hashes the three files already
     in --out and rewrites nothing (shadow mode: the legacy writers stay authoritative); a payload `outputs` map is
-    recorded as given.
+    recorded as given. `--report-draft` supplies REPORT.md from an allowed draft name: without --publish-from the
+    draft is renamed to <out>/REPORT.md first; with it the draft's bytes replace <publish-from>/REPORT.md.
     """
+    if report_draft and stage != "published":
+        raise click.UsageError("--report-draft goes with --stage published")
     path = _path(out)
     try:
         manifest = mf.load(path)
@@ -223,10 +240,22 @@ def advance_cmd(
                 body,
                 allowed_ids=_resolved_ids(out, manifest),
             )
+        elif stage == "published" and report_draft and not publish_from:
+            result = mf.publish_report_draft(Path(out), Path(report_draft), path)
+            click.echo(
+                json.dumps({"result": result, "state": "published"}, sort_keys=True)
+            )
+            return
         elif stage == "published" and publish_from:
             contents = {
-                n: (Path(publish_from) / n).read_bytes() for n in mf.PUBLISH_FILES
+                n: (Path(publish_from) / n).read_bytes()
+                for n in mf.PUBLISH_FILES
+                if not (report_draft and n == "REPORT.md")
             }
+            if report_draft:
+                contents["REPORT.md"] = mf.read_report_draft(
+                    Path(report_draft), Path(publish_from)
+                )
             before = manifest["state"]
             mf.publish_files(Path(out), contents, path)
             click.echo(

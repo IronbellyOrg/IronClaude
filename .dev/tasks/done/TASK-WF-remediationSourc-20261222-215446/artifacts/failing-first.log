@@ -1,0 +1,224 @@
+## Task 1 tests on the base code (before the change), 2026-12-22T22:06:20Z
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks/test_decision_matching.py -q --no-header -p no:cacheprovider --maxfail=100
+    result = decide("yes but not now", SHIP, SHIP, shown=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/asks/test_decision_matching.py:1355: in decide
+    return dm.relay_target(words, named, relayed(*asks), shown_verbatim=shown)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'superclaude.cli.asks.decision_match' has no attribute 'relay_target'
+_ test_each_candidate_entry_has_exactly_the_five_keys_and_a_question_of_at_most_80 _
+tests/asks/test_decision_matching.py:1519: in test_each_candidate_entry_has_exactly_the_five_keys_and_a_question_of_at_most_80
+    result = decide("something else entirely", SHIP, SHIP, MOVE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/asks/test_decision_matching.py:1355: in decide
+    return dm.relay_target(words, named, relayed(*asks), shown_verbatim=shown)
+           ^^^^^^^^^^^^^^^
+E   AttributeError: module 'superclaude.cli.asks.decision_match' has no attribute 'relay_target'
+______ test_task_notification_is_a_machine_prefix_but_not_a_sweep_prefix _______
+tests/asks/test_decision_matching.py:1528: in test_task_notification_is_a_machine_prefix_but_not_a_sweep_prefix
+    assert "<task-notification>" in dm.MACHINE_PREFIXES
+E   AssertionError: assert '<task-notification>' in ('<system-reminder>', '<command-', '<local-command', 'Stop hook feedback', '[Request interrupted', 'Caveat:', ...)
+E    +  where ('<system-reminder>', '<command-', '<local-command', 'Stop hook feedback', '[Request interrupted', 'Caveat:', ...) = dm.MACHINE_PREFIXES
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1628
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/asks/test_decision_matching.py::test_the_label_parser_reads_the_flattened_question_of_q_8f5f00
+FAILED tests/asks/test_decision_matching.py::test_the_label_parser_gives_no_label_without_an_options_block_or_without_a_colon
+FAILED tests/asks/test_decision_matching.py::test_the_label_parser_drops_short_labels_and_affirmation_words
+FAILED tests/asks/test_decision_matching.py::test_a_non_empty_options_list_is_the_label_source_and_the_parser_is_not_used
+FAILED tests/asks/test_decision_matching.py::test_a_label_only_in_a_competitors_options_list_and_a_reply_fitting_both_is_several_fit
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[1301: Yes, move the priority block to the top-question0-True]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[see 1301.-x issue-1301/y-True]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[1301-see abc_1301 only-False]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[abc_1301-issue-1301/tests-False]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[\uff11\uff13\uff10\uff11-issue-1301/tests-False]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[1301-\uff11\uff13\uff10\uff11 and issue-1301x-False]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[1301-payload sha256=3f91301a77e0 here-False]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[42-item 42 and issue-1301/y-False]
+FAILED tests/asks/test_decision_matching.py::test_the_number_test_is_a_whole_token_of_three_or_more_ascii_digits[1301-issue-13010/y-False]
+FAILED tests/asks/test_decision_matching.py::test_the_owner_words_of_both_live_exchanges_fit_only_their_own_ask
+FAILED tests/asks/test_decision_matching.py::test_relay_target_accepts_only_when_the_named_ask_fits_and_no_other_candidate_does
+FAILED tests/asks/test_decision_matching.py::test_relay_target_refuses_several_fit_even_with_an_explicit_target
+FAILED tests/asks/test_decision_matching.py::test_a_closed_competitor_still_counts_because_competitors_are_status_agnostic
+FAILED tests/asks/test_decision_matching.py::test_a_competitor_without_a_code_still_counts
+FAILED tests/asks/test_decision_matching.py::test_relay_target_refuses_target_not_fit_when_only_another_candidate_fits
+FAILED tests/asks/test_decision_matching.py::test_relay_target_refuses_no_fit_when_no_candidate_fits
+FAILED tests/asks/test_decision_matching.py::test_relay_target_refuses_not_open_for_a_closed_or_codeless_named_ask
+FAILED tests/asks/test_decision_matching.py::test_the_explicit_target_is_never_evidence_by_itself
+FAILED tests/asks/test_decision_matching.py::test_a_bare_affirmation_is_accepted_only_for_the_one_candidate_shown_verbatim[yes]
+FAILED tests/asks/test_decision_matching.py::test_a_bare_affirmation_is_accepted_only_for_the_one_candidate_shown_verbatim[Yes.]
+FAILED tests/asks/test_decision_matching.py::test_a_bare_affirmation_is_accepted_only_for_the_one_candidate_shown_verbatim[ok]
+FAILED tests/asks/test_decision_matching.py::test_a_bare_affirmation_is_accepted_only_for_the_one_candidate_shown_verbatim[sure!]
+FAILED tests/asks/test_decision_matching.py::test_a_bare_affirmation_is_accepted_only_for_the_one_candidate_shown_verbatim[approved]
+FAILED tests/asks/test_decision_matching.py::test_a_bare_affirmation_is_accepted_only_for_the_one_candidate_shown_verbatim[no]
+FAILED tests/asks/test_decision_matching.py::test_a_bare_affirmation_is_accepted_only_for_the_one_candidate_shown_verbatim[Yes, approved]
+FAILED tests/asks/test_decision_matching.py::test_words_that_only_start_with_an_affirmation_are_not_bare
+FAILED tests/asks/test_decision_matching.py::test_each_candidate_entry_has_exactly_the_five_keys_and_a_question_of_at_most_80
+FAILED tests/asks/test_decision_matching.py::test_task_notification_is_a_machine_prefix_but_not_a_sweep_prefix
+================== 33 failed, 115 passed, 1 warning in 2.67s ===================
+
+## Task 2 reader tests on the base code (before the change; decision_commands.py has no _relays_before yet), 2026-12-22T22:13:25Z
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks/test_decision_matching.py -q --no-header -p no:cacheprovider --maxfail=100
+FAILED tests/asks/test_decision_matching.py::test_a_window_of_222_filler_records_after_a_summary_boundary_yields_the_relay
+FAILED tests/asks/test_decision_matching.py::test_the_line_bound_counts_the_window_not_the_file
+FAILED tests/asks/test_decision_matching.py::test_the_byte_bound_is_one_byte_exact_and_never_truncates
+FAILED tests/asks/test_decision_matching.py::test_notices_do_not_cut_the_window_but_a_person_and_a_summary_do
+FAILED tests/asks/test_decision_matching.py::test_the_boundary_scan_calls_both_the_human_check_and_the_machine_check
+FAILED tests/asks/test_decision_matching.py::test_a_relay_only_in_a_notice_record_is_not_counted
+FAILED tests/asks/test_decision_matching.py::test_sidechain_records_are_skipped_as_source_as_shown_record_and_as_boundary
+FAILED tests/asks/test_decision_matching.py::test_records_of_another_session_are_skipped_the_same_three_ways
+FAILED tests/asks/test_decision_matching.py::test_a_relay_in_a_fence_a_quote_tool_input_thinking_or_off_the_line_start_is_not_counted
+FAILED tests/asks/test_decision_matching.py::test_a_relay_with_a_wrong_code_or_a_stale_question_is_dropped_and_listed
+FAILED tests/asks/test_decision_matching.py::test_the_question_is_checked_as_a_contiguous_run_inside_a_packed_tool_result
+FAILED tests/asks/test_decision_matching.py::test_an_assistant_text_relay_is_never_checked_against_its_question
+FAILED tests/asks/test_decision_matching.py::test_distinct_ids_are_capped_at_32_and_the_same_id_twice_counts_once
+FAILED tests/asks/test_decision_matching.py::test_competitors_are_resolved_from_every_ledger_row_open_closed_or_without_a_code
+FAILED tests/asks/test_decision_matching.py::test_a_relayed_id_that_is_not_in_the_ledger_is_listed_as_unresolved
+FAILED tests/asks/test_decision_matching.py::test_the_last_assistant_text_decides_whether_the_question_was_shown
+FAILED tests/asks/test_decision_matching.py::test_the_owner_uuid_must_be_met_exactly_once_as_a_uuid_field
+FAILED tests/asks/test_decision_matching.py::test_an_owner_record_with_no_marker_and_a_later_paraphrase_are_both_parsed
+FAILED tests/asks/test_decision_matching.py::test_the_reader_refuses_a_symlink_and_a_non_regular_file
+================== 19 failed, 149 passed, 1 warning in 2.99s ===================
+
+Note (Task 2, after the fix pass): the two tests test_sidechain_records_are_skipped_as_source_as_shown_record_and_as_boundary and test_records_of_another_session_are_skipped_the_same_three_ways named above were replaced by the one parametrised test test_sidechain_and_other_session_records_are_skipped_in_all_three_roles (sidechain and other_session); it fails on the base code for the same reason, a missing _relays_before.
+## Task 3 command-level tests on the base gate (before the change to _answer), 2026-12-22T22:26:59Z
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks/test_decision_matching.py -q --no-header -p no:cacheprovider --tb=line --maxfail=200
+E   AssertionError: assert (None, None) == ('no_relay_evidence', [])
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:1119: AssertionError: assert (None, None) == ('no_relay_evidence', [])
+E   AssertionError: assert (None, None) == ('not_open', [])
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:1269: AssertionError: assert (None, None) == ('not_open', [])
+E   AssertionError: assert (None, None) == ('not_open', [])
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:1283: AssertionError: assert (None, None) == ('not_open', [])
+E   AssertionError: {'status': 'refused', 'reason': 'ambiguous', 'detail': None}
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2193: AssertionError: {'status': 'refused', 'reason': 'ambiguous', 'detail': None}
+E   AssertionError: {'status': 'refused', 'reason': 'ambiguous', 'detail': None}
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2193: AssertionError: {'status': 'refused', 'reason': 'ambiguous', 'detail': None}
+E   AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...'several_fit')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2236: AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...'several_fit')
+E   AssertionError: assert (2, 'refused', None) == (0, 'applied', 'named_by_cli')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2274: AssertionError: assert (2, 'refused', None) == (0, 'applied', 'named_by_cli')
+E   AssertionError: assert (2, None) == (2, 'several_fit')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2303: AssertionError: assert (2, None) == (2, 'several_fit')
+E   AssertionError: assert (2, None) == (2, 'several_fit')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2328: AssertionError: assert (2, None) == (2, 'several_fit')
+E   AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguous', 'not_open')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2345: AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguous', 'not_open')
+E   AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...lay_evidence')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2359: AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...lay_evidence')
+E   AssertionError: assert (2, None) == (2, 'target_not_fit')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2381: AssertionError: assert (2, None) == (2, 'target_not_fit')
+E   AssertionError: assert (2, None) == (2, 'no_fit')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2395: AssertionError: assert (2, None) == (2, 'no_fit')
+E   AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...dow_overflow')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2409: AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...dow_overflow')
+E   AssertionError: assert (None, None) == ('b-1', 'owner-1')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2424: AssertionError: assert (None, None) == ('b-1', 'owner-1')
+E   AssertionError: assert (2, None) == (2, 'no_relay_evidence')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2442: AssertionError: assert (2, None) == (2, 'no_relay_evidence')
+E   AssertionError: assert (2, 'refused') == (0, 'applied')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2457: AssertionError: assert (2, 'refused') == (0, 'applied')
+E   AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...mmary_record')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2487: AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...mmary_record')
+E   AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...chain_record')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2487: AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...chain_record')
+E   AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...mmary_record')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2487: AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...mmary_record')
+E   AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...chain_record')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2487: AssertionError: assert (0, 'applied', None, None) == (2, 'refused'...chain_record')
+E   AssertionError: assert (2, 'refused'...hat event id') == (2, 'refused'...mmary_record')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2487: AssertionError: assert (2, 'refused'...hat event id') == (2, 'refused'...mmary_record')
+E   AssertionError: assert (2, 'refused'...hat event id') == (2, 'refused'...chain_record')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2487: AssertionError: assert (2, 'refused'...hat event id') == (2, 'refused'...chain_record')
+E   AssertionError: assert (2, None) == (2, 'no_fit')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2518: AssertionError: assert (2, None) == (2, 'no_fit')
+E   AssertionError: assert (2, 'refused') == (0, 'applied')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2539: AssertionError: assert (2, 'refused') == (0, 'applied')
+E   AssertionError: assert (2, 'refused', 'ambiguous') == (3, 'failed',...maged_source')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_matching.py:2578: AssertionError: assert (2, 'refused', 'ambiguous') == (3, 'failed',...maged_source')
+FAILED tests/asks/test_decision_matching.py::test_check_l_a_record_naming_no_code_while_two_are_open_is_ambiguous_and_writes_nothing
+FAILED tests/asks/test_decision_matching.py::test_the_same_record_again_is_a_duplicate_and_adds_no_line
+FAILED tests/asks/test_decision_matching.py::test_a_no_code_record_naming_a_closed_ask_while_another_is_open_is_ambiguous
+FAILED tests/asks/test_decision_matching.py::test_the_two_live_layouts_close_exactly_the_named_ask_with_the_owner_s_exact_words[5]
+FAILED tests/asks/test_decision_matching.py::test_the_two_live_layouts_close_exactly_the_named_ask_with_the_owner_s_exact_words[255]
+FAILED tests/asks/test_decision_matching.py::test_two_relayed_questions_that_both_fit_leave_both_open_despite_an_explicit_target
+FAILED tests/asks/test_decision_matching.py::test_a_bare_yes_is_accepted_only_when_the_question_was_shown_verbatim
+FAILED tests/asks/test_decision_matching.py::test_a_competitor_relayed_only_as_a_paraphrased_assistant_text_still_counts
+FAILED tests/asks/test_decision_matching.py::test_a_relayed_ask_whose_ledger_row_has_no_code_still_counts_as_a_competitor
+FAILED tests/asks/test_decision_matching.py::test_refusal_not_open_for_a_closed_named_ask
+FAILED tests/asks/test_decision_matching.py::test_refusal_no_relay_evidence_when_the_named_ask_was_not_relayed
+FAILED tests/asks/test_decision_matching.py::test_refusal_target_not_fit_when_only_another_relayed_ask_fits
+FAILED tests/asks/test_decision_matching.py::test_refusal_no_fit_when_no_relayed_ask_fits
+FAILED tests/asks/test_decision_matching.py::test_refusal_window_overflow_for_more_than_32_relayed_asks
+FAILED tests/asks/test_decision_matching.py::test_the_refusal_output_carries_the_candidate_keys_and_the_window_ids
+FAILED tests/asks/test_decision_matching.py::test_a_refusal_lists_a_dropped_relay_with_its_reason
+FAILED tests/asks/test_decision_matching.py::test_retrying_an_accepted_recording_is_a_duplicate_and_leaves_the_bytes_alone
+FAILED tests/asks/test_decision_matching.py::test_a_summary_or_sidechain_record_is_never_the_owner_s_record[sole_open-<lambda>-summary_record]
+FAILED tests/asks/test_decision_matching.py::test_a_summary_or_sidechain_record_is_never_the_owner_s_record[sole_open-<lambda>-sidechain_record]
+FAILED tests/asks/test_decision_matching.py::test_a_summary_or_sidechain_record_is_never_the_owner_s_record[bound_code-<lambda>-summary_record]
+FAILED tests/asks/test_decision_matching.py::test_a_summary_or_sidechain_record_is_never_the_owner_s_record[bound_code-<lambda>-sidechain_record]
+FAILED tests/asks/test_decision_matching.py::test_a_summary_or_sidechain_record_is_never_the_owner_s_record[correction-<lambda>-summary_record]
+FAILED tests/asks/test_decision_matching.py::test_a_summary_or_sidechain_record_is_never_the_owner_s_record[correction-<lambda>-sidechain_record]
+FAILED tests/asks/test_decision_matching.py::test_a_refused_then_clarified_exchange_records_the_owner_s_next_reply_only
+FAILED tests/asks/test_decision_matching.py::test_corrects_stays_ungated_and_withdraw_follows_the_same_rules
+FAILED tests/asks/test_decision_matching.py::test_unrelated_damage_does_not_stop_a_relay_answer_but_an_unresolved_relayed_id_does
+================== 26 failed, 166 passed, 1 warning in 7.17s ===================
+
+## Task 4 authority tests on the base code (scratch copy of the package with the base decision_commands.py and decision_match.py), 2026-12-22T22:53:47Z
+using /tmp/impl-1628/base-src/superclaude/cli/asks/decision_match.py
+$ PYTHONPATH=<scratch copy with the base decision_commands.py and decision_match.py> PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks/test_decision_authority.py -q --no-header -p no:cacheprovider --tb=line --maxfail=500
+E   AssertionError: assert (None, None) == ('no_relay_evidence', [])
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1690: AssertionError: assert (None, None) == ('no_relay_evidence', [])
+E   KeyError: 'match'
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1772: KeyError: 'match'
+E   AssertionError: assert (2, 'ambiguous') == (2, 'machine_record')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1822: AssertionError: assert (2, 'ambiguous') == (2, 'machine_record')
+E   AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superclaude/cli/asks/decision_commands.py'> has no attribute '_relays_before'
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1858: AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superc
+E   AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superclaude/cli/asks/decision_commands.py'> has no attribute '_relays_before'
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1858: AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superc
+E   AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superclaude/cli/asks/decision_commands.py'> has no attribute '_relays_before'
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1858: AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superc
+E   AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superclaude/cli/asks/decision_commands.py'> has no attribute '_relays_before'
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1858: AttributeError: <module 'superclaude.cli.asks.decision_commands' from '/tmp/impl-1628/base-src/superc
+E   AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...lay_evidence')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1880: AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...lay_evidence')
+E   AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...lay_evidence')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1880: AssertionError: assert (2, 'ambiguous', None) == (2, 'ambiguou...lay_evidence')
+E   AssertionError: assert (2, 'ambiguous') == (2, 'hash_mismatch')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1911: AssertionError: assert (2, 'ambiguous') == (2, 'hash_mismatch')
+E   AssertionError: assert (2, None) == (2, 'no_relay_evidence')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1931: AssertionError: assert (2, None) == (2, 'no_relay_evidence')
+E   AssertionError: assert (2, 'refused', 'ambiguous') == (3, 'failed',...maged_source')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1961: AssertionError: assert (2, 'refused', 'ambiguous') == (3, 'failed',...maged_source')
+E   AssertionError: assert (2, 'refused', 'ambiguous') == (3, 'failed', 'newer_version')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1961: AssertionError: assert (2, 'refused', 'ambiguous') == (3, 'failed', 'newer_version')
+E   AssertionError: assert (2, None) == (2, 'several_fit')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:1990: AssertionError: assert (2, None) == (2, 'several_fit')
+E   AssertionError: assert (2, 'refused') == (0, 'applied')
+/home/coder/workspaces/worktrees/IronClaude/issue-1628/tests/asks/test_decision_authority.py:2009: AssertionError: assert (2, 'refused') == (0, 'applied')
+FAILED tests/asks/test_decision_authority.py::test_m6_two_open_entries_and_no_code_stay_ambiguous_whatever_the_damage
+FAILED tests/asks/test_decision_authority.py::test_the_plain_reply_records_named_by_cli_once_with_the_owner_words_and_no_relay_key
+FAILED tests/asks/test_decision_authority.py::test_a_machine_record_is_never_the_owner_s_reply_on_the_plain_path[task-notification-with-fitting-words]
+FAILED tests/asks/test_decision_authority.py::test_an_untrusted_transcript_is_refused_before_the_window_reader_is_reached[worker cwd]
+FAILED tests/asks/test_decision_authority.py::test_an_untrusted_transcript_is_refused_before_the_window_reader_is_reached[other session id]
+FAILED tests/asks/test_decision_authority.py::test_an_untrusted_transcript_is_refused_before_the_window_reader_is_reached[symbolic link]
+FAILED tests/asks/test_decision_authority.py::test_an_untrusted_transcript_is_refused_before_the_window_reader_is_reached[directory]
+FAILED tests/asks/test_decision_authority.py::test_a_relay_of_another_session_or_a_sidechain_is_no_evidence_on_the_command[other_session]
+FAILED tests/asks/test_decision_authority.py::test_a_relay_of_another_session_or_a_sidechain_is_no_evidence_on_the_command[sidechain]
+FAILED tests/asks/test_decision_authority.py::test_a_stale_saved_hash_never_closes_on_the_plain_path_and_flags_once
+FAILED tests/asks/test_decision_authority.py::test_stale_saved_question_evidence_is_dropped_and_closes_nothing
+FAILED tests/asks/test_decision_authority.py::test_damage_with_an_unresolved_relayed_id_is_exit_3_and_unrelated_damage_is_not[{not json\n-damaged_source]
+FAILED tests/asks/test_decision_authority.py::test_damage_with_an_unresolved_relayed_id_is_exit_3_and_unrelated_damage_is_not[{"v":2,"event":"asked"}\n-newer_version]
+FAILED tests/asks/test_decision_authority.py::test_a_closed_relayed_competitor_still_counts_on_the_command
+FAILED tests/asks/test_decision_authority.py::test_notices_between_the_relay_and_the_reply_do_not_cut_the_window_on_the_command
+================== 15 failed, 193 passed, 1 warning in 6.90s ===================
+Note: the tests of Task 4 that pass on the base code are the guard rows that name a mutant in their docstring (machine records other than <task-notification>, the code checks, the question-shaped reply); the 15 listed fail on the base code on an assertion or, for the four untrusted-transcript cases, because the base module has no window reader to replace.
+
+## Task 5: the new RULE_PHRASES entry against the base WORKER-CONTRACT.md (before the bullet), 2026-12-22T23:16:52Z
+base contract: AssertionError: plain-owner-replies: missing phrase 'need not type a code'
+changed contract: all four phrases present
+

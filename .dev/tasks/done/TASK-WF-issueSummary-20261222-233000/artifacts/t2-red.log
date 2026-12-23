@@ -1,0 +1,70 @@
+============================= test session starts ==============================
+collected 131 items
+
+tests/skills/test_issue_worker_agents.py ............................... [ 23%]
+........................................................................ [ 78%]
+...........................F                                             [100%]
+
+=================================== FAILURES ===================================
+_______________ test_instruction_text_has_no_refused_write_name ________________
+tests/skills/test_issue_worker_agents.py:948: in test_instruction_text_has_no_refused_write_name
+    assert problems == [], "\n".join(problems)
+E   AssertionError: src/superclaude/skills/sc-crash-recovery/SKILL.md:120: report-template.md: The synthesis output should match the canonical structure in `refs/report-template.md`. The user has seen this format before and reads it qu
+E     src/superclaude/skills/sc-reflect-protocol/SKILL.md:349: REPORT.md: 10. **Publish.** Before it, confirm that the contract records `reviewer_personas` and `reviewer_models` (the legacy rotation as it ran, as i
+E     src/superclaude/skills/sc-reflect-protocol/SKILL.md:721: REPORT.md: Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) the worker fields are added to this contract beside every field below, w
+E     src/superclaude/skills/sc-reflect-protocol/refs/report-template.md:5: REPORT.md: Wave 5 reads this ref and emits a `REPORT.md` matching the skeleton below. Every section is fillable without ambiguity: required fields are 
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:232: REPORT.md: **Preconditions**: Wave 1 (real-code grounding) is complete; `--no-doc-discovery` is NOT set. When `--no-doc-discovery` IS set, skip this en
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:299: REPORT.md: - `insufficient` AND `non-trivial` AND `--no-escalate` → soft-warn (suppressed by user assertion). Emit tasklist, surface in REPORT.md, cont
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:325: report-template.md: | 3-round diagnosability cap reached for a counter key | Authoritative counter at `<repo-root>/.dev/troubleshoot/diagnosability-rounds.json`
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:505: REPORT.md: **Goal**: Produce one diagnosis report at `<output-dir>/REPORT.md` regardless of which tier ran.
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:531: REPORT.md: 3. **File:line validation pass (non-negotiable)** — spawn the `evidence-validator` agent via `Task` with `report_draft_path=<output-dir>/REP
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:531: REPORT.md: 3. **File:line validation pass (non-negotiable)** — spawn the `evidence-validator` agent via `Task` with `report_draft_path=<output-dir>/REP
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:531: REPORT.md: 3. **File:line validation pass (non-negotiable)** — spawn the `evidence-validator` agent via `Task` with `report_draft_path=<output-dir>/REP
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:531: REPORT.md: 3. **File:line validation pass (non-negotiable)** — spawn the `evidence-validator` agent via `Task` with `report_draft_path=<output-dir>/REP
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:539: REPORT.md: - **Publication barrier**: after all consequences above are applied, ensure no suppressed line/table/claim reappears during rendering, and e
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:566: REPORT.md: 4.5. **Emit TFEP return-contract (conditional, when `caller=task-unified`)** — write `<output-dir>/return-contract.yaml` mapping the Output 
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:576: REPORT.md: **Exit criteria**: `REPORT.md` written, audit log finalized, user notified. If `--fix` is not set, return the output contract and STOP. When
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:591: REPORT.md: - **Phase A — Build the plan**: first, impact warning: invoke `> Skill sc:impact-protocol` with `<symbols named in Proposed Fix> --depth 2 -
+E     src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:674: report-template.md: | 3-round diagnosability cap reached for a counter key | Authoritative counter at `<repo-root>/.dev/troubleshoot/diagnosability-rounds.json`
+E     src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md:199: REPORT.md: The Diagnosability Context Card is the synthesised artifact at `<output-dir>/diagnosability-context.md`. It is written by step S1.6.3 (the o
+E     src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md:347: report-template.md: The orchestrator maintains the authoritative per-defect counter at `<repo-root>/.dev/troubleshoot/diagnosability-rounds.json`, independent o
+E     src/superclaude/skills/sc-workflow-protocol/refs/remediation.md:59: REPORT.md: 5. **Place the new package.** `REM place --root <root> --old-id <old-id> --new-id <new-id> --copy-dir <copy-dir> --finding-counts '<json of 
+E     src/superclaude/skills/sc-workflow-protocol/refs/remediation.md:73: REPORT.md: 1. **Read the ids.** Take `ids`, `stale` and `unreadable` from `REM medium-ids --package <package dir> --review <this review's REPORT.md>`, 
+E     src/superclaude/agents/pm-agent.md:94: summary-<timestamp>.md: - Write outcomes to `.superclaude/memory/summary-<timestamp>.md`
+E     src/superclaude/commands/cli-eval.md:83: summary.md: - **Contract.** `<report-dir>/return-contract.yaml` is written on every outcome, for both pipelines. `report_path` is the path of the run's 
+E     src/superclaude/commands/reflect.md:175: REPORT.md: - **`Write`**: REPORT.md, hypothesis cards, calibration reports, tier_decision.yaml, promotion-log.yaml, telemetry artifacts
+E     src/superclaude/commands/reflect.md:261: REPORT.md: - **Contract.** The worker fields are added to the command's own `<output>/return-contract.yaml` beside every existing field; with `--report
+E     src/superclaude/commands/reflect.md:301: REPORT.md: - **Default behavior (no `--remediate` flag)**: Run the resolved mode end-to-end, produce REPORT.md, run Wave 7 promotion if UC-2 and the §1
+E     src/superclaude/commands/troubleshoot.md:56: REPORT.md: | `--output-dir` | `.dev/troubleshoot/<slug>-<timestamp>/` | Where REPORT.md, hypothesis cards, fix proposals, adversarial artifacts, and au
+E     src/superclaude/commands/troubleshoot.md:62: REPORT.md: | `--report-dir` | (none) | With `--unattended`: the directory that holds the worker contract and REPORT.md, instead of `--output-dir`, neve
+E     src/superclaude/commands/troubleshoot.md:106: REPORT.md: - **`Write`**: hypothesis cards, REPORT.md, audit log, calibration reports, validation reports
+E     src/superclaude/commands/troubleshoot.md:118: REPORT.md: # - REPORT.md with the chosen fix written to --output-dir
+E     src/superclaude/commands/troubleshoot.md:176: REPORT.md: - **Gates.** Under `--unattended` the short input STOP resolves as blocked (a `--depth deep` run with an issue description under 10 words an
+E     src/superclaude/commands/troubleshoot.md:213: REPORT.md: - **Default behavior (no `--fix` flag)**: Run Tiers 1-2, produce REPORT.md, STOP. The user reviews and either re-runs with `--fix` or applie
+E     src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1363: summary-name].md: - [ ] Use the Bash tool to run the command `[test-or-build-command]` (e.g., `cd /project/root && [command] 2>&1`) and capture the complete o
+E     src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1363: summary-name].md: - [ ] Use the Bash tool to run the command `[test-or-build-command]` (e.g., `cd /project/root && [command] 2>&1`) and capture the complete o
+E     src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1367: summary-name].md: - [ ] Read the summary file `[summary-name].md` at `.dev/tasks/TASK-NAME/phase-outputs/test-results/[summary-name].md` to determine the over
+E     src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:1425: report-name].md: - [ ] Use Glob to find all review files matching `.dev/tasks/TASK-NAME/phase-outputs/reviews/*-review.md` to discover all reviews that were 
+E     src/superclaude/templates/workflow/99_mdtm_template_generic_task_old.md:994: report.md: - Location: `[exact/path/to/report.md]`
+E     src/superclaude/rules/core/ib_agent_core.md:402: report_templating.md: **Carve-out for stub-first reports:** For a report governed by `~/.claude/rules/core/report_templating.md`, the FIRST Write is a stub contai
+E     src/superclaude/rules/core/ib_agent_core.md:422: report_templating.md: This protocol is not limited to task files. Per `~/.claude/rules/core/report_templating.md`, every report, analysis, or QA output that any s
+E     plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md:59: REPORT.md: 5. **Place the new package.** `REM place --root <root> --old-id <old-id> --new-id <new-id> --copy-dir <copy-dir> --finding-counts '<json of 
+E     plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md:73: REPORT.md: 1. **Read the ids.** Take `ids`, `stale` and `unreadable` from `REM medium-ids --package <package dir> --review <this review's REPORT.md>`, 
+E     plugins/superclaude/agents/pm-agent.md:94: summary-<timestamp>.md: - Write outcomes to `.superclaude/memory/summary-<timestamp>.md`
+E     plugins/superclaude/commands/reflect.md:165: REPORT.md: - **`Write`**: REPORT.md, hypothesis cards, calibration reports, tier_decision.yaml, promotion-log.yaml, telemetry artifacts
+E     plugins/superclaude/commands/reflect.md:265: REPORT.md: - **Default behavior (no `--remediate` flag)**: Run the resolved mode end-to-end, produce REPORT.md, run Wave 7 promotion if UC-2 and the §1
+E     agents/sc-pm-agent.md:91: summary-<timestamp>.md: - Write outcomes to `.superclaude/memory/summary-<timestamp>.md`
+E     commands/sc-pm.md:80: summary-<timestamp>.md: - Write outcomes to `.superclaude/memory/summary-<timestamp>.md`
+E   assert ['src/supercl...d, cont', ...] == []
+E     
+E     Left contains 46 more items, first extra item: 'src/superclaude/skills/sc-crash-recovery/SKILL.md:120: report-template.md: The synthesis output should match the canonical structure in `refs/report-template.md`. The user has seen this format before and reads it qu'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1361/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1361/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1361
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_worker_agents.py::test_instruction_text_has_no_refused_write_name
+=================== 1 failed, 130 passed, 1 warning in 0.51s ===================

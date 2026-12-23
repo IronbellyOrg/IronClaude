@@ -406,6 +406,7 @@ _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
                 "approvers_age_s",
                 "store_bytes",
                 "trimmed_entries",
+                "compacted_entries",
             }
         ),
     ),
@@ -439,6 +440,7 @@ _TYPES: dict[str, tuple[type, bool]] = {
     "approvers_age_s": (int, False),
     "store_bytes": (int, False),
     "trimmed_entries": (int, False),
+    "compacted_entries": (int, False),
 }
 
 # Closed value sets of the approver keys. audit.py imports nothing, so these are
@@ -520,6 +522,7 @@ _RULES: dict[str, Callable[[Any], bool]] = {
     "approvers_age_s": lambda v: v >= 0,
     "store_bytes": lambda v: v >= 0,
     "trimmed_entries": lambda v: v >= 0,
+    "compacted_entries": lambda v: v >= 0,
 }
 
 
@@ -662,6 +665,7 @@ def warning_line(
     approvers_age_s: int | None = None,
     store_bytes: int | None = None,
     trimmed_entries: int | None = None,
+    compacted_entries: int | None = None,
 ) -> dict:
     """Build a ``warning`` line."""
     return line(
@@ -682,6 +686,7 @@ def warning_line(
             approvers_age_s=approvers_age_s,
             store_bytes=store_bytes,
             trimmed_entries=trimmed_entries,
+            compacted_entries=compacted_entries,
         ),
     )
 

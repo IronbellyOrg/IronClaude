@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-222014
+plan_path: ./TASK-WF-remediationSourc-20261222-222014.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/security-issue-1622-six-open-review-20261222192258/remediation-source-r1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1622/.dev/reflect/pre-remediationSourc-20261222204405/rereview-4/REPORT.md
+unresolved:
+  - "Review scope: the full two-reviewer review was review 1 of the first plan (verdict FAIL, 4 blocking). Later reviews were one reader each, scoped to changed lines plus prior blockers; the last one (rereview-4) checked the repair of the coordinator's C1 and C2 and passed. The plan as a whole was never reviewed by two reviewers."
+  - "Medium finding carried, not repaired (the review report is in prose, so the Medium pass read no ids): Task 8 test_unreachable_remote_refuses_with_a_clear_message says the stub exits 128 on ls-remote, but the new ls-remote --get-url call runs first and its refusal text is unspecified; either scope the stub to the --refs call or give the --get-url failure the same status wording. Note: l2_tick is named only before the --refs call."
+  - "Open notes carried: Task 4 text holds a review label inside a plan sentence; Task 4 does not say whether publish_feature runs first; Task 8 direct-run tests do not say how the actor is made governed or which baseline applies."
+  - "Stated residuals of the fix itself (PR text and CHANGELOG carry them): a shallow marker toggled inside one git call, a shallow marker seen from a linked worktree (untested), ancestor directories above a rule file's directory, a remote on a host other than github.com that needs credentials the cleared environment lacks, the remote ref count against the argument or record caps; on github.com git runs gh for the login on the lookup call."
+  - "Pipeline hardening closure stays blocked with the waiver latched (HC5: an off-path review after implementation is required)."
+supersedes: TASK-WF-remediationSourc-20261222-214955
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 6c5aba24a136dae5b48488cdbd30060c2739f008edf31e339e2b87cf5711cafa

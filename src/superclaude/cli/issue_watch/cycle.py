@@ -1345,6 +1345,9 @@ class _Cycle:
             if self.halt:
                 break
             assert self.doc is not None
+            # W13 stage 2: a compact row gets its full entry back before it is examined
+            if n in self.doc.completed:
+                self._set(record.rehydrate(self.doc, n))
             c = _Cand(n, by_number[n], self.doc.entries.get(n))
             try:
                 reason, state = self._examine(c)
@@ -2170,12 +2173,16 @@ class _Cycle:
                 else frozenset(i.number for i in self.discovered)
             )
             doc, removed, size = record.trim_store(doc, keep, now)
+            doc, compacted, size = record.compact_store(doc, keep, now)
             self.doc = doc
             self.deps.store.save(self.doc)
             self.dirty = False
-            if removed or size > record.STORE_SIZE_LIMIT:
+            if removed or compacted or size > record.STORE_SIZE_LIMIT:
                 self._warn(
-                    "store_size_limit", store_bytes=size, trimmed_entries=len(removed)
+                    "store_size_limit",
+                    store_bytes=size,
+                    trimmed_entries=len(removed),
+                    compacted_entries=len(compacted),
                 )
 
     def _commit_shadow(self) -> None:
@@ -2541,7 +2548,7 @@ def status_report(
     retry argv uses the first ``_ORCA_CLIS`` name ``which`` resolves; with none
     resolved it uses the bare first name and does not raise (OQ-50).
     """
-    doc = _read_store_doc(store)
+    doc = record.expand_completed(_read_store_doc(store))  # a row counts as its entry
     last = doc.last_completed_cycle_at
     age = None if last is None else int((now - last).total_seconds())
     counts: dict[str, int] = {}

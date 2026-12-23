@@ -174,7 +174,7 @@ print(json.dumps({
 
 def test_profiles_launch_expected_models_and_windows(tmp_path: Path) -> None:
     expected = {
-        "claude": ("claude-opus-5-5[1m]", "1000000", "1000000", ""),
+        "claude": ("claude-opus-5-6[1m]", "1000000", "1000000", ""),
         "gpt": ("gpt-6.1-sol", "850000", "850000", "gpt-6.1-sol"),
         "grok": ("grok-4.7", "500000", "500000", "grok-4.7"),
         "muse": ("muse-spark-1.3", "950000", "950000", "muse-spark-1.3"),
@@ -1078,7 +1078,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
             {"id": "glm-5.3"},
             {"id": "glm-5.4"},
             {"id": "claude-opus-5"},
-            {"id": "claude-opus-5-5"},
+            {"id": "claude-opus-5-6"},
             {"id": "claude-fable-5-1"},
             {"id": "grok-4.7"},
             {"id": "grok-4.7-build-fast"},
@@ -1106,9 +1106,9 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
     aliases = module["alias_to_real"]
 
     # Exactly the allow list (picker.show), in its order, limited to models the
-    # gateway lists (gpt-6.1-sol and claude-sonnet-5-5 are absent here).
+    # gateway lists (gpt-6.1-sol and claude-sonnet-5-6 are absent here).
     assert ids == [
-        "claude-opus-5-5[1m]",
+        "claude-opus-5-6[1m]",
         "claude-gw-gpt-6.3-astra[1m]",
         "claude-gw-gpt-6-luna[1m]",
         "claude-gw-grok-4.7",
@@ -1411,7 +1411,7 @@ def test_refresh_downloads_then_uses_not_modified(tmp_path: Path) -> None:
         assert second.stdout == ""
         assert server.statuses == [200, 304]
         resolved = _models(tmp_path, server.url, "resolve", "newone").stdout
-        assert "PROFILE_MODEL=claude-opus-5-5[1m]" in resolved
+        assert "PROFILE_MODEL=claude-opus-5-6[1m]" in resolved
     finally:
         server.close()
 

@@ -1,0 +1,10 @@
+merge_method: adversarial
+verdict: FAIL                       # three Blocking findings (B-1, B-2, B-3) are open
+convergence_score: 0.8889
+base_variant: "opus:qa"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml   # haiku class, analyzer lens, calibrated 0.84
+  - reviewer-cards/reviewer-2-card.yaml   # opus class, qa lens, calibrated 0.76
+merged_output_path: adversarial/merged-output.md
+finding_counts: {blocking: 3, label_high: 0, medium: 10, note: 6}
+merged_findings: [B-1, B-2, B-3, M-1, M-2, M-3, M-4, M-5, M-6, M-7, M-8, M-9, M-10, N-1, N-2, N-3, N-4, N-5, N-6]

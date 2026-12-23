@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue821Stage2Bo-20261222-194155
+plan_path: ./TASK-WF-issue821Stage2Bo-20261222-194155.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/reflect/final-issue821Stage2Bo-20261222194600/REPORT.md
+unresolved: ["follow-up candidate F1 (Medium, final review): add the approver_id and approved_at None assertion to Task 2's rehydrate test and acceptance check"]
+supersedes: TASK-WF-issue821Stage2Bo-20261222-193357
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 8aeb06b8b5c55c6df892485dd623432c5baa46465adb97c237bb32a631e686ce

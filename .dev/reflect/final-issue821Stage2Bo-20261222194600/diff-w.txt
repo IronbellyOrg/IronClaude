@@ -1,0 +1,32 @@
+6c6
+< slug: TASK-WF-issue821Stage2Bo-20261222-193357
+---
+> slug: TASK-WF-issue821Stage2Bo-20261222-194155
+22c22
+< - Known lost evidence, to be documented and tested, not hidden: the entry turned back from a `claimed` row carries no launch folder, launch prompt, operation id or launch times; it keeps the approval event id, the claim time and the re-arm floor. Seen by the coordinator it is listed as a `report` row (word `level-unknown`), or as `governed` or `unadopted` when a kept prompt line exists for the issue.
+---
+> - Known lost evidence, to be documented and tested, not hidden: the entry turned back from a `claimed` row carries no launch folder, launch prompt, operation id or launch times; it keeps the approval event id, the claim time and the re-arm floor. It also loses `approver_id` and `approved_at`; tests assert both are None (R2:R2-3). Seen by the coordinator it is listed as a `report` row (word `level-unknown`), or as `governed` or `unadopted` when a kept prompt line exists for the issue.
+97c97
+< Depends on: Task 2
+---
+> Depends on: Task 2, Task 3 (R2:R2-2)
+132c132
+< Depends on: Task 2
+---
+> Depends on: Task 2, Task 3 (R2:R2-2)
+138c138
+< In `tests/issue_watch/test_cycle.py` add `test_status_counts_rows_as_the_entries_they_stand_for__w13s2` (a store compacted with `record.compact_store(doc, frozenset(), CYCLE_NOW, 0)`: `counts` equals the counts of the same store before compaction, and nothing else in the report differs) and `test_slo_stale_count_ignores_rows__w13s2`.
+---
+> In `tests/issue_watch/test_cycle.py` add `test_status_counts_rows_as_the_entries_they_stand_for__w13s2` (seed a 40-day-old claim and a tombstone, then compact with `record.compact_store(doc, frozenset(), CYCLE_NOW, 0)`; assert both have rows and no entries before reading status (R2:R2-5): `counts` equals the counts of the same store before compaction, and nothing else in the report differs) and `test_slo_stale_count_ignores_rows__w13s2`.
+149c149
+< Depends on: Task 2
+---
+> Depends on: Task 2, Task 3 (R2:R2-2)
+171c171
+< In `tests/issue_watch/test_cycle.py`, with paired stores and a fixed clock (the shape of `_w13_failed_for_9` and `_w13_paired`, `:10715` and `:10744`; one store keeps the full entry, the other holds the row made by `record.compact_store(doc, frozenset(), CYCLE_NOW, 0)`), add a helper `_aged_claimed_run(tmp_state, days=40)` modeled on `_claimed_run` (`:6336-6343`) whose claim is made `days` days before `CYCLE_NOW` (`_seed(tmp_state, 9, "launched", CYCLE_NOW - timedelta(days=days))`, then `record.mark_claimed` one minute later, then the seen status as in `_claimed_run`) and tests that assert, before the cycle, that the compacted store has `completed[9]` and no entry 9 and that the full store has the entry. Add `test_a_compacted_tombstone_refuses_like_the_full_one__w13s2` (same decision lines and reasons, no launcher call, and the tombstone entry is back with the same `state`, `attempts` and `last_reason`), `test_a_compacted_claimed_entry_is_not_launched_again__w13s2` (an issue approved and fully eligible: both stores answer `already_dispatched` and make no launcher call), `test_the_rearm_after_a_compaction_launches_once_with_the_same_floor__w13s2` (reuse `_world`, `_status` and `_claimed_run`, `:6320-6345`: an Implement move re-arms, launches once, `rearmed` and `day_cap_count` equal in both stores) and `test_a_reset_tombstone_row_lets_the_issue_launch_again__w13s2` (after `record.reset_entry` removed the row, a cycle treats the issue as new).
+---
+> In `tests/issue_watch/test_cycle.py`, with paired stores and a fixed clock (the shape of `_w13_failed_for_9` and `_w13_paired`, `:10715` and `:10744`; one store keeps the full entry, the other holds the row made by `record.compact_store(doc, frozenset(), CYCLE_NOW, 0)`), add a helper `_aged_claimed_run(tmp_state, days=40)` modeled on `_claimed_run` (`:6336-6343`) whose claim is made `days` days before `CYCLE_NOW` (`_seed(tmp_state, 9, "launched", CYCLE_NOW - timedelta(days=days))`, then `record.mark_claimed` one minute later, then the seen status as in `_claimed_run`) and tests that assert, before the cycle, that the compacted store has `completed[9]` and no entry 9 and that the full store has the entry. Add `test_a_compacted_tombstone_refuses_like_the_full_one__w13s2` (same (issue, reason) pairs (R2:R2-3), no launcher call, and the tombstone entry is back with the same `state`, `attempts` and `last_reason`), `test_a_compacted_claimed_entry_is_not_launched_again__w13s2` (an issue approved and fully eligible: both stores answer `already_dispatched` and make no launcher call), `test_the_rearm_after_a_compaction_launches_once_with_the_same_floor__w13s2` (reuse `_world`, `_status` and `_aged_claimed_run` (R2:R2-4): an Implement move re-arms, launches once, `rearmed` and `day_cap_count` equal in both stores) and `test_a_reset_tombstone_row_lets_the_issue_launch_again__w13s2` (after `record.reset_entry` removed the row, a cycle treats the issue as new).
+174c174
+< - For each paired test the decision lines, the launcher calls, `rearmed` and `day_cap_count` of the compacted store equal those of the full store, and the compacted claimed store really holds a row before the cycle.
+---
+> - For each paired test the (issue, reason) pairs (R2:R2-3), the launcher calls, `rearmed` and `day_cap_count` of the compacted store equal those of the full store, and the compacted claimed store really holds a row before the cycle.

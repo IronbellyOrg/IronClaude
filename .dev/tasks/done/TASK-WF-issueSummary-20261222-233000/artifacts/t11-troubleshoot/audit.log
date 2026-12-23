@@ -1,0 +1,39 @@
+<!-- SC:TROUBLESHOOT:TARGET
+issue: check_total.py fails its assertion: total([1, 2, 3]) should be 6
+type: test
+depth: quick
+scope: /home/coder/workspaces/worktrees/IronClaude/issue-1361/.dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-fail
+fix_authorized: false
+no_escalate: false
+mcps_available: codegraph (status only checked), litellm augment (pushed code only)
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1361/.dev/tasks/to-do/TASK-WF-issueSummary-20261222-233000/artifacts/t11-troubleshoot
+caller: none
+context_path: none
+-->
+2026-12-22T23:54:31Z Wave 0 complete: type=test depth=quick (type auto-detected from "assertion"/check failure; defaulted per run instructions, no questions asked)
+2026-12-22T23:54:31Z skill copy: Wave 5 followed the PROJECT copy /home/coder/workspaces/worktrees/IronClaude/issue-1361/.claude/skills/sc-troubleshoot-protocol/SKILL.md (loaded skill text lacked "then publish the draft with Bash"; project copy has it at Wave 5 publication barrier, line 539)
+2026-12-22T23:54:31Z analyst profile: project .claude/agents/troubleshoot-analyst.md present, tools roster = closed roster (Read, Grep, Glob, augment search, auggie retrieval, codegraph search/node/callers/impact). valid. global copy ~/.claude/agents/troubleshoot-analyst.md also present, same size, not used.
+2026-12-22T23:54:31Z augment repo values: repo_owner=IronbellyOrg repo_name=IronClaude branch=master (origin/HEAD = origin/master). NOTE failing file is untracked/unpushed, so augment search cannot see it; Grep/Read floor used for it.
+2026-12-22T23:54:31Z codegraph readiness: codegraph_status ok, 0 added/0 modified/0 removed since index, index_state=fresh, worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1361, projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1361, checked_at=2026-12-22T23:54:31Z. The failing file lives under .dev/ (not in the indexed language mix), so lookups there use Grep/Read floor.
+2026-12-22T23:54:31Z Wave 1: repro command run through same-shell: `uv run python <t11-fail>/check_total.py` -> AssertionError "total of 1, 2 and 3 should be 6" at check_total.py:5, exit=1
+2026-12-22T23:55:45Z Wave 1.5 complete: doc_context_card_path=<output-dir>/doc-context.md (Branch A hit:false, Branch B [], Branch C [] degraded:true). All three branches ran on the troubleshoot-analyst profile; the parent wrote each wave1_5-branch-<A|B|C>.md on receipt.
+2026-12-22T23:56:29Z Wave 1.6 complete: verdict=sufficient complexity=trivial hard_stop=false round=0/3 discriminator-required: no (1 surviving producer row, datum present in captured output, producer-count known). Rubric row S1. No tasklist emitted, patch-round counter not incremented.
+2026-12-22T23:57:16Z Wave 1.7 complete: tier1-hypothesis.md written by the parent on receipt; calibration=agent (confidence-calibrator), calibrated=1.00 (self-reported 0.95), structural_flags: none (C6 and C8 skipped for absent inputs). Wave 2: --depth quick -> STOP at Tier 1 (rubric rule 1).
+2026-12-22T23:58:42Z Parent probe (run-2, same-shell, read-only): `uv run python -I <output-dir>/probe_total.py <t11-fail>/check_total.py` -> `total([1, 2, 3]) = 5 ; sum([1, 2, 3]) = 6`, exit=0. Added after calibration; the calibrator did not score it.
+2026-12-22T23:58:59Z Wave 4.5 HC0: pipeline_hardening_applicable=false (9 boundary rows, all not_applicable); HC1-HC5 skipped. Card: <output-dir>/hc0-boundary-scan.md
+2026-12-22T23:59:32Z Wave 5: evidence-validator (agent) -> verified 2, dropped 0, passed-through 2, suggested status success; structural assertions A1-A10: none fired (A2, A6, A9, A10 skipped for absent inputs). Step 3.25 consequences: none to apply. cosmetic_overrun=0.
+2026-12-23T00:01:16Z Publication: cited-path ls ok, then `mv <output-dir>/REPORT.md.draft <output-dir>/REPORT.md` exit 0; REPORT.md 6639 bytes. No Write was refused during this run.
+<!-- SC:TROUBLESHOOT:SUMMARY
+status: success
+tier_reached: 1
+confidence: 1.00
+escalation_reason: none
+hypothesis_count: 1
+adversarial_invoked: false
+cosmetic_overrun: 0
+fix_authorized: false
+duration_sec: 405
+caller: none
+context_path: none
+return_contract_path: none
+-->

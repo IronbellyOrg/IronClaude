@@ -53,7 +53,7 @@ The trigger is intentionally pushy because the most common reason users skip a d
 | `--no-escalate` | `false` | Cap at Tier 1 regardless of confidence. Useful for quick second-opinion passes. |
 | `--fix` | `false` | After diagnosis, offer the Tier 3 remediation chain. `sc:workflow` (runs its own `/sc:reflect --mode pre`) → user runs `/sc:implement <tasklist>` → `/sc:reflect --mode post`. The route is the same at every depth. Code changes never auto-apply; the user runs the executor. |
 | `--models` | (agent defaults) | Per-tier model override, e.g. `tier1:sonnet,hypothesis:opus`. |
-| `--output-dir` | `.dev/troubleshoot/<slug>-<timestamp>/` | Where REPORT.md, hypothesis cards, fix proposals, adversarial artifacts, and audit log are written. |
+| `--output-dir` | `.dev/troubleshoot/<slug>-<timestamp>/` | Where the published REPORT.md, hypothesis cards, fix proposals, adversarial artifacts, and audit log are kept. |
 | `--no-doc-discovery` | `false` | Skip Wave 1.5 documentation grounding (release artifacts + architectural docs + semantic restrictions). Useful when the codebase has no formal docs or the user has already grounded the symptom externally; the resulting diagnosis is NOT weighted against documented behavior and the report records the skip in Grounding Gaps. |
 | `--no-mcp` | `false` | Run in native-tools-only mode (skip auggie/codegraph/context7/tavily). Tier 1 quality degrades; surfaced in the report. |
 | `--context` | (none) | Path to a caller-supplied context file (e.g. TFEP `context.yaml` consumer brief). Ingested in Wave 0; recorded in the audit-log header and echoed in the Wave 5 return. |
@@ -103,7 +103,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 - **`Skill`**: invoke `sc:adversarial-protocol` (Wave 4), `sc:workflow-protocol` (Wave 6), `/sc:reflect` (Wave 6)
 - **`Read` / `Grep` / `Glob`**: native floor for symbol, definition and caller lookups and the fallback when MCPs are unavailable; file:line validation
 - **`Bash`**: cheap reproducer commands (Tier 1), diagnostic commands (Tier 2; the project's linter or type-checker runs here under the skill's Bash diagnostics safety envelope), and read-only probes at RUN-SITE through the OBSERVE-VIA execution gate as designed by the skill; existing capability, authorization and execution-transport restrictions still apply
-- **`Write`**: hypothesis cards, REPORT.md, audit log, calibration reports, validation reports
+- **`Write`**: hypothesis cards, REPORT.md.draft (published as the final report by a `mv` step), audit log, calibration reports, validation reports
 
 ## Examples
 
@@ -115,7 +115,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 # - Spawns root-cause-analyst with auggie + codegraph grounding (Grep/Read floor)
 # - confidence-calibrator re-grades the hypothesis card
 # - If confidence ≥ 0.85 and single-domain → STOP at Tier 1
-# - REPORT.md with the chosen fix written to --output-dir
+# - REPORT.md with the chosen fix published to --output-dir
 ```
 
 ### Tier 2 auto-escalation on intermittent symptom
@@ -173,7 +173,7 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
 - **Report directory.** Exactly one of `--output-dir <dir>` or `--report-dir <dir>`; both, or neither, is refused before any work and the refusal is printed in chat only. `--report-dir` follows the path rules of `--output-dir` and is the skill's `<output-dir>`. A directory inside `.git/` or `.codegraph/`, one under the distributable skill, agent or command folders of a `.claude/` folder, or one that cannot be created or written, counts as no report directory known (refusal printed in chat only).
 - **Contract.** `<report-dir>/return-contract.yaml` is written on every outcome. `report_path` is `REPORT.md` in the report directory. `artifacts` lists the other files the run wrote (hypothesis cards, fix proposals, `audit.log`) and the nested contracts; paths git ignores are left out (WC-4). The skill's Output Contract `status` values `success`, `partial` and `failed` map to `succeeded`, `partial` and `failed`, and `blocked` to `blocked`. When called with `--caller task-unified`, the TFEP fields stay as today and the worker fields are added beside them.
 - **Person-mode flags.** None is refused.
-- **Gates.** Under `--unattended` the short input STOP resolves as blocked (a `--depth deep` run with an issue description under 10 words and no `--scope`), with the ask-for-detail question in `blocked_question`; the `--fix` offer resolves as blocked after REPORT.md is written, with the yes/no question in `blocked_question`, so no remediation route runs. Tier 2 fan-out is unchanged. There is no other gate.
+- **Gates.** Under `--unattended` the short input STOP resolves as blocked (a `--depth deep` run with an issue description under 10 words and no `--scope`), with the ask-for-detail question in `blocked_question`; the `--fix` offer resolves as blocked after REPORT.md is published, with the yes/no question in `blocked_question`, so no remediation route runs. Tier 2 fan-out is unchanged. There is no other gate.
 - **Nested invocations.** The Tier 2 fix debate `sc:adversarial-protocol --compare` call receives `--unattended --output <report-dir>/nested/adversarial-<n>/` in place of `<output-dir>/adversarial/`, and the opt-in `--diagnosability-handoff` packaging call to `sc:workflow-protocol` receives `--unattended --report-dir <report-dir>/nested/workflow-<n>/ --handoff none`, each `<n>` counting from 1 per nested command and never reused; both contracts are listed in `artifacts`, also when the call failed. The handoff reads the plan path from that nested worker contract's `report_path` instead of `.dev/tasks/to-do/<id>/return-contract.yaml`. A nested contract is read by the nested-result rule of `~/.claude/WORKER-CONTRACT.md`.
 - **Outward actions.** It pushes, commits and stages nothing.
 
@@ -210,7 +210,7 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
 
 This command is diagnosis-first by default.
 
-- **Default behavior (no `--fix` flag)**: Run Tiers 1-2, produce REPORT.md, STOP. The user reviews and either re-runs with `--fix` or applies the fix manually.
+- **Default behavior (no `--fix` flag)**: Run Tiers 1-2, publish REPORT.md, STOP. The user reviews and either re-runs with `--fix` or applies the fix manually.
 - **With `--fix` flag**: After REPORT.md, offer the Tier 3 remediation chain. Build the tasklist package via `sc:workflow`. **Stop and surface the literal `/sc:implement <tasklist>` command — the user runs it, never the skill.**
 - **After `/sc:implement` completes**: The user runs `/sc:reflect --mode post` as the pre-commit gate.
 

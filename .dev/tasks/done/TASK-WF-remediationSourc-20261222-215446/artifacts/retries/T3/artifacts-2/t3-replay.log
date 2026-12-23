@@ -1,0 +1,280 @@
+# t3-replay.log: both refused replies of issue 1628 through the real asks answer entrypoint
+date: 2026-12-22T22:32:15Z
+
+## 1. The live transcript (read only)
+location: /home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/9d81e243-524f-42ae-b05c-865bfd363a0c.jsonl
+  [ok] the live transcript exists and is a regular file
+size now: 105502452 bytes
+  [ok] the live transcript holds the owner record of exchange 1 (c95bbd15-661c-4c5b-87bc-c167135db75c): (36056, 'user', '/home/coder/workspaces/worktrees/IronClaude/Coordinator', '9d81e243-524f-42ae-b05c-865bfd363a0c')
+  [ok] the live transcript holds the owner record of exchange 2 (1058960e-2b57-458d-a4ae-31e1c47d5679): (36814, 'user', '/home/coder/workspaces/worktrees/IronClaude/Coordinator', '9d81e243-524f-42ae-b05c-865bfd363a0c')
+
+## 2. Outstanding entries and the status of both asks (in the first copy)
+  first copy: 304 outstanding entries of 330 rows; fold complete=True; problems=0
+  q-8f5f00: open (ask ask1:9d81e243-524f-42ae-b05c-865bfd363a0c:rec:0a79ebb7-cd66-4158-8c89-f015c055e07b#0)
+  q-be8830: open (ask ask1:595c7bc9-ef7d-4924-809a-89c832bd4528:rec:525706e7-c7e0-4567-af09-7b195b1bcc05#0)
+  [ok] both asks are open in the copy
+  [ok] at least 3 outstanding entries, so the sole-open rule cannot decide either sequential exchange
+
+## 3. The harness
+an in-process run of `asks answer` (click CliRunner on the real asks_group) with a fake git runner, over copies of the transcript, every ledger source and every mirror, rooted at a temporary folder;
+the real owner-record check stays on (cwd and sessionId); only the value of the cwd key is rewritten in the copy, no other byte
+temporary root: /tmp/replay-1628-forward-_pojq8pe
+  [ok] the Coordinator copy is under the temporary root
+  [ok] coordinator checkout resolves to the copy: /tmp/replay-1628-forward-_pojq8pe/repo/Coordinator
+  [ok] checkout.source_path (the write target) is under the temporary folder: /tmp/replay-1628-forward-_pojq8pe/repo/Coordinator/.dev/decisions/Coordinator.jsonl
+second fresh copy for the reverted-gate pass: /tmp/replay-1628-reverted-5a2r24zl
+base module: git show HEAD:src/superclaude/cli/asks/decision_commands.py -> /tmp/replay-1628-reverted-5a2r24zl/base/decision_commands_base.py (sha256 34926d084b3df6cfb98258c6e644b3cf39498a54a1abeff23d0865100d616e1f)
+
+## 4. sha256 of each copy before the run
+forward: transcript 9d81e243-524f-42ae-b05c-865bfd363a0c.jsonl e75c4b5b63a703e1ca2183ebeaea07cea231534bc6ee66266bbce76611658fae
+forward: Coordinator/.dev/decisions/Coordinator.jsonl 742731e507611a240fbf7215318524e8cc4123ae9d70f938e089504a9bb142bc
+forward: Coordinator/.dev/decisions/IronClaude.jsonl 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5
+forward: Coordinator/.dev/decisions/approval-case.jsonl 2c00d5508a1210e9f7f4487cab2ad1ea41621e10443a4bd14a79f3a82e5bcccc
+forward: Coordinator/.dev/decisions/issue-1022.jsonl d306548feee602ba8ebb8e975c8cddb108a7dd6806d016c4c06d0c32d89343ed
+forward: Coordinator/.dev/decisions/issue-1041.jsonl a6454aded12d324761f212416bb060e8b724b738dacff38be677b5d908cf9d47
+forward: Coordinator/.dev/decisions/issue-1051.jsonl 7e5601435efb885e1a59dafc3697f94a1938400dc3769c4fdcb5ba87a2f39471
+forward: Coordinator/.dev/decisions/issue-1080.jsonl 753187b6d8a21d7b76e5fcdb2b241ea35f67c3a8b68538facecb2e7c58139596
+forward: Coordinator/.dev/decisions/issue-1101.jsonl 136d8ed0d54c09a5ef7c5f614ab6431abec4faf73fb2412b66768691e46f682a
+forward: Coordinator/.dev/decisions/issue-1153.jsonl b5a0e0c975bdbef720a6568d1fddcf3a4b8c50ba932e1e758f5385ceadd87440
+forward: Coordinator/.dev/decisions/issue-1215.jsonl e1aa08e82d961d08017cb55013b67bc1ebd155f9be27941b8bf5accd1dc990e2
+forward: Coordinator/.dev/decisions/issue-1238.jsonl 2208ba22045e9cd8c236d5fbe56b84fb837300642e2db04f7198a24a2c13e236
+forward: Coordinator/.dev/decisions/issue-1278.jsonl 4ecc3cbcc5f9c613f15334b2a5aca40684f08fdeaecedc80db37c4b68e1df047
+forward: Coordinator/.dev/decisions/issue-1301.jsonl 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74
+forward: Coordinator/.dev/decisions/issue-1327.jsonl e257da63aca722f3c6878698a349db19b6f78d202d5dc1e094a36a39b9980c7e
+forward: Coordinator/.dev/decisions/issue-1332.jsonl e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf
+forward: Coordinator/.dev/decisions/issue-1342.jsonl b915fba5bd0b7f1f6a09608e741442aa8e3d6d6a44dfa6c164fdf39c129a8d54
+forward: Coordinator/.dev/decisions/issue-1347-2.jsonl 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc
+forward: Coordinator/.dev/decisions/issue-1348.jsonl 4fd7d4aeaac4f35f4c29aee512521ddc32a2d31c3807a52050de776e57fcdfc3
+forward: Coordinator/.dev/decisions/issue-1363.jsonl 6c2bc68fa383220ed230f47182c7e89c502588f2ab75484c3cdc6c8367a26635
+forward: Coordinator/.dev/decisions/issue-1367.jsonl cdc9a78e0e1b2d2c92643a0bb2e7fa17cb9c240ea08e580a84fe344e773c16c1
+forward: Coordinator/.dev/decisions/issue-1392.jsonl 6b142299bf3303e81d873c04f52506f2ac7968f5f4d56caa9137b493676adf07
+forward: Coordinator/.dev/decisions/issue-1402.jsonl b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e
+forward: Coordinator/.dev/decisions/issue-1420.jsonl fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06
+forward: Coordinator/.dev/decisions/issue-1436.jsonl 44b2cbc31ffe3a1c3aee96f6587b6353c37ed4baca1a84074626b91f30879b39
+forward: Coordinator/.dev/decisions/issue-1438.jsonl 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab
+forward: Coordinator/.dev/decisions/issue-1443.jsonl 3a276c330d7862ae9122993f045a8fd056ceabf55bc48dee8b7b538d97f2a84b
+forward: Coordinator/.dev/decisions/issue-1451-askprobe.jsonl b2284a0b711259da59aab8b0ba642d5f98159de1f257fcea8866d02e26830a03
+forward: Coordinator/.dev/decisions/issue-1453.jsonl 458fa174449d531344f1d3d0e5c972216e6bd593b11798c8e28e934bf98d6d2d
+forward: Coordinator/.dev/decisions/issue-1454.jsonl 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49
+forward: Coordinator/.dev/decisions/issue-1465.jsonl 7e0bff91b3b3eb0f539139fd27c399cec1a7d3cd9f3761888a47a4a4495caa40
+forward: Coordinator/.dev/decisions/issue-1558.jsonl c558e2be02f52505fc1e330d990e54ad90f0a6e4043686c5fa431b188c78a94b
+forward: Coordinator/.dev/decisions/issue-1560.jsonl 2fc13ce3638278b1a19ba260e8d4f394510d07318ffbbfc7d32ab53c5ea831d7
+forward: Coordinator/.dev/decisions/issue-1561.jsonl 6b53722ef3c1d10de63deb1c2f30e679b4b887e1f5b67463a2a1d66a8c4938c4
+forward: Coordinator/.dev/decisions/issue-1583.jsonl 3b49bfb4d1e6b8e860a4311e72005dfe40c2fd9fa189a1df5d920271132c2680
+forward: Coordinator/.dev/decisions/issue-1591.jsonl e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0
+forward: Coordinator/.dev/decisions/issue-1593.jsonl dd4232687def8874c04c3b7550d7bf3d9dfa902bac592ce58ec96bb06352586c
+forward: Coordinator/.dev/decisions/issue-1599.jsonl bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9
+forward: Coordinator/.dev/decisions/issue-1614.jsonl fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d
+forward: Coordinator/.dev/decisions/issue-1616.jsonl ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d
+forward: Coordinator/.dev/decisions/issue-1622.jsonl 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9
+forward: Coordinator/.dev/decisions/issue-1623.jsonl 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc
+forward: Coordinator/.dev/decisions/issue-1639.jsonl 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d
+forward: Coordinator/.dev/decisions/issue-489.jsonl 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0
+forward: Coordinator/.dev/decisions/issue-618.jsonl 4c8d23b0f7fd391200ba0b8631372dbb51b7fcb09f26dc05fd11b25c8a704a74
+forward: Coordinator/.dev/decisions/issue-917.jsonl ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20
+forward: Coordinator/.dev/decisions/issue-925.jsonl e2cb645c653b31da804d4669c5e10062acb60a0d8d0a02484e2cfc6cd8747b5e
+forward: IronClaude/.dev/decisions/IronClaude.jsonl 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5
+forward: issue-1301/.dev/decisions/issue-1301.jsonl 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74
+forward: issue-1332/.dev/decisions/issue-1332.jsonl e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf
+forward: issue-1347-2/.dev/decisions/issue-1347-2.jsonl 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc
+forward: issue-1402/.dev/decisions/issue-1402.jsonl b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e
+forward: issue-1420/.dev/decisions/issue-1420.jsonl fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06
+forward: issue-1438/.dev/decisions/issue-1438.jsonl 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab
+forward: issue-1454/.dev/decisions/issue-1454.jsonl 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49
+forward: issue-1591/.dev/decisions/issue-1591.jsonl e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0
+forward: issue-1599/.dev/decisions/issue-1599.jsonl bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9
+forward: issue-1614/.dev/decisions/issue-1614.jsonl fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d
+forward: issue-1616/.dev/decisions/issue-1616.jsonl ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d
+forward: issue-1622/.dev/decisions/issue-1622.jsonl 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9
+forward: issue-1623/.dev/decisions/issue-1623.jsonl 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc
+forward: issue-1639/.dev/decisions/issue-1639.jsonl 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d
+forward: issue-489/.dev/decisions/issue-489.jsonl 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0
+forward: issue-917/.dev/decisions/issue-917.jsonl ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20
+forward: 63 ledger files copied
+reverted: transcript 9d81e243-524f-42ae-b05c-865bfd363a0c.jsonl 6ba9b4e2e74be44258613ce652ec6b0c216b2a173c233e08be61ddf264cb935b
+reverted: Coordinator/.dev/decisions/Coordinator.jsonl 742731e507611a240fbf7215318524e8cc4123ae9d70f938e089504a9bb142bc
+reverted: Coordinator/.dev/decisions/IronClaude.jsonl 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5
+reverted: Coordinator/.dev/decisions/approval-case.jsonl 2c00d5508a1210e9f7f4487cab2ad1ea41621e10443a4bd14a79f3a82e5bcccc
+reverted: Coordinator/.dev/decisions/issue-1022.jsonl d306548feee602ba8ebb8e975c8cddb108a7dd6806d016c4c06d0c32d89343ed
+reverted: Coordinator/.dev/decisions/issue-1041.jsonl a6454aded12d324761f212416bb060e8b724b738dacff38be677b5d908cf9d47
+reverted: Coordinator/.dev/decisions/issue-1051.jsonl 7e5601435efb885e1a59dafc3697f94a1938400dc3769c4fdcb5ba87a2f39471
+reverted: Coordinator/.dev/decisions/issue-1080.jsonl 753187b6d8a21d7b76e5fcdb2b241ea35f67c3a8b68538facecb2e7c58139596
+reverted: Coordinator/.dev/decisions/issue-1101.jsonl 136d8ed0d54c09a5ef7c5f614ab6431abec4faf73fb2412b66768691e46f682a
+reverted: Coordinator/.dev/decisions/issue-1153.jsonl b5a0e0c975bdbef720a6568d1fddcf3a4b8c50ba932e1e758f5385ceadd87440
+reverted: Coordinator/.dev/decisions/issue-1215.jsonl e1aa08e82d961d08017cb55013b67bc1ebd155f9be27941b8bf5accd1dc990e2
+reverted: Coordinator/.dev/decisions/issue-1238.jsonl 2208ba22045e9cd8c236d5fbe56b84fb837300642e2db04f7198a24a2c13e236
+reverted: Coordinator/.dev/decisions/issue-1278.jsonl 4ecc3cbcc5f9c613f15334b2a5aca40684f08fdeaecedc80db37c4b68e1df047
+reverted: Coordinator/.dev/decisions/issue-1301.jsonl 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74
+reverted: Coordinator/.dev/decisions/issue-1327.jsonl e257da63aca722f3c6878698a349db19b6f78d202d5dc1e094a36a39b9980c7e
+reverted: Coordinator/.dev/decisions/issue-1332.jsonl e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf
+reverted: Coordinator/.dev/decisions/issue-1342.jsonl b915fba5bd0b7f1f6a09608e741442aa8e3d6d6a44dfa6c164fdf39c129a8d54
+reverted: Coordinator/.dev/decisions/issue-1347-2.jsonl 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc
+reverted: Coordinator/.dev/decisions/issue-1348.jsonl 4fd7d4aeaac4f35f4c29aee512521ddc32a2d31c3807a52050de776e57fcdfc3
+reverted: Coordinator/.dev/decisions/issue-1363.jsonl 6c2bc68fa383220ed230f47182c7e89c502588f2ab75484c3cdc6c8367a26635
+reverted: Coordinator/.dev/decisions/issue-1367.jsonl cdc9a78e0e1b2d2c92643a0bb2e7fa17cb9c240ea08e580a84fe344e773c16c1
+reverted: Coordinator/.dev/decisions/issue-1392.jsonl 6b142299bf3303e81d873c04f52506f2ac7968f5f4d56caa9137b493676adf07
+reverted: Coordinator/.dev/decisions/issue-1402.jsonl b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e
+reverted: Coordinator/.dev/decisions/issue-1420.jsonl fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06
+reverted: Coordinator/.dev/decisions/issue-1436.jsonl 44b2cbc31ffe3a1c3aee96f6587b6353c37ed4baca1a84074626b91f30879b39
+reverted: Coordinator/.dev/decisions/issue-1438.jsonl 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab
+reverted: Coordinator/.dev/decisions/issue-1443.jsonl 3a276c330d7862ae9122993f045a8fd056ceabf55bc48dee8b7b538d97f2a84b
+reverted: Coordinator/.dev/decisions/issue-1451-askprobe.jsonl b2284a0b711259da59aab8b0ba642d5f98159de1f257fcea8866d02e26830a03
+reverted: Coordinator/.dev/decisions/issue-1453.jsonl 458fa174449d531344f1d3d0e5c972216e6bd593b11798c8e28e934bf98d6d2d
+reverted: Coordinator/.dev/decisions/issue-1454.jsonl 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49
+reverted: Coordinator/.dev/decisions/issue-1465.jsonl 7e0bff91b3b3eb0f539139fd27c399cec1a7d3cd9f3761888a47a4a4495caa40
+reverted: Coordinator/.dev/decisions/issue-1558.jsonl c558e2be02f52505fc1e330d990e54ad90f0a6e4043686c5fa431b188c78a94b
+reverted: Coordinator/.dev/decisions/issue-1560.jsonl 2fc13ce3638278b1a19ba260e8d4f394510d07318ffbbfc7d32ab53c5ea831d7
+reverted: Coordinator/.dev/decisions/issue-1561.jsonl 6b53722ef3c1d10de63deb1c2f30e679b4b887e1f5b67463a2a1d66a8c4938c4
+reverted: Coordinator/.dev/decisions/issue-1583.jsonl 3b49bfb4d1e6b8e860a4311e72005dfe40c2fd9fa189a1df5d920271132c2680
+reverted: Coordinator/.dev/decisions/issue-1591.jsonl e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0
+reverted: Coordinator/.dev/decisions/issue-1593.jsonl dd4232687def8874c04c3b7550d7bf3d9dfa902bac592ce58ec96bb06352586c
+reverted: Coordinator/.dev/decisions/issue-1599.jsonl bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9
+reverted: Coordinator/.dev/decisions/issue-1614.jsonl fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d
+reverted: Coordinator/.dev/decisions/issue-1616.jsonl ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d
+reverted: Coordinator/.dev/decisions/issue-1622.jsonl 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9
+reverted: Coordinator/.dev/decisions/issue-1623.jsonl 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc
+reverted: Coordinator/.dev/decisions/issue-1639.jsonl 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d
+reverted: Coordinator/.dev/decisions/issue-489.jsonl 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0
+reverted: Coordinator/.dev/decisions/issue-618.jsonl 4c8d23b0f7fd391200ba0b8631372dbb51b7fcb09f26dc05fd11b25c8a704a74
+reverted: Coordinator/.dev/decisions/issue-917.jsonl ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20
+reverted: Coordinator/.dev/decisions/issue-925.jsonl e2cb645c653b31da804d4669c5e10062acb60a0d8d0a02484e2cfc6cd8747b5e
+reverted: IronClaude/.dev/decisions/IronClaude.jsonl 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5
+reverted: issue-1301/.dev/decisions/issue-1301.jsonl 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74
+reverted: issue-1332/.dev/decisions/issue-1332.jsonl e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf
+reverted: issue-1347-2/.dev/decisions/issue-1347-2.jsonl 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc
+reverted: issue-1402/.dev/decisions/issue-1402.jsonl b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e
+reverted: issue-1420/.dev/decisions/issue-1420.jsonl fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06
+reverted: issue-1438/.dev/decisions/issue-1438.jsonl 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab
+reverted: issue-1454/.dev/decisions/issue-1454.jsonl 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49
+reverted: issue-1591/.dev/decisions/issue-1591.jsonl e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0
+reverted: issue-1599/.dev/decisions/issue-1599.jsonl bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9
+reverted: issue-1614/.dev/decisions/issue-1614.jsonl fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d
+reverted: issue-1616/.dev/decisions/issue-1616.jsonl ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d
+reverted: issue-1622/.dev/decisions/issue-1622.jsonl 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9
+reverted: issue-1623/.dev/decisions/issue-1623.jsonl 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc
+reverted: issue-1639/.dev/decisions/issue-1639.jsonl 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d
+reverted: issue-489/.dev/decisions/issue-489.jsonl 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0
+reverted: issue-917/.dev/decisions/issue-917.jsonl ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20
+reverted: 63 ledger files copied
+
+## 5. Forward pass: the new code on the first copy
+exchange 1 (q-8f5f00, owner record c95bbd15-661c-4c5b-87bc-c167135db75c):
+    owner check: record c95bbd15-661c-4c5b-87bc-c167135db75c session 9d81e243-524f-42ae-b05c-865bfd363a0c cwd-ok
+    machine-record check (call 1): None
+    machine-record check (call 2): None
+    window reader: outcome=None candidates=['-cd66-4158-8c89-f015c055e07b#0'] start=e77857fd-af7e-494b-a34e-81cae994da69 dropped=[] unresolved=[]
+    payload-hash check: answer
+    machine-record check (window boundary scan): 303 calls: 259 user records refused as machine text, 44 passed as a person's own words
+    exit 0 status=applied reason=None match=named_by_cli source=/tmp/replay-1628-forward-_pojq8pe/repo/Coordinator/.dev/decisions/Coordinator.jsonl
+  [ok] exchange 1: exit 0 applied
+  [ok] exchange 1: the output's source path is under the temporary folder
+  [ok] exchange 1: owner check, machine-record check, window reader and payload-hash check all ran
+exchange 2 (q-be8830, owner record 1058960e-2b57-458d-a4ae-31e1c47d5679):
+    owner check: record 1058960e-2b57-458d-a4ae-31e1c47d5679 session 9d81e243-524f-42ae-b05c-865bfd363a0c cwd-ok
+    machine-record check (call 1): None
+    machine-record check (call 2): None
+    window reader: outcome=None candidates=['-c7e0-4567-af09-7b195b1bcc05#0'] start=ff604731-6241-4e2b-bfdb-1760ddad7a9b dropped=[] unresolved=[]
+    payload-hash check: answer
+    machine-record check (window boundary scan): 313 calls: 266 user records refused as machine text, 47 passed as a person's own words
+    exit 0 status=applied reason=None match=named_by_cli source=/tmp/replay-1628-forward-_pojq8pe/repo/Coordinator/.dev/decisions/Coordinator.jsonl
+  [ok] exchange 2: exit 0 applied
+  [ok] exchange 2: the output's source path is under the temporary folder
+  [ok] exchange 2: owner check, machine-record check, window reader and payload-hash check all ran
+  [ok] exactly two new closing lines in the copy (found 2)
+    new line: event=answered ask=4158-8c89-f015c055e07b#0 match=named_by_cli record_uuid=c95bbd15-661c-4c5b-87bc-c167135db75c answer='Decision : launcher is outside the freeze for now yes'
+  [ok] exchange 1: closed by its own owner record
+    new line: event=answered ask=4567-af09-7b195b1bcc05#0 match=named_by_cli record_uuid=1058960e-2b57-458d-a4ae-31e1c47d5679 answer='1301: Yes, move the priority block to the top'
+  [ok] exchange 2: closed by its own owner record
+  after the forward pass: 302 outstanding entries of 330 rows; fold complete=True; problems=0
+  q-8f5f00: answered (ask ask1:9d81e243-524f-42ae-b05c-865bfd363a0c:rec:0a79ebb7-cd66-4158-8c89-f015c055e07b#0)
+  q-be8830: answered (ask ask1:595c7bc9-ef7d-4924-809a-89c832bd4528:rec:525706e7-c7e0-4567-af09-7b195b1bcc05#0)
+  [ok] both asks answered in the copy
+  [ok] no other entry was closed
+
+## 6. Reverted-gate pass: the base decision_commands.py on the second fresh copy
+  second copy: 304 outstanding entries of 330 rows; fold complete=True; problems=0
+  q-8f5f00: open (ask ask1:9d81e243-524f-42ae-b05c-865bfd363a0c:rec:0a79ebb7-cd66-4158-8c89-f015c055e07b#0)
+  q-be8830: open (ask ask1:595c7bc9-ef7d-4924-809a-89c832bd4528:rec:525706e7-c7e0-4567-af09-7b195b1bcc05#0)
+exchange 1 (q-8f5f00):
+    owner check: record c95bbd15-661c-4c5b-87bc-c167135db75c session 9d81e243-524f-42ae-b05c-865bfd363a0c cwd-ok
+    exit 2 status=refused reason=ambiguous detail=None
+  [ok] exchange 1: the owner check passed on the base code
+  [ok] exchange 1: the base gate refuses with exit 2 ambiguous
+exchange 2 (q-be8830):
+    owner check: record 1058960e-2b57-458d-a4ae-31e1c47d5679 session 9d81e243-524f-42ae-b05c-865bfd363a0c cwd-ok
+    exit 2 status=refused reason=ambiguous detail=None
+  [ok] exchange 2: the owner check passed on the base code
+  [ok] exchange 2: the base gate refuses with exit 2 ambiguous
+  second copy after the base pass: 304 outstanding entries of 330 rows; fold complete=True; problems=0
+  q-8f5f00: open (ask ask1:9d81e243-524f-42ae-b05c-865bfd363a0c:rec:0a79ebb7-cd66-4158-8c89-f015c055e07b#0)
+  q-be8830: open (ask ask1:595c7bc9-ef7d-4924-809a-89c832bd4528:rec:525706e7-c7e0-4567-af09-7b195b1bcc05#0)
+  [ok] the base gate closed nothing
+
+## 7. The live files, byte prefix before and after
+/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/9d81e243-524f-42ae-b05c-865bfd363a0c.jsonl: prefix 105502452 bytes: before bdba4eef243fb5fec315606be37854f98c2afce8e6bb9ad25fdcb93364c2df7f after bdba4eef243fb5fec315606be37854f98c2afce8e6bb9ad25fdcb93364c2df7f: same
+/home/coder/workspaces/IronClaude/.dev/decisions/IronClaude.jsonl: prefix 19986 bytes: before 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5 after 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/Coordinator.jsonl: prefix 647854 bytes: before 742731e507611a240fbf7215318524e8cc4123ae9d70f938e089504a9bb142bc after 742731e507611a240fbf7215318524e8cc4123ae9d70f938e089504a9bb142bc: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/IronClaude.jsonl: prefix 19986 bytes: before 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5 after 0d2487fcd33ddb99b85a12e309ede5f0c036f7f02e0fe57c1c2e2718b517ddc5: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/approval-case.jsonl: prefix 3878 bytes: before 2c00d5508a1210e9f7f4487cab2ad1ea41621e10443a4bd14a79f3a82e5bcccc after 2c00d5508a1210e9f7f4487cab2ad1ea41621e10443a4bd14a79f3a82e5bcccc: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1022.jsonl: prefix 37362 bytes: before d306548feee602ba8ebb8e975c8cddb108a7dd6806d016c4c06d0c32d89343ed after d306548feee602ba8ebb8e975c8cddb108a7dd6806d016c4c06d0c32d89343ed: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1041.jsonl: prefix 16932 bytes: before a6454aded12d324761f212416bb060e8b724b738dacff38be677b5d908cf9d47 after a6454aded12d324761f212416bb060e8b724b738dacff38be677b5d908cf9d47: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1051.jsonl: prefix 70400 bytes: before 7e5601435efb885e1a59dafc3697f94a1938400dc3769c4fdcb5ba87a2f39471 after 7e5601435efb885e1a59dafc3697f94a1938400dc3769c4fdcb5ba87a2f39471: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1080.jsonl: prefix 19390 bytes: before 753187b6d8a21d7b76e5fcdb2b241ea35f67c3a8b68538facecb2e7c58139596 after 753187b6d8a21d7b76e5fcdb2b241ea35f67c3a8b68538facecb2e7c58139596: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1101.jsonl: prefix 36445 bytes: before 136d8ed0d54c09a5ef7c5f614ab6431abec4faf73fb2412b66768691e46f682a after 136d8ed0d54c09a5ef7c5f614ab6431abec4faf73fb2412b66768691e46f682a: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1153.jsonl: prefix 130856 bytes: before b5a0e0c975bdbef720a6568d1fddcf3a4b8c50ba932e1e758f5385ceadd87440 after b5a0e0c975bdbef720a6568d1fddcf3a4b8c50ba932e1e758f5385ceadd87440: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1215.jsonl: prefix 130005 bytes: before e1aa08e82d961d08017cb55013b67bc1ebd155f9be27941b8bf5accd1dc990e2 after e1aa08e82d961d08017cb55013b67bc1ebd155f9be27941b8bf5accd1dc990e2: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1238.jsonl: prefix 1830 bytes: before 2208ba22045e9cd8c236d5fbe56b84fb837300642e2db04f7198a24a2c13e236 after 2208ba22045e9cd8c236d5fbe56b84fb837300642e2db04f7198a24a2c13e236: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1278.jsonl: prefix 2402 bytes: before 4ecc3cbcc5f9c613f15334b2a5aca40684f08fdeaecedc80db37c4b68e1df047 after 4ecc3cbcc5f9c613f15334b2a5aca40684f08fdeaecedc80db37c4b68e1df047: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1301.jsonl: prefix 42062 bytes: before 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74 after 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1327.jsonl: prefix 1696 bytes: before e257da63aca722f3c6878698a349db19b6f78d202d5dc1e094a36a39b9980c7e after e257da63aca722f3c6878698a349db19b6f78d202d5dc1e094a36a39b9980c7e: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1332.jsonl: prefix 8346 bytes: before e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf after e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1342.jsonl: prefix 53089 bytes: before b915fba5bd0b7f1f6a09608e741442aa8e3d6d6a44dfa6c164fdf39c129a8d54 after b915fba5bd0b7f1f6a09608e741442aa8e3d6d6a44dfa6c164fdf39c129a8d54: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1347-2.jsonl: prefix 116977 bytes: before 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc after 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1348.jsonl: prefix 57582 bytes: before 4fd7d4aeaac4f35f4c29aee512521ddc32a2d31c3807a52050de776e57fcdfc3 after 4fd7d4aeaac4f35f4c29aee512521ddc32a2d31c3807a52050de776e57fcdfc3: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1363.jsonl: prefix 2789 bytes: before 6c2bc68fa383220ed230f47182c7e89c502588f2ab75484c3cdc6c8367a26635 after 6c2bc68fa383220ed230f47182c7e89c502588f2ab75484c3cdc6c8367a26635: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1367.jsonl: prefix 77142 bytes: before cdc9a78e0e1b2d2c92643a0bb2e7fa17cb9c240ea08e580a84fe344e773c16c1 after cdc9a78e0e1b2d2c92643a0bb2e7fa17cb9c240ea08e580a84fe344e773c16c1: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1392.jsonl: prefix 61630 bytes: before 6b142299bf3303e81d873c04f52506f2ac7968f5f4d56caa9137b493676adf07 after 6b142299bf3303e81d873c04f52506f2ac7968f5f4d56caa9137b493676adf07: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1402.jsonl: prefix 6807 bytes: before b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e after b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1420.jsonl: prefix 68483 bytes: before fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06 after fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1436.jsonl: prefix 58063 bytes: before 44b2cbc31ffe3a1c3aee96f6587b6353c37ed4baca1a84074626b91f30879b39 after 44b2cbc31ffe3a1c3aee96f6587b6353c37ed4baca1a84074626b91f30879b39: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1438.jsonl: prefix 75096 bytes: before 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab after 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1443.jsonl: prefix 28106 bytes: before 3a276c330d7862ae9122993f045a8fd056ceabf55bc48dee8b7b538d97f2a84b after 3a276c330d7862ae9122993f045a8fd056ceabf55bc48dee8b7b538d97f2a84b: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1451-askprobe.jsonl: prefix 1540 bytes: before b2284a0b711259da59aab8b0ba642d5f98159de1f257fcea8866d02e26830a03 after b2284a0b711259da59aab8b0ba642d5f98159de1f257fcea8866d02e26830a03: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1453.jsonl: prefix 27575 bytes: before 458fa174449d531344f1d3d0e5c972216e6bd593b11798c8e28e934bf98d6d2d after 458fa174449d531344f1d3d0e5c972216e6bd593b11798c8e28e934bf98d6d2d: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1454.jsonl: prefix 6010 bytes: before 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49 after 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1465.jsonl: prefix 1295 bytes: before 7e0bff91b3b3eb0f539139fd27c399cec1a7d3cd9f3761888a47a4a4495caa40 after 7e0bff91b3b3eb0f539139fd27c399cec1a7d3cd9f3761888a47a4a4495caa40: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1558.jsonl: prefix 6730 bytes: before c558e2be02f52505fc1e330d990e54ad90f0a6e4043686c5fa431b188c78a94b after c558e2be02f52505fc1e330d990e54ad90f0a6e4043686c5fa431b188c78a94b: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1560.jsonl: prefix 13534 bytes: before 2fc13ce3638278b1a19ba260e8d4f394510d07318ffbbfc7d32ab53c5ea831d7 after 2fc13ce3638278b1a19ba260e8d4f394510d07318ffbbfc7d32ab53c5ea831d7: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1561.jsonl: prefix 186008 bytes: before 6b53722ef3c1d10de63deb1c2f30e679b4b887e1f5b67463a2a1d66a8c4938c4 after 6b53722ef3c1d10de63deb1c2f30e679b4b887e1f5b67463a2a1d66a8c4938c4: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1583.jsonl: prefix 7447 bytes: before 3b49bfb4d1e6b8e860a4311e72005dfe40c2fd9fa189a1df5d920271132c2680 after 3b49bfb4d1e6b8e860a4311e72005dfe40c2fd9fa189a1df5d920271132c2680: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1591.jsonl: prefix 1652 bytes: before e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0 after e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1593.jsonl: prefix 3495 bytes: before dd4232687def8874c04c3b7550d7bf3d9dfa902bac592ce58ec96bb06352586c after dd4232687def8874c04c3b7550d7bf3d9dfa902bac592ce58ec96bb06352586c: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1599.jsonl: prefix 47182 bytes: before bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9 after bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1614.jsonl: prefix 2471 bytes: before fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d after fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1616.jsonl: prefix 10613 bytes: before ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d after ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1622.jsonl: prefix 30912 bytes: before 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9 after 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1623.jsonl: prefix 2309 bytes: before 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc after 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-1639.jsonl: prefix 30162 bytes: before 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d after 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-489.jsonl: prefix 2935 bytes: before 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0 after 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-618.jsonl: prefix 3379 bytes: before 4c8d23b0f7fd391200ba0b8631372dbb51b7fcb09f26dc05fd11b25c8a704a74 after 4c8d23b0f7fd391200ba0b8631372dbb51b7fcb09f26dc05fd11b25c8a704a74: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-917.jsonl: prefix 403131 bytes: before ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20 after ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20: same
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/decisions/issue-925.jsonl: prefix 60438 bytes: before e2cb645c653b31da804d4669c5e10062acb60a0d8d0a02484e2cfc6cd8747b5e after e2cb645c653b31da804d4669c5e10062acb60a0d8d0a02484e2cfc6cd8747b5e: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/decisions/issue-1301.jsonl: prefix 42062 bytes: before 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74 after 683902b4bb77c39565ab3c27dad4e1f40388e01c9093a45d556c776c60e2af74: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1332/.dev/decisions/issue-1332.jsonl: prefix 8346 bytes: before e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf after e5a2e04f343deef363e5d8f722440460bc04d09786387c99fb63b32c056950cf: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/decisions/issue-1347-2.jsonl: prefix 116977 bytes: before 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc after 595d0bb2b3549b7cfbd3889523d0dbe43c5d0da8d74e1a8c2c0b1df8f283e2dc: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1402/.dev/decisions/issue-1402.jsonl: prefix 6807 bytes: before b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e after b1aca6660cde1fce469e2bb752d8bbcc6938084c06743e81fce91ebf93e2b79e: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1420/.dev/decisions/issue-1420.jsonl: prefix 68483 bytes: before fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06 after fc9eb42502431b59baa2dcc5ab28569ca87f610b63eb7dbc1579aebf287e4e06: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1438/.dev/decisions/issue-1438.jsonl: prefix 75096 bytes: before 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab after 5cecd9292140bc6486a1659cc49f23644bdfb264b555a4c339a8f7878659adab: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1454/.dev/decisions/issue-1454.jsonl: prefix 6010 bytes: before 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49 after 0dfb86b12c2704488e40bd8a228650025133b6a88ab7631e811facdd0ce6bf49: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1591/.dev/decisions/issue-1591.jsonl: prefix 1652 bytes: before e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0 after e70baf4ea8b2705ad80fefc9358a1815d71ae1c7263da761f4a37f619a67d7a0: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1599/.dev/decisions/issue-1599.jsonl: prefix 47182 bytes: before bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9 after bd6f6542ce2035559f08bd9be90b0707845f35df476e8ac546562f3e0d9803b9: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1614/.dev/decisions/issue-1614.jsonl: prefix 2471 bytes: before fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d after fcf1b293e3d988a3d4e54514e82164e72312bc509332c86e193c7aca86b17f1d: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1616/.dev/decisions/issue-1616.jsonl: prefix 10613 bytes: before ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d after ca811f87550fe004cdb172eb9b6d884b043c505375f0fa34323bb229810b611d: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1622/.dev/decisions/issue-1622.jsonl: prefix 30912 bytes: before 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9 after 5577b71599d0f771d7b471c5dcf630b69b7e4c608ae13743829db1c15f6e32a9: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1623/.dev/decisions/issue-1623.jsonl: prefix 2309 bytes: before 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc after 4f9e59fec0734d589585f1c12234e419983b8b82c158a36a10b6197488d69ccc: same
+/home/coder/workspaces/worktrees/IronClaude/issue-1639/.dev/decisions/issue-1639.jsonl: prefix 30162 bytes: before 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d after 94a9ec24992af8718dc13e4c0ff1f6981185d549885cc7131eddd034ae1aba4d: same
+/home/coder/workspaces/worktrees/IronClaude/issue-489/.dev/decisions/issue-489.jsonl: prefix 2935 bytes: before 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0 after 9c45e8f175a0257fbb902bf14467de798d0f0575cbc719cac3594885ad439ca0: same
+/home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/decisions/issue-917.jsonl: prefix 403131 bytes: before ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20 after ba5b4a07a8ed00af46a437093a532bcd375ab1b317823e1789bcbbccb62a7d20: same
+  [ok] all 128 live-file prefixes of both copies (size at copy time) are unchanged
+
+RESULT: PASS

@@ -1020,7 +1020,7 @@ L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: 
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
 GUARD_VERSION_LINE = "# launch-level-guard-version: 6"
-L2_VERSION_LINE = "# launch-level-pre-push-version: 5"
+L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
 GOVERNED_TOOLS = (
     "Bash",
     "Skill",
@@ -1570,12 +1570,19 @@ def _l2_preconditions(
 def _l2_exclude_hash(path: str) -> str:
     """The sha256 of one exclude file, or "absent", "irregular" or "unreadable".
 
-    The hook computes the same words with ``l2_fhash`` (launch-level-pre-push.sh).
+    The hook computes the same words with ``l2_fhash`` (launch-level-pre-push.sh). A link is
+    followed, as git follows it: a link to a regular file gives that file's digest, a dangling
+    link or a link loop gives "irregular" (PR 1610 finding F1).
     """
     try:
         st = os.lstat(path)
     except OSError:
         return "absent"
+    if stat.S_ISLNK(st.st_mode):
+        try:
+            st = os.stat(path)
+        except OSError:
+            return "irregular"
     if not stat.S_ISREG(st.st_mode):
         return "irregular"
     try:
@@ -1609,10 +1616,14 @@ def _l2_exclude_state(wt: str, home: str) -> tuple[str, str] | None:
     cfg = run([*git, "config", "--type=path", "--get", "core.excludesFile"], env=env)
     if not (top.ok and common.ok) or cfg.rc not in (0, 1) or cfg.timed_out:
         return None
-    top_dir = top.out.rstrip("\n")
-    common_dir = common.out.rstrip("\n")
-    excludes = cfg.out.rstrip("\n") if cfg.rc == 0 else ""
-    if not (os.path.isabs(top_dir) and os.path.isabs(common_dir)) or "\n" in excludes:
+    # Exactly one trailing newline is git's line end; a value that still holds a newline is not
+    # one path the hook can read back, so no state is recorded (PR 1610 finding F5).
+    top_dir = top.out.removesuffix("\n")
+    common_dir = common.out.removesuffix("\n")
+    excludes = cfg.out.removesuffix("\n") if cfg.rc == 0 else ""
+    if "\n" in top_dir or "\n" in common_dir or "\n" in excludes:
+        return None
+    if not (os.path.isabs(top_dir) and os.path.isabs(common_dir)):
         return None
     excludes = excludes or f"{home}/.config/git/ignore"
     if not excludes.startswith("/"):

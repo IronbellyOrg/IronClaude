@@ -372,6 +372,18 @@ RULE_PHRASES = {
             "Every coordinator start, wake and wait timeout runs `superclaude asks net-status` and `superclaude engine status`",
         ],
     ),
+    # Issue 1628: a plain owner reply with no `q-` code is recorded through the relay window; a
+    # refusal is reported, checked against the original exchange and answered with a suggestion
+    # that is never recorded as the owner's answer.
+    "plain-owner-replies": (
+        None,
+        [
+            "need not type a code",
+            "never recorded as the owner's answer",
+            "only the owner's next reply is recorded",
+            "exactly as typed",
+        ],
+    ),
     # Issue 1347: the change watcher, its receiver rule and the status reads (Edits 3, 4, 6, 8, 9)
     "net-status-reads": (
         None,
@@ -1372,7 +1384,7 @@ UNATTENDED_EXPECT: dict = {
             "AUTO-FIXABLE",
             "stopped-precondition",
             "review snapshot",
-            "the absolute path of the `REPORT.md` this run wrote",
+            "the absolute path of the published `REPORT.md`",
             "`--remediate` is answered by the headless auto-accept rule",
         ],
         "nested": ["adversarial", "workflow", "impact"],
@@ -4823,6 +4835,12 @@ WRITE_VERB_CLASSIFICATION = {
         _CLOSEOUT_SETTLE,
         "gh pr",
         'tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed',
+    ): ("never-worker", _CLOSEOUT_REASON),
+    # The precedent step of /sc:closeout (issue 1456): one read of the files of the pull request.
+    (
+        _CLOSEOUT_SETTLE,
+        "gh pr",
+        'fj=$(gh pr view "$PR" --repo "$GH_REPO" --json files,baseRefName </dev/null 2>/dev/null) ||',
     ): ("never-worker", _CLOSEOUT_REASON),
     # The terminal step of /sc:closeout (issue 1209): the one fresh read of the pull request,
     # a plain GET of mergedAt copied from the task step.

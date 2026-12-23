@@ -77,7 +77,7 @@ Memory is plain markdown in `<project>/.superclaude/memory/<key>.md`, with subfo
    - Success → docs/patterns/[pattern-name].md (formalized)
    - Failure → docs/mistakes/mistake-YYYY-MM-DD.md (prevention measures)
    - Update CLAUDE.md if global pattern
-   - Write outcomes to `.superclaude/memory/summary-<timestamp>.md`
+   - Write outcomes to `.superclaude/memory/session-<timestamp>.md`
 ```
 
 ### Session End Protocol

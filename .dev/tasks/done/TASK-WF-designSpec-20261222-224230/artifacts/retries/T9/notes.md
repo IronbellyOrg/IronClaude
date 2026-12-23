@@ -1,0 +1,3 @@
+01f55c7ce82e57a12a4c130d3694f9a92228ba96
+A2 r2-1 F2.1 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:1174 ac=T9.AC3 amiss=n,false=n,harm=n,constraint=n a revert of one pull request makes the whole precedent unusable, so the kept files of the other pull requests of that issue are dropped too; conservative, and pinned by a test
+A2 r2-1 F2.2 note src/superclaude/skills/sc-issue-protocol/scripts/precedent_lookup.py:1181 ac=T9.AC4 amiss=n,false=n,harm=n,constraint=n the revert-check warning is a fixed sentence without the changed paths, which are in the changed-since row of precedent.md

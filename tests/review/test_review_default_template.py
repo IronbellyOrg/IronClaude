@@ -46,7 +46,7 @@ def test_default_resolves_to_a_template_by_reference():
     [
         (
             "anthropic-only",
-            ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-haiku-5-5"],
+            ["claude-sonnet-5-6", "claude-haiku-5-5", "claude-haiku-5-5"],
             [False, True, True],
         ),
         (

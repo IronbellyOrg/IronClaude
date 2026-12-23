@@ -1002,3 +1002,167 @@ def test_failed_stage_and_validate_require_published(cli_run):
 def test_validate_reports_an_unreadable_manifest(tmp_path):
     res = run("validate", "--out", str(tmp_path))
     assert res.exit_code == 1
+
+
+# ---------------------------------------------------------------------------
+# Issue 1361: publish from an allowed draft (--report-draft)
+# ---------------------------------------------------------------------------
+
+
+def _validated(cli_run, engine="shadow"):
+    """A manifest in state `validated`; returns (tmp, ['--out', tmp])."""
+    tmp, snap = cli_run
+    engines = {"--t2-engine-requested": engine, "--t2-engine-effective": engine}
+    run("init", *init_args(tmp, snap, **engines))
+    payload = tmp / "resolved.json"
+    payload.write_text(json.dumps(RESOLVED))
+    out = ["--out", str(tmp)]
+    run("advance", *out, "--stage", "resolved", "--payload", str(payload))
+    for stage in mf.STATES[2:-1]:
+        if engine == "panel" and stage == "collected":
+            for rid in ("t1b-1", "t4-1", "t2-1"):
+                rec = run(
+                    "advance", *out, "--stage", "collected", "--reviewer-id", rid,
+                    "--attempt-id", "1", "--completion", "complete",
+                )  # fmt: skip
+                assert rec.exit_code == 0, rec.output
+        done = run("advance", *out, "--stage", stage)
+        assert done.exit_code == 0, done.output
+    return tmp, out
+
+
+def _siblings(folder):
+    for n in mf.PUBLISH_FILES[1:]:
+        (folder / n).write_bytes(contents()[n])
+
+
+def _recorded_report_hash(tmp):
+    manifest = mf.read_committed(tmp / "panel/manifest.json")
+    return manifest["stages"]["published"]["outputs"]["REPORT.md"]
+
+
+def test_report_draft_publishes_in_the_no_staging_path(cli_run):
+    tmp, out = _validated(cli_run)
+    _siblings(tmp)
+    body = contents()["REPORT.md"]
+    draft = tmp / "REPORT.md.draft"
+    draft.write_bytes(body)
+    done = run("advance", *out, "--stage", "published", "--report-draft", str(draft))
+    assert done.exit_code == 0, done.output
+    assert (tmp / "REPORT.md").read_bytes() == body
+    assert not draft.exists()  # the rename consumed the draft
+    want = hashlib.sha256(body).hexdigest()
+    assert _recorded_report_hash(tmp) == want == mf.sha256_file(tmp / "REPORT.md")
+
+
+def test_report_draft_publishes_through_a_staging_directory(cli_run):
+    tmp, out = _validated(cli_run, engine="panel")
+    staging = tmp / "staging"
+    staging.mkdir()
+    _siblings(staging)
+    body = contents()["REPORT.md"]
+    draft = staging / "REPORT.md.draft"
+    draft.write_bytes(body)
+    done = run(
+        "advance", *out, "--stage", "published", "--publish-from", str(staging),
+        "--report-draft", str(draft),
+    )  # fmt: skip
+    assert done.exit_code == 0, done.output
+    assert (tmp / "REPORT.md").read_bytes() == body
+    assert draft.exists()  # the staging path only reads the draft
+    assert _recorded_report_hash(tmp) == hashlib.sha256(body).hexdigest()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "empty", "missing", "symlink", "outside", "sibling-missing", "wrong-state",
+        "audit-log-as-draft", "contract-as-draft", "manifest-as-draft",
+    ],
+)  # fmt: skip
+def test_first_publication_rejections_create_no_report(cli_run, case):
+    if case == "wrong-state":
+        tmp, snap = cli_run
+        run("init", *init_args(tmp, snap))
+        out = ["--out", str(tmp)]
+    else:
+        tmp, out = _validated(cli_run)
+    _siblings(tmp)
+    draft = tmp / "REPORT.md.draft"
+    body = contents()["REPORT.md"]
+    if case == "empty":
+        draft.write_bytes(b"  \n")
+    elif case == "missing":
+        pass
+    elif case == "symlink":
+        real = tmp / "real-draft.txt"
+        real.write_bytes(body)
+        draft.symlink_to(real)
+    elif case == "outside":
+        draft = tmp.parent / "elsewhere-REPORT.md.draft"
+        draft.write_bytes(body)
+    elif case == "sibling-missing":
+        draft.write_bytes(body)
+        (tmp / "audit.log").unlink()
+    elif case in ("audit-log-as-draft", "contract-as-draft", "manifest-as-draft"):
+        # A required file passed as the draft would be moved onto REPORT.md and lost.
+        draft = {
+            "audit-log-as-draft": tmp / "audit.log",
+            "contract-as-draft": tmp / "return-contract.yaml",
+            "manifest-as-draft": tmp / "panel/manifest.json",
+        }[case]
+        kept = draft.read_bytes()
+    else:
+        draft.write_bytes(body)
+    res = run("advance", *out, "--stage", "published", "--report-draft", str(draft))
+    assert res.exit_code == 1, res.output
+    assert not (tmp / "REPORT.md").exists()
+    if case.endswith("-as-draft"):
+        assert draft.read_bytes() == kept  # the required file is still in place
+    if case in ("sibling-missing", "wrong-state", "outside"):
+        assert draft.exists()  # nothing was moved
+    state = mf.load(tmp / "panel/manifest.json")["state"]
+    assert state != "published"
+
+
+def test_replay_of_the_same_draft_is_a_noop_and_a_different_one_conflicts(cli_run):
+    tmp, out = _validated(cli_run)
+    _siblings(tmp)
+    body = contents()["REPORT.md"]
+    draft = tmp / "REPORT.md.draft"
+    draft.write_bytes(body)
+    assert (
+        run(
+            "advance", *out, "--stage", "published", "--report-draft", str(draft)
+        ).exit_code
+        == 0
+    )
+    before = _recorded_report_hash(tmp)
+    draft.write_bytes(body)  # the first publication consumed it: write it again
+    again = run("advance", *out, "--stage", "published", "--report-draft", str(draft))
+    assert again.exit_code == 0, again.output
+    assert json.loads(again.output)["result"] == "noop"
+    draft.write_bytes(b"a different report\n")
+    clash = run("advance", *out, "--stage", "published", "--report-draft", str(draft))
+    assert clash.exit_code == 1 and "Conflict" in clash.output
+    assert (tmp / "REPORT.md").read_bytes() == body  # the published file is kept
+    assert _recorded_report_hash(tmp) == before
+
+
+def test_report_draft_with_another_stage_is_a_usage_error(cli_run):
+    tmp, snap = cli_run
+    run("init", *init_args(tmp, snap))
+    res = run(
+        "advance", "--out", str(tmp), "--stage", "resolved", "--report-draft", "x"
+    )
+    assert res.exit_code == 2
+
+
+def test_plain_advance_finishes_a_publish_whose_manifest_save_failed(cli_run):
+    """After a failed save the draft is consumed; plain advance records the three files."""
+    tmp, out = _validated(cli_run)
+    _siblings(tmp)
+    (tmp / "REPORT.md").write_bytes(contents()["REPORT.md"])  # the rename happened
+    done = run("advance", *out, "--stage", "published")
+    assert done.exit_code == 0, done.output
+    assert _recorded_report_hash(tmp) == mf.sha256_file(tmp / "REPORT.md")

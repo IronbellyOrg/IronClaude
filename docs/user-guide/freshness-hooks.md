@@ -59,7 +59,7 @@ set. Leave them in place when you remove freshness entries:
   session that `/sc:issue --claim` launched; every other session is ordinary and
   is never blocked. `launch-level-pre-push.sh` is copied too but is not
   registered here: the claim installs it as a git `pre-push` hook. Since 6.4.0
-  the guard (script version 6) and the pre-push hook (version 5) also refuse a
+  the guard (script version 6) and the pre-push hook (version 6) also refuse a
   governed session's push to `staging`, the release-candidate branch named in
   `.github/branch-roles.conf`; the protected branches are now `main`, `master`,
   `integration` and `staging`.
