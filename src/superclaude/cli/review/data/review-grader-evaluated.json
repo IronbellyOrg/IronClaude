@@ -1,0 +1,11 @@
+{
+  "schema": "review-grader-evaluated/1",
+  "study_id": "grader-eval-1438-2",
+  "freeze_root": "8cdd61b1ff3e478c60dea56e66983056529d45eac31d1f0976632bdbd40afbc2",
+  "arms": [
+    {"id": "gpt-6.1-sol", "seats": ["gpt-6.1-sol"], "mode": "majority", "tiers": ["tier1b"]},
+    {"id": "qwen4-max", "seats": ["qwen4-max"], "mode": "majority", "tiers": ["tier2"]},
+    {"id": "muse-wonder-1.0", "seats": ["muse-wonder-1.0"], "mode": "majority", "tiers": ["tier2"]},
+    {"id": "muse-ember-1.1", "seats": ["muse-ember-1.1"], "mode": "majority", "tiers": ["tier4"]}
+  ]
+}

@@ -1,0 +1,6 @@
+uv run pytest tests/skills/test_decide_debate.py tests/skills/test_decide_protocol.py tests/review/decide -q
+  1479 passed, 1 warning in 88.33s
+uv run ruff check src/superclaude/cli/review/decide tests/skills
+  All checks passed!
+uv run ruff format --check src/superclaude/cli/review/decide tests/skills
+  206 files already formatted

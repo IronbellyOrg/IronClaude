@@ -1,0 +1,7 @@
+SWEEP refs/superclaude/implement/TASK-WF-plan2Source-20261223-014047/retry/T7/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/commands/decide.md
+RESTORED src/superclaude/skills/sc-decide-protocol/SKILL.md
+DELETED tests/skills/test_decide_dispatch.py
+RESTORED tests/skills/test_decide_v0_primitive.py
+DONE

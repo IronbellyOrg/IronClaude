@@ -146,3 +146,151 @@ def validate_cmd(path, kind) -> None:
     if errors:
         sys.exit(1)
     click.echo(f"{path}: valid {kind} file")
+
+
+GRADER_RESOLUTION_SCHEMA = "review-grader-resolution/1"
+GRADER_TEMPLATE_GLOB = "review-panel.grader-*.json"
+# The grader commands import their helpers inside the functions, so the imports of this module
+# (and the line numbers of the resolve command above) stay as they were.
+
+
+def _data_dir():
+    """The packaged data folder (a function so a test can point it elsewhere)."""
+    from pathlib import Path
+
+    return Path(pnl.__file__).resolve().parent / "data"
+
+
+def _default_candidates(tiers: dict) -> list[dict]:
+    """Every packaged template whose id starts with `grader-`, in file name order, validated."""
+    out = []
+    for path in sorted(_data_dir().glob(GRADER_TEMPLATE_GLOB)):
+        panel = json.loads(path.read_text(encoding="utf-8"))
+        errors = pnl.validate_panel(panel, tiers)
+        if errors:
+            raise ValueError(f"{path.name}: " + "; ".join(errors))
+        out.append(panel)
+    return out
+
+
+@command.command("grader")
+@click.option(
+    "--judge-model",
+    "judge_models",
+    multiple=True,
+    required=True,
+    help="Model id of the judge the grader must not share a family with; repeatable.",
+)
+@click.option(
+    "--candidates",
+    "candidates",
+    default=None,
+    help="Comma separated panel templates (@NAME or a file), tried in order. Default: every packaged template whose id starts with grader-.",
+)
+@click.option("--run-id", required=True, help="Review loop id; seeds the random slots.")
+@click.option(
+    "--env",
+    "env",
+    default="gateway",
+    show_default=True,
+    help="Environment name; always explicit, never read from the shell.",
+)
+@click.option(
+    "--tiers",
+    "tiers_path",
+    default=None,
+    type=click.Path(dir_okay=False),
+    help="Tier file (whole-file replacement).",
+)
+@click.option(
+    "--evaluated",
+    "evaluated_path",
+    default=None,
+    type=click.Path(dir_okay=False),
+    help="Evaluated passing arms file (review-grader-evaluated/1); default the packaged data file.",
+)
+def grader_cmd(
+    judge_models, candidates, run_id, env, tiers_path, evaluated_path
+) -> None:
+    """Pick a grader panel of another model family than the judge (schema review-grader-resolution/1).
+
+    Exits 1 with the collision message when no candidate gives an evaluated grader of another
+    family, and on an unknown model or environment."""
+    from superclaude.cli.review import grader_select as gs
+
+    try:
+        tiers = pnl.load_tiers(tiers_path)
+        if candidates:
+            panels = [
+                pnl.load_panel(c.strip()) for c in candidates.split(",") if c.strip()
+            ]
+        else:
+            panels = _default_candidates(tiers)
+        out = gs.select_grader(
+            panels, list(judge_models), tiers, env, run_id, evaluated_path
+        )
+    except gs.GraderSelectError as exc:
+        raise click.ClickException(f"{type(exc).__name__}: {exc}") from exc
+    except (ValueError, pnl.NoModelAvailable, OSError, json.JSONDecodeError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    result = {
+        "schema": GRADER_RESOLUTION_SCHEMA,
+        "judge_models": out["judge_models"],
+        "judge_families": out["judge_families"],
+        "environment": env,
+        "template_id": out["template_id"],
+        "resolution": out["resolution"],
+        "arm": out["arm"],
+        "rejected": out["rejected"],
+    }
+    click.echo(json.dumps(result, indent=2, sort_keys=True))
+
+
+@command.command("aggregate")
+@click.option(
+    "--mode",
+    "mode",
+    type=click.Choice(["majority", "unanimous", "average"]),
+    required=True,
+    help="How the seats are combined: majority, unanimous or average.",
+)
+@click.argument(
+    "seat_files", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False)
+)
+def aggregate_cmd(mode, seat_files) -> None:
+    """Combine seat verdict files (one JSON object per seat: claim id to true for blocking)."""
+    from pathlib import Path
+
+    from superclaude.cli.review.grader import GraderError, aggregate
+
+    seats: dict[str, dict] = {}
+    try:
+        for n, name in enumerate(seat_files, start=1):
+            stem = Path(name).stem
+            seat = stem
+            while seat in seats:  # a later name must never replace an earlier seat
+                seat, n = f"{stem}-{n}", n + 1
+            seats[seat] = json.loads(Path(name).read_text(encoding="utf-8"))
+        result = aggregate(seats, mode)
+    except GraderError as exc:
+        raise click.ClickException(f"GraderError: {exc}") from exc
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(f"cannot read a seat file: {exc}") from exc
+    click.echo(
+        json.dumps(
+            {
+                "mode": mode,
+                "seats": sorted(seats),
+                "claims": {
+                    cid: {
+                        "verdict": r.verdict,
+                        "score": r.score,
+                        "votes": {"blocking": r.votes[0], "minor": r.votes[1]},
+                    }
+                    for cid, r in result.items()
+                },
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )

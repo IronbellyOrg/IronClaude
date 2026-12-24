@@ -36,12 +36,21 @@ BUILD_REFUSALS = (
 BAD_QUALITY = frozenset(_HARD) | {"unparsed"}
 REPO = "IronbellyOrg/IronClaude"
 REQUEST_SCHEMA = "decide-request/1"
-CONFIG = "v0"
+CONFIG = "v0"  # what a run folder with no `config` in its request or result is read as
+# Switched off for now (issue 917): every request is built as `v0` and `build` takes no
+# `--depth`. The same switch for a request run by hand is `contract.NOT_READY`.
+DEPTHS_READY = False
+DEPTHS = (
+    "quick",
+    "standard",
+    "deep",
+)  # a depth is also the pipeline of the recorded line
 TITLE_CHARS = 80
 
 # The escalate tokens of the written rule, in the order the checks run: the first that fires gives
 # ``escalate``. ``shadow_phase`` comes last: every check passed but ``--live`` was not given.
 ROUTE_TOKENS = (
+    "ask_closed",
     "not_dispatch",
     "no_category",
     "bad_quality",
@@ -52,6 +61,7 @@ ROUTE_TOKENS = (
     "no_result",
     "not_ready",
     "unknown_config",
+    "not_verified",
     "row_failed",
     "no_pick",
     "confidence_low",
@@ -145,21 +155,41 @@ def is_multi_question(fields: dict) -> bool:
     return bool(fields.get("multi_select")) or "multi_question" in _quality_of(fields)
 
 
+def default_depth(classified: dict | None) -> str:
+    """The depth an ask's category gets: ``deep`` for high stakes, else ``standard``; always
+    ``standard`` while ``DEPTHS_READY`` is off."""
+    if not DEPTHS_READY:
+        return "standard"
+    category = classified.get("category") if isinstance(classified, dict) else None
+    return "deep" if category == "high-stakes" else "standard"
+
+
+def pipeline_of(config: Any) -> str:
+    """The pipeline of a configuration name: any ``quick-*`` or ``deep*`` name, else standard."""
+    text = str(config or "")
+    return next((d for d in ("quick", "deep") if text.startswith(d)), "standard")
+
+
 def build_refusal(
-    row: dict | None, classified: dict | None, decided_events: list[dict]
+    row: dict | None,
+    classified: dict | None,
+    decided_events: list[dict],
+    depth: str | None = None,
 ) -> str | None:
     """The first token of ``BUILD_REFUSALS`` that applies to the ask, else None.
 
     ``row`` is the ledger row (its ``status`` is ``open``, ``answered`` or ``withdrawn``), None for an
     ask id the ledger does not hold; ``classified`` is the ask's ``classified`` event (None for an ask
     first ingested before issue 1623, so the old backlog never reaches Decide); ``decided_events`` are
-    the ``decided`` lines already written for the ask id.
+    the ``decided`` lines already written for the ask id; only a line of the same pipeline as
+    ``depth`` (the category's depth when None) refuses.
     """
     if row is None:
         return "unmatched"
     if row.get("status") != "open":
         return "not_open"
-    if decided_events:
+    wanted = depth or default_depth(classified)
+    if any(line.get("pipeline") == wanted for line in decided_events):
         return "already_decided"
     if not has_category(classified):
         return "no_category"
@@ -176,9 +206,9 @@ def build_refusal(
     return None
 
 
-def make_run_id(now: datetime, code: str) -> str:
-    """``<UTC yyyymmddThhmmssZ>-<ledger code>``: the run folder name and the attempt id of the record."""
-    return f"{now.strftime('%Y%m%dT%H%M%SZ')}-{code}"
+def make_run_id(now: datetime, code: str, depth: str) -> str:
+    """``<UTC yyyymmddThhmmssZ>-<ledger code>-<depth>``: the run folder name and attempt id."""
+    return f"{now.strftime('%Y%m%dT%H%M%SZ')}-{code}-{depth}"
 
 
 def _option_text(option: dict) -> str:
@@ -206,8 +236,12 @@ def build_request(
     run_id: str,
     output_dir: str,
     worktree: str | None = None,
+    depth: str | None = None,
 ) -> dict[str, Any]:
     """The ``decide-request/1`` object for one stored ask: one decision with its options in order.
+
+    ``config`` names the depth (``quick`` is ``quick-t3``), the category's depth when ``depth`` is
+    None; the request holds no model id. While ``DEPTHS_READY`` is off ``config`` is ``v0``.
 
     The question and the option labels are the sweep's sanitized copy, so they are word for word
     against the stored ledger text, not necessarily against the worker's raw text. The asker's
@@ -219,6 +253,7 @@ def build_request(
     """
     fields = _fields_of(classified)
     options = _options_of(fields)
+    depth = depth or default_depth(classified)
     question = str(fields.get("question") or row.get("question") or "")
     origin: dict[str, Any] = {
         "kind": "ask-ledger",
@@ -232,7 +267,9 @@ def build_request(
         "run_id": run_id,
         "output_dir": output_dir,
         "repo": REPO,
-        "config": CONFIG,
+        "config": CONFIG
+        if not DEPTHS_READY
+        else ("quick-t3" if depth == "quick" else depth),
         "origin": origin,
         "decisions": [
             {
@@ -352,6 +389,8 @@ def _pick(facts: dict) -> tuple[str | None, str | None, str | None]:
 
 def _rule(facts: dict) -> tuple[str, str | None]:
     """The reason the written rule gives with the live gate ignored, and the reserved entry matched."""
+    if facts.get("closed"):
+        return "ask_closed", None
     if facts.get("kind") != "dispatch" or not facts.get("dispatch"):
         return "not_dispatch", None
     category = facts.get("category")
@@ -379,8 +418,12 @@ def _rule(facts: dict) -> tuple[str, str | None]:
         return "no_result", None
     if result.get("state") != "READY":
         return "not_ready", None
-    if result.get("config") != CONFIG:
+    request = facts.get("request")
+    built = request.get("config") if isinstance(request, dict) else None
+    if result.get("config") != built:
         return "unknown_config", None
+    if result.get("verified") is False:  # a quick run checks no evidence
+        return "not_verified", None
     row = _row_of(result)
     if row is None or row.get("status") in ("failed", "BLOCKED"):
         return "row_failed", None
@@ -401,7 +444,7 @@ def _rule(facts: dict) -> tuple[str, str | None]:
 def route(facts: dict) -> dict[str, Any]:
     """Apply the written escalation rule to one ask and its Decide result (``facts`` is a plain dict).
 
-    Keys of ``facts``: ``kind``, ``dispatch``, ``category``, ``quality``, ``question``,
+    Keys of ``facts``: ``closed`` (the ask is no longer open), ``kind``, ``dispatch``, ``category``, ``quality``, ``question``,
     ``option_labels``, ``option_effects``, ``multi_select``, ``repeat``, ``result`` (the parsed
     ``result.json`` or None), ``request`` (the parsed ``request.json``), ``recommend`` (the asker's
     ``{label, authority, reason}`` or None), ``worker_confidence`` (None or a level) and ``live``.

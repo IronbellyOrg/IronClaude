@@ -1,0 +1,8 @@
+SWEEP refs/superclaude/implement/TASK-WF-plan2Source-20261223-014047/retry/T16/sweep-3-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED src/superclaude/cli/review/decide/pipeline/debate.py
+DELETED src/superclaude/cli/review/decide/pipeline/sensitivity.py
+DELETED src/superclaude/skills/sc-decide-protocol/refs/roles/advocate.md
+DELETED src/superclaude/skills/sc-decide-protocol/refs/roles/judge.md
+DELETED tests/skills/test_decide_debate.py
+DONE

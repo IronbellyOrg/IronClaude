@@ -1,0 +1,15 @@
+== review tests
+============ 2167 passed, 3 skipped, 1 warning in 93.83s (0:01:33) =============
+== consumer tests
+================= 11 passed, 30 deselected, 1 warning in 4.20s =================
+== lint and format
+All checks passed!
+2 files already formatted
+== decide modules, pinned fixtures and tier file (no line means unchanged)
+== freeze
+verify ok root 8cdd61b1ff3e478c60dea56e66983056529d45eac31d1f0976632bdbd40afbc2
+== the consumer tests against a changed copy of reflect's command
+--env changed cross-caller failed as it should
+--env changed reflect profile failed as it should
+template changed cross-caller failed as it should
+template changed reflect profile failed as it should

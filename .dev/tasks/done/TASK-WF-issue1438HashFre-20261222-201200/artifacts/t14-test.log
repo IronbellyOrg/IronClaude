@@ -1,0 +1,8 @@
+== panel.py status
+== format and lint
+3 files already formatted
+All checks passed!
+== tests
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 290 passed, 1 warning in 6.52s ========================

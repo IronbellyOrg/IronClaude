@@ -1,8 +1,8 @@
 # Review and reflect
 
-covers: cmd:reflect, cmd:auggie-review, cmd:decide, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, skill:sc-decide-protocol, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, cli:reflect, cli:review
+covers: cmd:reflect, cmd:auggie-review, cmd:decide, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, skill:sc-decide-protocol, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, agent:decide-collector, agent:decide-grader, agent:decide-reader, agent:decide-seat-claude-sonnet-5-6, agent:decide-seat-glm-5-4, agent:decide-seat-gpt-6-1-sol, agent:decide-seat-gpt-6-1-terra, agent:decide-seat-gpt-6-luna, agent:decide-seat-grok-4-7, agent:decide-seat-muse-ember-1-1, agent:decide-seat-muse-wonder-1-0, agent:decide-seat-muse-wonder-full-1-0, agent:decide-seat-qwen4-max, cli:reflect, cli:review
 
-This file holds the checks of `/sc:reflect`, `/sc:auggie-review`, their skills, the bare-review skill (it has no command), three reviewer agents and the CLI groups `reflect` and `review`. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
+This file holds the checks of `/sc:reflect`, `/sc:auggie-review`, their skills, the bare-review skill (it has no command), three reviewer agents, the Decide agents (read-only file checks) and the CLI groups `reflect` and `review`. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
 
 The `run` leaf of the `reflect` group starts a headless `claude` session, which the owner's ruling of 16 Nov 2026 keeps out of the release test. This file runs that leaf only with `--dry-run`, and the 5.0.0 steps that run it for real are kept below as `[NOT RUN: 16 Nov ruling]` entries so the gap is visible.
 
@@ -88,6 +88,162 @@ test -f ~/.claude/skills/sc-decide-protocol/refs/v0-prompt.md; echo "prompt exit
 ```
 
 **Expected result:** `exit=0`, then `1`, then `1` or more, then `prompt exit=0` (the `v0` configuration reads that prompt file).
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-collector
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-collector.md; grep -m1 '^tools:' ~/.claude/agents/decide-collector.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-grader
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-grader.md; grep -m1 '^tools:' ~/.claude/agents/decide-grader.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-reader
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-reader.md; grep -m1 '^tools:' ~/.claude/agents/decide-reader.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-claude-sonnet-5-6
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-claude-sonnet-5-6.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-claude-sonnet-5-6.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-glm-5-4
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-glm-5-4.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-glm-5-4.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-gpt-6-1-sol
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-gpt-6-1-sol.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-gpt-6-1-sol.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-gpt-6-1-terra
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-gpt-6-1-terra.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-gpt-6-1-terra.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-gpt-6-luna
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-gpt-6-luna.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-gpt-6-luna.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-grok-4-7
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-grok-4-7.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-grok-4-7.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-muse-ember-1-1
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-muse-ember-1-1.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-muse-ember-1-1.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-muse-wonder-1-0
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-muse-wonder-1-0.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-muse-wonder-1-0.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-muse-wonder-full-1-0
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-muse-wonder-full-1-0.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-muse-wonder-full-1-0.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
+
+**Result:** (the runner fills this in)
+
+#### agent: decide-seat-qwen4-max
+
+**Do:**
+
+```bash
+grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-qwen4-max.md; grep -m1 '^tools:' ~/.claude/agents/decide-seat-qwen4-max.md
+```
+
+**Expected result:** `2`, then the `tools:` line of the file, which names neither `Edit` nor `Write`. No model is called.
 
 **Result:** (the runner fills this in)
 

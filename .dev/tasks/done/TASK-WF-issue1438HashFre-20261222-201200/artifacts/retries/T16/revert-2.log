@@ -1,0 +1,9 @@
+MOVED ./artifacts/fallback-decision.md -> .dev/tasks/to-do/TASK-WF-issue1438HashFre-20261222-201200/artifacts/retries/T16/artifacts-2/fallback-decision.md
+MOVED ./artifacts/t16-test.log -> .dev/tasks/to-do/TASK-WF-issue1438HashFre-20261222-201200/artifacts/retries/T16/artifacts-2/t16-test.log
+SWEEP refs/superclaude/implement/TASK-WF-issue1438HashFre-20261222-201200/retry/T16/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED src/superclaude/cli/review/data/review-grader-evaluated.json
+DELETED src/superclaude/cli/review/data/review-panel.grader-a.json
+DELETED src/superclaude/cli/review/data/review-panel.grader-b.json
+RESTORED tests/review/test_review_panel.py
+DONE

@@ -1,0 +1,78 @@
+All checks passed!
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 1686 items
+
+tests/review/decide/eval/test_calls.py ...............................   [  1%]
+tests/review/decide/eval/test_case_audit.py ............................ [  3%]
+...........                                                              [  4%]
+tests/review/decide/eval/test_case_view.py .......................       [  5%]
+tests/review/decide/eval/test_cases.py ................................. [  7%]
+................................................................         [ 11%]
+tests/review/decide/eval/test_cli_modes.py .                             [ 11%]
+tests/review/decide/eval/test_evidence.py .............................. [ 13%]
+......................                                                   [ 14%]
+tests/review/decide/eval/test_freeze.py ................................ [ 16%]
+........................................................................ [ 20%]
+                                                                         [ 20%]
+tests/review/decide/eval/test_harvest.py ............................... [ 22%]
+........................................................................ [ 26%]
+..........                                                               [ 27%]
+tests/review/decide/eval/test_judge.py ................................. [ 29%]
+...............................................................          [ 32%]
+tests/review/decide/eval/test_leak.py .................................. [ 34%]
+.............................................                            [ 37%]
+tests/review/decide/eval/test_probes.py .............................    [ 39%]
+tests/review/decide/eval/test_proxy.py .....................             [ 40%]
+tests/review/decide/eval/test_report.py ................................ [ 42%]
+..............                                                           [ 43%]
+tests/review/decide/eval/test_runner.py ................................ [ 45%]
+................................                                         [ 47%]
+tests/review/decide/eval/test_runner_judge.py .......................... [ 48%]
+.                                                                        [ 48%]
+tests/review/decide/eval/test_score.py ................................. [ 50%]
+..........................                                               [ 52%]
+tests/review/decide/eval/test_score_guards.py .......................... [ 53%]
+...                                                                      [ 53%]
+tests/review/decide/eval/test_stats.py .....................             [ 55%]
+tests/review/decide/test_canary.py ..........                            [ 55%]
+tests/review/decide/test_cards.py ...................................... [ 58%]
+........................................................................ [ 62%]
+........................................................................ [ 66%]
+..........................................                               [ 69%]
+tests/review/decide/test_claims.py .........................             [ 70%]
+tests/review/decide/test_contract.py ................................... [ 72%]
+...............                                                          [ 73%]
+tests/review/decide/test_contract_amendments.py ........................ [ 74%]
+...........................                                              [ 76%]
+tests/review/decide/test_decide_arm.py .......................           [ 77%]
+tests/review/decide/test_decide_permissions.py ..                        [ 78%]
+tests/review/decide/test_eval_templates.py .............                 [ 78%]
+tests/review/decide/test_finalize.py ................................... [ 80%]
+...........                                                              [ 81%]
+tests/review/decide/test_intake.py ..................................... [ 83%]
+........                                                                 [ 84%]
+tests/review/decide/test_layers.py ..................................... [ 86%]
+.....................                                                    [ 87%]
+tests/review/decide/test_models_writer.py .............................. [ 89%]
+                                                                         [ 89%]
+tests/review/decide/test_preflight.py .................................. [ 91%]
+...........................                                              [ 93%]
+tests/review/decide/test_quick_pipeline.py ..........................    [ 94%]
+tests/review/decide/test_run.py ........................................ [ 96%]
+..                                                                       [ 97%]
+tests/review/decide/test_subcommand_registry.py ........................ [ 98%]
+.........................                                                [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-917/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-917/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-917
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 1686 passed, 1 warning in 109.18s (0:01:49) ==================

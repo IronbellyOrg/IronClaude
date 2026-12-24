@@ -34,9 +34,9 @@ from pathlib import Path
 from superclaude.cli.pipeline.process import ClaudeProcess
 from superclaude.cli.review.decide.eval.evidence import same_model
 
-# The address rules of the other eval runners: strict for the Jev key, wider for our own server.
+# The address rule for our own server. Jev is reached through it too, so the same rule holds.
 from superclaude.cli.review.decide.eval.runner_env import (
-    _upstream_is_safe,
+    MODEL_ENV,
     gateway_is_allowed,
     read_settings_env,
     settings_file,
@@ -292,6 +292,10 @@ CALL_TOOLS = "Read,Grep,Glob"
 CLAUDE_VARS = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN")
 JEV_VARS = ("JEV_API_URL", "JEV_API_KEY")
 CLEARTEXT = "is unencrypted and not allowed: use an https address"
+# Owner, 2026-12-23: "remove glm 5.4 from all testing." The gateway picks the model that
+# answers, so no alias that lists GLM is requested and a GLM answer stops the run.
+BANNED_MODEL = "glm"
+BANNED_REASON = "a GLM model answered"
 TOKEN_FIELDS = {
     "input": "input_tokens",
     "cache_write": "cache_creation_input_tokens",
@@ -345,7 +349,10 @@ def claude_outcome(code: int, stream: str, expected: str | None) -> Call:
     duration = (result or {}).get("duration_ms")
     call = Call("ok", tokens=tokens, served=served, exit_status=code)
     call.seconds = duration / 1000 if type(duration) is int else None
-    if result and result.get("subtype") == "error_max_turns":
+    # only the reply messages name the model that answered; modelUsage names what was asked
+    if any(BANNED_MODEL in m.lower() for m in served):
+        call.status, call.reason = "unavailable", BANNED_REASON
+    elif result and result.get("subtype") == "error_max_turns":
         call.status, call.reason = "invalid", "the turn limit was reached"
     elif code != 0 or not result or result.get("is_error"):
         call.status = "infra"
@@ -419,7 +426,11 @@ def call_claude(
         reviewer_profile=True,  # no permission bypass, no default tool set
         cwd=folder,
         # no Jev key in the child, and no proxy between it and a local http gateway
-        env_vars={name: "" for name in (*JEV_VARS, "HTTP_PROXY", "http_proxy")},
+        env_vars={
+            **{name: "" for name in (*JEV_VARS, "HTTP_PROXY", "http_proxy")},
+            # background calls go to the requested model too, never to a tier alias
+            **dict.fromkeys((*MODEL_ENV, "ANTHROPIC_SMALL_FAST_MODEL"), model),
+        },
         extra_args=[
             "--tools", CALL_TOOLS,
             "--strict-mcp-config",
@@ -450,7 +461,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 def http_post(url: str, headers: dict, data: bytes, timeout: float) -> bytes:
     request = urllib.request.Request(url, data=data, headers=headers, method="POST")
     handlers = [_NoRedirect]
-    if url.startswith("http://"):  # local only: a proxy would carry it off the machine
+    if url.startswith("http://"):  # our networks only: a proxy could carry it outside
         handlers.append(urllib.request.ProxyHandler({}))
     with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as reply:
         return reply.read()
@@ -461,7 +472,11 @@ def jev_refusal() -> str:
     url, key = (os.environ.get(name, "") for name in JEV_VARS)
     if not url.startswith(("https://", "http://")) or not key:
         return "JEV_API_URL or JEV_API_KEY is not set"
-    return "" if _upstream_is_safe(url) else f"the Jev address {CLEARTEXT}"
+    return "" if gateway_is_allowed(url) else f"the Jev address {CLEARTEXT}"
+
+
+JEV_BUSY = (429, 529)  # rate limited or overloaded: TypeSafe says to wait and ask again
+JEV_WAITS = (2, 8, 30)  # seconds, when the reply names no Retry-After
 
 
 def call_jev(conf: dict, state, questions: dict) -> Call:
@@ -477,18 +492,30 @@ def call_jev(conf: dict, state, questions: dict) -> Call:
     body = json.dumps({"model": model, "state": state, "questions": questions})
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     started = time.monotonic()
-    try:
-        raw = http_post(url, headers, body.encode(), settings["jev_timeout_seconds"])
-    except urllib.error.HTTPError as error:  # the body may echo the request: drop it
-        return Call("infra", f"HTTP {error.code}", seconds=time.monotonic() - started)
-    except (
-        urllib.error.URLError,
-        http.client.HTTPException,  # a cut-off body or a broken status line
-        socket.timeout,
-        OSError,
-        ValueError,
-    ) as error:
-        return Call("infra", type(error).__name__, seconds=time.monotonic() - started)
+    for wait in (*JEV_WAITS, None):
+        try:
+            raw = http_post(
+                url, headers, body.encode(), settings["jev_timeout_seconds"]
+            )
+            break
+        except (
+            urllib.error.HTTPError
+        ) as error:  # the body may echo the request: drop it
+            if error.code in JEV_BUSY and wait is not None:
+                asked = str((error.headers or {}).get("Retry-After") or "")
+                time.sleep(min(int(asked), 60) if asked.isdigit() else wait)
+                continue
+            took = time.monotonic() - started
+            return Call("infra", f"HTTP {error.code}", seconds=took)
+        except (
+            urllib.error.URLError,
+            http.client.HTTPException,  # a cut-off body or a broken status line
+            socket.timeout,
+            OSError,
+            ValueError,
+        ) as error:
+            took = time.monotonic() - started
+            return Call("infra", type(error).__name__, seconds=took)
     call = Call("ok", seconds=time.monotonic() - started)
     try:
         reply = json.loads(raw)
@@ -528,30 +555,8 @@ def call_jev(conf: dict, state, questions: dict) -> Call:
     return call
 
 
-JEV_LIMIT = "the Jev spend limit is reached"
-
-
-def reserve_spend(ctx: Ctx, conf: dict, requests: list) -> bool:
-    """Add the list price of the requests to the running total, unless it passes the limit.
-
-    The total is an estimate kept over all freezes; measured token counts are separate.
-    """
-    settings = conf["settings"]
-    path = ctx.data / "jev-spend.json"
-    total = read_json(path)["usd"] if path.is_file() else 0.0
-    price = settings["jev_usd_per_million_input_tokens"] / 1_000_000
-    total += sum(len(json.dumps(r)) // 4 for r in requests) * price
-    if total > settings["jev_spend_limit_usd"]:
-        return False
-    write_json(path, {"usd": total})
-    return True
-
-
-def send_jev(ctx: Ctx, conf: dict, requests: list) -> list[Call] | None:
-    """Count the price, then send. None: the limit is reached and nothing was sent."""
-    # A refused request is never sent by call_jev, so it adds nothing to the total.
-    if not jev_refusal() and not reserve_spend(ctx, conf, requests):
-        return None
+def send_jev(conf: dict, requests: list) -> list[Call]:
+    """The (state, questions) requests, `parallel_calls` at once."""
     with ThreadPoolExecutor(conf["settings"]["parallel_calls"]) as pool:
         return list(pool.map(lambda r: call_jev(conf, *r), requests))
 
@@ -611,11 +616,8 @@ def cmd_probe(ctx: Ctx, args) -> int:
             call.status, call.reason = "invalid", "the supplied agent text did not run"
         results[model] = call
         served[model] = call.served[0] if len(call.served) == 1 else None
-    state = {"text": "The sky is blue."}
-    question = {"q": {"type": "noul", "instructions": "Is the sky described as blue?"}}
-    # The probe's request counts toward the spend limit like every other one.
-    sent = send_jev(ctx, conf, [(state, question)])
-    jev = sent[0] if sent else Call("unavailable", JEV_LIMIT)
+    # a made-up pair, asked in the exact shape the screen sends
+    jev = send_jev(conf, [jev_request(conf, PROBE_ISSUE, [(1, PROBE_LINE)])])[0]
 
     def arm(*problems: str) -> dict:
         found = [p for p in problems if p]
@@ -652,7 +654,11 @@ def cmd_probe(ctx: Ctx, args) -> int:
             "served": served,
             "seats": seats,
             "usage_fields": sorted(fields_seen),
-            "jev": {"status": jev.status, "usage_fields": sorted(jev.tokens)},
+            "jev": {
+                "status": jev.status,
+                "served": jev.served,
+                "usage_fields": sorted(jev.tokens),
+            },
         },
     )
     conf["panel_seats"] = len(seats)
@@ -897,6 +903,10 @@ def cmd_freeze(ctx: Ctx, args) -> int:
     missing = [name for name, path in files.items() if not path.is_file()]
     if missing:
         raise Stop(f"missing: {', '.join(missing[:5])}")
+    if arms["jev"]["status"] == "pass":
+        calibrated = conf.get("calibration", {}).get("requests_sha256")
+        if calibrated != calibration_sha(conf, calibration_requests(ctx, conf)):
+            raise Stop("Jev is not calibrated for these requests: run calibrate")
     target = freeze_path(ctx)
     if target.is_file():
         if not args.replace:
@@ -1336,44 +1346,130 @@ ARMS["wordrank"] = arm_wordrank
 # ------------------------------------------------------------------------- Jev screen
 
 
+# Jev answers a typed yes/no question with the probability of yes. Each question is one
+# judgement about one existing issue, its wording is in the manifest, and code decides.
+PROBE_ISSUE = "Add a dark colour theme to the settings page."
+PROBE_LINE = "#1 [OPEN] Let people pick a dark theme in settings"
+
+
+def jev_questions(conf: dict, number: int, line: str) -> dict:
+    """The Noul questions about one existing issue, by question id."""
+    return {
+        f"i{number}_{name}": {
+            "type": "noul",
+            "instructions": {"existing_issue": line, "question": asked["ask"]},
+            "criteria": {"true": asked["true"], "false": asked["false"]},
+        }
+        for name, asked in conf["settings"]["jev_questions"].items()
+    }
+
+
+def _estimate(value) -> int:
+    return len(json.dumps(value)) // 4 + 1  # four characters to a token
+
+
 def jev_batches(conf: dict, description_text: str, lines: list):
-    """(number, index line) pairs, packed under both request limits."""
+    """(number, index line) pairs, packed under the request limits.
+
+    The questions about one issue stay in one request and nothing is ever cut short.
+    """
     settings = conf["settings"]
-    start = len(description_text) // 4 + 1  # an estimate: four characters to a token
-    batch, size = [], start
+    most, tokens = settings["jev_questions_per_request"], settings["jev_request_tokens"]
+    start = _estimate({"new_issue": description_text})  # the state, sent with each
+    batch, count, size = [], 0, start
     for number, line in lines:
-        cost = len(line) // 4 + 1
-        if batch and (
-            len(batch) >= settings["jev_questions_per_request"]
-            or size + cost > settings["jev_state_tokens_per_request"]
+        questions = jev_questions(conf, number, line)
+        cost = _estimate(questions)
+        single = start + max(map(_estimate, questions.values()))
+        if (
+            single > settings["jev_question_tokens"]
+            or start + cost > tokens
+            or len(questions) > most
         ):
+            raise Stop(f"the Jev questions about #{number} do not fit in one request")
+        if batch and (count + len(questions) > most or size + cost > tokens):
             yield batch
-            batch, size = [], start
+            batch, count, size = [], 0, start
         batch.append((number, line))
+        count += len(questions)
         size += cost
     if batch:
         yield batch
 
 
 def jev_request(conf: dict, description_text: str, batch: list) -> tuple[dict, dict]:
+    questions = {}
+    for number, line in batch:
+        questions.update(jev_questions(conf, number, line))
+    # the case file's heading is not part of the request, and it names a command
+    return {"new_issue": _HEADING.sub("", description_text).strip()}, questions
+
+
+def jev_probabilities(conf: dict, number: int, answers: dict) -> list[float]:
+    """One issue's probabilities, in the order of the manifest's questions."""
+    return [answers[f"i{number}_{name}"] for name in conf["settings"]["jev_questions"]]
+
+
+def calibration_requests(ctx: Ctx, conf: dict) -> list[tuple[dict, dict]]:
+    """One request per development pair, about its known target. Never the hold-out."""
+    records = {r["number"]: r for r in read_json(pool_path(ctx, "s0"))}
+    index_line = fetch_module(ctx).index_line
+    requests = []
+    for new, existing in conf["pairs"]:
+        case = ctx.data / "cases/s0" / pair_id(new, existing)
+        description_text = (case / "description.md").read_text(encoding="utf-8")
+        line = index_line(records[existing])
+        requests.append(jev_request(conf, description_text, [(existing, line)]))
+    return requests
+
+
+def calibration_sha(conf: dict, requests: list) -> str:
+    """Changes with anything a threshold was chosen under: model, rule or requests."""
     settings = conf["settings"]
-    state = {
-        "new_issue": description_text,
-        "existing_issues": "\n".join(line for _, line in batch),
+    under = [settings["jev_model"], settings["jev_calibration"], requests]
+    return hashlib.sha256(json.dumps(under, sort_keys=True).encode()).hexdigest()
+
+
+def threshold_for(scores: list[float], rule: dict) -> float:
+    """Just under the weakest development target, inside the floor and the ceiling."""
+    below = math.floor(round((min(scores) - rule["margin"]) * 100, 6)) / 100
+    return max(rule["floor"], min(rule["ceiling"], below))
+
+
+def cmd_calibrate(ctx: Ctx, args) -> int:
+    """Choose the threshold from the development pairs. The hold-out is never read."""
+    protect_data(ctx)
+    conf = manifest(ctx)
+    path = probe_path(ctx)
+    if not path.is_file() or read_json(path)["arms"]["jev"]["status"] != "pass":
+        raise Stop("probe did not pass Jev: run probe first")
+    requests = calibration_requests(ctx, conf)
+    calls = send_jev(conf, requests)
+    failed = [c for c in calls if c.status != "ok"]
+    if failed:
+        raise Stop(
+            f"{len(failed)} of {len(calls)} calibration requests failed "
+            f"({failed[0].status}: {failed[0].reason}); nothing was saved"
+        )
+    scores = {
+        pair_id(new, existing): jev_probabilities(conf, existing, call.answers)
+        for (new, existing), call in zip(conf["pairs"], calls)
     }
-    criteria = {
-        "true": settings["jev_criteria_true"],
-        "false": settings["jev_criteria_false"],
+    best = {key: max(values) for key, values in scores.items()}
+    threshold = threshold_for(list(best.values()), conf["settings"]["jev_calibration"])
+    conf["calibration"] = {
+        "threshold": threshold,
+        "requests_sha256": calibration_sha(conf, requests),
+        "scores": scores,
     }
-    questions = {
-        f"i{number}": {
-            "type": "noul",
-            "instructions": settings["jev_question"].format(number=f"#{number}"),
-            "criteria": criteria,
-        }
-        for number, _ in batch
-    }
-    return state, questions
+    save_manifest(ctx, conf)
+    print(f"development pairs: {len(best)}")
+    print(f"lowest target score: {min(best.values()):.3f}")
+    print(f"threshold: {threshold:.2f}")
+    under = [key for key, value in best.items() if value < threshold]
+    if under:
+        print(f"targets under the threshold: {', '.join(under)}")
+    return 0
 
 
 def add_jev(attempt: dict, call: Call) -> None:
@@ -1386,19 +1482,15 @@ def add_jev(attempt: dict, call: Call) -> None:
 
 def jev_screen(
     ctx: Ctx, run: Run, attempt: dict, description_text: str, records: list[dict]
-) -> set[int]:
-    """One Noul question per candidate over its index line; the flagged numbers."""
+) -> dict[int, list[float]]:
+    """What Jev returned for every existing issue: one probability per question."""
     index_line = fetch_module(ctx).index_line
     lines = sorted((r["number"], index_line(r)) for r in records)
     pending = list(jev_batches(run.conf, description_text, lines))
-    threshold = run.conf["settings"]["jev_threshold"]
-    flagged: set[int] = set()
+    found: dict[int, list[float]] = {}
     for round_number in (1, 2):
         requests = [jev_request(run.conf, description_text, b) for b in pending]
-        calls = send_jev(ctx, run.conf, requests)
-        if calls is None:
-            attempt["stop"] = True
-            raise Unfinished("unavailable", JEV_LIMIT)
+        calls = send_jev(run.conf, requests)
         for call in calls:
             add_jev(attempt, call)
         for call in calls:
@@ -1409,9 +1501,10 @@ def jev_screen(
             if call.status == "invalid":
                 invalid.append(batch)
                 continue
-            flagged |= {n for n, _ in batch if call.answers[f"i{n}"] >= threshold}
+            for number, _ in batch:
+                found[number] = jev_probabilities(run.conf, number, call.answers)
         if not invalid:
-            return flagged
+            return found
         pending = invalid
         if round_number == 1:
             attempt["retries"] += len(invalid)
@@ -1436,11 +1529,22 @@ def arm_jev(ctx: Ctx, run: Run, set_name: str, case: dict, records: dict) -> dic
     pool = [records[n] for n in case["numbers"]]
 
     def steps() -> None:
-        flagged = timed(
+        found = timed(
             attempt,
             "screen",
             lambda: jev_screen(ctx, run, attempt, case["description"], pool),
         )
+        # the decision: keep an issue when any one of its questions reaches it
+        threshold = run.conf["calibration"]["threshold"]
+        flagged = {n for n, values in found.items() if max(values) >= threshold}
+        score = max(found[case["existing"]])
+        attempt["jev_probabilities"] = {str(n): v for n, v in found.items()}
+        attempt["jev_target"] = {
+            "score": score,
+            "rank": 1 + sum(max(v) > score for v in found.values()),
+            "kept": len(flagged),
+            "candidates": len(found),
+        }
         if set_name == "s10k":  # the screen only
             attempt["flagged"] = sorted(flagged)
             return
@@ -1648,8 +1752,8 @@ def cmd_measure(ctx: Ctx, args) -> int:
         print(
             f"{folder.name}: {attempt['status']} {attempt.get('reason', '')}".rstrip()
         )
-        if attempt.get("stop"):
-            raise Stop(attempt["reason"])
+        if any(BANNED_MODEL in m.lower() for m in attempt.get("served", [])):
+            raise Stop(f"{BANNED_REASON}: the gateway routing must change first")
     print(f"{args.arm} {args.set}: " + ", ".join(f"{k}={v}" for k, v in done.items()))
     return 0
 
@@ -1998,6 +2102,25 @@ def recommendation(results: dict) -> list[str]:
     ]
 
 
+def _jev_lines(results: dict) -> list[str]:
+    """Jev scored by what it returns: the probability it gave each labelled target."""
+    rows = [
+        [r["set"], n["measured"], f"{n['lowest_score']:.3f}",
+         f"{n['median_score']:.3f}", n["worst_rank"], f"{n['median_kept']:g}",
+         f"{n['candidates']:,}"]
+        for r in results["rows"]
+        if r["arm"] == "jev" and (n := r.get("jev_probabilities"))
+    ]  # fmt: skip
+    head = [
+        "Set", "Targets measured", "Lowest target score", "Median target score",
+        "Worst target rank", "Median issues kept", "Issues asked about",
+    ]  # fmt: skip
+    out = ["## Jev probabilities", ""]
+    return out + (
+        _table(head, rows) if rows else ["No Jev probability was recorded.", ""]
+    )
+
+
 def limitations(results: dict) -> list[str]:
     ran_10k = any(
         r["set"] == "s10k" and r["arm"] in ("baseline", "panel")
@@ -2024,6 +2147,12 @@ def limitations(results: dict) -> list[str]:
         "- The runner asks panel seats one after another, so the panel's time is the "
         "sum over its seats. A panel pair left unfinished keeps only summed counts.",
         "- Word-ranking time does not include building the two rankings.",
+        "- Jev's threshold was chosen on the same pairs that s0, s1k and s10k use, so "
+        "only the hold-out is independent evidence for it.",
+        "- Each Jev question carries the existing issue's line, so a line is counted "
+        "once per question in Jev's input tokens, which the ranking adds up.",
+        "- Only the labelled target has a known answer, so Jev's probabilities cannot "
+        "be checked for how often they are right.",
         "- Time is indicative only and is not projected to larger repositories.",
     ]
 
@@ -2108,6 +2237,7 @@ def render_report(results: dict, conf: dict) -> str:
         if seats
         else ["No panel seat result was recorded.", ""]
     )
+    out += _jev_lines(results)
     with_panel = any(r["arm"] == "panel" for r in results["projected"])
     out += [
         "## Projected, not measured",
@@ -2156,8 +2286,10 @@ def render_report(results: dict, conf: dict) -> str:
         f"{settings['baseline_model']}. Word ranking and Jev use the same judge.",
         f"- Panel: {conf.get('panel_seats', 'no')} seats, as `superclaude review panel "
         "resolve --run-id issue-1104-research --env gateway` named them at probe time.",
-        f"- Jev: {settings['jev_model']}, flag at probability "
-        f"{settings['jev_threshold']} or higher, fixed before the freeze.",
+        f"- Jev: {settings['jev_model']}, {len(settings['jev_questions'])} yes/no "
+        "questions per existing issue; an issue is kept when any of them reaches "
+        f"{conf.get('calibration', {}).get('threshold', 'no calibrated threshold')}. "
+        "The threshold was set from the development pairs alone, before the freeze.",
         f"- Hold-out readers: {settings['label_model']}.",
         "",
         "## Cache treatment",
@@ -2296,10 +2428,12 @@ def build_parser() -> argparse.ArgumentParser:
     mine.set_defaults(func=cmd_mine)
     label = sub.add_parser("label", help="two readers judge each candidate pair")
     label.set_defaults(func=cmd_label)
-    probe = sub.add_parser(
-        "probe", help="one trial call per model and one Jev question"
-    )
+    probe = sub.add_parser("probe", help="one trial call per model and one to Jev")
     probe.set_defaults(func=cmd_probe)
+    calibrate = sub.add_parser(
+        "calibrate", help="choose Jev's threshold from the development pairs"
+    )
+    calibrate.set_defaults(func=cmd_calibrate)
     prepare = sub.add_parser("prepare", help="read the inputs and write the case files")
     prepare.add_argument(
         "--archive", required=True, help="folder of the 963 evidence archive"
