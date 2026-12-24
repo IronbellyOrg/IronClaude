@@ -16,6 +16,7 @@ from superclaude.cli.estimate import (
     collect,
     estimate_table,
     rebuild,
+    record_time,
     survey,
     table,
     transcripts,
@@ -170,3 +171,45 @@ def build_table_command(
         f"wrote {out}: snapshot {head['snapshot_date']}, "
         f"{sum(len(f['classes']) for f in result['families'])} classes"
     )
+
+
+def _limits(ctx, param, value):
+    """``S1,S2,...`` as positive whole seconds; refused before anything is read."""
+    if value is None:
+        return None
+    parts = value.split(",")
+    if not all(part.isdecimal() and int(part) > 0 for part in parts):
+        raise click.BadParameter("a comma list of positive whole seconds")
+    return [int(part) for part in parts]
+
+
+@estimate_group.command("record-time")
+@click.argument("number", type=click.IntRange(min=1))
+@click.option(
+    "--limits",
+    callback=_limits,
+    help="Idle limits in seconds, as S1,S2,...; used for the printed totals only.",
+)
+def record_time_command(number: int, limits: list[int] | None) -> None:
+    """Save the private working-time record of issue NUMBER (read-only GitHub)."""
+    status, cause, record = record_time.record(number)
+    line = f"RECORD {status} issue={number}"
+    if cause:
+        line += f" cause={cause}"
+    if record:
+        line += f" windows={len(record['windows'])} coverage={record['coverage']}"
+    elif cause == "no_evidence":
+        line += " coverage=unavailable"
+    click.echo(line)
+    if limits and record and status != "conflict":
+        view = record_time.read_record(
+            record["issue"], limits=limits, closed_at=record["closed_at"]
+        )
+        for totals in view["limits"]:
+            click.echo(
+                f"LIMIT {totals['limit_s']} active={totals['active_s']} "
+                f"waiting={totals['waiting_s']} gaps={totals['gaps_over']} "
+                f"coverage={view['coverage']} usable={'yes' if view['usable'] else 'no'}"
+            )
+    if status == "failed":
+        raise SystemExit(1)
