@@ -1,0 +1,174 @@
+requirements:
+  - id: INF-001
+    quote: |-
+      First, the commit check should use the existing summary header checker and refuse a summary with a missing or wrong header, with a test.
+    cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/source.md:36"
+    matched_task_ids: ["1"]
+  - id: INF-002
+    quote: |-
+      Second, either a skill that repeats a capture should pass `--attempt` so the earlier saved copy is reused, or the option should be removed.
+    cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/source.md:36"
+    matched_task_ids: ["3"]
+  - id: INF-003
+    quote: |-
+      Third, either a very large signed login token on a very long line should also be removed from saved output, or the command's help should state that limit.
+    cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/source.md:36"
+    matched_task_ids: ["4"]
+  - id: INF-004
+    quote: |-
+      A summary header is required only in files that point to a saved full copy, plus two additions. Put the rule in `decide` in vcs_evidence.py and its plugins/superclaude copy.
+    cite: direction
+    matched_task_ids: ["1"]
+  - id: INF-005
+    quote: |-
+      Treat any one header line (`raw: .dev/evidence/...`, `summary: kind=...`, or `@@ raw ...`) as the sign of a summary, so a damaged header is refused even when its raw line is gone.
+    cite: direction
+    matched_task_ids: ["1"]
+  - id: INF-006
+    quote: |-
+      Always require a header in the retry folders' extras-<k>.md, extras-<k>-<j>.md and attempt-<k>.md, which only the capture command writes.
+    cite: direction
+    matched_task_ids: ["1"]
+  - id: INF-007
+    quote: |-
+      Apply the rule only in package artifacts folders and .dev/implement/; skip planning documents and code fences, because 17 committed files quote a header without being summaries.
+    cite: direction
+    matched_task_ids: ["1"]
+  - id: INF-008
+    quote: |-
+      Keep the exemption for files moved unchanged, so archiving a package is never blocked. Give the refusal its own rule name and message.
+    cite: direction
+    matched_task_ids: ["1"]
+  - id: INF-009
+    quote: |-
+      Tests: refused = a wrong header, a missing raw line, an extras file with no header; allowed = a not-run note, a planning document that quotes a header, an unchanged move.
+    cite: direction
+    matched_task_ids: ["1"]
+  - id: INF-010
+    quote: |-
+      Say the limit in the check command's help text: a summary under any other name with no header line at all is not noticed.
+    cite: direction
+    matched_task_ids: ["2"]
+  - id: INF-011
+    quote: |-
+      (2) The comment's worktree suggestion is a separate issue: leave scripts/worktree_cleanup.py alone.
+    cite: direction
+    # Held by the plan's Constraints section (line 19); Task 4 also leaves the script untouched.
+    matched_task_ids: ["4"]
+coverage_pct_union: 100
+findings:
+  - id: F1
+    grade: Blocking
+    blocking_rule: |-
+      An acceptance check cannot be met. Task 1 requires tests/vcs/test_stage_plan_bulky_evidence.py to pass, and the planned rule breaks it.
+    claim: |-
+      The test test_a_summary_and_an_elided_prompt_are_planned stages .dev/tasks/to-do/pkg/artifacts/t1.md holding a column-0 "@@ raw " line and no header. Under Task 1 the file is in an artifacts folder, is not a planning or source file, and carries a header line outside a fence. parse_summary_header returns no-header, so the plan status becomes refused instead of ok. The plan does not say to update this fixture.
+    evidence:
+      - cite: "tests/vcs/test_stage_plan_bulky_evidence.py:97"
+        verbatim: |-
+          stage(repo, paths[1], "result: pass\n@@ raw 1-2\nx\ny\n")
+      - cite: "src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py:214"
+        verbatim: |-
+          if line.startswith(("raw: ", "@@ raw ")):
+      - cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/TASK-WF-issueSummary-20261224-063227.md:46"
+        verbatim: |-
+          `tests/vcs/test_stage_plan_bulky_evidence.py` and `tests/skills/test_implement_evidence.py` pass
+    fix: |-
+      Add to Task 1: change that fixture to a valid summary (all header lines ending at a raw: line, then the block), keeping the test's point that a real summary is planned.
+  - id: F2
+    grade: Blocking
+    blocking_rule: |-
+      Secret leak risk, and the acceptance checks would pass with a leaking implementation. Correcting it changes the required behaviour of Task 4 and its tests.
+    claim: |-
+      Task 4 says to cut before "an eyJ start" without saying which. A real JWT's payload also begins with eyJ (base64 of an opening JSON brace and quote). If the code takes the last or nearest eyJ, the header is written out with the earlier piece, and the carried "eyJpayload.signature" has only one dot, so the three-part pattern never matches it. The payload and signature are then saved in the clear. None of the listed tests requires a token whose payload begins with eyJ, so they would pass.
+    evidence:
+      - cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/TASK-WF-issueSummary-20261224-063227.md:83"
+        verbatim: |-
+          holds an `eyJ` start in its last three dot-separated parts that no pattern match covers yet, cut before it
+      - cite: "src/superclaude/cli/evidence/secrets.py:50"
+        verbatim: |-
+          ("jwt", rb"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    fix: |-
+      Say "cut before the earliest eyJ (anywhere in a part) in those last three parts that no match covers". Require the made-up tokens in both tests to have a payload that also starts with eyJ, including a case cut after the second eyJ and before the second dot.
+  - id: F3
+    grade: Blocking
+    blocking_rule: |-
+      Wrong required behaviour. The repair that Task 1's message and Task 2's text prescribe does nothing for one of the files the rule always checks, once Task 3 is in. Correcting it changes those required texts.
+    claim: |-
+      The plan tells the reader to repair an EVIDENCE-H1 refusal by running the capture again "so the summary is written whole". With Task 3, attempt-<k>.md is captured under a named identity. If its header is damaged but its raw: line is intact (an edited result or complete line, for example), a rerun takes the reused path and does not rewrite the file. It exits 0 and the file stays refused. The same advice also cannot be followed for a --from capture such as a saved prompt, because the source file has already been moved into the spool.
+    evidence:
+      - cite: "src/superclaude/cli/evidence/spool.py:326"
+        verbatim: |-
+          pointer = f"raw: {record.path} sha256={record.sha256} ".encode()
+      - cite: "src/superclaude/cli/evidence/spool.py:249"
+        verbatim: |-
+          record = replace(first, reused=True)
+      - cite: "src/superclaude/cli/evidence/cli.py:288"
+        verbatim: |-
+          if not record.reused:
+      - cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/TASK-WF-issueSummary-20261224-063227.md:55"
+        verbatim: |-
+          and its repair: run the capture again so the summary is written whole.
+    fix: |-
+      Word the repair as: run the command again without --task-start and --attempt (a new capture rewrites the summary). For a file moved in with --from, or a file that only quotes a header, say what to do instead (quote the lines inside a code fence, or capture the spool copy under a new --out).
+  - id: F4
+    grade: Medium
+    claim: |-
+      The stated cost of the cap is too narrow. A run with no dots is a single part, so an eyJ anywhere in it makes a candidate, not only a value that starts with eyJ. Random base64 holds eyJ about once in 262,144 positions, so almost any dot-less base64 line well over the cap would be cut from that chance hit and the rest dropped from the saved copy. The code comment the plan asks for would be false.
+    evidence:
+      - cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/TASK-WF-issueSummary-20261224-063227.md:83"
+        verbatim: |-
+          That can also redact a longer base64 value that starts with `eyJ`; say so in the code comment.
+    fix: |-
+      Say in the plan and the code comment that any run of token characters over the cap that contains eyJ is redacted from that point on.
+  - id: F5
+    grade: Medium
+    claim: |-
+      An existing test pins --kind diff --out "<retries>/T<id>/attempt-<k>.md" as one contiguous string. Task 3 says only to add the two options to the command, and its acceptance list does not name this test. Putting them between --kind diff and --out breaks it.
+    evidence:
+      - cite: "tests/skills/test_task_workspace_lifecycle.py:573"
+        verbatim: |-
+          assert '--kind diff --out "<retries>/T<id>/attempt-<k>.md"' in r
+      - cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/TASK-WF-issueSummary-20261224-063227.md:67"
+        verbatim: |-
+          Add `--task-start "$start" --attempt "<k>"` to that `superclaude evidence capture --kind diff` command
+    fix: |-
+      Say to add the options after --owner "<owner>", and add tests/skills/test_task_workspace_lifecycle.py to Task 3's passing tests.
+  - id: F6
+    grade: Medium
+    claim: |-
+      After one fallback the named capture does not reuse again. The fallback overwrites attempt-<k>.md with a summary that names a new raw copy. On the next resume the first named raw copy has no summary, so it is treated as an interrupted run: the command writes a stale "interrupted" summary over the good file and fails, and the fallback has to rewrite it.
+    evidence:
+      - cite: "src/superclaude/cli/evidence/spool.py:332-336"
+        verbatim: |-
+          if any(self._has_summary(r) for r in records):
+      - cite: "src/superclaude/cli/evidence/cli.py:255-268"
+        verbatim: |-
+          _swap(out, summary.render(orphan))
+    fix: |-
+      State in the step that reuse does not come back after a fallback, and that the retry must follow the failed named capture at once, because until then the file holds the stale interrupted summary.
+  - id: F7
+    grade: Note
+    claim: |-
+      Only sanitize calls _pieces; redact reaches it through sanitize.
+    evidence:
+      - cite: "src/superclaude/cli/evidence/secrets.py:207"
+        verbatim: |-
+          sanitize(io.BytesIO(text.encode("utf-8", "surrogateescape")), out)
+      - cite: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/TASK-WF-issueSummary-20261224-063227.md:85"
+        verbatim: |-
+          `sanitize` and `redact` are the callers of `_pieces`
+    fix: |-
+      Reword the sentence.
+  - id: F8
+    grade: Note
+    claim: |-
+      The help-text limit names only a summary with no header line. A summary under a planning-style name (for example *plan*.md or *design*.md) in artifacts is never checked, even with a damaged header.
+    evidence:
+      - cite: "src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py:29"
+        verbatim: |-
+          "*plan*.md",
+    fix: |-
+      Add "or under a planning document's name" to the limit sentence.
+verdict: FAIL
+confidence: 0.87

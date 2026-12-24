@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: null   # table-wide pre-filter: coverage_degraded blocks every STOP row
+coverage_degraded: "parsed-sparse"   # 0 labeled ids, 11 inferred rows
+surface_unreached: null
+composite_score: 4
+per_signal_breakdown: {scope_size: 1, task_count: 0, blast_radius: 1, spec_density: 1, ambiguity_signals: 1}
+escalation_reason: "parsed-sparse forbids a Tier 1 stop (Step 1B.2b); calibrated C was 0.91"
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: "ExclusionExhausted for the anchor (tier5a) after excluding the executor class sonnet"

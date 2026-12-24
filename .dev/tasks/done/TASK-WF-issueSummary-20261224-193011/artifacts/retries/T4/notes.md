@@ -1,0 +1,2 @@
+440da107e3abb568b0efc062f5ed24e1bdd22ea9
+A1 r1-1 F1.1 minor src/superclaude/cli/evidence/secrets.py:150 ac=scope n,n,n,n A different token longer than 64 KiB that runs straight into a login token across a read edge is redacted before the login token has been read; the login token's first part is then dropped as the rest of that token, and its payload and signature are written out. The code before this task gave the same output, and the input is very contrived. Follow-up: when dropping the rest of an already redacted token, do not drop the start of a login token glued to it.

@@ -1,0 +1,48 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-192642
++slug: TASK-WF-issueSummary-20261224-193011
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -27,7 +27,7 @@
+ 
+ ## Task 1: Call the summary header checker from the commit rules
+ 
+-In `src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py` (and its copy `plugins/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py`), make `decide` call the existing `parse_summary_header` and refuse with a new rule `H1`, listed in `RULE_IDS`. The module stays standard library only.
++In `src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py` (and its copy `plugins/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py`), make `decide` call the existing `parse_summary_header` and refuse with a new rule `H1`, listed in `RULE_IDS`. Try it after the deleted, spool, unchanged-move and fixture-log exits and before the `E1` size checks (N1). The module stays standard library only.
+ 
+ Which files are checked:
+ - only a path under `.dev/implement/`, or under `.dev/tasks/` with a folder named `artifacts`;
+@@ -42,7 +42,7 @@
+ One existing test sample breaks under this rule: `test_a_summary_and_an_elided_prompt_are_planned` in `tests/vcs/test_stage_plan_bulky_evidence.py` stages `result: pass` followed by a `@@ raw 1-2` line in `t1.md` with no header. Replace that sample with a complete valid summary (every header line through `raw:`, then a kept block), and keep the test's assertions.
+ 
+ Acceptance criteria:
+-- `tests/vcs/test_evidence_policy.py` has `H1` rows in its rule table and shows these refused: a wrong header line; a header whose `raw:` line is gone; a broken file that holds only one sign, one case each for `raw: .dev/evidence/`, `summary: kind=` and `@@ raw `; and a file with no header at all named `extras-<k>.md`, `extras-<k>-<j>.md` and `attempt-<k>.md` in a `retries` folder, one case each.
++- `tests/vcs/test_evidence_policy.py` has `H1` rows in its rule table and shows these refused: a wrong header line; a header whose `raw:` line is gone; a broken file that holds only one sign, one case each for `raw: .dev/evidence/`, `summary: kind=` and `@@ raw `; and a file with no header at all named `extras-<k>.md`, `extras-<k>-<j>.md` and `attempt-<k>.md` in a `retries` folder, one case each. It also shows an oversized damaged `attempt-<k>.md` refused as `H1`, not `E1` (N1).
+ - The same file shows these allowed: a `not run` note (`LC-<n> result: not run`, `argv:`, `issue: pending coordinator`), a planning document that quotes a header, a header quoted inside a code fence, a broken header outside the two checked places, and an unchanged whole-package move of a broken summary.
+ - A test in `tests/evidence/test_check.py` stages a summary with a damaged header and `superclaude evidence check --staged` exits 1 with the `EVIDENCE-H1:` line, and exits 0 for the summary that `capture` wrote.
+ - The new rule, loaded from this checkout, refuses none of the files tracked under `.dev/` at the start of the task; the count of files checked and refused is recorded in ./artifacts/t1-tracked-files.md.
+@@ -67,7 +67,7 @@
+ Acceptance criteria:
+ - `superclaude evidence check --help`, run from this checkout, shows the rule and the limit.
+ - A static test in `tests/skills/test_implement_evidence.py` shows that `refs/evidence.md`, `SKILL.md` and `refs/commit-step.md` each name `EVIDENCE-H1` with its no-repair rule (N2).
+-- `tests/skills/test_implement_evidence.py` and `tests/skills/test_task_workspace_lifecycle.py` pass, and each changed skill file is byte-identical to its plugin copy.
++- `tests/skills/test_implement_evidence.py`, `tests/skills/test_task_workspace_lifecycle.py` and `tests/skills/test_implement_commit_rules.py` (N3) pass, and each changed skill file is byte-identical to its plugin copy.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/evidence/cli.py:547
+ 
+ ## Phase 3: A repeated capture reuses the saved copy
+@@ -102,7 +102,7 @@
+ 
+ Acceptance criteria:
+ - A test in `tests/evidence/test_redaction.py` puts a made-up 70,000-character token, whose payload also starts with `eyJ`, across the 1 MiB piece edge of a line of about 1,052,642 characters and finds no part of it in the output, with one redaction counted.
+-- Tests with small `_CHUNK`, `_WINDOW` and cap values use tokens whose header and payload both start with `eyJ` and cover: a cut in the header; a cut after the payload's `eyJ` and before the second dot; a token longer than the cap (no part written, one redaction); and a long run holding `eyJ` with no dots, below the cap (written unchanged).
+-- The new token tests fail on the unchanged `secrets.py`.
++- Tests with small `_CHUNK`, `_WINDOW` and cap values use tokens whose header and payload both start with `eyJ` and cover: a cut in the header; a cut after the payload's `eyJ` and before the second dot; a token longer than the cap (no part written, one redaction); `sk-` plus 20 characters running into such a token (no part of either written, QA3); and a long run holding `eyJ` with no dots, below the cap (written unchanged).
++- The new token tests, except the no-dots one, fail on the unchanged `secrets.py` by a leaked part or a wrong count (QA2).
+ - `tests/evidence/test_redaction.py`, `tests/evidence/test_spool.py` and `tests/evidence/test_capture.py` pass.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/evidence/cli.py:243

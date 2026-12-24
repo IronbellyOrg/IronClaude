@@ -1,0 +1,105 @@
+# Provenance: merged by sc:adversarial, base opus:qa
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.81
+base_variant: "opus:qa"
+source_cards:
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1701/.dev/reflect/pre-TASK-WF-issueSummary-20261224-063227-20261224063749/reviewer-cards/reviewer-1-card.yaml"
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1701/.dev/reflect/pre-TASK-WF-issueSummary-20261224-063227-20261224063749/reviewer-cards/reviewer-2-card.yaml"
+findings:
+  - id: F1
+    grade: Blocking
+    claim: 'The planner test fixture has a column-0 "@@ raw " line under an artifacts folder and no header, so the new rule refuses it and Task 1''s own check fails.'
+    plan_line: 46
+    evidence:
+      - "tests/vcs/test_stage_plan_bulky_evidence.py:97"
+      - "tests/vcs/test_stage_plan_bulky_evidence.py:23"
+    fix: "Task 1 replaces the fixture with a complete valid summary and keeps its assertion."
+    source: both
+  - id: F2
+    grade: Blocking
+    claim: 'Token payloads also start with eyJ, so cutting before "an eyJ start" can split header from payload and save payload and signature.'
+    plan_line: 83
+    evidence:
+      - "src/superclaude/cli/evidence/secrets.py:50"
+      - "src/superclaude/cli/evidence/secrets.py:85-104"
+    fix: "Cut before the earliest eyJ start that no jwt match covers (jwt only: another pattern running into the header must not count); Task 4 tests an eyJ payload cut before its second dot at the piece edge."
+    source: both
+  - id: F3
+    grade: Blocking
+    claim: "With the summary's raw: line intact, a named rerun is reused and never rewrites the file, so \"run the capture again\" does not repair it."
+    plan_line: 55
+    evidence:
+      - "src/superclaude/cli/evidence/cli.py:288-290"
+      - "src/superclaude/cli/evidence/spool.py:249"
+      - "src/superclaude/cli/evidence/spool.py:320-327"
+    fix: "Repair says: capture the original command again without --task-start/--attempt; a summary made with --from whose source is gone needs its own route (report it, do not wrap it). Same wording in the refusal line at plan:37."
+    source: both
+  - id: Q1
+    grade: Blocking
+    claim: "The unchanged repair instructions send any refused file to capture --from or copy, which writes a valid header around a damaged summary, so the check passes and the file cited carries no real run result (the old bytes are still kept)."
+    plan_line: 55
+    evidence:
+      - "src/superclaude/skills/sc-implement-protocol/refs/evidence.md:23"
+      - "src/superclaude/skills/sc-implement-protocol/refs/evidence.md:39"
+      - "src/superclaude/skills/sc-implement-protocol/SKILL.md:145"
+      - "src/superclaude/skills/sc-implement-protocol/SKILL.md:158"
+      - "src/superclaude/skills/sc-implement-protocol/refs/retry.md:83"
+      - "src/superclaude/skills/sc-implement-protocol/refs/commit-step.md:150"
+      - "src/superclaude/cli/evidence/cli.py:270-290"
+    fix: "Task 2 also adds to the Repair section that an EVIDENCE-H1 refusal is never repaired by move or copy, only by capturing the original command again, adds the same clause at SKILL.md:145, keeps the wording pinned at tests/skills/test_implement_evidence.py:135-144, and updates the plugin copies."
+    source: variant-2
+  - id: F5
+    grade: Medium
+    claim: "Task 3 gives no position for the new options and does not run the test that pins the start of the command string."
+    plan_line: 67
+    evidence:
+      - "tests/skills/test_task_workspace_lifecycle.py:573"
+      - "src/superclaude/skills/sc-implement-protocol/refs/retry.md:78"
+    fix: "Put the options after --owner and list that test in Task 3."
+    source: variant-2
+  - id: F6
+    grade: Medium
+    claim: 'After the retry without the two options, reuse is lost, and the next named run first overwrites the good summary with an "interrupted" one and fails.'
+    plan_line: 69
+    evidence:
+      - "src/superclaude/cli/evidence/cli.py:255-268"
+      - "src/superclaude/cli/evidence/spool.py:329-351"
+    fix: "State it, and require the fallback at once."
+    source: both
+  - id: Q2
+    grade: Medium
+    claim: "Task 1's listed tests do not check each header sign alone, nor attempt-<k>.md and extras-<k>-<j>.md without a header."
+    plan_line: 42
+    evidence:
+      - "tests/vcs/test_evidence_policy.py:155-166"
+      # plan:34-35 in the refactor plan points at the plan under review.
+      - ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063227/TASK-WF-issueSummary-20261224-063227.md:34-35"
+    fix: "One refused row per sign and per always-checked name."
+    source: variant-2
+  - id: F4
+    grade: Note
+    claim: '"can also redact a longer base64 value" is a true example, not a full list; no change needed.'
+    plan_line: 83
+    evidence:
+      - "src/superclaude/cli/evidence/secrets.py:64"
+    fix: "None."
+    source: variant-1
+  - id: F7
+    grade: Note
+    claim: "The plan calls sanitize and redact the callers of _pieces; only sanitize calls it, and redact calls sanitize."
+    plan_line: 85
+    evidence:
+      - "src/superclaude/cli/evidence/secrets.py:187"
+      - "src/superclaude/cli/evidence/secrets.py:207"
+    fix: "Correct the sentence."
+    source: both
+  - id: F8
+    grade: Note
+    claim: "The stated limit omits that a file with a planning-document name is never checked."
+    plan_line: 55
+    evidence:
+      - "src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py:27-39"
+      - "src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py:89"
+    fix: "Add it to the limit text."
+    source: both

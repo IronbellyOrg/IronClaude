@@ -585,6 +585,7 @@ LISTED_USES = (
     ("cli/coord_watch/pending.py", "KEEP_EVENTS = 20", "events kept"),
     ("cli/engine/orca.py", "MAX_RUN_PAGES = 20", "the most pages read"),
     ("cli/evidence/secrets.py", "_CHUNK = 1 << 20", "read chunk size"),
+    ("cli/evidence/secrets.py", "_JWT_CAP = 1 << 22", "the longest unfinished token"),
     ("cli/evidence/spool.py", "handle.read(1 << 20)", "read block size"),
     ("cli/evidence/summarize.py", "number <= 20", "lines kept from the start"),
     ("cli/install_mcp.py", '"min_node_version": 20', "a Node version"),

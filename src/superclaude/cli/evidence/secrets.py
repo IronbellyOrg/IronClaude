@@ -66,10 +66,15 @@ _RUN_BYTES = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
 _TOKEN_BYTES = _RUN_BYTES + b". " + b"\\[;?()\x1b"
 # The longest lead a pattern looks back over (``\U`` and eight hex digits).
 _LEAD = 10
-# The longest run held back to the next chunk; longer than any real token.
-# shortcut: a JWT longer than this in all, on a very long line, can be cut before it
-# has matched and be written out; raise it if one that size ever occurs.
+# The longest run held back to the next chunk; longer than any real token but a JWT,
+# which is held whole up to ``_JWT_CAP`` while it has not matched yet (``_open_jwt``).
 _WINDOW = 1 << 16
+# A JWT still unfinished past this is redacted at once, to bound the memory. That can
+# also redact a long run of token characters that only happens to hold ``eyJ``.
+_JWT_CAP = 1 << 22
+_JWT = dict(TOKEN_PATTERNS)["jwt"]
+# Built here so that no line of this file looks like a token; ``_JWT`` matches it.
+_JWT_STAND_IN = b"eyJ" + b".".join([b"0" * 10] * 3)
 
 
 @dataclass(frozen=True)
@@ -82,11 +87,29 @@ class Sanitized:
     redactions: int | None
 
 
+def _open_jwt(data: bytes) -> int | None:
+    """Where a JWT that has not matched yet may start, in the run that ends ``data``.
+
+    A JWT has three dot-separated parts and its payload mostly starts ``eyJ`` like its
+    header, so this is the earliest ``eyJ`` of the last three parts outside a match.
+    """
+    run = len(data.rstrip(_RUN_BYTES + b"."))
+    parts = data[run:].rsplit(b".", 3)[-3:]
+    at = data.find(b"eyJ", len(data) - len(b".".join(parts)))
+    for match in _JWT.finditer(data, run):
+        if at < match.start():
+            break
+        if at < match.end():
+            at = data.find(b"eyJ", match.end())
+    return None if at < 0 else at
+
+
 def _cut_run(data: bytes) -> tuple[int, bool]:
     """Where to cut a run too long to hold, and whether a token may go on past it.
 
     The cut leaves ``_WINDOW`` bytes, moved past any token or key end marker it would
-    split, and up to a token whose escape it would split.
+    split, and up to a token whose escape it would split. It then moves back to the
+    start of a JWT that has not matched yet, and of any match that runs into it.
     """
     cut, unfinished = len(data) - _WINDOW, False
     spans = sorted(
@@ -101,23 +124,34 @@ def _cut_run(data: bytes) -> tuple[int, bool]:
         elif start < cut < end:
             cut, unfinished = end, is_token and end == len(data)
         reach = max(reach, end)
+    jwt = _open_jwt(data)
+    if jwt is not None and jwt < cut:
+        cut, unfinished = jwt, False
+        for start, end, _ in reversed(spans):
+            if start < cut < end:
+                cut = start
     return cut, unfinished
 
 
 def _pieces(source: BinaryIO):
     """Lines of ``source``; a long line's pieces split no token under ``_WINDOW``."""
-    carry, in_token = b"", False
+    carry, skip = b"", b""  # ``skip``: the bytes a redacted token may go on with
     while chunk := source.readline(_CHUNK):
         full = len(chunk) == _CHUNK and not chunk.endswith(b"\n")
-        if in_token:  # the rest of a token that is already redacted
-            chunk = chunk.lstrip(_RUN_BYTES)
-            in_token = full and not chunk
+        if skip:  # the rest of a token that is already redacted
+            chunk = chunk.lstrip(skip)
+            if chunk or not full:
+                skip = b""
         data, carry = carry + chunk, b""
         if full:
             cut = len(data.rstrip(_TOKEN_BYTES))
             if len(data) - cut > _WINDOW:
-                cut, in_token = _cut_run(data)
+                cut, unfinished = _cut_run(data)
+                skip = _RUN_BYTES if unfinished else b""
             data, carry = data[:cut], data[cut:]
+            if len(carry) > _JWT_CAP and _open_jwt(carry) is not None:
+                # Drop it all, with any match that runs into it, and mark it once.
+                data, carry, skip = data + _JWT_STAND_IN, b"", _RUN_BYTES + b"."
         if data:
             yield data
     if carry:

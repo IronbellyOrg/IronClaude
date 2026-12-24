@@ -1,0 +1,39 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-190841
++slug: TASK-WF-issueSummary-20261224-192642
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -35,7 +35,7 @@
+ - always: `extras-<k>.md`, `extras-<k>-<j>.md` and `attempt-<k>.md` inside a `retries` folder, which only `superclaude evidence capture` writes;
+ - otherwise: a file with any line outside a code fence that starts with `raw: .dev/evidence/`, `summary: kind=` or `@@ raw `, so a damaged header is refused even when its `raw:` line is gone.
+ 
+-A deleted file, a file moved unchanged with its whole package and the `.dev/releases/` fixture log stay allowed, as now. The refusal has its own line, naming the path and the checker's reason and never file content: `EVIDENCE-H1: <path> summary header: <reason>; run the original command through 'superclaude evidence capture' again, and never wrap this file with --from or a copy`.
++A deleted file, a file moved unchanged with its whole package and the `.dev/releases/` fixture log stay allowed, as now. The refusal has its own line, naming the path and the checker's reason and never file content: `EVIDENCE-H1: <path> summary header: <reason>; leave this file and report it; never wrap it with --from or a copy` (N2).
+ 
+ `superclaude evidence check` (`src/superclaude/cli/evidence/cli.py`) and the `/sc:git` commit planner (`vcs_plan.py`, function `_bulky_lines`) both call `decide` and `refusal_line`, so they need no code change.
+ 
+@@ -58,15 +58,15 @@
+ In `src/superclaude/cli/evidence/cli.py`, extend the help text of the `check` command (the docstring of `check_command`): it also refuses a missing or wrong summary header in package `artifacts` folders and `.dev/implement/`. State the limit: a summary is not noticed when it has no header line at all and is not a retry `extras` or `attempt` file, or when it carries a planning document's name.
+ 
+ The `/sc:implement` skill today repairs any refused file by moving it with `capture --from` or by copying it with `cat`. For a damaged summary that writes a valid header around the broken file, so the check passes and the real result is lost. In these files under `src/superclaude/skills/sc-implement-protocol/`, and in the same files under `plugins/superclaude/skills/sc-implement-protocol/`, add the exception:
+-- `refs/evidence.md`: in **Check (Q1b, Q6b)** replace the statement that only spool files and over-limit artifacts are refused with one that also names `EVIDENCE-H1`. In **Repair**, say that an `EVIDENCE-H1` file is never moved with `--from` and never copied: run the original command through `capture` again, without `--task-start` and `--attempt`, to the same `--out` (with `--keep-first` where the file has a first line to keep). When the original command cannot be run again, for example a file that came in with `--from`, leave the file, name it in no `evidence=` or `notes@` token and report it.
++- `refs/evidence.md`: in **Check (Q1b, Q6b)** replace the statement that only spool files and over-limit artifacts are refused with one that also names `EVIDENCE-H1`. In **Repair**, say that an `EVIDENCE-H1` file is never moved with `--from`, copied or written over by another capture (N2): leave the file, name it in no `evidence=` or `notes@` token and report it.
+ - `SKILL.md`: at the `Q1b CHECK` and `Q6b CHECK` lines, say that an `EVIDENCE-H1` refusal follows that exception. Keep the phrases that `tests/skills/test_implement_evidence.py` asserts.
+-- `refs/commit-step.md`: in the **Repair** bullet under **Bulky evidence**, say that an `EVIDENCE-H1` line is repaired only by that exception, never by a move.
++- `refs/commit-step.md`: in the **Repair** bullet under **Bulky evidence**, say that an `EVIDENCE-H1` line follows that exception and is never repaired (N2).
+ 
+ `refs/retry.md` already defers to the Repair rule of `refs/evidence.md`, so it needs no change for this.
+ 
+ Acceptance criteria:
+ - `superclaude evidence check --help`, run from this checkout, shows the rule and the limit.
+-- A static test in `tests/skills/test_implement_evidence.py` shows that `refs/evidence.md`, `SKILL.md` and `refs/commit-step.md` each name `EVIDENCE-H1` with its no-move rule.
++- A static test in `tests/skills/test_implement_evidence.py` shows that `refs/evidence.md`, `SKILL.md` and `refs/commit-step.md` each name `EVIDENCE-H1` with its no-repair rule (N2).
+ - `tests/skills/test_implement_evidence.py` and `tests/skills/test_task_workspace_lifecycle.py` pass, and each changed skill file is byte-identical to its plugin copy.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/evidence/cli.py:547
+ 

@@ -94,7 +94,17 @@ def test_bulky_evidence_is_refused(repo, plan, path, content, named):
 def test_a_summary_and_an_elided_prompt_are_planned(repo, plan, named):
     paths = [f"{TASK}/review-input-T1-A1.md", f"{TASK}/t1.md"]
     stage(repo, paths[0], "start sha\n<<slot elided: name=diff lines=5000>>>\n")
-    stage(repo, paths[1], "result: pass\n@@ raw 1-2\nx\ny\n")
+    stage(
+        repo,
+        paths[1],
+        (
+            "argv: uv run pytest -q\nexit code: 0\nresult: pass\ncomplete: yes\n"
+            "summary: kind=pytest kept=2 of=2 truncated=no\n"
+            f"raw: .dev/evidence/pkg/t1.log sha256={'a' * 64} bytes=4 lines=2 "
+            "redactions=0\n"
+            f"@@ raw 1-2 sha256={'a' * 64}\nx\ny\n"
+        ),
+    )
     result = plan(*paths) if named else plan()
     assert result["status"] == "ok", result
     assert result["commit_paths"] == paths

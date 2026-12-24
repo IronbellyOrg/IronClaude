@@ -27,6 +27,28 @@ def verdict(evidence, path, content, size=None, **flags):
     return evidence.decide(evidence.Fact(path, content, size, **flags))
 
 
+SHA = "a" * 64
+RAW = f".dev/evidence/owner/run-20261223T000000Z-abcd1234.log sha256={SHA}"
+
+
+def summary(kind="command", code="0", result="pass", complete="yes", first=""):
+    return (
+        f"{first}argv: uv run pytest -q\n"
+        f"exit code: {code}\n"
+        f"result: {result}\n"
+        f"complete: {complete}\n"
+        f"summary: kind={kind} kept=2 of=40 truncated=yes\n"
+        f"raw: {RAW} bytes=900 lines=40 redactions=unknown\n"
+        f"@@ raw 3-4 sha256={SHA}\n"
+        "one\n"
+        "two\n"
+    )
+
+
+NOTE = f"{TASK}/artifacts/t1.md"
+RETRIES = f"{TASK}/artifacts/retries/T1"
+
+
 # rule id -> rows of (path, content, refusing rule or None)
 TABLE = {
     "E4": [
@@ -34,6 +56,32 @@ TABLE = {
         (".dev/evidence/owner/spec.md", "x\n", "E4"),
         (".dev/evidence/.gitignore", "*\n", "E4"),
         (".dev/evidence-notes.md", "x\n", None),
+    ],
+    "H1": [
+        (NOTE, summary(), None),
+        (f"{RETRIES}/attempt-1.md", summary(), None),
+        (NOTE, summary(complete="maybe"), "H1"),
+        (".dev/implement/run-1234/t1.md", summary(complete="maybe"), "H1"),
+        (NOTE, summary().replace("raw: ", "was: "), "H1"),
+        # one sign alone
+        (NOTE, f"raw: {RAW}\n", "H1"),
+        (NOTE, "summary: kind=command\n", "H1"),
+        (NOTE, "@@ raw 1-2\n", "H1"),
+        # only capture writes these names, so a header is always due
+        (f"{RETRIES}/extras-1.md", "text\n", "H1"),
+        (f"{RETRIES}/extras-1-2.md", "text\n", "H1"),
+        (f"{RETRIES}/attempt-1.md", "text\n", "H1"),
+        (f"{RETRIES}/attempt-1.md", LONG, "H1"),  # H1 comes before E1
+        # not checked
+        (NOTE, "LC-1 result: not run\nargv: x\nissue: pending coordinator\n", None),
+        (f"{TASK}/artifacts/old-plan.md", "summary: kind=command\n", None),
+        (NOTE, "# Note\n\n```text\nsummary: kind=command\n@@ raw 1-2\n```\n", None),
+        (NOTE, "````\n```\n@@ raw 1-2\n````\n", None),
+        (NOTE, "```\nx\n```\n@@ raw 1-2\n", "H1"),
+        (NOTE, "```x``` done\n@@ raw 1-2\n", "H1"),  # inline code opens no fence
+        (NOTE, "~~~ a `b`\n@@ raw 1-2\n~~~\n", None),
+        (f"{TASK}/notes.md", "summary: kind=command\n", None),
+        (".dev/issues/1/artifacts/t1.md", "summary: kind=command\n", None),
     ],
     "E1": [
         (f"{TASK}/artifacts/run.log", LONG, "E1"),
@@ -128,6 +176,10 @@ def test_moves_copies_and_deletions(evidence):
     assert verdict(evidence, old, "", deleted=True) == evidence.Allow()
     spool = ".dev/evidence/o/a.log"
     assert verdict(evidence, spool, "", deleted=True) == evidence.Allow()
+    broken = "summary: kind=command\n"
+    moved = ".dev/tasks/done/pkg/artifacts/t1.md"
+    assert verdict(evidence, moved, broken, moved_unchanged=True) == evidence.Allow()
+    assert verdict(evidence, moved, broken).rule == "H1"
 
 
 def test_decide_range_gives_one_verdict_per_fact_in_order(evidence):
@@ -139,30 +191,20 @@ def test_decide_range_gives_one_verdict_per_fact_in_order(evidence):
     assert evidence.decide_range([]) == []
 
 
+def test_header_refusal_line_names_the_reason_and_forbids_a_repair(evidence):
+    refusal = verdict(evidence, NOTE, "summary: kind=SENTINEL\n")
+    assert evidence.refusal_line(NOTE, refusal) == (
+        f"EVIDENCE-H1: {NOTE} summary header: no-header; leave this file and report "
+        "it; never wrap it with --from or a copy"
+    )
+
+
 def test_refusal_line_has_no_file_content(evidence):
     path = f"{TASK}/run.log"
     refusal = verdict(evidence, path, "SENTINEL\n" * 1001)
     assert evidence.refusal_line(path, refusal) == (
         f"EVIDENCE-E1: {path} 1001 lines > 1000 lines; write raw output with "
         "'superclaude evidence capture' and commit the summary"
-    )
-
-
-SHA = "a" * 64
-RAW = f".dev/evidence/owner/run-20261223T000000Z-abcd1234.log sha256={SHA}"
-
-
-def summary(kind="command", code="0", result="pass", complete="yes", first=""):
-    return (
-        f"{first}argv: uv run pytest -q\n"
-        f"exit code: {code}\n"
-        f"result: {result}\n"
-        f"complete: {complete}\n"
-        f"summary: kind={kind} kept=2 of=40 truncated=yes\n"
-        f"raw: {RAW} bytes=900 lines=40 redactions=unknown\n"
-        f"@@ raw 3-4 sha256={SHA}\n"
-        "one\n"
-        "two\n"
     )
 
 
