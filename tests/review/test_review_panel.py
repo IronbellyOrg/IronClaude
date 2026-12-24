@@ -7,8 +7,10 @@ import json
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 
 from superclaude.cli.review import panel as pnl
+from superclaude.cli.review import panel_cmd
 
 
 @pytest.fixture
@@ -400,6 +402,385 @@ def test_packaged_defaults_are_read_through_importlib_resources():
     root = Path(pnl.__file__).parent / "data"
     assert (root / "review-default.json").is_file()
     assert (root / "review-tiers.default.json").is_file()
+
+
+def test_model_family_reads_the_classes_map_and_fails_closed(tiers):
+    from superclaude.cli.review import grader_select as gs
+
+    assert gs.model_family("claude-opus-5-6", tiers) == "opus"
+    assert gs.model_family("gpt-6.1-sol", tiers) == "gpt"
+    assert gs.model_family("muse-ember-1.1", tiers) == "muse"
+    with pytest.raises(gs.UnknownFamily):
+        gs.model_family("not-a-model", tiers)
+    with pytest.raises(gs.UnknownFamily):
+        gs.model_family("", tiers)
+
+
+def test_check_family_separation_lists_every_shared_family(tiers):
+    from superclaude.cli.review import grader_select as gs
+
+    assert gs.check_family_separation(["glm-5.4"], ["claude-opus-5-6"], tiers) == []
+    out = gs.check_family_separation(
+        ["gpt-6.1-terra", "qwen4-max"], ["gpt-6.1-sol", "claude-opus-5-6"], tiers
+    )
+    assert out == [{"grader": "gpt-6.1-terra", "judge": "gpt-6.1-sol", "family": "gpt"}]
+    with pytest.raises(gs.UnknownFamily):
+        gs.check_family_separation(["qwen4-max"], ["not-a-model"], tiers)
+
+
+def test_judge_family_models_lists_every_model_of_the_family(tiers):
+    from superclaude.cli.review import grader_select as gs
+
+    assert gs.judge_family_models(["gpt-6-luna"], tiers) == [
+        "gpt-6-luna",
+        "gpt-6.1-sol",
+        "gpt-6.1-terra",
+    ]
+
+
+def test_load_evaluated_checks_schema_and_mode(tmp_path):
+    from superclaude.cli.review import grader_select as gs
+
+    good = {
+        "schema": gs.EVALUATED_SCHEMA,
+        "arms": [{"id": "a", "seats": ["glm-5.4"], "mode": "majority"}],
+    }
+    path = tmp_path / "e.json"
+    path.write_text(json.dumps(good))
+    assert gs.load_evaluated(path)["arms"][0]["id"] == "a"
+    good["arms"][0]["mode"] = "unanimous"
+    path.write_text(json.dumps(good))
+    with pytest.raises(gs.GraderSelectError, match="majority"):
+        gs.load_evaluated(path)
+    path.write_text(json.dumps({"schema": "other/1", "arms": []}))
+    with pytest.raises(gs.GraderSelectError, match="schema"):
+        gs.load_evaluated(path)
+    with pytest.raises(gs.GraderSelectError, match="no evaluated grader file"):
+        gs.load_evaluated(tmp_path / "missing.json")
+
+
+# ---------------------------------------------------------------- grader commands (issue 1438)
+
+
+def _template(tmp_path, name, tier, count=1):
+    path = tmp_path / f"{name}.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema": "review-panel/1",
+                "template_id": name,
+                "version": "1.0.0",
+                "distinct_across_slots": False,
+                "apply_to": ["first"],
+                "slots": [
+                    {"slot_id": "g", "tier": tier, "count": count, "strategy": "fixed"}
+                ],
+            }
+        )
+    )
+    return str(path)
+
+
+def _evaluated_file(tmp_path, *seat_lists):
+    path = tmp_path / "evaluated.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema": "review-grader-evaluated/1",
+                "arms": [
+                    {"id": "+".join(s), "seats": list(s), "mode": "majority"}
+                    for s in seat_lists
+                ],
+            }
+        )
+    )
+    return str(path)
+
+
+def _grader(args):
+    return CliRunner().invoke(panel_cmd.command, ["grader", *args])
+
+
+OPUS, SONNET = "claude-opus-5-6", "claude-sonnet-5-6"
+
+
+def test_grader_and_aggregate_document_every_option():
+    grader = CliRunner().invoke(panel_cmd.command, ["grader", "--help"])
+    assert grader.exit_code == 0
+    for option in (
+        "--judge-model",
+        "--candidates",
+        "--run-id",
+        "--env",
+        "--tiers",
+        "--evaluated",
+    ):
+        assert option in grader.output
+    agg = CliRunner().invoke(panel_cmd.command, ["aggregate", "--help"])
+    assert agg.exit_code == 0 and "--mode" in agg.output
+    for mode in ("majority", "unanimous", "average"):
+        assert mode in agg.output
+
+
+def test_grader_prints_the_resolution_of_the_first_passing_candidate(tmp_path):
+    t1a = _template(tmp_path, "solo-t1a", "tier1a")
+    ev = _evaluated_file(tmp_path, (OPUS,), (SONNET,))
+    out = _grader(
+        [
+            "--judge-model",
+            OPUS,
+            "--candidates",
+            t1a,
+            "--run-id",
+            "r1",
+            "--evaluated",
+            ev,
+        ]
+    )
+    assert out.exit_code == 0, out.output
+    data = json.loads(out.output)
+    assert data["schema"] == "review-grader-resolution/1"
+    assert data["environment"] == "gateway" and data["judge_families"] == ["opus"]
+    assert [r["model"] for r in data["resolution"]["reviewers"]] == [SONNET]
+    assert data["arm"]["seats"] == [SONNET] and data["rejected"] == []
+
+
+def test_grader_fails_with_the_collision_message(tmp_path):
+    only_gpt = _template(tmp_path, "solo-5b", "tier5b")
+    ev = _evaluated_file(tmp_path, ("gpt-6.1-sol",))
+    out = _grader(
+        [
+            "--judge-model",
+            "gpt-6-luna",
+            "--candidates",
+            only_gpt,
+            "--run-id",
+            "r1",
+            "--evaluated",
+            ev,
+        ]
+    )
+    assert out.exit_code == 1
+    assert "FamilyCollision" in out.output and "solo-5b" in out.output
+
+
+def test_grader_fails_on_an_unknown_model_and_an_unknown_environment(tmp_path):
+    t1a = _template(tmp_path, "solo-t1a", "tier1a")
+    ev = _evaluated_file(tmp_path, (OPUS,))
+    bad = _grader(
+        [
+            "--judge-model",
+            "nope",
+            "--candidates",
+            t1a,
+            "--run-id",
+            "r1",
+            "--evaluated",
+            ev,
+        ]
+    )
+    assert bad.exit_code == 1 and "UnknownFamily" in bad.output
+    env = _grader(
+        [
+            "--judge-model",
+            SONNET,
+            "--candidates",
+            t1a,
+            "--run-id",
+            "r1",
+            "--evaluated",
+            ev,
+            "--env",
+            "nowhere",
+        ]
+    )
+    assert env.exit_code == 1 and "unknown environment" in env.output
+
+
+def test_grader_in_anthropic_only_names_the_stand_in_refusal(tmp_path):
+    t2 = _template(tmp_path, "solo-t2", "tier2")
+    t1a = _template(tmp_path, "solo-t1a", "tier1a")
+    ev = _evaluated_file(tmp_path, (OPUS,), ("claude-haiku-5-5",))
+    base = ["--judge-model", SONNET, "--run-id", "r1", "--evaluated", ev]
+    base += ["--env", "anthropic-only"]
+    refused = _grader([*base, "--candidates", t2])
+    assert refused.exit_code == 1 and "stand-in seat in tier2" in refused.output
+    passed = _grader([*base, "--candidates", f"{t2},{t1a}"])
+    assert passed.exit_code == 0, passed.output
+    data = json.loads(passed.output)
+    assert data["template_id"] == "solo-t1a" and data["environment"] == "anthropic-only"
+    assert [r["stand_in"] for r in data["resolution"]["reviewers"]] == [False]
+    assert "stand-in seat in tier2" in data["rejected"][0]["reason"]
+
+
+@pytest.mark.parametrize(
+    "tier", ["tier2", "tier2b", "tier3", "tier4", "tier5b", "tier5c"]
+)
+def test_grader_names_the_stand_in_refusal_for_every_stand_in_tier(tmp_path, tier):
+    ev = _evaluated_file(tmp_path, ("claude-haiku-5-5",))
+    out = _grader(
+        ["--judge-model", SONNET, "--run-id", "r1", "--evaluated", ev]
+        + ["--env", "anthropic-only", "--candidates", _template(tmp_path, "solo", tier)]
+    )
+    assert out.exit_code == 1 and f"stand-in seat in {tier}" in out.output
+
+
+def test_grader_without_candidates_uses_the_packaged_grader_templates(
+    tmp_path, monkeypatch
+):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    for name, tier in (("grader-b", "tier2"), ("grader-a", "tier1a")):
+        template = json.loads(Path(_template(tmp_path, name, tier)).read_text())
+        (data_dir / f"review-panel.{name}.json").write_text(json.dumps(template))
+    (data_dir / "review-panel.other.json").write_text("{}")
+    monkeypatch.setattr(panel_cmd, "_data_dir", lambda: data_dir)
+    ev = _evaluated_file(tmp_path, (OPUS,), (SONNET,), ("gpt-6.1-sol",))
+    out = _grader(["--judge-model", OPUS, "--run-id", "r1", "--evaluated", ev])
+    assert out.exit_code == 0, out.output
+    assert json.loads(out.output)["template_id"] == "grader-a"
+    monkeypatch.setattr(panel_cmd, "_data_dir", lambda: tmp_path / "empty")
+    none = _grader(["--judge-model", OPUS, "--run-id", "r1", "--evaluated", ev])
+    assert none.exit_code == 1 and "no candidates" in none.output
+
+
+PACKAGED_GRADERS = {
+    "grader-a": "muse-wonder-1.0",
+    "grader-b": "muse-ember-1.1",
+}
+
+
+def test_no_packaged_evaluated_arm_seats_one_model_twice():
+    from superclaude.cli.review import grader_select as gs
+
+    for arm in gs.load_evaluated()["arms"]:
+        assert len(set(arm["seats"])) == len(arm["seats"]), arm["id"]
+
+
+@pytest.mark.parametrize("name,model", sorted(PACKAGED_GRADERS.items()))
+def test_each_packaged_grader_template_resolves_to_its_evaluated_arm(
+    tiers, name, model
+):
+    from superclaude.cli.review import grader_select as gs
+
+    path = panel_cmd._data_dir() / f"review-panel.{name}.json"
+    ok = CliRunner().invoke(panel_cmd.command, ["validate", str(path)])
+    assert ok.exit_code == 0, ok.output
+    res = pnl.resolve(pnl.load_panel(f"@{name}"), tiers, "gateway", "r1")
+    assert [r["model"] for r in res["reviewers"]] == [model]
+    assert [model] in [a["seats"] for a in gs.load_evaluated()["arms"]]
+
+
+@pytest.mark.parametrize("judge", sorted(pnl.load_tiers()["classes"]))
+def test_packaged_grader_is_of_another_family_or_refused(tiers, judge):
+    from superclaude.cli.review import grader_select as gs
+
+    out = _grader(["--judge-model", judge, "--run-id", "r1"])
+    family = tiers["classes"][judge]
+    if family == "muse":  # uncovered: every shipped grader is a Muse model
+        assert out.exit_code == 1 and "FamilyCollision" in out.output
+        return
+    assert out.exit_code == 0, out.output
+    data = json.loads(out.output)
+    models = [r["model"] for r in data["resolution"]["reviewers"]]
+    assert data["template_id"] == "grader-a" and data["arm"]["seats"] == models
+    assert family not in {tiers["classes"][m] for m in models}
+    assert data["arm"] in gs.load_evaluated()["arms"]
+
+
+@pytest.mark.parametrize(
+    "tier,judges",
+    [
+        ("tier3", ["glm-5.4"]),
+        ("tier2b", ["gpt-6.1-terra", "glm-5.4"]),
+        ("tier2", ["gpt-6.1-sol", "glm-5.4", "grok-4.7"]),
+    ],
+)
+def test_excluded_judge_families_can_leave_a_tier_with_the_qwen_arm(
+    tmp_path, tier, judges
+):
+    args = [x for judge in judges for x in ("--judge-model", judge)]
+    args += ["--run-id", "r1", "--candidates", _template(tmp_path, "solo-q", tier)]
+    out = _grader(args)
+    assert out.exit_code == 0, out.output
+    assert json.loads(out.output)["arm"]["seats"] == ["qwen4-max"]
+
+
+@pytest.mark.parametrize("count", [0, 1, 2, 3])
+def test_grader_with_zero_to_three_qualifying_families(tmp_path, count):
+    families = [
+        ("sonnet", "tier1b", SONNET),
+        ("gpt", "tier5b", "gpt-6.1-sol"),
+        ("muse", "tier5a", "muse-wonder-1.0"),
+    ]
+    listed = families[:count]
+    ev = _evaluated_file(tmp_path, *[(model,) for _, _, model in listed])
+    candidates = ",".join(_template(tmp_path, f, tier) for f, tier, _ in families)
+    for judge_family, _, judge in families:
+        out = _grader(
+            ["--judge-model", judge, "--run-id", "r1", "--evaluated", ev]
+            + ["--candidates", candidates]
+        )
+        others = [model for f, _, model in listed if f != judge_family]
+        if not others:
+            assert out.exit_code == 1 and "FamilyCollision" in out.output
+        else:
+            # An excluded first model lets a tier fall through, so check the model, not the template.
+            assert out.exit_code == 0, out.output
+            picked = json.loads(out.output)["resolution"]["reviewers"]
+            assert [r["model"] in others for r in picked] == [True]
+
+
+def _seat(tmp_path, name, verdicts):
+    path = tmp_path / f"{name}.json"
+    path.write_text(json.dumps(verdicts))
+    return str(path)
+
+
+def test_aggregate_combines_seat_files(tmp_path):
+    files = [
+        _seat(tmp_path, "s1", {"c1": True, "c2": False}),
+        _seat(tmp_path, "s2", {"c1": True, "c2": True}),
+        _seat(tmp_path, "s3", {"c1": False, "c2": True}),
+    ]
+    out = CliRunner().invoke(
+        panel_cmd.command, ["aggregate", "--mode", "majority", *files]
+    )
+    assert out.exit_code == 0, out.output
+    data = json.loads(out.output)
+    assert data["seats"] == ["s1", "s2", "s3"]
+    assert data["claims"]["c1"]["verdict"] is True
+    assert data["claims"]["c2"]["votes"] == {"blocking": 2, "minor": 1}
+    unanimous = CliRunner().invoke(
+        panel_cmd.command, ["aggregate", "--mode", "unanimous", *files]
+    )
+    assert json.loads(unanimous.output)["claims"]["c1"]["verdict"] is None
+    two = CliRunner().invoke(
+        panel_cmd.command, ["aggregate", "--mode", "majority", *files[:1], files[2]]
+    )
+    assert json.loads(two.output)["claims"]["c1"]["verdict"] is None
+
+
+def test_aggregate_refuses_an_unknown_mode_and_mismatched_seat_files(tmp_path):
+    a = _seat(tmp_path, "a", {"c1": True})
+    b = _seat(tmp_path, "b", {"c2": True})
+    mode = CliRunner().invoke(panel_cmd.command, ["aggregate", "--mode", "median", a])
+    assert mode.exit_code != 0 and "median" in mode.output
+    mismatch = CliRunner().invoke(
+        panel_cmd.command, ["aggregate", "--mode", "majority", a, b]
+    )
+    assert mismatch.exit_code == 1 and "same claim ids" in mismatch.output
+    bad = tmp_path / "bad.json"
+    bad.write_text("not json")
+    unreadable = CliRunner().invoke(
+        panel_cmd.command, ["aggregate", "--mode", "majority", str(bad)]
+    )
+    assert unreadable.exit_code == 1 and "cannot read" in unreadable.output
+
+
+def test_resolve_and_validate_are_unchanged_by_the_new_subcommands():
+    names = sorted(panel_cmd.command.commands)
+    assert names == ["aggregate", "grader", "resolve", "validate"]
 
 
 def test_round_robin_skips_excluded_models_when_another_is_free():

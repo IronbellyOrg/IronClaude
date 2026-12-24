@@ -1,0 +1,206 @@
+diff --git a/tests/review/test_review_cross_caller.py b/tests/review/test_review_cross_caller.py
+index 8b6598645..a616f50a9 100644
+--- a/tests/review/test_review_cross_caller.py
++++ b/tests/review/test_review_cross_caller.py
+@@ -425,3 +425,152 @@ def test_leg_e_static_workflow_calls_reflect_with_defaults():
+         line for line in reflect.splitlines() if line.startswith("- `--t2-engine")
+     )
+     assert "default `panel`" in flag_line
++
++
++# ---- leg F (issue 1438): each consumer keeps its reviewers, and a grader never shares a judge's family ----
++
++_SONNET, _HAIKU, _OPUS = "claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-6"
++_GATEWAY = ["muse-wonder-1.0", "gpt-6.1-sol", "muse-ember-1.1"]
++_UNCOVERED = {"muse"}  # both shipped grader templates are Muse models
++
++
++def _workflow_call() -> tuple[list[str], dict]:
++    """Workflow plan review has no resolve command: its Wave 4 line calls reflect, which has one."""
++    section = WORKFLOW_SKILL.read_text().split("## Wave 4 — Reflect", 1)[1]
++    assert "/sc:reflect --mode pre --spec" in section.split("## Wave 4R", 1)[0]
++    return _reflect_panel_engine()
++
++
++CONSUMERS = {
++    "document review loop": (
++        _spec_panel,
++        {"anthropic-only": [_SONNET, _HAIKU, _HAIKU], "gateway": _GATEWAY},
++    ),
++    "reflect default Tier 2": (
++        _reflect_panel_engine,
++        {"anthropic-only": [_SONNET, _HAIKU], "gateway": _GATEWAY},
++    ),
++    "workflow plan review": (
++        _workflow_call,
++        {"anthropic-only": [_SONNET, _HAIKU], "gateway": _GATEWAY},
++    ),
++}
++
++
++def _in_env(args: list[str], env: str) -> list[str]:
++    """The consumer's own command, with the environment set to `env`."""
++    out = list(args)
++    if "--env" in out:
++        out[out.index("--env") + 1] = env
++    else:
++        out += ["--env", env]
++    return out
++
++
++def _grader(judge: str, env: str, *extra: str):
++    return run(
++        "review",
++        "panel",
++        "grader",
++        "--judge-model",
++        judge,
++        "--run-id",
++        RUN_ID,
++        "--env",
++        env,
++        *extra,
++    )
++
++
++@pytest.mark.parametrize("consumer", sorted(CONSUMERS))
++def test_leg_f_consumer_resolution_is_unchanged_and_its_grader_is_separated(consumer):
++    from superclaude.cli.review import panel as pnl
++
++    command, pinned = CONSUMERS[consumer]
++    args, as_written = command()
++    # As written first: a changed `--env` in the consumer's own command must not be overridden away.
++    assert [r["model"] for r in as_written["reviewers"]] == pinned["anthropic-only"]
++    classes = pnl.load_tiers()["classes"]
++    for env, models in pinned.items():
++        got = [r["model"] for r in _resolve(_in_env(args, env))["reviewers"]]
++        assert got == models, f"{consumer}: the {env} resolution changed to {got}"
++    for judge in pinned["gateway"]:
++        out = _grader(judge, "gateway")
++        if classes[judge] in _UNCOVERED:
++            assert out.exit_code == 1 and "FamilyCollision" in out.output
++            continue
++        assert out.exit_code == 0, out.output
++        picked = json.loads(out.output)["resolution"]["reviewers"]
++        assert classes[judge] not in {classes[r["model"]] for r in picked}
++
++
++@pytest.mark.parametrize("consumer", sorted(CONSUMERS))
++def test_leg_f_anthropic_only_refuses_stand_ins_and_takes_an_equal_arm(
++    consumer, tmp_path
++):
++    """The environment the consumers resolve in. Every packaged passing arm is a non-Claude model,
++    so the shipped graders are all refused there; a fixture arm shows what would pass."""
++    command, pinned = CONSUMERS[consumer]
++    command()  # the consumer's instruction file still names its command
++    templates = {}
++    for name, tier in (("stand-in", "tier2"), ("equal", "tier1a")):
++        path = tmp_path / f"{name}.json"
++        slot = {"slot_id": "g", "tier": tier, "count": 1, "strategy": "fixed"}
++        path.write_text(
++            json.dumps(
++                {
++                    "schema": "review-panel/1",
++                    "template_id": name,
++                    "version": "1.0.0",
++                    "distinct_across_slots": False,
++                    "apply_to": ["first"],
++                    "slots": [slot],
++                }
++            )
++        )
++        templates[name] = str(path)
++    evaluated = tmp_path / "evaluated.json"
++    arm = {"id": "opus", "seats": [_OPUS], "mode": "majority"}
++    evaluated.write_text(
++        json.dumps({"schema": "review-grader-evaluated/1", "arms": [arm]})
++    )
++    for judge in sorted(set(pinned["anthropic-only"])):
++        packaged = _grader(judge, "anthropic-only")
++        assert packaged.exit_code == 1 and "FamilyCollision" in packaged.output
++        out = _grader(
++            judge,
++            "anthropic-only",
++            "--candidates",
++            f"{templates['stand-in']},{templates['equal']}",
++            "--evaluated",
++            str(evaluated),
++        )
++        assert out.exit_code == 0, out.output
++        data = json.loads(out.output)
++        assert data["template_id"] == "equal"
++        # Haiku is the only stand-in, so for a Haiku judge the stand-in tier has no model at all.
++        why = "no model left" if judge == _HAIKU else "stand-in seat in tier2"
++        assert why in data["rejected"][0]["reason"]
++
++
++DECIDE_TEMPLATES = {
++    "decide-eval-solo-t1b": [_SONNET],
++    "decide-eval-solo-t3": ["glm-5.4"],
++    "decide-eval-small2": ["glm-5.4", "qwen4-max"],
++    "decide-eval-small3": ["gpt-6-luna", "qwen4-max", "glm-5.4"],
++}
++
++
++@pytest.mark.parametrize("name", sorted(DECIDE_TEMPLATES))
++def test_leg_f_decide_templates_resolve_as_before_and_get_another_family(name):
++    from superclaude.cli.review import panel as pnl
++
++    out = _resolve(["--template", f"@{name}", "--run-id", RUN_ID, "--env", "gateway"])
++    models = [r["model"] for r in out["reviewers"]]
++    assert models == DECIDE_TEMPLATES[name]
++    classes = pnl.load_tiers()["classes"]
++    for judge in models:
++        res = _grader(judge, "gateway")
++        assert res.exit_code == 0, res.output
++        picked = json.loads(res.output)["resolution"]["reviewers"]
++        assert classes[judge] not in {classes[r["model"]] for r in picked}
+diff --git a/tests/review/test_review_panel_reflect_profile.py b/tests/review/test_review_panel_reflect_profile.py
+index ff232beb1..ea2100d91 100644
+--- a/tests/review/test_review_panel_reflect_profile.py
++++ b/tests/review/test_review_panel_reflect_profile.py
+@@ -15,6 +15,7 @@ from pathlib import Path
+ import pytest
+ from click.testing import CliRunner
+ from review_panel_golden import golden_panel
++from test_review_cross_caller import REFLECT_SKILL, _resolve_args
+ 
+ from superclaude.cli.review import panel as pnl
+ from superclaude.cli.review import panel_cmd
+@@ -229,3 +230,36 @@ def test_resolve_cmd_passes_sequence_into_the_round_robin_rule(tmp_path):
+     ok = runner.invoke(panel_cmd.command, [*base, "--sequence", "2"])
+     assert ok.exit_code == 0, ok.output
+     assert len(json.loads(ok.output)["reviewers"]) == 2
++
++
++# ------------------------------------------------------------ issue 1438: grader beside reflect Tier 2
++
++
++def test_reflect_default_tier2_keeps_its_reviewers_and_the_limit_of_three(
++    tiers, monkeypatch
++):
++    """The command comes from reflect's own instruction file (its default Tier 2); a grader for one
++    of its reviewers, as judge, is of another family (gateway) or refused (anthropic-only, no
++    passing Claude grader)."""
++    for name in ("SUPERCLAUDE_REVIEW_PANEL", "SUPERCLAUDE_REVIEW_TIERS"):
++        monkeypatch.delenv(name, raising=False)
++    skill = REFLECT_SKILL.read_text()
++    args = _resolve_args(
++        skill[skill.index("**Panel-mode steps") :], "reflect's 'Panel-mode steps' block"
++    )
++    runner = CliRunner()
++    res = runner.invoke(panel_cmd.command, ["resolve", *args])
++    assert res.exit_code == 0, res.output
++    models = [r["model"] for r in json.loads(res.output)["reviewers"]]
++    assert models == [SONNET, HAIKU]
++    assert pnl._REFLECT_MAX_REVIEWERS == 3 and len(models) <= 3
++    for judge in models:
++        base = ["grader", "--judge-model", judge, "--run-id", "r1", "--env"]
++        gateway = runner.invoke(panel_cmd.command, [*base, "gateway"])
++        assert gateway.exit_code == 0, gateway.output
++        picked = json.loads(gateway.output)["resolution"]["reviewers"]
++        assert tiers["classes"][judge] not in {
++            tiers["classes"][r["model"]] for r in picked
++        }
++        own = runner.invoke(panel_cmd.command, [*base, "anthropic-only"])
++        assert own.exit_code == 1 and "FamilyCollision" in own.output

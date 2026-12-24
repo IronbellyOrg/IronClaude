@@ -5,12 +5,14 @@ fixed list of checks all pass, in this order:
 
 1. ``config``: the platform, ``cycle.load_config`` and ``cycle.validate_setup`` (the logic of
    ``check-config``);
-2. ``label``: the trigger label exists on the repository (created through ``repo_init``);
-3. ``init_state``: the state directory and store exist (a store that already exists is kept, never
+2. ``approvers``: the approver lines of ``cycle.roster_report`` do not say that nobody can
+   approve (``no_approver_evidence``);
+3. ``label``: the trigger label exists on the repository (created through ``repo_init``);
+4. ``init_state``: the state directory and store exist (a store that already exists is kept, never
    re-initialised);
-4. ``dry_run``: one dry-run cycle exits 0 (the logic of ``once --dry-run``);
-5. ``lock``: while the store lock is held, a second cycle ends with exit 75;
-6. ``restart``: the state document reloads, a second dry-run exits 0, and ``dispatch.json`` is
+5. ``dry_run``: one dry-run cycle exits 0 (the logic of ``once --dry-run``);
+6. ``lock``: while the store lock is held, a second cycle ends with exit 75;
+7. ``restart``: the state document reloads, a second dry-run exits 0, and ``dispatch.json`` is
    byte-for-byte what it was before the first dry-run.
 
 When every step passes the config is rewritten with ``enabled: true`` (an atomic replace that
@@ -44,7 +46,15 @@ REPORT_FILE = "first-run.txt"
 _FAILED_HEAD = re.compile(r"first-run: failed ([a-z_]+):")
 LOCK_HELD_EXIT = 75
 
-STEPS = ("config", "label", "init_state", "dry_run", "lock", "restart")
+STEPS = (
+    "config",
+    "approvers",
+    "label",
+    "init_state",
+    "dry_run",
+    "lock",
+    "restart",
+)
 
 
 @dataclass(frozen=True)
@@ -256,7 +266,16 @@ def first_run(
         )
     )
 
-    # 2. the trigger label (created when missing) and the Approved field (reported only)
+    # 2. approvers: a watcher nobody can approve for is never switched on
+    if "warning: no_approver_evidence" in lines:
+        unread = "warning: approver_roles_on_unreadable" in lines
+        reason = "approvers_unreadable" if unread else "no_approver_evidence"
+        step = Step("approvers", False, reason)
+        steps.append(step)
+        return done(step)
+    steps.append(Step("approvers", True))
+
+    # 3. the trigger label (created when missing) and the Approved field (reported only)
     # the config's own trigger label is the one the cycle reads, whatever the default is now
     own = replace(defaults, trigger_label=config.trigger_label)
     label = repo_init.ensure_trigger_label(config.repo, own, runner)
@@ -271,7 +290,7 @@ def first_run(
         return done(step)
     steps.append(Step("label", True, label))
 
-    # 3. the state directory and store; an existing store is kept, never re-initialised
+    # 4. the state directory and store; an existing store is kept, never re-initialised
     try:
         record.init_state(config.state_dir, now())
         steps.append(Step("init_state", True, "created"))

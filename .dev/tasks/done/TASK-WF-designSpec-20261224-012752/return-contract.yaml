@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261224-011432
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 3}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: fc6e00509bb32066da45fac93c105749485c5882e5ed4f29595917702c2f50ea
+status: success
+slug: TASK-WF-designSpec-20261224-012752
+plan_path: ./TASK-WF-designSpec-20261224-012752.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261223-185220-tier-slot-aliases/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1716/.dev/reflect/pre-tier-slot3-1716/review-report.md
+unresolved:
+  - "Notes not repaired: Task 7 lists the two launcher line numbers in the reverse order; Task 1 does not ask the handover notes to report the size estimate (about 515 lines against the issue's under 300)."
+  - "After the three medium repairs, only the changed lines and the design copy were reviewed again, not the whole plan."

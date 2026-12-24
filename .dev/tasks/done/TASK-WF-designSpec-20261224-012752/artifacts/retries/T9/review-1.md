@@ -1,0 +1,11 @@
+start=a6c29cd4e22440caf15908e150fcfd09e5842e51 tree=f9ac40e38f162727518ea9ecccb2f05785dabe96
+
+- **T9.AC1, met** (how the agent name, logs and tests cope when the model changes): `docs/reference/model-aliases.md:224-234`
+- **T9.AC2, met** (which kind of name to use, slot numbers, where stand-ins are not accepted): `docs/reference/model-aliases.md:203-212`
+- **T9.AC3, met** (refusals, empty slot, failing model, GLM rule, log fields, limits): `docs/reference/model-aliases.md:220`, `docs/reference/model-aliases.md:236-269`. One sentence in this part is wrong (F1.1).
+- **T9.AC4, met** (an example of each form, and the corrected log-pairing sentence): `docs/reference/model-aliases.md:192`, `docs/reference/model-aliases.md:198-201`
+- **T9.AC5, met** (the three export lines are unchanged and the two test files pass): `docs/reference/model-aliases.md:11-13`, `.dev/tasks/to-do/TASK-WF-designSpec-20261224-012752/artifacts/t9-test.log:53`
+- **T9.AC6, met** (full test run, lint and sync check): `.dev/tasks/to-do/TASK-WF-designSpec-20261224-012752/artifacts/t9-test.log:8-12`, `:25-48`, `:50`
+
+F1.1 sev=blocking trigger=B2 ac=scope at=docs/reference/model-aliases.md:238 anchor=src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:713 chk=n,y,n,n family=refusal-log-line-count fix=Say "the log gets one `STAND-IN refused` line" and, if wanted, add that a mistyped name also logs the model-list lookup first=A1 origin=new: The page says a refused request puts one line in the log. That is false for a mistyped name, the first row of the refusal table. The proxy first logs the model-list refresh result (`local-gateway-alias-proxy.py:770` or `:772`), then `WARN unknown alias` (`:713`), then the refusal line (`:751`). The requirement itself, exactly one `STAND-IN refused` line, is correctly met by the code.
+F1.2 sev=minor trigger=none ac=T9.AC1 at=docs/reference/model-aliases.md:229 anchor=src/superclaude/skills/ccsession-tag/models.py:875-879 chk=n,n,n,n family=slot-change-table-glm fix=Add "(except GLM)" to the cell first=A1 origin=new: The table says a bare slot "answers with the new family" when another family is put in it. If the new family is GLM, another model answers. The page states this exception at lines 201 and 220, just around the table, so I did not count it as a false claim.

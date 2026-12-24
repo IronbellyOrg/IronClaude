@@ -249,6 +249,7 @@ def curation(agent=False):
         "tiers": every if agent else tiers,
         "tier_problem": problem,
         "access": access,
+        "data": data,
     }
 
 
@@ -448,16 +449,9 @@ def named_fallback(model, agent=False):
     so a model the owner can use keeps its in-role failover list.
     """
     for wide in (False, True)[: 1 + bool(agent)]:
-        candidates = []
-        for name, tier in curation(wide)["tiers"].items():
-            number = re.fullmatch(r"tier(\d+)([a-z]?)", name)
-            for position, entry in enumerate(tier["models"]):
-                if entry[1] == model:
-                    candidates.append(
-                        ((position, int(number[1]), number[2]), name, tier, entry)
-                    )
-        if candidates:
-            _, name, tier, first = min(candidates, key=lambda item: item[0])
+        found = model_data.best_slot(curation(wide)["tiers"], model)
+        if found:
+            _, name, tier, first = found
             entries = [first]
             for entry in tier["models"]:
                 if entry[1] not in {m for _, m, _ in entries}:
@@ -679,7 +673,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length else b""
         # un-alias the model field on the way out
         tier_name = ""
+        stand_in = ""
         obj = None
+        # Claude Code sets this header on every request an agent makes (observed
+        # 2026-12-01, .dev/research/932-agent-origin-20261201/) and on no other.
+        # A header is not authentication: a person could send it, which gives
+        # no tier an agent file naming that tier does not already give.
+        agent = bool((self.headers.get("x-claude-code-agent-id") or "").strip())
         if body:
             try:
                 obj = json.loads(body)
@@ -693,6 +693,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 )
                 if re.fullmatch(r"[0-9]{1,2}[a-z]?", tier):  # tier2, tier1a
                     tier_name = f"tier{tier}"
+                elif isinstance(m, str) and (
+                    model_data.FAMILY_NAME.fullmatch(m)
+                    or model_data.SLOT_NAME.fullmatch(m)
+                ):
+                    stand_in = m  # never looked up as a server model name
                 elif isinstance(m, str) and m.startswith("claude-gw-"):
                     with _lock:
                         known = m in alias_to_real
@@ -706,13 +711,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         audit(f"REQUEST alias={m} -> real={real}")
                     else:
                         audit("WARN unknown alias (not in upstream /v1/models)")
+                        if model_data.STAND_IN_LIKE.match(m):
+                            stand_in = m  # mistyped: refused, not sent on
             except (ValueError, TypeError):
                 tier_name = ""
-        # Claude Code sets this header on every request an agent makes (observed
-        # 2026-12-01, .dev/research/932-agent-origin-20261201/) and on no other.
-        # A header is not authentication: a person could send it, which gives
-        # no tier an agent file naming that tier does not already give.
-        agent = bool((self.headers.get("x-claude-code-agent-id") or "").strip())
+        # Outside the parse guard too: a stand-in name is never sent on.
+        if stand_in:
+            return self._forward_stand_in(stand_in, obj, agent)
         if tier_name:
             # Outside the parse guard: an error while routing must never send
             # the request on again under its alias name.
@@ -723,6 +728,36 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 name, tier = fallback
                 return self._forward_tier(name, obj, tier=tier, agent=agent)
         return self._proxy(body=body)
+
+    def _forward_stand_in(self, name, obj, agent):
+        """A family or slot name, resolved from one reading of the settings."""
+        rules = curation(agent)
+        # Request text goes into the log and the reply: safe characters only.
+        asked = re.sub(r"[^A-Za-z0-9._\[\]-]", "", name)[:128]
+        agent_id = self.headers.get("x-claude-code-agent-id") or ""
+        agent_id = re.sub(r"[^A-Za-z0-9_-]", "", agent_id)[:64] or "-"
+        tag = f"asked={asked} agent={agent_id}"
+        try:
+            # An empty tier list must not reach the lookup: it would name the
+            # wrong problem.
+            if not rules["tier_mode"]:
+                raise ValueError("tier routing is off")
+            if rules["tier_problem"]:
+                raise ValueError(rules["tier_problem"])
+            tier_name, tier, passed = model_data.stand_in_tier(
+                name, rules["data"], rules["tiers"], rules["access"]
+            )
+        except ValueError as exc:
+            audit(f"STAND-IN refused {tag}: {exc}")
+            return self._send_error_json(
+                400, "invalid_request_error", f"ccsession {asked}: {exc}"
+            )
+        if passed:
+            audit(
+                f"TIER {tier_name}: {tag} {passed[0]} {passed[1]} "
+                "passed over (GLM runs only when no other model can)"
+            )
+        return self._forward_tier(tier_name, obj, tier=tier, agent=agent, tag=f"{tag} ")
 
     def _refresh_models(self):
         """Rebuild alias map from upstream using this request's auth header."""
@@ -838,24 +873,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return ("unreachable", exc)
         return ("reply", conn, resp)
 
-    def _forward_tier(self, name, obj, tier=None, agent=False):
-        """One list walk, shared by tier requests and allowed named models.
+    def _forward_tier(self, name, obj, tier=None, agent=False, tag=""):
+        """One list walk, shared by tier requests, allowed named models and
+        stand-in names.
 
         `agent`: the request came from an agent, so the owner's role limit does
-        not apply (curation(agent=True) holds every defined tier).
+        not apply (curation(agent=True) holds every defined tier). `tag`: for a
+        stand-in request, "asked=... agent=... " for every TIER line.
         """
         rules = curation(agent)
         tier = tier if tier is not None else rules["tiers"].get(name)
         if not tier:
             why = rules["tier_problem"] or model_data.unavailable(name, rules["access"])
-            audit(f"TIER {name}: cannot route ({why})")
+            audit(f"TIER {name}: {tag}cannot route ({why})")
             return self._send_error_json(
                 400, "invalid_request_error", f"ccsession {name}: {why}"
             )
         access = rules["access"]
         if agent and access and name not in access["allowed"]:
             audit(
-                f"TIER {name}: agent request (x-claude-code-agent-id); role limit not applied"
+                f"TIER {name}: {tag}agent request (x-claude-code-agent-id); role limit not applied"
             )
         tier_window = tier["window"]
         last = None  # (status, headers, raw) of the last error seen
@@ -874,14 +911,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             wait = FIRST_BYTE_TIMEOUT if obj.get("stream") else None
             result = self._open_upstream(json.dumps(obj).encode(), wait=wait)
             if result[0] == "unreachable":
-                audit(f"TIER {name}: gateway unreachable ({result[1]}); not switching")
+                audit(
+                    f"TIER {name}: {tag}gateway unreachable ({result[1]}); not switching"
+                )
                 return self._send_error_json(
                     502, "api_error", unreachable_message(result[1])
                 )
             if result[0] == "timeout":
                 count, until = model_failed(model, immediate=True)
                 audit(
-                    f"TIER {name}: {slot} {model} gave no reply in {FIRST_BYTE_TIMEOUT:.0f}s; kind=server count={count}; -> next model; park_seconds={until - time.time():.0f} cooling down until {datetime.datetime.fromtimestamp(until).isoformat(timespec='seconds')}"
+                    f"TIER {name}: {tag}{slot} {model} gave no reply in {FIRST_BYTE_TIMEOUT:.0f}s; kind=server count={count}; -> next model; park_seconds={until - time.time():.0f} cooling down until {datetime.datetime.fromtimestamp(until).isoformat(timespec='seconds')}"
                 )
                 last = (
                     504,
@@ -900,12 +939,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             _, conn, resp = result
             if resp.status < 400:
                 model_succeeded(model)
+                served = "unknown"  # stays so if streaming fails
                 try:
-                    return self._stream(resp.status, resp.headers, resp)
+                    served = self._stream(resp.status, resp.headers, resp) or served
+                    return None
                 finally:
                     conn.close()
+                    # On this line the tag follows "; answered", so what reads
+                    # "slot -> model; answered" still matches.
+                    said = ""
+                    if tag:
+                        served = re.sub(r"\s", "", served)[:128] or "unknown"
+                        said = f" {tag}served={served}"
                     audit(
-                        f"TIER {name}: {slot} -> {model}; answered status={resp.status} count=0"
+                        f"TIER {name}: {slot} -> {model}; answered{said} status={resp.status} count=0"
                     )
             cut_off = False
             status = resp.status
@@ -954,42 +1001,42 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     ),
                 )
                 audit(
-                    f"TIER {name}: {slot} {model} -> next model ({status} {reason}); kind=usage count={count}; cooling down until {datetime.datetime.fromtimestamp(until).isoformat(timespec='seconds')}; error={message}"
+                    f"TIER {name}: {tag}{slot} {model} -> next model ({status} {reason}); kind=usage count={count}; cooling down until {datetime.datetime.fromtimestamp(until).isoformat(timespec='seconds')}; error={message}"
                 )
                 last = (status, headers, raw)
                 continue
             if not too_large and (cut_off or status in (408, 429, 500, 502, 503, 504)):
                 count, until = model_failed(model)
                 audit(
-                    f"TIER {name}: {model} status={status} kind=server count={count}; error={message}"
+                    f"TIER {name}: {tag}{model} status={status} kind=server count={count}; error={message}"
                 )
                 if until:
                     audit(
-                        f"TIER {name}: {model} -> next model; park_seconds={until - time.time():.0f} cooling down until {datetime.datetime.fromtimestamp(until).isoformat(timespec='seconds')}"
+                        f"TIER {name}: {tag}{model} -> next model; park_seconds={until - time.time():.0f} cooling down until {datetime.datetime.fromtimestamp(until).isoformat(timespec='seconds')}"
                     )
                     last = (status, headers, raw)
                     continue
                 return self._send_body(status, headers, raw)
             audit(
-                f"TIER {name}: {model} status={status} kind=request count={count}; error={message}"
+                f"TIER {name}: {tag}{model} status={status} kind=request count={count}; error={message}"
             )
             # A backup (not the tier's main model) that cannot hold the
             # conversation: try the next backup (spec section 6).
             if position > 0 and too_large:
                 audit(
-                    f"TIER {name}: backup {model} rejected the request as too large; trying the next one"
+                    f"TIER {name}: {tag}backup {model} rejected the request as too large; trying the next one"
                 )
                 last = size_error = (resp.status, headers, raw)
                 continue
             if status == 400 and _TEXT_ONLY in text.lower():
                 audit(
-                    f"TIER {name}: {model} takes only text; trying the next model, not parking it"
+                    f"TIER {name}: {tag}{model} takes only text; trying the next model, not parking it"
                 )
                 last = text_only_error = (status, headers, raw)
                 continue
             if status == 400 and _EFFORT_REJECT in text.lower():
                 audit(
-                    f"TIER {name}: {model} rejects this thinking effort; trying the next model, not parking it"
+                    f"TIER {name}: {tag}{model} rejects this thinking effort; trying the next model, not parking it"
                 )
                 last = effort_error = (status, headers, raw)
                 continue
@@ -1003,7 +1050,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             note = f"ccsession: no available {tier['label']} model can hold this conversation"
             if waits:
                 note += f"; the others are out of usage{retry}"
-            audit(f"TIER {name}: {note}")
+            audit(f"TIER {name}: {tag}{note}")
             status, headers, raw = size_error
             return self._send_body(status, headers, with_note(raw, note))
         if effort_error:
@@ -1012,10 +1059,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             what = "this request" if text_only_error else "this thinking effort"
             if waits:
                 note = f"ccsession: the {tier['label']} models that did not reject {what} are out of usage{retry}"
-                audit(f"TIER {name}: {note}")
+                audit(f"TIER {name}: {tag}{note}")
                 return self._send_error_json(429, "rate_limit_error", note)
             note = f"ccsession: no available {tier['label']} model accepts {what}"
-            audit(f"TIER {name}: {note}")
+            audit(f"TIER {name}: {tag}{note}")
             status, headers, raw = effort_error
             return self._send_body(status, headers, with_note(raw, note))
         if text_only_error:
@@ -1024,15 +1071,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 # image, so this is a wait (429, which Claude Code retries),
                 # not a refusal.
                 note = f"ccsession: the {tier['label']} models that did not reject the image are out of usage{retry}"
-                audit(f"TIER {name}: {note}")
+                audit(f"TIER {name}: {tag}{note}")
                 return self._send_error_json(429, "rate_limit_error", note)
             # Every model that could answer takes only text: say so, not "out of usage".
             note = f"ccsession: no available {tier['label']} model accepts an image in this conversation"
-            audit(f"TIER {name}: {note}")
+            audit(f"TIER {name}: {tag}{note}")
             status, headers, raw = text_only_error
             return self._send_body(status, headers, with_note(raw, note))
         note = f"ccsession: all {tier['label']} models are out of usage{retry}"
-        audit(f"TIER {name}: {note}")
+        audit(f"TIER {name}: {tag}{note}")
         if last:
             status, headers, raw = last
             return self._send_body(status, headers, with_note(raw, note))
@@ -1069,6 +1116,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         # File logging never precedes forwarding the first streamed bytes.
         if served:
             audit(f"RESPONSE backend served model={served}")
+        return served
 
 
 class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):

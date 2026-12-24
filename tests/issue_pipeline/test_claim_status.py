@@ -457,6 +457,51 @@ def test_source_mode_with_an_unreadable_list_is_a_closed_refusal(
     assert result.exit_code == 2 and result.output == "refused:approvers_unreadable\n"
 
 
+@pytest.mark.parametrize(
+    ("maintain", "admin", "account", "allowed", "code"),
+    [
+        ((APPROVER_ID,), (), APPROVER_ID + 1, True, 0),  # a maintain holder
+        ((), (), APPROVER_ID, True, 1),  # the launch account with write only
+        ((), (APPROVER_ID,), APPROVER_ID, True, 0),
+        ((), (APPROVER_ID,), APPROVER_ID, False, 1),
+    ],
+)
+def test_roles_only_config_through_the_real_loader(
+    home, monkeypatch, maintain, admin, account, allowed, code
+) -> None:
+    """No list and no owner_account_id: the role lists are the only approvers."""
+    world = make_world(home, approvers_file=None, approver_roles=True).issue(N)
+    world.account_id = account
+    script_roles(
+        world,
+        maintain=[holder(i) for i in maintain],
+        admin=[
+            {**holder(i), "role_name": "admin", "permissions": {"admin": True}}
+            for i in admin
+        ],
+    )
+    cfg = world.config
+    path = home / "roles.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "project_id": cfg.project_id,
+                "worktree": str(cfg.worktree),
+                "approver_roles": "on",
+                "approval_launch_account_allowed": allowed,
+                "state_dir": str(cfg.state_dir),
+            }
+        )
+    )
+    monkeypatch.setattr(cli_mod, "_make_runner", lambda: world.runner)
+    result = CliRunner().invoke(
+        issue_pipeline_group, ["claim-status", str(N), "--config", str(path)]
+    )
+    assert not world.runner.unexpected, world.runner.unexpected
+    assert result.exit_code == code, result.output
+
+
 def test_a_bad_repo_is_refused_before_any_call(monkeypatch) -> None:
     result = CliRunner().invoke(
         issue_pipeline_group, ["claim-status", str(N), "--repo", "a/b/c"]

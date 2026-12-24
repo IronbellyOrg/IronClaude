@@ -1,4 +1,4 @@
-"""Task 19: generate one repo's config, approvers file and state directory.
+"""Task 19: generate one repo's config and state directory.
 
 Every path is under ``tmp_path``; HOME is redirected there too, so a write to the real home
 would show as a file under ``tmp_path / "home"`` and the tests assert there is none.
@@ -13,22 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import cycle, defaults, generate, github, repos
+from superclaude.cli.issue_watch import cycle, defaults, generate, repos
 
-from .conftest import approvers_reply, result
+from .conftest import result
 
 LAUNCH_ID = 1001
-LIST_TEXT = "# approvers\n11\n22\n"
-NOT_FOUND = result(
-    stdout=json.dumps({"data": {"repository": {"object": None, "ref": None}}})
-)
-
-
-def _list_argv(name: str = "IronClaude") -> tuple[str, ...]:
-    path = f"{defaults.APPROVERS_DIR}/{name}.txt"
-    return tuple(
-        github.argv_approvers_source(github.REPO, defaults.APPROVERS_BRANCH, path)
-    )
 
 
 def _record(name: str = "IronClaude", slug: str = "IronbellyOrg/IronClaude"):
@@ -46,25 +35,14 @@ def _world(
     *,
     account=LAUNCH_ID,
     projects=("PVT_one",),
-    approvers=LIST_TEXT,
-    name: str | None = None,
 ):
-    """A scripted gh for one repo, keyed by the exact argv the module builds.
-
-    ``approvers`` is the text of the list file in the IronClaude repo, a ready
-    ``CommandResult`` (a failed or not-found read) or None for no scripted read.
-    """
-    script = {
+    """A scripted gh for one repo, keyed by the exact argv the module builds."""
+    return {
         tuple(generate.argv_account()): result(stdout=json.dumps({"id": account}))
         if account is not None
         else result(stderr="HTTP 401", returncode=1),
         tuple(generate.argv_projects(slug)): result(stdout=_projects_reply(*projects)),
     }
-    if approvers is not None:
-        script[_list_argv(name or slug.split("/")[1])] = (
-            approvers if not isinstance(approvers, str) else approvers_reply(approvers)
-        )
-    return script
 
 
 class Runner:
@@ -109,32 +87,35 @@ def test_a_repo_with_one_project_gets_a_valid_disabled_config(tmp_path, base) ->
     assert raw["owner_account_id"] == LAUNCH_ID
     assert raw["worktree"] == str(base.worktrees_dir / "IronClaude" / "Coordinator")
     assert raw["state_dir"] == str(base.state_dir / "issue-watch" / "IronClaude")
-    assert "approvers_file" not in raw  # no local approvers file any more (issue 900)
-    assert raw["approvers_source"] == {
-        "repo": github.REPO,
-        "branch": "integration",
-        "path": ".github/issue-watch-approvers/IronClaude.txt",
-    }
+    assert "approvers_file" not in raw and "approvers_source" not in raw
     loaded = cycle.load_config(config)  # the generated config passes the real loader
     assert loaded.enabled is False and loaded.repo == "IronbellyOrg/IronClaude"
     assert raw["approver_roles"] == "on"
-    assert loaded.approvers_file is None
-    assert loaded.approvers_source == cycle.ApproversSource(**raw["approvers_source"])
+    assert raw["approval_launch_account_allowed"] is True
+    assert loaded.roles_only and not loaded.retired_source_ignored
     assert [p.name for p in config.parent.iterdir()] == ["IronClaude.json"]
     _no_write_under_home(tmp_path)
 
 
-def test_the_generated_config_names_the_list_of_its_own_project(tmp_path, base) -> None:
-    slug = "IronbellyOrg/Coder"
-    runner = Runner(_world(slug))
+def test_a_new_project_needs_nothing_from_the_ironclaude_repo(tmp_path, base) -> None:
+    slug = "IronbellyGroup/Brandnew"
+    runner = Runner(_world(slug))  # any other call, a list read included, would fail
     out = generate.ensure_config(
-        _record("Coder", slug), defaults.Defaults(), runner, base
+        _record("Brandnew", slug), defaults.Defaults(), runner, base
     )
+    assert out.status == "generated"
+    assert runner.calls == [
+        tuple(generate.argv_account()),
+        tuple(generate.argv_projects(slug)),
+    ]
+    assert not [c for c in runner.calls if "IronbellyOrg/IronClaude" in " ".join(c)]
     raw = json.loads(out.config_path.read_text())
-    assert raw["repo"] == slug  # the project's repo ...
-    assert raw["approvers_source"]["repo"] == github.REPO  # ... the list's repo
-    assert raw["approvers_source"]["path"].endswith("/Coder.txt")
-    assert _list_argv("Coder") in runner.calls
+    assert (raw["approver_roles"], raw["approval_launch_account_allowed"]) == (
+        "on",
+        True,
+    )
+    assert raw["enabled"] is False and _mode(out.config_path) == 0o600
+    assert "approvers_file" not in raw and "approvers_source" not in raw
 
 
 def test_file_modes_are_600_and_the_directory_is_700(tmp_path, base) -> None:
@@ -205,15 +186,6 @@ def test_generation_makes_no_collaborators_call_and_turns_roles_on(
     assert not hasattr(out, "approvers_path")  # the generator writes no list file
 
 
-def test_a_list_with_no_id_is_valid_because_roles_are_on(tmp_path, base) -> None:
-    runner = Runner(_world(approvers="# nobody listed yet\n"))
-    out = generate.ensure_config(_record(), defaults.Defaults(), runner, base)
-    assert out.status == "generated" and out.reason is None
-    config = cycle.load_config(out.config_path)
-    config.worktree.mkdir(parents=True)  # validate_setup wants the worktree to exist
-    assert cycle.validate_setup(config) == frozenset()
-
-
 def test_the_fixed_logins_of_the_defaults_are_no_longer_read(tmp_path, base) -> None:
     custom = defaults.Defaults(approver_logins=("somebody",))
     runner = Runner(_world())  # an unscripted users/<login> call would fail the Runner
@@ -235,47 +207,9 @@ def test_a_failed_project_read_is_a_skip_and_writes_nothing(tmp_path, base) -> N
     assert not base.config_dir.exists()
 
 
-def test_a_list_that_is_absent_on_the_trusted_branch_is_a_skip__issue900(
-    tmp_path, base
-) -> None:
-    runner = Runner(_world(approvers=NOT_FOUND))
-    out = generate.ensure_config(_record(), defaults.Defaults(), runner, base)
-    assert (out.status, out.reason) == ("skipped", "no_approvers_in_repo")
-    assert not base.config_dir.exists()
-
-
-@pytest.mark.parametrize(
-    "approvers",
-    [
-        result(stderr="HTTP 502", returncode=1),
-        result(timed_out=True),
-        result(stdout="not json"),
-        "octocat\n",
-        "11\nnot an id\n",
-    ],
-)
-def test_a_failed_read_or_an_invalid_list_is_a_skip__issue900(
-    tmp_path, base, approvers
-) -> None:
-    out = generate.ensure_config(
-        _record(), defaults.Defaults(), Runner(_world(approvers=approvers)), base
-    )
-    assert (out.status, out.reason) == ("skipped", "approvers_read_failed")
-    assert not base.config_dir.exists()
-
-
 def test_the_config_loader_and_the_defaults_agree_on_the_list_folder() -> None:
     assert cycle._SOURCE_DIR == defaults.APPROVERS_DIR + "/"
     assert defaults.APPROVERS_BRANCH == "integration"
-
-
-def test_the_list_is_read_once_and_after_the_project(tmp_path, base) -> None:
-    runner = Runner(_world())
-    generate.ensure_config(_record(), defaults.Defaults(), runner, base)
-    assert runner.calls.count(_list_argv()) == 1
-    assert runner.calls.index(_list_argv()) > runner.calls.index(
-        tuple(generate.argv_projects("IronbellyOrg/IronClaude"))
-    )
 
 
 def test_an_existing_config_is_left_untouched_and_no_call_is_made(
@@ -329,7 +263,6 @@ def test_two_repos_get_two_different_state_dirs(tmp_path, base) -> None:
     assert b.state_dir == base.state_dir / "issue-watch" / "Coder"
     cfg_a, cfg_b = (cycle.load_config(o.config_path) for o in (a, b))
     assert cfg_a.state_dir != cfg_b.state_dir
-    assert cfg_a.approvers_source.path != cfg_b.approvers_source.path
     assert cfg_b.repo == slug
 
 
@@ -359,8 +292,8 @@ def test_every_call_is_a_read_and_each_rest_call_carries_method_get(
 ) -> None:
     runner = Runner(_world())
     generate.ensure_config(_record(), defaults.Defaults(), runner, base)
-    # the account, the Projects and the one approvers list file
-    assert len(runner.calls) == 3
+    # the account and the Projects
+    assert len(runner.calls) == 2
     for argv in runner.calls:
         text = " ".join(argv)
         assert argv[:2] == ("gh", "api")

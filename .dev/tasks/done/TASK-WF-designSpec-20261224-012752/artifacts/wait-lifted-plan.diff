@@ -1,0 +1,33 @@
+19c19
+< - Nothing is built before issue 1402's study has made its last measured call. No file below is edited until Task 2's evidence file says `gate: met`.
+---
+> - The build runs in this checkout at once. No file below is edited until Task 2's evidence file says `gate: met`. Issue 1402 takes integration before its new lock and not again until its study has ended. The change may merge, but it is not installed on this machine (`superclaude install`) before the last stage of that study, because the study runs the real command through the installed proxy.
+21c21
+< - Overlap with issue 1402's study lock: `models.py` is in the lock and compared, so it may not change in the study's checkout before the closing lock. `local-gateway-alias-proxy.py` is recorded by fingerprint but not compared, and the study's calls go through it. The other three files are not in the lock, but issue 1402 also edits `tests/skills/test_model_alias_policy.py`. Issue 1717 also edits `tests/unit/test_ccsession_tiers.py` and `docs/reference/model-aliases.md`.
+---
+> - Issue 1717 edits two of the same files (`tests/unit/test_ccsession_tiers.py`, `docs/reference/model-aliases.md`), so whichever merges second is checked again. Issue 1402 also edits `tests/skills/test_model_alias_policy.py`.
+39c39
+< - For issue 1402 they say: the study keeps the exact model name while it measures; its shipped Haiku agent changes to `claude-gw-current-claude-haiku` before its pull request merges; it brings this change in only once no further lock check runs in its checkout; it still owes the roles-file names, a fresh route proof and three live calls.
+---
+> - For issue 1402 they say: the study keeps the exact model name while it measures; its shipped Haiku agent changes to `claude-gw-current-claude-haiku` before its pull request merges; it takes integration before its new lock and not again until its study has ended; it still owes the roles-file names, a fresh route proof and three live calls.
+43c43
+< ## Phase 2: The build gate
+---
+> ## Phase 2: The base check
+45c45
+< ## Task 2: Record that the build gate is met
+---
+> ## Task 2: Record that the five files are unchanged since the plan's base
+47c47
+< Read `./source.md` sections 2 and 11. Before any code change, write `./artifacts/t2-gate.md` with the evidence that issue 1402's study has made its last measured call. Find the issue 1402 checkout with `git worktree list`. Its task package is `TASK-WF-designSpec-20261223-003354`, under `.dev/tasks` in that checkout; its Task 34 is the last measured stage. If the checkout is gone, use the study's committed `freeze.json` under `.dev/handoff-eval/studies/` on that issue's branch or on `origin/integration`.
+---
+> Read `./source.md` sections 2 and 11. Before any code change, write `./artifacts/t2-gate.md` with the result of comparing the five files in Constraints against the plan's base commit `ac7e461bf`.
+50,53c50,52
+< - `./artifacts/t2-gate.md` starts with `gate: met` or `gate: not met` and names the file and line, or commit, that shows it.
+< - `gate: met` is written only when the package's `progress.md` holds a `T34: complete verdict=compliant` line, or a committed study `freeze.json` holds a `post-study` record.
+< - With `gate: not met`, the task is reported blocked and no task that changes a file outside `./artifacts/` starts.
+< - The file also lists `git fetch origin` followed by `git diff --stat ac7e461bf origin/integration` for the five files in Constraints, and `git diff --stat ac7e461bf` for the working tree. If any of the five files changed since `ac7e461bf`, the file says so and the task is reported blocked so that the plan can be updated first.
+---
+> - `./artifacts/t2-gate.md` starts with `gate: met` or `gate: not met`.
+> - The file lists `git fetch origin` followed by `git diff --stat ac7e461bf origin/integration` for the five files, and `git diff --stat ac7e461bf` for the five files in the working tree, with their output.
+> - `gate: met` is written only when neither comparison shows a change in any of the five files. Otherwise the file says which changed, the task is reported blocked so that the plan can be updated first, and no task that changes a file outside `./artifacts/` starts.

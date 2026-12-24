@@ -1,0 +1,23 @@
+== review tests
+============ 2167 passed, 3 skipped, 1 warning in 95.52s (0:01:35) =============
+== decide tests
+============ 1149 passed, 2 skipped, 1 warning in 85.85s (0:01:25) =============
+== the two files (skips would be listed)
+======================== 41 passed, 1 warning in 0.92s =========================
+== lint and format
+All checks passed!
+2 files already formatted
+== git diff stat of decide modules; status of pinned fixtures and tier file (no line means unchanged)
+== freeze
+verify ok root 8cdd61b1ff3e478c60dea56e66983056529d45eac31d1f0976632bdbd40afbc2
+== broken on purpose: each line must show failures and no skip
+heading: ============ 5 failed, 6 passed, 30 deselected, 1 warning in 3.76s =============
+reflect-env: ============ 5 failed, 6 passed, 30 deselected, 1 warning in 2.96s =============
+reflect-template: ============ 5 failed, 6 passed, 30 deselected, 1 warning in 0.41s =============
+reflect-exclude: ============ 5 failed, 6 passed, 30 deselected, 1 warning in 0.33s =============
+workflow-call: ============ 2 failed, 9 passed, 30 deselected, 1 warning in 0.29s =============
+workflow-engine: ============ 2 failed, 9 passed, 30 deselected, 1 warning in 0.31s =============
+loop-env: ============ 2 failed, 9 passed, 30 deselected, 1 warning in 0.29s =============
+decide-template: ============ 1 failed, 10 passed, 30 deselected, 1 warning in 0.34s ============
+own-model-anthropic-only: ============ 3 failed, 8 passed, 30 deselected, 1 warning in 0.33s =============
+own-model-gateway: ============ 8 failed, 3 passed, 30 deselected, 1 warning in 0.40s =============
