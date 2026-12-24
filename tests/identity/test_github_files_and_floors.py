@@ -50,6 +50,11 @@ def test_every_role_value_has_its_ruleset_file(value):
     assert path.is_file(), f"missing ruleset file {path.relative_to(_REPO)} for {value}"
     body = json.loads(path.read_text(encoding="utf-8"))
     assert body["name"] == f"protect-{value}", f"{path.name}: wrong name for {value}"
+    if value == roles(_REPO)["development"]:
+        # The required check (issue 1736) is this branch's own rule, not a rendered one.
+        body["rules"] = [
+            r for r in body["rules"] if r["type"] != "required_status_checks"
+        ]
     assert body == _applier().render_branch(value), (
         f"{path.name} differs from render_branch({value!r})"
     )

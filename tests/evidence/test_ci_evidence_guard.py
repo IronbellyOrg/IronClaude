@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -10,6 +11,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+
+from superclaude.cli.branch_roles import roles
 
 from .cli_repo import POLICY, ROOT, SCRIPTS, repo_fixture  # noqa: F401
 
@@ -25,6 +28,20 @@ def test_the_job_checks_out_the_whole_history_and_uses_no_secret():
     assert JOB["permissions"] == {"contents": "read"}
     assert "secrets." not in yaml.safe_dump(JOB)
     assert "if" not in JOB and "continue-on-error" not in yaml.safe_dump(JOB)
+
+
+def test_the_job_reports_on_every_pull_request_into_the_development_branch():
+    development = roles(ROOT)["development"]
+    trigger = yaml.safe_load(TEXT)[True]["pull_request"]  # the key `on` parses as True
+    assert set(trigger) == {"branches"}  # a path or type filter would drop some runs
+    assert development in trigger["branches"]
+    # A job skipped because another job failed counts as passing a required check.
+    assert "needs" not in JOB
+    path = ROOT / f".github/rulesets/protect-{development}.json"
+    rules = json.loads(path.read_text(encoding="utf-8"))["rules"]
+    required = next(r for r in rules if r["type"] == "required_status_checks")
+    checks = required["parameters"]["required_status_checks"]
+    assert [c["context"] for c in checks] == [JOB["name"]]
 
 
 def test_the_check_runs_on_pull_requests_and_takes_every_name_from_env():
