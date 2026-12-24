@@ -1264,3 +1264,21 @@ def test_shipping_figures_count_only_arms_an_installed_template_resolves():
     assert figures["fallback"]["uncovered_families"] == ["muse"]
     committed = ge_freeze.storage_dir(layout, study_id) / "shipping.json"
     assert json.loads(committed.read_text(encoding="utf-8")) == figures
+
+
+def test_the_fallback_branch_also_drops_arms_no_template_resolves():
+    passing = {"mode": "majority"}
+    scores = {
+        "study_id": "s",
+        "arms": {
+            "gpt-6.1-sol": {**passing, "seats": ["gpt-6.1-sol"]},
+            "muse-wonder-1.0": {**passing, "seats": ["muse-wonder-1.0"]},
+        },
+        # no smaller arm passes; only muse-wonder has a packaged one-seat template
+        "first_hypothesis": {"passing": ["gpt-6.1-sol", "muse-wonder-1.0"]},
+        "second_hypothesis": {"passing": []},
+    }
+    fallback = gs.shipping_figures(scores, ge_arms.load_tiers())["fallback"]
+    assert fallback["branch"] == "fallback"
+    assert fallback["shipped_candidates"] == ["muse-wonder-1.0"]
+    assert "muse" in fallback["uncovered_families"]

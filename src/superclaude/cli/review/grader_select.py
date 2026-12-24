@@ -127,7 +127,9 @@ def shipping_figures(
 
     small = [i for i in scores["second_hypothesis"]["passing"] if shippable(i)]
     branch = "pass" if small else "fallback"
-    shipped = small if small else list(scores["first_hypothesis"]["passing"])
+    shipped = small or [
+        i for i in scores["first_hypothesis"]["passing"] if shippable(i)
+    ]
     classes = tiers["classes"]
     coverage = {
         family: [
