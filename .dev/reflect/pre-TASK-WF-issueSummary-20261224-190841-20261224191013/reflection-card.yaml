@@ -1,0 +1,105 @@
+schema: reflection-card
+mode: pre
+tier: 1
+plan: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-190841/TASK-WF-issueSummary-20261224-190841.md
+spec: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-190841/source.md
+requirements:
+  - id: INF-001
+    quote: "First, the commit check should use the existing summary header checker and refuse a summary with a missing or wrong header, with a test."
+    at: source.md:36
+    matched_task_ids: [1]
+  - id: INF-002
+    quote: "Second, either a skill that repeats a capture should pass `--attempt` so the earlier saved copy is reused, or the option should be removed."
+    at: source.md:36
+    matched_task_ids: [3]
+  - id: INF-003
+    quote: "Third, either a very large signed login token on a very long line should also be removed from saved output, or the command's help should state that limit."
+    at: source.md:36
+    matched_task_ids: [4]
+  - id: INF-004
+    quote: "A header is required only in files that point to a saved full copy, plus two additions. Put the rule in decide in vcs_evidence.py and in its plugins/superclaude copy."
+    at: source.md:60
+    matched_task_ids: [1]
+  - id: INF-005
+    quote: "Treat any one header line (raw: .dev/evidence/..., summary: kind=..., or @@ raw ...) as the sign of a summary, so a damaged header is refused even when its raw line is gone."
+    at: source.md:60
+    matched_task_ids: [1]
+  - id: INF-006
+    quote: "Always require a header in the retry folders' extras-<k>.md, extras-<k>-<j>.md and attempt-<k>.md, which only the capture command writes."
+    at: source.md:60
+    matched_task_ids: [1]
+  - id: INF-007
+    quote: "Apply the rule only in package artifacts folders and .dev/implement/; skip planning documents and code fences, because 17 committed files quote a header without being summaries."
+    at: source.md:60
+    matched_task_ids: [1]
+  - id: INF-008
+    quote: "Keep the exemption for files moved unchanged, so archiving a package is never blocked. Give the refusal its own rule name and message."
+    at: source.md:60
+    matched_task_ids: [1]
+  - id: INF-009
+    quote: "Tests: refused = a wrong header, a missing raw line, an extras file with no header; allowed = a not-run note, a planning document that quotes a header, an unchanged move."
+    at: source.md:60
+    matched_task_ids: [1]
+  - id: INF-010
+    quote: "Say the limit in the help text: a summary under any other name with no header line at all is not noticed."
+    at: source.md:60
+    matched_task_ids: [2]
+  - id: INF-011
+    quote: "The worktree suggestion is a separate issue: leave scripts/worktree_cleanup.py alone and keep to the three items."
+    at: source.md:61
+    matched_task_ids: [1, 2, 3, 4]
+  - id: INF-012
+    quote: "F5: say where the new options go and run the test that pins the command (tests/skills/test_task_workspace_lifecycle.py)."
+    at: source.md:74
+    matched_task_ids: [3]
+  - id: INF-013
+    quote: "F6: after the retry without the two options, reuse is lost; the next named run writes an \"interrupted\" summary and fails."
+    at: source.md:75
+    matched_task_ids: [3]
+  - id: INF-014
+    quote: "Q2: test each header sign and each always-checked file name on its own."
+    at: source.md:76
+    matched_task_ids: [1]
+  - id: INF-015
+    quote: "F7: only sanitize calls _pieces; redact reaches it through sanitize."
+    at: source.md:77
+    matched_task_ids: [4]
+  - id: INF-016
+    quote: "F8: the stated limit must include files with planning-document names."
+    at: source.md:78
+    matched_task_ids: [2]
+coverage_pct_union: 100
+prior:
+  F1:
+    status: resolved
+    evidence: "tests/vcs/test_stage_plan_bulky_evidence.py:97 is the headerless '@@ raw 1-2' sample; Task 1 replaces it with a complete summary. A search of tests/vcs and tests/evidence found no other sample, and a read-only run of the planned rule over tracked .dev files checked 4 and refused 0."
+  F2:
+    status: resolved
+    evidence: "Task 4 cuts before the earliest uncovered eyJ in the last three dot-separated parts, so a payload eyJ cannot win over the header's (the cut being fixed is _cut_run in src/superclaude/cli/evidence/secrets.py)."
+  F3:
+    status: resolved
+    evidence: "Task 2 repairs without --task-start and --attempt; cli.py:334 'attempt or uuid.uuid4().hex' then gives a new identity, so spool.py:234-249 cannot reuse and the file is rewritten."
+  Q1:
+    status: resolved
+    evidence: "Task 2 adds the no-move, no-copy exception to refs/evidence.md, SKILL.md (Q1b and Q6b) and refs/commit-step.md; refs/retry.md:83 and refs/qa.md:383 defer to refs/evidence.md."
+findings:
+  - id: N1
+    grade: Medium
+    rule: unstated decision in a named rule
+    claim: "Task 1 does not say whether H1 is tried before or after the size rule E1, or what happens to raw output that only quotes a header line. Any non-source, non-planning file name in the checked folders is matched, so a bulky raw log that printed a summary can be refused as H1, whose repair forbids the move; with E1 first, a damaged summary over the limit is sent to --from and wrapped."
+    evidence: "src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py:21 'Guard rules in the order they are tried'; plan Task 1 'otherwise: a file with any line outside a code fence that starts with ...' and 'never wrap this file with --from or a copy'"
+    fix: "State that H1 is tried before E1, and say in the refs/evidence.md exception what to do with a raw output file (not a summary) that only quotes a header line."
+  - id: N2
+    grade: Medium
+    rule: safety of a new repair step
+    claim: "The H1 repair re-runs the command onto the same --out with no cited-file check. Capture replaces that file silently, and only --from refuses a cited file, so a summary that a brief already cites by line (for example extras-<k>.md) can be overwritten with different lines, possibly from a later state of the tree."
+    evidence: "refs/evidence.md:5 'capture silently replaces any file at `--out`'; cli.py:274 '_refuse_cited(root, owner, source)' runs only for --from; refs/retry.md:93 cites 'extras-<k>.md:<line>'"
+    fix: "In the exception, run the cited check of refs/commit-step.md first; if the file is cited, leave it and report it instead of re-running."
+  - id: N3
+    grade: Medium
+    rule: acceptance check misses a dependent
+    claim: "Task 2 edits the Bulky evidence Repair bullet of refs/commit-step.md, but its acceptance criteria do not run the test that pins that bullet's wording. A break would surface only at the final full-suite run."
+    evidence: "tests/skills/test_implement_commit_rules.py:732 'move it with `superclaude evidence capture --from` only when every point there '; plan Task 2 runs only test_implement_evidence.py and test_task_workspace_lifecycle.py"
+    fix: "Add tests/skills/test_implement_commit_rules.py to Task 2's passing tests."
+verdict: pass
+confidence: 0.82

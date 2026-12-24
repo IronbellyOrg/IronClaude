@@ -538,7 +538,14 @@ def _check_files(policy, root: Path, paths) -> tuple[list[str], list[str]]:
 )
 @click.argument("paths", nargs=-1)
 def check_command(staged, span, files, exclude, paths) -> None:
-    """Refuse bulky evidence. Exits 0 to allow, 1 to refuse, 2 if it cannot decide."""
+    """Refuse bulky evidence. Exits 0 to allow, 1 to refuse, 2 if it cannot decide.
+
+    It also refuses a summary with a missing or wrong header in a package's artifacts
+    folders and in .dev/implement/. A file counts as a summary there when it is a retry
+    extras or attempt file, or has a line outside a code fence that starts
+    "raw: .dev/evidence/", "summary: kind=" or "@@ raw ". No other file is noticed, and
+    neither is one with a planning document's or a source file's name.
+    """
     one = staged + (span is not None) + files == 1 and files == bool(paths)
     if not one or (exclude and span is None):
         _say("E-EVIDENCE-CHECK give one of --staged, --range A...B or --files PATH...")

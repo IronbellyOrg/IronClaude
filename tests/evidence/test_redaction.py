@@ -287,6 +287,65 @@ def test_a_token_after_a_colour_code_with_no_digit_is_removed(escape):
     assert token not in secrets.redact(f"x{escape}{token}")
 
 
+def _web_token(header: int, payload: int, signature: int = 20) -> str:
+    """A token of that many characters in each part; header and payload start alike."""
+    lead = "ey" + "J"
+    return ".".join(
+        (lead + "a" * (header - 3), lead + "b" * (payload - 3), "c" * signature)
+    )
+
+
+def test_a_very_large_web_token_across_a_read_edge_is_removed():
+    token = _web_token(100, 69_800, 98)
+    head = "," * ((1 << 20) - 66_000)  # the first read ends inside the payload
+    tail = " " + "," * 65
+    assert (len(token), len(head + token + tail)) == (70_000, 1_052_642)
+    text, facts = _clean(head + token + tail)
+    assert text == head + "[redacted:jwt]" + tail
+    assert facts.redactions == 1
+
+
+def _small_reads(monkeypatch, cap: int = 1 << 12) -> None:
+    monkeypatch.setattr(secrets, "_CHUNK", 64)
+    monkeypatch.setattr(secrets, "_WINDOW", 64)
+    monkeypatch.setattr(secrets, "_JWT_CAP", cap, raising=False)
+
+
+@pytest.mark.parametrize(
+    "header, payload",
+    [(200, 40), (20, 200)],
+    ids=["cut-in-the-header", "cut-after-the-payload-eyj"],
+)
+def test_an_unfinished_web_token_is_carried_whole(monkeypatch, header, payload):
+    _small_reads(monkeypatch)
+    token = _web_token(header, payload)
+    for pad in range(1, 140):
+        head, tail = "," * pad, " done\nnext\n"
+        text, facts = _clean(head + token + tail)
+        assert text == head + "[redacted:jwt]" + tail, pad
+        assert facts.redactions == 1
+
+
+@pytest.mark.parametrize("before", ["", "sk" + "-" + "d" * 20], ids=["alone", "sk-key"])
+def test_a_web_token_longer_than_the_cap_is_removed_unseen(monkeypatch, before):
+    _small_reads(monkeypatch, cap=256)
+    token = before + _web_token(30, 2000)
+    for pad in range(1, 140):
+        head, tail = "," * pad, " done\nnext\n"
+        text, facts = _clean(head + token + tail)
+        assert text == head + "[redacted:jwt]" + tail, pad
+        assert facts.redactions == 1
+
+
+def test_a_long_run_that_only_holds_the_token_lead_is_kept(monkeypatch):
+    _small_reads(monkeypatch)
+    for pad in range(1, 140):
+        line = "," * pad + "ey" + "J" + "a" * 1000 + " done\n"
+        text, facts = _clean(line)
+        assert text == line, pad
+        assert facts.redactions == 0
+
+
 def test_a_cut_never_moves_into_a_secret_to_start_at_a_shorter_one():
     # A web token that starts just after the cut, with a chat-token shape inside it.
     jwt = ".".join(

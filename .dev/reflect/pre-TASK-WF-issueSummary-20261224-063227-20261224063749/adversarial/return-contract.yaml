@@ -1,0 +1,12 @@
+# Return contract of sc:adversarial-protocol
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1701/.dev/reflect/pre-TASK-WF-issueSummary-20261224-063227-20261224063749/adversarial/merged-verdict.yaml"
+  convergence_score: 0.81
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1701/.dev/reflect/pre-TASK-WF-issueSummary-20261224-063227-20261224063749/adversarial/"
+  status: "partial"  # scoring pass 1 was not independent of pass 2; 3 points left unagreed by the advocates
+  base_variant: "opus:qa"
+  unresolved_conflicts: 3  # C-005, C-009, A-002
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []  # invariant probe skipped at depth quick

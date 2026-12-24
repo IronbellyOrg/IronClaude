@@ -1,0 +1,34 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1701/.dev/reflect/pre-TASK-WF-issueSummary-20261224-063227-20261224063749/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1701/.dev/reflect/pre-TASK-WF-issueSummary-20261224-063227-20261224063749/audit.log
+confidence_calibrated: 0.86
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+citations_total: 37
+citations_revalidated: 37
+citations_dropped: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+input_tree_sha256: 968133fd32edfe942d99ede29f8f9e5a84010fcafc73d7d0bd010d18c98488e7
+input_drift_detected: false
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1701/.dev/reflect/pre-TASK-WF-issueSummary-20261224-063227-20261224063749/adversarial/
+adversarial_convergence_score: 0.81
+adversarial_unavailable: false
+merge_method: adversarial
+needs_human_decision: false
+finding_counts: {blocking: 4, label_high: 0, medium: 3, note: 3}
+remediation_offered: false
+remediation_plan_path: null

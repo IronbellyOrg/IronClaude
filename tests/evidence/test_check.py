@@ -41,6 +41,23 @@ def test_staged_is_the_index_against_head_even_before_the_first_commit(repo):
     _allowed(repo.run("check", "--staged"))  # a deletion
 
 
+def test_a_damaged_summary_header_is_refused_and_a_captured_one_is_not(repo):
+    out = f"{PKG}/artifacts/t1.md"
+    owner = ("--owner", "pkg", "--", "echo", "hello")
+    result = repo.run("capture", "--kind", "command", "--out", out, *owner)
+    assert result.exit_code == 0, result.output
+    repo.git("add", out)
+    _allowed(repo.run("check", "--staged"))
+    path = repo.path / out
+    path.write_text(path.read_text().replace("complete: yes", "complete: maybe"))
+    repo.git("add", out)
+    result = repo.run("check", "--staged")
+    assert result.exit_code == 1, result.output
+    assert result.output.startswith(
+        f"EVIDENCE-H1: {out} summary header: bad-complete-line; "
+    )
+
+
 def test_a_file_added_then_deleted_in_a_range_is_refused(repo):
     base = repo.commit()
     log = repo.write(f"{PKG}/artifacts/t1.log", BIG)

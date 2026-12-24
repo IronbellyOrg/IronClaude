@@ -1,0 +1,772 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-analyzer-haiku",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit source requirements.",
+     "evidence": "No evidence found: no ruling on the retry --attempt item, the login-token item, or F5-F8 and Q2.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failures.",
+     "evidence": "N1: \"add an oversized damaged-summary case.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites.",
+     "evidence": "N3: \"test_implement_commit_rules.py:732-734 pins the edited wording and Task 2 does not run it\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success or completion criteria.",
+     "evidence": "No evidence found: fix fields list actions, with no pass or done condition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope.",
+     "evidence": "No evidence found: no field states anything excluded.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or invented claims.",
+     "evidence": "Spot check holds: vcs_evidence.py:144-155, refs/evidence.md:5, test_implement_commit_rules.py:732-734, plan:61 match.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Approaches are feasible within constraints.",
+     "evidence": "N2 fix: \"Cited check before the repair; if cited, keep the file and report it.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is consistent and accurate.",
+     "evidence": "\"header refusal\", \"size refusal\", \"damaged summary\" used consistently in N1.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions.",
+     "evidence": "\"verdict: FAIL\" agrees with two findings graded Blocking.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims are supported by evidence.",
+     "evidence": "Each finding cites lines, e.g. N2 \"(plan:61; cli.py:270-290; refs/evidence.md:5)\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical ordering.",
+     "evidence": "verdict and prior precede findings; Blocking N1, N2 precede Medium N3.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth.",
+     "evidence": "Every finding has the same fields: id, ruling, grade, claim, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns.",
+     "evidence": "\"prior:\" rulings are separate from \"findings:\"; claim separate from fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present.",
+     "evidence": "Finding ids N1-N3 and cross-references such as \"plan:30-38\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows review card conventions.",
+     "evidence": "Fields persona, verdict, confidence_self, prior and graded findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language.",
+     "evidence": "N1 fix: \"Header check before the size check and before the generated-file early return\"; no hedges.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract.",
+     "evidence": "N3 fix: \"Add it to Task 2's checks.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section summarizable in one sentence.",
+     "evidence": "Each finding holds one issue, e.g. N3 about one unrun pinning test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms defined on first use.",
+     "evidence": "No evidence found: \"no-wrap exception\", \"Cited check\" and F1, Q1 are never defined.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps identified.",
+     "evidence": "Every finding has a \"fix:\" field, e.g. \"Add it to Task 2's checks.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Three risks with probability and impact.",
+     "evidence": "No evidence found: grades give severity only; no probability for any finding.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each risk.",
+     "evidence": "N1, N2 and N3 each carry a \"fix:\" field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery.",
+     "evidence": "N2: re-run \"can replace evidence\" already cited; fix \"if cited, keep the file and report it.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and their failures.",
+     "evidence": "No evidence found: only repository files and tests are discussed.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanism detects risks.",
+     "evidence": "N1: \"add an oversized damaged-summary case.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions for size or emptiness.",
+     "evidence": "N1: \"size-first sends an oversized damaged summary to the move/copy repair\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across components.",
+     "evidence": "N2: re-running replaces evidence \"a brief, review or ledger already cites\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard gaps.",
+     "evidence": "N2 fix: \"Cited check before the repair\", a missing guard.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence or range errors.",
+     "evidence": "No evidence found: no off-by-one, range or count scenario.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects between features.",
+     "evidence": "N1: size refusal ordering bypasses \"the no-wrap exception\" for damaged summaries.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit source requirements",
+     "evidence": "No evidence found: no finding on --attempt or token removal; F5-F8 and Q2 are absent.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge and failure cases",
+     "evidence": "N1: 'add an oversized damaged-summary case'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites",
+     "evidence": "N3: 'test_implement_commit_rules.py:732-734 pins the edited wording and Task 2 does not run it'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines completion criteria",
+     "evidence": "No evidence found: fixes list actions and cases without pass or fail conditions.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "States what is out of scope",
+     "evidence": "No evidence found: no field or finding names out-of-scope work.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors",
+     "evidence": "Spot checks match: vcs_evidence.py:144-155, evidence.md:5, test lines 732-734, plan:61.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Proposed approaches are feasible",
+     "evidence": "N1: 'Header check before the size check and before the generated-file early return'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is consistent",
+     "evidence": "N1 and N2 use 'repair', 'cited' and 'summary' consistently.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions",
+     "evidence": "'verdict: FAIL' agrees with two findings graded Blocking.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims carry evidence",
+     "evidence": "N2 cites 'plan:61; cli.py:270-290; refs/evidence.md:5'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section order",
+     "evidence": "Header fields, then 'prior:', then 'findings:'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth",
+     "evidence": "Every finding uses the same flat fields: id, ruling, grade, claim, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns",
+     "evidence": "Prior resolutions sit in 'prior:'; each finding separates 'claim' from 'fix'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present",
+     "evidence": "Finding ids and cross-references such as 'plan:30-38' and 'plan:61'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows review card conventions",
+     "evidence": "'persona', 'verdict', 'confidence_self', 'findings' with grade and fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language",
+     "evidence": "Direct fixes, for example 'Cited check before the repair'; no hedge words.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete actions",
+     "evidence": "N3: 'Add it to Task 2's checks.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section summarizable in a sentence",
+     "evidence": "Each finding carries one 'claim' and one 'fix'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms defined on first use",
+     "evidence": "No evidence found: 'F1', 'F3', 'Q1' and 'no-wrap exception' are never defined.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps",
+     "evidence": "Every finding has a 'fix' field, such as 'Add it to Task 2's checks.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Three risks with probability and impact",
+     "evidence": "No evidence found: grades give severity only; no finding assesses probability.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each risk",
+     "evidence": "N1, N2 and N3 each carry a 'fix'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery",
+     "evidence": "N2: 'if cited, keep the file and report it.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependency failures",
+     "evidence": "No evidence found: no finding discusses an external dependency failing.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanism for detecting risk",
+     "evidence": "N1: 'add an oversized damaged-summary case'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Size and collection boundaries",
+     "evidence": "N1: 'size-first sends an oversized damaged summary to the move/copy repair', a maximum-size boundary.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across components",
+     "evidence": "N2: re-running 'can replace evidence a brief, review or ledger already cites'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard gaps",
+     "evidence": "N2: 'Cited check before the repair'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence or off-by-one",
+     "evidence": "No evidence found: no count, off-by-one or range scenario appears.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Feature interaction effects",
+     "evidence": "N1: size refusal first is 'bypassing the no-wrap exception'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [],
+   "subtotals": {
+    "Completeness": 2,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 23,
+   "denominator": 30,
+   "qual_score": 0.7666666666666667,
+   "quant_score": 1.0,
+   "variant_score": 0.8833333333333333,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-qa-opus",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit source requirements.",
+     "evidence": "No evidence found: no ruling on the retry --attempt item (Task 3) or F5-F8 and Q2.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failures.",
+     "evidence": "N1: \"say what to do with raw output that only quotes a header.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites.",
+     "evidence": "N3: \"test_implement_commit_rules.py:732 pins the edited bullet but plan:70 omits it.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success or completion criteria.",
+     "evidence": "QA1 fix: \"show the named re-run leaves it broken and the unnamed one passes.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is out of scope.",
+     "evidence": "No evidence found: no field states anything excluded from the work or review.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or invented claims.",
+     "evidence": "Spot check holds: commit-step.md:149-150, test_implement_commit_rules.py:732, sc-git-protocol/SKILL.md:62, plan:97 and 105-106.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Approaches are feasible within constraints.",
+     "evidence": "N2 fix: \"Re-run only when the file is uncited and proven new; otherwise leave and report\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is consistent and accurate.",
+     "evidence": "N1 uses \"H1\", \"E1\" and \"oversized damaged\" consistently with the code's rule names.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions.",
+     "evidence": "\"verdict: PASS\" agrees with findings graded only Medium or Note.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims are supported by evidence.",
+     "evidence": "Findings cite lines, e.g. N2 \"(refs/evidence.md:23-29)\", \"(refs/commit-step.md:150)\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical ordering.",
+     "evidence": "verdict and prior precede findings; N1-N3, then new QA1-QA4, Note last.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth.",
+     "evidence": "Every finding has the same fields: id, ruling, grade, claim, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns.",
+     "evidence": "\"prior:\" separate from \"findings:\"; ruling \"holds\" versus \"new\"; claim versus fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present.",
+     "evidence": "Finding ids N1-QA4 and cross-references such as \"plan:105-106\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows review card conventions.",
+     "evidence": "Fields persona, verdict, confidence_self, prior and graded findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language.",
+     "evidence": "QA2 fix: \"Exempt the no-dots case; require failure by leaked part or wrong count.\"; no hedges.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract.",
+     "evidence": "QA3 fix: \"Small-window case with sk- plus 20 characters running into a login token.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section summarizable in one sentence.",
+     "evidence": "Each finding has one main issue, e.g. QA3: \"has no test (plan:97).\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms defined on first use.",
+     "evidence": "No evidence found: \"H1/E1\", \"Q1b\", \"Q6b\" and \"F3\" are never defined.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps identified.",
+     "evidence": "Every finding has a \"fix:\" field, e.g. \"State H1 before E1\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Three risks with probability and impact.",
+     "evidence": "No evidence found: grades give severity only; no probability for any finding.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each risk.",
+     "evidence": "All seven findings carry a \"fix:\" field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery.",
+     "evidence": "N2 fix: \"otherwise leave and report; state the legacy case.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and their failures.",
+     "evidence": "No evidence found: only repository files and tests are discussed.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanism detects risks.",
+     "evidence": "QA1 fix: \"Damage a named attempt-2.md keeping raw:\" and show the outcome.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions for size or emptiness.",
+     "evidence": "N1 fix: \"add one oversized damaged attempt-<k>.md row\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across components.",
+     "evidence": "N2: re-run \"skips the cited check on the Q1b, Q6b and retry routes\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard gaps.",
+     "evidence": "N2: missing \"cited check\" and \"this-task-created-it proof\" before re-running.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence or range errors.",
+     "evidence": "No evidence found: QA2 \"wrong count\" is a test assertion, not an off-by-one or range scenario.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects between features.",
+     "evidence": "QA3: \"another pattern's match does not cover a candidate has no test\".",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit source requirements",
+     "evidence": "No evidence found: prior lists only F1-F3 and Q1; F5-F8, Q2 and the worktree exclusion are absent.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge and failure cases",
+     "evidence": "N1: 'no oversized damaged case' and 'raw output that only quotes a header'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites",
+     "evidence": "N3: 'test_implement_commit_rules.py:732 pins the edited bullet but plan:70 omits it.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines completion criteria",
+     "evidence": "QA1: 'show the named re-run leaves it broken and the unnamed one passes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "States what is out of scope",
+     "evidence": "No evidence found: no field or finding names out-of-scope work.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors",
+     "evidence": "Spot checks match: vcs_evidence.py:144-149, evidence.md:23, commit-step.md:149-150, test line 732, SKILL.md:62.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Proposed approaches are feasible",
+     "evidence": "N1: 'State H1 before E1; add one oversized damaged attempt-<k>.md row'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is consistent",
+     "evidence": "N2 and QA1 use 'cited check' and 'named re-run' consistently.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions",
+     "evidence": "'verdict: PASS' agrees with findings graded only Medium or Note.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims carry evidence",
+     "evidence": "N2 cites 'refs/evidence.md:23-29' and 'refs/commit-step.md:150'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section order",
+     "evidence": "Header fields, then 'prior:', then 'findings:'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth",
+     "evidence": "Every finding uses the same flat fields: id, ruling, grade, claim, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns",
+     "evidence": "Prior resolutions sit in 'prior:'; each finding separates 'claim' from 'fix'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present",
+     "evidence": "Finding ids and cross-references such as 'plan:30' and 'plan:105-106'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows review card conventions",
+     "evidence": "'persona', 'verdict', 'confidence_self', 'findings' with grade and fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language",
+     "evidence": "Imperative fixes, for example 'Add it.' and 'State H1 before E1'; no hedge words.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete actions",
+     "evidence": "QA3: 'Small-window case with sk- plus 20 characters running into a login token.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section summarizable in a sentence",
+     "evidence": "Each finding carries one 'claim' and one 'fix'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Terms defined on first use",
+     "evidence": "No evidence found: 'H1/E1', 'Q1b', 'Q6b' and 'F3' are never defined.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps",
+     "evidence": "Every finding has a 'fix' field, such as 'Exempt the no-dots case'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Three risks with probability and impact",
+     "evidence": "No evidence found: grades give severity only; no finding assesses probability.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Mitigation for each risk",
+     "evidence": "All findings N1-N3 and QA1-QA4 carry a 'fix'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery",
+     "evidence": "N2: 'Re-run only when the file is uncited and proven new; otherwise leave and report'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependency failures",
+     "evidence": "No evidence found: no finding discusses an external dependency failing.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Validation mechanism for detecting risk",
+     "evidence": "QA1: 'Damage a named attempt-2.md keeping raw:, show the named re-run leaves it broken'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Size and collection boundaries",
+     "evidence": "N1: 'no oversized damaged case', a maximum-size boundary.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across components",
+     "evidence": "N2: re-running onto the same --out 'skips the cited check on the Q1b, Q6b and retry routes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard gaps",
+     "evidence": "N2: re-run skips 'the this-task-created-it proof'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence or off-by-one",
+     "evidence": "No evidence found: 'wrong count' is a test assertion, not an off-by-one or range scenario.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Feature interaction effects",
+     "evidence": "QA3: 'another pattern's match does not cover a candidate has no test'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [],
+   "subtotals": {
+    "Completeness": 3,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 24,
+   "denominator": 30,
+   "qual_score": 0.8,
+   "quant_score": 1.0,
+   "variant_score": 0.9,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-2-qa-opus"
+}

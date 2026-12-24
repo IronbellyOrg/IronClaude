@@ -1,0 +1,11 @@
+input_tree_sha256: 457d6935696a08c3d95bc49052a10153b7cdbe50f634550b01f711c55c758857
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-190841/TASK-WF-issueSummary-20261224-190841.md
+    sha256: 9c496dbf43e4c00f85ee1e94bfd7c2a4d4cd6bb6c4c079de3a8138ec7cc553e4
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-190841/artifacts/codegraph-grounding.md
+    sha256: c902d63798cb68a69daa12159ecf3bcaa85711c20863fedf00b7b6deba229b92
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-190841/return-contract.yaml
+    sha256: 34bbeec10b5172f114ed15d008baab7807c937789cd40c5999d6fb160cd5df35
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-190841/source.md
+    sha256: ca0dcb82a1aceec8e6555620a389e1701499e4773014503f8eacc8343bb3a67c
+file_count: 4

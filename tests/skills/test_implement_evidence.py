@@ -158,6 +158,21 @@ def test_the_loop_checks_after_q1_and_after_q6():  # STATIC
         assert (MIRROR / name).read_bytes() == (PROTOCOL / name).read_bytes(), name
 
 
+def test_a_broken_summary_header_is_never_repaired():  # STATIC
+    repair = _read("refs/evidence.md").split("**Repair.**", 1)[1].split("Move:", 1)[0]
+    assert "an `EVIDENCE-H1` file is never repaired" in repair
+    assert "Do not move it with `--from`, copy it, or write another capture" in repair
+    skill = _read("SKILL.md")
+    for start, end in (("Q1b CHECK", "Q2 DIFF"), ("Q6b CHECK", "Q7 GATE")):
+        step = skill.split(f"\n{start}", 1)[1].split(f"\n{end}", 1)[0]
+        assert "`EVIDENCE-H1` refusal" in step and "never repaired" in step, start
+    commit = _read("refs/commit-step.md")
+    assert "An `EVIDENCE-H1` line follows the exception" in commit
+    assert "its file is never repaired" in commit
+    for name in ("SKILL.md", "refs/evidence.md", "refs/commit-step.md"):
+        assert (MIRROR / name).read_bytes() == (PROTOCOL / name).read_bytes(), name
+
+
 def test_managed_run_cites_the_summary_of_a_big_test_log(repo):  # noqa: F811
     _package(repo)
     assert _check(repo, "src/a.py").exit_code == 0
@@ -264,13 +279,18 @@ def test_retry_step_2_cites_the_summary_of_a_big_diff(repo):  # noqa: F811
         **slots,
         **{"<kind>": "command", "<command>": "bash -c 'echo one'"},
     )
-    _retry(
-        repo,
-        "attempt-<k>.md",
-        env,
-        **slots,
-        **{"<checkpoint tree>": checkpoint, "<paths>": "':(literal)src/a.py'"},
-    )
+    rebuilt = []
+    for _ in range(2):  # a resume rebuilds the file from the same trees
+        _retry(
+            repo,
+            "attempt-<k>.md",
+            env,
+            **slots,
+            **{"<checkpoint tree>": checkpoint, "<paths>": "':(literal)src/a.py'"},
+        )
+        rebuilt.append(repo.path.joinpath(attempt).read_bytes())
+    assert rebuilt[0] == rebuilt[1]
+    assert sum(p.name.startswith("attempt-2-") for p in repo.spooled()) == 1
     _retry(repo, "check --files", **{"<path>...": f"{extras} {attempt}"})
 
     lines = repo.path.joinpath(attempt).read_text().splitlines()
