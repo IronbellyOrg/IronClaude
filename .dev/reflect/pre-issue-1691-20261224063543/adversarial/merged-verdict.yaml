@@ -1,0 +1,26 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.83
+base_variant: variant-1-original
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+findings:
+  - id: F1
+    severity: MAJOR
+    blocking: true
+    claim: "A test file that skips as a whole yields no ids and the plan never reads the skipped-file list, so a passed test renamed into such a file still exits 0 when both names are listed plainly."
+    repair: "An expected entry is a problem when its file (for a rename line, the new id's file) is in the skipped-file list of any candidate record, whatever the ledger says."
+    source: [reviewer-1, debate]
+  - id: F2
+    severity: MAJOR
+    blocking: false
+    claim: "A skipped test that only moved lanes is refused even with an approved move row; the plan states this limit and the ledger has no move row."
+    source: [reviewer-1]
+  - id: F3
+    severity: MINOR
+    blocking: false
+    claim: "The plan does not say where to split a rename line whose test names hold ' -> ', and no check covers it."
+    source: [reviewer-1, debate]
+follow_up:
+  - "A new or renamed test file that skips as a whole and is not listed makes no difference in the comparison (invariant probe INV-005, INV-006); beyond the acceptance criteria."

@@ -1,0 +1,109 @@
+diff --git a/scripts/ci_selection.py b/scripts/ci_selection.py
+index f4df45193..137ac9d83 100644
+--- a/scripts/ci_selection.py
++++ b/scripts/ci_selection.py
+@@ -967,9 +967,30 @@ def check_summary(
+     return problems, notes
+ 
+ 
++NODE_ID = re.compile(r"[^\s\[]+\.py::[^\s\[]+(?:\[.*\])?")
++
++
++def _rename(entry: str) -> tuple[str, str] | None:
++    """The (old id, new id) of an ``old-id -> new-id`` entry, or None for any other entry.
++
++    Both sides must be node ids with matched brackets, so a split inside a test's parameter is not a rename.
++    shortcut: a parameter that itself spells out ``] -> path.py::name[`` still reads as one; only a marker that
++    no id can hold would remove that."""
++    for arrow in re.finditer(" -> ", entry):
++        old, new = entry[: arrow.start()], entry[arrow.end() :]
++        if all(
++            NODE_ID.fullmatch(side) and side.count("[") == side.count("]")
++            for side in (old, new)
++        ):
++            return old, new
++    return None
++
++
+ def load_expected(path: str | Path) -> dict[str, str]:
+-    """The expected-differences file: one entry per line (a whole test file path or a full node id), an optional
+-    reason after the first tab; blank lines and lines that start with ``#`` are skipped. Returns entry -> reason."""
++    """The expected-differences file: one entry per line (a whole test file path, a full node id, or
++    ``old-id -> new-id`` for a renamed test), an optional reason after the first tab; blank lines and lines that
++    start with ``#`` are skipped. Returns entry -> reason. Two rename lines with one old id or one new id are
++    unreadable input."""
+     try:
+         text = Path(path).read_text(encoding="utf-8")
+     except OSError as exc:
+@@ -982,6 +1003,13 @@ def load_expected(path: str | Path) -> dict[str, str]:
+             continue
+         entry, _, reason = line.partition("\t")
+         entries[entry.strip()] = reason.strip()
++    renames = [pair for pair in map(_rename, entries) if pair]
++    for side, ids in zip(("old", "new"), zip(*renames)):
++        twice = sorted({i for i in ids if ids.count(i) > 1})
++        if twice:
++            raise InputError(
++                f"{path}: more than one rename line has the {side} id {_listed(twice)}"
++            )
+     return entries
+ 
+ 
+diff --git a/tests/ci_support/test_selection_check.py b/tests/ci_support/test_selection_check.py
+index 7a4521ce7..e7f99f0a1 100644
+--- a/tests/ci_support/test_selection_check.py
++++ b/tests/ci_support/test_selection_check.py
+@@ -1124,6 +1124,53 @@ def test_the_expected_file_is_read_with_a_tab_before_the_reason(cli, tmp_path):
+         cli.load_expected(tmp_path / "none.txt")
+ 
+ 
++def test_a_rename_line_is_one_entry_that_holds_two_ids(cli, tmp_path):
++    path = tmp_path / "expected.txt"
++    old = "tests/a/test_a.py::test_x[a -> b]"
++    new = "tests/a/test_a.py::TestY::test_y[a -> b]"
++    short = "tests/a/test_a.py::test_a1 -> tests/a/test_a.py::test_a2"
++    plain = "tests/a/test_a.py::test_z[a -> b.py::c]"
++    nested = "tests/a/test_a.py::test_z[[a] -> b.py::c]"
++    path.write_text(
++        f"{old} -> {new}\tmoved into a class\n{short}\n{plain}\n{nested}\ntests/b/test_b.py\n",
++        encoding="utf-8",
++    )
++    assert cli.load_expected(path) == {
++        f"{old} -> {new}": "moved into a class",
++        short: "",
++        plain: "",
++        nested: "",
++        "tests/b/test_b.py": "",
++    }
++    assert cli._rename(f"{old} -> {new}") == (old, new)
++    assert cli._rename(plain) is None
++    assert cli._rename(nested) is None
++    assert cli._rename("tests/b/test_b.py") is None
++
++
++@pytest.mark.parametrize("second", [("test_a1", "test_a3"), ("test_a3", "test_a2")])
++def test_two_rename_lines_that_reuse_an_id_are_unreadable_input(cli, tmp_path, second):
++    path = tmp_path / "expected.txt"
++    prefix = "tests/a/test_a.py::"
++    path.write_text(
++        "".join(
++            f"{prefix}{old} -> {prefix}{new}\n"
++            for old, new in (("test_a1", "test_a2"), second)
++        ),
++        encoding="utf-8",
++    )
++    with pytest.raises(cli.InputError, match="more than one rename line"):
++        cli.load_expected(path)
++    command = ["check", "--phase", "compare", "--expected", str(path)]
++    command += [
++        "--baseline-records",
++        str(tmp_path),
++        "--candidate-records",
++        str(tmp_path),
++    ]
++    assert cli.main(command) == 2
++
++
+ # ----- the command -----
+ def test_baseline_prints_that_the_run_was_recorded_and_not_evaluated(cli, capsys):
+     assert cli.main(["check", "--phase", "summary", "--baseline"]) == 0

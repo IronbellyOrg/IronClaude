@@ -1032,9 +1032,27 @@ def check_summary(
     return problems, notes
 
 
+# A node id: path.py::name, with an optional [parameter] that may hold any text. The path may hold spaces
+# (not as its first character) but no "::", so it never runs from one id of a rename line into the other.
+_NODE_ID = r"(?!\s)(?:(?!::)[^\[\]])+\.py::[^\s\[\]]+(?:\[.*\])?"
+RENAME_LINE = re.compile(rf"({_NODE_ID}) -> ({_NODE_ID})")
+
+
+def _rename(entry: str) -> tuple[str, str] | None:
+    """The (old id, new id) of an ``old-id -> new-id`` entry, or None for any other entry.
+
+    Both sides must be full node ids. Brackets inside a parameter are not counted, because a parameter can hold
+    a lone one. An entry whose parameter holds ``] -> path.py::name[`` has the same text as a rename line: it is
+    read as one, split at the last place that fits."""
+    match = RENAME_LINE.fullmatch(entry)
+    return (match[1], match[2]) if match else None
+
+
 def load_expected(path: str | Path) -> dict[str, str]:
-    """The expected-differences file: one entry per line (a whole test file path or a full node id), an optional
-    reason after the first tab; blank lines and lines that start with ``#`` are skipped. Returns entry -> reason."""
+    """The expected-differences file: one entry per line (a whole test file path, a full node id, or
+    ``old-id -> new-id`` for a renamed test), an optional reason after the first tab; blank lines and lines that
+    start with ``#`` are skipped. Returns entry -> reason. Two rename lines with one old id or one new id are
+    unreadable input."""
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as exc:
@@ -1042,11 +1060,22 @@ def load_expected(path: str | Path) -> dict[str, str]:
             f"cannot read the expected-differences file {path}: {exc}"
         ) from exc
     entries: dict[str, str] = {}
+    # collected per line: ``entries`` holds a repeated rename line only once
+    renames: list[tuple[str, str]] = []
     for line in text.splitlines():
         if not line.strip() or line.startswith("#"):
             continue
         entry, _, reason = line.partition("\t")
-        entries[entry.strip()] = reason.strip()
+        entry = entry.strip()
+        entries[entry] = reason.strip()
+        if pair := _rename(entry):
+            renames.append(pair)
+    for side, ids in zip(("old", "new"), zip(*renames)):
+        twice = sorted({i for i in ids if ids.count(i) > 1})
+        if twice:
+            raise InputError(
+                f"{path}: more than one rename line has the {side} id {_listed(twice)}"
+            )
     return entries
 
 
@@ -1108,13 +1137,21 @@ def check_compare(
     records of every lane artifact of the group, its baseline side is the folder ``ci-record-<group>`` when it
     exists and the merged lane artifacts otherwise. A lane without a group is compared as one entry. Every
     difference needs a non-keep ledger row, except a one-sided difference of an ``expected`` entry (a whole file
-    path or a full node id), which is returned as a note; a changed outcome is never expected."""
+    path or a full node id), which is returned as a note; a changed outcome is never expected.
+
+    An ``old-id -> new-id`` entry states a rename: when the old id is only in the baseline and the new id only
+    in the candidate of one entry, their outcomes are compared; an equal outcome is a note, a different one needs
+    a ledger row. Two things neither ``expected`` nor the ledger accepts: an id only in the candidate (or a
+    renamed one with a changed outcome) that did not pass, except the new id of a rename line whose result is
+    unchanged, and an ``expected`` entry whose file (of a rename, the new id's file) a candidate record lists
+    as skipped as a whole, which leaves its tests without ids."""
     from tests.ci_support import record as recorder
 
     expected = expected or {}
     problems: list[str] = []
     notes: list[str] = []
     used: set[str] = set()
+    skipped_files: set[str] = set()
     units: dict[str, list[dict]] = {}
     for lane in table["lanes"]:
         units.setdefault(lane.get("group") or lane["name"], []).append(lane)
@@ -1155,6 +1192,10 @@ def check_compare(
                 else f"{label}: record.json is missing in {where}"
             )
             continue
+        for _, folder in cand_folders:
+            skipped_files.update(
+                _load_json(folder / "record.json").get("skipped_files", [])
+            )
         before, doubled_before = _merge_group_outcomes(recorder, base_folders)
         after, doubled_after = _merge_group_outcomes(recorder, cand_folders)
         if doubled_before or doubled_after:
@@ -1168,21 +1209,43 @@ def check_compare(
                 f"{label}: the baseline holds {len(not_run)} not-run id(s) ({_listed(not_run)}) and is rejected as a comparison input"
             )
             continue
+        gone, added = set(before) - set(after), set(after) - set(before)
+        # a rename line applies when its old id is only in the baseline and its new id only in the candidate
+        paired = {
+            entry: pair
+            for entry in expected
+            if (pair := _rename(entry)) and pair[0] in gone and pair[1] in added
+        }
+        unexplained, refused = [], []
+        for entry, (old, new) in paired.items():
+            gone.discard(old)
+            added.discard(new)
+            used.add(entry)
+            if before[old] == after[new]:
+                notes.append(
+                    f"expected: {entry} ({expected[entry] or 'no reason given'})"
+                )
+                continue
+            change = f"{entry}: {before[old]} became {after[new]}"
+            if after[new] != "passed":
+                refused.append(change)
+            elif not any(
+                approves(row) and (row_covers(row, old) or row_covers(row, new))
+                for row in rows
+            ):
+                unexplained.append(change)
+        # a new test that did not pass is accepted only through a rename with the same outcome
+        failing = sorted(i for i in added if after[i] != "passed")
+        refused += [f"{i}: only in the candidate, {after[i]}" for i in failing]
+        added.difference_update(failing)
         # (node id, text, one-sided): the id stays whole, because a parameter of an id can itself contain ": "
-        differences = [
-            (i, f"{i}: only in the baseline", True)
-            for i in sorted(set(before) - set(after))
-        ]
-        differences += [
-            (i, f"{i}: only in the candidate", True)
-            for i in sorted(set(after) - set(before))
-        ]
+        differences = [(i, f"{i}: only in the baseline", True) for i in sorted(gone)]
+        differences += [(i, f"{i}: only in the candidate", True) for i in sorted(added)]
         differences += [
             (i, f"{i}: {before[i]} became {after[i]}", False)
             for i in sorted(set(before) & set(after))
             if before[i] != after[i]
         ]
-        unexplained = []
         for nodeid, text, one_sided in differences:
             entry = next(
                 (e for e in (nodeid, nodeid.split("::", 1)[0]) if e in expected), None
@@ -1198,6 +1261,17 @@ def check_compare(
         if unexplained:
             problems.append(
                 f"{label}: differences with no ledger row: {_listed(unexplained)}"
+            )
+        if refused:
+            problems.append(
+                f"{label}: tests that did not pass, which neither the expected file nor a ledger row can accept: {_listed(refused)}"
+            )
+    for entry in expected:
+        renamed = _rename(entry)
+        file = (renamed[1] if renamed else entry).split("::", 1)[0]
+        if file in skipped_files:
+            problems.append(
+                f"expected entry {entry}: {file} was skipped as a whole in the candidate, so its tests have no outcome"
             )
     notes.extend(
         f"unused expected entry: {entry}" for entry in expected if entry not in used
@@ -1376,7 +1450,9 @@ no ignore outside the exclusion source), summary (every per-push lane's record o
 exists; ids collected by two lanes and ledger destinations are accounted for), compare (a candidate's
 collected tests and outcomes against a baseline's, every difference needing a ledger row; the lanes of one
 group are compared as one entry, and --expected FILE lists the files or ids whose one-sided difference is
-accepted and printed as a note).
+accepted and printed as a note, and renames as old-id -> new-id, whose outcomes are compared; neither it nor the
+ledger accepts a candidate-only test that did not pass (except the new id of a rename line whose result is
+unchanged), and a listed file that was skipped as a whole fails).
 
 A deselected id is accounted for only by the lane's marker expression (never when `-k` or `--deselect`
 removed it, so a run that uses `-k` accounts for none by marker) or by a non-keep ledger row.
@@ -2173,9 +2249,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_chk.add_argument(
         "--expected",
         default=None,
-        help="compare: file of expected differences, one whole test file path or full node id per line, "
-        "an optional reason after the first tab; a one-sided difference of an entry is printed as a note "
-        "and does not fail",
+        help="compare: file of expected differences, one whole test file path, full node id or "
+        "old-id -> new-id per line, an optional reason after the first tab; a one-sided difference of an entry "
+        "and a rename with an unchanged outcome are notes; a candidate-only id that did not pass (except the new "
+        "id of such a rename) and an entry whose file was skipped as a whole fail",
     )
     p_chk.add_argument(
         "--lanes", default=None, help="lane table (default tests/ci_support/lanes.yaml)"

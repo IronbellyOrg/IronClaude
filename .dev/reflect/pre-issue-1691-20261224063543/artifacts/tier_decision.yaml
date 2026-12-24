@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: null
+surface_unreached: null
+composite_score: 4.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 0
+  ambiguity_signals: 1
+escalation_reason: "S_domains=3 (code, tests, docs); C=0.72; S_dev_density=0.40 by the word-matching rule; S_scope=4 tasks"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
