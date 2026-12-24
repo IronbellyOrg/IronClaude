@@ -457,10 +457,12 @@ def test_a_rows_tokens_time_and_served_model_come_from_the_transcript_and_log(
     picker = pf.picker_of(AGENTS / f"{panel_seat(path)}.md")
     (tmp_path / "proxy.log").write_text(
         f"{sent} REQUEST alias={picker} -> real={model}\n"
+        f"{got} AGENT asked={picker} agent=1 served={model}\n"
         f"{got} RESPONSE backend served model={model}\n"
     )
     assert finish(path).exit_code == 0
     (row,) = lines(path, "models.jsonl")
+    assert " AGENT asked=" in Path(row["log_slice"]).read_text()
     assert (row["tokens_in"], row["tokens_cache_read"]) == (10, 20)
     assert (row["tokens_cache_write"], row["tokens_out"]) == (30, 40)
     assert row["wall_s"] == 7.5

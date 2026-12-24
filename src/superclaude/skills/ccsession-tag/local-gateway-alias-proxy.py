@@ -169,7 +169,7 @@ def audit(msg):
             with open(LOGFILE + ".lock", "a") as lockfile:
                 fcntl.flock(lockfile, fcntl.LOCK_EX)
                 handler = logging.handlers.RotatingFileHandler(
-                    LOGFILE, maxBytes=5 * 1024 * 1024, backupCount=1, encoding="utf-8"
+                    LOGFILE, maxBytes=10 * 1024 * 1024, backupCount=1, encoding="utf-8"
                 )
                 try:
                     handler.emit(logging.makeLogRecord({"msg": line}))
@@ -592,6 +592,7 @@ class _FirstByteResponse(http.client.HTTPResponse):
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"  # close-delimited => trivial streaming
     server_version = "gw-alias-proxy/1.0"
+    _asked = ""  # the model name the current request named, for its AGENT line
 
     def log_message(self, fmt, *args):
         # BaseHTTPRequestHandler includes the raw URL (possibly credentials in
@@ -606,6 +607,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if value.lower().startswith("bearer "):
                     text = text.replace(value[7:], "<REDACTED>")
         return text
+
+    def _log_names(self, name):
+        """(model name, agent id) of this request, safe for a log line or a reply."""
+        asked = re.sub(r"[^A-Za-z0-9._\[\]-]", "", name)[:128]
+        agent_id = self.headers.get("x-claude-code-agent-id") or ""
+        return asked, re.sub(r"[^A-Za-z0-9_-]", "", agent_id)[:64] or "-"
 
     def _fwd_headers(self):
         h = {}
@@ -675,6 +682,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         tier_name = ""
         stand_in = ""
         obj = None
+        self._asked = ""
         # Claude Code sets this header on every request an agent makes (observed
         # 2026-12-01, .dev/research/932-agent-origin-20261201/) and on no other.
         # A header is not authentication: a person could send it, which gives
@@ -686,6 +694,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 m = obj.get("model") if isinstance(obj, dict) else None
                 if isinstance(m, str):
                     m = re.sub(r"\[1m\]$", "", m)
+                    self._asked = m
                 tier = (
                     m[len(TIER_PREFIX) :]
                     if isinstance(m, str) and m.startswith(TIER_PREFIX)
@@ -733,9 +742,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         """A family or slot name, resolved from one reading of the settings."""
         rules = curation(agent)
         # Request text goes into the log and the reply: safe characters only.
-        asked = re.sub(r"[^A-Za-z0-9._\[\]-]", "", name)[:128]
-        agent_id = self.headers.get("x-claude-code-agent-id") or ""
-        agent_id = re.sub(r"[^A-Za-z0-9_-]", "", agent_id)[:64] or "-"
+        asked, agent_id = self._log_names(name)
         tag = f"asked={asked} agent={agent_id}"
         try:
             # An empty tier list must not reach the lookup: it would name the
@@ -1094,28 +1101,41 @@ class Handler(http.server.BaseHTTPRequestHandler):
         sniff = b""
         found = False
         served = ""
-        while True:
-            # read1: hand over whatever has arrived, however small (a lone
-            # keep-alive or thinking event), instead of waiting for 8 KB.
-            chunk = resp.read1(8192)
-            if not chunk:
-                break
-            if not found and len(sniff) < 8192:
-                sniff += chunk
-                mm = re.search(rb'"model"\s*:\s*"([^"]+)"', sniff)
-                if mm:
-                    served = self._redact_credentials(
-                        mm.group(1).decode("utf-8", "replace")
-                    )
-                    found = True
-            try:
-                self.wfile.write(chunk)
-                self.wfile.flush()
-            except BrokenPipeError:
-                break
-        # File logging never precedes forwarding the first streamed bytes.
-        if served:
-            audit(f"RESPONSE backend served model={served}")
+        try:
+            while True:
+                # read1: hand over whatever has arrived, however small (a lone
+                # keep-alive or thinking event), instead of waiting for 8 KB.
+                chunk = resp.read1(8192)
+                if not chunk:
+                    break
+                if not found and len(sniff) < 8192:
+                    sniff += chunk
+                    mm = re.search(rb'"model"\s*:\s*"([^"]+)"', sniff)
+                    if mm:
+                        served = self._redact_credentials(
+                            mm.group(1).decode("utf-8", "replace")
+                        )
+                        found = True
+                try:
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+                except BrokenPipeError:
+                    break
+            # File logging never precedes forwarding the first streamed bytes.
+            if served:
+                audit(f"RESPONSE backend served model={served}")
+        finally:
+            # One self-contained line per answered agent request: who asked and
+            # which model answered, also when the reply breaks off partway. A
+            # token count names no model, so it writes none.
+            if (
+                (self.headers.get("x-claude-code-agent-id") or "").strip()
+                and status < 400
+                and urllib.parse.urlsplit(self.path).path.endswith("/v1/messages")
+            ):
+                asked, agent_id = self._log_names(self._asked)
+                model = re.sub(r"\s", "", served)[:128] or "unknown"
+                audit(f"AGENT asked={asked or '-'} agent={agent_id} served={model}")
         return served
 
 

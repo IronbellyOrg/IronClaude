@@ -269,6 +269,16 @@ Limits:
 - The names work only through the local proxy.
 - **UNVERIFIED:** how Claude Code itself treats these names inside an agent (window, thinking and effort). No real model was called with them.
 
+### The AGENT line
+
+The proxy also writes one line for every answered request an agent makes (the `x-claude-code-agent-id` header is not blank, the reply status is below 400 and the path ends in `/v1/messages`), whatever kind of model name it used:
+
+```text
+AGENT asked=claude-gw-tier4 agent=a1b2 served=claude-haiku-5-5
+```
+
+`asked=` is the name the request named, without `[1m]`, or `-`. `agent=` is the agent's id. `served=` is the model named in the reply, or `unknown`; like the line above it is what the server reports, not proof of the backend. A token count writes no line. The kept log rotates at 10 MB with one older copy.
+
 ## Role-eval pilot (issue 915, 2026-11-30)
 
 This is a small pilot of the agent-file route, not a model ranking and not a choice of a final model configuration. The Decide module of the review engine (issue #917) is not built, so the pilot used a stand-in for its first role, the grader. The full model matrix and the Decide module remain for [issue #917](https://github.com/IronbellyOrg/IronClaude/issues/917); the move of the 12 `sonnet` production agents to `claude-gw-tier1b` was made under [issue #916](https://github.com/IronbellyOrg/IronClaude/issues/916) once issue #932 was done (PR #983).

@@ -328,7 +328,7 @@ def _transcript(marker: str) -> list[dict[str, Any]] | None:
 
 
 def _proxy_slice(start: datetime, end: datetime) -> str | None:
-    """The request and response lines of the proxy log in the call's time window."""
+    """The request, response and agent lines of the proxy log in the call's time window."""
     log = Path(
         os.environ.get("GW_PROXY_LOGFILE")
         or Path.home() / ".cache" / "ccsession" / "proxy.log"
@@ -345,7 +345,14 @@ def _proxy_slice(start: datetime, end: datetime) -> str | None:
                     encoding="utf-8", errors="replace"
                 ).splitlines()
                 if low <= ln[:19] <= high
-                and (" REQUEST alias=" in ln or " RESPONSE backend served " in ln)
+                and any(
+                    kind in ln
+                    for kind in (
+                        " REQUEST alias=",
+                        " RESPONSE backend served ",
+                        " AGENT asked=",
+                    )
+                )
             ]
     return "".join(ln + "\n" for ln in lines) or None
 
