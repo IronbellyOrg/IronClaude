@@ -40,6 +40,7 @@ EXPECTED = (
 )
 DECIDING = ("s0", "holdout", "s1k")
 STRONG = ("Duplicate", "Overlap")
+MISSED = "p1628-468"  # this study's one labelled hold-out pair that Jev missed
 
 
 def full_report(ctx) -> str:
@@ -161,11 +162,13 @@ def figures(ctx, records: Path) -> dict:
         agree["only_s1k"] += len(b - a)
     out["today_run_twice"] = agree
 
-    miss = final["jev", "holdout"]["p1628-468"]
+    miss = final["jev", "holdout"][MISSED]
     out["jev"]["missed_pair"] = {
         **miss["jev_target"],
-        "probabilities": dict(zip(names, miss["jev_probabilities"]["468"])),
-        "todays_ruling": final["baseline", "holdout"]["p1628-468"]["target_kind"],
+        "probabilities": dict(
+            zip(names, miss["jev_probabilities"][MISSED.rsplit("-", 1)[1]])
+        ),
+        "todays_ruling": final["baseline", "holdout"][MISSED]["target_kind"],
     }
 
     stricter = {}

@@ -17,15 +17,15 @@ Run every command from the checkout root:
    `git fetch origin` then `git rebase origin/integration` (if the branch is already pushed, merge `origin/integration` into it instead; never force push).
 2. Set these environment variables. Names only here, never write a value into a file:
    - `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`: the gateway, as any Claude Code session has them.
-   - `JEV_API_URL`: the full address of the gateway's Jev route (it ends in `/typesafe/v1/systemone`; see `docs/docs-product/ops/jev-litellm-gateway-operational-guide.md`).
-   - `JEV_API_KEY`: your gateway virtual key for Jev, not the vendor key.
+   - `JEV_API_URL`: the full address of the gateway's Jev route. In the run of 2026-12-23 the address that worked ended in `/v1/systemone`. The gateway guide (`docs/docs-product/ops/jev-litellm-gateway-operational-guide.md`) gives `/typesafe/v1/systemone`, which answered 401 in that run.
+   - `JEV_API_KEY`: a gateway key, not the vendor key. That run used the normal gateway key.
 
    Both addresses may be `https`, or plain `http` on this machine or at an IP address of our own private or Tailscale networks. The runner sends nothing to any other address and says so (this includes an `ANTHROPIC_BASE_URL` set in your user settings file).
 3. `gh` must be signed in (used only by `prepare`, which only reads).
 
 No GLM model may answer (owner, 2026-12-23). The runner asks for no model alias whose list names GLM, and `measure` stops at once if a GLM model answers. The gateway chooses the model, so the runner cannot prevent such an answer; it can only refuse it.
 
-The runner sets no spending limit (owner: cost is never a concern), but the gateway may limit your Jev virtual key. All Jev requests together are about 180 million input tokens (about 8 USD at 0.042 USD per million), so check the key's budget before `measure`. A rate-limited or overloaded reply (429, 529) is asked again up to three times.
+The runner sets no spending limit (owner: cost is never a concern), but the gateway may limit the key in `JEV_API_KEY`. All Jev requests together are about 180 million input tokens (about 8 USD at 0.042 USD per million), so check that key's budget before `measure`. A rate-limited or overloaded reply (429, 529) is asked again up to three times. Known limit: `Retry-After` is read only as whole seconds, at most 60; otherwise the waits are 2, 8 and 30 seconds. A pair still refused stays unfinished, and a rerun asks it again. Change this in `run.py` only together with a new freeze.
 
 ## Steps, in order
 

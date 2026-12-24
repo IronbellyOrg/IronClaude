@@ -1712,3 +1712,35 @@ def test_finishing_names_a_generated_file_that_no_longer_matches(tmp_path):
     assert finish.stale(tmp_path, fresh) == absent
     (tmp_path / "report.md").write_text("56 of 57\n")
     assert finish.stale(tmp_path, fresh) == []
+
+
+def test_finishing_counts_what_the_arms_wrote(scored_run, monkeypatch):
+    finish = _load("issue1104_finish", RESEARCH / "finish.py")
+    monkeypatch.setattr(finish, "MISSED", "p21-11")  # the fixture's own Jev miss
+    fid = runner.read_json(runner.freeze_path(scored_run))["id"]
+    records = scored_run.data / "records" / fid
+    path = records / "jev/holdout/p21-11.json"
+    saved = runner.read_json(path)
+    saved["attempts"][-1]["rulings"]["12"] = "Overlap"  # one only Jev calls so
+    runner.write_json(path, saved)
+    out = finish.figures(scored_run, records)
+    assert out["shortlist"]["holdout"] == {
+        "today": 2,
+        "jev_list": 1,
+        "word_list": 2,
+        "jev_ruled": 1,
+        "word_ruled": 2,
+        "only_jev": 1,
+        "outside_jev_list": [
+            {"pair": "p21-11", "issue": 11, "filler": False, "jev_highest": 0.29}
+        ],
+    }
+    assert out["today_run_twice"] == {"both": 4, "only_s0": 0, "only_s1k": 0}
+    assert out["jev"]["missed_pair"]["score"] == 0.29
+    assert out["jev"]["pair_runs_with_a_shorter_list_than_today"] == 5
+    assert out["jev"]["word_filter_then_jev_targets_kept"] == {
+        "s0": [1, 2],
+        "holdout": [0, 1],
+        "s1k": [1, 2],
+        "s10k": [1, 2],
+    }
