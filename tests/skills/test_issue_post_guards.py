@@ -9,6 +9,7 @@ behaves.
 
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -369,6 +370,177 @@ def test_a_scanner_with_no_patterns_would_pass_a_secret(tmp_path, capsys, monkey
     """The check can fail: with the patterns removed the same text is not caught."""
     monkeypatch.setattr(scan, "_COMPILED", {})
     assert _scan(tmp_path, "password: hunter2\n", capsys)[0] == 0
+
+
+# --- shapes the assignment pattern cuts short or never reaches (issue 1741) -----------
+# Every value here is made up. Each catching text is missed by the pattern alone, and
+# each quiet text is one the pattern alone does not flag either. The ids keep values
+# out of test names.
+
+_QUOTE_FORMS = {"bare": "{}", "double": '"{}"', "single": "'{}'", "backtick": "`{}`"}
+_JOINERS = {"colon": ": ", "equals": "=", "is": " is "}
+_EARLY = {"comma": "ab,Zq9xw", "semicolon": "ab;Zq9xw"}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(
+            "password" + joiner + form.format(value), id=f"{mark}-{shape}-{word}"
+        )
+        for mark, value in _EARLY.items()
+        for shape, form in _QUOTE_FORMS.items()
+        for word, joiner in _JOINERS.items()
+    ],
+)
+def test_an_early_comma_or_semicolon_is_caught(text):
+    assert scan.kinds_found(text) == ["assignment"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param('password: "ab Zq9xw"', id="space-double"),
+        pytest.param("secret = 'a Zq9xw'", id="space-single"),
+        pytest.param("token: `ab Zq9`", id="space-backtick"),
+        pytest.param(r'password: "a,\"bcdef"', id="escaped-quote"),
+        pytest.param("password: ab,cdef12", id="letters-then-digits"),
+        pytest.param("password: a,9xq*", id="ends-in-asterisk"),
+        pytest.param("password: $Qx,9made", id="starts-with-dollar"),
+        pytest.param("password: <b,9zzz", id="starts-with-angle"),
+        pytest.param('password: "ab,Zq9xw', id="unclosed-quote"),
+        pytest.param("Bob's password: ',ab9x'", id="apostrophe-before-name"),
+        pytest.param("password: ab*,cdefg", id="asterisk-beside-comma"),
+        pytest.param(
+            "the users' password: ',ab9x'", id="plural-possessive-before-name"
+        ),
+        pytest.param(
+            "`cfg`'s password: ',ab9x'", id="code-span-possessive-before-name"
+        ),
+    ],
+)
+def test_other_cut_short_values_are_caught(text, tmp_path, capsys):
+    assert _scan(tmp_path, text, capsys) == (
+        1,
+        "comment scan: secret-like text (assignment)",
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("token: id,ts,sig", id="list"),
+        pytest.param("secret: id;name", id="semicolon-list"),
+        pytest.param("password: a,b,c", id="letter-list"),
+        pytest.param('token: "id,ts"', id="quoted-list"),
+        pytest.param("secret: `id, ts`", id="backticked-spaced-list"),
+        pytest.param('token: "id, ts and sig"', id="quoted-list-with-and"),
+        pytest.param("`token: id,name`", id="list-in-code-span"),
+        pytest.param("(secret: id,name)", id="list-in-brackets"),
+        pytest.param("**token: id,name**", id="bold-list"),
+        pytest.param("password: **a,bc**", id="bold-value-list"),
+        pytest.param("token: {id,user.name}", id="braced-dotted-list"),
+        pytest.param("token: id,sha256,ts", id="digit-name-list"),
+        pytest.param("token: id,read-and-write", id="joined-name-holding-and"),
+        pytest.param("The secret is, as far as we know, elsewhere.", id="is-comma"),
+        pytest.param("the token is a, b or c", id="is-short-word"),
+        pytest.param('the token is "a short-lived credential"', id="is-quoted-phrase"),
+        pytest.param("token is `gh auth token`", id="is-backticked-command"),
+        pytest.param("max token: 128,000", id="grouped-number"),
+        pytest.param("the token is 4,096", id="is-grouped-number"),
+        pytest.param("token: $1,000-2,000", id="money-range"),
+        pytest.param("set `token=` in `.env` first", id="closing-backtick"),
+        pytest.param("pass 'secret=' on the line, not 'here'", id="closing-quote"),
+        pytest.param('print(f"token=" + name + "!")', id="closing-f-string-quote"),
+        pytest.param('curl -d"token=" -o "out.txt"', id="closing-shell-option-quote"),
+    ],
+)
+def test_lists_and_ordinary_text_stay_quiet(text):
+    assert scan.kinds_found(text) == []
+
+
+# A name in quotes, as in JSON, or joined to a prefix by an underscore.
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param('{"password": "Zq9xwvu"}', id="json-double"),
+        pytest.param("{'token': 'Zq9xwvu'}", id="dict-single"),
+        pytest.param('{"password": ",ab9x"}', id="json-early-comma"),
+        pytest.param("DB_PASSWORD=Zq9xwvu", id="underscore-upper"),
+        pytest.param("my_token: Zq9xwvu", id="underscore-lower"),
+        pytest.param("DB_PASSWORD=Zq9xwvu run", id="underscore-then-a-word"),
+        pytest.param('{"token": null, "password": "Zq9xwvu"}', id="exempt-then-real"),
+        pytest.param('{"db_password": ",ab9x"}', id="prefixed-key-early-comma"),
+        pytest.param("{'client_secret': ' ab9x'}", id="prefixed-key-early-space"),
+        pytest.param('{"db-password": ";ab9x"}', id="hyphen-prefixed-key"),
+    ],
+)
+def test_quoted_and_underscore_joined_names_are_caught(text):
+    assert scan.kinds_found(text) == ["assignment"]
+
+
+# No value has a length limit: a cut value can read as a list of names, or lose its quote.
+_LONG = "ab," + "x" * 600 + "9"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("db_token: " + _LONG, id="long-unquoted"),
+        pytest.param("db_token=$(x_token=" + _LONG, id="long-after-a-command"),
+        pytest.param('db_password: "a ' + "x" * 600 + '"', id="long-quoted"),
+    ],
+)
+def test_a_long_value_is_read_in_full(text):
+    assert scan.kinds_found(text) == ["assignment"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param('the "token" is required', id="quoted-name-is"),
+        pytest.param("the access_token is expired", id="underscore-name-is"),
+        pytest.param(
+            "Set the deploy_token:\nThen run the job.", id="heading-then-sentence"
+        ),
+        pytest.param("deploy_token:\n  name: ci", id="nested-block"),
+        pytest.param("access_token: user_id, name, email", id="spaced-list"),
+        pytest.param('"token": ["id", "name"]', id="quoted-names-in-brackets"),
+        pytest.param('my_token: "id, name and email"', id="quoted-list-with-and"),
+        pytest.param("f(access_token=token, x=1)", id="keyword-argument"),
+        pytest.param('"token": null', id="null"),
+        pytest.param('"token": none', id="none"),
+        pytest.param('"token": true}', id="true"),
+        pytest.param('"token": false}', id="false"),
+        pytest.param('"token": "string"', id="string"),
+        pytest.param("next_token = None", id="underscore-none"),
+        pytest.param("API_TOKEN=$(cat ~/.key_file)", id="command"),
+        pytest.param("DB_TOKEN=${DB_TOKEN}", id="braced-variable"),
+        pytest.param("my_token: ${{secrets.X}}", id="actions-reference"),
+        pytest.param("DB_SECRET=$DB_SECRET", id="upper-variable"),
+        pytest.param('"token": "<your-token>"', id="quoted-placeholder"),
+        pytest.param("API_TOKEN=<your token>", id="bare-placeholder"),
+        pytest.param("`API_TOKEN=$(cat key)`", id="command-in-code-span"),
+        pytest.param("`DB_TOKEN=${DB_TOKEN}`", id="braced-in-code-span"),
+        pytest.param("`DB_SECRET=$DB_SECRET`", id="variable-in-code-span"),
+        pytest.param("`API_TOKEN=<your-token>`", id="placeholder-in-code-span"),
+        pytest.param("`token`: required", id="backticked-name"),
+        pytest.param("max_tokens: 4096", id="plural-name"),
+        pytest.param("max_token: 128,000", id="underscore-grouped-number"),
+    ],
+)
+def test_the_new_name_shapes_stay_quiet_on_ordinary_text(text):
+    assert scan.kinds_found(text) == []
+
+
+def test_a_long_line_of_empty_values_is_read_quickly():
+    """The open-quote walk reads each line once, not once per name on it."""
+    text = ("tok" + 'en="" ') * 8000
+    start = time.monotonic()
+    assert scan.kinds_found(text) == []
+    assert time.monotonic() - start < 10
 
 
 # --- the dependency section and repeated rulings -------------------------------------

@@ -1,0 +1,7 @@
+== ruff check
+All checks passed!
+== mypy
+error: Failed to spawn: `mypy`
+  Caused by: No such file or directory (os error 2)
+== pytest
+122 passed, 1 warning in 1.84s

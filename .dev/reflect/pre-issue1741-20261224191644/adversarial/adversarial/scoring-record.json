@@ -1,0 +1,822 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original.md",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input: not met",
+     "evidence": "No evidence found of a check of REQ-1741004 or REQ-1741002; searched all sections. The card says only 'Requirements audited: 5. All are mapped to tasks.'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: met",
+     "evidence": "F1 to F5 are edge cases: 'max token: 128,000', a field list in a code span, null and None literals.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites: not met",
+     "evidence": "No evidence found of dependencies or prerequisites; searched Deviations, Adherence summary, Notes.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria: met",
+     "evidence": "Each blocking row says what makes it pass: 'allow only colon or equals sign for these two name shapes, and add quiet tests'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope: not met",
+     "evidence": "No evidence found of an out-of-scope statement; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: met",
+     "evidence": "All five examples behave as the card says in rule-trace.md.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints: met",
+     "evidence": "Every fix is an edit to one plan rule and can be built with the standard library.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout: met",
+     "evidence": "Blocking (Decision) and Medium are used as the grading rule defines them in every row.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions (cross-validated with quantitative IC metric): met",
+     "evidence": "No contradiction found inside the card: 'FAIL, 3 blocking findings' matches F1 to F3 and the findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document: met",
+     "evidence": "Each row pairs a made-up example with a plan line, for example F3: plan:35.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents): met",
+     "evidence": "Verdict, then Deviations, Adherence summary, Notes, Findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections): met",
+     "evidence": "One level of '##' headings under the title; no orphans.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections: met",
+     "evidence": "Faults are in Deviations, limits of the review in Notes ('I ran no code').",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index): met",
+     "evidence": "Rows are numbered and cross-referred: 'The quiet tests at plan:45 and plan:64 cover none of F1 to F3'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type: not met",
+     "evidence": "The Deviations table lacks the Category and Evidence columns of the reviewer format (reflect-reviewer.md:84).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\"): met",
+     "evidence": "Plain statements: 'Do not run the plan as written'. No vague terms found by the text count.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract (specific actions, not general principles): met",
+     "evidence": "Concrete text in every row: 'the access_token is expired'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence: met",
+     "evidence": "Each section states one thing; Notes holds only what was not checked.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use: not met",
+     "evidence": "'T1 card' and 'REQ-1741001' are used without saying what they are.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified: met",
+     "evidence": "All five rows end with 'Fix:' or an equivalent instruction.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment: not met",
+     "evidence": "No evidence found of probability for any risk; searched all sections. Impact only.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk: met",
+     "evidence": "Each of F1 to F5 carries its own fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures: not met",
+     "evidence": "Names a failure ('the plan's checks would pass with these false alarms present') but no recovery.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios: not met",
+     "evidence": "Notes that the GitHub comment was not checked, but not what follows if it is wrong.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection: met",
+     "evidence": "Asks for quiet tests and says why the 687-issue comparison cannot detect the risk.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size): not met",
+     "evidence": "No evidence found on empty, single or maximum-size collections; searched F1 to F5.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries: not met",
+     "evidence": "No evidence found on state shared between components; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions): met",
+     "evidence": "F1, F2 and F5 are gaps in guards: the joiner guard, the list guard, the reference exemption.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges): met",
+     "evidence": "F4 names the limit: 'any quoted value of four or more characters is now flagged'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine: met",
+     "evidence": "F5 combines the exemption with the old pattern: 'the old pattern cannot see it because of the underscore'.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input: not met",
+     "evidence": "No evidence found of a check of REQ-1741004 or REQ-1741002; searched all sections. The card says only 'Requirements audited: 5. All are mapped to tasks.'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: met",
+     "evidence": "F1 to F5 are edge cases: 'max token: 128,000', a field list in a code span, null and None literals.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites: not met",
+     "evidence": "No evidence found of dependencies or prerequisites; searched Deviations, Adherence summary, Notes.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria: met",
+     "evidence": "Each blocking row says what makes it pass: 'allow only colon or equals sign for these two name shapes, and add quiet tests'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope: not met",
+     "evidence": "No evidence found of an out-of-scope statement; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: not met",
+     "evidence": "The F3 block cites source.md line 22, a blank line; the sentence is on line 21.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints: not met",
+     "evidence": "F2's fix 'strip a trailing unmatched quote, backtick or asterisk' quiets an early-comma password ending in an asterisk.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout: met",
+     "evidence": "Blocking (Decision) and Medium are used as the grading rule defines them in every row.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions (cross-validated with quantitative IC metric): met",
+     "evidence": "No contradiction found inside the card: 'FAIL, 3 blocking findings' matches F1 to F3 and the findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document: met",
+     "evidence": "Each row pairs a made-up example with a plan line, for example F3: plan:35.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents): met",
+     "evidence": "Verdict, then Deviations, Adherence summary, Notes, Findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections): met",
+     "evidence": "One level of '##' headings under the title; no orphans.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections: met",
+     "evidence": "Faults are in Deviations, limits of the review in Notes ('I ran no code').",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index): met",
+     "evidence": "Rows are numbered and cross-referred: 'The quiet tests at plan:45 and plan:64 cover none of F1 to F3'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type: not met",
+     "evidence": "The Deviations table lacks the Category and Evidence columns of the reviewer format (reflect-reviewer.md:84).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\"): met",
+     "evidence": "Plain statements: 'Do not run the plan as written'. No vague terms found by the text count.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract (specific actions, not general principles): met",
+     "evidence": "Concrete text in every row: 'the access_token is expired'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence: met",
+     "evidence": "Each section states one thing; Notes holds only what was not checked.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use: not met",
+     "evidence": "'T1 card' and 'REQ-1741001' are used without saying what they are.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified: met",
+     "evidence": "All five rows end with 'Fix:' or an equivalent instruction.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment: not met",
+     "evidence": "No evidence found of probability for any risk; searched all sections. Impact only.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk: met",
+     "evidence": "Each of F1 to F5 carries its own fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures: not met",
+     "evidence": "Names a failure ('the plan's checks would pass with these false alarms present') but no recovery.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios: not met",
+     "evidence": "Notes that the GitHub comment was not checked, but not what follows if it is wrong.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection: met",
+     "evidence": "Asks for quiet tests and says why the 687-issue comparison cannot detect the risk.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size): not met",
+     "evidence": "No evidence found on empty, single or maximum-size collections; searched F1 to F5.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries: not met",
+     "evidence": "No evidence found on state shared between components; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions): met",
+     "evidence": "F1, F2 and F5 are gaps in guards: the joiner guard, the list guard, the reference exemption.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges): not met",
+     "evidence": "F4 states the four-character limit but does not say how it is measured.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine: met",
+     "evidence": "F5 combines the exemption with the old pattern: 'the old pattern cannot see it because of the underscore'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: not met",
+     "evidence": "A wrong citation is a factual error, conceded in both rebuttals, though the claim itself is true.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "All five examples behave as the card says in rule-trace.md.",
+     "pass_2_evidence": "The F3 block cites source.md line 22, a blank line; the sentence is on line 21."
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints: not met",
+     "evidence": "Two fixes (F2, F5) conflict with REQ-1741001 or plan:64 as worded; both advocates showed it.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Every fix is an edit to one plan rule and can be built with the standard library.",
+     "pass_2_evidence": "F2's fix 'strip a trailing unmatched quote, backtick or asterisk' quiets an early-comma password ending in an asterisk."
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges): not met",
+     "evidence": "Stating a threshold is not covering a count error; the probe found that gap later (INV-007).",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F4 names the limit: 'any quoted value of four or more characters is now flagged'.",
+     "pass_2_evidence": "F4 states the four-character limit but does not say how it is measured."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 2,
+    "Correctness": 3,
+    "Structure": 4,
+    "Clarity": 4,
+    "Risk Coverage": 2,
+    "Invariant & Edge Case Coverage": 2
+   },
+   "total_met": 17,
+   "denominator": 30,
+   "qual_score": 0.5666666666666667,
+   "quant_score": 0.88,
+   "variant_score": 0.7233333333333334,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original.md",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input: met",
+     "evidence": "'Spec units audited: 11, counting five listed criteria and six separate body instructions'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: met",
+     "evidence": "F1: a two-letter first field followed by a digit-bearing second field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites: met",
+     "evidence": "Notes: 'does not verify completion of the prescribed planning route, enforcement of the trial hold'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria: not met",
+     "evidence": "No evidence found of what would make F1 pass; searched Deviations and Findings block.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope: met",
+     "evidence": "F4 draws the scope line for the three added shapes.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: not met",
+     "evidence": "F3 is classed 'Drift' though nothing has been carried out; conceded in both rounds.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints: not met",
+     "evidence": "No evidence found of a technical approach; no row has a fix.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout: not met",
+     "evidence": "'Drift' is used for plan defects, against sc-reflect-protocol SKILL.md lines 39-40.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions (cross-validated with quantitative IC metric): met",
+     "evidence": "No contradiction found inside the card's findings; F2's MEDIUM label and Blocking grade are allowed to differ by the grading rule.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document: met",
+     "evidence": "Every row cites a path and line, for example source.md:21 for F2.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents): met",
+     "evidence": "Verdict, then Deviations, Adherence summary, Notes, Findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections): met",
+     "evidence": "One level of '##' headings under the title; no orphans.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections: met",
+     "evidence": "Findings, counts and unverified items are kept apart.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index): met",
+     "evidence": "Numbered rows with full paths and line numbers.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type: met",
+     "evidence": "Uses all six columns of the reviewer format (reflect-reviewer.md:84).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\"): met",
+     "evidence": "Firm statements: 'The specification says to report only counts.' No vague terms found by the text count.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract (specific actions, not general principles): not met",
+     "evidence": "F1 describes the shape in words and gives no literal example.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence: met",
+     "evidence": "Each section states one thing.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use: not met",
+     "evidence": "'Coverage matrix' and 'requirement-bearing spans' are not explained.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified: not met",
+     "evidence": "No row says what to change; F2 says only that the output 'must be reconciled'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment: not met",
+     "evidence": "No evidence found of probability for any risk; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk: not met",
+     "evidence": "No evidence found of a mitigation; searched F1 to F4.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures: not met",
+     "evidence": "No evidence found of recovery steps; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios: not met",
+     "evidence": "Mentions the trial hold as unverified but no failure scenario.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection: met",
+     "evidence": "Notes: 'The saved-issue counts do not establish that the digit-bearing field-list case is safe.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size): not met",
+     "evidence": "No evidence found on empty, single or maximum-size collections; searched F1 to F4.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries: not met",
+     "evidence": "No evidence found on state shared between components; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions): met",
+     "evidence": "F1 is a gap in the list guard: digits are excluded from names (plan:35).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges): not met",
+     "evidence": "No evidence found on counts or bounds; searched F1 to F4.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine: not met",
+     "evidence": "No evidence found on interactions between rules; searched F1 to F4.",
+     "verdict": "NOT MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input: met",
+     "evidence": "'Spec units audited: 11, counting five listed criteria and six separate body instructions'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: not met",
+     "evidence": "One edge case only; silent on 'is', code spans, numbers, literals and references.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites: met",
+     "evidence": "Notes: 'does not verify completion of the prescribed planning route, enforcement of the trial hold'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria: not met",
+     "evidence": "No evidence found of what would make F1 pass; searched Deviations and Findings block.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope: not met",
+     "evidence": "F4 says what is in scope, not what is out.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims: not met",
+     "evidence": "F3 is classed 'Drift' though nothing has been carried out; conceded in both rounds.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints: not met",
+     "evidence": "No evidence found of a technical approach; no row has a fix.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout: not met",
+     "evidence": "'Drift' is used for plan defects, against sc-reflect-protocol SKILL.md lines 39-40.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions (cross-validated with quantitative IC metric): met",
+     "evidence": "No contradiction found inside the card's findings; F2's MEDIUM label and Blocking grade are allowed to differ by the grading rule.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document: met",
+     "evidence": "Every row cites a path and line, for example source.md:21 for F2.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering (prerequisites before dependents): met",
+     "evidence": "Verdict, then Deviations, Adherence summary, Notes, Findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth (no orphaned subsections): met",
+     "evidence": "One level of '##' headings under the title; no orphans.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections: met",
+     "evidence": "Findings, counts and unverified items are kept apart.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index): met",
+     "evidence": "Numbered rows with full paths and line numbers.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type: met",
+     "evidence": "Uses all six columns of the reviewer format (reflect-reviewer.md:84).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\"): met",
+     "evidence": "Firm statements: 'The specification says to report only counts.' No vague terms found by the text count.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract (specific actions, not general principles): not met",
+     "evidence": "F1 describes the shape in words and gives no literal example.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement or can be summarized in one sentence: met",
+     "evidence": "Each section states one thing.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use: not met",
+     "evidence": "'Coverage matrix' and 'requirement-bearing spans' are not explained.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified: not met",
+     "evidence": "No row says what to change; F2 says only that the output 'must be reconciled'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment: not met",
+     "evidence": "No evidence found of probability for any risk; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk: not met",
+     "evidence": "No evidence found of a mitigation; searched F1 to F4.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures: not met",
+     "evidence": "No evidence found of recovery steps; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios: not met",
+     "evidence": "Mentions the trial hold as unverified but no failure scenario.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection: not met",
+     "evidence": "Says the counts are not enough but proposes no check.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size): not met",
+     "evidence": "No evidence found on empty, single or maximum-size collections; searched F1 to F4.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries: not met",
+     "evidence": "No evidence found on state shared between components; searched all sections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions): met",
+     "evidence": "F1 is a gap in the list guard: digits are excluded from names (plan:35).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges): not met",
+     "evidence": "No evidence found on counts or bounds; searched F1 to F4.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine: not met",
+     "evidence": "No evidence found on interactions between rules; searched F1 to F4.",
+     "verdict": "NOT MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios: not met",
+     "evidence": "One case does not cover the edge cases of a scanner rule; the advocate conceded a large gap.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F1: a two-letter first field followed by a digit-bearing second field.",
+     "pass_2_evidence": "One edge case only; silent on 'is', code spans, numbers, literals and references."
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope: not met",
+     "evidence": "The criterion asks for what is out of scope.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F4 draws the scope line for the three added shapes.",
+     "pass_2_evidence": "F4 says what is in scope, not what is out."
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection: not met",
+     "evidence": "The criterion asks for a mechanism; none is proposed.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Notes: 'The saved-issue counts do not establish that the digit-bearing field-list case is safe.'",
+     "pass_2_evidence": "Says the counts are not enough but proposes no check."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 2,
+    "Correctness": 2,
+    "Structure": 5,
+    "Clarity": 2,
+    "Risk Coverage": 0,
+    "Invariant & Edge Case Coverage": 1
+   },
+   "total_met": 12,
+   "denominator": 30,
+   "qual_score": 0.4,
+   "quant_score": 0.88,
+   "variant_score": 0.64,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-1-original.md"
+}

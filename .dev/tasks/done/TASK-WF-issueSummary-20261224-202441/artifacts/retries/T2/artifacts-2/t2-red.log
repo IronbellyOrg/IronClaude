@@ -1,0 +1,13 @@
+tests before Task 2, on the scanner as Task 1 left it: counts and test ids only
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[json-double]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[dict-single]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[json-early-comma]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[underscore-upper]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[underscore-lower]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[underscore-then-a-word]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[exempt-then-real]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[prefixed-key-early-comma]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[prefixed-key-early-space]
+FAILED tests/skills/test_issue_post_guards.py::test_quoted_and_underscore_joined_names_are_caught[hyphen-prefixed-key]
+FAILED tests/skills/test_issue_post_guards.py::test_a_long_line_of_empty_values_is_read_quickly
+11 failed, 154 passed, 1 warning in 74.90s (0:01:14)

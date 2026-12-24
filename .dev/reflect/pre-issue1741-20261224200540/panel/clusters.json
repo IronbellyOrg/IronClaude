@@ -1,0 +1,235 @@
+{
+  "agreement_clusters": [
+    "C1"
+  ],
+  "blocking_clusters": 1,
+  "calibration_coverage": {
+    "calibrated_findings": 6,
+    "clustered_findings": 6
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C2"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 17,
+    "unresolved": 0
+  },
+  "cluster_agreement": 1.0,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 1 requires all five empty literals to stay quiet and their exemption to affect results, but the preserved pattern already flags their plain-name assignments. Neither check can pass with additive detection.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.92,
+        0.93
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "4e79cebf8b1c20b384bfd6db415222adaba8e829186b5c174b02b807184d0209",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 53,
+            "line_start": 53,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/TASK-WF-issueSummary-20261224-200437.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "4e79cebf8b1c20b384bfd6db415222adaba8e829186b5c174b02b807184d0209",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 23,
+            "line_start": 22,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/TASK-WF-issueSummary-20261224-200437.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741003"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": true,
+      "claim": "Task 4's miss list is inaccurate: it omits spaced phrases, semicolons, and/or and trailing marks that make the list rule miss values, and lists cases the old pattern still catches for plain names.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.88,
+        0.75,
+        0.87
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "160ce5ddd1d2814e9ee454b8d5249528b94e147883966367c6c45b0eb21b786f",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 45,
+            "line_start": 45,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/TASK-WF-issueSummary-20261224-200437.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "160ce5ddd1d2814e9ee454b8d5249528b94e147883966367c6c45b0eb21b786f",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 37,
+            "line_start": 35,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/TASK-WF-issueSummary-20261224-200437.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.87,
+          "fp": "76ef07383a32b28bfc6308f4c2b1cac2c74cf30026ffa5cc71c67700042ce49d",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 42,
+            "line_start": 42,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/TASK-WF-issueSummary-20261224-200437.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741001",
+            "REQ-1741005"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.47567567567567565,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The matrix omits the brainstorm/design route, trial activation gate, original tests-first requirement and caller-test requirement. Its explanation-limit mapping also omits coordinator confirmation. The full-coverage claim is unsupported.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.66
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.66,
+          "fp": "2af0d3711a98463f872049e03be952d6c3804945805b3b877ba70daa8ec1cd77",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 3,
+            "line_end": 31,
+            "line_start": 31,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/TASK-WF-issueSummary-20261224-200437.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.3567567567567568,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

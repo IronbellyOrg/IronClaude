@@ -1,0 +1,189 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py b/src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py
+index a9b42489c..f85bddfb7 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py
+@@ -16,6 +16,7 @@ from __future__ import annotations
+ import argparse
+ import re
+ import sys
++from collections import Counter
+ from pathlib import Path
+ 
+ PATTERNS = {
+@@ -32,9 +33,85 @@ PATTERNS = {
+ }
+ _COMPILED = {name: re.compile(rx) for name, rx in PATTERNS.items()}
+ 
++# The added check of the assignment kind (issue 1741). The pattern above is unchanged,
++# so nothing it flags is lost; this reads the values that pattern cuts short.
++_NAMED = re.compile(
++    r"(?i)\b(?:password|passwd|passphrase|secret|token|api[_-]?key|apikey)"
++)
++_JOINER = re.compile(r"(?i)\s*[:=]\s*|\s+is\s+")
++_QUOTED = re.compile(r""""((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)'|`([^`\n]*)`""")
++_UNQUOTED = re.compile(r"<[^<>\n]*>\S*|\S*")
++# A quote or backtick that is not between two letters, as the one in "it's" is.
++_MARK = re.compile(r"""(?<![A-Za-z])["'`]|["'`](?![A-Za-z])""")
++_TRAILING = ".,;:*`\"')]}"
++_LITERAL = re.compile(r"(?i)null|none|true|false|string")
++_GROUPED = r"[$€£]?\d{1,3}(?:,\d{3})+(?:\.\d+)?"
++_NUMBER = re.compile(rf"[+~-]?{_GROUPED}(?:-{_GROUPED})?")
++# A value that points elsewhere: a command or braced variable, or whole placeholders.
++_REFERENCE = re.compile(r"\$[({].*|(?:\$[A-Z_][A-Z0-9_]*|<[A-Za-z][A-Za-z0-9 _.-]*>)+")
++_DIGIT_WORDS = re.compile(r"(?i)sha1|sha256|sha512|md5|base64|ipv4|ipv6|oauth2|utf8")
++_NAME = re.compile(r"[A-Za-z_]+(?:[.-][A-Za-z_]+)*")
++
++
++def _is_name(part: str) -> bool:
++    return _NAME.fullmatch(_DIGIT_WORDS.sub("x", part)) is not None
++
++
++def _is_secret_value(value: str, joiner: str) -> bool:
++    core = value.rstrip(_TRAILING)
++    if len(value) < 4 or any(
++        rx.fullmatch(core) for rx in (_LITERAL, _NUMBER, _REFERENCE)
++    ):
++        return False
++    # "the token is "a short-lived one"" is a sentence, unless a comma comes early.
++    if joiner.strip().lower() == "is" and re.search(r"\s", value):
++        if not re.search(r"[,;]", value[:3]):
++            return False
++    if re.search(r"[,;]", value):
++        # "and" or "or" inside a joined name (read-and-write) does not split it.
++        parts = re.split(
++            r"[,;]|(?<![\w.-])(?:and|or)(?![\w.-])", core.strip("()[]{}.*")
++        )
++        parts = [part.strip("\"'` ") for part in parts]
++        if all(_is_name(part) for part in parts if part):
++            return False  # a list of field names
++    return True
++
++
++def _added_assignment(text: str) -> bool:
++    marks: Counter[str] = Counter()  # quote marks on the current line, before a name
++    seen = 0
++    for named in _NAMED.finditer(text):
++        newline = text.rfind("\n", seen, named.start())
++        if newline >= 0:
++            marks.clear()
++            seen = newline + 1
++        marks.update(_MARK.findall(text, seen, named.start()))
++        seen = named.start()
++        joiner = _JOINER.match(text, named.end())
++        if joiner is None:
++            continue
++        start = joiner.end()
++        mark = text[start : start + 1]
++        if mark in ('"', "'", "`") and marks[mark] % 2:
++            if not text[start + 1 : start + 2].isalnum():
++                continue  # it closes a span opened before the name: "`token=`"
++        quoted = _QUOTED.match(text, start)
++        if quoted:
++            value = quoted[quoted.lastindex]
++        else:
++            value = _UNQUOTED.match(text, start)[0].rstrip(",;")
++        if _is_secret_value(value, joiner[0]):
++            return True
++    return False
++
+ 
+ def kinds_found(text: str) -> list[str]:
+-    return [name for name, rx in _COMPILED.items() if rx.search(text)]
++    return [
++        name
++        for name, rx in _COMPILED.items()
++        if rx.search(text) or (name == "assignment" and _added_assignment(text))
++    ]
+ 
+ 
+ def main(argv: list[str] | None = None) -> int:
+diff --git a/tests/skills/test_issue_post_guards.py b/tests/skills/test_issue_post_guards.py
+index aedace197..3ab44e4ba 100644
+--- a/tests/skills/test_issue_post_guards.py
++++ b/tests/skills/test_issue_post_guards.py
+@@ -371,6 +371,85 @@ def test_a_scanner_with_no_patterns_would_pass_a_secret(tmp_path, capsys, monkey
+     assert _scan(tmp_path, "password: hunter2\n", capsys)[0] == 0
+ 
+ 
++# --- shapes the assignment pattern cuts short or never reaches (issue 1741) -----------
++# Every value here is made up. Each catching text is missed by the pattern alone, and
++# each quiet text is one the pattern alone does not flag either. The ids keep values
++# out of test names.
++
++_QUOTE_FORMS = {"bare": "{}", "double": '"{}"', "single": "'{}'", "backtick": "`{}`"}
++_JOINERS = {"colon": ": ", "equals": "=", "is": " is "}
++_EARLY = {"comma": "ab,Zq9xw", "semicolon": "ab;Zq9xw"}
++
++
++@pytest.mark.parametrize(
++    "text",
++    [
++        pytest.param(
++            "password" + joiner + form.format(value), id=f"{mark}-{shape}-{word}"
++        )
++        for mark, value in _EARLY.items()
++        for shape, form in _QUOTE_FORMS.items()
++        for word, joiner in _JOINERS.items()
++    ],
++)
++def test_an_early_comma_or_semicolon_is_caught(text):
++    assert scan.kinds_found(text) == ["assignment"]
++
++
++@pytest.mark.parametrize(
++    "text",
++    [
++        pytest.param('password: "ab Zq9xw"', id="space-double"),
++        pytest.param("secret = 'a Zq9xw'", id="space-single"),
++        pytest.param("token: `ab Zq9`", id="space-backtick"),
++        pytest.param(r'password: "a,\"bcdef"', id="escaped-quote"),
++        pytest.param("password: ab,cdef12", id="letters-then-digits"),
++        pytest.param("password: a,9xq*", id="ends-in-asterisk"),
++        pytest.param("password: $Qx,9made", id="starts-with-dollar"),
++        pytest.param("password: <b,9zzz", id="starts-with-angle"),
++        pytest.param('password: "ab,Zq9xw', id="unclosed-quote"),
++        pytest.param("Bob's password: ',ab9x'", id="apostrophe-before-name"),
++        pytest.param("password: ab*,cdefg", id="asterisk-beside-comma"),
++    ],
++)
++def test_other_cut_short_values_are_caught(text, tmp_path, capsys):
++    assert _scan(tmp_path, text, capsys) == (
++        1,
++        "comment scan: secret-like text (assignment)",
++    )
++
++
++@pytest.mark.parametrize(
++    "text",
++    [
++        pytest.param("token: id,ts,sig", id="list"),
++        pytest.param("secret: id;name", id="semicolon-list"),
++        pytest.param("password: a,b,c", id="letter-list"),
++        pytest.param('token: "id,ts"', id="quoted-list"),
++        pytest.param("secret: `id, ts`", id="backticked-spaced-list"),
++        pytest.param('token: "id, ts and sig"', id="quoted-list-with-and"),
++        pytest.param("`token: id,name`", id="list-in-code-span"),
++        pytest.param("(secret: id,name)", id="list-in-brackets"),
++        pytest.param("**token: id,name**", id="bold-list"),
++        pytest.param("password: **a,bc**", id="bold-value-list"),
++        pytest.param("token: {id,user.name}", id="braced-dotted-list"),
++        pytest.param("token: id,sha256,ts", id="digit-name-list"),
++        pytest.param("token: id,read-and-write", id="joined-name-holding-and"),
++        pytest.param("The secret is, as far as we know, elsewhere.", id="is-comma"),
++        pytest.param("the token is a, b or c", id="is-short-word"),
++        pytest.param('the token is "a short-lived credential"', id="is-quoted-phrase"),
++        pytest.param("token is `gh auth token`", id="is-backticked-command"),
++        pytest.param("max token: 128,000", id="grouped-number"),
++        pytest.param("the token is 4,096", id="is-grouped-number"),
++        pytest.param("token: $1,000-2,000", id="money-range"),
++        pytest.param("set `token=` in `.env` first", id="closing-backtick"),
++        pytest.param("pass 'secret=' on the line, not 'here'", id="closing-quote"),
++    ],
++)
++def test_lists_and_ordinary_text_stay_quiet(text):
++    assert scan.kinds_found(text) == []
++
++
+ # --- the dependency section and repeated rulings -------------------------------------
+ 
+ 

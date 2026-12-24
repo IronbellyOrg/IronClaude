@@ -1,0 +1,261 @@
+# Provenance: This document was produced by /sc:adversarial
+# Base: Variant 1 (reviewer-1, analyzer), variant-1-original.md
+# Incorporated: Variant 2 (reviewer-2, qa), variant-2-original.md, and the invariant probe, invariant-probe.md
+# Merge date: 2026-12-24T19:57:55Z
+# Plan followed: adversarial/refactor-plan.md, 14 changes. Execution record: adversarial/merge-log.md
+# Amended by the orchestrator after the merge (M3, M4, M6, M7, M9, M10, M13, one limit): see "Amendments After the Merge" in adversarial/refactor-plan.md
+# Top-level keys: Change #1.limits_of_this_review: Change #14, from the Notes of Variants 1 and 2 and the debate transcript.
+merge_method: adversarial
+mode: pre
+verdict: FAIL
+base_variant: "variant-1-original.md (reviewer-1, analyzer)"
+convergence_score: 0.80
+convergence_status: BLOCKED_BY_INVARIANTS
+finding_counts:
+  blocking: 9
+  medium: 2
+  note: 2
+deviation_classes: "not applicable before execution"
+plan: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md"
+spec: ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/source.md"
+limits_of_this_review:
+  - "Examples were traced on throwaway prototypes of the plan's rule, which are one reading of its text, not finished code."
+  - "The saved issues prove little here: the old and planned rules both hold 9 of 687 for this kind of secret, and only 5 places use a new name shape."
+  - "M6, M7, M8 and M10 come from the invariant probe and were not debated by both advocates, so their grades are the orchestrator's; it reproduced each on its own prototype, except the part of M6 about a quoted list with the word 'and'."
+  - "The fixes interact and were not run together as one finished rule."
+findings:
+  # Source: Variant 1 (reviewer-1, analyzer), F1 -> Target M1, Change #2, Disposition: modified, Decision basis: debate C-001 (95%), both sides agreed the fix and its limit
+  - id: M1
+    source:
+      - "reviewer-1 F1"
+    debated: true
+    grade: "Blocking (Decision)"
+    claim: >-
+      The added check accepts quoted and underscore-joined names followed by the word "is", so ordinary
+      sentences such as 'the access_token is expired' are newly refused.
+    plan_lines: ["55"]
+    spec_lines: ["21", "46"]
+    fix: >-
+      In Task 2, accept only a colon or an equals sign after these two name shapes. Add quiet tests for both
+      shapes followed by "is". Limit: an underscore-joined name followed by "is" and a real password stays
+      missed. Tell the coordinator, because the added scope names no joining word for that shape.
+    confidence: "reviewer-1 F1 0.88"
+
+  # Source: Variant 1 (reviewer-1, analyzer), F2; fix from the Variant 2 (qa) advocate, Round 2; probe INV-004, INV-007, INV-013, INV-014 -> Target M2, Change #3, Disposition: merged-from-multiple, Decision basis: debate C-002 (90%), fix detail disputed, the probe found the Variant 2 side's version better
+  - id: M2
+    source:
+      - "reviewer-1 F2"
+      - "probe INV-004, INV-007, INV-013, INV-014"
+    debated: true
+    grade: "Blocking (Decision)"
+    claim: >-
+      A field list inside a code span, `token: id,name`, is newly refused, because the closing backtick stays
+      on the value and defeats the list rule; the same leftover mark defeats every other exemption.
+    plan_lines: ["33-35", "57"]
+    spec_lines: ["21", "46"]
+    fix: >-
+      State one order in Task 1: read the value, remove a leftover closing mark, measure the length, then test
+      for literal, number, reference and list. Remove a trailing quote, backtick or asterisk (and punctuation
+      after it) only when the same mark is open before the name, touches the text after it, does not directly
+      follow a letter or digit, and is not a quote closed right after the name. Drop other end punctuation only
+      for the number and literal tests. Add a code-span quiet test for each exemption and a catching test for an
+      early-comma password ending in an asterisk. Limit: a file pattern with an asterisk earlier on the line.
+    confidence: "reviewer-1 F2 0.88"
+
+  # Source: Variant 1 (reviewer-1, analyzer), F3; Variant 2 (reviewer-2, qa), F1; probe INV-008 -> Target M3, Change #4, Disposition: merged-from-multiple, Decision basis: debate C-003 (90%, merge both), widened by INV-008
+  - id: M3
+    source:
+      - "reviewer-1 F3"
+      - "reviewer-2 F1"
+      - "probe INV-008"
+    debated: true
+    grade: "Blocking (Decision)"
+    claim: >-
+      Because any digit means "not a list", ordinary numbers such as 'max token: 128,000' and field lists such
+      as 'token: id,sha256' are newly refused.
+    plan_lines: ["35"]
+    spec_lines: ["21", "46", "48"]
+    fix: >-
+      Keep strictly grouped numbers quiet, also with a leading sign or currency mark and as a range. Accept a
+      short fixed list of digit-bearing field names (for example sha256, md5, base64, ipv4, oauth2) as list
+      parts, also as a piece of a joined name; do not allow digits in general, because that hides a short early-comma password. Add quiet tests
+      for both and a catching test for letters, comma, letters, digits. Limits: other names with digits
+      (id,col1), typed lists (id,name:str) and plain number lists (8,16,32) are refused.
+    confidence: "reviewer-1 F3 0.87, reviewer-2 F1 0.80"
+
+  # Source: Variant 1 (reviewer-1, analyzer), F4; fix from the Variant 2 (qa) advocate, Round 2; probe INV-006, INV-015, INV-018 -> Target M4, Change #5, Disposition: merged-from-multiple, Decision basis: debate C-004 (88%), grade raised from Medium by both advocates, fix detail disputed, the probe found the Variant 2 side's version better
+  - id: M4
+    source:
+      - "reviewer-1 F4"
+      - "probe INV-006, INV-015, INV-018"
+    debated: true
+    grade: "Blocking (Decision)"
+    claim: >-
+      A quoted phrase or command after "is" (token is `gh auth token`) and empty literals ("token": null,
+      next_token = None) are newly refused; plan:43 requires refusing the first while plan:45 requires leaving
+      it alone.
+    plan_lines: ["32", "35", "43", "45", "55"]
+    spec_lines: ["21", "46"]
+    fix: >-
+      Apply the spaced-value rule (plan:43) only after a colon or an equals sign, unless a comma or semicolon is
+      among the first three characters. Exempt an unquoted null, none, true or false after removing closing
+      brackets and end punctuation. Reword plan:45 to match and test each case both ways. Limits: a spaced
+      password after "is" stays missed; quoted phrases and commands after a colon are refused; code, calls, objects and masked values assigned to a listed name are
+      refused. Tell the coordinator, because the first limit narrows the added scope.
+    confidence: "reviewer-1 F4 0.85"
+
+  # Source: Variant 1 (reviewer-1, analyzer), F5; fix from the Variant 2 (qa) advocate, Round 2; probe INV-016 -> Target M5, Change #6, Disposition: merged-from-multiple, Decision basis: debate C-005 (85%), grade raised from Medium by both advocates, fix detail disputed, the probe found the Variant 2 side's version better
+  - id: M5
+    source:
+      - "reviewer-1 F5"
+      - "probe INV-016"
+    debated: true
+    grade: "Blocking (Decision)"
+    claim: >-
+      The exemption for values that point somewhere else looks only at how a value starts, so an early-comma
+      password that begins with a dollar sign and a capital letter stays missed while every planned check passes.
+    plan_lines: ["57", "63-65"]
+    spec_lines: ["46"]
+    fix: >-
+      Exempt an upper-case variable or an angle-bracket placeholder only when the whole value is made of such
+      references, after a leftover closing mark is removed, reading an unquoted "<" to its closing mark. Keep the
+      start-only exemption for a command substitution and a braced variable, so that nested commands and GitHub
+      Actions references stay quiet. Add a catching test that uses an underscore-joined name, so that it fails
+      before Task 2 as plan:63 asks. Limits: a password that really starts with one of those two forms stays
+      missed; a variable followed by a path is refused.
+    confidence: "reviewer-1 F5 0.72"
+
+  # Source: Invariant probe (fault-finder), INV-010, INV-011; first half also the Variant 2 (qa) advocate, Round 2, New Evidence 5 -> Target M6, Change #7, Disposition: merged-from-multiple, Decision basis: not a scored debate point; INV-010 is HIGH and UNADDRESSED, INV-011 is MEDIUM and UNADDRESSED, carried as open work
+  - id: M6
+    source:
+      - "probe INV-010, INV-011"
+      - "reviewer-2 advocate, Round 2 (quotes around list parts)"
+    debated: false
+    grade: "Blocking (Decision)"
+    claim: >-
+      Field lists after the new name shapes are newly refused when they have a space after the comma or quotes
+      around each part, for example "token": ["id", "name"] or access_token: user_id, name, email.
+    plan_lines: ["33", "35", "55"]
+    spec_lines: ["21", "46"]
+    fix: >-
+      For the new name shapes, treat a name-only value whose trailing comma or semicolon was just removed as a
+      list, and remove a matching pair of quotes around each part. Allow "and" or "or" between names inside a
+      quoted list. Add quiet and catching tests. Limit: a letters-only password followed by a comma stays missed
+      after the new name shapes.
+    confidence: "none: found by the probe"
+
+  # Source: Invariant probe (fault-finder), INV-003 -> Target M7, Change #8, Disposition: modified, Decision basis: not debated; INV-003 is HIGH and UNADDRESSED, carried as open work
+  - id: M7
+    source:
+      - "probe INV-003"
+    debated: false
+    grade: "Blocking (Decision)"
+    claim: >-
+      The joiner may cross a line end, so a heading such as 'Set the deploy_token:' followed by an ordinary
+      sentence on a later line, or a YAML key with a child line, is newly refused.
+    plan_lines: ["30", "55"]
+    spec_lines: ["21", "46"]
+    fix: >-
+      For the new name shapes, read the value only on the same line as the name. Add a quiet test for both
+      examples. Limit: a password on the line after such a name stays missed.
+    confidence: "none: found by the probe"
+
+  # Source: Invariant probe (fault-finder), INV-005 -> Target M8, Change #9, Disposition: modified, Decision basis: not debated; INV-005 is HIGH and UNADDRESSED, carried as open work
+  - id: M8
+    source:
+      - "probe INV-005"
+    debated: false
+    grade: "Blocking (Decision)"
+    claim: >-
+      Ordinary explanations after the new name shapes, such as 'refresh_token: used to renew the session', are
+      newly refused, and no rule on shape can tell them from a letters-only password.
+    plan_lines: ["45", "55"]
+    spec_lines: ["21", "46"]
+    fix: >-
+      This needs a decision, not a pattern: ask the coordinator to accept it as a written limit (or to narrow the
+      added scope), state it in Task 4, and reword plan:45 so that its "ordinary sentences" test does not promise
+      more than the rule can do.
+    confidence: "none: found by the probe"
+
+  # Source: Variant 1 (reviewer-1, analyzer), Deviations closing paragraph (U-005); probe INV-020, INV-002 -> Target M9, Change #10, Disposition: merged-from-multiple, Decision basis: U-005 supported by both advocates in Round 1, not a scored debate point; INV-020 is MEDIUM and UNADDRESSED
+  - id: M9
+    source:
+      - "reviewer-1 Deviations, closing paragraph"
+      - "probe INV-020, INV-002"
+    debated: true
+    grade: "Medium"
+    claim: >-
+      The planned quiet tests do not ask for the new name shapes and do not name the shapes in M1 to M3, so the
+      plan's checks could pass with these false alarms present.
+    plan_lines: ["45", "64"]
+    spec_lines: ["48"]
+    fix: >-
+      After plan:45 is reworded as M4 and M8 ask, repeat Task 1's quiet tests in Task 2 with quoted and
+      underscore-joined names. Add one test where an exempt value is followed by a real one in the same text.
+    confidence: "none: a remark in the card, not a scored finding"
+
+  # Source: Invariant probe (fault-finder), INV-019 -> Target M10, Change #11, Disposition: modified, Decision basis: not debated; INV-019 is MEDIUM and UNADDRESSED in the probe; graded Blocking by the orchestrator under the binding rule, for the same reason as M5
+  - id: M10
+    source:
+      - "probe INV-019"
+    debated: false
+    grade: "Blocking (Decision)"
+    claim: >-
+      A JSON password with an early comma directly followed by an escaped quote is cut at that quote, read as
+      shorter than four characters and missed.
+    plan_lines: ["32"]
+    spec_lines: ["46"]
+    fix: >-
+      Skip escaped quote marks when looking for the closing mark, with a catching test, or state the miss as a
+      limit.
+    confidence: "none: found by the probe"
+
+  # Source: Variant 2 (reviewer-2, qa), F2; probe INV-009, INV-017 -> Target M11, Change #12, Disposition: merged-from-multiple, Decision basis: debate C-006 (88%), grade lowered from Blocking, conceded by its own advocate because spec:49 is met
+  - id: M11
+    source:
+      - "reviewer-2 F2"
+      - "probe INV-009, INV-017"
+    debated: true
+    grade: "Medium"
+    claim: >-
+      The comparison prints issue numbers and a verdict per issue into a log that is pushed, while the spec summary
+      asks for counts only; the binding criterion (spec:49) forbids only issue text and secret values.
+    plan_lines: ["74", "81-82"]
+    spec_lines: ["21", "49"]
+    fix: >-
+      Let compare.py write the log itself with counts and verdict totals only, and show issue numbers on the
+      screen, never in a file of the package. Also count the places flagged by the added check, so that a new flag
+      inside an already held issue is seen.
+    confidence: "reviewer-2 F2 0.50"
+
+  # Source: Variant 2 (reviewer-2, qa), F3 -> Target M12, Change #13 (13a), Disposition: modified, Decision basis: debate C-007 (90%), true of the first-tier matrix only, no plan change
+  - id: M12
+    source:
+      - "reviewer-2 F3"
+    debated: true
+    grade: "Note"
+    claim: >-
+      The coverage matrix of the first review card leaves out five instructions in the spec body (planning route,
+      trial hold, tests first, caller tests, the duplicate follow-up draft); the plan already does tests first and
+      the caller checks.
+    plan_lines: ["37", "47"]
+    spec_lines: ["7", "11", "30-31", "38"]
+    fix: >-
+      No plan change. Add the rows to the matrix if the review card is reissued.
+    confidence: "reviewer-2 F3 0.65"
+
+  # Source: Variant 2 (reviewer-2, qa), F4 -> Target M13, Change #13 (13b), Disposition: modified, Decision basis: debate C-008 (90%, merge both), Variant 1's caveat that the comment was not checked on GitHub is kept in the fix
+  - id: M13
+    source:
+      - "reviewer-2 F4"
+      - "reviewer-1 Notes (comment not checked on GitHub)"
+    debated: true
+    grade: "Note"
+    claim: >-
+      The three added shapes are authorised by the coordinator's comment quoted in the plan, except that accepting
+      "is" after a quoted name goes past its words ("before the colon").
+    plan_lines: ["20", "55"]
+    spec_lines: ["38"]
+    fix: >-
+      No change beyond M1. The comment itself was not checked on GitHub.
+    confidence: "reviewer-2 F4 0.90"

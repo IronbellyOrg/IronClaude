@@ -1,0 +1,6 @@
+db5abc35bb9030708ed587d444e326ee020d4a66 2f34905378675f8d637652b826f1882c30807c41
+T4.AC1 unmet src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:25 (F1.1, F1.3)
+T4.AC2 met tests/skills/test_issue_post_guards.py:375
+F1.1 sev=blocking trigger=B1 ac=T4.AC1 at=src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:25 anchor="each true of the finished code" chk=y,y,n,n family=docstring-limit-truth fix=Say the earlier mark must have opened a span still open on the line, and that an apostrophe ending a word opens none. covers="each true of the finished code" first=A1 origin=new: an apostrophe as in users' is unpaired, yet the value after it is reported.
+F1.3 sev=blocking trigger=B1 ac=T4.AC1 at=src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:30 anchor="each true of the finished code" chk=y,y,n,n family=docstring-limit-truth fix=Add that a first word of null, none, true, false or string is not reported. covers="each true of the finished code" first=A1 origin=new: the five exempt words have four or more characters and are not reported.
+F1.2 sev=note ac=T4.AC1 at=src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:31 chk=n,n,n,n family=docstring-clarity fix=Name the exempt digit-bearing words instead of "the short list".

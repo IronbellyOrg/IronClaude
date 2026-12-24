@@ -1,0 +1,4 @@
+old scanner: commit f8f076baa31e8f43895010d2448eefe0220ad5f2; new scanner: working tree; counts only
+issues (title and body): texts=687 held_old=10 held_new=10 newly_held=0 no_longer_held=0 added_check_flags=8 texts_with_a_new_place=0 verdicts_real=0 verdicts_false_alarm=0
+single lines: texts=51239 held_old=15 held_new=15 newly_held=0 no_longer_held=0 added_check_flags=10 texts_with_a_new_place=0 verdicts_real=0 verdicts_false_alarm=0
+index lines: texts=687 held_old=0 held_new=0 newly_held=0 no_longer_held=0 added_check_flags=0 texts_with_a_new_place=0 verdicts_real=0 verdicts_false_alarm=0

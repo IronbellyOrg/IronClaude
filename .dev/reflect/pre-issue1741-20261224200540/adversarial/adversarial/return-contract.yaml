@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issue1741-20261224200540/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-issue1741-20261224200540/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "variant-1-original.md (reviewer-1, analyzer)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: guard_conditions, assumption: "A quote or backtick after the joiner opens a value", severity: HIGH}

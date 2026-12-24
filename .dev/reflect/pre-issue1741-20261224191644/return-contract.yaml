@@ -1,0 +1,63 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1741/.dev/reflect/pre-issue1741-20261224191644/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1741/.dev/reflect/pre-issue1741-20261224191644/audit.log
+confidence_calibrated: 0.77
+escalation_rule_matched: 6
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+grounding_gaps_path: null
+citations_total: 17
+citations_revalidated: 17
+citations_dropped: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+input_drift_detected: false
+reviewer_cards:
+  - .dev/reflect/pre-issue1741-20261224191644/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-issue1741-20261224191644/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: .dev/reflect/pre-issue1741-20261224191644/adversarial/adversarial/
+adversarial_convergence_score: 0.80
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+remediation_plan_path: null
+needs_human_decision: false
+regression_present: false
+user_decision_required: false
+finding_counts: {blocking: 9, label_high: 0, medium: 2, note: 2}
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: 0.28
+  calibration_coverage: "9/9"
+  manifest_path: .dev/reflect/pre-issue1741-20261224191644/panel/manifest.json
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  findings_block_compliance_rate: 1.0
+  executor_class_resolved: false
+  reviewer_personas: [analyzer, qa]
+  reviewer_models: [claude-sonnet-5-6, claude-haiku-5-5]
