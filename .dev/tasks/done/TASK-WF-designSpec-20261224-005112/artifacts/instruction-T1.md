@@ -1,0 +1,1 @@
+"In Task 1, repair the open medium point F1: apply the owner check before the first-run retry in dispatch.py as well, so a switched-off config of an organization this computer leaves out is never switched on, with a test."

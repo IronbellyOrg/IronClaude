@@ -1,0 +1,1 @@
+"In the setup guide say plainly that after the upgrade eligible IronbellyGroup projects start by themselves too, and that a listed approver without the maintain or admin role stops being an approver on that computer at once, so the roles are checked before the first upgrade."

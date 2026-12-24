@@ -52,6 +52,10 @@ NETWORK_FS_TYPES = frozenset(
 )
 
 SCHEMA_VERSION = 1
+ALLOWED_ORGS = ("IronbellyOrg", "IronbellyGroup")
+"""The only repository owners the watcher serves (owner, 2026-12-24); compared ignoring case."""
+RETIRED_SOURCE_BRANCH = "integration"
+"""The one branch of the retired IronClaude approver lists (issue 1715)."""
 DEFAULT_TRIGGER_LABEL = "issue-watch:trigger"
 DEFAULT_APPROVAL_LABEL = predicates.APPROVAL_FIELD_LABEL
 """The approval is the ``Approved`` issue field, seen as this pseudo label (R35)."""
@@ -122,7 +126,7 @@ class Config:
     owner_account_id: int | None
     worktree: Path
     approvers_file: Path | None
-    """The local approvers file; None in source mode (exactly one of the two is set)."""
+    """The local approvers file; None in source mode and on a roles-only config."""
     state_dir: Path
     approval_excluded_ids: frozenset[int] = frozenset()
     """Account ids whose approval never counts (R33); empty by default."""
@@ -135,6 +139,13 @@ class Config:
     (``approver_roles`` must be on); an explicit ``false`` in the config opts out."""
     approvers_source: ApproversSource | None = None
     """The approvers list on a repo branch (issue 900); None in file mode."""
+    retired_source_ignored: bool = False
+    """True when a config still names the retired IronClaude list but roles are on."""
+
+    @property
+    def roles_only(self) -> bool:
+        """No approver list at all: only the maintain and admin role holders approve."""
+        return self.approvers_file is None and self.approvers_source is None
 
 
 def _invalid(detail: str) -> ConfigError:
@@ -320,6 +331,8 @@ def load_config(path: str | os.PathLike[str]) -> Config:
     repo = raw.get("repo", github.REPO)
     if not github.valid_repo(repo):
         raise _invalid("repo must be owner/name (letters, digits, . _ - only)")
+    if repo.split("/")[0].lower() not in {org.lower() for org in ALLOWED_ORGS}:
+        raise _invalid("repo must belong to IronbellyOrg or IronbellyGroup")
 
     roles = raw.get("approver_roles", "off")
     if roles not in ("off", "on") or type(roles) is not str:
@@ -339,16 +352,20 @@ def load_config(path: str | os.PathLike[str]) -> Config:
         if "approvers_source" in raw
         else None
     )
-    if source is None:
-        if "approvers_file" not in raw:
-            raise _invalid(
-                "approvers_file must be an absolute path, or give approvers_source "
-                "instead (exactly one of the two)"
-            )
-        if not _is_abs_path(raw["approvers_file"]):
-            raise _invalid(
-                "approvers_file must be an absolute path (a ~ is not expanded)"
-            )
+    ignored = False
+    if source is not None:
+        named = (source.repo.lower(), source.branch)
+        if named != (github.REPO.lower(), RETIRED_SOURCE_BRANCH):
+            raise _invalid("approvers_source may only name the retired IronClaude list")
+        if roles == "on":
+            source, ignored = None, True
+    if source is None and "approvers_file" not in raw and roles != "on":
+        raise _invalid(
+            'approvers_file must be an absolute path, or set approver_roles to "on" '
+            "(approvers_source is retired)"
+        )
+    if "approvers_file" in raw and not _is_abs_path(raw["approvers_file"]):
+        raise _invalid("approvers_file must be an absolute path (a ~ is not expanded)")
 
     if "state_dir" in raw:
         if not _is_abs_path(raw["state_dir"]):
@@ -370,13 +387,14 @@ def load_config(path: str | os.PathLike[str]) -> Config:
         project_id=project_id,
         owner_account_id=owner if "owner_account_id" in raw else None,
         worktree=Path(raw["worktree"]),
-        approvers_file=None if source is not None else Path(raw["approvers_file"]),
+        approvers_file=Path(raw["approvers_file"]) if "approvers_file" in raw else None,
         state_dir=state_dir,
         approval_excluded_ids=frozenset(excluded),
         repo=repo,
         approver_roles=roles == "on",
         approval_launch_account_allowed=launch_allowed,
         approvers_source=source,
+        retired_source_ignored=ignored,
     )
 
 
@@ -493,14 +511,15 @@ def approvers_summary(
 def validate_setup(config: Config) -> frozenset[int]:
     """Check the worktree, then the approvers file; return the approver ids.
 
-    In source mode only the worktree is checked here (no call is made): the list is
-    read from GitHub by ``load_approvers`` inside the cycle, so the ids are empty.
+    Without a local file only the worktree is checked here (no call is made): a source
+    list is read from GitHub by ``load_approvers`` inside the cycle and a roles-only
+    config has no list, so the ids are empty.
     """
     if not os.path.isdir(config.worktree):
         raise ConfigError(
             "worktree_invalid", "the worktree is not an existing directory"
         )
-    if config.approvers_source is not None:
+    if config.approvers_file is None:
         return frozenset()
     return validate_approvers(config.approvers_file, allow_empty=config.approver_roles)
 
@@ -523,7 +542,8 @@ class ApproversResult:
     commit: str | None
     """The branch tip commit the list was read at; None for a local file."""
     origin: str
-    """``file`` (a local file), ``fresh`` (read now) or ``stale`` (the saved copy)."""
+    """``file`` (a local file), ``fresh`` (read now), ``stale`` (the saved copy) or
+    ``none`` (a roles-only config)."""
     age_s: int
     """Seconds since the saved copy was fetched; 0 for ``file`` and ``fresh``."""
 
@@ -612,6 +632,7 @@ def load_approvers(
 ) -> ApproversResult:
     """Resolve the static approver ids of ``config`` (issue 900); fail closed.
 
+    A roles-only config gives no ids and makes no call (origin ``none``).
     File mode reads and checks the local file (origin ``file``). Source mode reads
     the list file from the trusted branch with one shared ``gh`` call (the caller
     counts it through ``timeout_for``) and parses it (origin ``fresh``); with
@@ -622,7 +643,8 @@ def load_approvers(
     """
     source = config.approvers_source
     if source is None:
-        assert config.approvers_file is not None  # load_config sets exactly one
+        if config.approvers_file is None:
+            return ApproversResult(frozenset(), None, "none", 0)
         ids = validate_approvers(
             config.approvers_file, allow_empty=config.approver_roles
         )
@@ -659,13 +681,13 @@ def approver_policy(
 ) -> predicates.ApproverPolicy:
     """Build the approver policy for ``config``: the one seam issue 900 changes.
 
-    With ``approvers_source`` the list is one file shared by every host, so it cannot
-    leave out each host's own login the way a generated local file did. The launch
-    accounts are therefore dropped from the list ids here: a host signed in as a
-    listed approver does not approve its own launches (it still can by role, when
-    ``approval_launch_account_allowed`` is not set to false). File mode keeps its hand-listing rule.
+    Without a local file (a source list or a roles-only config) nothing was listed for
+    this host by hand, so the launch accounts are dropped from the list ids: a host
+    signed in as a listed approver does not approve its own launches (it still can by
+    role, when ``approval_launch_account_allowed`` is not set to false). File mode
+    keeps its hand-listing rule.
     """
-    if config.approvers_source is not None:
+    if config.approvers_file is None:
         static_ids = static_ids - launch_ids
     return predicates.ApproverPolicy(
         repo=config.repo,
@@ -674,7 +696,7 @@ def approver_policy(
         launch_ids=launch_ids,
         role_rule="on" if config.approver_roles else "off",
         launch_by_role=config.approval_launch_account_allowed,
-        drop_launch_from_static=config.approvers_source is not None,
+        drop_launch_from_static=config.approvers_file is None,
     )
 
 
@@ -700,7 +722,9 @@ def roster_report(
         "approvers_source" if config.approvers_source is not None else "approvers_file"
     )
     lines = [
-        f"{where} static_ids: {len(static_ids)}",
+        "approvers: maintain and admin role holders only"
+        if config.roles_only
+        else f"{where} static_ids: {len(static_ids)}",
         f"approver_roles: {'on' if roles_on else 'off'}",
     ]
     if owner is None:
@@ -716,7 +740,28 @@ def roster_report(
         lines.extend(
             _roster_read_lines(config, static_ids, runner, timeout_for, clock, warnings)
         )
+    else:
+        policy = approver_policy(config, static_ids, launch_ids=_owner_ids(config))
+        if not _anyone_approves(
+            config, predicates.ApproverSnapshot(policy), static_ids
+        ):
+            warnings.append("warning: no_approver_evidence")
     return lines + warnings
+
+
+def _owner_ids(config: Config) -> frozenset[int]:
+    """The launch account named by the config, as a set."""
+    owner = config.owner_account_id
+    return frozenset() if owner is None else frozenset({owner})
+
+
+def _anyone_approves(
+    config: Config, snap: predicates.ApproverSnapshot, ids: frozenset[int]
+) -> bool:
+    """True when one of ``ids`` may approve under the config's own roles setting."""
+    rule = "on" if config.approver_roles else "off"
+    own = replace(snap, policy=replace(snap.policy, role_rule=rule))
+    return any(predicates.verdict(own, i).allowed for i in ids)
 
 
 def _roster_read_lines(
@@ -730,9 +775,9 @@ def _roster_read_lines(
     """The lines of one role read; appends its warnings to ``warnings``."""
     clock = clock or SystemClock()
     owner = config.owner_account_id
-    launch_ids = frozenset() if owner is None else frozenset({owner})
     policy = replace(
-        approver_policy(config, static_ids, launch_ids=launch_ids), role_rule="on"
+        approver_policy(config, static_ids, launch_ids=_owner_ids(config)),
+        role_rule="on",
     )
     snap = github.approver_snapshot(
         policy,
@@ -746,9 +791,10 @@ def _roster_read_lines(
     lines: list[str] = []
     if readable:
         lines.append(f"approver_roles_read: readable ({len(holders)} holders)")
-        missing = sorted(i for i in static_ids if i not in holders)
-        lines.append(f"approvers_file_ids_without_role: {len(missing)}")
-        lines.extend(f"approvers_file_id_without_role: {i}" for i in missing)
+        if not config.roles_only:
+            missing = sorted(i for i in static_ids if i not in holders)
+            lines.append(f"approvers_file_ids_without_role: {len(missing)}")
+            lines.extend(f"approvers_file_id_without_role: {i}" for i in missing)
         # Gains and losses come from the one membership function: the same role
         # ids judged once with the rule off and once with it on.
         off = replace(snap, policy=replace(policy, role_rule="off"))
@@ -770,14 +816,20 @@ def _roster_read_lines(
             lines.append("approver_roles_read: token cannot list")
         else:
             lines.append(f"approver_roles_read: unreadable ({kind})")
-        lines.append(f"approvers_file_ids_without_role: unknown ({kind})")
+        if not config.roles_only:
+            lines.append(f"approvers_file_ids_without_role: unknown ({kind})")
         lines.append(f"transition: incomplete ({kind})")
-    if not static_ids and (
-        not readable or not any(predicates.verdict(snap, i).allowed for i in holders)
-    ):
+    if not _anyone_approves(config, snap, static_ids | holders):
         warnings.append("warning: no_approver_evidence")
     if config.approver_roles and not readable:
         warnings.append("warning: approver_roles_on_unreadable")
+    if (
+        config.roles_only
+        and readable
+        and owner is not None
+        and predicates.verdict(snap, owner).allowed
+    ):
+        warnings.append("warning: approver_is_launch_account (role)")
     return lines
 
 
@@ -1219,32 +1271,49 @@ class _Cycle:
             raise _Stop("origin_mismatch")
         self._load_source_approvers()
         # One role read per cycle, in memory only. A failed read leaves a snapshot
-        # that denies a role-only actor; it never stops the cycle (FR-018).
+        # that denies a role-only actor; with a list the cycle goes on (FR-018), and
+        # a roles-only config stops after the sweep (issue 1715).
         launch_ids = frozenset(
             i for i in (self.account_id, self.deps.config.owner_account_id) if i
         )
         policy = approver_policy(
             self.deps.config, self.approvers, launch_ids=launch_ids
         )
+        capture = _LastResult(self.deps.runner)
         self.snapshot = github.approver_snapshot(
             policy,
-            self.deps.runner,
+            capture,
             github.bounded_timeout_for(
                 self._tf_shared, self.now, github.ROLE_READ_TOTAL_S
             ),
             now=self.now(),
         )
         snap = self.snapshot
+        stop: str | None = None
+        wait: datetime | None = None
         if snap.policy.role_rule == "on" and snap.role_state in (
             "unreadable",
             "rate_limited",
         ):
+            wait_s = snap.wait_s if snap.role_state == "rate_limited" else None
+            if self.deps.config.roles_only:
+                # no list to fall back on: nobody could be approved
+                stop = "approvers_unreadable"
+                if snap.role_state == "rate_limited" and capture.last is not None:
+                    now = self.now()
+                    wait, stop = github.rate_limit_wait(capture.last, now)
+                    wait_s = int((wait - now).total_seconds())
             self._warn(
                 github.ROLE_UNREADABLE_REASON,
                 role_read_kind=snap.role_read_kind,
-                wait_s=snap.wait_s if snap.role_state == "rate_limited" else None,
+                wait_s=wait_s,
             )
         self._sweep()
+        if stop is not None:
+            if wait is not None:
+                assert self.doc is not None
+                self._set(record.set_next_permitted(self.doc, wait))
+            raise _Stop(stop)
         issues = self._discover()
         by_number = {i.number: i for i in issues}
         if self.dry_run:

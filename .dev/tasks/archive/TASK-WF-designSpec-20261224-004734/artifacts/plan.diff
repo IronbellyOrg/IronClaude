@@ -1,0 +1,27 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261224-004032
++slug: TASK-WF-designSpec-20261224-004734
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -29,13 +29,13 @@
+ 
+ ## Task 1: Fix the allowed organizations to IronbellyOrg and IronbellyGroup
+ 
+-Implement `./source.md` section 3.8. In `cycle.py` add `ALLOWED_ORGS` and make `load_config` refuse a `repo` owned by anyone else. In `defaults.py` take `BUILTIN_ALLOWED_OWNERS` from that constant and make `load_defaults` refuse an `allowed_owners` value that names any other owner, so the setting can only narrow. In `dispatch.py` rewrite the `foreign_owner` text of `SKIP_REASONS`. Do not query GitHub for fork status and do not change how `repos.list_repos` reads the owner from the worktree's `origin`: IronClaude is itself a fork and must stay served.
++Implement `./source.md` section 3.8. In `cycle.py` add `ALLOWED_ORGS` and make `load_config` refuse a `repo` owned by anyone else. In `defaults.py` take `BUILTIN_ALLOWED_OWNERS` from that constant and make `load_defaults` refuse an `allowed_owners` value that names any other owner, so the setting can only narrow. In `dispatch.py` rewrite the `foreign_owner` text of `SKIP_REASONS`, and in `cli.py` make `_report` print it on a `foreign_owner` line (F1). Do not query GitHub for fork status and do not change how `repos.list_repos` reads the owner from the worktree's `origin`: IronClaude is itself a fork and must stay served.
+ 
+ Covers: REQ-1715001, REQ-1715002
+ 
+ Acceptance criteria:
+ - With no defaults file, `list_repos` as `run_sweep` calls it keeps repositories of `IronbellyOrg` and of `IronbellyGroup`, in any letter case.
+-- A repository of another organization, a personal repository, and a fork held by an owner outside the two (for example a person's fork of IronClaude) are skipped `foreign_owner`; `IronbellyOrg/IronClaude`, a fork held inside, is kept. The reason text names both organizations and these three refused kinds.
++- A repository of another organization, a personal repository, and a fork held by an owner outside the two (for example a person's fork of IronClaude) are skipped `foreign_owner`; `IronbellyOrg/IronClaude`, a fork held inside, is kept. The `run-all` output line of that skip prints the reason text, which names both organizations and these three refused kinds, and a test checks that output (F1).
+ - A config whose `repo` is outside the two organizations is `config_invalid`, with a message naming both, for a hand-written config too.
+ - `allowed_owners` naming only one of the two narrows the sweep to it; naming any other owner, alone or beside them, is `config_invalid`.
+ - A test in `tests/issue_watch/test_defaults.py` loads `OWNERS` from `scripts/worktree_cleanup.py` and finds the same names as `cycle.ALLOWED_ORGS`, ignoring case. The script is not changed.

@@ -1,0 +1,14 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261224-005112/retry/T1/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/issue_watch/cli.py
+RESTORED src/superclaude/cli/issue_watch/cycle.py
+RESTORED src/superclaude/cli/issue_watch/defaults.py
+RESTORED src/superclaude/cli/issue_watch/dispatch.py
+RESTORED tests/issue_pipeline/test_pending_list_cli.py
+RESTORED tests/issue_pipeline/test_stage_status.py
+RESTORED tests/issue_watch/test_cli.py
+RESTORED tests/issue_watch/test_cycle.py
+RESTORED tests/issue_watch/test_defaults.py
+RESTORED tests/issue_watch/test_dispatch.py
+RESTORED tests/issue_watch/test_repos.py
+DONE

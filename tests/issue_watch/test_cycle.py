@@ -283,6 +283,47 @@ def test_load_config_source_that_is_not_an_object_is_refused__issue900(tmp_path,
     _expect("config_invalid", "approvers_source", cycle.load_config, path)
 
 
+def test_no_list_with_roles_on_loads_as_roles_only(tmp_path):
+    path = _write_config(tmp_path, drop=("approvers_file",), approver_roles="on")
+    config = cycle.load_config(path)
+    assert config.roles_only and not config.retired_source_ignored
+    assert (config.approvers_file, config.approvers_source) == (None, None)
+
+
+def test_no_list_with_roles_off_is_refused(tmp_path):
+    path = _write_config(tmp_path, drop=("approvers_file",), approver_roles="off")
+    _expect("config_invalid", "approvers_file must be", cycle.load_config, path)
+    _expect("config_invalid", "approvers_source", cycle.load_config, path)
+
+
+@pytest.mark.parametrize("repo", [SOURCE["repo"], "ironbellyorg/ironclaude"])
+def test_the_retired_source_is_ignored_with_roles_on(tmp_path, repo):
+    path = _write_config(
+        tmp_path,
+        drop=("approvers_file",),
+        approvers_source={**SOURCE, "repo": repo},
+        approver_roles="on",
+    )
+    config = cycle.load_config(path)
+    assert config.roles_only and config.retired_source_ignored
+
+
+@pytest.mark.parametrize("roles", ["on", "off"])
+@pytest.mark.parametrize(
+    "change",
+    [{"repo": "IronbellyOrg/Coder"}, {"branch": "master"}, {"branch": "Integration"}],
+)
+def test_any_other_source_is_refused(tmp_path, roles, change):
+    path = _write_config(
+        tmp_path,
+        drop=("approvers_file",),
+        approvers_source={**SOURCE, **change},
+        approver_roles=roles,
+        repo="IronbellyOrg/Coder",  # the watched repository is not IronClaude
+    )
+    _expect("config_invalid", "retired IronClaude list", cycle.load_config, path)
+
+
 def test_load_config_refuses_a_real_approval_label__r35(tmp_path):
     """R35: the approval is the Approved field; a configured label never approves."""
     path = _write_config(tmp_path, labels={"approval": "issue-watch:approved"})
@@ -1187,13 +1228,13 @@ def test_validate_setup_empty_file_depends_on_approver_roles__t_cfg(tmp_path):
 def test_approver_policy_fields__t_cfg(tmp_path):
     config = make_config(
         tmp_path,
-        repo="octo/repo",
+        repo="IronbellyGroup/repo",
         approval_excluded_ids=frozenset({9}),
         approver_roles=True,
         approval_launch_account_allowed=False,
     )
     policy = cycle.approver_policy(config, frozenset({1, 2}), launch_ids=frozenset({3}))
-    assert policy.repo == "octo/repo"
+    assert policy.repo == "IronbellyGroup/repo"
     assert policy.static_ids == frozenset({1, 2})
     assert policy.excluded_ids == frozenset({9})
     assert policy.launch_ids == frozenset({3})
@@ -6188,7 +6229,7 @@ def test_load_config_refuses_a_network_state_dir_through_the_real_reader__df52_c
 
 # --- the repo key (plan Task 16) ------------------------------------------------------
 
-_OTHER_REPO = "Other-Org/Other.Repo"
+_OTHER_REPO = "IronbellyGroup/Other.Repo"
 
 
 def test_a_config_for_another_repo_sends_every_gh_call_to_it_and_checks_that_origin(
@@ -6268,6 +6309,21 @@ def test_a_repo_key_is_read_and_must_be_owner_slash_name(tmp_path):
         with pytest.raises(cycle.ConfigError) as err:
             cycle.load_config(_config_file(tmp_path, repo=bad))
         assert err.value.reason == "config_invalid"
+
+
+@pytest.mark.parametrize(
+    "repo", ["Other-Org/Other.Repo", "ironbelly/personal", "SomeoneElse/IronClaude"]
+)
+def test_a_repo_outside_the_two_organizations_is_refused_by_name(tmp_path, repo):
+    with pytest.raises(cycle.ConfigError) as err:
+        cycle.load_config(_config_file(tmp_path, repo=repo))
+    assert err.value.reason == "config_invalid"
+    assert err.value.detail == "repo must belong to IronbellyOrg or IronbellyGroup"
+
+
+@pytest.mark.parametrize("repo", ["ironbellyorg/x", "IRONBELLYGROUP/y"])
+def test_both_organizations_load_in_any_letter_case(tmp_path, repo):
+    assert cycle.load_config(_config_file(tmp_path, repo=repo)).repo == repo
 
 
 # --- attempted_issue (plan Task 22, R26) ---------------------------------------------
@@ -9939,7 +9995,7 @@ def test_two_repositories_never_share_a_snapshot__t_iso(tmp_path, tmp_state, gh_
     world_a.issue(9, events=_ev(world_a, approver=_ROLE_ONLY))
     res, _ = _run(tmp_path, tmp_state, world_a)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
-    other = "Other-Org/Other-Repo"
+    other = "IronbellyGroup/Other-Repo"
     state_b = record.init_state(tmp_path / "state_b", FIXED_NOW)
     world_b, _ = _roles_world(gh_world, tmp_path, repo=other, maintain=[])
     world_b.issue(9, events=_ev(world_b, approver=_ROLE_ONLY))
@@ -11285,3 +11341,151 @@ def test_a_reset_tombstone_row_lets_the_issue_launch_again__w13s2(
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # treated as new
     assert len(deps.launcher.calls) == 1
     assert tmp_state.load().entries[9].state == "launched"
+
+
+# -- roles only and the retired source in a full cycle (issue 1715) ----------------
+
+
+def test_a_cycle_on_the_ignored_source_reads_no_list_and_no_saved_copy(
+    tmp_path, tmp_state, gh_world
+):
+    (tmp_path / "wt").mkdir()
+    path = _write_config(
+        tmp_path,
+        drop=("approvers_file",),
+        enabled=True,
+        approvers_source=SOURCE,
+        approver_roles="on",
+        state_dir=str(tmp_path / "state"),
+    )
+    config = cycle.load_config(path)
+    copy = config.state_dir / cycle.APPROVERS_CACHE_FILE
+    saved = {
+        "schema": 1,
+        "source": SOURCE,
+        "commit": "a" * 40,
+        "fetched_at": format_utc(FIXED_NOW),
+        "text": f"{APPROVER_ID}\n",  # a local edit must add no approver
+    }
+    copy.write_text(json.dumps(saved), encoding="utf-8")
+    copy.chmod(0o600)
+    world = gh_world(config=config, account_id=OWN_ID + 1)
+    _Roles(world)
+    world.issue(9, events=_ev(world))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert res.exit_code == 0
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert not [a for a in world.gh_argvs if any("object(expression" in x for x in a)]
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_role_only_approver_is_refused_once_the_role_is_gone(
+    tmp_path, tmp_state, gh_world, dry_run
+):
+    world, roles = _roles_world(
+        gh_world, tmp_path, maintain=[_ROLE_ONLY], approvers_file=None
+    )
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world, dry_run=dry_run)
+    wanted = (9, "launched")
+    assert res.would_launch == 9 if dry_run else wanted in _decisions(res.lines)
+    roles.maintain = []
+    world.issue(10, events=_ev(world, approver=_ROLE_ONLY))
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world, dry_run=dry_run)
+    assert (10, "not_approved") in _decisions(res.lines)
+
+
+@pytest.mark.parametrize(
+    ("admin", "allowed", "launched"),
+    [
+        ((), True, False),  # write access only
+        ((OWN_ID,), True, True),
+        ((OWN_ID,), False, False),
+    ],
+)
+def test_the_launch_account_on_a_roles_only_config_needs_its_own_role(
+    tmp_path, tmp_state, gh_world, admin, allowed, launched
+):
+    world, _ = _roles_world(
+        gh_world,
+        tmp_path,
+        admin=admin,
+        approvers_file=None,
+        approval_launch_account_allowed=allowed,
+    )
+    world.issue(9, events=_ev(world, approver=OWN_ID))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (res.launched_issue == 9) is launched
+
+
+# -- a roles-only cycle with no readable role list (issue 1715) --------------------
+
+
+def _cannot_list_roster():
+    return command_result(
+        stderr=load_fixture("gh_stderr_http_403_plain.json")["stderr"], returncode=1
+    )
+
+
+def _roles_only_world(gh_world, tmp_path):
+    world, roles = _roles_world(
+        gh_world, tmp_path, maintain=[_ROLE_ONLY], approvers_file=None
+    )
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    return world, roles
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+@pytest.mark.parametrize(
+    ("failure", "code", "reason"),
+    [
+        (_unreadable_roster, 3, "approvers_unreadable"),
+        (_cannot_list_roster, 3, "approvers_unreadable"),
+        (_rate_limited_roster, 5, "rate_limited"),
+    ],
+)
+def test_a_roles_only_cycle_stops_when_the_role_list_cannot_be_read(
+    tmp_path, tmp_state, gh_world, failure, code, reason, dry_run
+):
+    world, roles = _roles_only_world(gh_world, tmp_path)
+    roles.fail = failure()
+    res, deps = _run(tmp_path, tmp_state, world, dry_run=dry_run)
+    assert (res.exit_code, res.reason) == (code, reason)
+    assert res.launched_issue is None and res.would_launch is None
+    assert deps.launcher.calls == []
+    assert _decisions(res.lines) == []  # no issue was looked for
+    assert not [a for a in world.gh_argvs if any("/events" in x for x in a)]
+    (warning,) = _roles_warnings(res.lines)
+    waits = code == 5
+    assert warning.get("wait_s") == (120 if waits else None)
+    stored = tmp_state.load().next_permitted_at
+    if waits and not dry_run:
+        assert stored == world.clock.now() + timedelta(seconds=120)
+    else:
+        assert stored is None
+    # a good read after the wait approves the same issue
+    roles.fail = None
+    world.clock.advance(121)
+    res, _ = _run(tmp_path, tmp_state, world, dry_run=dry_run)
+    assert res.would_launch == 9 if dry_run else res.launched_issue == 9
+
+
+def test_a_clamped_role_wait_is_stored_and_reported_as_clamped(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_only_world(gh_world, tmp_path)
+    roles.fail = role_reply(
+        {"message": "API rate limit exceeded"},
+        ["Retry-After: 99999"],
+        status="HTTP/2.0 403 Forbidden",
+        returncode=1,
+        stderr=_ROLE_RATE_STDERR,
+    )
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.reason) == (5, "rate_limit_clamped")
+    (warning,) = _roles_warnings(res.lines)
+    assert warning["wait_s"] == 3600
+    assert tmp_state.load().next_permitted_at == world.clock.now() + timedelta(
+        seconds=3600
+    )

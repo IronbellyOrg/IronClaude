@@ -1,19 +1,16 @@
 """Generate one repository's watcher configuration (plan Task 19, requirements R2 to R4, R12).
 
-For a repository with no ``<config dir>/issue-watch.d/<name>.json`` this module reads three things
+For a repository with no ``<config dir>/issue-watch.d/<name>.json`` this module reads two things
 from GitHub (every call is a read), then writes the config, mode 600:
 
 1. the launch account: ``gh api user`` (R2);
 2. the repository's Project: a GraphQL read of ``projectsV2`` (R3). None gives the skip reason
    ``no_project``; several use the id of the defaults map when it names one of them, else give
    ``project_ambiguous``;
-3. the approvers list (R4, issue 900): the file ``.github/issue-watch-approvers/<name>.txt`` on
-   the trusted branch of the IronClaude repo, read once and only checked here. No approvers file
-   is written: the config names the list with ``approvers_source`` and the watcher reads it each
-   cycle. A missing file gives the skip reason ``no_approvers_in_repo``; any other failed read
-   or a list that ``cycle.parse_approvers`` refuses gives ``approvers_read_failed``. Repository
-   roles are read by the loop itself (``approver_roles`` is written as ``"on"``), so no
-   collaborators call is made here.
+No approvers list is read or written (issue 1715): the config turns ``approver_roles`` ``"on"``,
+so the maintain and admin role holders of the repository approve, the account the watcher
+runs as included (``approval_launch_account_allowed`` is written as true). The loop reads the
+role lists itself, so no collaborators call is made here.
 
 The result is checked with ``cycle.load_config`` before it is kept. A config that exists is
 never overwritten, and a generated config starts ``enabled: false``.
@@ -32,8 +29,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import cycle, github
-from .defaults import APPROVERS_BRANCH, APPROVERS_DIR, Defaults
+from . import cycle
+from .defaults import Defaults
 from .github import _repo_arg
 from .repos import OrcaRepo
 from .runner import CommandResult, Runner
@@ -206,39 +203,16 @@ def ensure_config(
             return _skip(name, "project_ambiguous")
         project_id = mapped
 
-    source = {
-        "repo": github.REPO,
-        "branch": APPROVERS_BRANCH,
-        "path": f"{APPROVERS_DIR}/{name}.txt",
-    }
-    listed = github.read_approvers_source(
-        runner,
-        lambda: TIMEOUT_S,
-        repo=source["repo"],
-        branch=source["branch"],
-        path=source["path"],
-    )
-    blob = listed.value
-    if not isinstance(blob, github.ApproversBlob):
-        missing = listed.kind == "not_found"
-        return _skip(
-            name, "no_approvers_in_repo" if missing else "approvers_read_failed"
-        )
-    try:
-        cycle.parse_approvers(blob.data, allow_empty=True)
-    except cycle.ConfigError:
-        return _skip(name, "approvers_read_failed")
-
     state_dir = base.state_dir.expanduser() / "issue-watch" / name
     raw = {
         "schema_version": cycle.SCHEMA_VERSION,
         "enabled": False,
         "approver_roles": "on",
+        "approval_launch_account_allowed": True,
         "repo": repo,
         "project_id": project_id,
         "owner_account_id": account,
         "worktree": str(base.worktrees_dir / name / "Coordinator"),
-        "approvers_source": source,
         "state_dir": str(state_dir),
     }
     if defaults.trigger_label != cycle.DEFAULT_TRIGGER_LABEL:

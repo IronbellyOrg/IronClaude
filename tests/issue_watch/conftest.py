@@ -477,7 +477,11 @@ def make_config(tmp_path: Path, **overrides: object) -> cycle.Config:
     if values["approvers_file"] == approvers and not approvers.exists():
         approvers.write_text(f"{APPROVER_ID}\n", encoding="utf-8")
         approvers.chmod(0o600)
-    return cycle.Config(**values)  # type: ignore[arg-type]
+    config = cycle.Config(**values)  # type: ignore[arg-type]
+    # built without load_config, so its owner rule is checked here (issue 1715)
+    owners = {org.lower() for org in cycle.ALLOWED_ORGS}
+    assert config.repo.split("/")[0].lower() in owners, config.repo
+    return config
 
 
 def launched_outcome() -> LaunchOutcome:
