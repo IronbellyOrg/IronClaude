@@ -22,6 +22,29 @@ BOOTSTRAP_SCAN = (
 )
 
 
+def test_skill_pre_approves_only_these_tools():
+    """A new allowed-tools entry lets more run without a permission prompt."""
+    skill = BOOTSTRAP_SCAN.parents[1] / "SKILL.md"
+    front = skill.read_text(encoding="utf-8").split("---", 2)[1]
+    (line,) = [ln for ln in front.splitlines() if ln.startswith("allowed-tools:")]
+    assert set(line.removeprefix("allowed-tools:").strip().split(", ")) == {
+        "Read",
+        "Glob",
+        "Grep",
+        "Bash(ls *)",
+        "Bash(wc *)",
+        "Bash(cat *)",
+        "Bash(head *)",
+        "Bash(tail *)",
+        "Bash(stat *)",
+        "Bash(git status *)",
+        "Bash(git ls-files *)",
+        "Bash(~/.claude/skills/sc-crash-recovery/scripts/*)",
+        "Bash(~/workspace/IronClaude/.claude/skills/sc-crash-recovery/scripts/*)",
+        "Task",
+    }
+
+
 def test_bootstrap_scan_resolves_session_logs_from_home(tmp_path):
     project = tmp_path / "project"
     home = tmp_path / "home"
