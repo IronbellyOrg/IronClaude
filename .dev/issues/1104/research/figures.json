@@ -1,0 +1,259 @@
+{
+ "threshold": 0.23,
+ "arms": {
+  "baseline": {
+   "model_input": 106695571,
+   "jev_input": 0,
+   "median_first_step_seconds": {
+    "s0": 28.0,
+    "holdout": 29.9,
+    "s1k": 32.5
+   },
+   "median_issues_to_second_step": {
+    "s0": 53.5,
+    "holdout": 99,
+    "s1k": 52.0
+   }
+  },
+  "wordrank": {
+   "model_input": 35654768,
+   "jev_input": 0,
+   "median_first_step_seconds": {
+    "s0": 23.9,
+    "holdout": 24.5,
+    "s1k": 24.7
+   },
+   "median_issues_to_second_step": {
+    "s0": 26.5,
+    "holdout": 30,
+    "s1k": 26.5
+   }
+  },
+  "jev": {
+   "model_input": 82541057,
+   "jev_input": 47989375,
+   "median_first_step_seconds": {
+    "s0": 1.2,
+    "holdout": 1.9,
+    "s1k": 2.1
+   },
+   "median_issues_to_second_step": {
+    "s0": 70.5,
+    "holdout": 107,
+    "s1k": 74.0
+   }
+  }
+ },
+ "shortlist": {
+  "s0": {
+   "today": 36,
+   "jev_list": 35,
+   "word_list": 34,
+   "jev_ruled": 34,
+   "word_ruled": 30,
+   "only_jev": 7,
+   "outside_jev_list": [
+    {
+     "pair": "p771-716",
+     "issue": 675,
+     "filler": false,
+     "jev_highest": 0.13
+    }
+   ]
+  },
+  "holdout": {
+   "today": 117,
+   "jev_list": 117,
+   "word_list": 88,
+   "jev_ruled": 90,
+   "word_ruled": 74,
+   "only_jev": 7,
+   "outside_jev_list": []
+  },
+  "s1k": {
+   "today": 36,
+   "jev_list": 35,
+   "word_list": 34,
+   "jev_ruled": 31,
+   "word_ruled": 33,
+   "only_jev": 4,
+   "outside_jev_list": [
+    {
+     "pair": "p687-668",
+     "issue": 1112718,
+     "filler": true,
+     "jev_highest": 0.18
+    }
+   ]
+  }
+ },
+ "jev": {
+  "missed_pair": {
+   "score": 0.09,
+   "rank": 253,
+   "kept": 80,
+   "candidates": 657,
+   "probabilities": {
+    "shared_work": 0.04,
+    "same_code": 0.09,
+    "needs_existing": 0.06,
+    "needed_by_existing": 0.05
+   },
+   "todays_ruling": "Related"
+  },
+  "stricter_limit_holdout": {
+   "0.23": {
+    "held": 117,
+    "median_list": 107,
+    "targets": 28
+   },
+   "0.35": {
+    "held": 109,
+    "median_list": 58,
+    "targets": 26
+   }
+  },
+  "one_question_first": {
+   "shared_work at 0.23": {
+    "jev_tokens_share_of_today": 0.3,
+    "targets_kept": {
+     "s0": 12,
+     "holdout": 27,
+     "s1k": 12
+    }
+   },
+   "same_code at 0.23": {
+    "jev_tokens_share_of_today": 0.33,
+    "targets_kept": {
+     "s0": 12,
+     "holdout": 27,
+     "s1k": 12
+    }
+   },
+   "needs_existing at 0.23": {
+    "jev_tokens_share_of_today": 0.28,
+    "targets_kept": {
+     "s0": 7,
+     "holdout": 15,
+     "s1k": 8
+    }
+   },
+   "needed_by_existing at 0.23": {
+    "jev_tokens_share_of_today": 0.27,
+    "targets_kept": {
+     "s0": 7,
+     "holdout": 14,
+     "s1k": 7
+    }
+   },
+   "shared_work at 0.05": {
+    "jev_tokens_share_of_today": 0.59,
+    "targets_kept": {
+     "s0": 14,
+     "holdout": 28,
+     "s1k": 14
+    }
+   },
+   "same_code at 0.05": {
+    "jev_tokens_share_of_today": 0.8,
+    "targets_kept": {
+     "s0": 14,
+     "holdout": 28,
+     "s1k": 14
+    }
+   },
+   "needs_existing at 0.05": {
+    "jev_tokens_share_of_today": 0.82,
+    "targets_kept": {
+     "s0": 14,
+     "holdout": 28,
+     "s1k": 14
+    }
+   },
+   "needed_by_existing at 0.05": {
+    "jev_tokens_share_of_today": 0.85,
+    "targets_kept": {
+     "s0": 14,
+     "holdout": 28,
+     "s1k": 14
+    }
+   }
+  },
+  "word_filter_then_jev_targets_kept": {
+   "s0": [
+    13,
+    14
+   ],
+   "holdout": [
+    19,
+    29
+   ],
+   "s1k": [
+    13,
+    14
+   ],
+   "s10k": [
+    9,
+    10
+   ]
+  },
+  "lines_once_share_of_today_by_characters": {
+   "s0": 0.47,
+   "s1k": 0.5
+  },
+  "shared_work_alone_share_of_today_by_characters": {
+   "s0": 0.247,
+   "s1k": 0.246
+  },
+  "input_all_records": 153281030,
+  "input_per_check": {
+   "s0": 498879,
+   "holdout": 857244,
+   "s1k": 1153213,
+   "s10k": 10525476
+  },
+  "targets_kept_at_stricter_limit": {
+   "s0": [
+    12,
+    14
+   ],
+   "holdout": [
+    26,
+    29
+   ],
+   "s1k": [
+    13,
+    14
+   ],
+   "s10k": [
+    8,
+    10
+   ]
+  },
+  "pair_runs_with_a_shorter_list_than_today": 18
+ },
+ "today_run_twice": {
+  "both": 33,
+  "only_s0": 3,
+  "only_s1k": 2
+ },
+ "projected_not_measured": {
+  "jev_second_step_model_input_at_10000": 3308464,
+  "panel_model_input_at_1000_low_high": [
+   5893254,
+   9329835
+  ],
+  "measured_model_input_per_check_at_1000": {
+   "jev": 1446185,
+   "wordrank": 608912
+  }
+ },
+ "panel": {
+  "finished_s0_pairs": 4,
+  "panel_model_input": 4168847,
+  "today_same_pairs": 1310452,
+  "unfinished_attempts": 64,
+  "unfinished_model_input": 37134170,
+  "unfinished_model_output": 324140
+ }
+}
