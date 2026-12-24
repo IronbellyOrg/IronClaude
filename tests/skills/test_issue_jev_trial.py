@@ -997,6 +997,24 @@ def test_a_secret_the_index_line_hides_holds_the_issue_back(
     assert part not in json.dumps(fake.requests)
 
 
+@pytest.mark.parametrize(
+    "records, withheld",
+    [([], []), ([_record(1, body="password: hunter2hunter2")], [1])],
+)
+def test_a_filing_with_nothing_to_send_is_not_a_usable_run(
+    repo, armed, fake, capsys, records, withheld
+):
+    draft = _checked(_draft(repo, records, "Add a button."), [], [])
+    line = _start(draft, capsys)
+    assert line == "filing 1 of 20, 1 not run; this one not run: nothing_to_send"
+    record = _wait(armed)
+    _every_field(record)
+    got = record["jev"]
+    assert (got["status"], got["reason"]) == ("not_run", "nothing_to_send")
+    assert (got["requests_planned"], got["requests_sent"]) == (0, 0)
+    assert got["withheld"] == withheld and fake.requests == []
+
+
 def test_a_secret_in_the_description_sends_nothing(repo, armed, fake, capsys):
     text = "Use password: hunter2hunter2 to log in."
     line = _start(_filing(repo, description=text), capsys)

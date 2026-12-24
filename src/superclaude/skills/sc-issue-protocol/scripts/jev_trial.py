@@ -955,6 +955,8 @@ def _fill_and_send(store: Path, filing: str, draft: Path, text: str) -> str | No
     }
     if kinds_found(new_issue):
         reason = "secret_in_description"
+    elif not bodies:  # every issue held back, or none: not a run Jev could be judged on
+        reason = "nothing_to_send"
     elif over_limit(bodies):
         reason = "over_token_limit"
     else:
