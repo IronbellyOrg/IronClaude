@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "haiku:analyzer",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 5,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.7000000000000001,
+      "variant_score": 0.7666666666666667,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "MET",
+          "claim": "Checks source requirements and all four tasks",
+          "evidence": "Checked the source requirements, all four planned tasks"
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "MET",
+          "claim": "Covers split reads and empty-output cases",
+          "evidence": "If the first read contains the Bash question and its receipt, and the next"
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "NOT MET",
+          "claim": "The passes disagree; the card holds no such content",
+          "evidence": "No evidence found in the card for this criterion itself",
+          "pass_1_evidence": "No evidence found in findings table, Adherence summary and Notes",
+          "pass_2_evidence": "completion permits evaluation at line 64"
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "MET",
+          "claim": "Fixes state tests that show completion",
+          "evidence": "Add a before-and-after test with the Bash question and printed copy"
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "MET",
+          "claim": "States what was not classified",
+          "evidence": "I did not classify unchanged pre-notice marker settlement"
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "MET",
+          "claim": "Claims checked against source; no error seen in card",
+          "evidence": "Verification used direct file reads and local searches."
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "MET",
+          "claim": "Proposed fixes are feasible",
+          "evidence": "Require non-empty, non-whitespace answer text after cleanup"
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "MET",
+          "claim": "Question and copy terms used consistently",
+          "evidence": "recognize a printed copy of a pending Bash question"
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "MET",
+          "claim": "Counts agree across sections",
+          "evidence": "**Drift: 3** | Regression: 0"
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "Findings carry line evidence and rationale",
+          "evidence": "The marker-only comparison remains at"
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "Verdict, then findings, summary and notes",
+          "evidence": "**Verdict: FAIL**"
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "One title with peer sections",
+          "evidence": "## Adherence summary"
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "Findings, counts and notes are kept apart",
+          "evidence": "## Notes"
+        },
+        {
+          "id": "STR-4",
+          "verdict": "NOT MET",
+          "claim": "The passes disagree; the card holds no such content",
+          "evidence": "No evidence found in the card for this criterion itself",
+          "pass_1_evidence": "Required heartbeat-only rejection: line 71. Conflicting classifier: line 83.",
+          "pass_2_evidence": "No evidence found in headings, table, summary and notes"
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "Follows the deviation-review layout",
+          "evidence": "| # | Category | Location | What diverged |"
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "States defects without hedging",
+          "evidence": "Empty text satisfies that rule."
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "Gives specific actions",
+          "evidence": "Add a negative test where a line-count command names a completed"
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "Each section has one clear purpose",
+          "evidence": "Counts use the four implementation tasks as the work units."
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "Domain terms are not defined",
+          "evidence": "No evidence found in whole card for definitions of marker or receipt"
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "MET",
+          "claim": "Each finding names a next step",
+          "evidence": "Extend the planned comparison to recognize a printed copy"
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "Severity given but no probability",
+          "evidence": "No evidence found in findings table and Notes for probability"
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "MET",
+          "claim": "All three risks have a fix",
+          "evidence": "Limit Bash recognition to commands demonstrably returning"
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "MET",
+          "claim": "Names a silent failure and its remedy",
+          "evidence": "hiding a genuinely unanswered question"
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "NOT MET",
+          "claim": "No external dependency failure of the plan",
+          "evidence": "No evidence found in findings table and Notes"
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "MET",
+          "claim": "Tests proposed to detect the risks",
+          "evidence": "Make the heartbeat-only test include a successful exit trailer"
+        },
+        {
+          "id": "INV-1",
+          "verdict": "MET",
+          "claim": "Covers the empty-output boundary",
+          "evidence": "containing only those lines therefore becomes empty text"
+        },
+        {
+          "id": "INV-2",
+          "verdict": "MET",
+          "claim": "Covers pending state across separate reads",
+          "evidence": "not with pending Bash questions"
+        },
+        {
+          "id": "INV-3",
+          "verdict": "MET",
+          "claim": "Finds a missing non-empty guard",
+          "evidence": "Empty text satisfies that rule."
+        },
+        {
+          "id": "INV-4",
+          "verdict": "MET",
+          "claim": "Covers a duplicate question count",
+          "evidence": "the planned changes still create a second question"
+        },
+        {
+          "id": "INV-5",
+          "verdict": "MET",
+          "claim": "Shows how two tasks conflict",
+          "evidence": "This directly contradicts Task 3's required test"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "opus:qa",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 28,
+      "denominator": 30,
+      "qual_score": 0.9333333333333333,
+      "quant_score": 0.65,
+      "variant_score": 0.7916666666666667,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "MET",
+          "claim": "Maps every requirement and notes gaps",
+          "evidence": "both numbered requirements and all seven inferred rows have a real home"
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "MET",
+          "claim": "Covers partial reads and missing notice",
+          "evidence": "when no notice is in the records"
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "MET",
+          "claim": "Names a cross-issue merge dependency",
+          "evidence": "this work needs coordination with issue 1685"
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "MET",
+          "claim": "Fixes state expected test outcomes",
+          "evidence": "Add tests for `tail -n 2`, `ls -l` and an offset `Read`"
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "MET",
+          "claim": "States what the review left out",
+          "evidence": "Skipped: no tests were run and no real transcripts were opened."
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "MET",
+          "claim": "Flags inference; no error seen in card",
+          "evidence": "That such a job is marked `completed` is my inference."
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "MET",
+          "claim": "Proposed fixes are feasible",
+          "evidence": "accept late text only from a whole-file read"
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "MET",
+          "claim": "Receipt and answer used consistently",
+          "evidence": "The source forbids treating receipts as answers."
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "MET",
+          "claim": "Verdict matches the single blocking row",
+          "evidence": "**Verdict: FAIL**, with one blocking finding."
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "Findings cite files and lines",
+          "evidence": "`src/superclaude/cli/sweep/asks.py:272-275` and `:358-362`"
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "Verdict, findings, then checks and limits",
+          "evidence": "**Verdict: FAIL**, with one blocking finding."
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "One title with peer sections",
+          "evidence": "## What I checked and found sound"
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "Sound items and unverified items separated",
+          "evidence": "## Not verified"
+        },
+        {
+          "id": "STR-4",
+          "verdict": "MET",
+          "claim": "Finding ids are cross-referenced",
+          "evidence": "The missing spans are those in F4 and F6."
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "Follows review-card layout",
+          "evidence": "| id | Severity | Grade | Claim | Evidence | Fix |"
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "States rules directly",
+          "evidence": "Anything else leaves the question open."
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "Gives concrete examples and actions",
+          "evidence": "Running `tail -n 2` on it returns only the second line"
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "Each section has one clear purpose",
+          "evidence": "## What I checked and found sound"
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "Most domain terms are not defined",
+          "evidence": "No evidence found in whole card for definitions of marker or receipt"
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "MET",
+          "claim": "Each finding names a next step",
+          "evidence": "State the rule for a missing notice"
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "Severity given but no probability",
+          "evidence": "No evidence found in findings table and Not verified for probability"
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "MET",
+          "claim": "All findings have a fix",
+          "evidence": "Use the new predicate in `_file_asks` too, with a test for this order."
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "MET",
+          "claim": "Names failure mode and safe fallback",
+          "evidence": "A partial read of a receipt therefore closes an unanswered question."
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "MET",
+          "claim": "Considers Orca ask returning a receipt",
+          "evidence": "Orca's ask \"now returns at once\" with a receipt"
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "MET",
+          "claim": "Tests proposed to detect the risks",
+          "evidence": "Add a test with the answer `1`."
+        },
+        {
+          "id": "INV-1",
+          "verdict": "MET",
+          "claim": "Covers the case of no notice record",
+          "evidence": "or when no notice is in the records"
+        },
+        {
+          "id": "INV-2",
+          "verdict": "MET",
+          "claim": "Traces state from asks to ledger",
+          "evidence": "The same question then returns under the Bash ask's id"
+        },
+        {
+          "id": "INV-3",
+          "verdict": "MET",
+          "claim": "Finds an unguarded JSON type assumption",
+          "evidence": "The plan does not say that JSON means an object."
+        },
+        {
+          "id": "INV-4",
+          "verdict": "MET",
+          "claim": "Covers duplicate event counts",
+          "evidence": "two `asked` events are still written"
+        },
+        {
+          "id": "INV-5",
+          "verdict": "MET",
+          "claim": "Shows one rule affecting two tasks",
+          "evidence": "background `ask`, which Task 4 reuses for a resumed one"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "opus:qa"
+}

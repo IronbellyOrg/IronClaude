@@ -1,0 +1,35 @@
+.................FF.F                                                    [100%]
+=================================== FAILURES ===================================
+_ test_a_notice_does_not_keep_a_question_file_from_its_announcement[ask-notice-write] _
+tests/sweep/test_asks.py:2695: in test_a_notice_does_not_keep_a_question_file_from_its_announcement
+    (ask,) = _all_asks(tmp_path, records())
+    ^^^^^^
+E   ValueError: too many values to unpack (expected 1)
+_ test_a_notice_does_not_keep_a_question_file_from_its_announcement[write-ask-notice] _
+tests/sweep/test_asks.py:2696: in test_a_notice_does_not_keep_a_question_file_from_its_announcement
+    assert ask.ask_id == f"ask1:{SID}:tu:toolu_W#0"
+E   AssertionError: assert 'ask1:1111111...55:tu:toolu_A' == 'ask1:1111111...:tu:toolu_W#0'
+E     
+E     Skipping 41 identical leading characters in diff, use -v to show
+E     - :tu:toolu_W#0
+E     ?           ^^^
+E     + :tu:toolu_A
+E     ?           ^
+______ test_the_backward_read_goes_past_a_notice_to_an_open_question_file ______
+tests/sweep/test_asks.py:2719: in test_the_backward_read_goes_past_a_notice_to_an_open_question_file
+    assert [a.ask_id for a in tail.asks] == [f"ask1:{SID}:tu:toolu_W#0"]
+E   AssertionError: assert [] == ['ask1:111111...tu:toolu_W#0']
+E     
+E     Right contains one more item: 'ask1:11111111-2222-3333-4444-555555555555:tu:toolu_W#0'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1700
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_notice_does_not_keep_a_question_file_from_its_announcement[ask-notice-write]
+FAILED tests/sweep/test_asks.py::test_a_notice_does_not_keep_a_question_file_from_its_announcement[write-ask-notice]
+FAILED tests/sweep/test_asks.py::test_the_backward_read_goes_past_a_notice_to_an_open_question_file
+3 failed, 18 passed, 151 deselected, 1 warning in 5.29s

@@ -34,9 +34,9 @@ and only build events; the caller appends them:
 cursor and appends what happened between two ticks: ``asked`` for every ask after the cursor,
 open or already settled, and ``answered`` for a valid selection result, in one hold of the
 source's lock; the cursor is saved only after those lines are durable. The relay detector
-``sweep/asks.py:detect_asks`` is not changed: it reports open asks only, so the reader runs it on
-each stretch of records between two person-looking replies with the tool results left out, where
-every ask is still open.
+``sweep/asks.py:detect_asks`` reports open asks only, so the reader runs it on each stretch of
+records between two of a person's replies with the tool results and background job notices left
+out, where every ask is still open.
 
 The two values the plan marked UNVERIFIED, as found:
 
@@ -79,6 +79,8 @@ from superclaude.cli.sweep.asks import (
     AskEvidence,
     _bash_answers,
     _blocks,
+    _copy_test,
+    _ends_exchange,
     _is_human_reply,
     _marker_key,
     _result_text,
@@ -753,7 +755,8 @@ class ForwardAsk:
     ``asked`` is the ``asked`` event of the ask (written now, or already in the ledger).
     ``settled_by`` is the ``uuid`` of the person-looking reply that ended a marker ask, of the
     ``tool_result`` record of a selection ask, or of the record whose result answered a Dispatch
-    ask (its own, or a later ``check``); None while it is open.
+    ask (its own, one of an ``ask --resume`` of it, a later ``check``, or a whole read of a
+    finished job's output); None while it is open.
     """
 
     asked: dict[str, Any]
@@ -808,18 +811,22 @@ def _json_records(data: bytes) -> list[dict[str, Any]]:
 def _all_asks(records: list[dict[str, Any]], session: str) -> list[Any]:
     """Every ask in ``records``, open or already settled (``detect_asks`` reports open ones only).
 
-    The records are cut at each person-looking reply and the tool results are left out, so in
-    each piece nothing settles an ask: a person's reply is the first record of the next piece, and
-    a result is no longer there to answer a selection or Dispatch ask. A marker line that repeats a
-    Bash ask is still one ask when both lie in one piece, as in the detector.
+    The records are cut at each person's reply and the tool results are left out, so in each
+    piece nothing settles an ask: a person's reply is the first record of the next piece, and a
+    result is no longer there to answer a selection or Dispatch ask. A background job notice is
+    left out too: nobody wrote it. A marker line that repeats a Bash ask is still one ask when
+    both lie in one piece, as in the detector; ``_repeats_pending`` covers a printed copy read
+    after its Bash ask.
 
-    shortcut: a marker and the Bash ask it repeats that fall in two different reads are two asks
-    here; upgrade by carrying the open exchange's Bash questions in the cursor.
+    shortcut: a marker read before the Bash ask it repeats, or a question file and its Bash ask
+    in two different reads, are two asks here; upgrade by keeping those in the cursor too.
     """
     pieces: list[list[dict[str, Any]]] = [[]]
     for record in records:
-        if _is_human_reply(record):
+        if _ends_exchange(record):
             pieces.append([record])
+        elif _is_human_reply(record):
+            continue  # a job notice: in a piece it would settle a marker ask
         elif not any(b.get("type") == "tool_result" for b in _blocks(record)):
             pieces[-1].append(record)
     return [a for piece in pieces for a in detect_asks(piece, session, parse_time)]
@@ -883,6 +890,9 @@ def _build(ask: Any, records: list[dict[str, Any]], session: str) -> tuple[dict,
         ],
         "multi_select": bool(ask.multi_select),
     }
+    if ask.kind == "dispatch":
+        # a printed copy of this question is dropped only while this is true
+        view["hides_copy"] = "unparsed" not in ask.quality
     if ask.kind == "selection":
         view["questions"] = _raw_questions(records, ask.tool_use_id)
     return payload, view
@@ -891,16 +901,18 @@ def _build(ask: Any, records: list[dict[str, Any]], session: str) -> tuple[dict,
 def _repeats_pending(
     ask: Any, pending: list[dict[str, Any]], usable: list[dict[str, Any]]
 ) -> bool:
-    """True when a marker ``ask`` only repeats a marker view that the cursor still holds pending.
+    """True when a marker ``ask`` only repeats a view that the cursor still holds pending.
 
-    A person's reply before the ask's own record in this batch makes it a new question again. The
-    question is compared by ``_marker_key`` on both sides; a view always carries its raw question,
-    so there is no ``payload_hash`` fallback (issue 1452, owner ruling D1).
+    A person's reply before the ask's own record in this batch makes it a new question again. A
+    marker view is compared by ``_marker_key``; a Dispatch view by the detector's copy rule, and
+    only while its ``hides_copy`` is true. A view always carries its raw question, so there is no
+    ``payload_hash`` fallback (issue 1452, owner ruling D1).
 
-    shortcut: the guard sees a person's reply only inside the current batch, so a question mark
-    reply or a machine record reply in an earlier read keeps the old view pending, and ``_settle``
-    and this guard also differ on a question mark reply inside the batch (see ``_settle``); carry
-    the last reply in the cursor if a real transcript shows it.
+    shortcut: for a marker view the guard sees a person's reply only inside the current batch, so
+    a question mark reply or a machine record reply in an earlier read keeps the old view pending,
+    and ``_settle`` and this guard also differ on a question mark reply inside the batch (see
+    ``_settle``); carry the last reply in the cursor if a real transcript shows it. A Dispatch
+    view carries an earlier read's reply in ``hides_copy``.
     shortcut: ``record_scan`` and the forward reader write rows from different earliest copies, so
     one question can still get two rows; give the sweep copy's id to the reader if that shows up.
     """
@@ -910,17 +922,21 @@ def _repeats_pending(
     if not key[0]:
         return False
     at = _position(usable, ask.ask_id)
-    if at < 0 or any(_is_human_reply(r) for r in usable[:at]):
+    if at < 0 or any(_ends_exchange(r) for r in usable[:at]):
         return False
-    return any(
-        v["kind"] == "marker"
-        and isinstance(v.get("question"), str)
-        and _marker_key(
-            AskEvidence(ask_id=v["ask_id"], kind="marker", question=v["question"])
-        )
-        == key
-        for v in pending
-    )
+    same = _copy_test(ask.question)
+    for v in pending:
+        if not isinstance(v.get("question"), str):
+            continue
+        if v["kind"] == "marker":
+            held = AskEvidence(
+                ask_id=v["ask_id"], kind="marker", question=v["question"]
+            )
+            if _marker_key(held) == key:
+                return True
+        elif v["kind"] == "dispatch" and v.get("hides_copy") and same(v["question"]):
+            return True
+    return False
 
 
 def _settled_by(ask: Any, records: list[dict[str, Any]]) -> str | None:
@@ -1195,12 +1211,18 @@ class ForwardReader:
         ]
         out.answers += [e for e in settled if e["event"] == "answered"]
         out.flags += [e for e in events if e["event"] == "flagged"]
+        # a reply ending in "?" keeps the ask pending, but a later printed copy is a new question
+        last_reply = max(
+            (i for i, r in enumerate(usable) if _ends_exchange(r)), default=-1
+        )
         self.entries[key] = {
             "inode": info.st_ino,
             "offset": start + cut,
             "anchor": anchor,
             "pending": [
-                v
+                {**v, "hides_copy": False}
+                if v.get("hides_copy") and last_reply > _position(usable, v["ask_id"])
+                else v
                 for v in views
                 if (
                     v["kind"] == "selection"

@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/pre-TASK-WF-issueSummary-20261224-193623-20261224193716/adversarial/merged-review.md
+  convergence_score: 1.0
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/pre-TASK-WF-issueSummary-20261224-193623-20261224193716/adversarial/adversarial
+  status: partial
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - {id: INV-001, category: collection_boundaries, assumption: a message id is always learned, severity: HIGH}

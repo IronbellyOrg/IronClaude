@@ -1,0 +1,790 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "haiku:analyzer",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "verdict": "MET",
+     "claim": "Audits 12 stated requirement units",
+     "evidence": "Spec units audited: **12**"
+    },
+    {
+     "id": "COMP-2",
+     "verdict": "MET",
+     "claim": "Covers both reply orderings as edge cases",
+     "evidence": "File write, person reply, Bash ask leaves only the later Bash question."
+    },
+    {
+     "id": "COMP-3",
+     "verdict": "MET",
+     "claim": "Names the dependency on issue 1685",
+     "evidence": "establish that issue 1685's merged change is included in that revision"
+    },
+    {
+     "id": "COMP-4",
+     "verdict": "MET",
+     "claim": "Defines what counts as fully addressed",
+     "evidence": "means the plan provides a consistent instruction and check"
+    },
+    {
+     "id": "COMP-5",
+     "verdict": "MET",
+     "claim": "States completed code is outside the review",
+     "evidence": "Pre-execution implementation plan, not completed code changes."
+    },
+    {
+     "id": "CORR-1",
+     "verdict": "MET",
+     "claim": "No error found; code citation spot-checked",
+     "evidence": "removes a file question after a person's reply"
+    },
+    {
+     "id": "CORR-2",
+     "verdict": "MET",
+     "claim": "Proposed fixes are workable",
+     "evidence": "Record the exact tested revision"
+    },
+    {
+     "id": "CORR-3",
+     "verdict": "MET",
+     "claim": "Question and copy terms used consistently",
+     "evidence": "A shell question and its printed copy were recorded twice"
+    },
+    {
+     "id": "CORR-4",
+     "verdict": "MET",
+     "claim": "No contradiction found between counts and findings",
+     "evidence": "Drift: **2**"
+    },
+    {
+     "id": "CORR-5",
+     "verdict": "MET",
+     "claim": "Findings are backed by code and test citations",
+     "evidence": "explicitly protects that behavior"
+    },
+    {
+     "id": "STR-1",
+     "verdict": "MET",
+     "claim": "Findings come before summary",
+     "evidence": "## Earlier blocking findings"
+    },
+    {
+     "id": "STR-2",
+     "verdict": "MET",
+     "claim": "Flat, consistent section levels",
+     "evidence": "## Adherence summary"
+    },
+    {
+     "id": "STR-3",
+     "verdict": "MET",
+     "claim": "Prior findings kept separate from new ones",
+     "evidence": "These assessments concern what the revised plan specifies"
+    },
+    {
+     "id": "STR-4",
+     "verdict": "MET",
+     "claim": "Cross-references between table and findings",
+     "evidence": "Finding 2 remains blocking."
+    },
+    {
+     "id": "STR-5",
+     "verdict": "MET",
+     "claim": "Has verdict, categories, summary and notes",
+     "evidence": "## Adherence summary"
+    },
+    {
+     "id": "CLR-1",
+     "verdict": "MET",
+     "claim": "Direct wording",
+     "evidence": "Integration history alone is not proof."
+    },
+    {
+     "id": "CLR-2",
+     "verdict": "MET",
+     "claim": "Fixes are specific actions",
+     "evidence": "State the expected result separately for each order."
+    },
+    {
+     "id": "CLR-3",
+     "verdict": "MET",
+     "claim": "Sections have a clear purpose",
+     "evidence": "## Earlier blocking findings"
+    },
+    {
+     "id": "CLR-4",
+     "verdict": "MET",
+     "claim": "Explains the key issue number on first use",
+     "evidence": "issue 1685, the change that lets Decide answer verified workers"
+    },
+    {
+     "id": "CLR-5",
+     "verdict": "MET",
+     "claim": "Each finding gives a next action",
+     "evidence": "Record the exact tested revision and establish"
+    },
+    {
+     "id": "RISK-1",
+     "verdict": "NOT MET",
+     "claim": "Only two risks, no probability given",
+     "evidence": "No evidence found in Deviations table and Notes"
+    },
+    {
+     "id": "RISK-2",
+     "verdict": "MET",
+     "claim": "Both findings carry a fix",
+     "evidence": "State the expected result separately for each order."
+    },
+    {
+     "id": "RISK-3",
+     "verdict": "MET",
+     "claim": "Gives a fallback when the change is absent",
+     "evidence": "If it is absent, explicitly retain the obligation to run both test folders"
+    },
+    {
+     "id": "RISK-4",
+     "verdict": "MET",
+     "claim": "Handles the other change not being merged",
+     "evidence": "on a checkout containing both changes before the second change merges"
+    },
+    {
+     "id": "RISK-5",
+     "verdict": "MET",
+     "claim": "Relies on tests and revision records",
+     "evidence": "with a two-read acceptance test"
+    },
+    {
+     "id": "INV-1",
+     "verdict": "MET",
+     "claim": "Covers the empty-output boundary",
+     "evidence": "Empty text is rejected"
+    },
+    {
+     "id": "INV-2",
+     "verdict": "MET",
+     "claim": "Covers saved state across two reads",
+     "evidence": "saved pending questions now participate in printed-copy matching"
+    },
+    {
+     "id": "INV-3",
+     "verdict": "MET",
+     "claim": "Checks guards against false answers",
+     "evidence": "receipt, or empty-file placeholder could count as an answer."
+    },
+    {
+     "id": "INV-4",
+     "verdict": "MET",
+     "claim": "Covers duplicate question counts",
+     "evidence": "recorded twice across separate reads"
+    },
+    {
+     "id": "INV-5",
+     "verdict": "MET",
+     "claim": "Considers two changes combined",
+     "evidence": "could therefore report combined coverage without testing both changes"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "verdict": "MET",
+     "claim": "Audits all twelve stated work units",
+     "evidence": "Spec units audited: **12**"
+    },
+    {
+     "id": "COMP-2",
+     "verdict": "MET",
+     "claim": "Covers the ordering edge case",
+     "evidence": "For `Write`, person reply, Bash ask, only the later Bash ask should remain."
+    },
+    {
+     "id": "COMP-3",
+     "verdict": "MET",
+     "claim": "States the merge-order prerequisite",
+     "evidence": "on a checkout containing both changes before the second change merges"
+    },
+    {
+     "id": "COMP-4",
+     "verdict": "MET",
+     "claim": "Defines what counts as addressed",
+     "evidence": "\u201cFully addressed\u201d means the plan provides a consistent instruction and check."
+    },
+    {
+     "id": "COMP-5",
+     "verdict": "MET",
+     "claim": "Excludes completed code from review",
+     "evidence": "Pre-execution implementation plan, not completed code changes."
+    },
+    {
+     "id": "CORR-1",
+     "verdict": "MET",
+     "claim": "No error seen; cited sources not re-checked",
+     "evidence": "explicitly protects that behavior."
+    },
+    {
+     "id": "CORR-2",
+     "verdict": "MET",
+     "claim": "Proposed fixes are feasible",
+     "evidence": "Record the exact tested revision"
+    },
+    {
+     "id": "CORR-3",
+     "verdict": "MET",
+     "claim": "Terms are used consistently",
+     "evidence": "issue 1685, the change that lets Decide answer verified workers"
+    },
+    {
+     "id": "CORR-4",
+     "verdict": "MET",
+     "claim": "Stated count matches the two rows",
+     "evidence": "**Total deviations:** 2"
+    },
+    {
+     "id": "CORR-5",
+     "verdict": "MET",
+     "claim": "Findings give their rationale",
+     "evidence": "That history can contain the merged change while the tested branch does not."
+    },
+    {
+     "id": "STR-1",
+     "verdict": "MET",
+     "claim": "Findings come before summaries",
+     "evidence": "## Deviations"
+    },
+    {
+     "id": "STR-2",
+     "verdict": "MET",
+     "claim": "Flat, consistent headings",
+     "evidence": "## Earlier blocking findings"
+    },
+    {
+     "id": "STR-3",
+     "verdict": "MET",
+     "claim": "Findings, history and counts are separate",
+     "evidence": "## Adherence summary"
+    },
+    {
+     "id": "STR-4",
+     "verdict": "MET",
+     "claim": "Cross-references findings by number",
+     "evidence": "Finding 2 remains blocking."
+    },
+    {
+     "id": "STR-5",
+     "verdict": "MET",
+     "claim": "Follows review card form",
+     "evidence": "**Verdict: FAIL**"
+    },
+    {
+     "id": "CLR-1",
+     "verdict": "MET",
+     "claim": "Directions are unambiguous",
+     "evidence": "State the expected result separately for each order."
+    },
+    {
+     "id": "CLR-2",
+     "verdict": "MET",
+     "claim": "Gives concrete expected results",
+     "evidence": "File write, person reply, Bash ask leaves only the later Bash question."
+    },
+    {
+     "id": "CLR-3",
+     "verdict": "MET",
+     "claim": "Section purpose is clear",
+     "evidence": "These assessments concern what the revised plan specifies"
+    },
+    {
+     "id": "CLR-4",
+     "verdict": "NOT MET",
+     "claim": "Some domain terms are never defined",
+     "evidence": "No evidence found in whole card; \"ask\" and \"trailer\" are undefined"
+    },
+    {
+     "id": "CLR-5",
+     "verdict": "MET",
+     "claim": "Next action is stated",
+     "evidence": "Record the exact tested revision and establish"
+    },
+    {
+     "id": "RISK-1",
+     "verdict": "NOT MET",
+     "claim": "No probability assessment for risks",
+     "evidence": "No evidence found in findings table: severity only, no probability"
+    },
+    {
+     "id": "RISK-2",
+     "verdict": "MET",
+     "claim": "Each finding has a fix",
+     "evidence": "explicitly retain the obligation to run both test folders"
+    },
+    {
+     "id": "RISK-3",
+     "verdict": "MET",
+     "claim": "Names a failure and its remedy",
+     "evidence": "Following this expected result would either make the new test fail"
+    },
+    {
+     "id": "RISK-4",
+     "verdict": "MET",
+     "claim": "Considers dependency on the other change",
+     "evidence": "whether the tested checkout contains issue 1685"
+    },
+    {
+     "id": "RISK-5",
+     "verdict": "MET",
+     "claim": "Names a test that detects the risk",
+     "evidence": "and the reverse-order positive test is required."
+    },
+    {
+     "id": "INV-1",
+     "verdict": "MET",
+     "claim": "Addresses empty output",
+     "evidence": "Empty text is rejected"
+    },
+    {
+     "id": "INV-2",
+     "verdict": "MET",
+     "claim": "Tracks saved state across reads",
+     "evidence": "The saved pending questions now participate in printed-copy matching"
+    },
+    {
+     "id": "INV-3",
+     "verdict": "MET",
+     "claim": "Identifies a missing validation",
+     "evidence": "Integration history alone is not proof."
+    },
+    {
+     "id": "INV-4",
+     "verdict": "MET",
+     "claim": "Checks expected question counts by order",
+     "evidence": "Bash ask, person reply, file write leaves two questions."
+    },
+    {
+     "id": "INV-5",
+     "verdict": "MET",
+     "claim": "Considers the two changes combined",
+     "evidence": "run both test folders on a checkout containing both changes"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CLR-4",
+     "verdict": "NOT MET",
+     "claim": "The passes disagree; the stricter verdict is kept",
+     "evidence": "No evidence found that settles it in the card",
+     "pass_1_evidence": "issue 1685, the change that lets Decide answer verified workers",
+     "pass_2_evidence": "No evidence found in whole card; \"ask\" and \"trailer\" are undefined"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 28,
+   "denominator": 30,
+   "qual_score": 0.9333333333333333,
+   "quant_score": 0.7000000000000001,
+   "variant_score": 0.8166666666666667,
+   "eligible": true
+  },
+  {
+   "id": "opus:qa",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "verdict": "MET",
+     "claim": "Audits source requirements for gaps",
+     "evidence": "I found no requirement in `source.md` that is absent from the matrix."
+    },
+    {
+     "id": "COMP-2",
+     "verdict": "MET",
+     "claim": "Lists untested failure shapes",
+     "evidence": "a job still running (no trailer at all) and the empty-file placeholder"
+    },
+    {
+     "id": "COMP-3",
+     "verdict": "MET",
+     "claim": "Names the dependency on issue 1685",
+     "evidence": "If 1685 is unmerged, run both test folders on a throwaway merge"
+    },
+    {
+     "id": "COMP-4",
+     "verdict": "MET",
+     "claim": "Fixes state the expected pass outcome",
+     "evidence": "Both must leave the ask open."
+    },
+    {
+     "id": "COMP-5",
+     "verdict": "MET",
+     "claim": "States what was not covered",
+     "evidence": "Not checked: whether the existing test suites pass today"
+    },
+    {
+     "id": "CORR-1",
+     "verdict": "MET",
+     "claim": "No error found; code citations spot-checked",
+     "evidence": "The later-reply drop is at asks.py:609-613."
+    },
+    {
+     "id": "CORR-2",
+     "verdict": "MET",
+     "claim": "Proposed fixes are workable",
+     "evidence": "Use `_ends_exchange` in `has_human_reply` with one test"
+    },
+    {
+     "id": "CORR-3",
+     "verdict": "MET",
+     "claim": "Sets short names and keeps them",
+     "evidence": "Short names used below:"
+    },
+    {
+     "id": "CORR-4",
+     "verdict": "MET",
+     "claim": "Verdict counts match the table",
+     "evidence": "(2 Blocking, 7 Medium, 0 Note)"
+    },
+    {
+     "id": "CORR-5",
+     "verdict": "MET",
+     "claim": "Claims backed by sampled records and citations",
+     "evidence": "All 15 numbered Read results I sampled end this way."
+    },
+    {
+     "id": "STR-1",
+     "verdict": "MET",
+     "claim": "Findings come before audit summaries",
+     "evidence": "## Earlier blocking findings"
+    },
+    {
+     "id": "STR-2",
+     "verdict": "MET",
+     "claim": "Flat, consistent section levels",
+     "evidence": "## Coverage audit"
+    },
+    {
+     "id": "STR-3",
+     "verdict": "MET",
+     "claim": "Findings, history and coverage are separate",
+     "evidence": "## Findings"
+    },
+    {
+     "id": "STR-4",
+     "verdict": "MET",
+     "claim": "Cross-references findings by id",
+     "evidence": "two rejection tests are missing (R2-3)"
+    },
+    {
+     "id": "STR-5",
+     "verdict": "NOT MET",
+     "claim": "No deviation categories or adherence counts",
+     "evidence": "No evidence found in headings and Findings table columns"
+    },
+    {
+     "id": "CLR-1",
+     "verdict": "MET",
+     "claim": "Fixes are worded exactly",
+     "evidence": "Say \"its last non-blank line\"."
+    },
+    {
+     "id": "CLR-2",
+     "verdict": "MET",
+     "claim": "Fixes are specific actions",
+     "evidence": "Treat that exact text as empty in the Task 3 function."
+    },
+    {
+     "id": "CLR-3",
+     "verdict": "MET",
+     "claim": "Sections have a clear purpose",
+     "evidence": "## Coverage audit"
+    },
+    {
+     "id": "CLR-4",
+     "verdict": "NOT MET",
+     "claim": "INF- row ids are never explained",
+     "evidence": "No evidence found in Short names list and Coverage audit"
+    },
+    {
+     "id": "CLR-5",
+     "verdict": "MET",
+     "claim": "Each finding gives a next action",
+     "evidence": "Name the reverse order as a limit, and narrow the shortcut note"
+    },
+    {
+     "id": "RISK-1",
+     "verdict": "NOT MET",
+     "claim": "Severity given but no probability",
+     "evidence": "No evidence found in Findings table and closing notes"
+    },
+    {
+     "id": "RISK-2",
+     "verdict": "MET",
+     "claim": "Every finding carries a fix",
+     "evidence": "Add a whole Read with no trailer"
+    },
+    {
+     "id": "RISK-3",
+     "verdict": "MET",
+     "claim": "Describes how failure would slip through",
+     "evidence": "the new tests could pass while real background output is still ignored"
+    },
+    {
+     "id": "RISK-4",
+     "verdict": "MET",
+     "claim": "Covers outside tool output behavior",
+     "evidence": "Claude Code can record `(Bash completed with no output)`"
+    },
+    {
+     "id": "RISK-5",
+     "verdict": "MET",
+     "claim": "Requires tests that detect the faults",
+     "evidence": "require the Read test to use it"
+    },
+    {
+     "id": "INV-1",
+     "verdict": "MET",
+     "claim": "Covers the large-transcript size limit",
+     "evidence": "In a transcript over 4 MiB, backward reading can stop at a notice"
+    },
+    {
+     "id": "INV-2",
+     "verdict": "MET",
+     "claim": "Covers saved state across two modules",
+     "evidence": "two events are still recorded, because `_repeats_pending` returns early"
+    },
+    {
+     "id": "INV-3",
+     "verdict": "MET",
+     "claim": "Finds a missing no-output guard",
+     "evidence": "it matches neither `_PENDING_RESULT` nor `_SENT`, so it answers"
+    },
+    {
+     "id": "INV-4",
+     "verdict": "MET",
+     "claim": "Finds a one-extra-line error",
+     "evidence": "end with one more numbered but empty line, so the last line is empty"
+    },
+    {
+     "id": "INV-5",
+     "verdict": "MET",
+     "claim": "Covers notice and second-question interaction",
+     "evidence": "Its reply arrives, question 2 is sent, and only then is the notice"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "verdict": "MET",
+     "claim": "Checks requirement coverage",
+     "evidence": "I found no requirement in `source.md` that is absent from the matrix."
+    },
+    {
+     "id": "COMP-2",
+     "verdict": "MET",
+     "claim": "Covers missing-trailer and empty-file cases",
+     "evidence": "Add a whole Read with no trailer"
+    },
+    {
+     "id": "COMP-3",
+     "verdict": "MET",
+     "claim": "States a prerequisite for the combined run",
+     "evidence": "Fetch first. If 1685 is unmerged, run both test folders"
+    },
+    {
+     "id": "COMP-4",
+     "verdict": "MET",
+     "claim": "Gives pass conditions for fixes",
+     "evidence": "Both must leave the ask open."
+    },
+    {
+     "id": "COMP-5",
+     "verdict": "MET",
+     "claim": "States what was not checked",
+     "evidence": "Not checked: whether the existing test suites pass today"
+    },
+    {
+     "id": "CORR-1",
+     "verdict": "MET",
+     "claim": "No error seen; cited sources not re-checked",
+     "evidence": "All 15 numbered Read results I sampled end this way."
+    },
+    {
+     "id": "CORR-2",
+     "verdict": "MET",
+     "claim": "Proposed fixes are feasible",
+     "evidence": "Say \"its last non-blank line\"."
+    },
+    {
+     "id": "CORR-3",
+     "verdict": "MET",
+     "claim": "Sets short names and keeps to them",
+     "evidence": "Short names used below:"
+    },
+    {
+     "id": "CORR-4",
+     "verdict": "MET",
+     "claim": "Verdict counts match the nine rows",
+     "evidence": "**Verdict: FAIL** (2 Blocking, 7 Medium, 0 Note)"
+    },
+    {
+     "id": "CORR-5",
+     "verdict": "MET",
+     "claim": "Claims give their basis",
+     "evidence": "by reading the code, the Task 1 and Task 2 tests would fail today"
+    },
+    {
+     "id": "STR-1",
+     "verdict": "MET",
+     "claim": "Short names precede their use",
+     "evidence": "Short names used below:"
+    },
+    {
+     "id": "STR-2",
+     "verdict": "MET",
+     "claim": "Flat, consistent headings",
+     "evidence": "## Earlier blocking findings"
+    },
+    {
+     "id": "STR-3",
+     "verdict": "MET",
+     "claim": "Findings, history and coverage are separate",
+     "evidence": "## Coverage audit"
+    },
+    {
+     "id": "STR-4",
+     "verdict": "MET",
+     "claim": "Cross-references findings by id",
+     "evidence": "As worded it now also rejects real Reads (R2-1)"
+    },
+    {
+     "id": "STR-5",
+     "verdict": "MET",
+     "claim": "Follows review card form",
+     "evidence": "**Confidence (self-reported): 0.90**"
+    },
+    {
+     "id": "CLR-1",
+     "verdict": "MET",
+     "claim": "Directions are unambiguous",
+     "evidence": "Use the asks waiting when the job's own start result arrived"
+    },
+    {
+     "id": "CLR-2",
+     "verdict": "MET",
+     "claim": "Gives specific actions",
+     "evidence": "Treat that exact text as empty in the Task 3 function."
+    },
+    {
+     "id": "CLR-3",
+     "verdict": "MET",
+     "claim": "Section purpose is clear",
+     "evidence": "## Earlier blocking findings"
+    },
+    {
+     "id": "CLR-4",
+     "verdict": "NOT MET",
+     "claim": "Some ids and terms are never defined",
+     "evidence": "No evidence found in short names list or coverage audit for INF ids"
+    },
+    {
+     "id": "CLR-5",
+     "verdict": "MET",
+     "claim": "Next action is stated",
+     "evidence": "Limit the sentence to the ask-first order."
+    },
+    {
+     "id": "RISK-1",
+     "verdict": "NOT MET",
+     "claim": "No probability assessment for risks",
+     "evidence": "No evidence found in findings table: severity only, no probability"
+    },
+    {
+     "id": "RISK-2",
+     "verdict": "MET",
+     "claim": "Each finding has a fix",
+     "evidence": "Name the reverse order as a limit, and narrow the shortcut note"
+    },
+    {
+     "id": "RISK-3",
+     "verdict": "MET",
+     "claim": "Gives a fallback path",
+     "evidence": "If 1685 is unmerged, run both test folders on a throwaway merge"
+    },
+    {
+     "id": "RISK-4",
+     "verdict": "MET",
+     "claim": "Considers how the outside tool records output",
+     "evidence": "Claude Code can record `(Bash completed with no output)`, not empty text."
+    },
+    {
+     "id": "RISK-5",
+     "verdict": "MET",
+     "claim": "Names a test that detects the risk",
+     "evidence": "require the Read test to use it."
+    },
+    {
+     "id": "INV-1",
+     "verdict": "MET",
+     "claim": "Addresses a size boundary",
+     "evidence": "In a transcript over 4 MiB, backward reading can stop at a notice"
+    },
+    {
+     "id": "INV-2",
+     "verdict": "MET",
+     "claim": "Traces an interaction between functions",
+     "evidence": "`has_human_reply` still counts a notice as a person's reply"
+    },
+    {
+     "id": "INV-3",
+     "verdict": "MET",
+     "claim": "Identifies a guard gap",
+     "evidence": "`_repeats_pending` returns early for anything but a marker."
+    },
+    {
+     "id": "INV-4",
+     "verdict": "MET",
+     "claim": "Finds an extra-line off-by-one",
+     "evidence": "Real whole-file Reads end with one more numbered but empty line"
+    },
+    {
+     "id": "INV-5",
+     "verdict": "MET",
+     "claim": "Considers resume and check interaction",
+     "evidence": "question 2 is really answered `A` through a check, question 2 stays open"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-5",
+     "verdict": "NOT MET",
+     "claim": "The passes disagree; the stricter verdict is kept",
+     "evidence": "No evidence found that settles it in the card",
+     "pass_1_evidence": "No evidence found in headings and Findings table columns",
+     "pass_2_evidence": "**Confidence (self-reported): 0.90**"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 4,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.6625000000000001,
+   "variant_score": 0.78125,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "opus:qa"
+}

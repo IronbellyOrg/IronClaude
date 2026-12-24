@@ -1,0 +1,25 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261224-195519
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 58c500418b6ab91532630b2eace0c9e17da5d791ec064add2a58fe212a31a427
+status: success
+slug: TASK-WF-issueSummary-20261224-200100
+plan_path: ./TASK-WF-issueSummary-20261224-200100.md
+source_path: ./source.md
+source_origin: .dev/issues/1700/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review PASS; scope: changed lines plus prior blockers, then the one Medium change
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/rereview-TASK-WF-issueSummary-20261224-195519/FINAL.md
+unresolved:
+  - "Medium not repaired (no readable id): test does not separate the new late-reply cut-off from the old one (R1:F2, S-12)"
+  - "Medium not repaired: an ask that printed nothing is never settled by a later check (R1:F3)"
+  - "Medium not repaired: no test for a running job or an empty-file placeholder (S-09)"
+  - "Medium not repaired: duplicate records when the printed copy is read first or a question file and its ask span two reads (S-10)"
+  - "4 earlier medium findings have no readable id in artifacts/prior-findings.md"

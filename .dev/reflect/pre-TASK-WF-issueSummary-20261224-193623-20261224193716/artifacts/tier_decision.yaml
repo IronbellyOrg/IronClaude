@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 5
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 4.0
+per_signal_breakdown: {scope_size: 0, task_count: 1, blast_radius: 1, spec_density: 2, ambiguity_signals: 0}
+escalation_reason: "15 inferred rows against 2 parsed (parsed-sparse)"
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: gateway

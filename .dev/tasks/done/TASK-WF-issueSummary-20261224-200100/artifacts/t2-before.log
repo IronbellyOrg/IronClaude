@@ -1,0 +1,53 @@
+$ uv run pytest tests/asks/test_decision_cursor.py -q -p no:cacheprovider -k "notice_between_an_ask or two_real_questions or printed_question_before_a_notice or reply_read_before_the_printed or notice_read_with_the_ask or holds_one_more_field or failed_write_does_not_save"  (source unchanged since the task start)
+FF...........FFF                                                         [100%]
+=================================== FAILURES ===================================
+_ test_a_notice_between_an_ask_and_its_printed_copy_records_one_question[one-read] _
+tests/asks/test_decision_cursor.py:1465: in test_a_notice_between_an_ask_and_its_printed_copy_records_one_question
+    assert recorded(world, tmp_path, *reads) == ["dispatch"]
+E   AssertionError: assert ['dispatch', 'marker'] == ['dispatch']
+E     
+E     Left contains one more item: 'marker'
+E     Use -v to get more diff
+_ test_a_notice_between_an_ask_and_its_printed_copy_records_one_question[two-reads] _
+tests/asks/test_decision_cursor.py:1465: in test_a_notice_between_an_ask_and_its_printed_copy_records_one_question
+    assert recorded(world, tmp_path, *reads) == ["dispatch"]
+E   AssertionError: assert ['dispatch', 'marker'] == ['dispatch']
+E     
+E     Left contains one more item: 'marker'
+E     Use -v to get more diff
+_______ test_a_notice_read_with_the_ask_still_lets_the_later_copy_match ________
+tests/asks/test_decision_cursor.py:1508: in test_a_notice_read_with_the_ask_still_lets_the_later_copy_match
+    assert recorded(world, tmp_path, *reads) == ["dispatch"]
+E   AssertionError: assert ['dispatch', 'marker'] == ['dispatch']
+E     
+E     Left contains one more item: 'marker'
+E     Use -v to get more diff
+______________ test_the_saved_shell_question_holds_one_more_field ______________
+tests/asks/test_decision_cursor.py:1523: in test_the_saved_shell_question_holds_one_more_field
+    assert extra() == {"hides_copy": True}
+E   AssertionError: assert {} == {'hides_copy': True}
+E     
+E     Right contains 1 more item:
+E     {'hides_copy': True}
+E     Use -v to get more diff
+________ test_a_failed_write_does_not_save_the_reply_it_did_not_record _________
+tests/asks/test_decision_cursor.py:1540: in test_a_failed_write_does_not_save_the_reply_it_did_not_record
+    assert [e["kind"] for e in asked_events(world.w1_file)] == ["dispatch"]
+E   AssertionError: assert ['dispatch', 'marker'] == ['dispatch']
+E     
+E     Left contains one more item: 'marker'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1700
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/asks/test_decision_cursor.py::test_a_notice_between_an_ask_and_its_printed_copy_records_one_question[one-read]
+FAILED tests/asks/test_decision_cursor.py::test_a_notice_between_an_ask_and_its_printed_copy_records_one_question[two-reads]
+FAILED tests/asks/test_decision_cursor.py::test_a_notice_read_with_the_ask_still_lets_the_later_copy_match
+FAILED tests/asks/test_decision_cursor.py::test_the_saved_shell_question_holds_one_more_field
+FAILED tests/asks/test_decision_cursor.py::test_a_failed_write_does_not_save_the_reply_it_did_not_record
+5 failed, 11 passed, 53 deselected, 1 warning in 0.83s
+exit 1

@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/pre-TASK-WF-issueSummary-20261224192100/adversarial/merged-review.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/pre-TASK-WF-issueSummary-20261224192100/adversarial/adversarial"
+  status: partial
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - {id: INV-001, category: guard_conditions, assumption: "leftover text of a file read is the answer", severity: HIGH}
+    - {id: INV-002, category: state_variables, assumption: "a job notice affects only how questions are joined", severity: HIGH}

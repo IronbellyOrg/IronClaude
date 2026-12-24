@@ -1,0 +1,85 @@
+$ uv run pytest tests/sweep/test_asks.py -q -p no:cacheprovider -k "resume or resumed"  (source unchanged since the task start)
+.FFFFFFF........FF                                                       [100%]
+=================================== FAILURES ===================================
+__ test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-plain] ___
+tests/sweep/test_asks.py:2945: in test_a_resumed_asks_result_settles_the_question_it_resumes
+    assert _open(tmp_path, [*records, *_resumed(answer)]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+___ test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-json] ___
+tests/sweep/test_asks.py:2945: in test_a_resumed_asks_result_settles_the_question_it_resumes
+    assert _open(tmp_path, [*records, *_resumed(answer)]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-json-plain] _
+tests/sweep/test_asks.py:2945: in test_a_resumed_asks_result_settles_the_question_it_resumes
+    assert _open(tmp_path, [*records, *_resumed(answer)]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-json-json] _
+tests/sweep/test_asks.py:2945: in test_a_resumed_asks_result_settles_the_question_it_resumes
+    assert _open(tmp_path, [*records, *_resumed(answer)]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+__ test_a_resumed_asks_result_settles_the_question_it_resumes[timeout-plain] ___
+tests/sweep/test_asks.py:2945: in test_a_resumed_asks_result_settles_the_question_it_resumes
+    assert _open(tmp_path, [*records, *_resumed(answer)]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+___ test_a_resumed_asks_result_settles_the_question_it_resumes[timeout-json] ___
+tests/sweep/test_asks.py:2945: in test_a_resumed_asks_result_settles_the_question_it_resumes
+    assert _open(tmp_path, [*records, *_resumed(answer)]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_______________ test_a_background_resume_is_read_from_its_output _______________
+tests/sweep/test_asks.py:2952: in test_a_background_resume_is_read_from_its_output
+    assert _open(tmp_path, records) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_______________ test_a_resume_settles_only_the_question_it_names _______________
+tests/sweep/test_asks.py:2993: in test_a_resume_settles_only_the_question_it_names
+    assert _open(tmp_path, records) == ["toolu_Y"]
+E   AssertionError: assert ['toolu_X', 'toolu_Y'] == ['toolu_Y']
+E     
+E     At index 0 diff: 'toolu_X' != 'toolu_Y'
+E     Left contains one more item: 'toolu_Y'
+E     Use -v to get more diff
+___________ test_a_timed_out_background_ask_is_settled_by_its_resume ___________
+tests/sweep/test_asks.py:3000: in test_a_timed_out_background_ask_is_settled_by_its_resume
+    assert _open(tmp_path, [*records, *_resumed("Use A.")]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1700
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-plain]
+FAILED tests/sweep/test_asks.py::test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-json]
+FAILED tests/sweep/test_asks.py::test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-json-plain]
+FAILED tests/sweep/test_asks.py::test_a_resumed_asks_result_settles_the_question_it_resumes[receipt-json-json]
+FAILED tests/sweep/test_asks.py::test_a_resumed_asks_result_settles_the_question_it_resumes[timeout-plain]
+FAILED tests/sweep/test_asks.py::test_a_resumed_asks_result_settles_the_question_it_resumes[timeout-json]
+FAILED tests/sweep/test_asks.py::test_a_background_resume_is_read_from_its_output
+FAILED tests/sweep/test_asks.py::test_a_resume_settles_only_the_question_it_names
+FAILED tests/sweep/test_asks.py::test_a_timed_out_background_ask_is_settled_by_its_resume
+9 failed, 9 passed, 211 deselected, 1 warning in 2.07s
+exit 1

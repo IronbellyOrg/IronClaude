@@ -1,0 +1,29 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/pre-TASK-WF-issueSummary-20261224-193623-20261224193716/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/pre-TASK-WF-issueSummary-20261224-193623-20261224193716/audit.log
+confidence_calibrated: 0.83
+escalation_rule_matched: 5
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_degraded: parsed-sparse
+citations_total: 31
+citations_revalidated: 31
+citations_dropped: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+merge_method: adversarial
+adversarial_unavailable: false
+adversarial_convergence_score: 1.0
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1700/.dev/reflect/pre-TASK-WF-issueSummary-20261224-193623-20261224193716/adversarial/adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+finding_counts: {blocking: 8, label_high: 3, medium: 4, note: 0}
+needs_human_decision: false
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: gateway

@@ -1,0 +1,118 @@
+$ uv run pytest tests/sweep/test_asks.py tests/asks/test_decision_cursor.py -q -p no:cacheprovider -k "reply_read_from_a_background or reminder_block or moved_to_the_background or own_finished_output or anything_but_a_whole_read or background_peek or late_reply_never or above_the_receipt or settled_by_that_read"  (source unchanged since the task start)
+FFFFFFFFFF.............FF.F                                              [100%]
+=================================== FAILURES ===================================
+_ test_a_reply_read_from_a_background_checks_output_settles_the_ask[read-plain] _
+tests/sweep/test_asks.py:2836: in test_a_reply_read_from_a_background_checks_output_settles_the_ask
+    assert _open(tmp_path, [*_waited(), *late]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_reply_read_from_a_background_checks_output_settles_the_ask[read-pretty-json] _
+tests/sweep/test_asks.py:2836: in test_a_reply_read_from_a_background_checks_output_settles_the_ask
+    assert _open(tmp_path, [*_waited(), *late]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-plain] _
+tests/sweep/test_asks.py:2836: in test_a_reply_read_from_a_background_checks_output_settles_the_ask
+    assert _open(tmp_path, [*_waited(), *late]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-pretty-json] _
+tests/sweep/test_asks.py:2836: in test_a_reply_read_from_a_background_checks_output_settles_the_ask
+    assert _open(tmp_path, [*_waited(), *late]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-quoted-plain] _
+tests/sweep/test_asks.py:2836: in test_a_reply_read_from_a_background_checks_output_settles_the_ask
+    assert _open(tmp_path, [*_waited(), *late]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_ test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-quoted-pretty-json] _
+tests/sweep/test_asks.py:2836: in test_a_reply_read_from_a_background_checks_output_settles_the_ask
+    assert _open(tmp_path, [*_waited(), *late]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_______________ test_a_read_with_a_reminder_block_is_still_whole _______________
+tests/sweep/test_asks.py:2842: in test_a_read_with_a_reminder_block_is_still_whole
+    assert _open(tmp_path, [*_waited(), *late]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+__________ test_a_job_moved_to_the_background_is_found_by_its_notice ___________
+tests/sweep/test_asks.py:2848: in test_a_job_moved_to_the_background_is_found_by_its_notice
+    assert _open(tmp_path, records) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_________ test_a_background_asks_own_finished_output_settles_it[plain] _________
+tests/sweep/test_asks.py:2859: in test_a_background_asks_own_finished_output_settles_it
+    assert _open(tmp_path, [*records, *_reads("toolu_R", _finished(output))]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_________ test_a_background_asks_own_finished_output_settles_it[json] __________
+tests/sweep/test_asks.py:2859: in test_a_background_asks_own_finished_output_settles_it
+    assert _open(tmp_path, [*records, *_reads("toolu_R", _finished(output))]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+___ test_a_late_reply_never_closes_an_ask_sent_after_the_job_started[notice] ___
+tests/sweep/test_asks.py:2911: in test_a_late_reply_never_closes_an_ask_sent_after_the_job_started
+    assert _open(tmp_path, records) == ["toolu_2"]
+E   AssertionError: assert ['toolu_1', 'toolu_2'] == ['toolu_2']
+E     
+E     At index 0 diff: 'toolu_1' != 'toolu_2'
+E     Left contains one more item: 'toolu_2'
+E     Use -v to get more diff
+_ test_a_late_reply_never_closes_an_ask_sent_after_the_job_started[no-notice] __
+tests/sweep/test_asks.py:2911: in test_a_late_reply_never_closes_an_ask_sent_after_the_job_started
+    assert _open(tmp_path, records) == ["toolu_2"]
+E   AssertionError: assert ['toolu_1', 'toolu_2'] == ['toolu_2']
+E     
+E     At index 0 diff: 'toolu_1' != 'toolu_2'
+E     Left contains one more item: 'toolu_2'
+E     Use -v to get more diff
+______ test_an_ask_answered_in_a_read_output_file_is_settled_by_that_read ______
+tests/asks/test_decision_cursor.py:1557: in test_an_ask_answered_in_a_read_output_file_is_settled_by_that_read
+    assert [(a.asked["kind"], a.settled_by) for a in out.asks] == [("dispatch", "u2")]
+E   AssertionError: assert [('dispatch', None)] == [('dispatch', 'u2')]
+E     
+E     At index 0 diff: ('dispatch', None) != ('dispatch', 'u2')
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1700
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_reply_read_from_a_background_checks_output_settles_the_ask[read-plain]
+FAILED tests/sweep/test_asks.py::test_a_reply_read_from_a_background_checks_output_settles_the_ask[read-pretty-json]
+FAILED tests/sweep/test_asks.py::test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-plain]
+FAILED tests/sweep/test_asks.py::test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-pretty-json]
+FAILED tests/sweep/test_asks.py::test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-quoted-plain]
+FAILED tests/sweep/test_asks.py::test_a_reply_read_from_a_background_checks_output_settles_the_ask[cat-quoted-pretty-json]
+FAILED tests/sweep/test_asks.py::test_a_read_with_a_reminder_block_is_still_whole
+FAILED tests/sweep/test_asks.py::test_a_job_moved_to_the_background_is_found_by_its_notice
+FAILED tests/sweep/test_asks.py::test_a_background_asks_own_finished_output_settles_it[plain]
+FAILED tests/sweep/test_asks.py::test_a_background_asks_own_finished_output_settles_it[json]
+FAILED tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_after_the_job_started[notice]
+FAILED tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_after_the_job_started[no-notice]
+FAILED tests/asks/test_decision_cursor.py::test_an_ask_answered_in_a_read_output_file_is_settled_by_that_read
+13 failed, 14 passed, 255 deselected, 1 warning in 1.48s
+exit 1
