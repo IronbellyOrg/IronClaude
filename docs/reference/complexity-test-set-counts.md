@@ -66,25 +66,25 @@ Where the earlier four-question readers had agreed on a level in an uncontaminat
 
 Both are sealed: no case in either has been rated.
 
-| Count | Planned at 31 December |
-|---|---|
-| Cases held out before December issues were added, after 13 of 37 were retired | 24 |
-| Of these, cannot be rated: a script found no delivered change or answer | 8 |
-| December issues that can join | 42 |
-| Cases that can be rated | 58 |
-| In the out-of-sample group (11 drawn, 1 later retired) | 10 |
-| Final set | 48 |
-| Of the final set, with an issue-level rating | 44 |
+| Count | On 24 December | Planned at 6 January 2027 |
+|---|---|---|
+| Cases held out before December issues were added, after 15 of 37 were retired | 22 | 22 |
+| Of these, cannot be rated: a script found no delivered change or answer | 7 | 7 |
+| December cases held | 42 | 101 |
+| In the out-of-sample group (11 drawn, 1 later retired) | 10 | 10 |
+| Final set | 47 | 106 |
+| Of the final set, with an issue-level rating | 43 | 102 |
 
 The out-of-sample group is for testing a scoring method on unseen cases before the final test. On 23 December it was drawn at random, by whole work group, from sealed cases whose 14-day window had closed, under a rule written and hashed before the draw. The rule allows up to 25 cases but keeps at least 53 in the final set with an issue-level rating, which limited the draw to 11. Drawn cases do not return to the final set. They will be rated by judges in a session that never does any scoring; that has not started. The rollout manager ordered the draw; the owner has not approved the rule's text.
 
 - The rollout manager decided, under the owner's delegation, that the eligible December issues join the final set all together. The protocol makes this the owner's decision in its confirmations record, which holds no entry yet.
 - 34 December issues were eligible on 23 December and 80 will be by 31 December.
-- The set is planned to be frozen at 31 December. With 48 cases, 44 with an issue-level rating, it is below the protocol's smallest passing size of 49, so as planned it cannot pass. Whether to freeze later, when more December issues have passed their 14-day window, is open.
-- Under the protocol, a case already assigned to the final set stays in its count even when it cannot be rated, and can then only count as a miss. Whether the 8 cases above are left out before the set is frozen is open.
+- The rollout manager moved the freeze of the final set from 31 December 2026 to 6 January 2027, so that more December issues have passed their 14-day window. This is the manager's decision on a date; the owner has not approved it. The count for that day comes from scripts and leaves out issues closed after 23 December.
+- At 106 cases the protocol's size check holds: 85 exact hits are needed, and the second check needs at least 97 cases with a verified level. So at most 5 of the 102 with an issue-level rating may end without one.
+- Under the protocol, a case already assigned to the final set stays in its count even when it cannot be rated, and can then only count as a miss. If the 7 cases above stayed in, the set would be 113 and the second check would need 104 verified levels, more than can exist. Whether they are left out is open.
 - The December counts come from scripts only. Packets for cases whose 14-day window is still open must be rebuilt, and the scope check has not been run on any December case, so some may drop.
 - Nobody reads or rates a final case before the scoring candidate is locked.
-- The rollout manager decided that a case whose title or commit subject stands in an evidence packet a development judge read is retired, and that a bare issue number is not enough. A related case that shares its work is retired with it. On 23 December the rule retired 1 earlier held-out case and excluded 3 December issues. On 24 December a scan of evidence files that readers of another study had read retired 13 more held cases: 11 of the final set, 1 of the out-of-sample group and 1 that could not be rated.
+- The rollout manager decided that a case whose title or commit subject stands in an evidence packet a development judge read is retired, and that a bare issue number is not enough. A related case that shares its work is retired with it. On 23 December the rule retired 1 earlier held-out case and excluded 3 December issues. On 24 December a scan of evidence files that readers of another study had read retired 13 more held cases: 11 of the final set, 1 of the out-of-sample group and 1 that could not be rated. The matching was then made stricter, so that line breaks and type prefixes no longer hide a title, and retired 2 more: 1 of the final set and 1 that could not be rated. This scan now runs on a package before any reader sees it.
 
 ## Limits
 
@@ -92,7 +92,7 @@ The out-of-sample group is for testing a scoring method on unseen cases before t
 - The pilot of the protocol has not been run, so no level here is a "verified reference" in the protocol's sense. These are development results.
 - The second and third judges ran as a search-type helper that had a shell. Their transcripts show they did not use it, but this is weaker isolation than the protocol asks.
 - The isolation probes of the protocol have not all passed. Readers in these runs started with a git status snapshot of the repository. A single test reader started in a plain folder outside any repository received none; that is one probe, not a qualification of the route. Readers of December issues must be started that way.
-- 2 cases in the final set and 5 in the out-of-sample group are named by number, with nothing else about them, inside evidence that AI readers have read.
+- 1 case in the final set and 5 in the out-of-sample group are named by number, with nothing else about them, inside evidence that AI readers have read.
 - The judge instructions do not forbid weighing amounts or counts, such as the number of review findings. Hours are removed from the packets.
 - The practice issues are the ones used while designing the method, not a random sample.
 - A filing-point and claim-point split, the other figures of the protocol and any scorer comparison have not been produced.
@@ -107,8 +107,8 @@ The out-of-sample group is for testing a scoring method on unseen cases before t
 | Manifest of the version 2 run | `76121130719faa11d225d6767b5c725abee40e5cfd092f88d270a6bf4d425287` |
 | Held-out side before December | `7fda2189b9ee019309891744e5652e180dc0faa8a279b778eb2de51bfbdfba53` |
 | Draw rule of the out-of-sample group | `1028c04ae030be7c64b469d65a76d589bdbeb4eff8061c368cd10f27b184f166` |
-| Out-of-sample list | `7268c9f44e213cb99cf1268327db5aed37012c8b39ca4d99a418d1a24390c558` |
-| Final set list after the draw | `dd010f4a38c274c53ec648fa6d6ba6fe480f7e52a51f6bb9861f3e9587685557` |
-| Release manifest of 24 December | `d27a2594f30795402062441e116888a2aa8acf11f8ba60a1e5e0b62dfa4dd408` |
+| Out-of-sample list | `3abf321917b4e6b34dc79df310d10099fbbf1132dfdd49d8d2de80bc1c76f6bd` |
+| Final set list after the draw | `9462f23fb24a5857596a97c827c7c960acc4e8c6b2f12945fc608e19cf08ddad` |
+| Release manifest of 24 December | `8557b3786e7b9315faca23201e5f4f6afaa12407087c131b585ef9f2984ff1b7` |
 
-Packets, replies, case lists and levels per issue are private. `scripts/complexity_manifest_check.py` checks the private release manifest and fails on a missing or changed input, a work group on both sides of the split, or a sealed or out-of-sample case that is marked exposed or already answered. It checks the marks the manifest builder set; it does not find exposure by itself. On 24 December it passed for 331 files, 261 development cases, 10 out-of-sample cases and 56 sealed cases (the 48 of the final set and the 8 that cannot be rated). The release manifest is rebuilt and checked again at the 31 December freeze.
+Packets, replies, case lists and levels per issue are private. `scripts/complexity_manifest_check.py` checks the private release manifest and fails on a missing or changed input, a work group on both sides of the split, or a sealed or out-of-sample case that is marked exposed or already answered. It checks the marks the manifest builder set; it does not find exposure by itself. On 24 December it passed for 331 files, 263 development cases, 10 out-of-sample cases and 54 sealed cases (the 47 of the final set and the 7 that cannot be rated). The release manifest is rebuilt and checked again at the freeze.
