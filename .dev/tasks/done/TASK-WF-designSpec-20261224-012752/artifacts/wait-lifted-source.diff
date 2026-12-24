@@ -1,0 +1,51 @@
+7c7
+< Risks: Nothing may be built until the model study of issue 1402 has made its last measured call. Slot values change in another repository with no review here. No model was called to try the new names.
+---
+> Risks: The change must not be installed on this machine before the last stage of issue 1402's model study. Slot values change in another repository with no review here. No model was called to try the new names.
+31c31
+< ## 2. Build gate and overlap with the issue 1402 study lock
+---
+> ## 2. When to build, and the issues that share files
+33c33
+< **Nothing in this design is built before issue 1402's study has made its last measured call** (coordinator, 2026-12-24). The gate is met when one of these is shown: 1402's Task 34 is complete (its `progress.md` says `T34: complete verdict=compliant`), or the committed study `freeze.json` holds its `post-study` record.
+---
+> The coordinator, 2026-12-24, verbatim: "The wait for issue 1402's last measured call was my rule and I lift it: that study is being rebuilt under a new lock, has no end date, and works from its own checkout."
+35c35,39
+< A study lock is a saved fingerprint of files. Issue 1402 takes a final lock before its measured calls and a closing lock after them; the closing lock may differ from the final one in the handoff roles file only (`1402:src/superclaude/cli/review/handoff/eval/freeze.py:232-240`).
+---
+> - The build runs in this checkout at once. Before any code change, check that the five files have not changed since the base `ac7e461bf`.
+> - Issue 1402 takes integration before its new lock and not again until its study has ended.
+> - The change may merge, but it is not installed on this machine (`superclaude install`) before the last stage of that study, because the study runs the real command through the installed `proxy`.
+> - Issue 1717 (stop picking GLM 5.4 automatically) edits two of the same files (`tests/unit/test_ccsession_tiers.py` and the docs page), so whichever merges second is checked again.
+> - Issue 1402 also edits the name test (its one exception line), so the two changes must be combined.
+37,45c41
+< | File of this design | In the study lock? | Effect |
+< |---|---|---|
+< | `models.py` | **Yes, locked and compared** (`freeze.py:67`) | A change in the study's checkout before the closing lock fails the lock check |
+< | `proxy` | **Recorded by fingerprint, not compared** (`freeze.py:99-108`) | The study's calls go through it, so changing it mid-study would change what was measured |
+< | name test | Not in the lock | 1402 also edits this file (its one exception line), so the two changes must be combined |
+< | `tests/unit/test_ccsession_tiers.py` | Not in the lock | None |
+< | `docs/reference/model-aliases.md` | Not in the lock | None |
+< 
+< `review-tiers.default.json` is in the lock (`freeze.py:52`). Only the name test reads it; this design does not change it. Issue 1717 (stop picking GLM 5.4 automatically) also edits `tests/unit/test_ccsession_tiers.py` and the docs page. After the gate, issue 1402 brings this change into its checkout only once no further lock check will run there.
+---
+> `review-tiers.default.json` is only read, by the name test; this design does not change it.
+175,178c171,175
+< 2. Wait for the gate of section 2. Then check again that the five files still match this design.
+< 3. Build and merge R1 to R18.
+< 4. Issue 1402 brings the change in, does R19 and R20, and merges.
+< 5. Release both together. The release note says to install with `--force` (a plain install keeps an old `proxy`) and to reopen sessions.
+---
+> 2. Check that the five files have not changed since the base (section 2).
+> 3. Build R1 to R18 at once and merge.
+> 4. Issue 1402 takes integration before its new lock and not again until its study has ended. It does R19 and R20 before its pull request merges.
+> 5. Do not install the change on this machine before the last stage of that study (section 2).
+> 6. Release both together. The release note says to install with `--force` (a plain install keeps an old `proxy`) and to reopen sessions.
+188,189d184
+< - Issue 1402's lock list and task order were read from its uncommitted worktree on 2026-12-24 and may still change; step 2 of section 11 re-checks them.
+< 
+215a211,214
+> 
+> ## Revision 3: the coordinator lifts the wait (2026-12-24)
+> 
+> Sections 2 and 11, the risk line at the top and one bullet of section 12 changed. In the plan: the first and overlap constraints, one clause of Task 1 about issue 1402, and Task 2. Where Revision 1 or 2 mentions the wait, this section wins. The coordinator's words are in `.dev/issues/1716/worker-spec/decision.md`.

@@ -1,0 +1,11 @@
+$ uv run pytest tests/unit/test_ccsession_tiers.py -q   (run before the formatter; the formatter then changed layout only)
+273 passed, 1 warning in 211.29s (0:03:31)
+$ uv run pytest tests/unit/test_ccsession_tiers.py -q -k "model_family or model_version or family_name or slot_name or stand_in"   (after the formatter)
+33 passed, 240 deselected, 1 warning in 0.67s
+$ make sync-dev   (exit code 0)
+$ make verify-sync
+✅ All components in sync.
+$ uv run ruff check src/superclaude/skills tests/unit
+All checks passed!
+$ uv run ruff format --check src/superclaude/skills tests/unit
+339 files already formatted
