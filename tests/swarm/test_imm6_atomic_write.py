@@ -153,7 +153,8 @@ _FACADES = pytest.mark.parametrize(
 
 def _spy_leaf(monkeypatch: pytest.MonkeyPatch, events: list) -> None:
     """Record mkstemp/fsync/replace calls made through the atomic leaf."""
-    from superclaude.cli.swarm import atomic
+    # Import the facades before patching: a first import can write a compiled copy with os.replace.
+    from superclaude.cli.swarm import atomic, normalize, reduce  # noqa: F401
 
     real_mkstemp = atomic.tempfile.mkstemp
     real_fsync = atomic.os.fsync

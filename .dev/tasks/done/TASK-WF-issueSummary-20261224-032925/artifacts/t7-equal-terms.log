@@ -1,0 +1,29 @@
+sample issues=1973 protected=111
+same margin for all six: 0.08
+  A limit=0.18 list_total=510 protected_lost=0 targets=42/43 marked=95/96
+  B limit=0.10 list_total=1101 protected_lost=0 targets=43/43 marked=96/96
+  C limit=0.08 list_total=1394 protected_lost=0 targets=43/43 marked=96/96
+  D limit=0.13 list_total=747 protected_lost=0 targets=43/43 marked=96/96
+  E limit=0.08 list_total=1515 protected_lost=0 targets=43/43 marked=96/96
+  F limit=0.19 list_total=771 protected_lost=0 targets=43/43 marked=96/96
+same margin for all six: 0.00
+  A limit=0.26 list_total=379 protected_lost=0 targets=42/43 marked=95/96
+  B limit=0.18 list_total=533 protected_lost=0 targets=42/43 marked=96/96
+  C limit=0.16 list_total=577 protected_lost=0 targets=42/43 marked=96/96
+  D limit=0.21 list_total=445 protected_lost=0 targets=42/43 marked=96/96
+  E limit=0.16 list_total=608 protected_lost=0 targets=42/43 marked=96/96
+  F limit=0.27 list_total=512 protected_lost=0 targets=42/43 marked=96/96
+form D when the weakest protected issues may be lost
+  may_lose=1 limit=0.22 list_total=427 protected_lost=1 targets=41/43 marked=96/96
+  may_lose=2 limit=0.26 list_total=367 protected_lost=2 targets=41/43 marked=95/96
+  may_lose=3 limit=0.31 list_total=319 protected_lost=3 targets=40/43 marked=94/96
+at the present limit 0.23
+  A limit=0.23 list_total=412 protected_lost=0 targets=42/43 marked=95/96
+  B limit=0.23 list_total=404 protected_lost=3 targets=41/43 marked=94/96
+  C limit=0.23 list_total=397 protected_lost=2 targets=41/43 marked=95/96
+  D limit=0.23 list_total=402 protected_lost=2 targets=41/43 marked=95/96
+  E limit=0.23 list_total=429 protected_lost=2 targets=41/43 marked=94/96
+  F limit=0.23 list_total=613 protected_lost=0 targets=42/43 marked=96/96
+A minus B, the 20 weakest targets or saved matches: issues=20 A_higher=10 B_higher=10 median=+0.00
+A minus B, all targets or saved matches: issues=113 A_higher=61 B_higher=44 median=+0.01
+A minus B, all other sample issues: issues=1860 A_higher=523 B_higher=1141 median=-0.01

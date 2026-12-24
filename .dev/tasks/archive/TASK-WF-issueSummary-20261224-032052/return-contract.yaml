@@ -1,0 +1,27 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261224-032052
+plan_path: ./TASK-WF-issueSummary-20261224-032052.md
+source_path: ./source.md
+source_origin: .dev/issues/1731/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # last verdict PASS, scope: changed lines plus prior blockers (review 3 of 4)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1731/.dev/reflect/pre-issueSummary-20261224030015/REPORT.md
+unresolved:
+  - "Medium: the plan does not name which saved record stands for a check with several pairs (line 79)."
+  - "Medium: the result file is told to call Jev's repeatability unmeasured, but identical saved requests gave different answers (line 163)."
+  - "Medium: after freeze --again, checks saved before it are still skipped, and nothing refuses changed forms or scorer (line 100)."
+  - "Medium: the test lists do not cover the projection formula, freeze --again, saved elapsed seconds or comment removal (lines 60, 85, 106)."
+  - "Note: the changed-files check in Task 7 reads as that task only (line 175)."
+  - "The repair script counted 17 findings of the first review as unreadable (table form); all were covered through first-review-mediums.md."
+  - "SUPERSEDED by TASK-WF-issueSummary-20261224-032925: do not run /sc:implement on this package."
+supersedes: TASK-WF-issueSummary-20261224-031642
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 9f5074f2a0af621a578f7d1dd213f21880683a468795508f6ae7445ecd62a4af
+superseded_by: TASK-WF-issueSummary-20261224-032925
