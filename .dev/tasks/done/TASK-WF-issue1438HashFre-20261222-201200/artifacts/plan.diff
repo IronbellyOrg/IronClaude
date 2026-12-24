@@ -1,0 +1,38 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-issue1438HashFre-20261222-200539
++slug: TASK-WF-issue1438HashFre-20261222-201200
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -235,7 +235,7 @@
+ Covers: REQ-1438004
+ 
+ Acceptance criteria:
+-- `uv run superclaude review panel grader --help` and `uv run superclaude review panel aggregate --help` document every option; both commands exit non-zero with a clear message on a collision, an unknown model, an unknown mode or mismatched seat files, and `panel grader` run with the `anthropic-only` environment prints the named stand-in refusal.
++- `uv run superclaude review panel grader --help` and `uv run superclaude review panel aggregate --help` document every option; both commands exit non-zero with a clear message on a collision, an unknown model, an unknown mode or mismatched seat files, and `panel grader` run with the `anthropic-only` environment prints the named stand-in refusal for a candidate that seats a stand-in tier (tiers 2, 2b, 3, 4, 5b, 5c) and passes a candidate that equals its evaluated arm without one (R1:R2).
+ - `superclaude review panel resolve` output is byte-identical to before for every golden case in `tests/review/test_review_panel_exclusion.py` and `tests/review/test_review_panel_reflect_profile.py`, which pass unmodified.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/review/panel_cmd.py:39
+ 
+@@ -243,7 +243,7 @@
+ 
+ Depends on: Task 13, Task 15
+ 
+-Write `./artifacts/fallback-decision.md` quoting the fallback branch of `tests/review/grader_eval/comparison.md`, the numbers it rests on from `tests/review/grader_eval/scores.json`, the best-passing order applied, and the judge families that have no evaluated passing grader. Create `src/superclaude/cli/review/data/review-grader-evaluated.json`, listing each evaluated passing shippable arm (models, seat multiplicity, aggregation mode, tiers, study id and the freeze root). If a shippable smaller-model arm passed in the majority mode, create the templates `src/superclaude/cli/review/data/review-panel.grader-a.json` (and `-b`, `-c` as needed) so that each equals an evaluated passing arm and the set covers at least two families. If no shippable smaller-model arm passed, create 2 to 3 templates among Sonnet, Sol and Wonder, each equal to a larger-model arm that passed the first hypothesis and each on a different family; when fewer than two such families exist, ship nothing, record the count, mark this task and Task 17 not complete and ask the owner. A template's seats are expressed with tier names only, and `superclaude review panel resolve` on each shipped template must return exactly its evaluated arm in the `gateway` environment. Do not name the templates with the prefix `decide-eval-` (a test globs that prefix) and do not edit the tier file.
++Write `./artifacts/fallback-decision.md` quoting the fallback branch of `tests/review/grader_eval/comparison.md`, the numbers it rests on from `tests/review/grader_eval/scores.json`, the best-passing order applied, and the judge families that have no evaluated passing grader. Create `src/superclaude/cli/review/data/review-grader-evaluated.json`, listing each evaluated passing shippable arm (models, seat multiplicity, aggregation mode, tiers, study id and the freeze root). If a shippable smaller-model arm passed in the majority mode, create the templates `src/superclaude/cli/review/data/review-panel.grader-a.json` (and `-b`, `-c` as needed) so that each equals an evaluated passing arm. If no shippable smaller-model arm passed, create 2 to 3 templates among Sonnet, Sol and Wonder, each equal to a larger-model arm that passed the first hypothesis and each on a different family; when fewer than two such families exist, ship nothing, record the count, mark this task and Task 17 not complete and ask the owner. A template's seats are expressed with tier names only, and `superclaude review panel resolve` on each shipped template must return exactly its evaluated arm in the `gateway` environment. Do not name the templates with the prefix `decide-eval-` (a test globs that prefix) and do not edit the tier file.
+ 
+ Covers: REQ-1438004
+ 
+@@ -258,7 +258,7 @@
+ 
+ Depends on: Task 15, Task 16
+ 
+-Extend `tests/review/test_review_cross_caller.py` and `tests/review/test_review_panel_reflect_profile.py`. The tests read the resolve command out of each consumer's own instruction file, as `_resolve_args` in `tests/review/test_review_cross_caller.py` (line 56) does: the document review loop (`src/superclaude/rules/prompts/document_review_loop_prompts.md` line 72, which the spec-panel and plan review loops use) and reflect's default Tier 2 (`src/superclaude/skills/sc-reflect-protocol/SKILL.md` lines 340 and 362). Workflow plan review has no resolve command of its own: its test reads the Wave 4 `/sc:reflect --mode pre` call of `src/superclaude/skills/sc-workflow-protocol/SKILL.md`, reusing the pattern at `tests/review/test_review_cross_caller.py` lines 413 to 421, then reads reflect's resolve command, and fails if the workflow line stops naming that call. For each consumer the test shows that the resolution is unchanged by the new code and, stating the environment it runs in, that `panel grader` with a judge from the consumer's own resolved family returns an evaluated passing grader of a different family or the named refusal (a covered family and an uncovered family are both tested), that the `anthropic-only` environment used by the consumers gives the named stand-in refusal, and that reflect's limit of 3 reviewers (`_REFLECT_MAX_REVIEWERS` in `src/superclaude/cli/review/panel.py`) still holds. For Decide, the four `review-panel.decide-eval-*.json` templates still resolve as before and `uv run pytest tests/review/decide -q` passes with no file under `src/superclaude/cli/review/decide/` edited.
++Extend `tests/review/test_review_cross_caller.py` and `tests/review/test_review_panel_reflect_profile.py`. The tests read the resolve command out of each consumer's own instruction file, as `_resolve_args` in `tests/review/test_review_cross_caller.py` (line 56) does: the document review loop (`src/superclaude/rules/prompts/document_review_loop_prompts.md` line 72, which the spec-panel and plan review loops use) and reflect's default Tier 2 (`src/superclaude/skills/sc-reflect-protocol/SKILL.md` lines 340 and 362). Workflow plan review has no resolve command of its own: its test reads the Wave 4 `/sc:reflect --mode pre` call of `src/superclaude/skills/sc-workflow-protocol/SKILL.md`, reusing the pattern at `tests/review/test_review_cross_caller.py` lines 413 to 421, then reads reflect's resolve command, and fails if the workflow line stops naming that call. For each consumer the test shows that the resolution is unchanged by the new code and, stating the environment it runs in, that `panel grader` with a judge from the consumer's own resolved family returns an evaluated passing grader of a different family or the named refusal (a covered family and an uncovered family are both tested), that in the `anthropic-only` environment used by the consumers a candidate that seats a stand-in tier (tiers 2, 2b, 3, 4, 5b, 5c) gets the named stand-in refusal and a candidate that equals its evaluated arm without one passes (R1:R2), and that reflect's limit of 3 reviewers (`_REFLECT_MAX_REVIEWERS` in `src/superclaude/cli/review/panel.py`) still holds. For Decide, the four `review-panel.decide-eval-*.json` templates still resolve as before and `uv run pytest tests/review/decide -q` passes with no file under `src/superclaude/cli/review/decide/` edited.
+ 
+ Covers: REQ-1438005
+ 

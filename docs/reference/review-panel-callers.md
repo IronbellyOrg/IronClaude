@@ -4,17 +4,19 @@ Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba4
 
 This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
 
+Which models a test or eval may seat twice is set by one rule: [Seating models in tests and evals](review-panel-live7.md#seating-models-in-tests-and-evals). The grader commands are described on the same page, under [Graders](review-panel-live7.md#graders).
+
 ## Shared CLI layer (`src/superclaude/cli/review/`)
 
 | File | Role |
 |---|---|
-| `__init__.py` | Creates the `review` Click group (`review_group`, lines 14-16), then imports each name in the tuple at lines 19-31 and registers its `command` (lines 32-38). Modules are optional: an absent one is skipped. |
-| `panel_cmd.py`, `panel.py` | `review panel resolve` and `review panel validate` (`resolve_cmd`, `validate_cmd`). `panel.py` loads the panel template and tier file and resolves them into the reviewer list (`resolve`, schema `review-panel-resolution/1`). |
+| `__init__.py` | Creates the `review` Click group (`review_group`, lines 14-16), then imports each name in the tuple at lines 19-33 and registers its `command` (lines 34-40). Modules are optional: an absent one is skipped. |
+| `panel_cmd.py`, `panel.py` | `review panel resolve` and `review panel validate` (`resolve_cmd`, `validate_cmd`), and `review panel grader` and `aggregate` ([Graders](review-panel-live7.md#graders)). `panel.py` loads the panel template and tier file and resolves them into the reviewer list (`resolve`, schema `review-panel-resolution/1`). |
 | `merge_cmd.py` | `review merge`: merges the reviewer reports of one round into the ledger and prints verdict, decision and Reviser brief ids as JSON (`command`, calls `merge_round`, then saves the ledger). |
 | `ledger_cmd.py`, `ledger.py` | `review ledger revise`, `defer`, `verdict` and `capture` (`ledger_cmd.py`). `ledger.py` owns the typed finding rows and statuses (`STATUSES`) and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 119-122, `merge_round`, `apply_revision`). Only the review scripts change a finding's status: `review merge` (`merge_round`) creates rows as `open` (line 228), marks a refound resolved row `regressed` (lines 275-276) and clears an absent `resolved_check` row to `resolved` (lines 295-298); `review ledger revise` (`apply_revision`) moves applied rows to `resolved_check` (line 374); `review ledger defer` marks a row `deferred` (line 393). A new ledger holds a cap of 4 reviews (3 fix cycles): `new_ledger` (line 63) defaults `cap_reviews` to 4, `review merge --cap` defaults to 4 (`merge_cmd.py`, used when round 1 creates the ledger), and `merge_round` raises `LedgerError` for a round past the cap (lines 149-153). |
 | `telemetry.py` | A separate `review-telemetry/1` record (`SCHEMA_VERSION`, line 18). It is not another name for the finding ledger. |
 
-Other modules in the same package (`cluster_cmd.py`, `verify_cmd.py`, `manifest_cmd.py`, `safety_cmd.py`, `fixcheck_cmd.py`, `telemetry_cmd.py`) are registered the same way. Reflect's shadow steps, which its panel steps reuse, call `manifest`, `cluster` and `verify-citations` from this list.
+Other modules in the same package (`cluster_cmd.py`, `verify_cmd.py`, `manifest_cmd.py`, `safety_cmd.py`, `fixcheck_cmd.py`, `telemetry_cmd.py`, `grader_eval_cmd.py`) are registered the same way. Reflect's shadow steps, which its panel steps reuse, call `manifest`, `cluster` and `verify-citations` from this list.
 
 ## Caller table (panel-resolution routes)
 

@@ -136,10 +136,27 @@ def measured_row(arm: str, set_name: str, pairs: list, records: list) -> dict:
                 entry["records"] += 1
                 entry["found"] += seat["found"] is True
         row["seats"] = seats
+    if arm == "jev":
+        row["jev_probabilities"] = jev_numbers(finals)
     row["per_pair"] = [
         pair_row(new, target, record) for (new, target), record in zip(pairs, records)
     ]
     return row
+
+
+def jev_numbers(finals: list[dict]) -> dict | None:
+    """What Jev returned for the labelled target of each finished pair."""
+    targets = [a["jev_target"] for a in finals if "jev_target" in a]
+    if not targets:
+        return None
+    return {
+        "measured": len(targets),
+        "lowest_score": min(t["score"] for t in targets),
+        "median_score": statistics.median(t["score"] for t in targets),
+        "worst_rank": max(t["rank"] for t in targets),
+        "median_kept": statistics.median(t["kept"] for t in targets),
+        "candidates": max(t["candidates"] for t in targets),
+    }
 
 
 def retention(pairs: list, records: list) -> dict:
@@ -168,6 +185,7 @@ def pair_row(new: int, target: int, record: dict | None) -> dict:
         "target": target,
         "status": record["status"] if record else "missing",
         "found": attempt.get("found"),
+        "jev_score": attempt.get("jev_target", {}).get("score"),
         "target_flagged": attempt.get("target_flagged"),
         "target_kind": attempt.get("target_kind"),
         "input_total": attempt.get("input_total"),

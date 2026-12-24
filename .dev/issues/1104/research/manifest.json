@@ -94,20 +94,42 @@
   "invalid_reply_retries": 1,
   "call_timeout_seconds": 900,
   "max_turns": 30,
-  "baseline_model": "claude-gw-tier2",
+  "baseline_model": "claude-gw-gpt-6.1-sol",
   "label_model": "claude-gw-tier1b",
   "label_target_pairs": 30,
   "label_min_pairs": 20,
   "jev_model": "jev-1.14.0",
-  "jev_threshold": 0.3,
   "jev_questions_per_request": 128,
-  "jev_state_tokens_per_request": 24000,
+  "jev_request_tokens": 48000,
+  "jev_question_tokens": 30000,
   "jev_timeout_seconds": 60,
-  "jev_usd_per_million_input_tokens": 0.042,
-  "jev_spend_limit_usd": 5.0,
-  "jev_question": "Look at the line of issue {number} in existing_issues. Could that existing issue be a duplicate of new_issue, share part of its work, be related work on the same command, file or component, be something new_issue is blocked by, or be something new_issue blocks?",
-  "jev_criteria_true": "The existing issue shares a command, file, component or goal with new_issue, so a person filing new_issue should read it.",
-  "jev_criteria_false": "The existing issue shares only generic words (issue, agent, skill, test, docs) with new_issue, or nothing at all.",
+  "jev_calibration": {
+   "margin": 0.05,
+   "floor": 0.05,
+   "ceiling": 0.7
+  },
+  "jev_questions": {
+   "shared_work": {
+    "ask": "Would finishing `existing_issue` also finish part of the work that `new_issue` asks for?",
+    "true": "Some of what `new_issue` asks for would then already be done.",
+    "false": "All of what `new_issue` asks for would still be left to do."
+   },
+   "same_code": {
+    "ask": "Would the work in `existing_issue` change a command, file or component that the work in `new_issue` also changes?",
+    "true": "Both name, or clearly need to change, one particular command, file or component.",
+    "false": "They change different things, or share only general words such as issue, agent, skill, test or docs."
+   },
+   "needs_existing": {
+    "ask": "Does the work in `new_issue` have to wait for the work in `existing_issue`?",
+    "true": "`new_issue` uses something that `existing_issue` has still to build, fix or decide.",
+    "false": "`new_issue` can be done today without anything from `existing_issue`."
+   },
+   "needed_by_existing": {
+    "ask": "Does the work in `existing_issue` have to wait for the work in `new_issue`?",
+    "true": "`existing_issue` uses something that `new_issue` has still to build, fix or decide.",
+    "false": "`existing_issue` can be done today without anything from `new_issue`."
+   }
+  },
   "wordrank": {
    "k1": 1.5,
    "b": 0.75,
@@ -127,5 +149,601 @@
   "s10k_sha256": "83e26d7d59b4f2143aeb7f06fd27657b6b423ba2e51a3a5e68ad529c8307fdc4",
   "today_sha256": "984bae15faa290a36f69b0a1c180508a76e45ec535104ca8a9261071cf855285",
   "distractors_sha256": "c0c16f455b87a42583d3fdb7b8748449b343c1c8da044e0467ddbeb5868a0606"
+ },
+ "panel_seats": 3,
+ "holdout": {
+  "labelled": true,
+  "pairs": [
+   [
+    1675,
+    1140
+   ],
+   [
+    1634,
+    721
+   ],
+   [
+    1633,
+    923
+   ],
+   [
+    1633,
+    721
+   ],
+   [
+    1628,
+    989
+   ],
+   [
+    1628,
+    468
+   ],
+   [
+    1623,
+    1140
+   ],
+   [
+    1623,
+    919
+   ],
+   [
+    1623,
+    793
+   ],
+   [
+    1623,
+    716
+   ],
+   [
+    1620,
+    980
+   ],
+   [
+    1593,
+    1347
+   ],
+   [
+    1593,
+    771
+   ],
+   [
+    1560,
+    773
+   ],
+   [
+    1479,
+    1384
+   ],
+   [
+    1479,
+    429
+   ],
+   [
+    1478,
+    1384
+   ],
+   [
+    1478,
+    429
+   ],
+   [
+    1476,
+    1384
+   ],
+   [
+    1474,
+    1387
+   ],
+   [
+    1470,
+    1387
+   ],
+   [
+    1470,
+    1321
+   ],
+   [
+    1469,
+    1269
+   ],
+   [
+    1468,
+    1387
+   ],
+   [
+    1468,
+    1384
+   ],
+   [
+    1468,
+    429
+   ],
+   [
+    1263,
+    716
+   ],
+   [
+    1104,
+    971
+   ],
+   [
+    1104,
+    963
+   ]
+  ],
+  "count": 29,
+  "pending": [],
+  "verdicts": {
+   "1675-1623": [
+    "no",
+    "no"
+   ],
+   "1675-1140": [
+    "yes",
+    "yes"
+   ],
+   "1675-957": [
+    "no",
+    "no"
+   ],
+   "1674-1471": [
+    "no",
+    "no"
+   ],
+   "1674-905": [
+    "no",
+    "no"
+   ],
+   "1673-1545": [
+    "no",
+    "no"
+   ],
+   "1673-1456": [
+    "no",
+    "no"
+   ],
+   "1672-1261": [
+    "no",
+    "no"
+   ],
+   "1671-1454": [
+    "no",
+    "no"
+   ],
+   "1671-1040": [
+    "no",
+    "no"
+   ],
+   "1670-955": [
+    "no",
+    "no"
+   ],
+   "1670-346": [
+    "no",
+    "no"
+   ],
+   "1669-1599": [
+    "no",
+    "no"
+   ],
+   "1669-1347": [
+    "no",
+    "no"
+   ],
+   "1669-716": [
+    "no",
+    "no"
+   ],
+   "1668-797": [
+    "no",
+    "no"
+   ],
+   "1668-716": [
+    "no",
+    "no"
+   ],
+   "1667-1158": [
+    "no",
+    "no"
+   ],
+   "1667-487": [
+    "no",
+    "no"
+   ],
+   "1666-1631": [
+    "no",
+    "no"
+   ],
+   "1666-1420": [
+    "no",
+    "no"
+   ],
+   "1666-769": [
+    "no",
+    "no"
+   ],
+   "1634-1554": [
+    "no",
+    "no"
+   ],
+   "1634-1459": [
+    "no",
+    "no"
+   ],
+   "1634-1183": [
+    "no",
+    "no"
+   ],
+   "1634-996": [
+    "no",
+    "no"
+   ],
+   "1634-721": [
+    "yes",
+    "yes"
+   ],
+   "1633-923": [
+    "yes",
+    "yes"
+   ],
+   "1633-721": [
+    "yes",
+    "yes"
+   ],
+   "1631-1554": [
+    "no",
+    "no"
+   ],
+   "1630-721": [
+    "no",
+    "no"
+   ],
+   "1628-989": [
+    "yes",
+    "yes"
+   ],
+   "1628-468": [
+    "yes",
+    "yes"
+   ],
+   "1623-1140": [
+    "yes",
+    "yes"
+   ],
+   "1623-919": [
+    "yes",
+    "yes"
+   ],
+   "1623-793": [
+    "yes",
+    "yes"
+   ],
+   "1623-716": [
+    "yes",
+    "yes"
+   ],
+   "1620-980": [
+    "yes",
+    "yes"
+   ],
+   "1593-1347": [
+    "yes",
+    "yes"
+   ],
+   "1593-771": [
+    "yes",
+    "yes"
+   ],
+   "1593-655": [
+    "no",
+    "yes"
+   ],
+   "1591-1442": [
+    "no",
+    "no"
+   ],
+   "1591-1224": [
+    "no",
+    "no"
+   ],
+   "1591-687": [
+    "no",
+    "no"
+   ],
+   "1582-1383": [
+    "no",
+    "no"
+   ],
+   "1560-773": [
+    "yes",
+    "yes"
+   ],
+   "1535-1525": [
+    "yes",
+    "no"
+   ],
+   "1479-1384": [
+    "yes",
+    "yes"
+   ],
+   "1479-429": [
+    "yes",
+    "yes"
+   ],
+   "1478-1384": [
+    "yes",
+    "yes"
+   ],
+   "1478-429": [
+    "yes",
+    "yes"
+   ],
+   "1476-1384": [
+    "yes",
+    "yes"
+   ],
+   "1476-1269": [
+    "no",
+    "no"
+   ],
+   "1476-1267": [
+    "no",
+    "no"
+   ],
+   "1474-1387": [
+    "yes",
+    "yes"
+   ],
+   "1470-1387": [
+    "yes",
+    "yes"
+   ],
+   "1470-1321": [
+    "yes",
+    "yes"
+   ],
+   "1469-1269": [
+    "yes",
+    "yes"
+   ],
+   "1468-1387": [
+    "yes",
+    "yes"
+   ],
+   "1468-1384": [
+    "yes",
+    "yes"
+   ],
+   "1468-429": [
+    "yes",
+    "yes"
+   ],
+   "1360-1359": [
+    "no",
+    "no"
+   ],
+   "1359-731": [
+    "no",
+    "no"
+   ],
+   "1276-1267": [
+    "no",
+    "no"
+   ],
+   "1263-716": [
+    "yes",
+    "yes"
+   ],
+   "1263-655": [
+    "no",
+    "no"
+   ],
+   "1152-531": [
+    "no",
+    "no"
+   ],
+   "1112-553": [
+    "no",
+    "no"
+   ],
+   "1104-971": [
+    "yes",
+    "yes"
+   ],
+   "1104-963": [
+    "yes",
+    "yes"
+   ],
+   "1099-409": [
+    "no",
+    "no"
+   ],
+   "1094-725": [
+    "no",
+    "no"
+   ],
+   "1093-601": [
+    "no",
+    "no"
+   ],
+   "1091-761": [
+    "no",
+    "no"
+   ],
+   "1091-757": [
+    "no",
+    "no"
+   ],
+   "1089-773": [
+    "no",
+    "no"
+   ],
+   "1057-918": [
+    "no",
+    "no"
+   ],
+   "1057-773": [
+    "no",
+    "no"
+   ],
+   "1057-770": [
+    "no",
+    "no"
+   ],
+   "1057-761": [
+    "no",
+    "no"
+   ],
+   "1057-717": [
+    "no",
+    "no"
+   ],
+   "1030-718": [
+    "no",
+    "no"
+   ],
+   "955-761": [
+    "no",
+    "no"
+   ],
+   "955-322": [
+    "no",
+    "no"
+   ],
+   "891-789": [
+    "no",
+    "no"
+   ],
+   "891-788": [
+    "no",
+    "no"
+   ],
+   "891-777": [
+    "no",
+    "no"
+   ],
+   "891-773": [
+    "no",
+    "no"
+   ],
+   "891-771": [
+    "no",
+    "no"
+   ],
+   "891-770": [
+    "no",
+    "no"
+   ],
+   "891-761": [
+    "no",
+    "no"
+   ],
+   "891-733": [
+    "no",
+    "no"
+   ],
+   "891-717": [
+    "no",
+    "no"
+   ],
+   "444-431": [
+    "no",
+    "no"
+   ],
+   "444-423": [
+    "no",
+    "no"
+   ]
+  }
+ },
+ "calibration": {
+  "threshold": 0.23,
+  "requests_sha256": "92589541b418d16ab75d50fb487eeada5fcaf94f408e60eea6011a84f5b5242c",
+  "scores": {
+   "p444-339": [
+    0.74,
+    0.85,
+    0.54,
+    0.25
+   ],
+   "p600-263": [
+    0.8,
+    0.88,
+    0.09,
+    0.06
+   ],
+   "p601-263": [
+    0.3,
+    0.58,
+    0.2,
+    0.11
+   ],
+   "p687-668": [
+    0.42,
+    0.11,
+    0.21,
+    0.06
+   ],
+   "p771-716": [
+    0.56,
+    0.77,
+    0.28,
+    0.33
+   ],
+   "p891-772": [
+    0.75,
+    0.84,
+    0.51,
+    0.23
+   ],
+   "p918-816": [
+    0.14,
+    0.28,
+    0.13,
+    0.19
+   ],
+   "p921-923": [
+    0.87,
+    0.61,
+    0.51,
+    0.42
+   ],
+   "p923-520": [
+    0.78,
+    0.72,
+    0.53,
+    0.18
+   ],
+   "p975-923": [
+    0.84,
+    0.86,
+    0.93,
+    0.13
+   ],
+   "p991-975": [
+    0.19,
+    0.18,
+    0.14,
+    0.59
+   ],
+   "p992-487": [
+    0.44,
+    0.35,
+    0.21,
+    0.4
+   ],
+   "p1030-771": [
+    0.35,
+    0.69,
+    0.15,
+    0.34
+   ],
+   "p723-702": [
+    0.93,
+    0.86,
+    0.37,
+    0.12
+   ]
+  }
  }
 }

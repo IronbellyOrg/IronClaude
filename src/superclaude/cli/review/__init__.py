@@ -29,6 +29,7 @@ for _name in (
     "safety_cmd",
     "fixcheck_cmd",
     "decide_cmd",
+    "grader_eval_cmd",
 ):
     try:
         _module = importlib.import_module(f"{__name__}.{_name}")

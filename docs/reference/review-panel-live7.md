@@ -71,3 +71,47 @@ superclaude review panel resolve --template @live7 --env gateway --run-id demo  
 ```
 
 `@NAME` selects a packaged template `review-panel.NAME.json`. `SUPERCLAUDE_REVIEW_PANEL=@live7` does the same for every review command, and a project file `.superclaude/review-panel.json` still takes precedence over the packaged default as before.
+
+## Graders
+
+A grader is the model that marks each review claim as blocking or minor. Two packaged templates each seat one grader:
+
+| template | seat | model in the `gateway` environment |
+|---|---|---|
+| `@grader-a` | `tier5a`, fixed | `muse-wonder-1.0` |
+| `@grader-b` | `tier5c`, fixed | `muse-ember-1.1` |
+
+```bash
+superclaude review panel grader --judge-model claude-opus-5-6 --run-id demo
+superclaude review panel grader --judge-model claude-opus-5-6 --candidates @grader-b --run-id demo
+superclaude review panel aggregate --mode majority seat-a.json seat-b.json
+```
+
+Neither command calls a model.
+
+`review panel grader` picks a grader from another model family than the judge and prints it as JSON (`review-grader-resolution/1`). A model's family is its entry in the `classes` map of the tier file; a model with no entry is refused. A template is accepted only when it uses no stand-in seat and its models equal a setup listed in `src/superclaude/cli/review/data/review-grader-evaluated.json`, the setups that passed the study.
+
+| option | meaning |
+|---|---|
+| `--judge-model` | model id of the judge; required, repeatable |
+| `--candidates` | templates (`@NAME` or a file), comma separated, tried in order; default every packaged `grader-*` template in name order |
+| `--run-id` | review loop id; required |
+| `--env` | environment; default `gateway`, and `SUPERCLAUDE_REVIEW_ENV` is not read |
+| `--tiers` | tier file (whole-file replacement) |
+| `--evaluated` | another list of passing setups |
+
+When no template fits, the command exits 1 with `FamilyCollision` and one reason for each template. With the packaged files:
+
+- in the `gateway` environment a judge that is not a Muse model gets `@grader-a`; name `@grader-b` to seat Muse Ember;
+- a Muse judge is refused;
+- in the `anthropic-only` environment every judge is refused.
+
+`review panel aggregate` combines the verdicts of several seats. Each seat file is a JSON object that maps a claim id to `true` (blocking) or `false` (minor), and all files must hold the same claim ids. It prints the mode, the seat names (from the file names) and, for each claim, `verdict` (`null` on a split), `score` (the share of seats saying blocking) and `votes`. `--mode` is `majority`, `unanimous` or `average`. In the study only `majority` could make a setup pass (its rule was frozen that way); the other two modes are reported only.
+
+The study itself runs through `superclaude review grader-eval` (`freeze`, `preflight`, `run`, `score`, `verify`). Its report is [comparison.md](../../tests/review/grader_eval/comparison.md).
+
+## Seating models in tests and evals
+
+**In tests and evals, no panel or combination seats the same model twice unless it is a Flash model, Muse Ember, GPT Luna or Claude Haiku. Every other model gets one seat.**
+
+The owner set this rule on 2026-12-24, after the grader study `grader-eval-1438-2`; that study's two-seat result stays in its report as history. The panel code does not refuse a doubled seat, so whoever writes a test or an eval follows the rule. In the `gateway` environment the packaged `@live7` and `@classic` panels can resolve GLM or Qwen twice (`--run-id demo` seats `glm-5.4` twice in both), so check the resolved `model` values before using either panel in a test or an eval.
