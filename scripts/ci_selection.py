@@ -506,6 +506,11 @@ def _total(phases: tuple[float, float, float]) -> float:
     return setup + call + teardown
 
 
+def _median(values: list[float]) -> float:
+    # Halved first: adding the two middle values of an even count can overflow to inf.
+    return 2 * statistics.median([value / 2 for value in values])
+
+
 def _timing_entries(path: Path) -> dict[str, tuple[float, float, float]]:
     """(setup, call, teardown) seconds per test id of one timing file; any bad content raises."""
     body = json.loads(path.read_text(encoding="utf-8"))
@@ -567,7 +572,7 @@ def build_timings(
     slow: dict[str, dict] = {}
     for nodeid in dict.fromkeys(nodeid for run in runs for nodeid in run):
         readings = [run[nodeid] for run in runs if nodeid in run]
-        total = statistics.median([_total(phases) for phases in readings])
+        total = _median([_total(phases) for phases in readings])
         file_entry = files.setdefault(
             nodeid.split("::", 1)[0], {"seconds": 0.0, "items": 0}
         )
@@ -575,10 +580,12 @@ def build_timings(
         file_entry["items"] += 1
         if total >= SLOW_ITEM_SECONDS:
             slow[nodeid] = {
-                k: round(statistics.median(seconds), 3)
+                k: round(_median(seconds), 3)
                 for k, seconds in zip(PHASES, zip(*readings, strict=True), strict=True)
             }
-    for entry in files.values():
+    for path, entry in files.items():
+        if not math.isfinite(entry["seconds"]):
+            raise InputError(f"the seconds of {path} are too large to record")
         entry["seconds"] = round(entry["seconds"], 3)
     if commit is None:
         first = Path(folders[0])
@@ -1228,7 +1235,8 @@ def unrecorded_files(
     for path, total in totals.items():
         entry = timings.get("files", {}).get(path)
         if not (isinstance(entry, dict) and "seconds" in entry):
-            missing.append((path, round(total, 3)))
+            # Microseconds: drops float noise and keeps 60.0004 s above 60.
+            missing.append((path, round(total, 6)))
     return sorted(missing, key=lambda item: (-item[1], item[0]))
 
 

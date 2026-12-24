@@ -416,6 +416,26 @@ def test_a_malformed_run_record_is_an_input_error_that_names_it(cli, tmp_path, c
     assert not out.exists()
 
 
+def test_the_median_of_two_huge_readings_does_not_overflow(cli, tmp_path):
+    runs = []
+    for number in (1, 2):
+        (tmp_path / f"run-{number}").mkdir()
+        items = {"t.py::a": _item(call=1e308)}
+        runs.append(str(_timing_folder(tmp_path / f"run-{number}", items)))
+    body = cli.build_timings(runs)
+    assert body["files"]["t.py"]["seconds"] == 1e308
+    assert body["slow_items"]["t.py::a"]["call"] == 1e308
+
+
+def test_file_seconds_too_large_to_record_are_an_input_error(cli, tmp_path, capsys):
+    items = {"t.py::a": _item(call=1e308), "t.py::b": _item(call=1e308)}
+    _timing_folder(tmp_path, items)
+    out = tmp_path / "x.json"
+    assert cli.main(["timings", "--from", str(tmp_path), "--out", str(out)]) == 2
+    assert "t.py" in capsys.readouterr().err
+    assert not out.exists()
+
+
 def test_a_test_in_two_timing_files_of_one_lane_folder_is_refused(cli, tmp_path):
     lane = tmp_path / "ci-record-shard-0"
     lane.mkdir()

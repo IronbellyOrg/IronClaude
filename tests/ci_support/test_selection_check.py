@@ -1355,6 +1355,17 @@ def test_exactly_sixty_seconds_and_a_slow_recorded_file_do_not_warn(summary_run)
     assert "60.0 s  tests/new/test_n.py" in out and "  500.0 s" not in out
 
 
+def test_a_fraction_of_a_millisecond_over_sixty_warns_and_float_noise_does_not(
+    summary_run,
+):
+    # 8.3 + 24.1 + 27.6, added one by one, gives 60.00000000000001.
+    noise = {f"tests/new/test_noise.py::test_{s}": s for s in (8.3, 24.1, 27.6)}
+    assert 8.3 + 24.1 + 27.6 > 60.0
+    code, out = summary_run({"big": {"tests/new/test_n.py::test_x": 60.0004, **noise}})
+    (warning,) = _warnings(out)
+    assert code == 0 and "file=tests/new/test_n.py," in warning
+
+
 def test_when_every_file_is_recorded_nothing_goes_to_the_step_summary(
     summary_run, tmp_path
 ):
