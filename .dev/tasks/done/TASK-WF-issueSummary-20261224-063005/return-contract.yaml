@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261224-063005
+reviewed_plan_sha256: 973daf78e4efc1528403a91119eb56e76afce99a72e8fcd35e5aa6c913224bae
+plan_path: ./TASK-WF-issueSummary-20261224-063005.md
+source_path: ./source.md
+source_origin: .dev/issues/1713/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1713/.dev/reflect/pre-issue-1713-20261224063337/REPORT.md
+unresolved:
+  - "Medium pass skipped: the four Medium findings of .dev/reflect/pre-issue-1713-20261224063337/REPORT.md could not be read by medium-ids (the report has no findings block). They are carried into the build: keep the text timings --from DIR in the guide; escape the skipped-report note; put warning lines in the notes; test summing across shards and the all-recorded case."

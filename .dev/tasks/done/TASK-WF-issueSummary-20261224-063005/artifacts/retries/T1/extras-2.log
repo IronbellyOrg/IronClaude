@@ -1,0 +1,4 @@
+scripts/ruff.sh check scripts/ci_selection.py tests/ci_support/test_selection_partition.py
+All checks passed!
+uv run pytest tests/ci_support/test_selection_partition.py -q -p no:cacheprovider
+32 passed, 1 warning in 11.69s

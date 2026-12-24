@@ -32,6 +32,7 @@ import ast
 import fnmatch
 import hashlib
 import json
+import math
 import os
 import re
 import shlex
@@ -332,6 +333,8 @@ TIMINGS_PATH = REPO_ROOT / "tests" / "ci_support" / "timings.json"
 TIMINGS_SCHEMA = "ci-timings/1"
 DEFAULT_SECONDS = 1.0
 SLOW_ITEM_SECONDS = 1.0
+SLOW_FILE_SECONDS = 60.0  # the summary check warns about an unrecorded file above this
+PHASES = ("setup", "call", "teardown")
 
 
 def load_timings(path: str | Path | None = None) -> dict:
@@ -497,45 +500,98 @@ def _cmd_partition(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def build_timings(
-    folder: str | Path, source_run: str | None = None, commit: str | None = None
-) -> dict:
-    """The ``ci-timings/1`` record built from the ``timing-*.json`` files the recorder wrote into ``folder``."""
-    files: dict[str, dict] = {}
-    slow: dict[str, dict] = {}
-    seen: dict[str, str] = {}
-    paths = sorted(Path(folder).glob("timing-*.json"))
+def _total(phases: tuple[float, float, float]) -> float:
+    # Plain "+": sum() rounds differently from Python 3.12 on, which would move the slow-item boundary.
+    setup, call, teardown = phases
+    return setup + call + teardown
+
+
+def _timing_entries(path: Path) -> dict[str, tuple[float, float, float]]:
+    """(setup, call, teardown) seconds per test id of one timing file; any bad content raises."""
+    body = json.loads(path.read_text(encoding="utf-8"))
+    entries: dict[str, tuple[float, float, float]] = {}
+    for nodeid, entry in body.get("items", {}).items():
+        values = [entry[k] for k in PHASES]
+        if not all(type(x) in (int, float) for x in values):  # bool is refused
+            raise ValueError(f"non-numeric seconds for {nodeid}")
+        phases = tuple(float(x) for x in values)
+        if not (all(x >= 0 for x in phases) and math.isfinite(_total(phases))):
+            raise ValueError(f"negative or non-finite seconds for {nodeid}")
+        entries[nodeid] = phases
+    return entries
+
+
+def run_item_times(folder: str | Path) -> dict[str, tuple[float, float, float]]:
+    """(setup, call, teardown) seconds of every test of one run.
+
+    ``folder`` holds ``timing-*.json`` files, or one sub-folder per lane artifact that does. An id in two files
+    of one folder is refused; an id that two lanes ran counts once, with its larger total."""
+    root = Path(folder)
+    paths = sorted([*root.glob("timing-*.json"), *root.glob("*/timing-*.json")])
     if not paths:
         raise InputError(f"no timing-*.json file in {folder}")
+    times: dict[str, tuple[float, float, float]] = {}
+    seen: dict[tuple[Path, str], str] = {}
     for path in paths:
         try:
-            body = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise InputError(f"cannot read {path}: {exc}") from exc
-        for nodeid, entry in body.get("items", {}).items():
-            if nodeid in seen:
+            entries = _timing_entries(path)
+        except (
+            Exception
+        ) as exc:  # whatever a bad file provokes is an input error, never a traceback
+            raise InputError(
+                f"cannot read {path}: {type(exc).__name__}: {exc}"
+            ) from exc
+        for nodeid, phases in entries.items():
+            if (path.parent, nodeid) in seen:
                 raise InputError(
-                    f"{nodeid} has timing entries in both {seen[nodeid]} and {path.name}"
+                    f"{nodeid} has timing entries in both {seen[path.parent, nodeid]} and {path.name}"
                 )
-            seen[nodeid] = path.name
-            total = (
-                float(entry["setup"]) + float(entry["call"]) + float(entry["teardown"])
-            )
-            file_entry = files.setdefault(
-                nodeid.split("::", 1)[0], {"seconds": 0.0, "items": 0}
-            )
-            file_entry["seconds"] += total
-            file_entry["items"] += 1
-            if total >= SLOW_ITEM_SECONDS:
-                slow[nodeid] = {
-                    k: round(float(entry[k]), 3) for k in ("setup", "call", "teardown")
-                }
+            seen[path.parent, nodeid] = path.name
+            if nodeid not in times or _total(phases) > _total(times[nodeid]):
+                times[nodeid] = phases
+    return times
+
+
+def build_timings(
+    folders: str | Path | list[str],
+    source_run: str | None = None,
+    commit: str | None = None,
+) -> dict:
+    """The ``ci-timings/1`` record built from one folder of timing files per run.
+
+    Each test gets the median of its per-run totals, over the runs that have it."""
+    if isinstance(folders, (str, Path)):
+        folders = [folders]
+    runs = [run_item_times(folder) for folder in folders]
+    files: dict[str, dict] = {}
+    slow: dict[str, dict] = {}
+    for nodeid in dict.fromkeys(nodeid for run in runs for nodeid in run):
+        readings = [run[nodeid] for run in runs if nodeid in run]
+        total = statistics.median([_total(phases) for phases in readings])
+        file_entry = files.setdefault(
+            nodeid.split("::", 1)[0], {"seconds": 0.0, "items": 0}
+        )
+        file_entry["seconds"] += total
+        file_entry["items"] += 1
+        if total >= SLOW_ITEM_SECONDS:
+            slow[nodeid] = {
+                k: round(statistics.median(seconds), 3)
+                for k, seconds in zip(PHASES, zip(*readings, strict=True), strict=True)
+            }
     for entry in files.values():
         entry["seconds"] = round(entry["seconds"], 3)
     if commit is None:
-        record = Path(folder) / "record.json"
-        if record.is_file():
-            commit = json.loads(record.read_text(encoding="utf-8")).get("commit")
+        first = Path(folders[0])
+        for record in [first / "record.json", *sorted(first.glob("*/record.json"))]:
+            if not record.is_file():
+                continue
+            try:
+                commit = json.loads(record.read_text(encoding="utf-8")).get("commit")
+            except Exception as exc:  # a bad file is an input error, never a traceback
+                raise InputError(
+                    f"cannot read {record}: {type(exc).__name__}: {exc}"
+                ) from exc
+            break
     return {
         "schema": TIMINGS_SCHEMA,
         "source_run": source_run,
@@ -549,8 +605,10 @@ def _cmd_timings(args: argparse.Namespace) -> int:
     body = build_timings(args.source, args.source_run, args.commit)
     out = Path(args.out) if args.out else TIMINGS_PATH
     out.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    runs = len(args.source)
     print(
-        f"wrote {out}: {len(body['files'])} files, {len(body['slow_items'])} slow items"
+        f"wrote {out}: {len(body['files'])} files, {len(body['slow_items'])} slow items, "
+        f"from {runs} run{'' if runs == 1 else 's'}"
     )
     return EXIT_OK
 
@@ -1148,6 +1206,68 @@ def _need(args: argparse.Namespace, *names: str) -> None:
         raise InputError(f"check --phase {args.phase} needs {', '.join(missing)}")
 
 
+def _escape(text: str, in_property: bool = False) -> str:
+    """Escape text for a GitHub workflow command; test paths come from the pull request under test."""
+    # A file name that is not UTF-8 holds lone surrogates, which printing and writing would refuse.
+    text = text.encode("utf-8", "backslashreplace").decode("utf-8")
+    text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    if in_property:
+        text = text.replace(":", "%3A").replace(",", "%2C")
+    return text
+
+
+def unrecorded_files(
+    times: dict[str, tuple[float, float, float]], timings: dict
+) -> list[tuple[str, float]]:
+    """(file, seconds) of every file that ran and has no entry with seconds in the timing record, slowest first."""
+    totals: dict[str, float] = {}
+    for nodeid, phases in times.items():
+        path = nodeid.split("::", 1)[0]
+        totals[path] = totals.get(path, 0.0) + _total(phases)
+    missing = []
+    for path, total in totals.items():
+        entry = timings.get("files", {}).get(path)
+        if not (isinstance(entry, dict) and "seconds" in entry):
+            missing.append((path, round(total, 3)))
+    return sorted(missing, key=lambda item: (-item[1], item[0]))
+
+
+def report_unrecorded(records: Path, timings_path: str | None) -> list[str]:
+    """Notes on the test files that ran without a timing entry. Advice only: it never fails the check."""
+    try:
+        missing = unrecorded_files(run_item_times(records), load_timings(timings_path))
+        if not missing:
+            return ["every test file that ran is in the timing record"]
+        notes = [
+            f"test files that ran without an entry in the timing record: {len(missing)}"
+        ]
+        notes += [f"  {took:.1f} s  {_escape(path)}" for path, took in missing]
+        notes += [
+            f"::warning file={_escape(path, True)},title=Slow test file is not in the timing record"
+            f"::{_escape(path)} took {took:.1f} s and has no entry in tests/ci_support/timings.json; "
+            "rebuild the record, see docs/developer-guide/test-suite-and-ci.md"
+            for path, took in missing
+            if took > SLOW_FILE_SECONDS
+        ]
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            rows = [
+                f"| {took:.1f} | {_cell(_escape(path))} | "
+                f"{f'over {SLOW_FILE_SECONDS:.0f} s' if took > SLOW_FILE_SECONDS else ''} |"
+                for path, took in missing
+            ]
+            with open(summary, "a", encoding="utf-8") as handle:
+                handle.write(
+                    "### Test files that are not in the timing record\n\n"
+                    "| seconds | file | |\n|---|---|---|\n" + "\n".join(rows) + "\n"
+                )
+        return notes
+    except (
+        Exception
+    ) as exc:  # advice only: nothing here may change the result of the check
+        return [f"timing report skipped: {_escape(str(exc))}"]
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
     started = time.monotonic()
     if args.baseline and args.phase in ("job", "summary"):
@@ -1204,6 +1324,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
             needs,
         )
         notes.extend(found)
+        notes.extend(report_unrecorded(Path(args.records), args.timings))
     else:
         _need(args, "baseline_records", "candidate_records")
         problems, found = check_compare(
@@ -1966,8 +2087,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--from",
         dest="source",
         required=True,
+        nargs="+",
+        action="extend",
         metavar="DIR",
-        help="folder with timing-*.json files",
+        help="one folder per run, with timing-*.json files or one sub-folder per lane that holds them",
     )
     p_tim.add_argument(
         "--out",
@@ -1975,12 +2098,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="file to write (default tests/ci_support/timings.json)",
     )
     p_tim.add_argument(
-        "--source-run", default=None, help="link of the run the files came from"
+        "--source-run",
+        default=None,
+        help="link of the run, or of the runs, the files came from",
     )
     p_tim.add_argument(
         "--commit",
         default=None,
-        help="commit of that run (default: read from record.json)",
+        help="commit of the runs (default: read from a record.json of the first folder)",
     )
     p_tim.set_defaults(func=_cmd_timings)
 
@@ -2053,7 +2178,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_chk.add_argument(
         "--timings",
         default=None,
-        help="plan and job: timing record that weighs the files of the shard lanes (default tests/ci_support/timings.json)",
+        help="plan and job: timing record that weighs the files of the shard lanes; summary: the record whose "
+        "missing files are reported (default tests/ci_support/timings.json)",
     )
     p_chk.set_defaults(func=_cmd_check)
 
