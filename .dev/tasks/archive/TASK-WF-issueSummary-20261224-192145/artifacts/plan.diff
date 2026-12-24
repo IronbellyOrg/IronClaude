@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-191127
++slug: TASK-WF-issueSummary-20261224-192145
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -110,7 +110,7 @@
+ 
+ ## Task 7: Correct the two statements about `.claude/` in the repository CLAUDE.md
+ 
+-In `CLAUDE.md`, section "Never Stage or Commit `.claude/` Contents", replace two sentences and nothing else. On line 18, replace the sentence that starts "The ONLY tracked file under" with: "Tracked there: only `.claude/settings.json` (hooks, permissions) and the `.claude/cache/` paths `.gitignore` excepts." On the "Rationale" line, replace the sentence that starts "The gitignore (" and ends "paste-ready commands." with: "`.gitignore` and the pre-commit `block-claude-generated-mirrors` hook enforce this (CI runs `make verify-sync`), but neither checks paste-ready commands." With these two sentences the file is 18785 bytes, inside the 18846 cap. Then refresh the `_CLAUDE_DIR_RULE` entry of `_SECTION_SHA256` in `tests/core/test_project_claude_md_absolute_rules.py`, with a comment quoting the owner: "1689 - yes", chat, 2026-12-24, relayed by the coordinator. Leave the "Exceptions" line, the staging ban and the size cap unchanged. Write the old and new text of both sentences to `./artifacts/t7-claude-md.md` for the pull request body.
++In `CLAUDE.md`, section "Never Stage or Commit `.claude/` Contents", replace two sentences and nothing else. On line 18, replace the sentence that starts "The ONLY tracked file under" with: "Tracked there: only `.claude/settings.json` (hooks, permissions) and the `.claude/cache/` paths `.gitignore` excepts." On the "Rationale" line, replace the sentence that starts "The gitignore (" and ends "paste-ready commands." with: "`.gitignore` and the pre-commit `block-claude-generated-mirrors` hook enforce this (CI runs `make verify-sync`), but neither checks paste-ready commands." With these two sentences the file is 18785 bytes, inside the 18846 cap. Then refresh the `_CLAUDE_DIR_RULE` entry of `_SECTION_SHA256` in `tests/core/test_project_claude_md_absolute_rules.py`, with a comment quoting the owner: "1689 - yes", chat, 2026-12-24, relayed by the coordinator. Leave the "Exceptions" line, the staging ban and the size cap unchanged. Write the old and new text of both sentences to `./artifacts/t7-claude-md.md` for the pull request body, and there say the body must quote "1689 - yes", chat, 2026-12-24 (N1).
+ 
+ Covers: REQ-1689006
+ 
+@@ -120,6 +120,7 @@
+ - Only those two lines of `CLAUDE.md` differ, and the file is at most 18846 bytes.
+ - The comment beside the refreshed fingerprint quotes the owner's words and date.
+ - `./artifacts/t7-claude-md.md` holds old and new text.
++- That file says the pull request body must quote "1689 - yes" and its date (N1).
+ - `tests/core/test_project_claude_md_absolute_rules.py` passes.
+ - Start state: none, reads no runtime id at start: CLAUDE.md:18
+ 

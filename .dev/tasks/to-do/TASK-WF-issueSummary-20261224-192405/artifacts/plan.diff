@@ -1,0 +1,45 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-192145
++slug: TASK-WF-issueSummary-20261224-192405
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -54,13 +54,13 @@
+ 
+ ## Task 3: Make the LIGHT tier say one thing
+ 
+-The owner decided on 2026-12-24, in chat: "1689 - quick check no tests". A LIGHT task gets a quick scope check and a sanity check, runs no tests and starts no checking agent. In `src/superclaude/skills/sc-task-protocol/SKILL.md`: under "LIGHT Execution" say in the existing sanity-check step that no tests run and no checking agent starts unless the Critical Path Override applies; change the LIGHT row of the verification table from "Skip verification" to "Scope and sanity check only, no tests"; and in the LIGHT example near line 363 change "Quick sanity check only" to name both checks. Leave the Critical Path Override as it is. In `src/superclaude/commands/task.md` and `plugins/superclaude/commands/task.md`, extend the LIGHT bullet under "## Execution" with the same words. Write `./artifacts/t3-light-decision.md` holding the quoted decision, its date and the link https://github.com/IronbellyOrg/IronClaude/issues/1689.
++The owner decided on 2026-12-24, in chat: "1689 - quick check no tests". A LIGHT task gets a quick scope check and a sanity check, runs no tests and starts no checking agent. In `src/superclaude/skills/sc-task-protocol/SKILL.md`: under "LIGHT Execution" say in the existing sanity-check step that no tests run and no checking agent starts unless the Critical Path Override applies; change the LIGHT row of the verification table from "Skip verification" to "Scope and sanity check only, no tests"; and in the LIGHT example near line 363 change "Quick sanity check only" to name both checks. Leave the Critical Path Override as it is. In `src/superclaude/commands/task.md` and `plugins/superclaude/commands/task.md`, extend the LIGHT bullet under "## Execution" with the same words, naming the folders `auth/`, `security/`, `crypto/`, `models/`, `migrations/` instead of the override (N2). Write `./artifacts/t3-light-decision.md` holding the quoted decision, its date and the link https://github.com/IronbellyOrg/IronClaude/issues/1689.
+ 
+ Covers: REQ-1689003
+ 
+ Acceptance criteria:
+ - The skill's verification table, its LIGHT steps, its LIGHT example and both `task.md` LIGHT bullets all say: scope check, sanity check, no tests.
+-- The LIGHT steps and both bullets say no checking agent unless the Critical Path Override applies, and the two bullets are the same words.
++- The LIGHT steps and both bullets say no checking agent unless the Critical Path Override applies (the bullets name its folders instead, N2), and the two bullets are the same words.
+ - `./artifacts/t3-light-decision.md` quotes the decision word for word.
+ - `tests/core/test_how_we_work_routing_table.py`, `tests/commands/test_impact_command.py` and `tests/skills/test_worker_contract.py` pass.
+ - Start state: none, launch path unchanged: src/superclaude/commands/task.md:102
+@@ -132,7 +132,7 @@
+ 
+ Acceptance criteria:
+ - Each place named above says the two targets are broken.
+-- Every listing of either target in `README.md` and `docs/developer-guide/` is marked broken or sits under a note that says so.
++- Every listing of either target in `README.md` and `docs/developer-guide/` is marked broken or shares a section with a note that says so (N5).
+ - `uv run python scripts/build_superclaude_plugin.py` fails with a missing-file error, and `./artifacts/t8-build.log` records that output.
+ - `tests/core/test_project_claude_md_absolute_rules.py` passes.
+ 
+@@ -174,7 +174,7 @@
+ 
+ ## Task 12: Say that a missing review is named and does not hold the pull request
+ 
+-In `src/superclaude/commands/pr-submit.md`, the "When it becomes ready" bullet, and in the opening paragraph of `src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md`, rewrite the whole condition, including the list after the colon, to what `final_release_decision` in `src/superclaude/pr_submit/merge_guard.py` requires: the checks passed on the final head, that head is the one the run pushed, no push is unconfirmed, and no review thread is unanswered or holds a confirmed finding still to be resolved. A review that is still missing (unanswered, a re-review pending, or a security review pending or not observable) is named and does not hold the pull request. Drop "the reviewers are clean". Keep the phrases "only at the final decision" and "No fix cycle, push, reply or re-trigger makes the PR ready", which a test requires. The criterion "CI is green" can only be seen after the push: leave it open in the run's result until the pull request's checks have passed.
++In `src/superclaude/commands/pr-submit.md`, the "When it becomes ready" bullet, and in the opening paragraph of `src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md`, rewrite the whole condition, including the list after the colon, to the main conditions `final_release_decision` in `src/superclaude/pr_submit/merge_guard.py` requires (N3): auto-merge is off, the checks passed on the final head (or the repository has no CI workflows), that head is the one the run pushed, no push is unconfirmed, and no review thread is unanswered or holds a confirmed finding still to be resolved. A review that is still missing (unanswered, a re-review pending, or a security review pending or not observable) is named and does not hold the pull request. Drop "the reviewers are clean". Keep the phrases "only at the final decision" and "No fix cycle, push, reply or re-trigger makes the PR ready", which a test requires. The criterion "CI is green" can only be seen after the push: leave it open in the run's result until the pull request's checks have passed.
+ 
+ Covers: REQ-1689013, REQ-1689014
+ 

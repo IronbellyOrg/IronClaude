@@ -251,7 +251,10 @@ _BODY_SHA256 = {
     "auggie-reviewer": "7c8640e4f2213dddde74817f08dd281da0d089db4866eed593eb0d4094304e64",
     "backend-architect": "b3ea59305ca332d9d8d2d0326e09ce997de885167051e2bf52fae8e52496d961",
     "confidence-calibrator": "6ae391699c53c6ab9fa3d4db6d663b62f7f10056628256df974a7e975514abfc",
-    "debate-orchestrator": "30d0e4e7f646db05646c48af643cf7258707b787f7487cf5ca356518795ee99d",
+    # Issue 1689: the "Model Preference" text now says the session's model. Owner's yes to
+    # rewording it and refreshing this pin: "1689 - yes", chat, 2026-12-24, relayed by the
+    # coordinator.
+    "debate-orchestrator": "38f467903ffd1690c3915b2e69ae3c1b860e640c71f80f035890a09e94f05f83",
     # The thirteen Decide agent files (issue 917, plan 2 Task 4). The owner answered G-769
     # "Go with glm5.4 over Grok, add the agent files"
     # (`.dev/issues/917/owner-direction-20261217-addendum-3.md`, decision 3). The ten seat

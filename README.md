@@ -199,7 +199,7 @@ make format             # Format code with ruff
 make doctor             # Run health diagnostics
 make sync-dev           # Sync src/superclaude/ -> .claude/
 make verify-sync        # Check src/ and .claude/ are in sync
-make build-plugin       # Build plugin artifacts into dist/
+make build-plugin       # Build plugin artifacts into dist/ (broken: plugins/superclaude/manifest/ is missing)
 make clean              # Remove build artifacts
 ```
 

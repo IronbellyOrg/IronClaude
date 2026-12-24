@@ -1,0 +1,78 @@
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 0b6cf69bc..8047ce1dc 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1301,11 +1301,11 @@ This section does not copy files. Each example is a table of pointers: the first
+ | `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 425-464, `## Return Contract (MANDATORY)`. The contract is written on every invocation, failures included, and `status` is `success`, `partial` or `failed`. | A skill lists the fields of its return contract ([section 5.5](#55-input-and-return-contracts)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 466-488, `## Agent Delegation`. It names `debate-orchestrator`, `merge-executor` and the advocate agents. Lines 1034-1040 say which advocates there are: from the `--agents` specs in generate mode, and one per input file in compare mode, where `--agents` is optional. | The agent spec format and how the skill uses it ([section 4.3](#43-agent-spec-format-dynamic-instantiation)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 508-526, `## Boundaries`, with `### Will Do` and `### Will Not Do`. | A skill says what it does and what it will not do ([section 5.6](#56-skill-authoring-checklist)). |
+-| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 530-2261, the `## Implementation Details` sections, and line 2264, `## Meta-Orchestrator: Pipeline Mode`. This file is far longer than the length advice of section 5.4. | A long skill is an exception to learn from, not a model to copy ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 530-2231, the `## Implementation Details` sections, and line 2234, `## Meta-Orchestrator: Pipeline Mode`. This file is far longer than the length advice of section 5.4. | A long skill is an exception to learn from, not a model to copy ([section 5.4](#54-size-and-the-refs-pattern)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/refs/artifact-templates.md` | Lines 7-455, `## Section 1` to `## Section 6`: templates for `diff-analysis.md`, `debate-transcript.md`, `base-selection.md`, `refactor-plan.md` and `merge-log.md`, then the provenance format of the merged output. `SKILL.md` names this file at the `Template` line of each step (for example lines 122 and 207). | A ref holds one body of detail, and the main file names it and says when to load it ([section 5.4](#54-size-and-the-refs-pattern)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md` | Lines 7-321, `## A.1` to `## A.6` and the scoring output format. `SKILL.md` names this file at lines 272, 1673, 1680 and 1747. | The same rule: the scoring method is in the ref, and the main file points at it ([section 5.4](#54-size-and-the-refs-pattern)). |
+-| `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | Lines 8-385, the protocol overview, one section per step and the error handling. `SKILL.md` does not name this file. | A ref that the main file never names is a gap. Section 5.4 says the main file names each ref, so do not copy the gap ([section 5.4](#54-size-and-the-refs-pattern)). |
+-| `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md` | Lines 7-93, the agent spec format. `SKILL.md` does not name this file either. | The format itself is described in [section 4.3](#43-agent-spec-format-dynamic-instantiation); the missing name in `SKILL.md` is the same gap. |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | Lines 8-385, the protocol overview, one section per step and the error handling. `SKILL.md` names this file at line 81, to be read before Step 1. | A ref holds one body of detail, and the main file names it and says when to load it ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md` | Lines 7-93, the agent spec format. `SKILL.md` names this file at line 488, to be read when parsing `--agents` or starting advocates. | The format itself is described in [section 4.3](#43-agent-spec-format-dynamic-instantiation). |
+ | `src/superclaude/agents/debate-orchestrator.md` | Lines 1-7, the frontmatter: no `tools:` list, `disallowedTools: Artifact, ArtifactComments, ArtifactData` (line 5) and `model: inherit` (line 6). Lines 21-23, `## Model Preference`, say "opus preferred" in prose. The plugin folder has no copy of this agent. | `## Model Preference` is plain text and does not select a model; the `model:` line is what Claude Code and the test read. A test pins `disallowedTools` for agents with no `tools:` list ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 3, Process Orchestrator ([section 4.2](#42-agent-patterns)). |
+ | `src/superclaude/agents/merge-executor.md` | Lines 1-7, the frontmatter, in the same shape. Line 13 says the debate-orchestrator invokes it in Step 5. Lines 53-57, `## Does NOT`, say it follows the plan as given. | An orchestrating agent hands a plan to an executor agent ([section 4.2](#42-agent-patterns)). |
+ | `tests/agents/test_agent_frontmatter_policy.py` | Line 23, the list of agents that must carry `disallowedTools`, which names both agents, and line 52, the two agents that have no plugin copy. | Three of the frontmatter rules of [section 4.1](#41-anatomy-of-an-agent-file) are pinned by this test. |
+diff --git a/src/superclaude/skills/sc-adversarial-protocol/SKILL.md b/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+index e001e36d2..27e67a7da 100644
+--- a/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+@@ -78,7 +78,7 @@ Generic, reusable command implementing a structured adversarial debate, comparis
+ 
+ ## 5-Step Adversarial Protocol (FR-002)
+ 
+-The core pipeline executes 5 sequential steps. Each step produces a documented artifact.
++The core pipeline executes 5 sequential steps. Each step produces a documented artifact. Before Step 1, read `refs/debate-protocol.md` for the planning and merge rules (concrete-over-generic precedence, threshold preservation, dropped-anchor audit, requirement-level provenance); where it differs from this file, this file wins.
+ 
+ ### Step 1: Diff Analysis
+ 
+@@ -485,7 +485,7 @@ return_contract:
+ 
+ - **Role**: Argue for their variant's strengths in structured debate
+ - **Instantiation**: Dynamic from `--agents` specification
+-- **Behavior**: Shaped by model + persona + instruction; steelman opposing positions before critiquing
++- **Behavior**: Shaped by model + persona + instruction; steelman opposing positions before critiquing. When parsing `--agents` or starting advocates, read `refs/agent-specs.md` for the spec format and the advocate prompt; where it differs from this file, this file wins.
+ 
+ ## MCP Integration
+ 
+@@ -2229,36 +2229,6 @@ mcp_integration:
+       fallback: "Skip domain validation, rely on structural checks only"
+ ```
+ 
+-### Framework Registration (T06.04)
+-
+-Update framework configuration files for routing and auto-activation:
+-
+-```yaml
+-framework_registration:
+-  commands_md:
+-    entry: |
+-      **`/sc:adversarial [options]`** — Structured adversarial debate, comparison, and merge pipeline (wave-enabled, complex profile)
+-      - **Auto-Persona**: Architect, Analyzer, Scribe
+-      - **MCP**: Context7 (validation); native reasoning for debate scoring
+-      - **Tools**: [Read, Glob, Grep, Edit, Write, Bash, TodoWrite, Task]
+-
+-  orchestrator_md:
+-    routing_entry:
+-      pattern: "adversarial debate"
+-      complexity: "complex"
+-      domain: "analysis"
+-      auto_activates: "architect + analyzer personas, --ultrathink"
+-      confidence: "95%"
+-
+-    additional_entries:
+-      - pattern: "compare variants"
+-        auto_activates: "analyzer persona, --think-hard"
+-        confidence: "90%"
+-      - pattern: "merge best of"
+-        auto_activates: "architect persona, --think"
+-        confidence: "85%"
+-```
+-
+ ---
+ 
+ ## Meta-Orchestrator: Pipeline Mode

@@ -1,12 +1,12 @@
 # Merge Guard (MG) — hold the PR as a draft from create or attach until the verified final checkpoint (issues #375, #1047)
 
-This ref is the protocol for the **merge guard**. At `--monitor 3` the PR is a draft from the moment
-the run creates it (or attaches to it) until one final decision marks it ready, after every review
-and every check on the final head is answered. While it is a draft, reviews, fixes, pushes, replies and
-the CI wait all happen on a PR that cannot be merged by mistake. A draft is a workflow barrier, not a
-universal lock: whether every repository treats a draft as non-mergeable is unverified. Every failure,
-override, crash, resume and exit path leaves the PR in a known, reported state. The skill never merges
-and never enables auto-merge.
+This ref is the protocol for the **merge guard**. At `--monitor 3` the PR is a draft from the moment the run creates it (or attaches to it) until one final decision marks it ready. The main
+conditions are: auto-merge is off, the checks passed on the final head (or the repository has no CI workflows), that head is the one
+the run pushed, no push is unconfirmed, and no review thread is unanswered or holds a confirmed finding still to be resolved. A review
+that is still missing (unanswered, a re-review pending, or a security review pending or not observable) is named and does not hold the
+pull request. While it is a draft, reviews, fixes, pushes, replies and the CI wait all happen on a PR that cannot be merged by mistake. A
+draft is a workflow barrier, not a universal lock: whether every repository treats a draft as non-mergeable is unverified. Every failure,
+override, crash, resume and exit path leaves the PR in a known, reported state. The skill never merges and never enables auto-merge.
 
 > **NOTE (split of duties, NFR-6).** The deterministic core **DECIDES** and this skill **PERFORMS**,
 > the same split as the push triad and the re-trigger. The decisions are the functions of

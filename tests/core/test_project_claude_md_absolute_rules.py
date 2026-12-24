@@ -33,7 +33,10 @@ _WORKTREE = "### Parallel Development with Git Worktrees"
 # sha256 of each section: its heading line up to the next `## ` heading.
 _SECTION_SHA256 = {
     _SKILL_RULE: "986f9f4bb83cdfdaec4355046cfb06528c51dc846c84bb553078eec655ac3e2e",
-    _CLAUDE_DIR_RULE: "099034b26d015ee6177fc29f3940d9e0804e0123f9119e077d8e0779144d5649",
+    # Issue 1689: two sentences corrected (tracked files, and which hook enforces the ban).
+    # Owner's yes to rewording them and refreshing this pin: "1689 - yes", chat, 2026-12-24,
+    # relayed by the coordinator.
+    _CLAUDE_DIR_RULE: "67a2a2ea35222243b953e567858abec800b231f29501d134f93959c7473750a4",
     _DEV_TASKS_RULE: "bc9ce6b9c6a46c16827c158245a37eb5728b597c42c47fdcfa10a33b1fa0ba60",
     _PR_RULE: "981aa71fde78a6a0a364672719bdf060f617a93af1f763b3a9d54e36d472b3a7",
     _HARDCODE_RULE: "ae94efc703eb9c6f707824bb03a757b07bbbe12b1d7a3bb2360c5094a7cc7caa",

@@ -2,23 +2,15 @@
 
 This directory contains agent definition files for specialized AI agents.
 
-## Available Agents
-
-- **deep-research.md** - Autonomous web research agent
-- **repo-index.md** - Repository indexing agent
-- **self-review.md** - Code review and quality check agent
-- **iterplan-worker.md** - Fixed-prompt worker of the iteration planning skill; fills only its own stub with `Edit`
 ## Important
 
-These agents are copies from `plugins/superclaude/agents/` for package distribution.
+`src/superclaude/agents/` is the source of truth for these agents.
 
-When updating agents:
+When updating an agent:
 
-1. Edit files in `plugins/superclaude/agents/`
-2. Copy changes to `src/superclaude/agents/`
-3. Both locations must stay in sync
-
-In v5.0, the plugin system will use `plugins/` directly.
+1. Edit the file in `src/superclaude/agents/`
+2. Copy the change to `plugins/superclaude/agents/` when a copy of that agent exists there
+3. Run `make sync-dev`
 
 ## Paths inside agent files
 

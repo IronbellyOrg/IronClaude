@@ -1,0 +1,57 @@
+diff --git a/plugins/superclaude/commands/task.md b/plugins/superclaude/commands/task.md
+index 26732d5b9..6383e203e 100644
+--- a/plugins/superclaude/commands/task.md
++++ b/plugins/superclaude/commands/task.md
+@@ -97,7 +97,7 @@ If confidence <0.70, prompt user: "Override with `--compliance [tier]`"
+ After emitting the classification header as text, proceed based on tier:
+ 
+ - **EXEMPT**: Execute immediately — answer the question or perform the read-only operation. No Skill invocation needed.
+-- **LIGHT**: Execute the change directly. No Skill invocation needed for trivial changes.
++- **LIGHT**: Execute the change directly. No Skill invocation needed for trivial changes. Do a quick scope check and a sanity check; no tests run and no checking agent starts unless the change touches `auth/`, `security/`, `crypto/`, `models/` or `migrations/`.
+ - **STANDARD / STRICT**: Invoke the full protocol for tier-appropriate workflow:
+   > Skill sc:task-protocol
+ 
+diff --git a/src/superclaude/commands/task.md b/src/superclaude/commands/task.md
+index 3d5548e16..97d547357 100644
+--- a/src/superclaude/commands/task.md
++++ b/src/superclaude/commands/task.md
+@@ -99,7 +99,7 @@ If confidence <0.70, prompt user: "Override with `--compliance [tier]`"
+ After emitting the classification header as text, proceed based on tier:
+ 
+ - **EXEMPT**: Execute immediately — answer the question or perform the read-only operation. No Skill invocation needed.
+-- **LIGHT**: Execute the change directly. No Skill invocation needed for trivial changes.
++- **LIGHT**: Execute the change directly. No Skill invocation needed for trivial changes. Do a quick scope check and a sanity check; no tests run and no checking agent starts unless the change touches `auth/`, `security/`, `crypto/`, `models/` or `migrations/`.
+ - **STANDARD / STRICT**: Invoke the full protocol for tier-appropriate workflow:
+   > Skill sc:task-protocol
+ 
+diff --git a/src/superclaude/skills/sc-task-protocol/SKILL.md b/src/superclaude/skills/sc-task-protocol/SKILL.md
+index fa635649d..cfb1aa05b 100644
+--- a/src/superclaude/skills/sc-task-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-task-protocol/SKILL.md
+@@ -113,7 +113,7 @@ Execute task according to tier requirements:
+ 
+ 1. Quick scope check (files/lines within bounds)
+ 2. Make changes
+-3. Quick sanity check (syntax valid, no obvious errors)
++3. Quick sanity check (syntax valid, no obvious errors); no tests run and no checking agent starts unless the Critical Path Override applies
+ 4. Proceed with judgment
+ 
+ **EXEMPT Execution**:
+@@ -131,7 +131,7 @@ Route to appropriate verification based on tier and paths:
+ |-----------------|---------------------|------------|---------|
+ | STRICT | Sub-agent (quality-engineer) | 3-5K | 60s |
+ | STANDARD | Direct test execution | 300-500 | 30s |
+-| LIGHT | Skip verification | 0 | 0s |
++| LIGHT | Scope and sanity check only, no tests | 0 | 0s |
+ | EXEMPT | Skip verification | 0 | 0s |
+ 
+ **Critical Path Override**: Paths matching `auth/`, `security/`, `crypto/`, `models/`, `migrations/` always trigger CRITICAL verification regardless of compliance tier.
+@@ -360,7 +360,7 @@ After completion, collect implicit feedback:
+ /sc:task "fix typo in README"
+ 
+ -> Classified as LIGHT (trivial keyword, documentation path)
+--> Quick sanity check only
++-> Quick scope check and sanity check, no tests
+ -> No verification delay
+ ```
+ 

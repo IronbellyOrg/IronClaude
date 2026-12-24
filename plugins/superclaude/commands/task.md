@@ -97,7 +97,7 @@ If confidence <0.70, prompt user: "Override with `--compliance [tier]`"
 After emitting the classification header as text, proceed based on tier:
 
 - **EXEMPT**: Execute immediately — answer the question or perform the read-only operation. No Skill invocation needed.
-- **LIGHT**: Execute the change directly. No Skill invocation needed for trivial changes.
+- **LIGHT**: Execute the change directly. No Skill invocation needed for trivial changes. Do a quick scope check and a sanity check; no tests run and no checking agent starts unless the change touches `auth/`, `security/`, `crypto/`, `models/` or `migrations/`.
 - **STANDARD / STRICT**: Invoke the full protocol for tier-appropriate workflow:
   > Skill sc:task-protocol
 

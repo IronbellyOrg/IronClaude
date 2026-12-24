@@ -1,0 +1,87 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t8-build.log b/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t8-build.log
+new file mode 100644
+index 000000000..bbf7fb009
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t8-build.log
+@@ -0,0 +1,14 @@
++Traceback (most recent call last):
++  File "/home/coder/workspaces/worktrees/IronClaude/issue-1689/scripts/build_superclaude_plugin.py", line 102, in <module>
++    main()
++  File "/home/coder/workspaces/worktrees/IronClaude/issue-1689/scripts/build_superclaude_plugin.py", line 54, in main
++    metadata = load_metadata()
++               ^^^^^^^^^^^^^^^
++  File "/home/coder/workspaces/worktrees/IronClaude/issue-1689/scripts/build_superclaude_plugin.py", line 22, in load_metadata
++    with (MANIFEST_DIR / "metadata.json").open() as f:
++         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py", line 1044, in open
++    return io.open(self, mode, buffering, encoding, errors, newline)
++           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1689/plugins/superclaude/manifest/metadata.json'
++exit=1
+diff --git a/Makefile b/Makefile
+index ef5e866f5..28f927683 100644
+--- a/Makefile
++++ b/Makefile
+@@ -604,8 +604,8 @@ help:
+ 	@echo "  make eval-skill SKILL=<name> - Create .dev/eval-workspaces/<name>/ and print absolute path"
+ 	@echo ""
+ 	@echo "🔌 Plugin Packaging:"
+-	@echo "  make build-plugin    - Build SuperClaude plugin artefacts into dist/"
+-	@echo "  make sync-plugin-repo - Sync artefacts into ../SuperClaude_Plugin"
++	@echo "  make build-plugin    - Build SuperClaude plugin artefacts into dist/ (broken: plugins/superclaude/manifest/ is missing)"
++	@echo "  make sync-plugin-repo - Sync artefacts into ../SuperClaude_Plugin (broken: plugins/superclaude/manifest/ is missing)"
+ 	@echo ""
+ 	@echo "📚 Documentation:"
+ 	@echo "  make translate       - Translate README to Chinese and Japanese"
+diff --git a/README.md b/README.md
+index 4adad1caa..ae48cb276 100644
+--- a/README.md
++++ b/README.md
+@@ -199,7 +199,7 @@ make format             # Format code with ruff
+ make doctor             # Run health diagnostics
+ make sync-dev           # Sync src/superclaude/ -> .claude/
+ make verify-sync        # Check src/ and .claude/ are in sync
+-make build-plugin       # Build plugin artifacts into dist/
++make build-plugin       # Build plugin artifacts into dist/ (broken: plugins/superclaude/manifest/ is missing)
+ make clean              # Remove build artifacts
+ ```
+ 
+diff --git a/docs/developer-guide/technical-architecture.md b/docs/developer-guide/technical-architecture.md
+index 5e4070321..638417ad3 100644
+--- a/docs/developer-guide/technical-architecture.md
++++ b/docs/developer-guide/technical-architecture.md
+@@ -620,6 +620,8 @@ KNOWLEDGE.md             # Accumulated insights
+ 
+ ### Development Workflow (before stage 2)
+ 
++Broken: `make build-plugin` and `make sync-plugin-repo`, listed below, fail because `plugins/superclaude/manifest/` is missing.
++
+ ````markdown
+ ## 🔧 Development Workflow
+ 
+diff --git a/docs/generated/contributor-knowledge-base/contributor-workflow.md b/docs/generated/contributor-knowledge-base/contributor-workflow.md
+index 89910f5e0..5e8068c1f 100644
+--- a/docs/generated/contributor-knowledge-base/contributor-workflow.md
++++ b/docs/generated/contributor-knowledge-base/contributor-workflow.md
+@@ -60,6 +60,8 @@ make verify-sync
+ 
+ ### Plugin packaging
+ 
++Broken: both commands fail because `plugins/superclaude/manifest/` is missing.
++
+ ```bash
+ make build-plugin
+ make sync-plugin-repo
+diff --git a/docs/generated/contributor-knowledge-base/visual-architecture-summary.md b/docs/generated/contributor-knowledge-base/visual-architecture-summary.md
+index f87e2a9f5..fbd5a7a34 100644
+--- a/docs/generated/contributor-knowledge-base/visual-architecture-summary.md
++++ b/docs/generated/contributor-knowledge-base/visual-architecture-summary.md
+@@ -12,6 +12,8 @@ It is grounded in the current repository state observed in:
+ 
+ If older prose elsewhere in the repo conflicts with the current tree, prefer the current code and current repo instructions. In particular, some older docs describe the project primarily as a context-file framework; the current repository is broader and includes a substantial Python package, CLI subsystem, pytest plugin, and packaged framework assets.
+ 
++Note: `make build-plugin` and `make sync-plugin-repo`, shown in the diagrams below, are broken: `plugins/superclaude/manifest/` is missing.
++
+ ## Table of contents
+ 
+ - [One-screen orientation](#one-screen-orientation)

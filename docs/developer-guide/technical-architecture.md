@@ -620,6 +620,8 @@ KNOWLEDGE.md             # Accumulated insights
 
 ### Development Workflow (before stage 2)
 
+Broken: `make build-plugin` and `make sync-plugin-repo`, listed below, fail because `plugins/superclaude/manifest/` is missing.
+
 ````markdown
 ## 🔧 Development Workflow
 

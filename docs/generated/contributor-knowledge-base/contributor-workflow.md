@@ -60,6 +60,8 @@ make verify-sync
 
 ### Plugin packaging
 
+Broken: both commands fail because `plugins/superclaude/manifest/` is missing.
+
 ```bash
 make build-plugin
 make sync-plugin-repo

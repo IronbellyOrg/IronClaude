@@ -1,0 +1,70 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t7-claude-md.md b/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t7-claude-md.md
+new file mode 100644
+index 000000000..6634984cc
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t7-claude-md.md
+@@ -0,0 +1,26 @@
++# CLAUDE.md: the two changed sentences (issue 1689, task 7)
++
++Section: "ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents".
++
++The pull request body must quote the owner's words "1689 - yes", chat, 2026-12-24, relayed by the
++coordinator, beside these two changes.
++
++## Sentence 1 (line 18)
++
++Old:
++
++> The ONLY tracked file under `.claude/` is `.claude/settings.json` (project hook + permission registrations, not auto-generated).
++
++New:
++
++> Tracked there: only `.claude/settings.json` (hooks, permissions) and the `.claude/cache/` paths `.gitignore` excepts.
++
++## Sentence 2 (the "Rationale" line, line 31)
++
++Old:
++
++> The gitignore (`.claude/` + `!.claude/settings.json`) and the pre-commit `verify-sync` local hook enforce this together — but neither catches `git add -f` or hand-edited paste-ready commands.
++
++New:
++
++> `.gitignore` and the pre-commit `block-claude-generated-mirrors` hook enforce this (CI runs `make verify-sync`), but neither checks paste-ready commands.
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 5cca059e9..7d2f6558a 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -15,7 +15,7 @@ In the event where context pressure would otherwise have the agent take shortcut
+ 
+ ## ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents
+ 
+-`.claude/{skills,commands,agents,hooks,templates}/*` is **gitignored sync-dev output** of `src/superclaude/`. The ONLY tracked file under `.claude/` is `.claude/settings.json` (project hook + permission registrations, not auto-generated). Upstream regenerates `.claude/` via `superclaude install`; the local copy exists for Claude Code to read during development.
++`.claude/{skills,commands,agents,hooks,templates}/*` is **gitignored sync-dev output** of `src/superclaude/`. Tracked there: only `.claude/settings.json` (hooks, permissions) and the `.claude/cache/` paths `.gitignore` excepts. Upstream regenerates `.claude/` via `superclaude install`; the local copy exists for Claude Code to read during development.
+ 
+ **NEVER**, under any circumstance:
+ 
+@@ -28,7 +28,7 @@ In the event where context pressure would otherwise have the agent take shortcut
+ 
+ **Exceptions:** ONLY `.claude/settings.json`. ANY other exception requires explicit user instruction in the same session and must be called out (e.g., "user authorized staging `.claude/foo` because X"). Without that, treat every `.claude/<not-settings.json>` path as forbidden to stage.
+ 
+-**Rationale:** SoT discipline. Committing `.claude/skills/foo/SKILL.md` alongside `src/superclaude/skills/foo/SKILL.md` doubles every diff, invites drift, and breaks `make verify-sync` for the next contributor. The gitignore (`.claude/` + `!.claude/settings.json`) and the pre-commit `verify-sync` local hook enforce this together — but neither catches `git add -f` or hand-edited paste-ready commands. That's why this rule exists at the CLAUDE.md level: it must hold even when the mechanical gates are bypassed.
++**Rationale:** SoT discipline. Committing `.claude/skills/foo/SKILL.md` alongside `src/superclaude/skills/foo/SKILL.md` doubles every diff, invites drift, and breaks `make verify-sync` for the next contributor. `.gitignore` and the pre-commit `block-claude-generated-mirrors` hook enforce this (CI runs `make verify-sync`), but neither checks paste-ready commands. That's why this rule exists at the CLAUDE.md level: it must hold even when the mechanical gates are bypassed.
+ 
+ See also: memory `feedback_claude_dir_gitignored.md`.
+ 
+diff --git a/tests/core/test_project_claude_md_absolute_rules.py b/tests/core/test_project_claude_md_absolute_rules.py
+index 255bc2a1f..728904161 100644
+--- a/tests/core/test_project_claude_md_absolute_rules.py
++++ b/tests/core/test_project_claude_md_absolute_rules.py
+@@ -33,7 +33,10 @@ _WORKTREE = "### Parallel Development with Git Worktrees"
+ # sha256 of each section: its heading line up to the next `## ` heading.
+ _SECTION_SHA256 = {
+     _SKILL_RULE: "986f9f4bb83cdfdaec4355046cfb06528c51dc846c84bb553078eec655ac3e2e",
+-    _CLAUDE_DIR_RULE: "099034b26d015ee6177fc29f3940d9e0804e0123f9119e077d8e0779144d5649",
++    # Issue 1689: two sentences corrected (tracked files, and which hook enforces the ban).
++    # Owner's yes to rewording them and refreshing this pin: "1689 - yes", chat, 2026-12-24,
++    # relayed by the coordinator.
++    _CLAUDE_DIR_RULE: "67a2a2ea35222243b953e567858abec800b231f29501d134f93959c7473750a4",
+     _DEV_TASKS_RULE: "bc9ce6b9c6a46c16827c158245a37eb5728b597c42c47fdcfa10a33b1fa0ba60",
+     _PR_RULE: "981aa71fde78a6a0a364672719bdf060f617a93af1f763b3a9d54e36d472b3a7",
+     _HARDCODE_RULE: "ae94efc703eb9c6f707824bb03a757b07bbbe12b1d7a3bb2360c5094a7cc7caa",
