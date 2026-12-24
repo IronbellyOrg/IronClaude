@@ -1,0 +1,31 @@
+== review tests
+============ 2170 passed, 3 skipped, 1 warning in 109.53s (0:01:49) ============
+== decide tests
+============ 1149 passed, 2 skipped, 1 warning in 86.74s (0:01:26) =============
+== the two files (skips would be listed)
+======================== 44 passed, 1 warning in 3.12s =========================
+== lint and format
+All checks passed!
+2 files already formatted
+== git diff stat of decide modules; status of pinned fixtures and tier file (no line means unchanged)
+== freeze
+verify ok root 8cdd61b1ff3e478c60dea56e66983056529d45eac31d1f0976632bdbd40afbc2
+== broken on purpose: each line must show failures and no skip
+heading: ============ 6 failed, 8 passed, 30 deselected, 1 warning in 3.80s =============
+reflect-env: ============ 6 failed, 8 passed, 30 deselected, 1 warning in 3.84s =============
+reflect-template: ============ 6 failed, 8 passed, 30 deselected, 1 warning in 0.88s =============
+reflect-exclude: ============ 6 failed, 8 passed, 30 deselected, 1 warning in 0.84s =============
+workflow-call: ============ 2 failed, 12 passed, 30 deselected, 1 warning in 1.85s ============
+workflow-engine: ============ 2 failed, 12 passed, 30 deselected, 1 warning in 2.22s ============
+loop-env: ============ 2 failed, 12 passed, 30 deselected, 1 warning in 2.21s ============
+decide-template: ============ 2 failed, 12 passed, 30 deselected, 1 warning in 2.48s ============
+own-model-anthropic-only: ============ 3 failed, 11 passed, 30 deselected, 1 warning in 2.55s ============
+own-model-gateway: ============ 10 failed, 4 passed, 30 deselected, 1 warning in 2.45s ============
+wonsol-expands-rereview: ============ 1 failed, 13 passed, 30 deselected, 1 warning in 2.21s ============
+rereview-non-anchor: ============ 1 failed, 13 passed, 30 deselected, 1 warning in 2.20s ============
+no-hard-exclude: ============ 7 failed, 7 passed, 30 deselected, 1 warning in 1.68s =============
+no-strict: ============ 3 failed, 11 passed, 30 deselected, 1 warning in 0.88s ============
+second-tier5b-model: ============ 4 failed, 10 passed, 30 deselected, 1 warning in 0.93s ============
+seed-ignores-run-id: ============ 2 failed, 12 passed, 30 deselected, 1 warning in 2.41s ============
+new-placeholder-loop: ============ 2 failed, 12 passed, 30 deselected, 1 warning in 2.31s ============
+new-placeholder-reflect: ============ 6 failed, 8 passed, 30 deselected, 1 warning in 1.01s =============

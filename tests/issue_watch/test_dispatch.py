@@ -12,10 +12,27 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import cycle, defaults, dispatch, generate, record
+from superclaude.cli.issue_watch import (
+    audit,
+    cycle,
+    defaults,
+    dispatch,
+    generate,
+    github,
+    record,
+)
 from superclaude.cli.issue_watch.generate import Base, Outcome
 
-from .conftest import CYCLE_NOW, FakeClock, result
+from .conftest import (
+    APPROVER_ID,
+    CYCLE_NOW,
+    FakeClock,
+    FakeLauncher,
+    GhWorld,
+    default_which,
+    result,
+    role_reply,
+)
 
 ORCA = "/opt/orca/bin/orca"
 SC = "/home/u/.local/bin/superclaude"
@@ -44,6 +61,7 @@ class World:
         self.no_worktree: set[str] = set()
         self.not_git: set[str] = set()
         self.trigger: str | None = None  # a per-repo labels.trigger in every config
+        self.org = "IronbellyOrg"  # the owner every origin names
 
     # -- the files a generated config would have ------------------------------------------
     def config(self, name: str, *, enabled: bool = True) -> Path:
@@ -125,7 +143,7 @@ class World:
             name = parts[1] if parts[2] == "Coordinator" else parts[2]
             if parts[2] == "Coordinator" and name in self.worktree_origin:
                 return result(stdout=self.worktree_origin[name])
-            return result(stdout=f"https://github.com/IronbellyOrg/{name}.git\n")
+            return result(stdout=f"https://github.com/{self.org}/{name}.git\n")
         if key[:3] == ("gh", "label", "list"):
             return result(stdout=json.dumps([{"name": n} for n in self.labels]))
         if key[:3] == ("gh", "api", "--method") and "issue-fields" in key[4]:
@@ -796,7 +814,7 @@ def test_a_dry_run_sweep_makes_no_retry_and_changes_no_file(world, monkeypatch) 
     assert (path.read_bytes(), report.read_bytes(), report.stat().st_mtime) == before
 
 
-@pytest.mark.parametrize("step", ["label", "dry_run", "restart"])
+@pytest.mark.parametrize("step", ["approvers", "label", "dry_run", "restart"])
 def test_a_failure_past_the_config_step_waits_an_hour_before_the_retry(
     world, monkeypatch, step
 ) -> None:
@@ -844,3 +862,156 @@ def test_a_failed_retry_keeps_the_existing_store_and_lock(world) -> None:
     assert (state / "dispatch.json").read_text() == '{"kept": true}\n'
     assert (state / "lock").read_text() == ""
     assert json.loads(path.read_text())["enabled"] is False
+
+
+# --- this computer may leave one of the two organizations out (issue 1715) ----------------
+
+ONLY_ORG = defaults.Defaults(allowed_owners=("IronbellyOrg",))
+
+
+def _group_beta(world: World, *, enabled: bool, owner: str = "IronbellyGroup") -> Path:
+    """Beta's config names ``owner`` while its checkout is one the list keeps."""
+    prepare(world)
+    path = world.config("Beta", enabled=enabled)
+    data = json.loads(path.read_text())
+    data["repo"] = f"{owner}/Beta"
+    path.write_text(json.dumps(data))
+    return path
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_config_of_a_left_out_owner_is_not_run(world, dry_run) -> None:
+    _group_beta(world, enabled=True)
+    out = sweep(world, defaults=ONLY_ORG, dry_run=dry_run)
+    assert [(s.name, s.reason) for s in out.skipped] == [("Beta", "foreign_owner")]
+    assert "Beta" not in (*world.started(), *out.would_run)
+
+
+@pytest.mark.parametrize(
+    "first_line", [FAILED_CONFIG, "first-run: failed label: label_failed"]
+)
+def test_a_switched_off_config_of_a_left_out_owner_is_never_retried(
+    world, monkeypatch, first_line
+) -> None:
+    path = _group_beta(world, enabled=False)
+    world.report("Beta", first_line, age_s=dispatch.RETRY_AFTER_S + 60)
+    calls: list[str] = []
+    _spy_first_run(monkeypatch, calls, enable=True)
+    out = sweep(world, defaults=ONLY_ORG)
+    assert calls == []
+    assert json.loads(path.read_text())["enabled"] is False
+    assert [(s.name, s.reason) for s in out.skipped] == [("Beta", "foreign_owner")]
+    assert world.started() == ["Alpha", "Gamma"]
+
+
+@pytest.mark.parametrize(
+    ("allowed", "owner", "served"),
+    [
+        ("ironbellyorg", "IronbellyOrg", True),
+        ("IronbellyOrg", "IRONBELLYORG", True),
+        ("ironbellyorg", "IRONBELLYGROUP", False),
+    ],
+)
+def test_the_owner_check_of_a_loaded_config_ignores_case(
+    world, allowed, owner, served
+) -> None:
+    _group_beta(world, enabled=True, owner=owner)
+    out = sweep(world, defaults=defaults.Defaults(allowed_owners=(allowed,)))
+    assert world.started() == (
+        ["Alpha", "Beta", "Gamma"] if served else ["Alpha", "Gamma"]
+    )
+    assert [(s.name, s.reason) for s in out.skipped] == (
+        [] if served else [("Beta", "foreign_owner")]
+    )
+
+
+# --- a new project sets itself up with no list anywhere (issue 1715) -----------------------
+
+
+class _NewProjectRunner:
+    """``World`` plus the account read and the role lists of a project being set up."""
+
+    def __init__(self, world: World) -> None:
+        self.world = world
+
+    def run(self, argv, timeout, *, cwd=None):
+        key = tuple(argv)
+        assert not any("object(expression" in part for part in key), "a list read"
+        if key == tuple(generate.argv_account()):
+            return result(stdout=json.dumps({"id": APPROVER_ID}))
+        if key[-1].startswith("permission=") or "permission=" in " ".join(key):
+            return _role_list(key)
+        return self.world.run(argv, timeout, cwd=cwd)
+
+
+def _role_list(argv):
+    admin = "permission=admin" in argv
+    rows = [
+        {
+            "login": "owner",
+            "id": APPROVER_ID,
+            "type": "User",
+            "role_name": "admin",
+            "permissions": {"admin": True, "maintain": True},
+        }
+    ]
+    return role_reply(
+        rows if admin else [], ["Content-Type: application/json"], argv=argv
+    )
+
+
+@pytest.mark.parametrize("org", ["IronbellyOrg", "IronbellyGroup"])
+def test_a_new_project_is_generated_checked_enabled_and_run(tmp_path, org) -> None:
+    world = World(tmp_path, ["Brandnew"], FakeClock(CYCLE_NOW))
+    world.org = org
+    world.child("Brandnew")
+    work = tmp_path / "wt" / "Brandnew" / "Coordinator"
+    work.mkdir(parents=True)
+    (work / ".git").write_text("gitdir: /elsewhere\n")
+
+    def factory(cfg):
+        gh = GhWorld(world.clock, cfg)
+        for permission in github.ROLE_PERMISSIONS:
+            argv = tuple(github.argv_role_holders(cfg.repo, permission, 1))
+            gh.runner.script[argv] = _role_list(argv)
+        return cycle.Deps(
+            runner=gh.runner,
+            store=record.FileStore(cfg.state_dir),
+            launcher=FakeLauncher([]),
+            clock=world.clock,
+            audit=audit.AuditLog(cfg.state_dir),
+            config=cfg,
+            which=default_which,
+            host="test-host",
+        )
+
+    out = dispatch.run_sweep(
+        _NewProjectRunner(world),
+        orca=ORCA,
+        superclaude=SC,
+        defaults=DEFAULTS,
+        base=world.base,
+        deps_factory=factory,
+        monotonic=world.clock.monotonic,
+        now=world.clock.now,
+    )
+    assert out.generated == ("Brandnew",) and out.skipped == ()
+    config = cycle.load_config(
+        world.base.config_dir / dispatch.SUBDIR / "Brandnew.json"
+    )
+    assert config.enabled and config.roles_only and config.repo == f"{org}/Brandnew"
+    assert (
+        (config.state_dir / "first-run.txt").read_text().startswith("first-run: passed")
+    )
+    assert world.started() == ["Brandnew"]
+
+
+def test_a_config_with_no_enabled_key_is_off_not_unreadable(world) -> None:
+    prepare(world)
+    path = world.config("Beta")
+    data = json.loads(path.read_text())
+    del data["enabled"]
+    path.write_text(json.dumps(data))
+    out = sweep(world)
+    assert [(s.name, s.reason) for s in out.skipped] == [("Beta", "not_enabled")]
+    assert world.started() == ["Alpha", "Gamma"]

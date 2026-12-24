@@ -1,0 +1,7 @@
+517c1b9cd455f0ebb7aaa3297976b88ec7ec0242 tree=3acd9dc5266e9aaa066d4823427691ff4fc6f3a3
+T22.AC1 unmet: F1.3
+T22.AC2 to T22.AC11 met: `tests/asks/test_decision_decide_commands.py:899`, `tests/asks/test_decision_decide_commands.py:921`, `tests/asks/test_decision_decide_commands.py:975`, `tests/asks/test_decision_decide_commands.py:992`, `tests/asks/test_decision_decide_commands.py:1032`, `tests/asks/test_decision_decide_commands.py:1049`, `tests/asks/test_decision_decide_commands.py:1065`, `tests/asks/test_decision_decide_commands.py:1079`, `tests/asks/test_decision_decide_commands.py:912`
+F1.1 sev=blocking trigger=B2 ac=scope at=tests/review/decide/test_contract_amendments.py:431 anchor=src/superclaude/cli/asks/decision_decide.py:264 chk=n,y,n,n family=stale-test fix=expect the new config, and run the review tests too first=A1 origin=new: an existing test still expects v0 and fails.
+F1.2 sev=blocking trigger=B2 ac=scope at=docs/reference/decision-ledger.md:155 anchor=src/superclaude/cli/asks/decide_commands.py:393 chk=n,y,n,n family=config-fallback fix=take the result's config only with a valid depth first=A1 origin=new: the config comes from the result when it has no depth.
+F1.3 sev=blocking trigger=B1 ac=T22.AC1 at=tests/asks/test_decision_decide_commands.py:876 anchor="a two-option `fact` to `standard`" chk=y,n,n,n family=missing-test-case fix=give the fact case two options first=A1 origin=new: the fact case had three options.
+F1.4 sev=note chk=n,n,n,n (doc sentence split): fixed in the same pass.

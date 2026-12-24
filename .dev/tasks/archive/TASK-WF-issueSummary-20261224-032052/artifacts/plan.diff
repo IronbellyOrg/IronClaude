@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-031642
++slug: TASK-WF-issueSummary-20261224-032052
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -72,7 +72,7 @@
+ - Protected issues of a pair: its target plus every issue its saved ruling calls Overlap or Duplicate, kept only where the present form keeps it (highest of its four saved answers 0.23 or more). A check protects the union over its pairs. A left-out secret-like line protects nothing, for every form, and is counted.
+ - Sample of a check: every target and every saved Overlap or Duplicate, plus 60 others from the same case list, taken in the order of `sha256("<set>:<new>:<number>")`.
+ - Limit of a form: 0.23 when every protected issue reaches it. Otherwise the study's `threshold_for` in `.dev/issues/1104/research/run.py` with margin 0.05, floor 0.05 and ceiling 0.23, applied to the protected scores. The limit is never raised.
+-- A form passes a step only if every check of that step has a complete record and every protected issue reaches the form's limit. A form with a limit below 0.23 passes only if its total list is no longer than the present form's on the same issues (M4).
++- A form passes a step only if every check of that step has a complete record and every protected issue reaches the form's limit.
+ - From sample to full list: passing forms whose projected full-list tokens are below the present form's saved total, ordered by projected tokens, then by median share of the sample kept. The first goes. The second goes only if tokens already spent plus both projections stay within 40 million. Projected tokens (M7) are the sum over the 31 checks of sample tokens x N / S, where N is the length of the check's list and S of its sample. For `D` only pass one is scaled so; pass two adds its sample tokens per issue sent x (k + r x (N - K)), or nothing if none was sent, where K counts the check's targets and saved Overlap or Duplicate issues, k those of K that passed pass one, and r is the share of the 60 other sample issues that passed. At the full step each form's limit is worked out again from that step's scores.
+ - Winner: among forms that pass the full list with fewer Jev input tokens over the 31 checks than the present form's saved total, the fewest tokens, then the shorter median list. If none, `A` at 0.23.
+ 

@@ -245,15 +245,15 @@ class ApproverPolicy:
     role_rule: str = "off"
     launch_by_role: bool = True
     drop_launch_from_static: bool = False
-    """True with ``approvers_source`` (issue 900): the launch accounts never count as
-    static approvers, because the list is shared by every host."""
+    """True without a local approvers file (a source list, issue 900, or roles only):
+    the launch accounts never count as static approvers."""
 
     def with_launch_account(self, account_id: int) -> ApproverPolicy:
         """The policy that also counts ``account_id`` (the account ``gh`` is signed in as).
 
         A verb that reads its own account after the policy was built uses this, so a
-        source-mode config without ``owner_account_id`` still drops the live account
-        from the shared list. Any other policy is returned unchanged: a hand-listed
+        config with no local file and no ``owner_account_id`` still drops the live
+        account from the list ids. Any other policy is returned unchanged: a hand-listed
         launch account keeps its rule (the local file is the owner's own).
         """
         if not self.drop_launch_from_static:

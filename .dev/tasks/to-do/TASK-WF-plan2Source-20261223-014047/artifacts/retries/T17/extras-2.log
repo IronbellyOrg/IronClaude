@@ -1,0 +1,4 @@
+uv run pytest tests/skills/test_decide_debate.py tests/skills/test_decide_protocol.py tests/review/decide tests/skills/test_model_alias_policy.py tests/skills/test_primitive_dual_surface_lookup.py -q
+  1677 passed, 1 warning in 104.78s
+uv run ruff check src/superclaude/cli/review/decide tests/review/decide
+  All checks passed!

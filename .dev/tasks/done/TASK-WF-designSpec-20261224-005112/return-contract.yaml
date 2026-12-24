@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261224-005112
+plan_path: ./TASK-WF-designSpec-20261224-005112.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261223-191039-issue-1715-watcher-no-project-file/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review: changed lines plus their dependencies, not a full review of the plan
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1715/.dev/reflect/pre-designSpec-20261224004155/final-review.md
+unresolved:
+  - "Medium follow-up from the final review, not repaired: the first-run retry runs before the new allowed_owners skip (dispatch.py:430-443)"
+  - "Five Medium rows of the first review could not be read by id from its report (.dev/reflect/pre-designSpec-20261224004155/REPORT.md); the same findings were restated and repaired as R1:F2 to R1:F6"
+  - "Review ran with one reviewer class: the second eligible class maps to a gateway pool that holds glm-5.4, which the brief forbids picking automatically"
+supersedes: TASK-WF-designSpec-20261224-004734
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: a5b0aba81c862ca208c0ade67ba9a9d0c33f20810029d5f60303fed70ce895da

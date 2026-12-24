@@ -29,7 +29,7 @@ No snapshot pin is taken: `create` leaves the work tree as it is, and `switch` o
 
 ## cleanup
 
-`branch cleanup` is read-only routing. It changes nothing and runs no `/sc:worktrees` verb. The cleanup of finished worktrees and their local branches already exists in `/sc:worktrees` (the script `scripts/worktree_cleanup.py`), which keeps its own eight removal rules and its `--apply` switch. This command reuses it and does not repeat or replace it.
+`branch cleanup` is read-only routing. It changes nothing and runs no `/sc:worktrees` verb. The cleanup of finished worktrees and their local branches already exists in `/sc:worktrees` (the script `scripts/worktree_cleanup.py`), which keeps its own nine removal rules and its `--apply` switch. This command reuses it and does not repeat or replace it.
 
 1. Find the top of the checkout with `git rev-parse --show-toplevel`, then look for `scripts/worktree_cleanup.py` under it.
 2. When the file is absent, print this notice and stop: `/sc:worktrees` runs only inside an IronClaude checkout that has `scripts/worktree_cleanup.py`.

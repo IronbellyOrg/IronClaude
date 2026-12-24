@@ -1,0 +1,12 @@
+== freeze.json present:
+analysis-plan.md
+arms.json
+cases.json
+== decide status
+== format and lint
+6 files already formatted
+All checks passed!
+== tests
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 252 passed, 1 warning in 5.32s ========================

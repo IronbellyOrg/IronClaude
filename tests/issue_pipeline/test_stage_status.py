@@ -31,7 +31,7 @@ LABEL = "plan-approved"
 ISSUE = 9
 APPROVER_ID = 222  # the listed approver; the default id of an approving actor below
 REPO = "IronbellyOrg/IronClaude"
-OTHER = "Other/Repo"
+OTHER = "IronbellyGroup/Repo"
 CANARY = "CANARY-6e1b-NO-LEAK"
 T0 = "2026-11-16T10:00:00Z"
 T1 = "2026-11-16T10:05:00Z"
@@ -777,8 +777,8 @@ def test_with_another_repo_every_read_carries_it_and_none_names_the_default(
         assert matched, kind
         for argv in matched:
             text = "\n".join(argv)
-            assert "Other/Repo" in text or (
-                "owner=Other" in argv and "name=Repo" in argv
+            assert OTHER in text or (
+                "owner=IronbellyGroup" in argv and "name=Repo" in argv
             ), kind
             assert "IronClaude" not in text and "IronbellyOrg" not in text, kind
 
@@ -837,6 +837,7 @@ def _write_config(tmp_path: Path, **extra: object) -> Path:
     }
     if "approvers_source" in raw:  # source mode: exactly one of the two keys
         del raw["approvers_file"]
+    raw = {k: v for k, v in raw.items() if v is not None}  # None drops a key
     path = tmp_path / "issue-watch.json"
     path.write_text(json.dumps(raw))
     return path
@@ -854,7 +855,7 @@ def test_without_repo_the_config_repo_is_read(monkeypatch, tmp_path: Path) -> No
     world = World(repo=OTHER)
     result = _stage_cli(world, monkeypatch, _write_config(tmp_path, repo=OTHER))
     assert result.exit_code == 0, result.output
-    assert world.argvs  # it read, and the World asserts every argv names Other/Repo
+    assert world.argvs  # it read, and the World asserts every argv names OTHER
     assert not any("IronClaude" in " ".join(a) for a in world.argvs)
 
 
@@ -1000,7 +1001,7 @@ def test_a_repo_that_differs_from_the_configs_is_refused_before_any_call(
     result = _stage_cli(world, monkeypatch, config, "--repo", REPO)
     assert result.exit_code == 1 and result.output == "refused:repo-mismatch\n"
     assert world.argvs == []
-    # a default config (no repo key) against --repo Other/Repo is a mismatch too
+    # a default config (no repo key) against --repo OTHER is a mismatch too
     (tmp_path / "plain").mkdir()
     plain = _write_config(tmp_path / "plain")
     result = _stage_cli(world, monkeypatch, plain, "--repo", OTHER)
@@ -1223,3 +1224,42 @@ def test_stage_status_with_no_owner_account_id_prints_launch_account_unknown(
     known = ApproverPolicy(REPO, frozenset({APPROVER_ID}), frozenset(), frozenset({1}))
     out = status(world, monkeypatch, plan_dir, policy=known)
     assert out["launch_account"] == "known"
+
+
+# --- a config with no approver list (issue 1715) ----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("admin", "allowed", "approved"),
+    [
+        ((), True, False),  # write access only
+        ((APPROVER_ID,), True, True),
+        ((APPROVER_ID,), False, False),
+    ],
+)
+def test_roles_only_the_launch_account_needs_its_own_role(
+    monkeypatch, tmp_path: Path, admin, allowed, approved
+) -> None:
+    """No list and no owner_account_id: only `gh api user` names the launch account."""
+    config = _write_config(
+        tmp_path,
+        approvers_file=None,
+        approver_roles="on",
+        approval_launch_account_allowed=allowed,
+    )
+    world = _excluded_world(APPROVER_ID)
+    world.host_id = APPROVER_ID
+    world.roles = {"maintain": [], "admin": [_holder(i, "admin") for i in admin]}
+    result = _stage_cli(world, monkeypatch, config)
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)["approved"] is approved
+    assert _list_reads(world) == []
+
+
+def test_roles_only_a_maintain_holder_approves(monkeypatch, tmp_path: Path) -> None:
+    config = _write_config(tmp_path, approvers_file=None, approver_roles="on")
+    world = _excluded_world(ROLE_ID)
+    world.roles = {"maintain": [_holder(ROLE_ID)], "admin": []}
+    out = json.loads(_stage_cli(world, monkeypatch, config).output)
+    assert out["approved"] is True
+    assert out["approvals"]["label"]["approver_source"] == "role"

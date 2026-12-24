@@ -1,0 +1,11 @@
+3199d6aabc31132e3d38dfe631dd6a08995fb9c9
+A1 r1-1 F1.7 minor src/superclaude/cli/review/decide/eval/decide_arm.py:482 ac=scope n,n,n,n A seat that reads a file or runs on a tier name is not proven served, so many real cells will be invalid.
+A1 r1-1 F1.8 minor src/superclaude/cli/review/decide/eval/decide_arm.py:542 ac=scope n,n,n,n The request names a path inside the private folder; a separate case folder is not denied.
+A1 r1-1 F1.9 minor src/superclaude/cli/review/decide/eval/freeze.py:1090 ac=scope n,n,n,n The freeze code imports the arm module, which imports live-run code.
+A2 r2-1 F2.1 note src/superclaude/cli/review/decide/eval/calls.py:8 ac=scope n,y,n,n The header of the call-row reader still says it accepts two forms and lists two values for `form`; the code now also accepts the pipeline's own rows and returns "decide-models/1".
+A2 r2-1 F2.2 minor src/superclaude/cli/review/decide/eval/decide_arm.py:460 ac=scope n,n,n,n The new panel check also reads `panel-resolution.json`.
+A2 r2-1 F2.3 minor src/superclaude/cli/review/decide/eval/decide_arm.py:670 ac=scope n,n,n,n A session that ends normally but writes no result counts every seat as "unserved", so the whole paid session runs twice more.
+A2 r2-1 F2.4 note src/superclaude/cli/review/decide/eval/freeze.py:792 ac=scope n,n,n,n The freeze code now loads the launch code indirectly; the layering test only checks direct imports.
+A2 r2-2 F2.8 minor src/superclaude/cli/review/decide/eval/decide_arm.py:674 ac=scope n,n,n,n A seat with no call rows is recorded as "unserved", so a session that simply did not follow the skill is retried twice. The design allows retries for infrastructure faults only.
+A2 r2-2 F2.9 minor src/superclaude/cli/review/decide/eval/decide_arm.py:57 ac=scope n,n,n,n Nothing checks that the orchestrating model was really served as `muse-spark-1.3`. The design says the pre-run test calls check it. A silent substitution could put a seat's model in charge.
+A3 r3-1 F3.1 minor tests/review/decide/test_decide_permissions.py:189 ac=scope n,n,n,n No saved test shows that a real `claude` session runs the guarded `superclaude` program. Checked once by hand on 2026-12-23 (throwaway test, real `claude`, local stub): an `intake` of an answer-key path was refused with "outside this session's folders".

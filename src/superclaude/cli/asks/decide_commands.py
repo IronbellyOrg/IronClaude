@@ -1,10 +1,14 @@
-"""``superclaude asks decide``: build a Decide request, route its result, build a reply, record a send, list sent answers.
+"""``superclaude asks decide``: build a Decide request, route its result, reply, list, and keep the side-by-side results.
 
-Five subcommands that the coordinator runs on each newly relayed Dispatch question (issue 1623,
-``refs/watch.md``). Each prints one JSON object (``sent`` prints plain lines) and uses the exit codes
+Nine subcommands. The coordinator runs them on each newly relayed Dispatch question
+(``refs/watch.md``): five for the Decide step (issue 1623) and four ``shadow-`` ones for the trial
+beside the person (issue 917). Each prints one JSON object (``sent`` and ``shadow-status`` print
+plain lines) and uses the exit codes
 of ``asks decided``: 0 applied, 2 refused with a token, 3 failed. The rule itself lives in
 ``decision_decide`` (pure functions); this module reads the ledger the way ``asks decided`` does,
 writes the run folder and records the outcome as a ``decided`` annotation before it prints anything.
+``shadow-status``, ``shadow-pair``, ``shadow-map`` and ``shadow-record`` (issue 917) run the trial
+beside the person; the last writes one line into the worker's checkout.
 ``route`` prints ``answer`` only with ``--live``; without it the result is a draft.
 """
 
@@ -13,6 +17,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -24,7 +29,7 @@ from superclaude.cli.engine.clock import iso_utc, parse_time, utc_now
 from superclaude.cli.engine.state import LockTimeout, write_atomic
 
 from . import decision_decide as dd
-from . import decision_record, decision_store
+from . import decision_record, decision_shadow, decision_store
 from . import decision_view as view_mod
 from .decision_commands import (
     _decided,
@@ -32,6 +37,7 @@ from .decision_commands import (
     _read_world,
     _say,
     _Stop,
+    _stop_for,
 )
 from .decision_fold import Fold, fold
 from .decision_store import Failure, coordinator_checkout
@@ -57,6 +63,7 @@ class _State:
     ledger: Fold
     classified: dict[str, dict]
     decided: dict[str, list[dict]]
+    human: dict[str, str]  # the mapped option of the person's words (``shadow-map``)
 
     def row(self, ask_id: str) -> dict | None:
         found = next((r for r in self.ledger.rows if r.ask_id == ask_id), None)
@@ -80,6 +87,14 @@ def _load() -> _State:
     classified: dict[str, dict] = {}
     decided: dict[str, list[dict]] = {}
     seen: set[str] = set()
+    human: dict[str, str] = {}
+    for (
+        _,
+        result,
+    ) in world.pairs:  # an open-set event: the annotation list leaves it out
+        for event in result.events:
+            if event.get("event") == "human_option":
+                human.setdefault(event.get("ask_id"), event.get("option"))
     for event in view_mod.annotations_of(world.pairs):
         event_id = event.get("event_id")
         if event_id in seen:  # a mirror repeats its source's lines
@@ -96,7 +111,7 @@ def _load() -> _State:
             decided.setdefault(ask_id, []).append(event)
     for lines in decided.values():
         lines.sort(key=lambda e: (str(e.get("at")), str(e.get("event_id"))))
-    return _State(checkout.root, ledger, classified, decided)
+    return _State(checkout.root, ledger, classified, decided, human)
 
 
 def _checkout_exists(path: Path) -> bool:
@@ -171,11 +186,16 @@ def _models_totals(path: Path) -> tuple[int | None, float | None]:
             continue
         if not isinstance(row, dict):
             continue
-        for key in ("tokens_in", "tokens_out"):
+        # a pipeline row counts the cache apart and calls the time `wall_s`
+        new = row.get("schema") == "decide-models/1"
+        counters = ("tokens_in", "tokens_out")
+        if new:
+            counters += ("tokens_cache_read", "tokens_cache_write")
+        for key in counters:
             value = row.get(key)
             if isinstance(value, int) and not isinstance(value, bool):
                 tokens = (tokens or 0) + value
-        value = row.get("seconds")
+        value = row.get("wall_s" if new else "seconds")
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             seconds = (seconds or 0.0) + float(value)
     return tokens, seconds
@@ -221,6 +241,9 @@ def _finish(run) -> None:
 def decide_group() -> None:
     """Run Decide on a relayed Dispatch question and apply the written escalation rule (issue 1623).
 
+    ``shadow-status``, ``shadow-pair``, ``shadow-map`` and ``shadow-record`` run the trial beside
+    the person and keep its results (issue 917).
+
     Subcommands: ``build`` (a request, or a refusal and no draft), ``route`` (record the result and
     say answer or escalate; ``answer`` needs ``--live``), ``reply-text`` (the text to send a worker),
     ``delivered`` (record that the send succeeded) and ``sent`` (the answers the owner has not yet
@@ -239,21 +262,32 @@ def decide_group() -> None:
     default=None,
     help="The folder that holds the run folders (default: .dev/decide of the Coordinator checkout).",
 )
-def build_command(ask_id: str, out_root: Path | None) -> None:
+@click.option(
+    "--depth",
+    type=click.Choice(list(dd.DEPTHS)),
+    default=None,
+    help="Switched off for now (depth_not_ready): every run is built as v0.",
+)
+def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None:
     """Write ``request.json`` for ASK_ID in a new run folder, or refuse with a token and no draft.
 
     Refusals (exit 2, nothing written): unmatched, not_open, already_decided, no_category,
     bad_quality, multi_question, fewer_than_two_options, no_worktree (the ledger row names no
-    worker checkout), worktree_gone (that checkout is not listed by git or not on disk), run_dir_exists.
+    worker checkout), worktree_gone (that checkout is not listed by git or not on disk), run_dir_exists,
+    depth_not_ready (``--depth`` was given: the deeper paths are switched off and every request is
+    built as ``v0``, whatever the ask's category).
     The request names the worker's checkout (``origin.worktree``, also printed as ``worktree``): Decide
     reads the files of the question there, and its absolute ``output_dir`` is in this checkout.
     """
 
     def run() -> dict:
+        if depth and not dd.DEPTHS_READY:
+            raise _Stop(2, "depth_not_ready")
         state = _load()
         row = state.row(ask_id)
+        wanted = depth or dd.default_depth(state.classified.get(ask_id))
         refusal = dd.build_refusal(
-            row, state.classified.get(ask_id), state.decided.get(ask_id, [])
+            row, state.classified.get(ask_id), state.decided.get(ask_id, []), wanted
         )
         if refusal:
             raise _Stop(2, refusal)
@@ -261,7 +295,7 @@ def build_command(ask_id: str, out_root: Path | None) -> None:
             row
         )  # before any folder is made: a refusal writes nothing
         root = out_root if out_root is not None else state.root / DEFAULT_OUT_ROOT
-        run_id = dd.make_run_id(utc_now(), row.get("code") or "ask")
+        run_id = dd.make_run_id(utc_now(), row.get("code") or "ask", wanted)
         run_dir = Path(root) / run_id
         try:
             run_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -274,6 +308,7 @@ def build_command(ask_id: str, out_root: Path | None) -> None:
             run_id=run_id,
             output_dir=str(run_dir.resolve()),
             worktree=str(worktree),
+            depth=wanted,
         )
         fd = os.open(run_dir / "request.json", _FILE_FLAGS, 0o644)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -336,14 +371,23 @@ def _request_of(ask_id: str, run_dir: Path) -> dict:
 @click.option(
     "--dry-run", is_flag=True, help="Record nothing; print what would be recorded."
 )
-def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None:
+@click.option(
+    "--timed-out",
+    is_flag=True,
+    help="Record a run that left no result.json as timed_out, when you give up on it.",
+)
+def route_command(
+    ask_id: str, run_dir: Path, live: bool, dry_run: bool, timed_out: bool
+) -> None:
     """Apply the escalation rule to Decide's result for ASK_ID and record it as a ``decided`` line.
 
     Prints ``route`` (answer or escalate), the ``reason`` token, ``would_route`` (the route with the
     live gate ignored), the matched reserved entry and, only for the route ``answer``, the
     ``reply_text`` to send. The line is written before anything is printed; the same call again
-    adds nothing. Exit 2 (nothing recorded): unmatched, not_open, no_request, request_mismatch
-    (the folder was built for another ask).
+    adds nothing. An ask that is no longer open gets a draft with the reason ask_closed, when the
+    folder holds a result or --timed-out is given. Exit 2 (nothing recorded): unmatched, not_open
+    (a closed ask with neither), no_request, request_mismatch (the folder was built for another
+    ask).
     """
 
     def run() -> dict:
@@ -351,22 +395,24 @@ def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None
         row = state.row(ask_id)
         if row is None:
             raise _Stop(2, "unmatched")
-        if row.get("status") != "open":
-            raise _Stop(2, "not_open")
-        request = _request_of(ask_id, run_dir)
+        closed = row.get("status") != "open"
         result = _read_json(run_dir / "result.json")
         result = result if isinstance(result, dict) else None
+        if closed and result is None and not timed_out:
+            raise _Stop(2, "not_open")
+        request = _request_of(ask_id, run_dir)
         classified = state.classified.get(ask_id) or {}
         fields = classified.get("fields") if isinstance(classified, dict) else None
         fields = fields if isinstance(fields, dict) else {}
         options = [o for o in fields.get("options") or [] if isinstance(o, dict)]
+        # what the result says, else what the run folder's request asked for
+        built = request.get("config")
+        built = built if isinstance(built, str) and built else dd.CONFIG
         depth = result.get("depth") if result else None
-        pipeline = depth if depth in decision_record.PIPELINES else "standard"
-        config = (
-            result.get("config")
-            if result and isinstance(result.get("config"), str) and result["config"]
-            else dd.CONFIG
-        )
+        known = depth in decision_record.PIPELINES
+        pipeline = depth if known else dd.pipeline_of(built)
+        config = result.get("config") if known else None
+        config = config if isinstance(config, str) and config else built
         attempt = Path(run_dir).name
         repeat = dd.is_repeat(
             row,
@@ -377,6 +423,7 @@ def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None
             config=config,
         )
         facts = {
+            "closed": closed,
             "kind": row.get("kind"),
             "dispatch": row.get("dispatch"),
             "category": classified.get("category"),
@@ -402,7 +449,9 @@ def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None
             "pipeline": pipeline,
             "config": config,
             "attempt": attempt,
-            "status": "succeeded"
+            "status": "timed_out"
+            if result is None and timed_out
+            else "succeeded"
             if result and result.get("state") == "READY"
             else "failed",
             "tokens": tokens,
@@ -415,9 +464,18 @@ def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None
             "would_route": outcome["would_route"],
             "confidence": outcome["confidence"],
             "pick": outcome["pick_label"],
+            "pick_option_id": outcome["pick_id"],
         }
+        if result and isinstance(result.get("state"), str):
+            recorded["state"] = result["state"]
         status = "dry_run"
-        if not dry_run:
+        # a folder routed before the ask closed keeps its line: a second one would only conflict
+        held = closed and any(
+            line.get("attempt") == attempt for line in state.decided.get(ask_id, [])
+        )
+        if not dry_run and held:
+            status = "applied"
+        elif not dry_run:
             done = _decided(
                 ask_id,
                 recorded,
@@ -756,3 +814,224 @@ def sent_command(since: str | None) -> None:
     if unsent:
         lines = [*lines, UNSENT_HEADING, *unsent]
     click.echo("\n".join(lines) if lines else NO_SENT_LINE)
+
+
+# --------------------------------------------------------------------------------- shadow
+
+
+def _asked(state: _State, ask_id: str) -> tuple[dict, str]:
+    """The ledger row of the ask and its category; refused when either is missing."""
+    row = state.row(ask_id)
+    if row is None:
+        raise _Stop(2, "unmatched")
+    category = (state.classified.get(ask_id) or {}).get("category")
+    if decision_shadow.pair_of(category) is None:
+        raise _Stop(2, "no_category")
+    return row, category
+
+
+def _option_ids(state: _State, ask_id: str) -> list[str]:
+    """``o1``, ``o2``, ... as ``build`` numbers the options of the ask."""
+    fields = (state.classified.get(ask_id) or {}).get("fields") or {}
+    options = [o for o in fields.get("options") or [] if isinstance(o, dict)]
+    return [f"o{i}" for i in range(1, len(options) + 1)]
+
+
+@decide_group.command("shadow-status")
+def shadow_status_command() -> None:
+    """Print ``on`` or ``off``: whether the trial beside the person runs.
+
+    ``off`` when SUPERCLAUDE_DECIDE_SHADOW is ``off`` or ``0``, else the shipped default.
+    """
+    click.echo("on" if decision_shadow.enabled(os.environ) else "off")
+
+
+@decide_group.command("shadow-pair")
+@click.argument("ask_id")
+def shadow_pair_command(ask_id: str) -> None:
+    """Print the class of ASK_ID and the two depths that run beside the person.
+
+    Only the class ``owner-only`` has an empty pair. Exit 2: unmatched, no_category.
+    """
+
+    def run() -> dict:
+        _, category = _asked(_load(), ask_id)
+        return {
+            "status": "built",
+            "ask_id": ask_id,
+            **decision_shadow.pair_of(category),
+        }
+
+    _finish(run)
+
+
+@decide_group.command("shadow-map")
+@click.argument("ask_id")
+@click.option(
+    "--option",
+    "option_id",
+    required=True,
+    help="The option the person's chat words mean: o1, o2, ... or other.",
+)
+def shadow_map_command(ask_id: str, option_id: str) -> None:
+    """Record which option of ASK_ID the person's words mean, as one ``human_option`` line.
+
+    The same call again adds nothing. Exit 2 (refused): unmatched, no_category, bad_option,
+    event_conflict (another option is already recorded).
+    """
+
+    def run() -> dict:
+        state = _load()
+        _asked(state, ask_id)
+        if option_id != "other" and option_id not in _option_ids(state, ask_id):
+            raise _Stop(2, "bad_option")
+        source = decision_store.coordinator_checkout(
+            decision_store.default_git_runner, Path.cwd()
+        )
+        if isinstance(source, Failure):
+            raise _Stop(3, source.reason)
+        event = {
+            "event": "human_option",
+            "event_id": f"human_option:{ask_id}",
+            "ask_id": ask_id,
+            "at": iso_utc(utc_now()),
+            "option": option_id,
+        }
+        result = decision_store.append(source.source_path, event, by="decide:shadow")
+        if not result.ok:
+            raise _stop_for(result)
+        status = "applied" if result.status == "appended" else "duplicate"
+        return {"status": status, "ask_id": ask_id, "option": option_id}
+
+    _finish(run)
+
+
+def _built(out_root: Path, ask_id: str) -> set[str]:
+    """The pipelines that have a run folder for the ask under ``out_root``."""
+    found = set()
+    for folder in sorted(out_root.glob("*")):
+        request = _read_json(folder / "request.json")
+        if not isinstance(request, dict):
+            continue
+        origin = request.get("origin")
+        if isinstance(origin, dict) and origin.get("ask_id") == ask_id:
+            found.add(dd.pipeline_of(request.get("config")))
+    return found
+
+
+def _listed_checkout(worktree: Path) -> Path:
+    """The absolute path of a checkout git lists, with no symbolic link anywhere on it."""
+    path = Path(os.path.abspath(worktree))
+    if any(part.is_symlink() for part in (path, *path.parents)):
+        raise _Stop(2, "symlink")
+    listed = decision_store.registered_sources(
+        decision_store.default_git_runner, Path.cwd()
+    )
+    if isinstance(listed, Failure):
+        raise _Stop(3, listed.reason)
+    if not (_checkout_exists(path) and any(s.root == path for s in listed)):
+        raise _Stop(2, "unknown_worktree")
+    return path
+
+
+def _append_result(worktree: Path, login: str, line: dict) -> tuple[Path, bool]:
+    """Append ``line`` to the checkout's results file, once for each ask hash."""
+    folder = worktree / ".dev" / "decide" / "shadow" / login
+    path = folder / decision_shadow.results_name(worktree.name)
+    if any(part.is_symlink() for part in (path, *path.parents)):
+        raise _Stop(2, "symlink")
+    folder.mkdir(parents=True, exist_ok=True)
+    flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC
+    with os.fdopen(os.open(path, flags, 0o644), "r+", encoding="utf-8") as handle:
+        held = handle.read()
+        for text in held.splitlines():
+            try:
+                if json.loads(text).get("ask_hash") == line["ask_hash"]:
+                    return path, False
+            except (ValueError, AttributeError):
+                continue
+        lead = "\n" if held and not held.endswith("\n") else ""
+        handle.write(lead + json.dumps(line, separators=(",", ":")) + "\n")
+    return path, True
+
+
+@decide_group.command("shadow-record")
+@click.argument("ask_id")
+@click.option(
+    "--worktree",
+    required=True,
+    type=click.Path(path_type=Path),
+    help="The worker's checkout: the results line is written into it.",
+)
+@click.option("--login", required=True, help="The owner of that checkout.")
+@click.option(
+    "--give-up",
+    is_flag=True,
+    help="Write a depth of the pair that was never built as failed, not_built.",
+)
+@click.option(
+    "--out-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="The folder that holds the run folders, when `build` was given one.",
+)
+def shadow_record_command(
+    ask_id: str, worktree: Path, login: str, give_up: bool, out_root: Path | None
+) -> None:
+    """Write one results line for the answered ASK_ID INTO THE WORKER'S CHECKOUT.
+
+    This is a write into another checkout than the coordinator's:
+    ``<worktree>/.dev/decide/shadow/<login>/<issue>-<worktree>.jsonl``. The line holds hashes,
+    option ids, states and counts, never the words of the question. A second call for the same
+    ask writes nothing. Exit 2 (nothing written): unmatched, no_category, not_answered,
+    bad_login, unknown_worktree, symlink, runs_pending (a depth of the pair has no result line
+    yet; route it, with --timed-out if it gave no result, or use --give-up for one never built).
+    """
+
+    def run() -> dict:
+        state = _load()
+        row, category = _asked(state, ask_id)
+        if row.get("status") != "answered":
+            raise _Stop(2, "not_answered")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", login):
+            raise _Stop(2, "bad_login")
+        checkout = _listed_checkout(worktree)
+        pair = decision_shadow.pair_of(category)["pair"]
+        lines = [e for e in state.decided.get(ask_id, []) if e.get("pipeline") in pair]
+        lines.sort(key=lambda e: pair.index(e["pipeline"]))  # in the order of the pair
+        root = out_root if out_root is not None else state.root / DEFAULT_OUT_ROOT
+        built = _built(Path(root), ask_id) & set(pair)
+        runs, reason = [decision_shadow.run_of(e) for e in lines], None
+        if not pair:
+            reason = "owner_only"
+        elif not lines and not built:  # nothing was ever run: say why
+            opened = {**row, "status": "open"}
+            refused = dd.build_refusal(opened, state.classified.get(ask_id), [])
+            reason = refused or "answered_before_build"
+        else:
+            missing = decision_shadow.pending(pair, lines)
+            if missing and (not give_up or built & set(missing)):
+                raise _Stop(2, "runs_pending", ", ".join(missing))
+            runs += [decision_shadow.not_built(p) for p in missing]
+        resolved = next((r for r in state.ledger.resolved if r.ask_id == ask_id), None)
+        options = row.get("options") or []
+        line = decision_shadow.result_line(
+            ask_id=ask_id,
+            question=str(row.get("question") or ""),
+            options=options,
+            category=category,
+            asked_at=row.get("asked_at"),
+            answered_at=resolved.evidence_at if resolved else None,
+            human_s=resolved.seconds if resolved else None,
+            human=state.human.get(ask_id),
+            runs=runs,
+            reason=reason,
+        )
+        path, written = _append_result(checkout, login, line)
+        return {
+            "status": "applied" if written else "duplicate",
+            "path": str(path),
+            "line": line,
+        }
+
+    _finish(run)

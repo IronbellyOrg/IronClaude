@@ -14,13 +14,17 @@ import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.asks import decide_commands as dcm
+from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.asks import decision_store as ds
 from superclaude.cli.asks.commands import asks_group
 from superclaude.cli.asks.decision_store import append
+from superclaude.cli.review.decide import contract
 from tests.asks import test_decision_consumers as consumers
 from tests.asks.test_decision_matching import ask_id, real_ask
 from tests.asks.test_decision_rollup import FakeGit, porcelain
 from tests.asks.test_decision_store import write_source
+
+pytestmark = pytest.mark.usefixtures("every_depth")
 
 # the ledger world of the decided-command tests: a Coordinator checkout and two worktrees
 world = consumers.world
@@ -104,7 +108,7 @@ def result_json(**row_over) -> dict:
     return {
         "schema": "decide-result/1",
         "run_id": "r",
-        "config": "v0",
+        "config": "standard",
         "depth": "standard",
         "state": "READY",
         "exit_code": 0,
@@ -133,14 +137,24 @@ def decided_of(world) -> list[dict]:
 # ------------------------------------------------------------------------------- help
 
 
-def test_the_group_lists_its_five_subcommands_and_asks_lists_decide_once():
+def test_the_group_lists_its_nine_subcommands_and_asks_lists_decide_once():
     from superclaude.cli.main import main
 
     code, out = run("--help")
     assert code == 0
     block = out.split("Commands:", 1)[1]
     names = sorted(ln.split()[0] for ln in block.splitlines() if ln.startswith("  "))
-    assert names == ["build", "delivered", "reply-text", "route", "sent"]
+    assert names == [
+        "build",
+        "delivered",
+        "reply-text",
+        "route",
+        "sent",
+        "shadow-map",
+        "shadow-pair",
+        "shadow-record",
+        "shadow-status",
+    ]
 
     top = CliRunner().invoke(main, ["asks", "--help"])
     assert top.exit_code == 0, top.output
@@ -165,10 +179,10 @@ def test_build_then_route_live_records_one_decided_line_and_a_second_call_adds_n
     )  # the default folder: .dev/decide of the checkout
     assert (code, built["status"]) == (0, "built")
     run_dir = built["run_dir"]
-    assert Path(run_dir).name == "20261218T100000Z-q-000001"
+    assert Path(run_dir).name == "20261218T100000Z-q-000001-standard"
     assert Path(run_dir).parent == (world.coord / ".dev" / "decide").resolve()
     request = json.loads((Path(run_dir) / "request.json").read_text())
-    assert request == built["request"] and request["config"] == "v0"
+    assert request == built["request"] and request["config"] == "standard"
     assert request["output_dir"] == run_dir
     assert request["origin"]["labels"] == ["memory", "disk", "both"]
     write_result(run_dir, result_json())
@@ -184,7 +198,7 @@ def test_build_then_route_live_records_one_decided_line_and_a_second_call_adds_n
     assert "Pick: disk" in out["reply_text"]
     (line,) = decided_of(world)
     assert (line["config"], line["pipeline"], line["route"]) == (
-        "v0",
+        "standard",
         "standard",
         "answer",
     )
@@ -356,7 +370,7 @@ def test_route_refuses_an_unknown_ask_a_closed_ask_and_a_folder_with_no_request(
 
 def test_build_never_follows_an_existing_run_folder(world, tmp_path):
     seeded(world, dispatch_ask(1), classified(1))
-    planted = tmp_path / "runs" / "20261218T100000Z-q-000001"
+    planted = tmp_path / "runs" / "20261218T100000Z-q-000001-standard"
     planted.parent.mkdir(parents=True)
     (tmp_path / "elsewhere").mkdir()
     planted.symlink_to(tmp_path / "elsewhere")
@@ -848,3 +862,351 @@ def test_a_complete_note_of_another_ask_is_still_a_conflict(world, tmp_path):
     code, out = run_json(*args)
     assert (code, out["reason"]) == (2, "delivered_conflict")
     assert json.loads(note.read_text()) == other  # left as it was
+
+
+# ------------------------------------------------------- depth by category (issue 917)
+
+
+def build_at(tmp_path, *flags: str, n: int = 1):
+    return run_json("build", ask_id(n), "--out-root", str(tmp_path / "runs"), *flags)
+
+
+def route_at(run_dir: str, *flags: str, n: int = 1):
+    return run_json("route", ask_id(n), "--run-dir", run_dir, *flags)
+
+
+def result_at(depth: str, config: str | None = None, **over) -> dict:
+    """A result of a run built at ``depth``."""
+    name = config or ("quick-t3" if depth == "quick" else depth)
+    return {**result_json(), "config": name, "depth": depth, **over}
+
+
+@pytest.mark.parametrize(
+    "category,flags,depth,config",
+    [
+        ("open-decision", (), "standard", "standard"),
+        ("prior-answer", (), "standard", "standard"),
+        ("high-stakes", (), "deep", "deep"),
+        ("two-option fact", (), "standard", "standard"),
+        ("open-decision", ("--depth", "quick"), "quick", "quick-t3"),
+    ],
+)
+def test_each_category_has_a_depth_and_the_request_passes_intake(
+    world, tmp_path, category, flags, depth, config
+):
+    from superclaude.cli.main import main
+    from superclaude.cli.review.decide import contract
+
+    over: dict = {"category": category}
+    if category == "two-option fact":
+        two = [{"label": o["label"], "effect": o["description"]} for o in OPTIONS[:2]]
+        over = {"category": "fact", "options": two}
+    seeded(world, dispatch_ask(1), classified(1, **over))
+    code, built = build_at(tmp_path, *flags)
+    assert (code, built["request"]["config"]) == (0, config)
+    assert Path(built["run_dir"]).name == f"20261218T100000Z-q-000001-{depth}"
+    request = built["request"]
+    for key in contract.FORBIDDEN_FIELDS:
+        assert key not in request and key not in request["decisions"][0]
+    path = str(Path(built["run_dir"]) / "request.json")
+    args = ["review", "decide", "intake", "--request", path, "--expect-version", "1"]
+    intake = CliRunner().invoke(main, args)
+    assert intake.exit_code == 0, intake.output
+
+
+def test_a_second_build_of_another_pipeline_is_accepted_and_of_the_same_is_not(
+    world, tmp_path
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    write_result(built["run_dir"], result_at("standard"))
+    assert route_at(built["run_dir"])[0] == 0
+    code, out = build_at(tmp_path)
+    assert (code, out["reason"]) == (2, "already_decided")
+    code, deep = build_at(tmp_path, "--depth", "deep")
+    assert (code, deep["status"]) == (0, "built")
+
+
+def test_one_second_holds_two_run_folders_of_two_depths(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))  # the clock is pinned
+    names = [
+        Path(build_at(tmp_path, "--depth", depth)[1]["run_dir"]).name
+        for depth in ("standard", "deep")
+    ]
+    assert names == [f"20261218T100000Z-q-000001-{d}" for d in ("standard", "deep")]
+
+
+@pytest.mark.parametrize(
+    "flags,route,reason",
+    [((), "escalate", "shadow_phase"), (("--live",), "answer", "ok")],
+)
+def test_a_standard_result_is_answered_only_with_live(
+    world, tmp_path, flags, route, reason
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    write_result(built["run_dir"], result_at("standard", verified=True))
+    _, out = route_at(built["run_dir"], *flags)
+    assert (out["route"], out["reason"]) == (route, reason)
+    (line,) = decided_of(world)
+    assert (line["pick"], line["pick_option_id"], line["state"]) == (
+        "disk",
+        "o2",
+        "READY",
+    )
+
+
+@pytest.mark.parametrize(
+    "depth,result,reason,pipeline",
+    [
+        (
+            "standard",
+            result_at("standard", config="deep"),
+            "unknown_config",
+            "standard",
+        ),
+        ("quick", result_at("quick", verified=False), "not_verified", "quick"),
+    ],
+)
+def test_a_result_of_another_config_or_unverified_is_not_answered(
+    world, tmp_path, depth, result, reason, pipeline
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path, "--depth", depth)
+    write_result(built["run_dir"], result)
+    _, out = route_at(built["run_dir"], "--live")
+    assert (out["route"], out["reason"]) == ("escalate", reason)
+    (line,) = decided_of(world)
+    assert line["pipeline"] == pipeline
+
+
+def test_a_v0_result_with_no_verified_field_routes_as_before(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    path = Path(built["run_dir"]) / "request.json"
+    path.write_text(json.dumps({**built["request"], "config": "v0"}), encoding="utf-8")
+    write_result(built["run_dir"], result_at("standard", config="v0"))
+    _, out = route_at(built["run_dir"], "--live")
+    assert (out["route"], out["reason"]) == ("answer", "ok")
+
+
+def test_live_is_a_flag_that_is_off_and_no_module_of_asks_passes_it():
+    import ast
+
+    (live,) = [p for p in dcm.route_command.params if p.name == "live"]
+    assert (live.opts, live.is_flag) == (["--live"], True)
+    args = ["ask", "--run-dir", "folder"]
+    assert dcm.route_command.make_context("route", args).params["live"] is False
+    named = []
+    for path in sorted(Path(dcm.__file__).parent.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and node.value == "--live":
+                named.append(path.name)
+            elif isinstance(node, ast.keyword) and node.arg == "live":
+                assert not isinstance(node.value, ast.Constant), path.name
+    assert named == ["decide_commands.py"]  # the declaration of the option itself
+
+
+def test_a_pipeline_models_row_counts_four_counters_and_wall_seconds(world, tmp_path):
+    from superclaude.cli.review.decide.pipeline import models
+
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    run_dir = built["run_dir"]
+    write_result(run_dir, result_at("standard"))
+    held = models.reserve(
+        run_dir,
+        run_id="r1",
+        config="standard",
+        depth="standard",
+        stage="judge",
+        panel_role="judge",
+        card_ids=["d1"],
+        input_digest="a",
+        requested_model="m",
+        picker_id="p",
+        call_cap=1,
+    )
+    counters = ("tokens_in", "tokens_cache_read", "tokens_cache_write", "tokens_out")
+    models.finish(
+        run_dir,
+        held["attempt_id"],
+        outcome="ok",
+        tokens=dict(zip(counters, (10, 20, 30, 40))),
+        wall_s=2.5,
+    )
+    route_at(run_dir)
+    (line,) = decided_of(world)
+    assert (line["tokens"], line["seconds"]) == (100, 2.5)
+
+
+def test_a_v0_models_row_counts_as_it_did(tmp_path):
+    path = tmp_path / "models.jsonl"
+    row = {"tokens_in": 5, "tokens_out": 7, "seconds": 3, "tokens_cache_read": 99}
+    path.write_text(json.dumps({**row, "wall_s": 50}) + "\n", encoding="utf-8")
+    assert dcm._models_totals(path) == (12, 3.0)
+
+
+def test_runs_routed_after_the_owner_answered_are_drafts_that_say_so(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    runs = {d: build_at(tmp_path, "--depth", d)[1] for d in ("standard", "deep")}
+    assert world.say("q-000001", "q-000001: memory")[0] == 0
+    for depth, built in runs.items():
+        write_result(built["run_dir"], result_at(depth))
+        code, out = route_at(built["run_dir"], "--live")
+        assert (code, out["route"], out["reason"]) == (0, "escalate", "ask_closed")
+        assert out["reply_text"] is None
+    lines = decided_of(world)
+    assert [(d["pipeline"], d["route"], d["reason"]) for d in lines] == [
+        (d, "escalate", "ask_closed") for d in runs
+    ]
+    code, out = build_at(tmp_path)
+    assert (code, out["reason"]) == (2, "not_open")
+
+
+def test_a_folder_routed_before_the_owner_answered_adds_nothing_afterwards(
+    world, tmp_path
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    write_result(built["run_dir"], result_at("standard"))
+    assert route_at(built["run_dir"])[1]["reason"] == "shadow_phase"
+    assert world.say("q-000001", "q-000001: memory")[0] == 0
+    before = world.coord_source.read_bytes()
+    code, out = route_at(built["run_dir"], "--live")
+    assert (code, out["status"], out["route"], out["reason"]) == (
+        0,
+        "applied",
+        "escalate",
+        "ask_closed",
+    )
+    assert out["reply_text"] is None and world.coord_source.read_bytes() == before
+
+
+def test_a_drafted_folder_is_not_answered_later_but_another_depth_can_be(
+    world, tmp_path
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    write_result(built["run_dir"], result_at("standard"))
+    assert route_at(built["run_dir"])[1]["reason"] == "shadow_phase"
+    code, out = route_at(built["run_dir"], "--live")
+    assert (code, out["reason"]) == (2, "event_conflict")
+    _, deep = build_at(tmp_path, "--depth", "deep")
+    write_result(deep["run_dir"], result_at("deep"))
+    assert route_at(deep["run_dir"], "--live")[1]["route"] == "answer"
+
+
+def test_a_timed_out_run_of_a_closed_ask_is_a_draft(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    assert world.say("q-000001", "q-000001: memory")[0] == 0
+    code, out = route_at(built["run_dir"], "--live")
+    assert (code, out["reason"]) == (2, "not_open")  # no result and no --timed-out
+    code, out = route_at(built["run_dir"], "--live", "--timed-out")
+    assert (code, out["route"], out["reason"]) == (0, "escalate", "ask_closed")
+    (line,) = decided_of(world)
+    assert (line["status"], line["route"], line["pick"]) == (
+        "timed_out",
+        "escalate",
+        None,
+    )
+
+
+@pytest.mark.parametrize("state", ["PARTIAL", "EMPTY", "BLOCKED"])
+def test_the_results_state_is_recorded(world, tmp_path, state):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    write_result(built["run_dir"], result_at("standard", state=state))
+    route_at(built["run_dir"])
+    (line,) = decided_of(world)
+    assert (line["state"], line["reason"], line["status"]) == (
+        state,
+        "not_ready",
+        "failed",
+    )
+
+
+def test_a_result_with_no_depth_is_recorded_as_the_request_asked(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path)
+    result = {**result_json(), "config": "deep"}
+    del result["depth"]
+    write_result(built["run_dir"], result)
+    route_at(built["run_dir"])
+    (line,) = decided_of(world)
+    assert (line["pipeline"], line["config"]) == ("standard", "standard")
+
+
+@pytest.mark.parametrize("depth,config", [("quick", "quick-t3"), ("deep", "deep")])
+def test_a_timed_out_run_is_recorded_under_its_own_pipeline(
+    world, tmp_path, depth, config
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build_at(tmp_path, "--depth", depth)
+    code, out = route_at(built["run_dir"], "--timed-out")
+    assert (code, out["reason"]) == (0, "no_result")
+    (line,) = decided_of(world)
+    assert (line["pipeline"], line["config"], line["status"]) == (
+        depth,
+        config,
+        "timed_out",
+    )
+    assert line["pick"] is None and "state" not in line
+    code, out = build_at(tmp_path, "--depth", depth)
+    assert (code, out["reason"]) == (2, "already_decided")
+    assert build_at(tmp_path)[0] == 0  # the standard pipeline is still free
+
+
+# ------------------------------------------- as shipped: only v0 runs (issue 917, q-095bec)
+
+SHIPPED = (dd.DEPTHS_READY, contract.NOT_READY)  # read before any fixture changes them
+
+
+def as_shipped(monkeypatch):
+    monkeypatch.setattr(dd, "DEPTHS_READY", SHIPPED[0])
+    monkeypatch.setattr(contract, "NOT_READY", SHIPPED[1])
+
+
+@pytest.mark.parametrize(
+    "category,would_route",
+    [
+        ("open-decision", "answer"),
+        ("prior-answer", "escalate"),
+        ("high-stakes", "escalate"),
+    ],
+)
+def test_as_shipped_every_category_builds_v0_and_it_is_routed(
+    world, tmp_path, monkeypatch, category, would_route
+):
+    from superclaude.cli.main import main
+
+    as_shipped(monkeypatch)
+    seeded(world, dispatch_ask(1), classified(1, category=category))
+    code, built = build_at(tmp_path)
+    assert (code, built["request"]["config"]) == (0, "v0")
+    assert Path(built["run_dir"]).name == "20261218T100000Z-q-000001-standard"
+    path = str(Path(built["run_dir"]) / "request.json")
+    args = ["review", "decide", "intake", "--request", path, "--expect-version", "1"]
+    intake = CliRunner().invoke(main, args)
+    assert intake.exit_code == 0, intake.output
+    write_result(built["run_dir"], result_at("standard", config="v0"))
+    code, out = route_at(built["run_dir"])
+    assert (code, out["would_route"]) == (0, would_route)
+    line = decided_of(world)[-1]
+    assert (line["pipeline"], line["config"]) == ("standard", "v0")
+    code, again = build_at(tmp_path)
+    assert (code, again["reason"]) == (2, "already_decided")
+
+
+@pytest.mark.parametrize("depth", dd.DEPTHS)
+def test_as_shipped_build_takes_no_depth(world, tmp_path, monkeypatch, depth):
+    as_shipped(monkeypatch)
+    seeded(world, dispatch_ask(1), classified(1, category="high-stakes"))
+    code, out = build_at(tmp_path, "--depth", depth)
+    assert (code, out["reason"]) == (2, "depth_not_ready")
+    assert not (tmp_path / "runs").exists()
+
+
+def test_as_shipped_both_switches_are_off():
+    assert SHIPPED[0] is False and SHIPPED[1] == tuple(contract.CONFIG_DEPTH)

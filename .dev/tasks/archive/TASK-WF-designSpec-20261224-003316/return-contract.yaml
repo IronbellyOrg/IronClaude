@@ -1,0 +1,7 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpec-20261224-003316
+plan_path: ./TASK-WF-designSpec-20261224-003316.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED: replaced by a newer package; the replacement id is unrecorded."

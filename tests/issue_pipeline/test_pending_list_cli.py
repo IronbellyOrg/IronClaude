@@ -294,9 +294,9 @@ def test_the_per_repository_config_is_found_from_the_repo_option(world, tmp_path
 
 
 def test_the_loader_returns_the_state_dir_and_repo_and_never_reads_approvers(world):
-    path = write_config(world, repo="Other/Repo")
+    path = write_config(world, repo="IronbellyGroup/Repo")
     before = tree_snapshot(world.state, world.root.parent / "issue-watch.json")
-    assert cli_mod._load_pending_inputs(path) == (world.state, "Other/Repo")
+    assert cli_mod._load_pending_inputs(path) == (world.state, "IronbellyGroup/Repo")
     assert tree_snapshot(world.state, path) == before
     assert not (world.root.parent / "no-such-approvers-file").exists()
 

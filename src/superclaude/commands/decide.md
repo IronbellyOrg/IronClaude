@@ -1,15 +1,15 @@
 ---
 name: decide
-description: "Baseline v0: one prompt makes a recommendation for each open decision of a decide-request/1 file (or one question with options) and writes request.json, result.json and models.jsonl"
+description: "Recommends a pick for each open decision of a decide-request/1 file (or one question with options) with the single-model v0 prompt and writes the run files"
 category: utility
 complexity: basic
 mcp-servers: []
 personas: []
-argument-hint: "<absolute path of a decide-request/1 file> | \"<question>\" --option \"<text>\" [--option \"<text>\" ...]"
+argument-hint: "<absolute path of a decide-request/1 file> | --request <path> | \"<question>\" --option \"<text>\" [--option \"<text>\" ...] [--depth quick|standard|deep] [--config <name>]"
 allowed-tools: Skill
 ---
 
-# /sc:decide: v0 baseline recommendation
+# /sc:decide: recommendation for open decisions
 
 Takes a `decide-request/1` file, or one free-text question with its options, and returns a recommendation for each open decision. The answer is a recommendation, never an owner decision. It reads no GitHub state and writes none.
 
@@ -18,9 +18,17 @@ Takes a `decide-request/1` file, or one free-text question with its options, and
 ```text
 /sc:decide <absolute path of a decide-request/1 file>
 /sc:decide "<question>" --option "<text>" ...
+/sc:decide "<question>" --option "<text>" ... --depth quick|standard|deep
+/sc:decide "<question>" --option "<text>" ... --config <name>
+/sc:decide --request <absolute path of a decide-request/1 file>
 ```
 
 Repeat `--option` once for each option.
+
+- Without `--depth` and `--config`, free text runs `v0`, the single-model baseline prompt.
+- Only `v0` runs for now: `--depth` without `--config v0`, and every other `--config`, end with exit 2 before any model call.
+- With a request file, the file sets `config` and `depth`; a file whose two values disagree is refused (exit 2).
+- `--request` is the worker form: it also writes `return-contract.yaml` in the run's output folder.
 
 ## Activation
 
@@ -41,7 +49,7 @@ Skills read `~/.claude/skills/` first.
 
 **Will:**
 
-- Run the intake and finalize checks of `superclaude review decide` and write the three run files
+- Run the intake and finalize checks of `superclaude review decide` and write the run files
 - Pick one option by id for each decision, and say the pick is a recommendation
 
 **Will Not:**

@@ -17,10 +17,15 @@ Run every command from the checkout root:
    `git fetch origin` then `git rebase origin/integration` (if the branch is already pushed, merge `origin/integration` into it instead; never force push).
 2. Set these environment variables. Names only here, never write a value into a file:
    - `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`: the gateway, as any Claude Code session has them.
-   - `JEV_API_URL`, `JEV_API_KEY`: the Jev service (a gateway virtual key).
+   - `JEV_API_URL`: the full address of the gateway's Jev route. In the run of 2026-12-23 the address that worked ended in `/v1/systemone`. The gateway guide (`docs/docs-product/ops/jev-litellm-gateway-operational-guide.md`) gives `/typesafe/v1/systemone`, which answered 401 in that run.
+   - `JEV_API_KEY`: a gateway key, not the vendor key. That run used the normal gateway key.
 
-   The Jev address must be `https`, or `http` on this machine. The model server may also be plain `http` at an IP address of our own private or Tailscale networks. The runner sends nothing to any other address and says so (this includes an `ANTHROPIC_BASE_URL` set in your user settings file).
+   Both addresses may be `https`, or plain `http` on this machine or at an IP address of our own private or Tailscale networks. The runner sends nothing to any other address and says so (this includes an `ANTHROPIC_BASE_URL` set in your user settings file).
 3. `gh` must be signed in (used only by `prepare`, which only reads).
+
+No GLM model may answer (owner, 2026-12-23). The runner asks for no model alias whose list names GLM, and `measure` stops at once if a GLM model answers. The gateway chooses the model, so the runner cannot prevent such an answer; it can only refuse it.
+
+The runner sets no spending limit (owner: cost is never a concern), but the gateway may limit the key in `JEV_API_KEY`. All Jev requests together are about 180 million input tokens (about 8 USD at 0.042 USD per million), so check that key's budget before `measure`. A rate-limited or overloaded reply (429, 529) is asked again up to three times. Known limit: `Retry-After` is read only as whole seconds, at most 60; otherwise the waits are 2, 8 and 30 seconds. A pair still refused stays unfinished, and a rerun asks it again. Change this in `run.py` only together with a new freeze.
 
 ## Steps, in order
 
@@ -44,7 +49,7 @@ uv run python -I .dev/issues/1104/research/run.py mine
 
 Check: it prints the number of candidate pairs and the pairs as numbers only.
 
-### 3. probe (paid: one call per model and one Jev question)
+### 3. probe (paid: one call per model and one to Jev)
 
 ```
 uv run python -I .dev/issues/1104/research/run.py probe
@@ -65,13 +70,23 @@ uv run python -I .dev/issues/1104/research/run.py label
 
 Check: `pairs still without a verdict: 0` (run it again if not), and `hold-out pairs confirmed:` 20 or more. Fewer than 20 is reported as it is; nothing is padded.
 
-### 5. freeze (free)
+### 5. calibrate (paid: 14 Jev requests)
+
+```
+uv run python -I .dev/issues/1104/research/run.py calibrate
+```
+
+It asks Jev the four questions (shared work, same command or file, blocked by, blocks) about the known target of each of the 14 labelled pairs and sets the threshold just under the weakest of them (never under 0.05 or over 0.70). It never reads the hold-out. The threshold and the 14 results are saved in `manifest.json`.
+
+Check: it prints `development pairs: 14`, the lowest target score and the threshold. A `targets under the threshold:` line means Jev scores those targets under 0.05. Run it before the first freeze. Changing the questions after a scored run would tune them on seen results.
+
+### 6. freeze (free)
 
 ```
 uv run python -I .dev/issues/1104/research/run.py freeze
 ```
 
-Check: it prints the freeze id and, if any, the blocked arms. It stops when pairs lack a verdict, when `probe` has not run, or when the `baseline` probe failed.
+Check: it prints the freeze id and, if any, the blocked arms. It stops when pairs lack a verdict, when `probe` has not run, when the `baseline` probe failed, or when Jev passed `probe` and `calibrate` has not run for the current requests (questions, model, rule, pairs or how the request is built).
 
 From here on, do not change the runner, the scorer, the manifest, the cases, the check's own files, or these settings in your Claude Code user settings file: hooks, permissions, env, outputStyle, enabledPlugins, effortLevel, alwaysThinkingEnabled. Any change needs `freeze --replace` and a rerun of every `measure` command:
 
@@ -79,7 +94,7 @@ From here on, do not change the runner, the scorer, the manifest, the cases, the
 uv run python -I .dev/issues/1104/research/run.py freeze --replace
 ```
 
-### 6. measure (paid)
+### 7. measure (paid)
 
 Run the current check first. A blocked arm refuses to run; leave its lines out.
 
@@ -104,11 +119,11 @@ Check: each pair ends `ok`. A rerun of the same command retries only unfinished 
 
 If the gateway starts serving another model for an id that `probe` recorded, the pair ends `unavailable`. If that stays, run `probe` again, `freeze --replace`, and measure again.
 
-It stops on: a file or setting that differs from the freeze (it names it), and the Jev spend limit of 5 USD (the running estimate is in `data/jev-spend.json`).
+It stops on: a file or setting that differs from the freeze (it names it), and an answer from a GLM model.
 
 The full check and the panel are not run at 10,000 issues; their figures there are projected.
 
-### 7. score, report, verify (free, offline)
+### 8. score, report, verify (free, offline)
 
 ```
 uv run python -I .dev/issues/1104/research/run.py score
@@ -117,6 +132,17 @@ uv run python -I .dev/issues/1104/research/run.py verify
 ```
 
 Check: `score` prints pass or fail per arm and the cheapest passing arm; `report` writes `report.md`; `verify` ends `verify: ok`. `verify` names each problem, including missing or unfinished records of an arm that was not blocked.
+
+## What happened in the run of 2026-12-23
+
+- **Jev address that worked:** `JEV_API_URL` was `http://192.168.133.101:4000/v1/systemone` with the normal gateway key, and Jev answered as `jev-1.14.0`. The `/typesafe` path in the gateway guide answered 401.
+- **Unfinished by decision:** the Review Panel (rate limit, then quota, of one seat's model) and four Jev cases at 10,000 issues.
+- **Finishing the report:** instead of `score`, `report` and `verify`, run `finish.py`. With `--write` it rebuilds `results.json`, `report.md` (with `addendum.md` in it), `measurements.jsonl` and `figures.json`; without it, it only checks them. It passes only when the unfinished records are the sole problems.
+
+```
+uv run python -I .dev/issues/1104/research/finish.py --write
+uv run python -I .dev/issues/1104/research/finish.py
+```
 
 ## One limit of the 1,000-issue set
 

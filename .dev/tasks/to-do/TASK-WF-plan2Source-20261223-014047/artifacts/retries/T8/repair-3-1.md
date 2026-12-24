@@ -1,0 +1,4 @@
+b4ee47a1b659844602736e6a9277070fa945a141
+reviewed=c3fe8b584ab5a42ddd7e3571540ca004b65ae8ef ref=r3-1
+F3.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/cli/review/decide/pipeline/quick.py:13 anchor=src/superclaude/cli/review/decide/pipeline/quick.py:431 chk=n,y,n,n family=symlink-claim fix=Call `_refuse_links` on the stored reply copy and its folder before reading it, add a test, and reword lines 13-14 to say that other run files are replaced without following a link first=A3 origin=new: The file's opening note says a symbolic link at any name the command reads or writes in the run folder is refused. That is not true for files inside its subfolders. On a second `--finish`, the stored copy of a seat reply is read straight through a link. Links planted where a call brief or stored reply is about to be written are replaced, not refused.
+applied tree=5facb0e4b181aaab00cb44e78cc4edc782837107

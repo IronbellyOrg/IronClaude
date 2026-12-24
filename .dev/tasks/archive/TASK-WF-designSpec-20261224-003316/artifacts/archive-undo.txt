@@ -1,0 +1,1 @@
+{"created_contract": true, "made_artifacts": false, "ops": [["ins", 5, "unresolved:"], ["ins", 6, "  - \"SUPERSEDED: replaced by a newer package; the replacement id is unrecorded.\""]]}

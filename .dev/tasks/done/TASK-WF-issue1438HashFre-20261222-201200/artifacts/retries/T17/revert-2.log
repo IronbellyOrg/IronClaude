@@ -1,0 +1,6 @@
+MOVED ./artifacts/t17-test.log -> .dev/tasks/to-do/TASK-WF-issue1438HashFre-20261222-201200/artifacts/retries/T17/artifacts-2/t17-test.log
+SWEEP refs/superclaude/implement/TASK-WF-issue1438HashFre-20261222-201200/retry/T17/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED tests/review/test_review_cross_caller.py
+RESTORED tests/review/test_review_panel_reflect_profile.py
+DONE
