@@ -555,6 +555,29 @@ def _trim_history(
 # --- The command -------------------------------------------------------------------------
 
 
+def _objective(entry: dict) -> str:
+    return str(entry.get("objective") or "")
+
+
+def _is_coordinator(entry: dict, scope) -> bool:
+    """The entry is the coordinator Run of this project: ``COORD-<main checkout folder name>``."""
+    if scope.main is None:
+        return False
+    name = re.escape(scope.main.name)
+    return re.match(rf"COORD-{name}(?![A-Za-z0-9._-])", _objective(entry)) is not None
+
+
+def _read_order(entry: dict, scope) -> tuple[bool, bool, float]:
+    """Sort key of the ledger Runs: the coordinator Run, then Runs with a running worker, then
+    newest activity first; an entry without ``last_active_at`` counts as newest (issue 1699)."""
+    active = probes.parse_time(entry.get("last_active_at"))
+    return (
+        not _is_coordinator(entry, scope),
+        entry.get("live_workers") is not True,
+        float("-inf") if active is None else -active.timestamp(),
+    )
+
+
 def _build_context(
     now: datetime,
     span: timedelta,
@@ -572,11 +595,13 @@ def _build_context(
     """
     stage = "args"
     try:
-        budget = probes.Budget()
+        # 25 s of the total are kept for the worktree and transcript reads (issue 1699)
+        budget = probes.Budget(reserve_s=25.0)
         run_source = None
         bound: tuple[
             str, ...
         ] = ()  # explicit --run ids and ledger Runs are never bound
+        exempt: tuple[str, ...] = ()
         if not runs:
             stage = "bind"
             try:
@@ -597,8 +622,19 @@ def _build_context(
                 # Keep a ledger Run unless every worktree id it names lies outside the project, and
                 # leave out a Run idle for more than 7 days (`entry_recent`; the header counts them).
                 in_scope = [e for e in data["runs"] if ledger_entry_in_scope(e, scope)]
-                recent = [e for e in in_scope if ledger.entry_recent(e, now)]
+                # A coordinator Run (``COORD-...``) is kept however old it is.
+                recent = [
+                    e
+                    for e in in_scope
+                    if ledger.entry_recent(e, now) or _objective(e).startswith("COORD-")
+                ]
+                recent.sort(key=lambda e: _read_order(e, scope))
                 runs = tuple(entry["id"] for entry in recent)
+                exempt = tuple(
+                    e["id"]
+                    for e in recent
+                    if _is_coordinator(e, scope) or e.get("live_workers") is True
+                )
                 run_source = ledger.source_line(data, now, len(in_scope) - len(recent))
         last_scan = ledger.last_scan(
             ledger.ledger_path(None)
@@ -613,6 +649,7 @@ def _build_context(
             last_scan,
             scope,
             bound,
+            exempt,
         )
     except (click.UsageError, probes.BindingError):
         raise

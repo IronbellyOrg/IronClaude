@@ -1,0 +1,17 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1699/.dev/reflect/pre-issueSummary-20261224191804/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1699/.dev/reflect/pre-issueSummary-20261224191804/audit.log
+confidence_calibrated: 0.64
+escalation_rule_matched: 6
+coverage_pct: 1.0
+coverage_pct_union: 0.857
+coverage_degraded: parsed-sparse
+merge_method: adversarial
+adversarial_convergence_score: 0.89
+citations_total: 49
+citations_dropped: 3
+evidence_validator_ran: true
+finding_counts: {blocking: 3, label_high: 1, medium: 12, note: 5}

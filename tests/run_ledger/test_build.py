@@ -289,7 +289,9 @@ def test_workers_not_fetched_for_runs_already_in():
         fixed_now,
     )
     fetched = {c[3] for c in fake.calls if c[1] == "worker-list"}
-    assert fetched == {rid(3)}
+    # rid(1) is also read: its Orca time is older than the cutoff, so it is checked for a
+    # running worker (issue 1699); rid(2) is new and recent, so it is not
+    assert fetched == {rid(1), rid(3)}
     assert sorted(e["id"] for e in data["runs"]) == [rid(1), rid(2)]
     assert data["orca"] == {"runs_listed": 3, "worktrees_listed": 1}
     assert data["version"] == 1

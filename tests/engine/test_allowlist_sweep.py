@@ -38,6 +38,14 @@ RUN_LEDGER_ACCEPTED = [
         *("orchestration", "worker-list", "--run", RUN, "--json"),
         *("--limit", "50", "--cursor", CURSOR),
     ),
+    (
+        "orchestration",
+        "worker-show",
+        "--dispatch",
+        "ctx_0123456789ab",
+        "--json",
+        "--full",
+    ),
 ]
 
 

@@ -38,7 +38,7 @@ The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `spr
 
 | Option | Meaning |
 |--------|---------|
-| `--run TEXT` | Orca Run id to read; repeat for several. Default: the Run bound to this terminal; with none bound, the Runs listed in the [Run ledger](run-ledger.md) (it stops only when no ledger exists). It leaves out Runs idle for more than 7 days unless one holds a live worktree or was just added by the hook, and the report header says how many it left out. |
+| `--run TEXT` | Orca Run id to read; repeat for several. Default: the Run bound to this terminal; with none bound, the Runs listed in the [Run ledger](run-ledger.md) (it stops only when no ledger exists). It leaves out Runs idle for more than 7 days unless one holds a live worktree, was just added by the hook or is a `COORD-` Run, and the report header says how many it left out. |
 | `--window TEXT` | Activity window, `<N>h` or `<N>d`, at most `720h` or `30d`. Default `6h`. |
 | `--root TEXT` | Checkout root. Default: found from the current folder. |
 | `--output TEXT` | Report folder, `<root>/.dev/sweeps/` or below. Default `<root>/.dev/sweeps/`. |

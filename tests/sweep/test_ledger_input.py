@@ -249,3 +249,4 @@ def test_a_cursor_inside_the_policy_form_is_sent_back(cursor):
 def test_the_ledgers_cursor_pattern_is_the_one_the_policy_uses():
     # ``ledger.py`` may not import it from ``probes`` (tests/run_ledger/test_imports.py)
     assert run_ledger._CURSOR_PATTERN == probes.CURSOR_RE
+    assert run_ledger._DISPATCH_PATTERN == probes.DISPATCH_ID_RE

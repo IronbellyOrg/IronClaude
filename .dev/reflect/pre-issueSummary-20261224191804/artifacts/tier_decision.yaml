@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 6
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 2
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "Calibrated confidence 0.64 is under 0.85, and the source is parsed-sparse (9 inferred rows over 5 parsed), which forbids a Tier 1 stop."
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: "gateway: the model aliases of this session resolve to gateway ids (claude-gw-*)"

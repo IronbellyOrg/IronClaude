@@ -21,7 +21,8 @@ keeps every row silently and reports nothing (a recovery seed reports the full s
 first complete read comes after the seed (``DetectorState.sources``) joins the baseline silently, and a
 row is only "gone" when its own source was scanned complete in the same observation. An ``inbox:`` row
 is add-only (issue 1347, stage 2, Task 12): the inbox is only peeked, so a message that leaves it was
-read, which is no change; its record is dropped silently (and only after a complete read of the inbox).
+read or dropped past the newest 200 rows (``sweep/inbox_source.py``); neither counts as a change and
+its record is dropped silently (and only after a complete read of the inbox).
 
 Decision kinds are muted (issue 989, requirements section 8.7, FR-027): the watcher emits no
 ``new_decision`` and no decision bootstrap (a ``bootstrap`` with ``full_state`` false), so
@@ -452,8 +453,9 @@ def detect(
         if source_of(row_id) in (SOURCE_INBOX, SOURCE_PR):
             # add-only (issue 1347, stage 2, Task 12; Task 11 after the owner's ruling of 2026-12-22 that the
             # merged pull request check moves to issue 1593): the inbox is only peeked, so a message that is
-            # no longer there was read by the coordinator, and a pull request that is no longer in the open
-            # list was closed or merged; neither is a change, so the record is just dropped
+            # no longer there was read by the coordinator or dropped past the newest 200 rows
+            # (``sweep/inbox_source.py``), and a pull request that is no longer in the open list was closed
+            # or merged; neither counts as a change, so the record is just dropped
             baseline.pop(row_id, None)
             snapshot.pop(row_id, None)
             continue

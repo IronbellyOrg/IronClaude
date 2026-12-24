@@ -45,6 +45,7 @@ import dataclasses
 import json
 import re
 import unicodedata
+from datetime import datetime
 
 from superclaude import __version__
 from superclaude.contracts import progress as progress_contract
@@ -203,9 +204,15 @@ def _age_text(seconds: int | None) -> str:
     return f"{seconds // 86400}d {seconds % 86400 // 3600}h"
 
 
-def _wait_age_s(row: ClassifiedRow, ctx: SweepContext) -> int | None:
+def _age_now(result: SweepResult, ctx: SweepContext) -> datetime:
+    """The time ages count from: the end of the scan, as ``classify_all`` compares record times
+    (issue 1699), so what was stamped while the sweep read is not "in the future"."""
+    return max(ctx.now, result.collected_end)
+
+
+def _wait_age_s(row: ClassifiedRow, now: datetime) -> int | None:
     """Seconds since a wait began (SP-15): the earlier of a blocked contract's file time and
-    the agentWait time; None when neither is known or the earlier one is in the future."""
+    the agentWait time; None when neither is known or the earlier one is after ``now``."""
     orca, contract = row.row.orca, row.row.contract
     times = []
     if contract is not None and contract.worker_status == "blocked":
@@ -215,7 +222,7 @@ def _wait_age_s(row: ClassifiedRow, ctx: SweepContext) -> int | None:
     known = [t for t in times if t is not None]
     if not known:
         return None
-    seconds = int((ctx.now - min(known)).total_seconds())
+    seconds = int((now - min(known)).total_seconds())
     return seconds if seconds >= 0 else None
 
 
@@ -363,7 +370,7 @@ def _open_asks(result: SweepResult, ctx: SweepContext) -> list:
         stamp = item[0].record_ts
         if stamp is None:
             return None
-        seconds = int((ctx.now - stamp).total_seconds())
+        seconds = int((_age_now(result, ctx) - stamp).total_seconds())
         return seconds if seconds >= 0 else None
 
     ordered = sorted(
@@ -474,7 +481,8 @@ def _waiting_a(result: SweepResult, ctx: SweepContext) -> str:
         if r.classification.waiting_kind == "a"
         and r.classification.rule != "terminal_ask"
     ]
-    aged = [(_wait_age_s(r, ctx), r) for r in rows]
+    now = _age_now(result, ctx)
+    aged = [(_wait_age_s(r, now), r) for r in rows]
     # Oldest first, tie-break by ID; rows of unknown age follow as their own group.
     known = sorted(
         ((a, r) for a, r in aged if a is not None),

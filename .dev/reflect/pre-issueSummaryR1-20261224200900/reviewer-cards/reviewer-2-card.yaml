@@ -1,0 +1,15 @@
+persona: qa
+model_class: haiku
+verdict: FAIL
+self_confidence: 0.96
+findings:
+  - id: Q1
+    grade: "Blocking (Decision)"
+    claim: "A running worker is protected only in a Run with no readable time; a Run with an old readable time and an unfinished Task is never checked for running workers and is dropped."
+    evidence: "plan:32-45; source.md:72; src/superclaude/cli/sweep/ledger.py:399-407,121-127"
+    fix: "Check for running workers in old timestamped Runs too and reconcile the workers-not-fetched test."
+  - id: Q2
+    grade: "Blocking (Decision)"
+    claim: "A TaskStop call counts as the end of a job with no successful result required, so a failed stop can show a worker as waiting while its job runs."
+    evidence: "plan:78-84; source.md:80"
+    fix: "Count a stop only when its result succeeded; test a failed stop."

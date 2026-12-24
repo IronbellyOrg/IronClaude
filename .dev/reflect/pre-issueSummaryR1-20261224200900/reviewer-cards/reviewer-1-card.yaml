@@ -1,0 +1,50 @@
+persona: analyzer
+model_class: opus
+verdict: FAIL
+self_confidence: 0.93
+findings:
+  - id: B1
+    grade: "Blocking (Decision)"
+    claim: "Task 7's rule breaks two existing tests in tests/coord_watch/test_changes.py that pin an unmarked snapshot record over a live held one and a live unmarked row that is never carried."
+    evidence: "plan:118,124; tests/coord_watch/test_changes.py:1368-1394; src/superclaude/cli/coord_watch/pending.py:259-282"
+    fix: "Apply the rule only to rows present in both snapshot and live baseline, never replace an unmarked snapshot record with a held or joined live one, and require test_changes.py to pass."
+  - id: B2
+    grade: "Blocking (Decision)"
+    claim: "A Run that returns to the ledger because a task changed has no previous entry, is treated as first sight and dated by its old Dispatch."
+    evidence: "plan:37-39; source.md:97; src/superclaude/cli/sweep/ledger.py:175-183,124-127"
+    fix: "If the previous ledger was built with the new rule and does not hold the Run, use the build time."
+  - id: B3
+    grade: "Blocking (Decision)"
+    claim: "The plan does not say whether an existing entry without state is first sight or a change, so the first build can date all old Runs now."
+    evidence: "plan:37-39,44; ledger.py:186-203"
+    fix: "A previous entry without state or without a readable last_active_at is first sight; test an old-format ledger."
+  - id: B4
+    grade: "Blocking (Decision)"
+    claim: "Running requires liveness live, so an unfinished worker that Orca cannot confirm counts as not running."
+    evidence: "plan:36,53; source.md:72; src/superclaude/cli/sweep/models.py:186"
+    fix: "Running is outcome in_progress with liveness other than exited, in Tasks 1 and 2; test unverifiable."
+  - id: R1
+    grade: "Medium"
+    claim: "Task 2 does not say which reason a reserve-skipped worker-show records."
+    evidence: "plan:53; observation.py:353-358,390-393; classify.py:1197-1204"
+    fix: "Use budget.budget_reason() and test it."
+  - id: R2
+    grade: "Medium"
+    claim: "Task 1 does not say where liveness and outcome sit in concise and full worker rows."
+    evidence: "plan:35-36; tests/sweep/fixtures/live-worker-list-concise.json:5-29"
+    fix: "Name both forms and test with the short capture."
+  - id: R3
+    grade: "Medium"
+    claim: "A failed extra worker list would stop the whole ledger build."
+    evidence: "plan:34,39; ledger.py:303,399-408"
+    fix: "Catch the failure for these extra reads, keep the Run, use the build time."
+  - id: R4
+    grade: "Medium"
+    claim: "The coordinator Run is matched by folder name, the rest of the program uses the origin repository name."
+    evidence: "plan:53; src/superclaude/cli/asks/relay.py:338-362"
+    fix: "Use the origin name and the existing boundary rule."
+  - id: N1
+    grade: "Note"
+    claim: "tests/engine/test_callsite_inventory.py needs a new entry for the worker-show call."
+    evidence: "plan:45; tests/engine/test_callsite_inventory.py:72-73"
+    fix: "Say the inventory is updated."

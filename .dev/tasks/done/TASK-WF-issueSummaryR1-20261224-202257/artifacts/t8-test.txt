@@ -1,0 +1,7 @@
+the half-rewritten file test run 5 times, then the whole file once:
+1 passed, 68 deselected, 1 warning in 1.51s
+1 passed, 68 deselected, 1 warning in 0.65s
+1 passed, 68 deselected, 1 warning in 0.52s
+1 passed, 68 deselected, 1 warning in 0.46s
+1 passed, 68 deselected, 1 warning in 0.19s
+69 passed, 1 warning in 2.30s

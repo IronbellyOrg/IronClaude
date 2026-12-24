@@ -1,0 +1,711 @@
+diff --git a/docs/developer-guide/sweep-engine.md b/docs/developer-guide/sweep-engine.md
+index 199439f46..3a0346f63 100644
+--- a/docs/developer-guide/sweep-engine.md
++++ b/docs/developer-guide/sweep-engine.md
+@@ -29,7 +29,7 @@ Stage 3 (issue 1399) moves the ask relay onto the tick as the `asks` module: it
+ 
+ **Process model.** One command, `superclaude engine tick --root <checkout>`, meant to run once a minute from cron; no resident process. `engine/schedule.py` holds the non-waiting tick lock and the due rule, and `engine/worker.py` runs the due modules in a child process group with its own deadline. The `asks` module is one of the tick's modules (issue 1399): the Orca automation and its precheck are retired, and `asks relay --check` is only a command a person can run.
+ 
+-**The worker's working folder (issue 1330).** The worker starts in `/`, never in the scanned checkout, so a relative program name, a relative `PATH` entry or an empty `PATH` element cannot resolve to a file the checkout planted. The checkout reaches a module only as the absolute `ctx.root`, taken from `--root`. `worker_cwd` in `engine/worker.py` refuses to start when the root is `/` itself, when `/` is not owned by root or the engine user, or when group or others can write it; `engine tick` then exits 1 with one fixed reason on stderr (`root_holds_cwd`, `cwd_not_owned` or `cwd_group_or_other_writable`) and writes nothing. The cleaning of the worker's environment in `_worker_env` stays, because a working folder does not stop an absolute path into the checkout; an absolute startup option into the checkout (`BASH_ENV=/<checkout>/x.sh`, an absolute `--require` in `NODE_OPTIONS`) is that separate concern. A module never passes `cwd=root` to a child, and a test in `tests/engine/test_callsite_inventory.py` fails on any new `cwd=` or `os.chdir` site. The state home is resolved once to an absolute path, and `XDG_STATE_HOME`, `SUPERCLAUDE_RUN_LEDGER` and `SUPERCLAUDE_ASK_LEDGER` are made absolute for the worker (a ledger value that starts with `~` is left for the worker to expand). `/` is an ancestor of every checkout and holds writable folders (`/tmp`, `/var/tmp`, `/dev/shm`), so no module may build a relative name that starts there or spells the checkout's own path. Not supported on the tick path: a state home inside the checkout, a relative `HOME` for anything but engine state, `TMPDIR`, `SSH_*`, `GIT_*`, a relative `XDG_STATE_HOME` for `engine status` run from another folder, and `ORCA_CLI_CWD`. A tick with no Orca identity takes the Run ledger instead of asking Orca which Run it belongs to, so it needs a present, fresh one (run `superclaude sweep ledger` first). That fallback leaves out Runs idle for more than 7 days unless they hold a live worktree or were just added by the hook (see `docs/user-guide/run-ledger.md`).
++**The worker's working folder (issue 1330).** The worker starts in `/`, never in the scanned checkout, so a relative program name, a relative `PATH` entry or an empty `PATH` element cannot resolve to a file the checkout planted. The checkout reaches a module only as the absolute `ctx.root`, taken from `--root`. `worker_cwd` in `engine/worker.py` refuses to start when the root is `/` itself, when `/` is not owned by root or the engine user, or when group or others can write it; `engine tick` then exits 1 with one fixed reason on stderr (`root_holds_cwd`, `cwd_not_owned` or `cwd_group_or_other_writable`) and writes nothing. The cleaning of the worker's environment in `_worker_env` stays, because a working folder does not stop an absolute path into the checkout; an absolute startup option into the checkout (`BASH_ENV=/<checkout>/x.sh`, an absolute `--require` in `NODE_OPTIONS`) is that separate concern. A module never passes `cwd=root` to a child, and a test in `tests/engine/test_callsite_inventory.py` fails on any new `cwd=` or `os.chdir` site. The state home is resolved once to an absolute path, and `XDG_STATE_HOME`, `SUPERCLAUDE_RUN_LEDGER` and `SUPERCLAUDE_ASK_LEDGER` are made absolute for the worker (a ledger value that starts with `~` is left for the worker to expand). `/` is an ancestor of every checkout and holds writable folders (`/tmp`, `/var/tmp`, `/dev/shm`), so no module may build a relative name that starts there or spells the checkout's own path. Not supported on the tick path: a state home inside the checkout, a relative `HOME` for anything but engine state, `TMPDIR`, `SSH_*`, `GIT_*`, a relative `XDG_STATE_HOME` for `engine status` run from another folder, and `ORCA_CLI_CWD`. A tick with no Orca identity takes the Run ledger instead of asking Orca which Run it belongs to, so it needs a present, fresh one (run `superclaude sweep ledger` first). That fallback leaves out Runs idle for more than 7 days unless they hold a live worktree, were just added by the hook or are a `COORD-` Run (see `docs/user-guide/run-ledger.md`).
+ 
+ **Configuration, registration and state location.** Frequency is `ModuleSpec.cadence_s`. Each module declares one frozen `SPEC` in its own package (`sweep/module.py`, `asks/module.py`, `coord_watch/module.py`). `engine/registry.py` holds the tuple `MODULES` of `"module:attr"` strings, in that order, and imports them inside `modules()` only. There is no config file. Engine state lives under `$XDG_STATE_HOME/superclaude/engine/<root-key>/`; the files the modules already own (`asks.json`, `run-ledger.json`) stay where they are.
+ 
+@@ -63,7 +63,7 @@ Stage 3 (issue 1399) moves the ask relay onto the tick as the `asks` module: it
+ 
+ **What the sweep module reads and publishes (issues 1142, 1285 and 1347).** These limits matter when a tick says `degraded` or the watcher does not seed:
+ 
+-- **The 7-day cutoff.** With no `--run` and no bound Run (a tick has no Orca identity: `gather` builds its context with `guess_terminal=False`), the sweep takes its Runs from the Run ledger and leaves out a Run whose `last_active_at` is more than 7 days old (`STALE_TASK_DAYS`, `ledger.entry_recent`). Orca sends no time on Run or Task rows today, so the ledger build dates those Runs itself (`ledger._date_entry`; "Dating a Run" in `docs/user-guide/run-ledger.md`). A Run that holds a live worktree or was added by the hook stays; an entry with no usable `last_active_at` is dropped only when `stale_open_tasks_only` is true. The report header counts the Runs left out (`commands.py`, the ledger branch; `source_line` in `ledger.py`).
++- **The 7-day cutoff.** With no `--run` and no bound Run (a tick has no Orca identity: `gather` builds its context with `guess_terminal=False`), the sweep takes its Runs from the Run ledger and leaves out a Run whose `last_active_at` is more than 7 days old (`STALE_TASK_DAYS`, `ledger.entry_recent`). Orca sends no time on Run or Task rows today, so the ledger build dates those Runs itself (`ledger._date_entry`; "Dating a Run" in `docs/user-guide/run-ledger.md`). A Run that holds a live worktree or was added by the hook stays, and so does a Run whose objective starts with `COORD-`; an entry with no usable `last_active_at` is dropped only when `stale_open_tasks_only` is true. The report header counts the Runs left out (`commands.py`, the ledger branch; `source_line` in `ledger.py`). The kept Runs are read in this order: the coordinator Run (`COORD-<main checkout folder name>`), then Runs with a running worker (`live_workers`), then newest activity. The command's `Budget` keeps 25 s back (`reserve_s`): below that it starts no `worker-show` for a worker that is not running, and no `worker-list` or `task-list` for a ledger Run that is neither the coordinator Run nor has a running worker; each skip is an unscanned source.
+ - **Transcript limits.** A transcript up to 4 MiB (`TRANSCRIPT_TAIL`) is read whole. A larger one is read backward in 1 MiB chunks (`TRANSCRIPT_CHUNK`) from its end, stopping at the first chunk that holds a person's reply, at byte 0, or after 32 MiB (`TRANSCRIPT_SCAN_CAP`); the last case records the source as unscanned with the reason `scan cap` (`SCAN_CAP_REASON`). All in `sweep/probes.py`. A transcript cut without a person's reply is `Ask coverage unknown`: its row id goes to `ask_coverage.unknown_rows` and `ask_coverage.complete` is false.
+ - **`excluded_rows`.** A cut transcript row that is older than the sweep window and that the join rules did not leave unjoined on purpose (`joins.left` in `sweep/classify.py`) is left out of ask coverage: its row id goes to `ask_coverage.excluded_rows`, and neither it nor the scan-cap source of its transcript counts against `complete` (`_ask_coverage` in `sweep/report.py`). It is not an answer and not a clean row: `asks relay` reads `excluded_rows` (`excluded_rows` in `asks/relay.py`) and an open ask of that session gets the resolution `coverage_excluded` and is no longer tracked (`asks/store.py`).
+ - **The quiet tick.** On the default report folder (`<root>/.dev/sweeps`) a tick whose scan has the same fingerprint (`sweep/contract.py`, `fingerprint`) as the last published pair, where that pair is less than 1800 s old (`QUIET_MAX_AGE_S`) and its report is still on disk, publishes no new pair: it rewrites `latest.json` to name the old report. The trim of old reports in a tick keeps the newest pair whatever its age (`keep_newest`, `_trim_history` in `sweep/commands.py`). The trim never removes a report that git tracks (it reads `git ls-files -z` in the report folder once, before the first deletion, and if that read fails it removes nothing more and writes one stderr line), with the accepted risk that an inherited `GIT_INDEX_FILE` or an absolute `GIT_DIR` can make that list read as empty and no production code guards against it. The state of this rule is `publish.json` in the module's state folder.
+@@ -141,7 +141,7 @@ The size of `engine/` in Stage 1 is recorded in the task results of the implemen
+ 
+ The tick is safe to start every minute: a second tick that finds the lock held prints `skipped_overlap` and exits 0, and a tick with nothing due starts no worker and ends in under a second. `tick` exits 0 for a module that failed, so cron does not mail on every failed attempt.
+ 
+-**Cutover step 1 (FU-4).** Install the line above, so the tick runs the sweep module only. It starts when Stage 1 is merged and the owner says go. It was installed on 2026-12-14 (runbook results table). An identity-less tick uses the Run ledger, and that fallback leaves out Runs idle for more than 7 days unless they hold a live worktree or were just added by the hook (see `docs/user-guide/run-ledger.md`); run `superclaude sweep ledger` first. Now that `coord_watch` is registered, the line of this step carries `--module sweep`; without that option the tick would also run the watcher, which is the later stage two. The exact lines of both stages, the rollback and the install route are in `docs/developer-guide/sweep-engine-runbook.md`; the install is owner gate G2.
++**Cutover step 1 (FU-4).** Install the line above, so the tick runs the sweep module only. It starts when Stage 1 is merged and the owner says go. It was installed on 2026-12-14 (runbook results table). An identity-less tick uses the Run ledger, and that fallback leaves out Runs idle for more than 7 days unless they hold a live worktree, were just added by the hook or are a `COORD-` Run (see `docs/user-guide/run-ledger.md`); run `superclaude sweep ledger` first. Now that `coord_watch` is registered, the line of this step carries `--module sweep`; without that option the tick would also run the watcher, which is the later stage two. The exact lines of both stages, the rollback and the install route are in `docs/developer-guide/sweep-engine-runbook.md`; the install is owner gate G2.
+ 
+ **Cutover step 2 (FU-7), changed by issue 1399.** The ask relay joined the tick as the `asks` module, and the Orca automation is retired instead of being switched off: no code creates it, and `superclaude asks retire-net` removes an old one (safe to run again). What stays a host step is the order: install the engine build that holds the `asks` module, check that `superclaude engine status` shows `asks` with trigger `engine-tick` and a recent complete scan, and only then run `retire-net`; before that, the old job is the only relay. The wake send of the watcher is stage two and unchanged. The live send check (X-006) of the ask send, which now carries `--from ask-relay`, has not been run; it is still a precondition that the owner runs (open item 3), and this guide does not claim it passed. The kill-point tests for the ask send remain a precondition of that live check, not of this change.
+ 
+diff --git a/docs/user-guide/cli-groups.md b/docs/user-guide/cli-groups.md
+index 6d40b5301..3366ee23e 100644
+--- a/docs/user-guide/cli-groups.md
++++ b/docs/user-guide/cli-groups.md
+@@ -38,7 +38,7 @@ The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `spr
+ 
+ | Option | Meaning |
+ |--------|---------|
+-| `--run TEXT` | Orca Run id to read; repeat for several. Default: the Run bound to this terminal; with none bound, the Runs listed in the [Run ledger](run-ledger.md) (it stops only when no ledger exists). It leaves out Runs idle for more than 7 days unless one holds a live worktree or was just added by the hook, and the report header says how many it left out. |
++| `--run TEXT` | Orca Run id to read; repeat for several. Default: the Run bound to this terminal; with none bound, the Runs listed in the [Run ledger](run-ledger.md) (it stops only when no ledger exists). It leaves out Runs idle for more than 7 days unless one holds a live worktree, was just added by the hook or is a `COORD-` Run, and the report header says how many it left out. |
+ | `--window TEXT` | Activity window, `<N>h` or `<N>d`, at most `720h` or `30d`. Default `6h`. |
+ | `--root TEXT` | Checkout root. Default: found from the current folder. |
+ | `--output TEXT` | Report folder, `<root>/.dev/sweeps/` or below. Default `<root>/.dev/sweeps/`. |
+diff --git a/docs/user-guide/orchestrator-mode.md b/docs/user-guide/orchestrator-mode.md
+index ee5ee467f..109826197 100644
+--- a/docs/user-guide/orchestrator-mode.md
++++ b/docs/user-guide/orchestrator-mode.md
+@@ -50,7 +50,7 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
+ 
+ | Option | Default | Meaning |
+ |---|---|---|
+-| `--run <id>` | the Run bound to this terminal; with none bound, the Runs of the [Run ledger](run-ledger.md) | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat for several Runs. With no `--run` and no bound Run, the sweep reads the Run ids from the Run ledger (no Orca call for that), leaves out the Runs idle for more than 7 days unless one holds a live worktree or was just added by the hook (an entry written before the cutoff existed follows its old stale flag; see [Run ledger](run-ledger.md)), and says so in the report header, with how many it left out. It stops, with exit `2` and a message ending `run "superclaude sweep ledger" first`, only when no usable ledger exists. |
++| `--run <id>` | the Run bound to this terminal; with none bound, the Runs of the [Run ledger](run-ledger.md) | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat for several Runs. With no `--run` and no bound Run, the sweep reads the Run ids from the Run ledger (no Orca call for that), leaves out the Runs idle for more than 7 days unless one holds a live worktree, was just added by the hook or is a `COORD-` Run (an entry written before the cutoff existed follows its old stale flag; see [Run ledger](run-ledger.md)), and says so in the report header, with how many it left out. It stops, with exit `2` and a message ending `run "superclaude sweep ledger" first`, only when no usable ledger exists. |
+ | `--window <N>h\|<N>d` | `6h` | How far back a session counts as active (at most `720h` or `30d`). Open Tasks, questions and unread reports are listed whatever their age. |
+ | `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. It also decides which project is read. |
+ | `--output <dir>` | `<root>/.dev/sweeps/` | That folder or one below it. |
+diff --git a/docs/user-guide/run-ledger.md b/docs/user-guide/run-ledger.md
+index 8408476d4..0a2e2ac6d 100644
+--- a/docs/user-guide/run-ledger.md
++++ b/docs/user-guide/run-ledger.md
+@@ -15,7 +15,7 @@ Source issue: IronbellyOrg/IronClaude#895. The schedule and the hook registratio
+   - the Run has a Task whose status is not `completed`, `failed` or `cancelled` (the file lists it, but the sweep still leaves it out when it has been idle for more than 7 days, see the cutoff below);
+   - the Run was created since the previous build (24 hours back when there is no readable previous ledger).
+ - It is rebuilt from scratch every time, so a settled Run drops out on the next build. The file still lists every Run that meets a rule above, however old; the 7-day cutoff below is applied when the sweep reads it. `superclaude sweep ledger --dry-run` prints how many Runs are held in only by an old `ready` or `blocked` Task (the count `open_task_stale_7d_only`).
+-- **7-day cutoff.** Each Run the build lists carries `last_active_at`: the latest of the Run's `updated_at` and its Tasks' `created_at` and `completed_at` (the Run's `created_at` when it has no `updated_at`). When the sweep takes its Run ids from the ledger (no `--run`, no bound Run), it leaves out a Run whose `last_active_at` is more than 7 days old, unless the Run holds a live worktree or was just added by the hook (`hook_added`). So a Run created 30 days ago and last active 5 days ago is swept, and a Run created 15 days ago and last active 10 days ago is not. An entry written before this field existed has no `last_active_at`; it is left out only when it is held in by old `ready` or `blocked` Tasks alone, as before. The sweep header says how many Runs the cutoff left out ("N Runs idle over 7 days left out"). A Run idle for more than 7 days drops out of sweep reports even with unfinished Tasks. The live-worktree check runs only for Runs not already held in by an unfinished Task or by the 24-hour rule, so a Run held in by an unfinished Task alone is judged by its age. A worker that Orca reports as live and in progress counts as activity: the build dates such a Run now (see "Dating a Run"). A running worker that Orca cannot confirm as live does not do that. `--run <id>` is never cut: a Run you name is always read.
++- **7-day cutoff.** Each Run the build lists carries `last_active_at`: the latest of the Run's `updated_at` and its Tasks' `created_at` and `completed_at` (the Run's `created_at` when it has no `updated_at`). When the sweep takes its Run ids from the ledger (no `--run`, no bound Run), it leaves out a Run whose `last_active_at` is more than 7 days old, unless the Run holds a live worktree, was just added by the hook (`hook_added`) or has an objective starting with `COORD-` (a coordinator Run). The sweep reads the coordinator Run of this project (`COORD-<main checkout folder name>`) first, then Runs with a running worker, then the rest by newest activity, and keeps the last 25 s of its time budget for the worktree and transcript reads (skipped Orca calls show as unscanned). So a Run created 30 days ago and last active 5 days ago is swept, and a Run created 15 days ago and last active 10 days ago is not. An entry written before this field existed has no `last_active_at`; it is left out only when it is held in by old `ready` or `blocked` Tasks alone, as before. The sweep header says how many Runs the cutoff left out ("N Runs idle over 7 days left out"). A Run idle for more than 7 days drops out of sweep reports even with unfinished Tasks. The live-worktree check runs only for Runs not already held in by an unfinished Task or by the 24-hour rule, so a Run held in by an unfinished Task alone is judged by its age. A worker that Orca reports as live and in progress counts as activity: the build dates such a Run now (see "Dating a Run"). A running worker that Orca cannot confirm as live does not do that. `--run <id>` is never cut: a Run you name is always read.
+ - **Dating a Run.** Current Orca sends no time on Run or Task rows, so for a kept Run with no usable time the build sets `last_active_at` itself. A worker Orca reports as live and in progress dates the Run now. Otherwise the build compares a fingerprint of the Run's Task statuses and worker results (`state`) with the previous build: unchanged keeps the date, changed dates it now. A Run that a previous ledger built this way (top-level `dating: 1`) does not list is dated now too. Any other Run with no earlier record to compare with takes the start or finish time of its newest Dispatch from one `worker-show` call; only those two times are used, and with no Dispatch or no readable reply it is dated now. A Run whose Orca time is older than the cutoff is also checked for a live worker, which dates it now. A Run left out this way drops its open `blocked` questions and frozen-plan marks from the report, and a session whose worktree still exists can return as a row built from its log. The entry records `live_workers: true` when a worker is in progress and not exited.
+ - Safe failure: on any Orca failure, or on a result that looks broken (no worktrees listed, no Runs listed while a ledger exists, or zero Runs kept while the old ledger had Runs and a Run is under 24 hours old), the old ledger is left untouched, one reason starting `orca-failure:` or `implausible:` goes to stderr, and the exit code is 1. Exit 2 is a usage error and exit 3 is a lock timeout. `--accept-empty` overrides only the zero-Runs check.
+ - `superclaude sweep ledger --add <run_id>` appends one Run to the existing ledger at once, with no Orca call. The hook below uses it.
+diff --git a/src/superclaude/cli/sweep/commands.py b/src/superclaude/cli/sweep/commands.py
+index 368436d20..760c934d7 100644
+--- a/src/superclaude/cli/sweep/commands.py
++++ b/src/superclaude/cli/sweep/commands.py
+@@ -555,6 +555,29 @@ def _trim_history(
+ # --- The command -------------------------------------------------------------------------
+ 
+ 
++def _objective(entry: dict) -> str:
++    return str(entry.get("objective") or "")
++
++
++def _is_coordinator(entry: dict, scope) -> bool:
++    """The entry is the coordinator Run of this project: ``COORD-<main checkout folder name>``."""
++    if scope.main is None:
++        return False
++    name = re.escape(scope.main.name)
++    return re.match(rf"COORD-{name}(?![A-Za-z0-9._-])", _objective(entry)) is not None
++
++
++def _read_order(entry: dict, scope) -> tuple[bool, bool, float]:
++    """Sort key of the ledger Runs: the coordinator Run, then Runs with a running worker, then
++    newest activity first; an entry without ``last_active_at`` counts as newest (issue 1699)."""
++    active = probes.parse_time(entry.get("last_active_at"))
++    return (
++        not _is_coordinator(entry, scope),
++        entry.get("live_workers") is not True,
++        float("-inf") if active is None else -active.timestamp(),
++    )
++
++
+ def _build_context(
+     now: datetime,
+     span: timedelta,
+@@ -572,11 +595,13 @@ def _build_context(
+     """
+     stage = "args"
+     try:
+-        budget = probes.Budget()
++        # 25 s of the total are kept for the worktree and transcript reads (issue 1699)
++        budget = probes.Budget(reserve_s=25.0)
+         run_source = None
+         bound: tuple[
+             str, ...
+         ] = ()  # explicit --run ids and ledger Runs are never bound
++        exempt: tuple[str, ...] = ()
+         if not runs:
+             stage = "bind"
+             try:
+@@ -597,8 +622,19 @@ def _build_context(
+                 # Keep a ledger Run unless every worktree id it names lies outside the project, and
+                 # leave out a Run idle for more than 7 days (`entry_recent`; the header counts them).
+                 in_scope = [e for e in data["runs"] if ledger_entry_in_scope(e, scope)]
+-                recent = [e for e in in_scope if ledger.entry_recent(e, now)]
++                # A coordinator Run (``COORD-...``) is kept however old it is.
++                recent = [
++                    e
++                    for e in in_scope
++                    if ledger.entry_recent(e, now) or _objective(e).startswith("COORD-")
++                ]
++                recent.sort(key=lambda e: _read_order(e, scope))
+                 runs = tuple(entry["id"] for entry in recent)
++                exempt = tuple(
++                    e["id"]
++                    for e in recent
++                    if _is_coordinator(e, scope) or e.get("live_workers") is True
++                )
+                 run_source = ledger.source_line(data, now, len(in_scope) - len(recent))
+         last_scan = ledger.last_scan(
+             ledger.ledger_path(None)
+@@ -613,6 +649,7 @@ def _build_context(
+             last_scan,
+             scope,
+             bound,
++            exempt,
+         )
+     except (click.UsageError, probes.BindingError):
+         raise
+diff --git a/src/superclaude/cli/sweep/ledger.py b/src/superclaude/cli/sweep/ledger.py
+index c00a7694a..40228bb7c 100644
+--- a/src/superclaude/cli/sweep/ledger.py
++++ b/src/superclaude/cli/sweep/ledger.py
+@@ -39,6 +39,7 @@ from superclaude.cli.engine.state import (
+ )
+ from superclaude.cli.engine.state import locked as _locked
+ 
++from .models import outcome_liveness, worker_running
+ from .probes import RUN_ID_RE, parse_time
+ 
+ TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled"})
+@@ -339,18 +340,6 @@ _DISPATCH_PATTERN = r"ctx_[0-9a-f]{12}"
+ DATING = 1  # the top-level mark of a ledger built with these rules
+ 
+ 
+-def _outcome_liveness(worker: object) -> tuple[object, object]:
+-    """``(outcome, liveness)`` of a worker row: top level when concise, under ``projection`` when full."""
+-    if not isinstance(worker, dict):
+-        return None, None
+-    projection = worker.get("projection")
+-    projection = projection if isinstance(projection, dict) else {}
+-    liveness = worker.get("liveness") or projection.get("liveness")
+-    if isinstance(liveness, dict):
+-        liveness = liveness.get("verdict")
+-    return worker.get("outcome") or projection.get("outcome"), liveness
+-
+-
+ def _fingerprint(tasks: list, workers: list) -> str:
+     """Changes when a Task or a worker changes; liveness is left out, it flips on its own."""
+     parts = [
+@@ -360,7 +349,7 @@ def _fingerprint(tasks: list, workers: list) -> str:
+             [
+                 w.get("dispatchId"),
+                 w.get("state") or w.get("dispatchStatus"),
+-                _outcome_liveness(w)[0],
++                outcome_liveness(w)[0],
+             ]
+         )
+         for w in workers
+@@ -421,9 +410,8 @@ def _date_entry(
+                 if "state" in kept:
+                     entry["state"] = kept["state"]
+             return
+-    read = [_outcome_liveness(w) for w in workers]
+-    live = ("in_progress", "live") in read
+-    if any(o == "in_progress" and v != "exited" for o, v in read):
++    live = ("in_progress", "live") in [outcome_liveness(w) for w in workers]
++    if any(worker_running(w) for w in workers):
+         entry["live_workers"] = True
+     if live:
+         entry["last_active_at"] = iso_utc(generated)
+diff --git a/src/superclaude/cli/sweep/models.py b/src/superclaude/cli/sweep/models.py
+index 33cb0fb86..0c8908208 100644
+--- a/src/superclaude/cli/sweep/models.py
++++ b/src/superclaude/cli/sweep/models.py
+@@ -154,6 +154,24 @@ PACKAGE_STATES: tuple[str, ...] = (
+ SAFE_VALUES: tuple[str, ...] = ("yes", "no", "could not determine")
+ 
+ 
++def outcome_liveness(worker: object) -> tuple[object, object]:
++    """``(outcome, liveness)`` of a worker row: top level when concise, under ``projection`` when full."""
++    if not isinstance(worker, dict):
++        return None, None
++    projection = worker.get("projection")
++    projection = projection if isinstance(projection, dict) else {}
++    liveness = worker.get("liveness") or projection.get("liveness")
++    if isinstance(liveness, dict):
++        liveness = liveness.get("verdict")
++    return worker.get("outcome") or projection.get("outcome"), liveness
++
++
++def worker_running(worker: object) -> bool:
++    """A worker row Orca reports as in progress and not exited (issue 1699)."""
++    outcome, liveness = outcome_liveness(worker)
++    return outcome == "in_progress" and liveness != "exited"
++
++
+ @dataclass(frozen=True)
+ class SweepContext:
+     now: datetime
+@@ -170,6 +188,9 @@ class SweepContext:
+     scope: ProjectScope | None = None
+     # The Run that bind_run found (the coordinator's own Run); explicit --run ids are never bound.
+     bound_runs: tuple[str, ...] = ()
++    # Ledger Runs still read once the ``Budget`` reserve is reached (issue 1699): the
++    # coordinator Run and the Runs with a running worker.
++    reserve_exempt: tuple[str, ...] = ()
+ 
+ 
+ @dataclass(frozen=True)
+diff --git a/src/superclaude/cli/sweep/probes.py b/src/superclaude/cli/sweep/probes.py
+index 2c7b87e97..aaca9d793 100644
+--- a/src/superclaude/cli/sweep/probes.py
++++ b/src/superclaude/cli/sweep/probes.py
+@@ -57,6 +57,7 @@ from .models import (
+     WorktreeState,
+     relative_contract_paths,
+     report_folders,
++    worker_running,
+ )
+ from .scope import ProjectScope, path_of_ident, project_scope
+ 
+@@ -207,7 +208,11 @@ class Budget:
+         total_s: float = 90.0,
+         per_call_s: float = 10.0,
+         clock: Callable[[], float] = time.monotonic,
++        reserve_s: float = 0.0,
+     ) -> None:
++        # ``reserve_s`` (issue 1699): with less than this left, the less important Orca calls
++        # are not started, so the worktree and transcript reads keep time. 0 keeps none back.
++        self.reserve_s = reserve_s
+         # ``shows`` None (the default, issue 766) sizes the show allowance from the workers
+         # the Runs hold (``share_shows``), so only the time budget bounds the shows; an int
+         # is a hard cap that is split across the Runs as before.
+@@ -311,6 +316,10 @@ class Budget:
+         """True when under 1 s of the total is left: no call gets a timeout and no re-read runs."""
+         return self._remaining() < 1.0
+ 
++    def reserved(self) -> bool:
++        """True when only the reserve is left, so a call that can be skipped is not started."""
++        return self.reserve_s > 0 and self._remaining() < self.reserve_s
++
+     def cut(self) -> bool:
+         """True when the last timeout handed out was cut below ``per_call_s``."""
+         return self._cut
+@@ -2070,6 +2079,7 @@ def _all_worker_pages(
+     budget: Budget,
+     state: _OrcaState,
+     sources: list[SourceCoverage],
++    hold: Callable[[], bool],
+ ) -> list[dict]:
+     """Every worker row of a Run: the first page plus each page its cursor leads to.
+ 
+@@ -2099,6 +2109,8 @@ def _all_worker_pages(
+             gap = (name, "page cursor missing")
+         elif cursor in seen:
+             gap = (name, "page cursor repeated")
++        elif hold():
++            gap = (name, _unscanned(budget.budget_reason()) or "")
+         else:
+             seen.add(cursor)
+             try:
+@@ -2158,6 +2170,7 @@ def _orca_reads(
+     scope: ProjectScope,
+     bound: frozenset[str] = frozenset(),
+     from_ledger: bool = False,
++    exempt: frozenset[str] = frozenset(),
+ ) -> list[OrcaObservation]:
+     """worker-list and task-list (ready and all) for every Run, then worker-show.
+ 
+@@ -2169,6 +2182,9 @@ def _orca_reads(
+     Only a worker whose list row has a path inside the project scope is read. A Run is
+     trusted when it is bound, named with ``--run`` (``from_ledger`` false) or tied (it holds
+     an admitted worker); the source rows of an untrusted ledger Run are never committed.
++
++    Once only the ``Budget`` reserve is left, a ledger Run outside ``exempt`` gets no further
++    ``worker-list`` or ``task-list`` call; each skip is an unscanned source (issue 1699).
+     """
+     rows: list[OrcaObservation] = []
+     fetched: list[tuple[str, list[dict], list[dict], dict[str, dict]]] = []
+@@ -2176,6 +2192,7 @@ def _orca_reads(
+     pathless_total = 0
+     ready_hidden = 0
+     generic_failed = False
++    generic_held = False
+ 
+     def skip(name: str, sink: list[SourceCoverage]) -> None:
+         sink.append(SourceCoverage(name, "unscanned", None, "orca unavailable"))
+@@ -2205,10 +2222,27 @@ def _orca_reads(
+                 )
+             )
+ 
++    over = _unscanned(budget.budget_reason())
++
++    def held_row() -> None:
++        """One unnamed row for the ledger Runs the reserve left unread or read in part."""
++        nonlocal generic_held
++        state.truncated = True  # so no session is taken to have no Orca origin
++        if not generic_held:
++            generic_held = True
++            sources.append(
++                SourceCoverage("orca worker-list (ledger Run)", "unscanned", None, over)
++            )
++
+     for run in runs:
+         list_name, task_name = f"orca worker-list {run}", f"orca task-list {run}"
+         ready_name = f"orca task-list --ready {run}"
+         ledger_run = from_ledger and run not in bound
++        spare = ledger_run and run not in exempt
++
++        def held(spare: bool = spare) -> bool:
++            return spare and budget.reserved()
++
+         if not state.available:
+             if ledger_run:
+                 generic_row()  # tie unknown: nothing that names the Run is committed
+@@ -2217,13 +2251,16 @@ def _orca_reads(
+                 skip(name, sources)
+             state.trusted_runs.append(run)
+             continue
++        if held():
++            held_row()  # not read, so its tie to the project is unknown
++            continue
+         buf: list[SourceCoverage] = []
+         sub = _OrcaState(available=state.available)
+         listing = _call(budget, "orchestration", "worker-list", "--run", run, "--json")
+         workers: list[dict] = []
+         listed = record(list_name, listing, buf)
+         if listed:
+-            workers = _all_worker_pages(run, listing.data, budget, sub, buf)
++            workers = _all_worker_pages(run, listing.data, budget, sub, buf, held)
+             if not sub.available:
+                 state.available = False
+         admitted = [
+@@ -2238,7 +2275,9 @@ def _orca_reads(
+             elif workers and len(pathless) == len(workers):
+                 pathless_total += len(pathless)  # counted, the Run is never named
+                 state.truncated = state.truncated or sub.truncated  # a cut page
+-            continue  # no row, no flag, no further call
++            if any(s.unscanned == over for s in buf):  # a later page was skipped
++                held_row()
++            continue  # no other row and no further call
+         # The Run is trusted from here on: bound, named with --run, or tied.
+         state.trusted_runs.append(run)
+         state.truncated = state.truncated or sub.truncated
+@@ -2277,7 +2316,11 @@ def _orca_reads(
+         hidden[run] = {w.get("taskId") for w in removed}
+         tasks_by_id: dict[str, dict] = {}
+         ready_tasks: list[dict] = []
+-        if state.available:
++        if not state.available:
++            skip(ready_name, sources)
++        elif held():
++            sources.append(SourceCoverage(ready_name, "unscanned", None, over))
++        else:
+             ready = _call(
+                 budget, "orchestration", "task-list", "--ready", "--run", run, "--json"
+             )
+@@ -2288,17 +2331,17 @@ def _orca_reads(
+                     if isinstance(raw, list)
+                     else []
+                 )
++        if not state.available:
++            skip(task_name, sources)
++        elif held():
++            sources.append(SourceCoverage(task_name, "unscanned", None, over))
+         else:
+-            skip(ready_name, sources)
+-        if state.available:
+             every = _call(budget, "orchestration", "task-list", "--run", run, "--json")
+             if record(task_name, every, sources):
+                 raw = _get(every.data, "tasks")
+                 for task in raw if isinstance(raw, list) else []:
+                     if isinstance(task, dict) and isinstance(task.get("id"), str):
+                         tasks_by_id[task["id"]] = task
+-        else:
+-            skip(task_name, sources)
+         if run not in bound:
+             known = {w.get("taskId") for w in workers}
+             ready_hidden += sum(
+@@ -2420,11 +2463,16 @@ def _run_rows(
+ ShowRead = tuple[object | None, SourceCoverage]
+ 
+ 
+-def _show_call(dispatch: str, budget: Budget, state: _OrcaState) -> ShowRead:
++def _show_call(
++    dispatch: str, budget: Budget, state: _OrcaState, running: bool = False
++) -> ShowRead:
+     """One ``worker-show`` call: the reply (or None) and its source row; safe to run in a thread."""
+     name = f"orca worker-show {dispatch}"
+     if not state.available:  # an outage seen by an earlier show stops the later ones
+         return None, SourceCoverage(name, "unscanned", None, "orca unavailable")
++    if not running and budget.reserved():
++        reason = _unscanned(budget.budget_reason())
++        return None, SourceCoverage(name, "unscanned", None, reason)
+     result = _call(
+         budget,
+         "orchestration",
+@@ -2472,11 +2520,16 @@ def _read_shows(
+     allowance and the rows are the same whatever the thread count. The calls then run in
+     parallel (``SHOW_THREADS`` of 1 runs them one by one) and each result keeps its own
+     slot, so the rows come back in worker order. An outage seen by one show stops the
+-    shows that have not started; a call already running finishes.
++    shows that have not started; a call already running finishes. The shows of running
++    workers start first, and only they start once the ``Budget`` reserve is reached.
+     """
+     done: dict[tuple[str, str], ShowRead] = {}
+     todo: list[tuple[str, str]] = []
++    running: set[tuple[str, str]] = set()
+     for run, workers, _, _ in fetched:
++        running.update(
++            (run, str(w.get("dispatchId"))) for w in workers if worker_running(w)
++        )
+         for dispatch in _show_jobs(run, workers):
+             name = f"orca worker-show {dispatch}"
+             if not state.available:
+@@ -2491,13 +2544,16 @@ def _read_shows(
+                 )
+             else:
+                 todo.append((run, dispatch))
++    todo.sort(key=lambda key: key not in running)  # stable: rows keep their own order
++
++    def show(key: tuple[str, str]) -> ShowRead:
++        return _show_call(key[1], budget, state, key in running)
++
+     if SHOW_THREADS > 1 and len(todo) > 1:
+         with ThreadPoolExecutor(max_workers=SHOW_THREADS) as pool:
+-            results = list(
+-                pool.map(lambda key: _show_call(key[1], budget, state), todo)
+-            )
++            results = list(pool.map(show, todo))
+     else:
+-        results = [_show_call(key[1], budget, state) for key in todo]
++        results = [show(key) for key in todo]
+     done.update(zip(todo, results))
+     return done
+ 
+@@ -2611,6 +2667,7 @@ def collect(
+         scope=scope,
+         bound=frozenset(ctx.bound_runs),
+         from_ledger=ctx.run_source is not None,
++        exempt=frozenset(ctx.reserve_exempt),
+     )
+ 
+     ps_result: OrcaResult | None = None
+diff --git a/tests/sweep/test_read_order.py b/tests/sweep/test_read_order.py
+new file mode 100644
+index 000000000..122a77a9b
+--- /dev/null
++++ b/tests/sweep/test_read_order.py
+@@ -0,0 +1,231 @@
++"""Which ledger Runs a sweep reads first, and the time it keeps for transcripts (issue 1699).
++
++A fake ``Budget`` clock moves with every Orca and git call, so a sweep over many Runs runs out
++of time the way it does on a slow host.
++"""
++
++from __future__ import annotations
++
++import json
++import threading
++from datetime import datetime, timedelta
++from types import SimpleNamespace
++
++import pytest
++
++from superclaude.cli.sweep import commands, probes
++from tests.sweep.test_cli_contract import (
++    RUN_CURRENT,
++    _canned,
++    _payload,
++    _run,
++    _source,
++)
++
++COORD, BUSY, LOOKALIKE = "run_cccccccccccc", "run_bbbbbbbbbbbb", "run_eeeeeeeeeeee"
++FILLERS = tuple(f"run_{i:012x}" for i in range(1, 16))
++ORCA_COST_S, GIT_COST_S = 3.0, 1.0
++BUDGET_SPENT = "time budget reached (90 s)"
++
++
++def _dispatch(run: str) -> str:
++    return "ctx_" + run.removeprefix("run_")
++
++
++class Clock:
++    def __init__(self) -> None:
++        self.now = 1000.0
++        self._lock = threading.Lock()
++
++    def __call__(self) -> float:
++        return self.now
++
++    def advance(self, seconds: float) -> None:
++        with self._lock:
++            self.now += seconds
++
++
++@pytest.fixture
++def env(sweep_root, patch_orca, patch_git, monkeypatch, fixed_now, tmp_path):
++    monkeypatch.setattr(probes, "read_orca_version", lambda: None)
++    monkeypatch.setattr(probes, "SHOW_THREADS", 1)
++    monkeypatch.delenv("ORCA_CLI_COMMAND", raising=False)
++    patch_git.default = "## main\0"
++
++    class _Now(datetime):
++        @classmethod
++        def now(cls, tz=None):
++            return fixed_now
++
++    monkeypatch.setattr(commands, "datetime", _Now)
++
++    clock = Clock()
++
++    class _Budget(probes.Budget):
++        def __init__(self, *args, **kwargs):
++            super().__init__(*args, clock=clock, **kwargs)
++
++    monkeypatch.setattr(probes, "Budget", _Budget)
++
++    def costing(seam, seconds):
++        def call(*args, **kwargs):
++            clock.advance(seconds)
++            return seam(*args, **kwargs)
++
++        return call
++
++    monkeypatch.setattr(probes, "_orca", costing(patch_orca, ORCA_COST_S))
++    monkeypatch.setattr(probes, "_git", costing(patch_git, GIT_COST_S))
++    patch_orca.respond(RUN_CURRENT, kind="no_binding")
++    patch_orca.respond(("worktree", "ps", "--json"), {"worktrees": []})
++    sweep_root.transcript(stamps=(fixed_now - timedelta(minutes=5),))
++    return SimpleNamespace(
++        sweep_root=sweep_root,
++        orca=patch_orca,
++        clock=clock,
++        now=fixed_now,
++        ledger=tmp_path / "ledger.json",
++        worktree=sweep_root.worktree("wt"),
++        monkeypatch=monkeypatch,
++    )
++
++
++def _entry(env, run: str, days: int, **extra) -> dict:
++    """A ledger entry last active ``days`` ago, with one worker whose Orca reads are canned."""
++    running = extra.get("live_workers", False)
++    worker = {
++        "dispatchId": _dispatch(run),
++        "taskId": "task_" + run.removeprefix("run_"),
++        "outcome": "in_progress" if running else "succeeded",
++        "liveness": "live" if running else "exited",
++        "resource": {"worktreeId": f"repo::{env.worktree}"},
++    }
++    show = {"dispatch": {"id": _dispatch(run), "status": "dispatched"}}
++    _canned(env, run, workers=[worker], shows={_dispatch(run): show})
++    active = (env.now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
++    return {
++        "id": run,
++        "source": "build",
++        "reasons": ["unfinished_task"],
++        "last_active_at": active,
++        **extra,
++    }
++
++
++def _sweep(env, entries: list[dict]) -> dict:
++    body = {"version": 1, "generated_at": "2026-11-08T11:30:00Z", "runs": entries}
++    env.ledger.write_text(json.dumps(body), "utf-8")
++    env.monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(env.ledger))
++    return _payload(_run(env))
++
++
++def _listed(env) -> list[str]:
++    """The Runs whose worker list was read, in call order."""
++    return [
++        c["args"][3]
++        for c in env.orca.calls
++        if c["args"][:2] == ("orchestration", "worker-list")
++    ]
++
++
++def _assert_kept_time(env, payload: dict) -> None:
++    assert env.clock.now - 1000.0 <= 90.0
++    assert any("session-0001" in row["row_id"] for row in payload["rows"])
++    assert not [
++        s
++        for s in payload["sources"]
++        if s["name"].startswith("transcript ") and s["unscanned"]
++    ]
++    assert f"orca:{_dispatch(BUSY)}" in [row["row_id"] for row in payload["rows"]]
++    assert _source(payload, f"orca worker-show {_dispatch(BUSY)}")["unscanned"] is None
++
++
++def _special(env) -> list[dict]:
++    """The coordinator Run, a look-alike name and an old Run with a running worker: all old."""
++    return [
++        _entry(env, LOOKALIKE, 9, objective="COORD-root-2"),
++        _entry(env, BUSY, 10, reasons=["live_worktree"], live_workers=True),
++        _entry(env, COORD, 10, objective="COORD-root"),
++    ]
++
++
++def test_old_runs_are_left_out_and_the_coordinator_run_is_read_first(env):
++    entries = [_entry(env, run, 10) for run in FILLERS] + _special(env)
++
++    payload = _sweep(env, entries)
++
++    # COORD- Runs are kept however old; only the exact name is the coordinator
++    assert _listed(env) == [COORD, BUSY, LOOKALIKE]
++    _assert_kept_time(env, payload)
++
++
++def test_many_recent_runs_still_leave_time_for_the_transcripts(env):
++    entries = [_entry(env, run, 1) for run in FILLERS] + _special(env)
++
++    payload = _sweep(env, entries)
++
++    listed = _listed(env)
++    assert listed[:2] == [COORD, BUSY]
++    assert 2 < len(listed) < len(entries)  # the reserve cut the other Runs
++    _assert_kept_time(env, payload)
++    skipped = _source(payload, "orca worker-list (ledger Run)")
++    assert skipped["unscanned"] == BUDGET_SPENT
++    show = _source(payload, f"orca worker-show {_dispatch(COORD)}")
++    assert show["unscanned"] == BUDGET_SPENT  # not a running worker
++    unread = set(FILLERS) - set(listed)
++    assert unread and not [
++        s["name"] for s in payload["sources"] if any(r in s["name"] for r in unread)
++    ]  # a Run that was not tied to the project stays unnamed
++
++
++def _read_one_spare_run(env, spent_s: float, first_page: dict):
++    """``_orca_reads`` of one ledger Run that is not exempt, ``spent_s`` into the 90 s."""
++    run = FILLERS[0]
++    _canned(env, run)
++    env.orca.respond(
++        ("orchestration", "worker-list", "--run", run, "--json"), first_page
++    )
++    budget = probes.Budget(reserve_s=25.0)
++    env.clock.advance(spent_s)
++    state, sources = probes._OrcaState(), []
++    probes._orca_reads(
++        (run,),
++        budget,
++        state,
++        sources,
++        scope=probes.project_scope(env.sweep_root.root.resolve()),
++        from_ledger=True,
++    )
++    return run, state, {s.name: s.unscanned for s in sources}
++
++
++def _worker_in(folder) -> dict:
++    return {
++        "dispatchId": _dispatch(FILLERS[0]),
++        "taskId": "task_000000000001",
++        "resource": {"worktreeId": f"repo::{folder}"},
++    }
++
++
++def test_the_reserve_is_checked_again_before_the_second_task_list(env):
++    # 30 s left: the worker list and the ready Tasks are read, then 24 s are left
++    run, _, sources = _read_one_spare_run(
++        env, 60.0, {"workers": [_worker_in(env.worktree)]}
++    )
++
++    assert sources[f"orca task-list --ready {run}"] is None
++    assert sources[f"orca task-list {run}"] == BUDGET_SPENT
++    assert ("orchestration", "task-list", "--run", run, "--json") not in [
++        c["args"] for c in env.orca.calls
++    ]
++
++
++def test_a_skipped_later_page_of_an_untied_run_is_still_reported(env, tmp_path):
++    foreign = {"workers": [_worker_in(tmp_path / "elsewhere")], "nextCursor": "c2"}
++
++    # 27 s left: the first page is read, then 24 s are left and the next page is skipped
++    _, state, sources = _read_one_spare_run(env, 63.0, foreign)
++
++    assert sources == {"orca worker-list (ledger Run)": BUDGET_SPENT}
++    assert state.truncated
++    assert [c["args"][1] for c in env.orca.calls] == ["worker-list"]

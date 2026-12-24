@@ -1137,6 +1137,30 @@ def test_no_banner_when_only_a_source_other_than_ps_is_unscanned_or_ps_was_read(
 # ===========================================================================================
 
 
+def test_ages_count_from_the_end_of_the_scan(ctx):
+    """Issue 1699: a wait or a question stamped while the sweep read has a known age."""
+    stamp = ctx.now + timedelta(seconds=10)
+    waiting = crow(
+        "orca:D1",
+        WAITING,
+        "waiting_signal",
+        kind="a",
+        orca=obs("D1", agent_wait={"w": 1}, agent_wait_since=stamp),
+    )
+    result = replace(
+        result_of(ctx, [waiting, ask_row("transcript:S1", an_ask(record_ts=stamp))]),
+        collected_end=ctx.now + timedelta(seconds=30),
+    )
+
+    text = report.render(result, ctx)
+    payload = report.to_json(result, ctx, "/r.md")
+
+    for heading in ("## Waiting on a person (a)", ASKS):
+        ((_, body),) = tables(block(text, heading))
+        assert [r["Age"] for r in body] == ["20s"], heading
+    assert [a["age_seconds"] for a in payload["asks"]] == [20]
+
+
 def test_waiting_a_sorts_oldest_first_then_unknown_age_with_ties_by_id(ctx):
     n = ctx.now
     d7 = crow(

@@ -1,0 +1,9 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261224-191125
+plan_path: ./TASK-WF-issueSummary-20261224-191125.md
+source_path: ./source.md
+reflect_status: partial
+unresolved:
+  - "SUPERSEDED by TASK-WF-issueSummaryR1-20261224-200650: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummaryR1-20261224-200650

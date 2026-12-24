@@ -1,0 +1,78 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.82
+base_variant: reviewer-1
+source_cards:
+  - .dev/reflect/pre-issueSummaryR1-20261224200900/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-issueSummaryR1-20261224200900/reviewer-cards/reviewer-2-card.yaml
+findings:
+  - id: B1
+    grade: "Blocking (Decision)"
+    claim: "Task 7's rule, read as written, breaks existing tests in test_changes.py that keep an unmarked snapshot record over a live held one and never carry an unmarked live row."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:118; tests/coord_watch/test_changes.py:1368-1394; src/superclaude/cli/coord_watch/pending.py:259-282"
+    fix: "Apply the rule only to rows in both the snapshot and the live baseline, never replace an unmarked record with a held or joined one, and require test_changes.py to pass."
+  - id: B2
+    grade: "Medium"
+    claim: "A Run that left the ledger and returns through a task change has no previous entry, so it is treated as first sight and dated by its old Dispatch."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:37-39; source.md:97; src/superclaude/cli/sweep/ledger.py:175-183"
+    fix: "If the previous ledger was built with the new rule (mark it in the file) and lacks the Run, use the build time."
+  - id: B3
+    grade: "Medium"
+    claim: "The plan does not say how to treat a previous entry without a state fingerprint; read as 'changed', the first build dates every old Run now."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:37-39; src/superclaude/cli/sweep/ledger.py:186-203"
+    fix: "An entry without state or a readable last_active_at is first sight; test with an old-format ledger."
+  - id: B4
+    grade: "Medium"
+    claim: "Running requires liveness live, so an unfinished worker Orca cannot confirm gets no read priority and can be skipped by the time reserve."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:36,53; src/superclaude/cli/sweep/models.py:186"
+    fix: "For read order and the reserve (Task 2) treat in_progress and not exited as running; keep 'live' for dating (Task 1) so abandoned workers can age out."
+  - id: R1
+    grade: "Medium"
+    claim: "Task 2 names no skip reason for a reserve-skipped worker-show, and only known reasons mark a row as unread."
+    evidence: "src/superclaude/cli/coord_watch/observation.py:353-358; src/superclaude/cli/sweep/probes.py:318"
+    fix: "Use budget.budget_reason() and test it."
+  - id: R2
+    grade: "Medium"
+    claim: "Task 1 does not say where liveness and outcome sit in concise and full worker rows."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:35-36; tests/sweep/fixtures/live-worker-list-concise.json:5-29"
+    fix: "Name both forms, treat a missing outcome as not running, test with the short capture."
+  - id: R3
+    grade: "Medium"
+    claim: "The new worker list for Runs already kept aborts the whole ledger build if it fails, so one failing old Run would freeze the ledger."
+    evidence: "src/superclaude/cli/sweep/ledger.py:303,399-408"
+    fix: "Catch the failure for these extra reads only; keep the Run with its earlier date, else the build time."
+  - id: R4
+    grade: "Medium"
+    claim: "The coordinator Run is matched by checkout folder name while the rest of the program uses the origin repository name."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:53; src/superclaude/cli/asks/relay.py:338-362"
+    fix: "Reuse the origin-name rule and its boundary match."
+  - id: Q1
+    grade: "Medium"
+    claim: "A Run with a readable old Orca time is never checked for running workers and is cut; not reached on today's live ledger, which holds no times."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:32-45; source.md:72; src/superclaude/cli/sweep/ledger.py:121-127,399-407"
+    fix: "Inside the ledger build only, also check old timed Runs for running workers without passing the rows to decide; update tests/run_ledger/test_build.py:280-293."
+  - id: Q2
+    grade: "Medium"
+    claim: "Any TaskStop call ends a job, even a rejected or interrupted one, so a worker can show as waiting while its job still runs."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:78; source.md:80"
+    fix: "Count a stop only on a successful result or an 'is not running' error; test a rejected stop."
+  - id: P1
+    grade: "Medium"
+    claim: "The cut-log reread searches only job start and end markers, so a wakeup, cron or worker-start call before the cut is missed."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummaryR1-20261224-200650/TASK-WF-issueSummaryR1-20261224-200650.md:79-81; src/superclaude/cli/sweep/probes.py:1135-1176"
+    fix: "Search the skipped part for every ruling-out marker too; test a cron and a worker-start before the cut."
+  - id: P2
+    grade: "Medium"
+    claim: "The reserve only stops worker-show calls; list calls and worktree reads run before the transcripts and can still use up the time."
+    evidence: "src/superclaude/cli/sweep/probes.py:2225-2314,2638-2695,3044-3084"
+    fix: "Hold the reserve against the other reads too or read transcripts earlier; have the fake clock also charge for git calls."
+  - id: N1
+    grade: "Note"
+    claim: "The call inventory test needs an entry for the new worker-show call (Task 1 already requires that test to pass)."
+    evidence: "tests/engine/test_callsite_inventory.py:72-73"
+    fix: "Say the inventory is updated."
+  - id: N2
+    grade: "Note"
+    claim: "The premise that Orca sends no Run or Task time was not checked for renamed fields: worker-show uses createdAt, the ledger reads created_at."
+    evidence: "tests/sweep/fixtures/live-worker-show-full.json; src/superclaude/cli/sweep/ledger.py:133-139"
+    fix: "Before Task 1, capture a current run-list and task-list reply and check the field names."

@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+from superclaude.cli.coord_watch.observation import observe
 from superclaude.cli.sweep import classify as classify_module
 from superclaude.cli.sweep import probes
 from superclaude.cli.sweep import report as report_module
@@ -1139,6 +1140,35 @@ def test_the_lifecycle_the_change_watcher_reads_leaves_to_json_with_its_row(
     assert [
         (r["row_id"], r["detail"]["dimensions"]["lifecycle"]) for r in data["rows"]
     ] == [("orca:D1", lifecycle)]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "lifecycle", "read"),
+    [("stopped", "settled", True), ("in_progress", "running", False)],
+)
+def test_a_stopped_dispatch_has_ended_but_a_claimed_exit_has_not(
+    now, outcome, lifecycle, read
+):
+    """Issue 1699: Orca's ``stopped`` closes a Dispatch, so the watcher reads the exited row."""
+    ctx = make_ctx(now)
+    worker = orca(
+        outcome=outcome, liveness_verdict="exited", fenced_evidence="unreadable"
+    )
+    result = run(sweep_input(now, orca_rows=[worker]), ctx)
+
+    observation = observe(report_module.to_json(result, ctx, ""), ctx.root)
+
+    assert by_id(result)["orca:D1"].row.lifecycle == lifecycle
+    assert observation.complete is read
+
+
+def test_a_stopped_row_with_a_kept_blocked_copy_waits_on_a_person(now):
+    cls = classify(
+        row(orca=settled("stopped"), contract=kept("blocked")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (WAITING, "blocked_contract")
+    assert N_KEPT_CONFLICT not in cls.notes
 
 
 # --- The progress value of a running Orca row (issue 1599) ------------------------------------
@@ -3433,12 +3463,17 @@ def test_a_reply_does_not_hide_an_ask_a_person_session_or_a_finished_row(path_b)
 
 
 # Issue 1599: a live worker, or one that resumed after its close, that stopped replying.
-def _quiet_row(reply, *, outcome="in_progress", end=None, verdict="live", contracts=()):
-    """A path-B sweep at 12:00 (window from 06:00): one Orca row started 04:00 and its session."""
+def _quiet_row(
+    reply, *, outcome="in_progress", end=None, verdict="live", contracts=(), **log
+):
+    """A path-B sweep at 12:00 (window from 06:00): one Orca row started 04:00 and its session.
+
+    ``log`` sets fields of the session's ``TranscriptTail``.
+    """
     status = "dispatched" if outcome == "in_progress" else "completed"
     d1 = pane_row("D1", at(4), end, status, outcome=outcome, liveness_verdict=verdict)
     last = reply if reply is not None else at(4, 5)
-    s = tail("S", last, first=at(4, 1), reply=reply)
+    s = replace(tail("S", last, first=at(4, 1), reply=reply), **log)
     inp = sweep_input(
         at(12),
         orca_rows=[d1],
@@ -3486,6 +3521,64 @@ def test_which_settled_rows_are_silent(path_b, reply, end, verdict, silent):
 
     assert (c.classification.class_name == SILENT) is silent
     assert c.row.progress == ("quiet" if silent else "unknown")
+
+
+@pytest.mark.parametrize(
+    ("log", "expected"),
+    [
+        pytest.param({"turn_ended_ts": at(11, 59)}, (SILENT, "quiet"), id="turn-ended"),
+        pytest.param(
+            {"turn_ended_ts": at(11, 59), "helper_ts": at(11, 59, 30)},
+            (WORKING, "advancing"),
+            id="newer-helper-log",
+        ),
+        pytest.param({}, (WORKING, "advancing"), id="turn-not-ended"),
+    ],
+)
+def test_a_live_worker_whose_turn_ended_is_silent_at_once(path_b, log, expected):
+    c = by_id(_quiet_row(at(11, 59), **log))["orca:D1"]
+
+    assert (c.classification.class_name, c.row.progress) == expected
+    ended = "the turn ended 2026-11-08T11:59:00+00:00" in c.classification.evidence
+    assert ended is (expected[0] == SILENT)
+
+
+def test_a_resumed_worker_whose_turn_ended_is_silent_at_once(path_b):
+    result = _quiet_row(
+        at(11, 58),
+        outcome="succeeded",
+        end=at(11),
+        verdict="exited",
+        turn_ended_ts=at(11, 58),
+    )
+
+    assert by_id(result)["orca:D1"].classification.class_name == SILENT
+
+
+@pytest.mark.parametrize("verdict", ["live", "exited"])
+def test_a_settled_worker_that_just_closed_is_classed_as_before(path_b, verdict):
+    close = {"outcome": "succeeded", "end": at(11, 59), "verdict": verdict}
+
+    seen = by_id(_quiet_row(at(11, 59, 5), turn_ended_ts=at(11, 59, 5), **close))
+    before = by_id(_quiet_row(at(11, 59, 5), **close))
+
+    assert seen["orca:D1"].classification == before["orca:D1"].classification
+    assert seen["orca:D1"].classification.class_name != SILENT
+
+
+def test_a_session_with_no_orca_row_is_classed_as_before_when_its_turn_ended(path_b):
+    seen, before = (
+        by_id(
+            run(
+                sweep_input(at(12), transcripts=[replace(s, turn_ended_ts=ended)]),
+                make_ctx(at(12)),
+            )
+        )["transcript:P"].classification
+        for s in [tail("P", at(11, 59), reply=at(11, 59))]
+        for ended in (at(11, 59), None)
+    )
+
+    assert seen == before
 
 
 def test_a_finished_row_with_no_later_reply_stays_finished_while_live(path_b):

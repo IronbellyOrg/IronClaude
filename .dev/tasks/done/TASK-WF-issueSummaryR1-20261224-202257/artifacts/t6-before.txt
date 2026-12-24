@@ -1,0 +1,7 @@
+E   AssertionError: ## Waiting on a person (a)
+E   assert ['unknown'] == ['0m']
+E     
+E     At index 0 diff: 'unknown' != '0m'
+E     Use -v to get more diff
+FAILED tests/sweep/test_report.py::test_ages_count_from_the_end_of_the_scan
+1 failed, 149 deselected, 1 warning in 0.87s

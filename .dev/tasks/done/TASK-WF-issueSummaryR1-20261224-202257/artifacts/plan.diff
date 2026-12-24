@@ -1,0 +1,68 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR1-20261224-201953
++slug: TASK-WF-issueSummaryR1-20261224-202257
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -33,16 +33,23 @@
+ 
+ - Fetch its worker rows (`_fetch_workers`) if the build has not fetched them already. `decide` still receives only the rows it receives today, so no Run gains or loses a reason.
+ - Store `state`, a fingerprint of its Task ids and statuses and its Dispatch ids, states and outcomes (liveness is left out, it flips on its own).
+-- A worker that is running (liveness `live` and outcome `in_progress`): `last_active_at` is the build time, and the entry records `live_workers: true`.
++- Liveness and outcome are top-level `liveness` and `outcome` on a concise worker row, `projection.liveness.verdict` and `projection.outcome` on a full row; a row without an outcome is not running (R2:R2).
++- A worker that is live (liveness `live` and outcome `in_progress`): `last_active_at` is the build time. The entry records `live_workers: true` when a worker is running: outcome `in_progress` and liveness not `exited` (R2:B4).
++- The next two rules use a previous entry only when it has a `state` and a readable `last_active_at`; without them it is first sight (R2:B3).
+ - Else the previous ledger entry has the same `state`: keep its `last_active_at`.
+ - Else the previous entry has a different `state`: the build time, because something changed.
++- Else the previous ledger was built with this rule and has no entry for the Run: the build time. Every build writes a top-level `dating: 1` to mark this (R2:B2).
+ - Else (first sight): one `worker-show --json --full` of the newest Dispatch (the first row) and the later of `dispatchedAt` and `completedAt`, whichever exists. With no Dispatch, a failed call or no readable time, use the build time.
++
++A failed `worker-list` among those this task adds does not abort the build: the Run keeps Orca's date, else the previous entry's `last_active_at` and `state`, else gets the build time (R2:R3).
++
++Also check a Run that `decide` keeps whose Orca time is older than the cutoff: fetch its worker rows too, without passing them to `decide`, and apply only the rule above for live and running workers (R2:Q1).
+ 
+ Add that `worker-show` form to `RUN_LEDGER_ORCA` (`src/superclaude/cli/sweep/module.py`), with a `<dispatch>` placeholder that matches `DISPATCH_ID_RE`; keep the two-name import limit of `ledger.py` on `probes`. Only the two times of that reply are kept.
+ 
+ Acceptance criteria:
+-- Tests in `tests/run_ledger/` with a fake Orca that sends no times cover: first sight of a Run whose newest Dispatch is 10 days old (dated 10 days back, left out by `entry_recent`); a second build with no change (same date, no `worker-show`); a changed Task or worker (dated now); a running worker in an old Run (dated now); a failed `worker-show` (kept); a newest Dispatch with `dispatchedAt` only. The first case fails before the change.
+-- `test_workers_not_fetched_for_runs_already_in` and the other tests of `tests/run_ledger/` and `tests/engine/test_allowlist_sweep.py`, `tests/engine/test_callsite_static.py`, `tests/engine/test_callsite_inventory.py` pass.
++- Tests in `tests/run_ledger/` with a fake Orca that sends no times cover: first sight of a Run whose newest Dispatch is 10 days old (dated 10 days back, left out by `entry_recent`); a second build with no change (same date, no `worker-show`); a changed Task or worker (dated now); a live worker in an old Run (dated now, R2:B4); a failed `worker-show` (kept); a newest Dispatch with `dispatchedAt` only; a Run missing from a marked previous ledger, dated now (R2:B2); a previous ledger without `state`, dated as first sight (R2:B3); a live worker read from `tests/sweep/fixtures/live-worker-list-concise.json` (R2:R2); a failed added `worker-list`, build succeeds (R2:R3); an old Orca time with a live worker, dated now (R2:Q1). The first case fails before the change.
++- `test_workers_not_fetched_for_runs_already_in` is updated to the Runs now fetched (R2:Q1); it and the other tests of `tests/run_ledger/` and `tests/engine/test_allowlist_sweep.py`, `tests/engine/test_callsite_static.py`, `tests/engine/test_callsite_inventory.py` pass.
+ - `docs/user-guide/run-ledger.md` says how a Run without Orca times is dated, and that a Run left out this way drops its open blocked questions and frozen-plan marks from the report and that sessions in still existing worktrees can return as rows built from their logs. `docs/developer-guide/sweep-engine.md` names the dating rule where it describes the cutoff.
+ - Start state: none, launch path unchanged: src/superclaude/cli/sweep/ledger.py:660
+ 
+@@ -50,10 +57,10 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/cli/sweep/commands.py` (`_build_context`), keep the project's coordinator Run even when the cutoff would leave it out, and order the ledger Runs: the coordinator Run first (objective `COORD-<main checkout folder name>`, matched so that a longer name does not count), then entries with `live_workers`, then by `last_active_at` newest first, an entry without one counting as newest. In `src/superclaude/cli/sweep/probes.py`, start the `worker-show` calls of running workers first (the returned row order does not change), and give `Budget` a `reserve_s` (default 0, the sweep command uses 25) below which no further `worker-show` of a worker that is not running is started, so the transcript and worktree reads keep time.
++In `src/superclaude/cli/sweep/commands.py` (`_build_context`), keep every in-scope Run whose objective starts with `COORD-` even when the cutoff would leave it out (R2:R4), and order the ledger Runs: the coordinator Run first (objective `COORD-<main checkout folder name>`, matched so that a longer name does not count), then entries with `live_workers`, then by `last_active_at` newest first, an entry without one counting as newest. In `src/superclaude/cli/sweep/probes.py`, start the `worker-show` calls of running workers (as Task 1 defines them, R2:B4) first (the returned row order does not change), and give `Budget` a `reserve_s` (default 0, the sweep command uses 25) below which no further `worker-show` of a worker that is not running is started, so the transcript and worktree reads keep time. Below it the command also starts no further `worker-list` or `task-list` call for a ledger Run that is not the coordinator Run and has no `live_workers` (`_build_context` passes the exempt Run ids on `SweepContext`, in a field with a default); a Run not yet tied to the project stays unnamed (R2:P2). A call the reserve skips gets an `unscanned` row with the reason from `budget.budget_reason()` (R2:R1).
+ 
+ Acceptance criteria:
+-- A test in `tests/sweep/` builds a ledger with 15 Runs dated 10 days ago, the coordinator Run and one old Run with a running worker, with a fake clock on which each Orca call costs time: the sweep stays inside the `Budget` total, the coordinator Run is read first, the transcripts are read and the running worker is listed. A second case with 15 recent Runs shows the transcripts are still read because of the reserve. It fails before the change.
++- A test in `tests/sweep/` builds a ledger with 15 Runs dated 10 days ago, the coordinator Run and one old Run with a running worker, with a fake clock on which each Orca call and each git call (R2:P2) costs time: the sweep stays inside the `Budget` total, the coordinator Run is read first, the transcripts are read and the running worker is listed. A second case with 15 recent Runs shows the transcripts are still read because of the reserve. It fails before the change. Skipped calls show as `unscanned` with the budget reason (R2:R1), and a `COORD-` Run under another name is still kept (R2:R4).
+ - A `Budget` built without `reserve_s` behaves as before; `--run`, a bound Run and the engine module (`src/superclaude/cli/sweep/module.py`) keep working; `tests/sweep/test_ledger_input.py` passes.
+ - Start state: none, launch path unchanged: src/superclaude/cli/sweep/commands.py:558
+ 
+@@ -75,13 +82,13 @@
+ 
+ - the last non-sidechain `user` or `assistant` record is an assistant record with `stop_reason` `end_turn`;
+ - no later `turn_duration` record has `pendingBackgroundAgentCount` above 0;
+-- every job that was started has ended. Started: a tool result with `backgroundTaskId`; with status `async_launched` or `teammate_spawned`; with `resumedAgentId`; any `Monitor` task. Ended: a task notification that carries a `status`, or the monitor-expired notice, read from a `user` record, a `queue-operation` record or a `queued_command` attachment; or a `TaskStop` call. A resume makes the id pending again;
++- every job that was started has ended. Started: a tool result with `backgroundTaskId`; with status `async_launched` or `teammate_spawned`; with `resumedAgentId`; any `Monitor` task. Ended: a task notification that carries a `status`, or the monitor-expired notice, read from a `user` record, a `queue-operation` record or a `queued_command` attachment; or a `TaskStop` call whose result is a success or an error saying the task is not running (R2:Q2). A resume makes the id pending again;
+ - the log holds no `ScheduleWakeup` or `CronCreate` call, no `scheduled_task_fire` record and no shell call that runs `worker-start`.
+ 
+-When the read was cut and the rest qualifies and the turn ended less than 45 minutes ago, read the skipped part line by line for the same start and end markers; if the time budget ends first or the file cannot be read, the value is None. A `shortcut:` comment names the limit that a team-member helper sends no end notice, so such a session is never shown early.
++When the read was cut and the rest qualifies and the turn ended less than 45 minutes ago, read the skipped part line by line for the same start and end markers, and for the wakeup, cron, fired scheduled task and `worker-start` records of the last bullet (R2:P1); if the time budget ends first or the file cannot be read, the value is None. A `shortcut:` comment names the limit that a team-member helper sends no end notice, so such a session is never shown early.
+ 
+ Acceptance criteria:
+-- Tests in `tests/sweep/` cover: an ended turn; a turn in a tool call; a later user record; a pending and then finished shell job; a pending background agent; a resumed agent; a persistent and a non-persistent monitor, with an ordinary monitor event not ending it; a stopped job; each of the three notification record forms; a scheduled wakeup; a fired scheduled task; a `worker-start` call; a positive `pendingBackgroundAgentCount`; a job started before the cut of a cut read.
++- Tests in `tests/sweep/` cover: an ended turn; a turn in a tool call; a later user record; a pending and then finished shell job; a pending background agent; a resumed agent; a persistent and a non-persistent monitor, with an ordinary monitor event not ending it; a stopped job; each of the three notification record forms; a scheduled wakeup; a fired scheduled task; a `worker-start` call; a positive `pendingBackgroundAgentCount`; a job started before the cut of a cut read; a rejected `TaskStop` (R2:Q2); a cron and a `worker-start` before the cut (R2:P1).
+ - Existing `TranscriptTail` users keep working (the field has a default).
+ - Start state: none, launch path unchanged: src/superclaude/cli/sweep/probes.py:1079
+ 

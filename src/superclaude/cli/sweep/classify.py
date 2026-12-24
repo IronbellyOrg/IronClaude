@@ -136,7 +136,8 @@ _GATE_LINE = re.compile(
 
 
 def _settled(orca: OrcaObservation | None) -> bool:
-    return orca is not None and orca.outcome in _SETTLED_OUTCOMES
+    # ``stopped`` is an Orca outcome only, never a contract worker_status (issue 1699)
+    return orca is not None and orca.outcome in (*_SETTLED_OUTCOMES, "stopped")
 
 
 # WC-5: the Orca outcome the worker reports for each worker_status word.
@@ -418,13 +419,17 @@ def _rule_silent(row: SessionRow, ctx: SweepContext) -> Classification | None:
     """A live, or resumed, worker that has not replied for over ``QUIET_AFTER_S`` (issue 1599).
 
     A request to inspect, never a stall proof: one command running longer than the limit reads
-    the same. With no reply at all the Dispatch start is the reference.
+    the same. With no reply at all the Dispatch start is the reference. A turn the log shows as
+    ended with nothing pending needs no wait, for a live worker whose Dispatch is not settled or
+    for a resumed one (issue 1699).
     """
     orca = row.orca
     if orca is None or row.transcript_readable is not True:
         return None
     since = row.last_reply or orca.dispatch_started
-    if since is None or (ctx.now - since).total_seconds() <= QUIET_AFTER_S:
+    quiet = since is not None and (ctx.now - since).total_seconds() > QUIET_AFTER_S
+    ended = row.turn_ended
+    if not quiet and ended is None:
         return None
     live = orca.liveness_verdict == "live"
     if not _settled(orca):
@@ -436,16 +441,21 @@ def _rule_silent(row: SessionRow, ctx: SweepContext) -> Classification | None:
             and row.last_reply > orca.dispatch_ended + EXIT_CONTRADICTION_MARGIN
             and row.last_reply >= ctx.window_start
         )
-        matched = resumed or (live and _rule_finished(row, ctx) is None)
+        matched = resumed or (quiet and live and _rule_finished(row, ctx) is None)
     if not matched:
         return None
-    # With no reply time, a reply may still lie before a cut tail, so only the reading is claimed.
-    what = (
-        "no reply since" if row.last_reply else "no reply read since the Dispatch start"
-    )
+    if ended is not None:
+        what = f"the turn ended {ended.isoformat()} with nothing pending"
+    else:
+        # With no reply time, a reply may still lie before a cut tail, so only the reading is claimed.
+        read = (
+            "no reply since"
+            if row.last_reply
+            else "no reply read since the Dispatch start"
+        )
+        what = f"{read} {since.isoformat()}"
     evidence = (
-        f"{what} {since.isoformat()}; Orca outcome {orca.outcome}, "
-        f"liveness_verdict {orca.liveness_verdict}"
+        f"{what}; Orca outcome {orca.outcome}, liveness_verdict {orca.liveness_verdict}"
     )
     return _classification(C_SILENT, "silent", evidence)
 
@@ -494,10 +504,13 @@ def _kept_conflict(
 
     Stricter than ``contract_problems`` for originals: no commit-refused exemption applies, and
     a kept ``partial`` copy beside Orca ``partial`` counts too (the source is silent on it).
+    A stopped Dispatch reports no worker_status word, so it never conflicts (issue 1699).
     """
     if contract is None or contract.kept_dispatch is None or not _settled(orca):
         return False
     assert orca is not None
+    if orca.outcome == "stopped":
+        return False
     expected = _STATUS_OUTCOME.get(contract.worker_status or "")
     return expected is not None and orca.outcome != expected
 
@@ -1091,6 +1104,14 @@ def _last_reply(tail: TranscriptTail) -> datetime | None:
     return max(times, default=None)
 
 
+def _turn_ended(tail: TranscriptTail) -> datetime | None:
+    """The tail's ended turn, unless a helper has written since (issue 1699)."""
+    ended = tail.turn_ended_ts
+    if ended is None or (tail.helper_ts is not None and tail.helper_ts > ended):
+        return None
+    return ended
+
+
 def _lifecycle(orca: OrcaObservation | None) -> str:
     # REPORT:1248: source is the Orca outcome; settled -> settled, else running;
     # no outcome observed -> unknown.
@@ -1231,6 +1252,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             transcript_readable=tail.readable if tail is not None else None,
             last_activity=last,
             last_reply=_last_reply(tail) if tail is not None else None,
+            turn_ended=_turn_ended(tail) if tail is not None else None,
             gate_policy=_gate_policy(o.task_spec_text),
             row_id=f"orca:{o.dispatch}",
             lifecycle=_lifecycle(o),
