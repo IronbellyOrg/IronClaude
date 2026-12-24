@@ -753,7 +753,7 @@ sessions' pickers do not change. `CCSESSION_TIERS=0` turns tier mode off,
 starting and maximum growing park. These are process environment settings read
 when the shim starts, not tier settings in the workspace defaults file.
 `GW_PROXY_LOGFILE` overrides the default `${XDG_CACHE_HOME:-$HOME/.cache}/ccsession/proxy.log`.
-The log rotates at 5 MB with one older copy and records routing, error kind,
+The log rotates at 10 MB with one older copy and records routing, error kind,
 counts and parks, never credentials or request/reply bodies (except gateway
 error messages, with credential redaction). An unwritable log does not stop requests.
 `CCSESSION_COMPACT_WINDOW` / `CCSESSION_COMPACT_PCT` still override the
@@ -843,7 +843,7 @@ failure.
 | `CCSESSION_FAILS_BEFORE_SWITCH` | Consecutive server errors before switching (default 3) |
 | `CCSESSION_PARK_SECONDS`, `CCSESSION_PARK_MAX_SECONDS` | First and maximum temporary park in seconds (defaults 300 and 3600) |
 | `CCSESSION_FIRST_BYTE_TIMEOUT` | Wait for a streamed tier or named-model fallback reply to start before switching (default 300) |
-| `GW_PROXY_LOGFILE` | Override the kept log path (default cache `ccsession/proxy.log`, 5 MB plus one rotated copy) |
+| `GW_PROXY_LOGFILE` | Override the kept log path (default cache `ccsession/proxy.log`, 10 MB plus one rotated copy) |
 | `CC_SHIM_PORT` | Base shim port (default 4010). Show-all, a non-standard env file, tier settings from the shell, or a workspace owner name or roles (every Coder session) get base + an offset; an explicitly set port is used as-is |
 | `CCSESSION_COMPACT_WINDOW`, `CCSESSION_COMPACT_PCT` | Override the auto-compact window or percentage, in tier mode too |
 | `CCSESSION_GATEWAY_URL`, `CCSESSION_SHIM_URL` | Set by ccsession, not by you: a shim session exports the gateway its shim forwards to and the shim's own address. A `ccsession` started inside that session finds `ANTHROPIC_BASE_URL` equal to `CCSESSION_SHIM_URL` and forwards to `CCSESSION_GATEWAY_URL` instead, so one shim never forwards to another |

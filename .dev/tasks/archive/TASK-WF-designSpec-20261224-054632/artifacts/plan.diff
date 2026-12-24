@@ -1,0 +1,46 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261224-051809
++slug: TASK-WF-designSpec-20261224-054632
+ version: "1"
+ priority: High
+ created_date: "2026-12-24"
+@@ -177,28 +177,28 @@
+ 
+ ## Phase 5: Switch on after real runs
+ 
+-## Task 13: Switch on the deeper runs, the panels and the trial
++## Task 13: Switch on hand-made deeper and panel runs
+ 
+ Depends on: Task 7, Task 11, Task 12
+ 
+-Set `NOT_READY = ("deep-opus",)` in `src/superclaude/cli/review/decide/contract.py:65`; make the default for a request with neither config nor depth (about line 192) test `"standard" in NOT_READY`; update the refusal text (about line 209). Set `DEPTHS_READY = True` (`cli/asks/decision_decide.py:42`) and `SHADOW_ENABLED_DEFAULT = True` (`cli/asks/decision_shadow.py:18`). Keep the override at `eval/decide_arm.py:182-183`, so the eval still refuses the full pipeline. Restore the depth table, the one `deep` rerun on a low-confidence result and the "unverified" rule for `quick` in `refs/watch.md`, and the matching sentences in `SKILL.md`, `commands/decide.md` and `docs/reference/decision-ledger.md`. `deep-opus` stays off: the owner's earlier answer for the Opus seat, recorded in `tests/review/test_decide_seat_files.py:7-9`, is "eval-only unless the margin is met".
++Set `NOT_READY = ("deep-opus",)` in `src/superclaude/cli/review/decide/contract.py:65`; make the default for a request with neither config nor depth (about line 192) test `"standard" in NOT_READY`; update the refusal text (about line 209). Keep the override at `eval/decide_arm.py:182-183`, so the eval still refuses the full pipeline. Update the matching sentences about hand-made runs in `SKILL.md` and `commands/decide.md`. The depth choice, the trial and `refs/watch.md` wait for Task 14. `deep-opus` stays off: the owner's earlier answer for the Opus seat, recorded in `tests/review/test_decide_seat_files.py:7-9`, is "eval-only unless the margin is met".
+ 
+ Covers: REQ-1720003
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/review/decide tests/asks tests/skills`, `make lint` and `make verify-sync` pass, with `test_switched_off.py` expecting only `deep-opus` to be refused.
+-- Live answering is still off.
++- Live answering, `DEPTHS_READY` and `SHADOW_ENABLED_DEFAULT` are still off.
+ - Start state: none, launch path unchanged: src/superclaude/cli/review/decide/contract.py:65
+ 
+ ## Task 14: Record the real runs, set the switches by their results and prepare the pull request
+ 
+ Depends on: Task 13
+ 
+-The coordinator, not the executor, runs from this branch after issue 1717 is merged, the study of issue 1402 has ended and the branch is installed: one real `quick-t3`, `standard` and `deep` request, smallest first, stopping at the first failure. About 2 calls for `quick-t3` and about 22 each for `standard` and `deep`, at about 30k to 40k input tokens a call (estimates). Before each run the coordinator checks by hand that the resolved panel has no GLM seat, no empty seat, no large model in two seats and no GLM model to fall back to; the shared name `haiku` counts too. The executor asks the coordinator for the run folders, copies each `result.json` and `models.jsonl` into `./artifacts/`, and sets the switches to match: a name that failed goes back into `NOT_READY`, and when `standard` or `deep` failed, `DEPTHS_READY` and the trial stay off. It writes `./artifacts/pr.md`, the pull request text. The coordinator opens the pull request with `/sc:pr-submit --monitor 3` only after the owner's typed go, and tells the owner when the trial starts.
++The coordinator, not the executor, runs from this branch after issue 1717 is merged, the study of issue 1402 has ended and the branch is installed: one real hand-made `quick-t3`, `standard` and `deep` request, smallest first, stopping at the first failure. About 2 calls for `quick-t3` and about 22 each for `standard` and `deep`, at about 30k to 40k input tokens a call (estimates). Before each run the coordinator checks by hand that the resolved panel has no GLM seat, no empty seat, no large model in two seats and no GLM model to fall back to; the shared name `haiku` counts too. The executor asks the coordinator for the run folders, copies each `result.json` and `models.jsonl` into `./artifacts/`, and sets the switches to match: a name that failed goes back into `NOT_READY`. Only after all three runs are READY does it set `DEPTHS_READY = True` (`cli/asks/decision_decide.py:42`) and `SHADOW_ENABLED_DEFAULT = True` (`cli/asks/decision_shadow.py:18`), restore the depth table, the one `deep` rerun on a low-confidence result and the "unverified" rule for `quick` in `refs/watch.md` in place of its switched-off sentences, update the matching sentences in `docs/reference/decision-ledger.md`, and update the tests of these. It writes `./artifacts/pr.md`, the pull request text. The coordinator opens the pull request with `/sc:pr-submit --monitor 3` only after the owner's typed go, and tells the owner when the trial starts.
+ 
+-Covers: REQ-1720002, REQ-1720004
++Covers: REQ-1720002, REQ-1720003, REQ-1720004
+ 
+ Acceptance criteria:
+ - `./artifacts/` holds, for each of `quick-t3`, `standard` and `deep`, a `result.json` with `state` READY and a `models.jsonl` whose every row is `served`, with no GLM model, an empty `invalid_calls` and `AGENT` lines in the saved log slices; also a note of the id proof and of the seats and fall-back models checked before each run. Without these files the task is blocked, not done.
+-- The switches in the code match those results, and their tests pass.
++- The switches in the code match those results, with `DEPTHS_READY` and `SHADOW_ENABLED_DEFAULT` `True` only when all three runs are READY; then `uv run pytest tests/review/decide tests/asks tests/skills`, `make lint` and `make verify-sync` pass.
+ - `./artifacts/pr.md` names the repository `IronbellyOrg/IronClaude` and the base `integration`, says the pull request goes through `/sc:pr-submit --monitor 3` after the owner's typed go, and that its address must start with `https://github.com/IronbellyOrg/IronClaude/pull/`.

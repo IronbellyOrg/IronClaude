@@ -896,6 +896,16 @@ class StandInGateway:
                     if step[0] == "pause-stream":
                         self.wfile.write(rest)
                     return
+                if step and step[0] == "cut-chunked":
+                    # One whole chunk, then a close without the last chunk:
+                    # reading on raises in the proxy.
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Transfer-Encoding", "chunked")
+                    self.end_headers()
+                    data = OK_SSE % req["model"].encode()
+                    self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
+                    return
                 if step is None:
                     self.send_response(200)
                     self.send_header("Content-Type", "text/event-stream")
@@ -4257,11 +4267,11 @@ def test_kept_log_defaults_rotates_and_excludes_request_secrets(
     assert private not in text and "Authorization" not in text and "Bearer" not in text
     monkeypatch.setenv("GW_PROXY_LOGFILE", str(tmp_path / "rotate.log"))
     module = runpy.run_path(str(SKILL_DIR / "local-gateway-alias-proxy.py"))
-    for _ in range(650):
+    for _ in range(1300):
         module["audit"]("rotation " + "x" * 8192)
     rotated = tmp_path / "rotate.log.1"
-    assert rotated.exists() and rotated.stat().st_size <= 5 * 1024 * 1024
-    assert (tmp_path / "rotate.log").stat().st_size <= 5 * 1024 * 1024
+    assert 5 * 1024 * 1024 < rotated.stat().st_size <= 10 * 1024 * 1024
+    assert (tmp_path / "rotate.log").stat().st_size <= 10 * 1024 * 1024
     assert not (tmp_path / "rotate.log.2").exists()
 
 
@@ -5010,3 +5020,104 @@ def test_model_resolve_keeps_a_name_that_only_looks_like_a_stand_in(
     captured = capsys.readouterr()
     assert "PROFILE_MODEL=claude-gw-t1-mini\n" in captured.out
     assert "not in any tier" in captured.err
+
+
+# ---- issue 1720: one AGENT line for each answered agent request ----
+
+
+def _agent_lines(log: Path) -> list:
+    """The AGENT lines of the proxy's log, without the time stamp."""
+    return [
+        "AGENT " + line.split(" AGENT ", 1)[1]
+        for line in log.read_text().splitlines()
+        if " AGENT " in line
+    ]
+
+
+@pytest.mark.parametrize(
+    ("asked", "served"),
+    [
+        ("claude-gw-tier4", "gpt-6-luna"),  # tier
+        ("claude-gw-kimi-k3", "kimi-k3"),  # named
+        ("claude-haiku-5-5", "claude-haiku-5-5"),  # native
+        ("claude-gw-current-claude-haiku", "claude-haiku-5-5"),  # stand-in
+    ],
+)
+def test_an_answered_agent_request_writes_one_agent_line(shim, asked, served):
+    gateway, start, log = shim
+    base = start()
+    assert _ask(base, f"{asked}[1m]", headers=AGENT)[0] == 200
+    assert _agent_lines(log) == [
+        f"AGENT asked={asked} agent=a1b2c3d4e5f60718 served={served}"
+    ]
+
+
+def test_each_request_of_an_agent_writes_its_own_line(shim) -> None:
+    gateway, start, log = shim
+    base = start()
+    for _ in range(3):
+        assert _ask(base, "claude-gw-tier4", headers=AGENT)[0] == 200
+    assert len(_agent_lines(log)) == 3
+
+
+@pytest.mark.parametrize("headers", [None, {"x-claude-code-agent-id": " "}])
+def test_no_agent_line_without_the_agent_header(shim, headers) -> None:
+    gateway, start, log = shim
+    base = start()
+    assert _ask(base, "claude-gw-tier4", headers=headers)[0] == 200
+    assert _agent_lines(log) == []
+
+
+def test_no_agent_line_for_a_token_count_or_a_refused_request(shim) -> None:
+    gateway, start, log = shim
+    gateway.script["claude-haiku-5-5"] = [(400, b'{"error": {"message": "no"}}')]
+    base = start()
+    assert _ask(base, "claude-haiku-5-5", headers=AGENT)[0] == 400
+    count = urllib.request.Request(
+        f"{base}/v1/messages/count_tokens",
+        data=json.dumps({"model": "claude-gw-kimi-k3", "messages": []}).encode(),
+        headers={"Content-Type": "application/json", "x-api-key": "test", **AGENT},
+        method="POST",
+    )
+    with urllib.request.urlopen(count, timeout=20) as reply:
+        reply.read()
+    assert _agent_lines(log) == []
+
+
+def test_the_agent_line_names_the_model_that_answered_after_a_switch(shim) -> None:
+    gateway, start, log = shim
+    gateway.script["claude-haiku-5-5"] = [COOLING]
+    base = start()
+    assert _ask(base, "claude-gw-t4model02", headers=AGENT)[0] == 200
+    assert _agent_lines(log) == [
+        "AGENT asked=claude-gw-t4model02 agent=a1b2c3d4e5f60718 served=muse-ember-1.1"
+    ]
+
+
+def test_header_and_model_name_cannot_imitate_another_log_line(shim) -> None:
+    gateway, start, log = shim
+    base = start()
+    assert (
+        _ask(
+            base,
+            "claude-haiku-5-5 REQUEST alias=x",
+            headers={"x-claude-code-agent-id": "a1 b2;c3" + "d" * 100},
+        )[0]
+        == 200
+    )
+    (line,) = _agent_lines(log)
+    agent = ("a1b2c3" + "d" * 100)[:64]
+    assert line.startswith(
+        f"AGENT asked=claude-haiku-5-5REQUESTaliasx agent={agent} served="
+    )
+    assert "REQUEST alias=" not in line and "RESPONSE backend served" not in line
+
+
+def test_a_reply_that_breaks_off_still_writes_the_agent_line(shim) -> None:
+    gateway, start, log = shim
+    gateway.script["claude-haiku-5-5"] = [("cut-chunked",)]
+    base = start()
+    assert _ask(base, "claude-haiku-5-5", headers=AGENT)[0] == 200
+    assert _agent_lines(log) == [
+        "AGENT asked=claude-haiku-5-5 agent=a1b2c3d4e5f60718 served=claude-haiku-5-5"
+    ]

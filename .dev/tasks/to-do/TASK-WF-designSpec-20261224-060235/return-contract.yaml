@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261224-055608
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 4205b3222a2f5f2f5cff005d1c55edec17cbdcbb6d9ed97213d7f55dd205a5c2
+status: success
+slug: TASK-WF-designSpec-20261224-060235
+plan_path: ./TASK-WF-designSpec-20261224-060235.md
+source_path: ./source.md
+source_origin: .dev/issues/1720/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1720/.dev/reflect/pre-issue1720-rescoped-20261224/FINAL-REVIEW.md
+unresolved: []
