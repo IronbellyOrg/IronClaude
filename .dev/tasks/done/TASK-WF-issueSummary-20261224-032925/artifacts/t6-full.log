@@ -1,0 +1,17 @@
+Task 6: the full-list step. Nothing sent, the present form stays.
+The sample step gave advance=[] and winner=A (t5-sample.log): every other form had a longer list than
+the present form, so no form goes to the full list and the full-list send was not run.
+Coordinator, 2026-12-24: "record Task 6 as 'nothing sent, the present form stays'".
+
+Full list, 31 checks and 43 pairs (form: targets kept, saved Overlap or Duplicate kept, median list,
+total list, Jev input tokens, summed screen seconds, limit, result):
+  A (present, saved figures): targets=42/43 marked=95/96 list_median=82 list_total=2531 tokens=21558442 seconds=50.9 limit=0.23 stays
+  B: not sent, so no full-list figures, limit or pass/fail (sample figures: t5-sample.log)
+  C: not sent, so no full-list figures, limit or pass/fail (sample figures: t5-sample.log)
+  D: not sent, so no full-list figures, limit or pass/fail (sample figures: t5-sample.log)
+  E: not sent, so no full-list figures, limit or pass/fail (sample figures: t5-sample.log)
+  F: not sent, so no full-list figures, limit or pass/fail (sample figures: t5-sample.log)
+
+Total spent Jev input tokens, all steps: 6596974 (limit 40000000).
+Requests logged for the full step: 0. Size lines for the full step: 0.
+Saved records that hold an issue outside their check's own issue list: 0.
