@@ -1,0 +1,25 @@
+url: https://github.com/IronbellyOrg/IronClaude/actions/runs/51686462163
+head: 0391790ee87763ff4596e4ed0b1b9a3060a25491
+status: completed
+conclusion: success
+Evidence guard: success
+Plan the shards: success
+SuperClaude Doctor Check: success
+Lint, Plugin, Sync and Dependency Checks: success
+Swarm inv acceptance lane: success
+Swarm imm acceptance lane: success
+Test shard 3 of 13: success
+Test shard 4 of 13: success
+Test shard 0 of 13: success
+Test shard 1 of 13: success
+Test shard 8 of 13: success
+Test shard 12 of 13: success
+Test shard 11 of 13: success
+Test shard 7 of 13: success
+Test shard 9 of 13: success
+Test shard 5 of 13: success
+Test shard 6 of 13: success
+Test shard 2 of 13: success
+Test shard 10 of 13: success
+Test on Python 3.10: success
+Test Summary: success

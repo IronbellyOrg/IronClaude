@@ -1,0 +1,99 @@
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index aa575a0ba..747ae9dee 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -355,7 +355,7 @@ personas: [<labels copied from a neighbouring command>]
+ 
+ | Key | What it holds | Authority |
+ |---|---|---|
+-| `name` | The command name. Most command files use the file name without `.md`; `agent.md` and `recommend.md` use `sc:agent` and `sc:recommend`, and `business-panel.md` has no `name` key. | Seen in real files, for example `src/superclaude/commands/agent.md` (line 2). Claude Code docs: a command file supports the same frontmatter except `name` and `paths`, so the folder and file name decide the `/sc:<name>` command. |
++| `name` | The command name. Most command files use the file name without `.md`; `agent.md` and `recommend.md` use `sc:agent` and `sc:recommend`. | Seen in real files, for example `src/superclaude/commands/agent.md` (line 2). Claude Code docs: a command file supports the same frontmatter except `name` and `paths`, so the folder and file name decide the `/sc:<name>` command. |
+ | `description` | One line that says what the command does. | Claude Code docs: what the skill does and when to use it. Also read by `/sc:help`, which prints each file's `description:` line (`src/superclaude/commands/help.md`). |
+ | `category` | A label for the kind of command. | Seen in real files. A command's own test may pin its value (`tests/commands/test_git_command.py`). |
+ | `complexity` | A label for how involved the command is. | Seen in real files, for example `src/superclaude/commands/pm.md` (line 5) and `src/superclaude/commands/git.md` (line 5). `tests/commands/test_git_command.py` pins the git value. |
+@@ -424,7 +424,7 @@ No command needs a performance profile. One real command, `src/superclaude/comma
+ | `model` | The model for the turn when you run the command with `/name`. A command that sets it must use an alias such as `sonnet` or `inherit`. | Repo test: `tests/skills/test_model_alias_policy.py` (`test_frontmatter_model_is_an_alias_when_present`). Claude Code docs: the `model` row. |
+ | `wave-enabled` | `true` in one real file. | Seen in one real file (`src/superclaude/commands/business-panel.md`). No Python code under `src/superclaude/` reads it; see section 3.5. |
+ | `performance-profile` | A label in one real file. | Seen in one real file (`src/superclaude/commands/business-panel.md`). No Python code under `src/superclaude/` reads it. |
+-| `spec`, `supersedes`, `command` | Notes the file's author keeps. Each occurs in one real file. | Seen in real files: `src/superclaude/commands/brainstorm.md` (line 9, `spec`), `src/superclaude/commands/reflect.md` (line 9, `supersedes`) and `src/superclaude/commands/business-panel.md` (line 2, `command`). Claude Code docs: a field it does not recognize is ignored. |
++| `spec`, `supersedes` | Notes the file's author keeps. Each occurs in one real file. | Seen in real files: `src/superclaude/commands/brainstorm.md` (line 9, `spec`) and `src/superclaude/commands/reflect.md` (line 9, `supersedes`). Claude Code docs: a field it does not recognize is ignored. |
+ 
+ ### 3.5 Wave-Enabled Commands
+ 
+diff --git a/plugins/superclaude/commands/agent.md b/plugins/superclaude/commands/agent.md
+index 428707320..018f8a1cf 100644
+--- a/plugins/superclaude/commands/agent.md
++++ b/plugins/superclaude/commands/agent.md
+@@ -2,10 +2,12 @@
+ name: sc:agent
+ description: SC Agent — session controller that orchestrates investigation, implementation, and review
+ category: orchestration
++complexity: standard
++mcp-servers: []
+ personas: []
+ ---
+ 
+-# SC Agent Activation
++# /sc:agent - SC Agent Activation
+ 
+ 🚀 **SC Agent online** — this plugin launches `/sc:agent` automatically at session start.
+ 
+diff --git a/plugins/superclaude/commands/business-panel.md b/plugins/superclaude/commands/business-panel.md
+index 7a9da627e..56e4c4db5 100644
+--- a/plugins/superclaude/commands/business-panel.md
++++ b/plugins/superclaude/commands/business-panel.md
+@@ -1,14 +1,15 @@
+-# /sc:business-panel - Business Panel Analysis System
+-
+-```yaml
+ ---
+-command: "/sc:business-panel"
++name: business-panel
+ category: "Analysis & Strategic Planning"  
+ description: "Multi-expert business analysis with adaptive interaction modes"
++complexity: advanced
++mcp-servers: [context7]
++personas: []
+ wave-enabled: true
+ performance-profile: "complex"
+ ---
+-```
++
++# /sc:business-panel - Business Panel Analysis System
+ 
+ ## Overview
+ 
+diff --git a/src/superclaude/commands/agent.md b/src/superclaude/commands/agent.md
+index 428707320..018f8a1cf 100644
+--- a/src/superclaude/commands/agent.md
++++ b/src/superclaude/commands/agent.md
+@@ -2,10 +2,12 @@
+ name: sc:agent
+ description: SC Agent — session controller that orchestrates investigation, implementation, and review
+ category: orchestration
++complexity: standard
++mcp-servers: []
+ personas: []
+ ---
+ 
+-# SC Agent Activation
++# /sc:agent - SC Agent Activation
+ 
+ 🚀 **SC Agent online** — this plugin launches `/sc:agent` automatically at session start.
+ 
+diff --git a/src/superclaude/commands/business-panel.md b/src/superclaude/commands/business-panel.md
+index 0c59c0bce..395b65c08 100644
+--- a/src/superclaude/commands/business-panel.md
++++ b/src/superclaude/commands/business-panel.md
+@@ -1,7 +1,10 @@
+ ---
+-command: "/sc:business-panel"
++name: business-panel
+ category: "Analysis & Strategic Planning"  
+ description: "Multi-expert business analysis with adaptive interaction modes"
++complexity: advanced
++mcp-servers: [context7]
++personas: []
+ wave-enabled: true
+ performance-profile: "complex"
+ ---

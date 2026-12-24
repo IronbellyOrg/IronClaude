@@ -15,7 +15,7 @@ In the event where context pressure would otherwise have the agent take shortcut
 
 ## ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents
 
-`.claude/{skills,commands,agents,hooks,templates}/*` is **gitignored sync-dev output** of `src/superclaude/`. The ONLY tracked file under `.claude/` is `.claude/settings.json` (project hook + permission registrations, not auto-generated). Upstream regenerates `.claude/` via `superclaude install`; the local copy exists for Claude Code to read during development.
+`.claude/{skills,commands,agents,hooks,templates}/*` is **gitignored sync-dev output** of `src/superclaude/`. Tracked there: only `.claude/settings.json` (hooks, permissions) and the `.claude/cache/` paths `.gitignore` excepts. Upstream regenerates `.claude/` via `superclaude install`; the local copy exists for Claude Code to read during development.
 
 **NEVER**, under any circumstance:
 
@@ -28,7 +28,7 @@ In the event where context pressure would otherwise have the agent take shortcut
 
 **Exceptions:** ONLY `.claude/settings.json`. ANY other exception requires explicit user instruction in the same session and must be called out (e.g., "user authorized staging `.claude/foo` because X"). Without that, treat every `.claude/<not-settings.json>` path as forbidden to stage.
 
-**Rationale:** SoT discipline. Committing `.claude/skills/foo/SKILL.md` alongside `src/superclaude/skills/foo/SKILL.md` doubles every diff, invites drift, and breaks `make verify-sync` for the next contributor. The gitignore (`.claude/` + `!.claude/settings.json`) and the pre-commit `verify-sync` local hook enforce this together — but neither catches `git add -f` or hand-edited paste-ready commands. That's why this rule exists at the CLAUDE.md level: it must hold even when the mechanical gates are bypassed.
+**Rationale:** SoT discipline. Committing `.claude/skills/foo/SKILL.md` alongside `src/superclaude/skills/foo/SKILL.md` doubles every diff, invites drift, and breaks `make verify-sync` for the next contributor. `.gitignore` and the pre-commit `block-claude-generated-mirrors` hook enforce this (CI runs `make verify-sync`), but neither checks paste-ready commands. That's why this rule exists at the CLAUDE.md level: it must hold even when the mechanical gates are bypassed.
 
 See also: memory `feedback_claude_dir_gitignored.md`.
 

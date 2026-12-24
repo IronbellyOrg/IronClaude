@@ -2,10 +2,12 @@
 name: sc:agent
 description: SC Agent — session controller that orchestrates investigation, implementation, and review
 category: orchestration
+complexity: standard
+mcp-servers: []
 personas: []
 ---
 
-# SC Agent Activation
+# /sc:agent - SC Agent Activation
 
 🚀 **SC Agent online** — this plugin launches `/sc:agent` automatically at session start.
 

@@ -1,0 +1,158 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t4-ref-compare.md b/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t4-ref-compare.md
+new file mode 100644
+index 000000000..6a8bf0e9d
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/t4-ref-compare.md
+@@ -0,0 +1,74 @@
++# Task 4: the two reference files compared with SKILL.md
++
++Compared on 2026-12-24. Paths are under `src/superclaude/skills/sc-adversarial-protocol/`.
++Line numbers of `SKILL.md` are those after this task's edits. Where the two differ, `SKILL.md` wins.
++
++Test used for each reference statement: does it say something `SKILL.md` denies, accept a result
++`SKILL.md` rejects, or reject a result `SKILL.md` accepts? If yes, it is a contradiction. Where the
++reference is only silent, it is listed as left out.
++
++## Part 1. Statements in a reference that contradict SKILL.md
++
++Direct conflicts:
++1. `refs/debate-protocol.md:163-164` has two outcomes, and `CONVERGED` needs only agreement at the threshold. `SKILL.md:1418` and `SKILL.md:1497` also need every topic level covered and no unaddressed HIGH invariant. `SKILL.md:1499-1500` add two blocked outcomes.
++2. `refs/debate-protocol.md:150-152` fixes the rounds at 1, 2 and up to 3. `SKILL.md:1419-1425` adds a forced round when a topic level has no coverage, including at `quick`. `SKILL.md:1104` does so after Round 2. (`SKILL.md:333` also says 1/2/3.)
++3. `refs/debate-protocol.md:150` says `quick` has no convergence check. `SKILL.md:1482-1485` still applies the agreement and topic-level gates at `quick`, and `SKILL.md:1411` checks topic levels after each round.
++4. `refs/debate-protocol.md:152` says `deep` stops after any round that meets the threshold. `SKILL.md:188` and `SKILL.md:1085` always run Round 2 at `deep`. `SKILL.md:1445` stops on a majority only after 2 consecutive rounds with all levels covered. (`SKILL.md:1367` does skip Round 3 on the threshold alone.)
++5. `refs/debate-protocol.md:67` defines opposing claims as within one variant, and `refs/debate-protocol.md:75` categorizes cross-variant contradictions separately. `SKILL.md:772` puts both in one category, and `SKILL.md:790-791` gives them one ID sequence and one table. `SKILL.md:792` requires text from both variants.
++6. `refs/debate-protocol.md:302-309` tells the executor to halt a planned change that drops an anchor, then re-plan it or return it to Step 4. `SKILL.md:1953` applies each planned change in order, and `SKILL.md:482` says the executor makes no strategic decisions and does not override the plan.
++7. `refs/agent-specs.md:124-125` lets a weakness rest on "absence of evidence" and allows speculative claims if labeled. `SKILL.md:983` wants cited evidence for every claim, and `SKILL.md:1066` wants citations from the other variants.
++8. `refs/agent-specs.md:40` gives the `frontend` persona a performance focus. `SKILL.md:1020` gives only user experience and accessibility. `refs/agent-specs.md:44` also defines `scribe`, which the list at `SKILL.md:1015-1023` lacks.
++9. `refs/agent-specs.md:46` says an agent with no persona uses the model's default behavior. `SKILL.md:2191` tells it to act as "a general-purpose analyst" when generating a variant.
++10. `refs/agent-specs.md:58` and `refs/agent-specs.md:134` put the instruction in the system prompt. `SKILL.md:972-977` and `SKILL.md:1028` put it in the Task prompt.
++
++The reference rejects what SKILL.md accepts:
++11. `refs/debate-protocol.md:293-301` and `refs/debate-protocol.md:347` call section-level source tags insufficient for content with requirements. `SKILL.md:321` and `SKILL.md:1989` ask for a tag per section or significant block. `SKILL.md:81` sends readers to the reference for this rule and also says SKILL.md wins. Follow-up: decide which holds.
++12. `refs/debate-protocol.md:350-359` requires source ID, target ID, change number and disposition in each requirement tag, and `refs/debate-protocol.md:353` extends the base tag. `SKILL.md:1984-1986` and `SKILL.md:1990-1993` define shorter tags, with "Base (original, modified)" plus a reason for changed base text. Conversely, the incorporated-section example at `refs/debate-protocol.md:342` has no change number, which `SKILL.md:1986` and `SKILL.md:1993` include.
++13. `refs/debate-protocol.md:224-236` requires each plan entry to list anchors and thresholds, and returns a plan without them to Step 4. The plan fields at `SKILL.md:284-289` and `SKILL.md:1851-1857` have neither, and `SKILL.md:1874` continues immediately.
++14. `refs/debate-protocol.md:259-265` requires every omitted anchor of every non-base variant to be listed. `SKILL.md:299` and `SKILL.md:1866-1871` list only rejected differences.
++15. `refs/debate-protocol.md:312-319` calls an unlogged dropped anchor a merge-execution failure, and `refs/debate-protocol.md:324-334` adds two checks that can fail the merge. `SKILL.md:322` and `SKILL.md:2001-2025` have three checks and neither of these, so `SKILL.md:2091` could report `success`.
++
++The reference gives a shorter list or wider rule than SKILL.md requires:
++16. `refs/debate-protocol.md:92` organizes `diff-analysis.md` into four categories. `SKILL.md:121` and `SKILL.md:941` require five, with Shared Assumptions.
++17. `refs/debate-protocol.md:122-126` lists four advocate outputs. `SKILL.md:1062-1067` also requires concessions. (`refs/agent-specs.md:180` has them.)
++18. `refs/debate-protocol.md:83` counts anything present in exactly one variant as unique. `SKILL.md:806-810` works at section level and excludes boilerplate, style and restated requirements.
++
++Wording conflicts:
++19. `refs/agent-specs.md:213-214` words both count errors with "variants". `SKILL.md:593-594` says "agents" and `SKILL.md:568-569` says "files", each with the count given. `SKILL.md:1045-1046` matches the reference.
++20. `refs/agent-specs.md:72` puts quotes around the persona name in the warning. `SKILL.md:591` does not. `refs/agent-specs.md:68` says the persona "must" match; `SKILL.md:586` says "should". Both only warn.
++21. `refs/debate-protocol.md:377` logs "substantially identical" and selects either variant. `SKILL.md:409` and `SKILL.md:2144` log "variants substantially identical", and `SKILL.md:2146` selects the first in input order. (`SKILL.md:408` and `SKILL.md:950` also say either.)
++22. `refs/agent-specs.md:165` heads a statement `## Advocate: [Variant Name] ([agent-spec])`. `SKILL.md:1561` uses `### Variant N Advocate (<agent-spec>)` in the transcript.
++
++## Part 2. The reference matches one SKILL.md text but not another
++- `refs/debate-protocol.md:151` and `refs/debate-protocol.md:159` apply the threshold at `standard`, as `SKILL.md:1100` does. `SKILL.md:334` calls it the threshold "for deep mode".
++- `refs/debate-protocol.md:169` scores each diff point, as `SKILL.md:1589` does. `SKILL.md:1510` names only S, C and X points, not A points.
++- `refs/debate-protocol.md:270` requires user approval in interactive mode, as `SKILL.md:304` does. `SKILL.md:365` and `SKILL.md:1931` give "Auto-approve and execute" as that checkpoint's default.
++- `refs/agent-specs.md:191` allows `--agents` in compare mode, as `SKILL.md:1035` does. The error text at `SKILL.md:558` says `--compare` cannot be used with it.
++
++## Part 3. Left out of a reference (not contradictions)
++- Round 2.5 and `invariant-probe.md` (`SKILL.md:1109-1358`), and shared-assumption extraction (`SKILL.md:828-880`).
++- Rule 6 of the advocate prompt (`SKILL.md:985`) and the shared-assumption replies (`SKILL.md:987-998`), missing from `refs/agent-specs.md:141-146`.
++- Which points count in the convergence total (`SKILL.md:1391`), missing from `refs/debate-protocol.md:160`.
++- The unresolved result for a split point (`SKILL.md:1519`), missing from `refs/debate-protocol.md:171`.
++- New evidence as a Round 2 output (`SKILL.md:1097`), missing from `refs/debate-protocol.md:133-136`.
++- `base-selection.md` as a Step 4 input (`SKILL.md:1846`), missing from `refs/debate-protocol.md:211-213`.
++- The document header tags (`SKILL.md:1977-1981`), missing from `refs/debate-protocol.md:337-354`.
++- The flag for user review on non-convergence (`SKILL.md:414`), missing from `refs/debate-protocol.md:378`.
++- In the other direction, SKILL.md has no concrete-over-generic planning rule (`refs/debate-protocol.md:238-248`). `SKILL.md:81` points to it and nothing in SKILL.md denies it.
++
++## Part 4. Coverage: every line range checked
++
++| Reference lines | SKILL.md lines | Result |
++|---|---|---|
++| `refs/debate-protocol.md:8-61` | 81-97, 661-747 | agrees |
++| `refs/debate-protocol.md:63-96` | 86, 99-121, 749-826, 882-945 | items 5, 16, 18 |
++| `refs/debate-protocol.md:100-144` | 124-194, 1049-1107, 1360-1382 | item 17 |
++| `refs/debate-protocol.md:146-181` | 127, 196-206, 1384-1538 | items 1-4, Part 2 |
++| `refs/debate-protocol.md:185-199` | 209-272, 1595-1832 | agrees |
++| `refs/debate-protocol.md:203-274` | 274-308, 1838-1878 | items 13, 14, Part 2 |
++| `refs/debate-protocol.md:278-368` | 310-327, 1938-2056 | items 6, 11, 12, 15 |
++| `refs/debate-protocol.md:372-380` | 392-423, 947-950, 2128-2173 | item 21 |
++| `refs/agent-specs.md:7-90` | 70-76, 580-595, 960-969, 1015-1023, 2189-2193 | items 8, 9, 10, 20 |
++| `refs/agent-specs.md:94-182` | 484-488, 971-1032, 1061-1067, 1561 | items 7, 10, 22 |
++| `refs/agent-specs.md:186-215` | 561-594, 1034-1046 | item 19, Part 2 |
++| `refs/agent-specs.md:219-233` | 1054-1090, 1368, 2132-2139 | agrees |
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 0b6cf69bc..8047ce1dc 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1301,11 +1301,11 @@ This section does not copy files. Each example is a table of pointers: the first
+ | `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 425-464, `## Return Contract (MANDATORY)`. The contract is written on every invocation, failures included, and `status` is `success`, `partial` or `failed`. | A skill lists the fields of its return contract ([section 5.5](#55-input-and-return-contracts)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 466-488, `## Agent Delegation`. It names `debate-orchestrator`, `merge-executor` and the advocate agents. Lines 1034-1040 say which advocates there are: from the `--agents` specs in generate mode, and one per input file in compare mode, where `--agents` is optional. | The agent spec format and how the skill uses it ([section 4.3](#43-agent-spec-format-dynamic-instantiation)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 508-526, `## Boundaries`, with `### Will Do` and `### Will Not Do`. | A skill says what it does and what it will not do ([section 5.6](#56-skill-authoring-checklist)). |
+-| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 530-2261, the `## Implementation Details` sections, and line 2264, `## Meta-Orchestrator: Pipeline Mode`. This file is far longer than the length advice of section 5.4. | A long skill is an exception to learn from, not a model to copy ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/SKILL.md` | Lines 530-2231, the `## Implementation Details` sections, and line 2234, `## Meta-Orchestrator: Pipeline Mode`. This file is far longer than the length advice of section 5.4. | A long skill is an exception to learn from, not a model to copy ([section 5.4](#54-size-and-the-refs-pattern)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/refs/artifact-templates.md` | Lines 7-455, `## Section 1` to `## Section 6`: templates for `diff-analysis.md`, `debate-transcript.md`, `base-selection.md`, `refactor-plan.md` and `merge-log.md`, then the provenance format of the merged output. `SKILL.md` names this file at the `Template` line of each step (for example lines 122 and 207). | A ref holds one body of detail, and the main file names it and says when to load it ([section 5.4](#54-size-and-the-refs-pattern)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md` | Lines 7-321, `## A.1` to `## A.6` and the scoring output format. `SKILL.md` names this file at lines 272, 1673, 1680 and 1747. | The same rule: the scoring method is in the ref, and the main file points at it ([section 5.4](#54-size-and-the-refs-pattern)). |
+-| `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | Lines 8-385, the protocol overview, one section per step and the error handling. `SKILL.md` does not name this file. | A ref that the main file never names is a gap. Section 5.4 says the main file names each ref, so do not copy the gap ([section 5.4](#54-size-and-the-refs-pattern)). |
+-| `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md` | Lines 7-93, the agent spec format. `SKILL.md` does not name this file either. | The format itself is described in [section 4.3](#43-agent-spec-format-dynamic-instantiation); the missing name in `SKILL.md` is the same gap. |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | Lines 8-385, the protocol overview, one section per step and the error handling. `SKILL.md` names this file at line 81, to be read before Step 1. | A ref holds one body of detail, and the main file names it and says when to load it ([section 5.4](#54-size-and-the-refs-pattern)). |
++| `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md` | Lines 7-93, the agent spec format. `SKILL.md` names this file at line 488, to be read when parsing `--agents` or starting advocates. | The format itself is described in [section 4.3](#43-agent-spec-format-dynamic-instantiation). |
+ | `src/superclaude/agents/debate-orchestrator.md` | Lines 1-7, the frontmatter: no `tools:` list, `disallowedTools: Artifact, ArtifactComments, ArtifactData` (line 5) and `model: inherit` (line 6). Lines 21-23, `## Model Preference`, say "opus preferred" in prose. The plugin folder has no copy of this agent. | `## Model Preference` is plain text and does not select a model; the `model:` line is what Claude Code and the test read. A test pins `disallowedTools` for agents with no `tools:` list ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 3, Process Orchestrator ([section 4.2](#42-agent-patterns)). |
+ | `src/superclaude/agents/merge-executor.md` | Lines 1-7, the frontmatter, in the same shape. Line 13 says the debate-orchestrator invokes it in Step 5. Lines 53-57, `## Does NOT`, say it follows the plan as given. | An orchestrating agent hands a plan to an executor agent ([section 4.2](#42-agent-patterns)). |
+ | `tests/agents/test_agent_frontmatter_policy.py` | Line 23, the list of agents that must carry `disallowedTools`, which names both agents, and line 52, the two agents that have no plugin copy. | Three of the frontmatter rules of [section 4.1](#41-anatomy-of-an-agent-file) are pinned by this test. |
+diff --git a/src/superclaude/skills/sc-adversarial-protocol/SKILL.md b/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+index e001e36d2..27e67a7da 100644
+--- a/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+@@ -78,7 +78,7 @@ Generic, reusable command implementing a structured adversarial debate, comparis
+ 
+ ## 5-Step Adversarial Protocol (FR-002)
+ 
+-The core pipeline executes 5 sequential steps. Each step produces a documented artifact.
++The core pipeline executes 5 sequential steps. Each step produces a documented artifact. Before Step 1, read `refs/debate-protocol.md` for the planning and merge rules (concrete-over-generic precedence, threshold preservation, dropped-anchor audit, requirement-level provenance); where it differs from this file, this file wins.
+ 
+ ### Step 1: Diff Analysis
+ 
+@@ -485,7 +485,7 @@ return_contract:
+ 
+ - **Role**: Argue for their variant's strengths in structured debate
+ - **Instantiation**: Dynamic from `--agents` specification
+-- **Behavior**: Shaped by model + persona + instruction; steelman opposing positions before critiquing
++- **Behavior**: Shaped by model + persona + instruction; steelman opposing positions before critiquing. When parsing `--agents` or starting advocates, read `refs/agent-specs.md` for the spec format and the advocate prompt; where it differs from this file, this file wins.
+ 
+ ## MCP Integration
+ 
+@@ -2229,36 +2229,6 @@ mcp_integration:
+       fallback: "Skip domain validation, rely on structural checks only"
+ ```
+ 
+-### Framework Registration (T06.04)
+-
+-Update framework configuration files for routing and auto-activation:
+-
+-```yaml
+-framework_registration:
+-  commands_md:
+-    entry: |
+-      **`/sc:adversarial [options]`** — Structured adversarial debate, comparison, and merge pipeline (wave-enabled, complex profile)
+-      - **Auto-Persona**: Architect, Analyzer, Scribe
+-      - **MCP**: Context7 (validation); native reasoning for debate scoring
+-      - **Tools**: [Read, Glob, Grep, Edit, Write, Bash, TodoWrite, Task]
+-
+-  orchestrator_md:
+-    routing_entry:
+-      pattern: "adversarial debate"
+-      complexity: "complex"
+-      domain: "analysis"
+-      auto_activates: "architect + analyzer personas, --ultrathink"
+-      confidence: "95%"
+-
+-    additional_entries:
+-      - pattern: "compare variants"
+-        auto_activates: "analyzer persona, --think-hard"
+-        confidence: "90%"
+-      - pattern: "merge best of"
+-        auto_activates: "architect persona, --think"
+-        confidence: "85%"
+-```
+-
+ ---
+ 
+ ## Meta-Orchestrator: Pipeline Mode

@@ -1,0 +1,35 @@
+F....................................................................... [ 22%]
+........................................................................ [ 45%]
+........................................................................ [ 67%]
+........................................................................ [ 90%]
+................................                                         [100%]
+=================================== FAILURES ===================================
+_ test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message _
+tests/skills/test_api_error_recovery_run.py:478: in test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message
+    assert any(sim.is_api_error(e) for e in transcript()), (
+E   AssertionError: no terminal error record; screen tail:
+E     s_on_a_scrip0/work
+E     warning: Model "claude-gw-tier2" isn't recognized · context assumed to be 1m
+E     tokens · update Claude Code, or see https://code.claude.com/docs/en/model-config
+E     Auto mode is now Claude Code's default permission mode.
+E     Auto mode lets Claude handle permission prompts automatically. Claude checks
+E     each tool call for risky actions and prompt injection before executing, runs the
+E      ones it assesses as lower-risk, and blocks the rest.
+E     https://code.claude.com/docs/en/permission-modes
+E     you: Reply with the word OK
+E     claude: OK
+E     Crunched for 0s · done 10:51 PM
+E     auto mode on (shift+tab to cycle)
+E     $
+E   assert False
+E    +  where False = any(<generator object test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message.<locals>.<genexpr> at 0x7a2362b86260>)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1689/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1689/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1689
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message
+1 failed, 319 passed, 1 warning in 314.99s (0:05:14)
+test exit=1

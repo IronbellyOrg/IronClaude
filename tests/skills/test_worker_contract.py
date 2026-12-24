@@ -3768,14 +3768,6 @@ WRITE_VERB_CLASSIFICATION = {
     ),
     (
         "src/superclaude/skills/sc-crash-recovery/SKILL.md",
-        "git stash",
-        "allowed-tools: Read, Glob, Grep, Bash(ls *), Bash(find *), Bash(wc *), Bash(cat *), Bash(head *), Bash(tail *), Bash(stat *), Bash(git status *), Bash(git diff *), Bash(git log *), Bash(git stash *), Bash(git branch *), Bash(git ls-files *), Bash(~/.claude/skills/sc-crash-recovery/scripts/*), Bash(~/workspace/IronClaude/.claude/skills/sc-crash-recovery/scripts/*), Task",
-    ): (
-        "no-command",
-        "sc-crash-recovery has no /sc: command to convert; this is its tool allowlist (Bash(git stash *)), used for read-only stash inspection",
-    ),
-    (
-        "src/superclaude/skills/sc-crash-recovery/SKILL.md",
         "git commit",
         '- **No artifacts found anywhere**: say so plainly. "No in-flight pipeline state detected. Most recent activity: <last git commit / last session log timestamp>." Don\'t fabricate work.',
     ): (

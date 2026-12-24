@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1689/scripts/build_superclaude_plugin.py", line 102, in <module>
+    main()
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1689/scripts/build_superclaude_plugin.py", line 54, in main
+    metadata = load_metadata()
+               ^^^^^^^^^^^^^^^
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-1689/scripts/build_superclaude_plugin.py", line 22, in load_metadata
+    with (MANIFEST_DIR / "metadata.json").open() as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1689/plugins/superclaude/manifest/metadata.json'
+exit=1

@@ -1,0 +1,55 @@
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 8047ce1dc..aa575a0ba 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -1306,7 +1306,7 @@ This section does not copy files. Each example is a table of pointers: the first
+ | `src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md` | Lines 7-321, `## A.1` to `## A.6` and the scoring output format. `SKILL.md` names this file at lines 272, 1673, 1680 and 1747. | The same rule: the scoring method is in the ref, and the main file points at it ([section 5.4](#54-size-and-the-refs-pattern)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | Lines 8-385, the protocol overview, one section per step and the error handling. `SKILL.md` names this file at line 81, to be read before Step 1. | A ref holds one body of detail, and the main file names it and says when to load it ([section 5.4](#54-size-and-the-refs-pattern)). |
+ | `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md` | Lines 7-93, the agent spec format. `SKILL.md` names this file at line 488, to be read when parsing `--agents` or starting advocates. | The format itself is described in [section 4.3](#43-agent-spec-format-dynamic-instantiation). |
+-| `src/superclaude/agents/debate-orchestrator.md` | Lines 1-7, the frontmatter: no `tools:` list, `disallowedTools: Artifact, ArtifactComments, ArtifactData` (line 5) and `model: inherit` (line 6). Lines 21-23, `## Model Preference`, say "opus preferred" in prose. The plugin folder has no copy of this agent. | `## Model Preference` is plain text and does not select a model; the `model:` line is what Claude Code and the test read. A test pins `disallowedTools` for agents with no `tools:` list ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 3, Process Orchestrator ([section 4.2](#42-agent-patterns)). |
++| `src/superclaude/agents/debate-orchestrator.md` | Lines 1-7, the frontmatter: no `tools:` list, `disallowedTools: Artifact, ArtifactComments, ArtifactData` (line 5) and `model: inherit` (line 6). Lines 21-23, `## Model Preference`, say in prose that the agent runs on the session's model. The plugin folder has no copy of this agent. | `## Model Preference` is plain text and does not select a model; the `model:` line is what Claude Code and the test read. A test pins `disallowedTools` for agents with no `tools:` list ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 3, Process Orchestrator ([section 4.2](#42-agent-patterns)). |
+ | `src/superclaude/agents/merge-executor.md` | Lines 1-7, the frontmatter, in the same shape. Line 13 says the debate-orchestrator invokes it in Step 5. Lines 53-57, `## Does NOT`, say it follows the plan as given. | An orchestrating agent hands a plan to an executor agent ([section 4.2](#42-agent-patterns)). |
+ | `tests/agents/test_agent_frontmatter_policy.py` | Line 23, the list of agents that must carry `disallowedTools`, which names both agents, and line 52, the two agents that have no plugin copy. | Three of the frontmatter rules of [section 4.1](#41-anatomy-of-an-agent-file) are pinned by this test. |
+ 
+diff --git a/src/superclaude/agents/debate-orchestrator.md b/src/superclaude/agents/debate-orchestrator.md
+index 4eb4bef87..d30bb68ad 100644
+--- a/src/superclaude/agents/debate-orchestrator.md
++++ b/src/superclaude/agents/debate-orchestrator.md
+@@ -20,7 +20,7 @@ Coordinate the adversarial pipeline with strict neutrality. Never participate in
+ 
+ ## Model Preference
+ 
+-Highest-capability model available (opus preferred). The orchestrator requires strong reasoning for scoring algorithm execution and multi-agent coordination.
++The agent runs on the session's model (`model: inherit`). The orchestrator requires strong reasoning for scoring algorithm execution and multi-agent coordination.
+ 
+ ## Tools
+ 
+diff --git a/src/superclaude/skills/sc-adversarial-protocol/SKILL.md b/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+index 27e67a7da..1490d605f 100644
+--- a/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+@@ -468,7 +468,7 @@ return_contract:
+ ### debate-orchestrator Agent
+ 
+ - **Role**: Coordinates the entire pipeline without participating in debates
+-- **Model**: Highest-capability (opus preferred)
++- **Model**: The session's model (`model: inherit`)
+ - **Tools**: Task, Read, Write, Glob, Grep, Bash
+ - **Responsibilities**: Parse inputs, dispatch variants, coordinate 5-step protocol, track convergence, make base selection, compile return contract
+ - **Does NOT**: Generate variants, participate in debates, execute merges
+diff --git a/tests/agents/test_agent_frontmatter_policy.py b/tests/agents/test_agent_frontmatter_policy.py
+index 4f49cf3a0..a28558be5 100644
+--- a/tests/agents/test_agent_frontmatter_policy.py
++++ b/tests/agents/test_agent_frontmatter_policy.py
+@@ -251,7 +251,10 @@ _BODY_SHA256 = {
+     "auggie-reviewer": "7c8640e4f2213dddde74817f08dd281da0d089db4866eed593eb0d4094304e64",
+     "backend-architect": "b3ea59305ca332d9d8d2d0326e09ce997de885167051e2bf52fae8e52496d961",
+     "confidence-calibrator": "6ae391699c53c6ab9fa3d4db6d663b62f7f10056628256df974a7e975514abfc",
+-    "debate-orchestrator": "30d0e4e7f646db05646c48af643cf7258707b787f7487cf5ca356518795ee99d",
++    # Issue 1689: the "Model Preference" text now says the session's model. Owner's yes to
++    # rewording it and refreshing this pin: "1689 - yes", chat, 2026-12-24, relayed by the
++    # coordinator.
++    "debate-orchestrator": "38f467903ffd1690c3915b2e69ae3c1b860e640c71f80f035890a09e94f05f83",
+     # The thirteen Decide agent files (issue 917, plan 2 Task 4). The owner answered G-769
+     # "Go with glm5.4 over Grok, add the agent files"
+     # (`.dev/issues/917/owner-direction-20261217-addendum-3.md`, decision 3). The ten seat

@@ -20,7 +20,7 @@ Coordinate the adversarial pipeline with strict neutrality. Never participate in
 
 ## Model Preference
 
-Highest-capability model available (opus preferred). The orchestrator requires strong reasoning for scoring algorithm execution and multi-agent coordination.
+The agent runs on the session's model (`model: inherit`). The orchestrator requires strong reasoning for scoring algorithm execution and multi-agent coordination.
 
 ## Tools
 

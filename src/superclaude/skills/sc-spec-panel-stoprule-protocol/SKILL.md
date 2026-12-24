@@ -1,5 +1,5 @@
 ---
-name: sc-spec-panel-stoprule-protocol
+name: sc:spec-panel-stoprule-protocol
 description: "Delegate-only protocol for /sc:spec-panel-stoprule (activated by that command, no slash command of its own): the review-loop verdict, review cap, Reviser brief and escalation are computed by scripts/stoprule.py from a sealed claim ledger inside the report, and a blind finding-grader agent decides only whether each claim is blocking under the frozen rubric."
 allowed-tools: Read, Write, Bash, Agent
 ---

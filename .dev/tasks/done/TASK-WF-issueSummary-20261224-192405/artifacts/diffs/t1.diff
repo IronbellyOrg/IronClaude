@@ -1,0 +1,55 @@
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index 4abbca4cd..0b6cf69bc 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -626,7 +626,7 @@ src/superclaude/skills/sc-<name>-protocol/
+ 
+ Most skills follow one naming form. The folder is `sc-<name>-protocol`, the frontmatter `name` is `sc:<name>-protocol`, and the command `<name>` activates the skill with the line `> Skill sc:<name>-protocol`. A real pair: the folder `sc-cleanup-audit-protocol` has `name: sc:cleanup-audit-protocol`, and `src/superclaude/commands/cleanup-audit.md` has `> Skill sc:cleanup-audit-protocol` in its Activation section. The name in that line must equal the skill's `name` exactly. Write every new skill in this form.
+ 
+-Six skills do not follow it. They are listed here so you do not copy them by accident.
++Five skills do not follow it. They are listed here so you do not copy them by accident.
+ 
+ | Folder | Frontmatter `name` | What differs |
+ |--------|--------------------|--------------|
+@@ -635,7 +635,6 @@ Six skills do not follow it. They are listed here so you do not copy them by acc
+ | `sc-bare-review` | `sc-bare-review` | Delegate-only, with no slash command. The name has no colon and no `-protocol` ending. |
+ | `sc-crash-recovery` | `sc-crash-recovery` | A stand-alone skill that Claude picks from its description. No colon, no `-protocol` ending. |
+ | `sc-recommend` | `sc-recommend` | No colon and no `-protocol` ending. Its command `recommend` activates it with `> Skill sc-recommend`, which matches the `name`. |
+-| `sc-spec-panel-stoprule-protocol` | `sc-spec-panel-stoprule-protocol` | The folder has the protocol form but the `name` uses a hyphen where the form uses a colon. The command's Activation line reads `> Skill sc:spec-panel-stoprule-protocol`, which is not this `name`. |
+ 
+ The installer decides by the folder name. It removes only the `sc-` prefix, never a `-protocol` ending, so a skill whose folder ends in `-protocol` is always installed. A skill named `sc-<name>` is not installed when the command `<name>.md` exists and does not activate it by name (`src/superclaude/cli/install_skills.py`). The installed copy lives in `~/.claude/skills/<folder>/`.
+ 
+diff --git a/plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md b/plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+index b22f618e4..13ec25b66 100644
+--- a/plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
++++ b/plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+@@ -1,5 +1,5 @@
+ ---
+-name: sc-spec-panel-stoprule-protocol
++name: sc:spec-panel-stoprule-protocol
+ description: "Delegate-only protocol for /sc:spec-panel-stoprule (activated by that command, no slash command of its own): the review-loop verdict, review cap, Reviser brief and escalation are computed by scripts/stoprule.py from a sealed claim ledger inside the report, and a blind finding-grader agent decides only whether each claim is blocking under the frozen rubric."
+ allowed-tools: Read, Write, Bash, Agent
+ ---
+diff --git a/src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md b/src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+index b22f618e4..13ec25b66 100644
+--- a/src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+@@ -1,5 +1,5 @@
+ ---
+-name: sc-spec-panel-stoprule-protocol
++name: sc:spec-panel-stoprule-protocol
+ description: "Delegate-only protocol for /sc:spec-panel-stoprule (activated by that command, no slash command of its own): the review-loop verdict, review cap, Reviser brief and escalation are computed by scripts/stoprule.py from a sealed claim ledger inside the report, and a blind finding-grader agent decides only whether each claim is blocking under the frozen rubric."
+ allowed-tools: Read, Write, Bash, Agent
+ ---
+diff --git a/tests/docs/test_post_release_docs.py b/tests/docs/test_post_release_docs.py
+index b7c74a683..0d395e451 100644
+--- a/tests/docs/test_post_release_docs.py
++++ b/tests/docs/test_post_release_docs.py
+@@ -694,7 +694,6 @@ SKILL_NAME_EXCEPTIONS = (
+     "sc-bare-review",
+     "sc-crash-recovery",
+     "sc-recommend",
+-    "sc-spec-panel-stoprule-protocol",
+ )
+ ACTIVATION_LINE = "**MANDATORY**: Before executing any protocol steps, invoke:"
+ REPO_PATH_PREFIXES = ("src/superclaude/", "tests/", "docs/", "plugins/")

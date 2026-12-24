@@ -694,7 +694,6 @@ SKILL_NAME_EXCEPTIONS = (
     "sc-bare-review",
     "sc-crash-recovery",
     "sc-recommend",
-    "sc-spec-panel-stoprule-protocol",
 )
 ACTIVATION_LINE = "**MANDATORY**: Before executing any protocol steps, invoke:"
 REPO_PATH_PREFIXES = ("src/superclaude/", "tests/", "docs/", "plugins/")

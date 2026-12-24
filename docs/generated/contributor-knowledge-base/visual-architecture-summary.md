@@ -12,6 +12,8 @@ It is grounded in the current repository state observed in:
 
 If older prose elsewhere in the repo conflicts with the current tree, prefer the current code and current repo instructions. In particular, some older docs describe the project primarily as a context-file framework; the current repository is broader and includes a substantial Python package, CLI subsystem, pytest plugin, and packaged framework assets.
 
+Note: `make build-plugin` and `make sync-plugin-repo`, shown in the diagrams below, are broken: `plugins/superclaude/manifest/` is missing.
+
 ## Table of contents
 
 - [One-screen orientation](#one-screen-orientation)

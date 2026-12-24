@@ -78,7 +78,7 @@ Generic, reusable command implementing a structured adversarial debate, comparis
 
 ## 5-Step Adversarial Protocol (FR-002)
 
-The core pipeline executes 5 sequential steps. Each step produces a documented artifact.
+The core pipeline executes 5 sequential steps. Each step produces a documented artifact. Before Step 1, read `refs/debate-protocol.md` for the planning and merge rules (concrete-over-generic precedence, threshold preservation, dropped-anchor audit, requirement-level provenance); where it differs from this file, this file wins.
 
 ### Step 1: Diff Analysis
 
@@ -468,7 +468,7 @@ return_contract:
 ### debate-orchestrator Agent
 
 - **Role**: Coordinates the entire pipeline without participating in debates
-- **Model**: Highest-capability (opus preferred)
+- **Model**: The session's model (`model: inherit`)
 - **Tools**: Task, Read, Write, Glob, Grep, Bash
 - **Responsibilities**: Parse inputs, dispatch variants, coordinate 5-step protocol, track convergence, make base selection, compile return contract
 - **Does NOT**: Generate variants, participate in debates, execute merges
@@ -485,7 +485,7 @@ return_contract:
 
 - **Role**: Argue for their variant's strengths in structured debate
 - **Instantiation**: Dynamic from `--agents` specification
-- **Behavior**: Shaped by model + persona + instruction; steelman opposing positions before critiquing
+- **Behavior**: Shaped by model + persona + instruction; steelman opposing positions before critiquing. When parsing `--agents` or starting advocates, read `refs/agent-specs.md` for the spec format and the advocate prompt; where it differs from this file, this file wins.
 
 ## MCP Integration
 
@@ -2227,36 +2227,6 @@ mcp_integration:
       failure_threshold: 5
       timeout: "60s"
       fallback: "Skip domain validation, rely on structural checks only"
-```
-
-### Framework Registration (T06.04)
-
-Update framework configuration files for routing and auto-activation:
-
-```yaml
-framework_registration:
-  commands_md:
-    entry: |
-      **`/sc:adversarial [options]`** — Structured adversarial debate, comparison, and merge pipeline (wave-enabled, complex profile)
-      - **Auto-Persona**: Architect, Analyzer, Scribe
-      - **MCP**: Context7 (validation); native reasoning for debate scoring
-      - **Tools**: [Read, Glob, Grep, Edit, Write, Bash, TodoWrite, Task]
-
-  orchestrator_md:
-    routing_entry:
-      pattern: "adversarial debate"
-      complexity: "complex"
-      domain: "analysis"
-      auto_activates: "architect + analyzer personas, --ultrathink"
-      confidence: "95%"
-
-    additional_entries:
-      - pattern: "compare variants"
-        auto_activates: "analyzer persona, --think-hard"
-        confidence: "90%"
-      - pattern: "merge best of"
-        auto_activates: "architect persona, --think"
-        confidence: "85%"
 ```
 
 ---

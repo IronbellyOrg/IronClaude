@@ -1,14 +1,15 @@
-# /sc:business-panel - Business Panel Analysis System
-
-```yaml
 ---
-command: "/sc:business-panel"
+name: business-panel
 category: "Analysis & Strategic Planning"  
 description: "Multi-expert business analysis with adaptive interaction modes"
+complexity: advanced
+mcp-servers: [context7]
+personas: []
 wave-enabled: true
 performance-profile: "complex"
 ---
-```
+
+# /sc:business-panel - Business Panel Analysis System
 
 ## Overview
 

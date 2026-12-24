@@ -1,0 +1,6 @@
+MOVED ./artifacts/t4-test.log -> .dev/tasks/to-do/TASK-WF-issueSummary-20261224-192405/artifacts/retries/T4/artifacts-2/t4-test.log
+SWEEP refs/superclaude/implement/TASK-WF-issueSummary-20261224-192405/retry/T4/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+RESTORED src/superclaude/skills/sc-adversarial-protocol/SKILL.md
+DONE

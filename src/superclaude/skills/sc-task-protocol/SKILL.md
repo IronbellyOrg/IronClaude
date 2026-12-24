@@ -113,7 +113,7 @@ Execute task according to tier requirements:
 
 1. Quick scope check (files/lines within bounds)
 2. Make changes
-3. Quick sanity check (syntax valid, no obvious errors)
+3. Quick sanity check (syntax valid, no obvious errors); no tests run and no checking agent starts unless the Critical Path Override applies
 4. Proceed with judgment
 
 **EXEMPT Execution**:
@@ -131,7 +131,7 @@ Route to appropriate verification based on tier and paths:
 |-----------------|---------------------|------------|---------|
 | STRICT | Sub-agent (quality-engineer) | 3-5K | 60s |
 | STANDARD | Direct test execution | 300-500 | 30s |
-| LIGHT | Skip verification | 0 | 0s |
+| LIGHT | Scope and sanity check only, no tests | 0 | 0s |
 | EXEMPT | Skip verification | 0 | 0s |
 
 **Critical Path Override**: Paths matching `auth/`, `security/`, `crypto/`, `models/`, `migrations/` always trigger CRITICAL verification regardless of compliance tier.
@@ -360,7 +360,7 @@ After completion, collect implicit feedback:
 /sc:task "fix typo in README"
 
 -> Classified as LIGHT (trivial keyword, documentation path)
--> Quick sanity check only
+-> Quick scope check and sanity check, no tests
 -> No verification delay
 ```
 
@@ -412,5 +412,5 @@ After completion, collect implicit feedback:
 
 ## Configuration References
 
-- Tier routing rules: `commands/task.md` (the tier classification and routing sections, lines 71-93 at the time of writing; installed at `~/.claude/commands/sc/task.md`)
+- Tier routing rules: `commands/task.md` (the "Tier rules" list and the "## Execution" section; installed at `~/.claude/commands/sc/task.md`)
 - MCP servers: the MCP Servers table in `~/.claude/CLAUDE.md`; server fallbacks: the MCP Integration table in `~/.claude/RESEARCH_CONFIG.md`
