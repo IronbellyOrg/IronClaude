@@ -1,0 +1,337 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+index 0d178daa5..234bb9ffb 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -14,9 +14,19 @@ from __future__ import annotations
+ import hashlib
+ import json
+ import math
++import os
++import subprocess
+ import sys
++import tempfile
++import time
++from contextlib import contextmanager
+ from pathlib import Path
+ 
++try:
++    import fcntl
++except ImportError:  # no file lock (Windows): every step prints "skipped"
++    fcntl = None
++
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ 
+ from comment_scan import kinds_found  # noqa: E402
+@@ -37,6 +47,45 @@ REQUEST_SECONDS = 30
+ FILING_SECONDS = 300
+ STALE_SECONDS = 600
+ LOCK_SECONDS = 2
++REPORT_NAME = "comparison.md"
++UNKNOWN = "unavailable"  # a value that cannot be known; never 0
++
++# --- the owner confirms these before the switch-on; change them here only ---------
++
++
++def counts(draft: Path) -> bool:
++    """Counting rule: only a check whose rulings were joined takes one of the places."""
++    return (draft / "related-issues.md").is_file()
++
++
++# --- end of what the owner confirms ----------------------------------------------
++
++TODAY_FIELDS = (
++    "issues",
++    "screen_parts",
++    "judge_groups",
++    "shortlist",
++    "duplicate",
++    "overlap",
++    "characters_handed_over",
++    "screen_seconds",
++    "judge_seconds",
++    "tokens",
++    "cost_usd",
++)
++JEV_FIELDS = (
++    "model",
++    "requests_planned",
++    "requests_sent",
++    "estimated_tokens",
++    "input_tokens",
++    "output_tokens",
++    "cost_usd",
++    "seconds",
++    "scores",
++    "list",
++    "withheld",
++)
+ 
+ # name: (question, what "true" means, what "false" means). Copied word for word from
+ # the study of issue 1104; a test pins them.
+@@ -159,3 +208,123 @@ def over_limit(bodies: list[bytes]) -> bool:
+         ):
+             return True
+     return total > FILING_TOKENS
++
++
++# --- the trial folder, the lock and the count -------------------------------------
++
++
++def store_dir() -> Path | None:
++    """The trial folder of the main checkout, shared by all its worktrees."""
++    result = subprocess.run(
++        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
++        capture_output=True,
++        text=True,
++    )
++    common = Path(result.stdout.strip())
++    if result.returncode != 0 or common.name != ".git":
++        return None
++    return common.parent / ".dev" / "issues" / "1728" / "jev-trial"
++
++
++@contextmanager
++def locked(store: Path):
++    """Yield True while the trial lock is held, False if it cannot be had in time."""
++    if fcntl is None:
++        yield False
++        return
++    store.mkdir(parents=True, exist_ok=True)
++    ignore = store / ".gitignore"
++    if not ignore.exists():
++        ignore.write_text("*\n", encoding="utf-8")
++    with open(store / "lock", "a", encoding="utf-8") as handle:
++        deadline = time.monotonic() + LOCK_SECONDS
++        while True:
++            try:
++                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
++                break
++            except BlockingIOError:
++                if time.monotonic() >= deadline:
++                    yield False
++                    return
++                time.sleep(0.02)
++        yield True  # closing the file releases the lock
++
++
++def write_json(path: Path, value: object) -> None:
++    """Replace ``path`` atomically with an owner-only file."""
++    handle, temporary = tempfile.mkstemp(dir=path.parent, suffix=".tmp")  # mode 0600
++    try:
++        with os.fdopen(handle, "w", encoding="utf-8") as out:
++            json.dump(value, out, ensure_ascii=False)
++        os.replace(temporary, path)
++    finally:
++        Path(temporary).unlink(missing_ok=True)
++
++
++def record_path(store: Path, filing: str) -> Path:
++    return store / "records" / f"{filing}.json"
++
++
++def new_record(filing: str, position: int) -> dict:
++    """A record with every field present; nothing is known yet."""
++    return {
++        "id": filing,
++        "started": time.time(),
++        "position": position,
++        "today": dict.fromkeys(TODAY_FIELDS, UNKNOWN),
++        "jev": {
++            "status": "started",
++            "reason": None,
++            **dict.fromkeys(JEV_FIELDS, UNKNOWN),
++        },
++    }
++
++
++def create_record(store: Path, filing: str) -> tuple[str, int | None]:
++    """Take one of the TARGET places: ("counted", position), or why not."""
++    with locked(store) as held:
++        if not held:
++            return "skipped", None
++        path = record_path(store, filing)
++        path.parent.mkdir(mode=0o700, exist_ok=True)
++        if path.exists():
++            return "already counted", None
++        count = len(list(path.parent.glob("*.json")))
++        if count >= TARGET or (store / REPORT_NAME).exists():
++            return "full", None
++        write_json(path, new_record(filing, count + 1))
++        return "counted", count + 1
++
++
++def _stale(record: dict) -> bool:
++    return time.time() - record["started"] > STALE_SECONDS
++
++
++def read_record(path: Path) -> dict:
++    """One record; a sender that never came back reads as not run."""
++    record = json.loads(path.read_text(encoding="utf-8"))
++    if record["jev"]["status"] == "started" and _stale(record):
++        record["jev"].update(status="not_run", reason="did_not_finish")
++    return record
++
++
++def read_records(store: Path) -> list[dict]:
++    records = [read_record(path) for path in (store / "records").glob("*.json")]
++    return sorted(records, key=lambda record: record["position"])
++
++
++def update_record(
++    store: Path, filing: str, jev: dict, today: dict | None = None
++) -> bool:
++    """Write into a running record. False once it is finished, stale or reported."""
++    with locked(store) as held:
++        if not held or (store / REPORT_NAME).exists():
++            return False
++        path = record_path(store, filing)
++        record = json.loads(path.read_text(encoding="utf-8"))
++        if record["jev"]["status"] != "started" or _stale(record):
++            return False
++        record["jev"].update(jev)
++        record["today"].update(today or {})
++        write_json(path, record)
++        return True
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+index b0ce3458a..3dfca68c2 100644
+--- a/tests/skills/test_issue_jev_trial.py
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -8,6 +8,8 @@ import hashlib
+ import importlib.util
+ import json
+ import subprocess
++import sys
++import time
+ from pathlib import Path
+ 
+ import pytest
+@@ -166,3 +168,129 @@ def test_filing_id_ignores_the_heading_and_blank_lines():
+     assert jev.filing_id(one) == jev.filing_id(two)
+     assert len(jev.filing_id(one)) == 16
+     assert jev.filing_id(one) != jev.filing_id(one + "Changed.")
++
++
++# --- the trial folder, the lock and the count -------------------------------------
++
++LOADER = (
++    "import importlib.util as u, sys\n"
++    "from pathlib import Path\n"
++    "s = u.spec_from_file_location('jev_trial', sys.argv[1])\n"
++    "m = u.module_from_spec(s); s.loader.exec_module(m)\n"
++    "print(m.create_record(Path(sys.argv[2]), sys.argv[3])[0])\n"
++)
++
++
++def _in_processes(store, filings):
++    running = [
++        subprocess.Popen(
++            [sys.executable, "-c", LOADER, str(SCRIPT), str(store), filing],
++            stdout=subprocess.PIPE,
++            text=True,
++        )
++        for filing in filings
++    ]
++    return [process.communicate()[0].strip() for process in running]
++
++
++def _commit(path):
++    _git(path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x",
++         "--allow-empty")  # fmt: skip
++
++
++def test_every_worktree_shares_the_main_checkout_folder(repo, tmp_path, monkeypatch):
++    expected = repo / ".dev/issues/1728/jev-trial"
++    assert jev.store_dir() == expected
++    _commit(repo)
++    linked = tmp_path / "linked"
++    _git(repo, "worktree", "add", "-q", str(linked))
++    monkeypatch.chdir(linked)
++    assert jev.store_dir() == expected
++
++
++def test_no_folder_without_a_main_checkout(tmp_path, monkeypatch):
++    bare = tmp_path / "bare.repo"
++    _git(tmp_path, "init", "-q", "--bare", str(bare))
++    monkeypatch.chdir(bare)
++    assert jev.store_dir() is None
++
++
++def test_records_are_private_and_the_folder_is_ignored(tmp_path):
++    store = tmp_path / "store"
++    assert jev.create_record(store, "a" * 16) == ("counted", 1)
++    assert (store / ".gitignore").read_text() == "*\n"
++    path = jev.record_path(store, "a" * 16)
++    assert path.stat().st_mode & 0o777 == 0o600
++    assert list(path.parent.iterdir()) == [path]  # no temporary file left
++    record = jev.read_record(path)
++    assert set(record["today"]) == set(jev.TODAY_FIELDS)
++    assert set(record["jev"]) == {"status", "reason", *jev.JEV_FIELDS}
++    assert set(record["today"].values()) == {"unavailable"}
++
++
++def test_thirty_processes_leave_exactly_twenty_records(tmp_path):
++    store = tmp_path / "store"
++    outcomes = _in_processes(store, [f"{n:016x}" for n in range(30)])
++    assert sorted(set(outcomes)) == ["counted", "full"]
++    assert outcomes.count("counted") == 20
++    records = jev.read_records(store)
++    assert [r["position"] for r in records] == list(range(1, 21))
++    assert _in_processes(store, ["f" * 16]) == ["full"]
++
++
++def test_the_same_filing_is_counted_once(tmp_path):
++    store = tmp_path / "store"
++    assert sorted(_in_processes(store, ["a" * 16] * 5)) == (
++        ["already counted"] * 4 + ["counted"]
++    )
++    assert jev.create_record(store, "a" * 16) == ("already counted", None)
++    assert len(jev.read_records(store)) == 1
++
++
++def test_a_held_lock_gives_up_in_about_two_seconds(tmp_path):
++    store = tmp_path / "store"
++    jev.create_record(store, "a" * 16)
++    with jev.locked(store) as held:
++        assert held
++        start = time.monotonic()
++        assert jev.create_record(store, "b" * 16) == ("skipped", None)
++        assert 1.5 < time.monotonic() - start < 4
++
++
++def test_without_a_file_lock_nothing_is_recorded(tmp_path, monkeypatch):
++    monkeypatch.setattr(jev, "fcntl", None)
++    store = tmp_path / "store"
++    assert jev.create_record(store, "a" * 16) == ("skipped", None)
++    assert not store.exists()
++
++
++def test_a_stale_record_reads_as_did_not_finish_and_stays_unwritten(tmp_path):
++    store = tmp_path / "store"
++    jev.create_record(store, "a" * 16)
++    assert jev.update_record(store, "a" * 16, {"estimated_tokens": 5})
++    path = jev.record_path(store, "a" * 16)
++    record = json.loads(path.read_text())
++    record["started"] -= jev.STALE_SECONDS + 1
++    jev.write_json(path, record)
++    before = path.read_bytes()
++    read = jev.read_record(path)["jev"]
++    assert (read["status"], read["reason"]) == ("not_run", "did_not_finish")
++    assert jev.update_record(store, "a" * 16, {"status": "ok"}) is False
++    assert path.read_bytes() == before
++
++
++def test_a_finished_record_and_a_reported_trial_are_never_written(tmp_path):
++    store = tmp_path / "store"
++    jev.create_record(store, "a" * 16)
++    jev.create_record(store, "b" * 16)
++    assert jev.update_record(store, "a" * 16, {"status": "ok"}, {"issues": 3})
++    assert jev.update_record(store, "a" * 16, {"status": "not_run"}) is False
++    (store / jev.REPORT_NAME).write_text("done")
++    assert jev.update_record(store, "b" * 16, {"status": "ok"}) is False
++    assert jev.create_record(store, "c" * 16) == ("full", None)
++
++
++def test_only_a_check_with_joined_rulings_counts(tmp_path):
++    assert jev.counts(tmp_path) is False
++    (tmp_path / "related-issues.md").write_text("")
++    assert jev.counts(tmp_path) is True

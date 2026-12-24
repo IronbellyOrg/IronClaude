@@ -1,0 +1,573 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+index 5e918b458..be4bc9a9d 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -25,9 +25,12 @@ import threading
+ import time
+ import urllib.error
+ import urllib.request
++from collections import Counter
+ from contextlib import contextmanager
++from datetime import datetime, timezone
+ from functools import partial
+ from pathlib import Path
++from statistics import median
+ from urllib.parse import urlsplit
+ 
+ try:
+@@ -38,6 +41,7 @@ except ImportError:  # no file lock (Windows): every step prints "skipped"
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ 
+ from comment_scan import kinds_found  # noqa: E402
++from merge_related_issues import _cells, parse  # noqa: E402
+ from origin_repo import ClaimError, read_origin  # noqa: E402
+ 
+ REPO = "IronbellyOrg/IronClaude"
+@@ -81,6 +85,17 @@ TODAY_FIELDS = (
+     "tokens",
+     "cost_usd",
+ )
++RULINGS = (("duplicate", "Duplicate"), ("overlap", "Overlap"))  # field, ruling kind
++LIMITS_OF_REPORT = (
++    "Judges only ruled what today's screen picked, so this report cannot say whether "
++    "Jev found anything that screen missed.",
++    "Today's tokens and cost are unavailable.",
++    "Jev's time is for one-at-a-time sending.",
++    "The request form had no accuracy test before this trial.",
++    "A session that skips the step leaves no trace, so this counts recorded filings "
++    "only.",
++    "A check that stopped before its rulings were joined is not counted.",
++)
+ JEV_FIELDS = (
+     "model",
+     "requests_planned",
+@@ -538,6 +553,7 @@ def run_job(job: dict) -> None:
+         finish_check(store, result)
+     else:
+         update_record(store, job["filing"], result)
++        maybe_report(store)  # the sender that finishes the last filing reports
+ 
+ 
+ def _send(_args) -> int:
+@@ -548,12 +564,309 @@ def _send(_args) -> int:
+     return 0
+ 
+ 
++# --- today's figures and the one report -------------------------------------------
++
++
++def _elapsed(before: list[Path], after: Path) -> float | str:
++    """Seconds from the newest of ``before`` to ``after``, by file time."""
++    seconds = after.stat().st_mtime - max(path.stat().st_mtime for path in before)
++    return round(seconds, 3) if seconds >= 0 else UNKNOWN
++
++
++def today(draft: str | Path) -> dict:
++    """What today's check of this draft folder shows. Reads only."""
++    draft = Path(draft)
++    figures: dict = dict.fromkeys(TODAY_FIELDS, UNKNOWN)
++    candidates = draft / "candidates.json"
++    if candidates.is_file():
++        figures["issues"] = len(json.loads(candidates.read_text(encoding="utf-8")))
++    indexes = list(draft.glob("index-*.txt"))
++    groups = list(draft.glob("group-*.md"))
++    if indexes:
++        figures["screen_parts"] = len(indexes)
++        figures["characters_handed_over"] = sum(
++            len(path.read_text(encoding="utf-8")) for path in indexes + groups
++        )
++    shortlist = draft / "shortlist.json"
++    if shortlist.is_file():
++        flagged = json.loads(shortlist.read_text(encoding="utf-8"))
++        figures["shortlist"] = sorted(int(record["number"]) for record in flagged)
++        figures["judge_groups"] = len(groups)
++        if indexes:
++            figures["screen_seconds"] = _elapsed(indexes, shortlist)
++    related = draft / "related-issues.md"
++    if related.is_file():
++        rows = [_cells(row) for row in parse(related.read_text(encoding="utf-8"))[0]]
++        for field, kind in RULINGS:
++            figures[field] = sorted(
++                int(cells[0].lstrip("#"))
++                for cells in rows
++                if len(cells) > 1 and cells[1] == kind
++            )
++        if shortlist.is_file():
++            figures["judge_seconds"] = _elapsed([shortlist], related)
++    return figures
++
++
++def _number(value: object) -> bool:
++    return type(value) in (int, float)
++
++
++def _text(value: object, spec: str = "") -> str:
++    return format(value, spec) if _number(value) else UNKNOWN
++
++
++def _size(value: object) -> int | str:
++    return len(value) if isinstance(value, list) else UNKNOWN
++
++
++def _spread(values: list, spec: str = "g") -> str:
++    known = [value for value in values if _number(value)]
++    if not known:
++        return UNKNOWN
++    return (
++        f"median {format(median(known), spec)}, smallest {format(min(known), spec)}, "
++        f"largest {format(max(known), spec)}"
++    )
++
++
++def _targets(record: dict) -> tuple[list, list]:
++    """This filing's Duplicate and Overlap rulings: counted, and withheld from Jev."""
++    withheld = record["jev"]["withheld"]
++    held = set(withheld) if isinstance(withheld, list) else set()
++    counted, left_out = [], []
++    for field, kind in RULINGS:
++        values = record["today"][field]
++        for number in values if isinstance(values, list) else []:
++            (left_out if number in held else counted).append((kind, number))
++    return counted, left_out
++
++
++def _listed(record: dict, limit: float) -> set[int]:
++    scores = record["jev"]["scores"]
++    return {int(number) for number, s in scores.items() if max(s) >= limit}
++
++
++def _share(found: int, total: int) -> str:
++    return f"{found} of {total}" if total else "cannot be judged"
++
++
++def _coverage(usable: list[dict], limit: float) -> dict[str, str]:
++    """Duplicate, Overlap and total coverage over the filings where Jev ran."""
++    found = dict.fromkeys([kind for _, kind in RULINGS], 0)
++    total = dict(found)
++    for record in usable:
++        listed = _listed(record, limit)
++        for kind, number in _targets(record)[0]:
++            total[kind] += 1
++            found[kind] += number in listed
++    shares = {kind: _share(found[kind], total[kind]) for kind in found}
++    shares["total"] = _share(sum(found.values()), sum(total.values()))
++    return shares
++
++
++def _miss(record: dict, kind: str, number: int) -> str:
++    """One ruled issue Jev left off its list, with its best score and rank."""
++    scores = record["jev"]["scores"]
++    lead = f"- filing {record['position']}: #{number} ({kind}), "
++    if str(number) not in scores:
++        return lead + "not scored"
++    best = max(scores[str(number)])
++    rank = 1 + sum(max(s) > best for s in scores.values())
++    return lead + f"highest score {best:g}, rank {rank} of {len(scores)}"
++
++
++def _row(record: dict) -> str:
++    jev, seen = record["jev"], record["today"]
++    status = "ok" if jev["status"] == "ok" else f"not run: {jev['reason']}"
++    coverage = "not counted"
++    if jev["status"] == "ok":
++        coverage = _coverage([record], LIMIT)["total"]
++    cells = (
++        record["position"],
++        status,
++        _size(jev["list"]),
++        _size(seen["shortlist"]),
++        _text(seen["issues"]),
++        coverage,
++        _text(jev["seconds"], ".1f"),
++        _text(seen["screen_seconds"], ".0f"),
++        _text(seen["judge_seconds"], ".0f"),
++        _text(jev["input_tokens"]),
++        _text(jev["cost_usd"], ".4f"),
++    )
++    return "| " + " | ".join(str(cell) for cell in cells) + " |"
++
++
++def _total(records: list[dict], field: str, spec: str = "") -> str:
++    """The sum over every filing where the figure is known, failed ones included."""
++    known = [r["jev"][field] for r in records if _number(r["jev"][field])]
++    if not known:
++        return UNKNOWN
++    return f"{format(sum(known), spec)} (known for {len(known)} of {len(records)})"
++
++
++def _date(stamp: float) -> str:
++    return datetime.fromtimestamp(stamp, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
++
++
++def report_text(records: list[dict], config: dict) -> str:
++    """The report: figures beside the stored readings, with no verdict."""
++    usable = [r for r in records if r["jev"]["status"] == "ok"]
++    reasons = Counter(r["jev"]["reason"] for r in records if r not in usable)
++    shares = _coverage(usable, LIMIT)
++    left_out = [
++        f"- filing {r['position']}: #{number} ({kind})"
++        for r in usable
++        for kind, number in _targets(r)[1]
++    ]
++    misses = [
++        _miss(r, kind, number)
++        for r in usable
++        for kind, number in _targets(r)[0]
++        if number not in _listed(r, LIMIT)
++    ]
++    look_back = []
++    for limit in sorted({0.10, 0.15, LIMIT, 0.35}):
++        at = _coverage(usable, limit)
++        lengths = [len(_listed(r, limit)) for r in usable]
++        look_back.append(
++            f"| {limit:g} | {at['Duplicate']} | {at['Overlap']} | {at['total']} "
++            f"| {_spread(lengths)} |"
++        )
++    times = (
++        ("Jev", "jev", "seconds"),
++        ("Today's screen", "today", "screen_seconds"),
++        ("Today's judges", "today", "judge_seconds"),
++    )
++    lines = [
++        "# Jev beside the duplicate check (issue 1728)",
++        "",
++        "## In plain words",
++        "",
++        "Background: for 20 filings an outside scoring model, Jev, scored every issue "
++        "beside today's duplicate check. Nothing it said was used.",
++        "What each answer does: yes, no, or change and retest. The owner alone decides; "
++        "this report switches nothing over.",
++        "Risks: few usable filings make any reading weak; see the limits at the end.",
++        "",
++        "## Filings and settings",
++        "",
++        f"- Dates: {_date(min(r['started'] for r in records))} to "
++        f"{_date(max(r['started'] for r in records))}",
++        f"- Settings: model {config.get('model', UNKNOWN)}, score limit "
++        f"{config.get('limit', UNKNOWN)}, {config.get('target', UNKNOWN)} filings",
++        f"- Usable filings (Jev ran): {len(usable)} of {len(records)}",
++        "- Not run, by reason: "
++        + (", ".join(f"{k} {n}" for k, n in sorted(reasons.items())) or "none"),
++        "",
++        "## Proposed readings (stored at the switch-on; none is marked as met)",
++        "",
++        *[f"- {reading}" for reading in config.get("readings", [UNKNOWN])],
++        "",
++        "## Coverage",
++        "",
++        "Rules: coverage counts only filings where Jev ran, and of those every "
++        "Duplicate and Overlap ruling whose issue was sent. Ruled issues held back "
++        "as secret-like are listed apart and left out.",
++        "",
++        f"- Duplicate rulings on Jev's list: {shares['Duplicate']}",
++        f"- Overlap rulings on Jev's list: {shares['Overlap']}",
++        f"- Total: {shares['total']}",
++        "",
++        "Ruled but held back from Jev:",
++        *(left_out or ["- none"]),
++        "",
++        "Every miss:",
++        *(misses or ["- none"]),
++        "",
++        "## Every filing",
++        "",
++        "| Filing | Status | Jev list | Today's list | Issues read | Coverage "
++        "| Jev s | Screen s | Judge s | Jev input tokens | Jev cost USD |",
++        "|---|---|---|---|---|---|---|---|---|---|---|",
++        *[_row(r) for r in records],
++        "",
++        "## Totals",
++        "",
++        "List lengths and times are over the filings where Jev ran.",
++        f"- Jev list length: {_spread([len(r['jev']['list']) for r in usable])}",
++        "- Today's shortlist length: "
++        f"{_spread([_size(r['today']['shortlist']) for r in usable])}",
++        *[
++            f"- {name} seconds: median "
++            f"{_text(_median([r[part][field] for r in usable]), '.1f')}"
++            for name, part, field in times
++        ],
++        f"- Jev input tokens, all filings: {_total(records, 'input_tokens')}",
++        f"- Jev cost USD (list price), all filings: {_total(records, 'cost_usd', '.4f')}",
++        "- Today's tokens and cost: unavailable",
++        "",
++        "## Other score limits (looked at afterwards, not a test)",
++        "",
++        "| Limit | Duplicate | Overlap | Total | Jev list length |",
++        "|---|---|---|---|---|",
++        *look_back,
++        "",
++        "## Limits of this report",
++        "",
++        *[f"- {sentence}" for sentence in LIMITS_OF_REPORT],
++        "",
++        "Stored scores let another score limit be tried with no new calls.",
++        "",
++    ]
++    return "\n".join(lines)
++
++
++def _median(values: list) -> float | str:
++    known = [value for value in values if _number(value)]
++    return median(known) if known else UNKNOWN
++
++
++def maybe_report(store: Path) -> bool:
++    """Write the report once TARGET records exist and none is running. True if there."""
++    target = store / REPORT_NAME
++    if target.exists():
++        return True
++    records = read_records(store)
++    if len(records) < TARGET or any(r["jev"]["status"] == "started" for r in records):
++        return False
++    try:
++        config = json.loads((store / "config.json").read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        config = {}
++    handle, temporary = tempfile.mkstemp(dir=store, suffix=".tmp")
++    try:
++        with os.fdopen(handle, "w", encoding="utf-8") as out:
++            out.write(report_text(records, config))
++        os.link(temporary, target)  # atomic; fails if another writer was first
++    except FileExistsError:
++        pass
++    finally:
++        Path(temporary).unlink(missing_ok=True)
++    return True
++
++
++def _report(_args) -> int:
++    store = store_dir()
++    if store is None:
++        print(f"0 of {TARGET} recorded, 0 still running")
++    elif maybe_report(store):
++        print(store / REPORT_NAME)
++    else:
++        records = read_records(store)
++        running = sum(r["jev"]["status"] == "started" for r in records)
++        print(f"{len(records)} of {TARGET} recorded, {running} still running")
++    return 0
++
++
+ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+     commands = parser.add_subparsers(dest="command", required=True)
+     commands.add_parser("send", help="internal: run one job read from stdin")
++    commands.add_parser("report", help="print the report path, or the count so far")
+     args = parser.parse_args(argv)
+-    return {"send": _send}[args.command](args)
++    return {"send": _send, "report": _report}[args.command](args)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+index e00bf9020..0a3947f99 100644
+--- a/tests/skills/test_issue_jev_trial.py
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -619,3 +619,206 @@ def test_the_switch_on_check_result_goes_to_check_json(tmp_path, fake):
+     assert check["status"] == "passed"
+     assert check["usage"] == {"input_tokens": 1000, "output_tokens": 100}
+     assert not (store / "records").exists()
++
++
++# --- today's figures and the report ----------------------------------------------
++
++
++def _ruling(number, kind):
++    return f"| #{number} | {kind} | - | - | - |"
++
++
++def _checked(draft, shortlist, rulings, screened=30, judged=70):
++    """Add the files today's check leaves behind, with known file times."""
++    rows = [_ruling(n, k) for n, k in rulings] or ["| None | None | none | | |"]
++    files = {
++        "index-1.txt": ("#1 [OPEN] one\n", 1000),
++        "group-1.md": ("group text\n", 1000 + screened),
++        "shortlist.json": (
++            json.dumps([{"number": n, "id": n, "state": "OPEN"} for n in shortlist]),
++            1000 + screened,
++        ),
++        "related-issues.md": (
++            "## Rulings\n\n" + "\n".join(rows) + "\n\n## Recommendation\n\nNone\n",
++            1000 + screened + judged,
++        ),
++    }
++    for name, (text, stamp) in files.items():
++        (draft / name).write_text(text, encoding="utf-8")
++        os.utime(draft / name, (stamp, stamp))
++    return draft
++
++
++def test_today_reads_the_figures_of_a_checked_draft(repo):
++    draft = _draft(repo, [_record(n) for n in range(1, 6)])
++    _checked(draft, [4, 2, 3], [(2, "Duplicate"), (3, "Overlap"), (4, "Related")])
++    before = {p.name: p.read_bytes() for p in draft.iterdir()}
++    assert jev.today(draft) == {
++        "issues": 5,
++        "screen_parts": 1,
++        "judge_groups": 1,
++        "shortlist": [2, 3, 4],
++        "duplicate": [2],
++        "overlap": [3],
++        "characters_handed_over": len("#1 [OPEN] one\ngroup text\n"),
++        "screen_seconds": 30.0,
++        "judge_seconds": 70.0,
++        "tokens": "unavailable",
++        "cost_usd": "unavailable",
++    }
++    assert before == {p.name: p.read_bytes() for p in draft.iterdir()}
++
++
++def test_today_marks_what_it_cannot_read_as_unavailable(tmp_path):
++    empty = tmp_path / "empty"
++    empty.mkdir()
++    assert set(jev.today(empty).values()) == {"unavailable"}
++
++
++def _fill(store, position, status="not_run", reason="no_key", jev_=None, today_=None):
++    filing = f"{position:016x}"
++    jev.create_record(store, filing)
++    fields = {"status": status, "reason": reason, **(jev_ or {})}
++    assert jev.update_record(store, filing, fields, today_)
++
++
++def _scored(scores, seconds, tokens, withheld=()):
++    listed = sorted(int(n) for n, s in scores.items() if max(s) >= jev.LIMIT)
++    return {
++        "scores": scores,
++        "list": listed,
++        "withheld": list(withheld),
++        "seconds": seconds,
++        "input_tokens": tokens,
++        "cost_usd": tokens * jev.USD_PER_MTOK / 1_000_000,
++    }
++
++
++def _four(best):
++    return [0.01, best, 0.01, 0.01]
++
++
++def _twenty(store):
++    """Two usable filings, one failed with a Duplicate, seventeen without a key."""
++    first = {"2": _four(0.5), "5": _four(0.3), "3": _four(0.12), "4": _four(0.05)}
++    _fill(store, 1, "ok", None, _scored(first, 10.0, 1000),
++          {"duplicate": [2], "overlap": [3], "shortlist": [2, 3, 4], "issues": 5,
++           "screen_seconds": 30.0, "judge_seconds": 70.0})  # fmt: skip
++    second = {"4": _four(0.25), "2": _four(0.01)}
++    _fill(store, 2, "ok", None, _scored(second, 20.0, 3000, withheld=[9]),
++          {"duplicate": [], "overlap": [4, 9], "shortlist": [4, 9], "issues": 5,
++           "screen_seconds": 50.0, "judge_seconds": 90.0})  # fmt: skip
++    _fill(store, 3, "not_run", "http_402", {"input_tokens": 500, "cost_usd": 0.000021},
++          {"duplicate": [2], "overlap": [], "shortlist": [2]})  # fmt: skip
++    for position in range(4, 21):
++        _fill(store, position)
++
++
++def test_the_report_names_its_rules_and_its_figures_match(tmp_path):
++    store = tmp_path / "store"
++    store.mkdir()
++    settings = {"model": jev.MODEL, "limit": 0.23, "target": 20}
++    jev.write_json(store / "config.json", {**settings, "readings": ["Reading one."]})
++    _twenty(store)
++    assert jev.maybe_report(store)
++    text = (store / "comparison.md").read_text()
++    for line in (
++        "- Usable filings (Jev ran): 2 of 20",
++        "- Not run, by reason: http_402 1, no_key 17",
++        "- Reading one.",
++        "Rules: coverage counts only filings where Jev ran",
++        "- Duplicate rulings on Jev's list: 1 of 1",
++        "- Overlap rulings on Jev's list: 1 of 2",
++        "- Total: 2 of 3",
++        "- filing 2: #9 (Overlap)",
++        "- filing 1: #3 (Overlap), highest score 0.12, rank 3 of 4",
++        "| 1 | ok | 2 | 3 | 5 | 1 of 2 | 10.0 | 30 | 70 | 1000 | 0.0000 |",
++        "| 3 | not run: http_402 | unavailable | 1 | unavailable | not counted |",
++        "- Jev list length: median 1.5, smallest 1, largest 2",
++        "- Today's shortlist length: median 2.5, smallest 2, largest 3",
++        "- Jev seconds: median 15.0",
++        "- Today's screen seconds: median 40.0",
++        "- Today's judges seconds: median 80.0",
++        "- Jev input tokens, all filings: 4500 (known for 3 of 20)",
++        "- Today's tokens and cost: unavailable",
++        "looked at afterwards, not a test",
++        "| 0.1 | 1 of 1 | 2 of 2 | 3 of 3 | median 2, smallest 1, largest 3 |",
++        "| 0.15 | 1 of 1 | 1 of 2 | 2 of 3 |",
++        "| 0.23 | 1 of 1 | 1 of 2 | 2 of 3 |",
++        "| 0.35 | 1 of 1 | 0 of 2 | 1 of 3 |",
++        "none is marked as met",
++        "- A check that stopped before its rulings were joined is not counted.",
++    ):
++        assert line in text, line
++    rows = [x.split("|")[1].strip() for x in text.splitlines() if x.startswith("| ")]
++    assert [x for x in rows if x.isdigit()] == [str(n) for n in range(1, 21)]
++
++
++def test_no_usable_filing_cannot_be_judged(tmp_path):
++    store = tmp_path / "store"
++    for position in range(1, 21):
++        _fill(store, position, today_={"duplicate": [2], "overlap": []})
++    assert jev.maybe_report(store)
++    text = (store / "comparison.md").read_text()
++    assert "- Duplicate rulings on Jev's list: cannot be judged" in text
++    assert "- Total: cannot be judged" in text
++
++
++def test_the_report_waits_for_twenty_finished_records_and_is_written_once(tmp_path):
++    store = tmp_path / "store"
++    for position in range(1, 20):
++        _fill(store, position)
++    assert jev.maybe_report(store) is False
++    jev.create_record(store, f"{20:016x}")
++    assert jev.maybe_report(store) is False  # still running
++    assert not (store / "comparison.md").exists()
++    path = jev.record_path(store, f"{20:016x}")
++    record = json.loads(path.read_text())
++    record["started"] -= jev.STALE_SECONDS + 1  # its sender was killed
++    jev.write_json(path, record)
++    assert jev.maybe_report(store)
++    first = (store / "comparison.md").read_bytes()
++    assert b"did_not_finish 1" in first
++    path.unlink()
++    assert jev.maybe_report(store)
++    assert (store / "comparison.md").read_bytes() == first
++    assert not list(store.glob("*.tmp"))
++
++
++def test_a_write_killed_midway_leaves_no_partial_report(tmp_path):
++    store = tmp_path / "store"
++    for position in range(1, 21):
++        _fill(store, position)
++    kill_at_the_link = LOADER.replace(
++        "print(m.create_record(Path(sys.argv[2]), sys.argv[3])[0])",
++        "import os\nm.os.link = lambda *a: os._exit(9)\nm.maybe_report(Path(sys.argv[2]))",
++    )
++    killed = subprocess.run(
++        [sys.executable, "-c", kill_at_the_link, str(SCRIPT), str(store)]
++    )
++    assert killed.returncode == 9
++    assert not (store / "comparison.md").exists()
++    assert jev.maybe_report(store)
++    assert "## Totals" in (store / "comparison.md").read_text()
++
++
++def test_the_sender_that_finishes_the_twentieth_record_reports(tmp_path, fake):
++    store = tmp_path / "store"
++    for position in range(1, 20):
++        _fill(store, position)
++    case = _job(tmp_path, issues=3)
++    jev.run_job(case.job)
++    text = (store / "comparison.md").read_text()
++    assert "- Usable filings (Jev ran): 1 of 20" in text
++
++
++def test_the_report_command_prints_the_count_then_the_path(capsys):
++    store = jev.store_dir()
++    jev.create_record(store, f"{1:016x}")
++    assert jev.main(["report"]) == 0
++    assert capsys.readouterr().out == "1 of 20 recorded, 1 still running\n"
++    assert jev.update_record(store, f"{1:016x}", {"status": "not_run", "reason": "x"})
++    for position in range(2, 21):
++        _fill(store, position)
++    assert jev.main(["report"]) == 0
++    assert capsys.readouterr().out == f"{store / 'comparison.md'}\n"

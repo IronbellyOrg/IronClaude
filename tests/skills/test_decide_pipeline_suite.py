@@ -625,6 +625,11 @@ LISTED_USES = (
         "pages read",
     ),
     (
+        "skills/sc-issue-protocol/scripts/jev_trial.py",
+        "TARGET = 20",
+        "filings the trial records",
+    ),
+    (
         "skills/sc-issue-protocol/scripts/precedent_lookup.py",
         "numbers[:20]",
         "precedents looked at",
