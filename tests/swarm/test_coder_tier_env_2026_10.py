@@ -16,9 +16,16 @@ from superclaude.cli.reflect._diversity import (
 )
 from superclaude.cli.reflect.fallback import evaluate_quorum
 from superclaude.cli.reflect.runner import count_model_aliases
+from superclaude.cli.swarm.commands import (
+    ModelPoolTooSmallError,
+    _resolve_run_transport_factory,
+)
 from superclaude.cli.swarm.config import SwarmConfig
 from superclaude.cli.swarm.models import WorkerResult
-from superclaude.cli.swarm.transports.openai_compat import read_env_for_pool
+from superclaude.cli.swarm.transports.openai_compat import (
+    TransportEnvError,
+    read_env_for_pool,
+)
 
 CODER_ENV = {
     "T2ProxyUrl": "https://gateway.invalid/cli/v1",
@@ -70,7 +77,8 @@ def test_transport_pools_ignore_window_lines() -> None:
         proxy_key_env="T1ProxyKey",
         env=CODER_ENV,
     )
-    assert t2.models == T2_POOL
+    # the fourth slot holds GLM, which the transport pool never takes
+    assert t2.models == T2_POOL[:3]
     # reflect's fallback ladder (T1Model01 -> T1Model02): Opus 5.5, then GPT 6.1 Sol.
     assert t1.models[:2] == ("claude-opus-5-5", "gpt-6.1-sol")
 
@@ -149,3 +157,44 @@ def test_reflect_fallback_ladder_binds_opus_then_gpt() -> None:
         "claude-opus-5-5",
         "gpt-6.1-sol",
     ]
+
+
+_PROXY = {"T2ProxyUrl": "http://127.0.0.1:9", "T2ProxyKey": "placeholder"}
+
+
+@pytest.mark.unit
+def test_a_glm_slot_is_left_out_of_the_transport_pool() -> None:
+    env = {
+        **_PROXY,
+        "T2Model01": "grok-4.7",
+        "T2Model02": "GLM-5.3",
+        "T2Model03": "Qwen3.8-max",
+        "T2Model04": "muse-spark-1.3",
+    }
+    transport = _resolve_run_transport_factory(
+        "openai_compat", env=env, workers_requested=3
+    )
+    assert transport is not None
+    pool = read_env_for_pool(
+        model_prefix="T2Model0",
+        max_slots=9,
+        proxy_url_env="T2ProxyUrl",
+        proxy_key_env="T2ProxyKey",
+        env=env,
+    )
+    assert pool.models == ("grok-4.7", "Qwen3.8-max", "muse-spark-1.3")
+    with pytest.raises(ModelPoolTooSmallError, match="GLM slots are not counted"):
+        _resolve_run_transport_factory("openai_compat", env=env, workers_requested=4)
+
+
+@pytest.mark.unit
+def test_a_pool_of_glm_slots_only_is_refused() -> None:
+    env = {**_PROXY, "T2Model01": "glm-5.3", "T2Model02": "glm-5.4"}
+    with pytest.raises(TransportEnvError, match="GLM slots are not used"):
+        read_env_for_pool(
+            model_prefix="T2Model0",
+            max_slots=9,
+            proxy_url_env="T2ProxyUrl",
+            proxy_key_env="T2ProxyKey",
+            env=env,
+        )

@@ -5,9 +5,9 @@
   "panels": [
     {
       "template_id": "decide-quick-t3",
-      "template_sha256": "2e163450122ac1f37ef9f8806ca4ebcadb0bd74ead58b1950487667bac746988",
-      "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
-      "tiers_version": "1.5.0",
+      "template_sha256": "d8de6b38bbaafaf3310df43b3d0ca4737e4fa74aa3ac2448a7b17b5f4193ab1a",
+      "tiers_sha256": "46a497dec090bc0be7aa96f07b30f73e196350be2b2af18e4bbafe59736903c1",
+      "tiers_version": "1.6.0",
       "skipped_slots": [],
       "reviewers": [
         {
@@ -15,15 +15,15 @@
           "tier": "tier3",
           "strategy": "fixed",
           "seed": null,
-          "model": "glm-5.4"
+          "model": "qwen4-max"
         }
       ]
     },
     {
       "template_id": "decide-quick-t4",
       "template_sha256": "b83e5c0542875aaae9eb207032a34fffba0d4e7c5d4680b4ef886ee0b0e4120e",
-      "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
-      "tiers_version": "1.5.0",
+      "tiers_sha256": "46a497dec090bc0be7aa96f07b30f73e196350be2b2af18e4bbafe59736903c1",
+      "tiers_version": "1.6.0",
       "skipped_slots": [],
       "reviewers": [
         {
@@ -37,9 +37,9 @@
     },
     {
       "template_id": "decide-quick-duo",
-      "template_sha256": "1b8a89f06f66d724a93c47efa7051303bf9c136bf32b47e7c9172ea79b148630",
-      "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
-      "tiers_version": "1.5.0",
+      "template_sha256": "6f78d1a7fd1eca94c6a630ad569e538e71a0c6818af113b95d7c5ce6b3e88df7",
+      "tiers_sha256": "46a497dec090bc0be7aa96f07b30f73e196350be2b2af18e4bbafe59736903c1",
+      "tiers_version": "1.6.0",
       "skipped_slots": [],
       "reviewers": [
         {
@@ -47,22 +47,22 @@
           "tier": "tier3",
           "strategy": "fixed",
           "seed": null,
-          "model": "glm-5.4"
+          "model": "qwen4-max"
         },
         {
           "slot_id": "peer1",
           "tier": "tier3",
           "strategy": "random",
           "seed": "35|peer1|1",
-          "model": "qwen4-max"
+          "model": "grok-4.7"
         }
       ]
     },
     {
       "template_id": "decide-quick-trio",
-      "template_sha256": "9e0d502e7d83b6695f890f79d691764d78079a6a04de768b790feb9aebca1b3e",
-      "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
-      "tiers_version": "1.5.0",
+      "template_sha256": "f33c31b3b2a061989ea1cf15dd9a281536f81cf3a0b027af11063a85cb60c067",
+      "tiers_sha256": "46a497dec090bc0be7aa96f07b30f73e196350be2b2af18e4bbafe59736903c1",
+      "tiers_version": "1.6.0",
       "skipped_slots": [],
       "reviewers": [
         {
@@ -70,14 +70,14 @@
           "tier": "tier3",
           "strategy": "fixed",
           "seed": null,
-          "model": "glm-5.4"
+          "model": "qwen4-max"
         },
         {
           "slot_id": "peer1",
           "tier": "tier3",
           "strategy": "random",
           "seed": "35|peer1|1",
-          "model": "qwen4-max"
+          "model": "grok-4.7"
         },
         {
           "slot_id": "peer2",
@@ -90,9 +90,9 @@
     },
     {
       "template_id": "decide-standard",
-      "template_sha256": "3c0365613384ed004f0c4babd2f57f9fce5cfb5eee74c9aceedcd58638d2185d",
-      "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
-      "tiers_version": "1.5.0",
+      "template_sha256": "0878a15a7f99c5c7fe305c553a8355627bfc45024d88bb544232b810ead95e66",
+      "tiers_sha256": "46a497dec090bc0be7aa96f07b30f73e196350be2b2af18e4bbafe59736903c1",
+      "tiers_version": "1.6.0",
       "skipped_slots": [],
       "reviewers": [
         {
@@ -100,14 +100,14 @@
           "tier": "tier3",
           "strategy": "fixed",
           "seed": null,
-          "model": "glm-5.4"
+          "model": "qwen4-max"
         },
         {
           "slot_id": "verify",
           "tier": "tier3",
           "strategy": "random",
           "seed": "35|verify|1",
-          "model": "qwen4-max"
+          "model": "muse-wonder-1.0"
         },
         {
           "slot_id": "advchg",
@@ -135,8 +135,8 @@
     {
       "template_id": "decide-deep",
       "template_sha256": "66a155a7a91b908fa166976e1d4b1c9c262119f72f6d279e1d9d398e17108e51",
-      "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
-      "tiers_version": "1.5.0",
+      "tiers_sha256": "46a497dec090bc0be7aa96f07b30f73e196350be2b2af18e4bbafe59736903c1",
+      "tiers_version": "1.6.0",
       "skipped_slots": [],
       "reviewers": [
         {
@@ -179,8 +179,8 @@
     {
       "template_id": "decide-deep-opus",
       "template_sha256": "015b6f3e0c963ef6c86972bbeb84fb19dd4f5ff71692dfc683f06675fadd212d",
-      "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
-      "tiers_version": "1.5.0",
+      "tiers_sha256": "46a497dec090bc0be7aa96f07b30f73e196350be2b2af18e4bbafe59736903c1",
+      "tiers_version": "1.6.0",
       "skipped_slots": [],
       "reviewers": [
         {

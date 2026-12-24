@@ -1,0 +1,16 @@
+diff --git a/src/superclaude/cli/review/panel.py b/src/superclaude/cli/review/panel.py
+index a7d4813de..11b5391a8 100644
+--- a/src/superclaude/cli/review/panel.py
++++ b/src/superclaude/cli/review/panel.py
+@@ -618,8 +618,9 @@ def resolve(
+ 
+     hard_exclude / strict_distinct: see resolve_slot. With one of them, a non-fixed slot left with no
+     model is skipped and recorded in `skipped_slots`, and the fixed anchor raising ExclusionExhausted
+-    is fatal; both extra keys (`skipped_slots`, `excluded`) are written only then. With neither, any
+-    seat that cannot be filled raises ExclusionExhausted: a shorter panel is never returned.
++    is fatal; both extra keys (`skipped_slots`, `excluded`) are written only then. With neither, a
++    seat emptied by the GLM or no-repeat rule raises ExclusionExhausted, and a seat with no
++    available model at all raises NoModelAvailable: a shorter panel is never returned.
+     """
+     environments = tiers["environments"]
+     if env not in environments:

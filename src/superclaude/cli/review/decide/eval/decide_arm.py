@@ -43,7 +43,7 @@ from typing import Any
 
 from superclaude.cli.review import panel as pnl
 from superclaude.cli.review.decide import contract
-from superclaude.cli.review.decide.eval import evidence
+from superclaude.cli.review.decide.eval import case_audit, evidence
 from superclaude.cli.review.decide.eval.runner_env import (
     ISOLATION_ARGS,
     MODEL_ENV,
@@ -260,8 +260,10 @@ def build_profile(
     _generate_seats(claude / "agents", _reviewers(run, arm), scratch / TIERS_NAME)
     for name in MODEL_ENV[
         1:
-    ]:  # the constant agents name aliases: keep the parent's targets
+    ]:  # keep the parent's targets for the other aliases; `haiku` is pinned below
         env.pop(name, None)
+    # the constant agents launch `haiku`, which a tier workspace may answer with GLM
+    env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = case_audit.READER_MODEL
     env[pf.REMAP_VAR] = ""  # empty, not removed: see the docstring
     env["SUPERCLAUDE_REVIEW_TIERS"] = str(scratch / TIERS_NAME)
     env["GW_PROXY_LOGFILE"] = str(proxy_log)

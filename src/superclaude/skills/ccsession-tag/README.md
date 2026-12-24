@@ -725,6 +725,10 @@ model after Terra in the historical 2026-11-12 owner decision was GLM-5.3 (issue
 The desired packaged successor is GLM 5.4 in that same position; deployed failover changes only
 when the Coder defaults are updated. The error-handling behavior remains unchanged.
 
+GLM is tried last on tier and slot requests, whatever its position in the tier's list, so the
+model after Terra is the next one that is not GLM. A model called by name never takes a GLM
+model as backup unless it is a GLM model itself. Naming GLM still works.
+
 | | What happens |
 |---|---|
 | Picker (`/model`) | Shows the tiers (Tier 0, Tier 1a, ...), each with its models; with `+models` in the owner's rule, also each model on its own, in `CCSESSION_MODEL_ORDER` order |
@@ -736,7 +740,8 @@ when the Coder defaults are updated. The error-handling behavior remains unchang
 | Shim | Always on |
 
 A named model starts with the requested model, then falls back within the allowed
-tier where it holds the best list position (ties go to the higher tier). It
+tier where it holds the best list position (ties go to the higher tier). GLM is
+no backup of another model called by name. It
 skips backups with a smaller context window than the requested model and shares
 failure counts and cooldowns with tier requests. A model outside all allowed
 tiers, or outside tier mode, keeps plain forwarding with no fallback. Successful

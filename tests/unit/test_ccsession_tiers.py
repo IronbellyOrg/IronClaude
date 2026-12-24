@@ -1062,6 +1062,35 @@ def _ask(
         return exc.code, exc.read()
 
 
+def test_a_call_by_name_is_still_answered_by_glm(shim) -> None:
+    gateway, start, _ = shim
+    base = start(TIER_BLOCK.replace("glm-5.3", "glm-5.4"))
+    status, _ = _ask(base, "claude-gw-glm-5.4")
+    assert status == 200 and gateway.models_called() == ["glm-5.4"]
+
+
+# Tier 2b of TIER_BLOCK: GPT Terra (too small for the tier window), GLM, Qwen, Muse Wonder.
+_NOT_GLM_2B = ["gpt-6.1-terra", "Qwen3.8-max", "muse-wonder-1.0"]
+
+
+def test_a_tier_request_reaches_glm_only_after_every_other_model(shim) -> None:
+    gateway, start, log = shim
+    for model in _NOT_GLM_2B:
+        gateway.script[model] = [COOLING]
+    status, _ = _ask(start(), "claude-gw-tier2b")
+    assert status == 200
+    assert gateway.models_called() == [*_NOT_GLM_2B[1:], "glm-5.3"]
+    assert "TIER tier2b: T2bModel02 -> glm-5.3; answered" in log.read_text()
+
+
+def test_a_model_called_by_name_never_backs_up_onto_glm(shim) -> None:
+    gateway, start, _ = shim
+    for model in _NOT_GLM_2B:
+        gateway.script[model] = [COOLING]
+    _ask(start(), "claude-gw-gpt-6.1-terra")
+    assert gateway.models_called() == _NOT_GLM_2B
+
+
 def test_picker_shows_tiers_and_show_all_adds_env_models(shim) -> None:
     gateway, start, _ = shim
     base = start()
@@ -1494,10 +1523,10 @@ def test_changed_env_file_applies_to_a_running_shim(shim, tmp_path) -> None:
     gateway, start, _ = shim
     base = start()
     _defaults(
-        tmp_path, TIER_BLOCK.replace("T2Model01=muse-spark-1.3", "T2Model01=glm-5.3")
+        tmp_path, TIER_BLOCK.replace("T2Model01=muse-spark-1.3", "T2Model01=kimi-k3")
     )
     _ask(base, "claude-gw-tier2")
-    assert gateway.models_called() == ["glm-5.3"]
+    assert gateway.models_called() == ["kimi-k3"]
 
 
 def test_long_pause_after_a_reply_starts_is_not_cut(shim) -> None:
@@ -3696,7 +3725,7 @@ def test_agent_request_is_served_from_a_tier_outside_the_role(shim) -> None:
     assert log.read_text().count(AGENT_AUDIT) == 1
     # An agent request inside the role is served as before and writes no line.
     assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
-    assert gateway.models_called()[-1] == "glm-5.3"
+    assert gateway.models_called()[-1] == "Qwen3.8-max"  # GLM is tried last
     assert log.read_text().count(AGENT_AUDIT) == 1
     # The picker and the health report are not widened by agent traffic.
     assert _model_ids(base) == [
@@ -3769,7 +3798,8 @@ def test_shim_offers_and_routes_only_the_owners_tiers(shim, tmp_path) -> None:
     status, body = _ask(base, "claude-gw-tier1a")
     assert status == 400 and b"tier1a is not available to bob" in body
     assert _ask(base, "claude-gw-tier3")[0] == 200
-    assert gateway.models_called() == ["glm-5.3"]  # Tier 3 starts with GLM 5.3
+    # Tier 3 lists GLM 5.3 first, and GLM is tried last.
+    assert gateway.models_called() == ["Qwen3.8-max"]
     # A changed entry applies to the running shim on the next request.
     _defaults(tmp_path, ACCESS_BLOCK.replace("bob=2:tier2,3", "bob=1a:1a,2"))
     assert _ask(base, "claude-gw-tier1a")[0] == 200
@@ -4946,7 +4976,7 @@ def test_other_requests_keep_their_tier_lines(shim) -> None:
     base = start()
     assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
     assert _tier_lines(log) == [
-        "TIER tier3: T3Model01 -> glm-5.3; answered status=200 count=0"
+        "TIER tier3: T3Model02 -> Qwen3.8-max; answered status=200 count=0"
     ]
 
 

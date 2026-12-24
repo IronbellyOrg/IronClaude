@@ -404,7 +404,7 @@ def test_a_missing_or_foreign_preflight_ref_is_refused(tmp_path):
 # ---- a direct configuration ----
 
 
-def direct_dirs(tmp_path, name="decide-seat-glm-5-4", picker="claude-gw-glm-5.4"):
+def direct_dirs(tmp_path, name="decide-seat-qwen4-max", picker="claude-gw-qwen4-max"):
     folder = tmp_path / "agents-direct"
     folder.mkdir(exist_ok=True)
     (folder / f"{name}.md").write_text(
@@ -422,7 +422,7 @@ def test_direct_t3_resolves_nothing_and_asserts_only_the_seat_file_and_environme
     )
     assert (out.code, out.state) == (0, "smoke-needed")
     assert out.smoke == [
-        {"agent": "decide-seat-glm-5-4", "picker_id": "claude-gw-glm-5.4", "requested_model": "glm-5.4", "effort": "high"}
+        {"agent": "decide-seat-qwen4-max", "picker_id": "claude-gw-qwen4-max", "requested_model": "qwen4-max", "effort": "high"}
     ]  # fmt: skip
     assert not (tmp_path / "run" / "panel-resolution.json").exists()
 
@@ -439,7 +439,7 @@ def test_a_direct_run_fails_only_on_its_seat_file_and_the_environment(tmp_path):
     empty = tmp_path / "empty-agents"
     empty.mkdir()
     out = run(tmp_path, request, resolver=never_resolver, agent_dirs=[empty])
-    assert out.code == 1 and any("decide-seat-glm-5-4" in p for p in out.problems)
+    assert out.code == 1 and any("decide-seat-qwen4-max" in p for p in out.problems)
     out = run(
         tmp_path, request, resolver=never_resolver, agent_dirs=direct_dirs(tmp_path),
         environ={"CLAUDE_CODE_SUBAGENT_MODEL": "x"},
@@ -463,7 +463,7 @@ def test_a_direct_record_holds_the_configuration_and_the_seat_digest_not_panel_h
     )
     record = json.loads(Path(out.record_path).read_text())
     digest = hashlib.sha256(
-        (dirs[0] / "decide-seat-glm-5-4.md").read_bytes()
+        (dirs[0] / "decide-seat-qwen4-max.md").read_bytes()
     ).hexdigest()
     assert record["identity"] == {
         "kind": "direct",

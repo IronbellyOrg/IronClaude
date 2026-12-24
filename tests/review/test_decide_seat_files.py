@@ -75,10 +75,11 @@ def shipped_models() -> list[str]:
     return [m for m in resolved_models() if tiers["classes"].get(m) != "opus"]
 
 
-def test_the_golden_resolves_eleven_models_and_one_of_them_is_opus():
+def test_the_golden_resolves_ten_models_and_one_of_them_is_opus():
     tiers = pnl.load_tiers()
     models = resolved_models()
-    assert len(models) == 11
+    assert len(models) == 10
+    assert not [m for m in models if tiers["classes"][m] == "glm"]
     assert [m for m in models if tiers["classes"][m] == "opus"] == [opus_model()]
 
 
@@ -95,8 +96,9 @@ def test_every_resolved_model_except_opus_has_a_seat_file(model):
 
 def test_the_opus_seat_is_not_shipped():
     assert not (AGENTS / f"{seat_name(opus_model())}.md").exists()
+    # no panel picks GLM, but its seat file stays for a call by name
     assert sorted(p.stem for p in AGENTS.glob("decide-seat-*.md")) == sorted(
-        seat_name(m) for m in shipped_models()
+        [*(seat_name(m) for m in shipped_models()), "decide-seat-glm-5-4"]
     )
 
 

@@ -172,7 +172,8 @@ def select_grader(
 
     Each candidate resolves with `hard_exclude` set to every model id of the judge's families, and
     `strict_distinct` only when the template declares distinct seats (a template that repeats a
-    model, such as a same-model pair, is never forced apart). A resolution with a stand-in seat, or
+    model that may repeat, such as a same-model Luna pair, is not forced apart; `resolve` never
+    seats a large model twice). A resolution with a stand-in seat, or
     a seat whose model is the environment's stand-in for that tier, is refused. An explicit
     environment is required.
     """

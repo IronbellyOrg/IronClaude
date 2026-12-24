@@ -841,6 +841,14 @@ def _family_tier(family: str, tiers: dict, access) -> tuple:
     }
 
 
+def glm_last(entries) -> list:
+    """(slot, model, window) entries with every GLM model moved to the end, else as given.
+
+    GLM is the last resort of an ordinary request (issue 1717).
+    """
+    return sorted(entries, key=lambda entry: "glm" in model_family(entry[1]))
+
+
 def stand_in_tier(name: str, data: dict, tiers: dict, access) -> tuple:
     """(tier name, tier to walk, slot passed over or None) for a stand-in name.
 
@@ -872,9 +880,7 @@ def stand_in_tier(name: str, data: dict, tiers: dict, access) -> tuple:
             models = {}
             for entry in (named, *tier["models"]):
                 models.setdefault(entry[1], entry)
-            order = sorted(
-                models.values(), key=lambda entry: "glm" in model_family(entry[1])
-            )
+            order = glm_last(models.values())
             passed = (key, named[1]) if order[0] != named else None
             return tier_name, {**tier, "window": order[0][2], "models": order}, passed
     spelled = slot[1].replace("t", "T", 1).replace("model", "Model")

@@ -161,7 +161,8 @@ class TransportEnvError(RuntimeError):
         super().__init__(
             f"T2 proxy env contract incomplete; missing: {names}. "
             f"Set {T2_PROXY_URL_ENV}, {T2_PROXY_KEY_ENV}, and at least "
-            f"one {T2_MODEL_ENV_PREFIX}1..{T2_MODEL_MAX_SLOTS} slot."
+            f"one {T2_MODEL_ENV_PREFIX}1..{T2_MODEL_MAX_SLOTS} slot "
+            "(GLM slots are not used)."
         )
 
 
@@ -202,9 +203,11 @@ def read_env_for_pool(
         proxy_key_env: env-var NAME carrying the API key.
         env: optional mapping (defaults to ``os.environ``).
 
+    A slot holding a GLM model is skipped, so this reader never hands out GLM.
+
     Raises:
         TransportEnvError: when the url/key is unset/empty, or when no
-            ``f"{model_prefix}{index}"`` slot resolves to a non-empty value.
+            ``f"{model_prefix}{index}"`` slot holds a non-empty, non-GLM value.
     """
     env_map: Mapping[str, str] = env if env is not None else os.environ
     base_url = (env_map.get(proxy_url_env) or "").strip()
@@ -213,7 +216,7 @@ def read_env_for_pool(
     models: list[str] = []
     for index in range(1, max_slots + 1):
         value = (env_map.get(f"{model_prefix}{index}") or "").strip()
-        if value:
+        if value and "glm" not in value.lower():
             models.append(value)
 
     missing: list[str] = []

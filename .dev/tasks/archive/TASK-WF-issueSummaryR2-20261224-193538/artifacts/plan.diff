@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR2-20261224-192903
++slug: TASK-WF-issueSummaryR2-20261224-193538
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -114,7 +114,7 @@
+ 
+ In `tests/unit/test_ccsession_tiers.py` add an offline fake-server test: a request for `claude-gw-glm-5.4` is answered by `glm-5.4`.
+ 
+-Eval runs can reach GLM through `haiku`. In `src/superclaude/cli/eval/claude_process.py`, set `ANTHROPIC_DEFAULT_HAIKU_MODEL` to `claude-haiku-5-5` in both `ClaudeProcessAdapter._build_process` and `ClaudeProcessAdapter.build_env`, over the value inherited from the workspace, as `tests/paid/harness.py` line 223 does; a value passed in `extra_env` still wins. The three suites that launch `haiku` are `adversarial_merge_consistency.yaml`, `model_capability_matrix.yaml` and `frontier_vs_cheap_combo.yaml` in `src/superclaude/cli/eval/suites/`. Today `superclaude eval run` starts no child process (`_resolve_executor_factory` in `src/superclaude/cli/eval/commands.py` returns `_NullLifecycleExecutor`), so the pin protects the launch path for when it is wired (C3).
++Eval runs can reach GLM through `haiku`. In `src/superclaude/cli/eval/claude_process.py`, set `ANTHROPIC_DEFAULT_HAIKU_MODEL` to `case_audit.READER_MODEL` (`claude-haiku-5-5`, so no new model literal; F1) in both `ClaudeProcessAdapter._build_process` and `ClaudeProcessAdapter.build_env`, over the value inherited from the workspace; a value passed in `extra_env` still wins. The three suites that launch `haiku` are `adversarial_merge_consistency.yaml`, `model_capability_matrix.yaml` and `frontier_vs_cheap_combo.yaml` in `src/superclaude/cli/eval/suites/`. Today `superclaude eval run` starts no child process (`_resolve_executor_factory` in `src/superclaude/cli/eval/commands.py` returns `_NullLifecycleExecutor`), so the pin protects the launch path for when it is wired (C3).
+ 
+ Covers: REQ-1717001, REQ-1717004
+ 

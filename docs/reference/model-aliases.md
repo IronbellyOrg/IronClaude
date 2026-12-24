@@ -24,7 +24,9 @@ A tier request selects a configured ordered fallback list. See [current tier con
 
 Named picker IDs select a model to try first, not a guaranteed backend. In [models.py](../../src/superclaude/skills/ccsession-tag/models.py), `gateway_alias` creates a lowercase `claude-gw-` name from a non-native model ID, sanitizing other punctuation to hyphens. `assign_aliases` adds `-2`, `-3` and so on for collisions in input order. Native Claude/Anthropic IDs retain their native spelling in the picker. Picker visibility is broader than what repository agent frontmatter may name; the policy below is the authority for that boundary.
 
-[review-tiers.default.json](../../src/superclaude/cli/review/data/review-tiers.default.json) has six gateway-tier alias entries, for tier1a, tier1b, tier2, tier2b, tier3 and tier4. Its three legacy keys `tier5a`, `tier5b` and `tier5c` instead hold `review-seat-5a`, `review-seat-5b` and `review-seat-5c`: labels for review-panel seats, **not ccsession tiers**. The 14 entries in its `names` map are display metadata, not a live served-model inventory or an agent-ID allow-list.
+[review-tiers.default.json](../../src/superclaude/cli/review/data/review-tiers.default.json) has six gateway-tier alias entries, for tier1a, tier1b, tier2, tier2b, tier3 and tier4. Its three legacy keys `tier5a`, `tier5b` and `tier5c` instead hold `review-seat-5a`, `review-seat-5b` and `review-seat-5c`: labels for review-panel seats, **not ccsession tiers**. The entries in its `names` map are display metadata, not a live served-model inventory or an agent-ID allow-list.
+
+Review panels choose seats from those tier lists with two more rules: no GLM seat, and no large model seated twice. GLM is never chosen as a review seat; a seat launched as haiku can still be answered by GLM when every other Tier 2 model has failed. Naming a GLM model still works: the picker entry, a call by its ID and `claude-gw-current-glm` are unchanged. The seat rules are in [the review panel page](review-panel-live7.md#which-models-a-panel-may-seat).
 
 ## What a primitive may name
 
@@ -172,7 +174,7 @@ The context limit of a request is configured policy, not a tested backend maximu
 
 ## Named requests, failover and evaluation attribution
 
-A **named ID is not a pin**. In [local-gateway-alias-proxy.py](../../src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py), `named_fallback` chooses the allowed tier where the requested native model has the best position, breaking ties by tier number and suffix. It tries that model first, then the other unique models in that tier. Production accepts silent failover.
+A **named ID is not a pin**. In [local-gateway-alias-proxy.py](../../src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py), `named_fallback` chooses the allowed tier where the requested native model has the best position, breaking ties by tier number and suffix. It tries that model first, then the other unique models in that tier, leaving out GLM unless the requested model is a GLM model. Production accepts silent failover.
 
 A named request outside every allowed tier has no tier fallback chain and reaches ordinary forwarding: it is sent as asked and never switched to another model, so an unserved model fails with the gateway's error (`named_fallback` returning nothing, then `_proxy`, in `local-gateway-alias-proxy.py`). One such request, `claude-gw-muse-ember-1.0`, was served on 2026-11-30 (see "What was observed on 2026-11-30"); that is a single observation, not proof the downstream gateway accepts it for every user. Configured membership, picker listing and an attributable successful response are separate evidence.
 
@@ -180,6 +182,7 @@ A named request outside every allowed tier has no tier fallback chain and reache
 
 `_forward_tier` applies the same list-walking rules to tier requests and allowed named requests:
 
+- **GLM last:** a tier request and a bare slot name try every GLM model of the tier after all other models, whatever its list position, and a model called by name has no GLM backup unless it is a GLM model. The `TIER` line with `-> <GLM model>; answered` shows when GLM answered. These are engineering choices that keep GLM as the last resort.
 - **Immediate switches:** selected usage, credit/quota, rate-limit, busy/overloaded, unavailable-account, retired/unrouted-model, provider-key and outdated-login errors match `SWITCH_RULES`. These switch immediately and cool down the model, normally for 3600 seconds or the parsed `Retry-After` value.
 - **Counted server failures:** other eligible HTTP 408/429/500/502/503/504 replies and cut-off error replies count toward `FAILS_BEFORE_SWITCH`. By default the first two errors return to Claude Code for retry; the third parks the model and tries the next one. The server-error park starts at 300 seconds, doubles on later parks up to 3600 seconds, and resets after a successful response. These defaults are environment-tunable.
 - **Context eligibility:** models whose configured window is smaller than the request's tier window, or that are cooling down, are skipped. A backup rejecting a request as too large can advance to another backup.
@@ -202,7 +205,7 @@ An agent file can name its model by a stand-in instead of a fixed ID (issue 1716
 
 ### Which kind of name to use
 
-- **Tier name** (`claude-gw-tier2`): you want that tier's list in its order.
+- **Tier name** (`claude-gw-tier2`): you want that tier's list in its order, with any GLM model tried last.
 - **Family name:** you want one kind of model because it does this job well, and newer versions of it are welcome.
 - **Bare slot:** you want one place in a tier's list, whichever model is put there.
 - **Exact name** (`claude-gw-gpt-6.1-sol`): you want that model tried first. It is not a pin (see "Named requests, failover and evaluation attribution").

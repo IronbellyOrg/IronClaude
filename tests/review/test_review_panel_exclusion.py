@@ -7,6 +7,7 @@ changes `tiers_sha256`; the frozen copy keeps this golden valid after that chang
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -60,6 +61,12 @@ GOLDEN = json.loads((FIX / "panel-golden-default-live7.json").read_text())
 def test_no_exclusion_is_byte_identical_to_golden(frozen_tiers, key, explicit):
     name, env, kind = key.split("|")
     extra = {"hard_exclude": (), "strict_distinct": False} if explicit else {}
+    if env == "gateway" and kind == "first":
+        # these panels hold two Tier 3 seats, and the frozen file has no stand-in for the second
+        frozen_tiers = copy.deepcopy(frozen_tiers)
+        frozen_tiers["environments"]["gateway"]["stand_ins"] = pnl.load_tiers()[
+            "environments"
+        ]["gateway"]["stand_ins"]
     res = pnl.resolve(
         golden_panel(name),
         frozen_tiers,
@@ -95,9 +102,9 @@ def test_fixed_anchor_with_only_the_excluded_model_is_exhausted(frozen_tiers):
 
 @pytest.mark.parametrize("strategy", ["random", "round_robin"])
 def test_emptied_pool_does_not_readmit_the_excluded_model(strategy):
-    # soft exclusion alone: today's behaviour re-admits the only candidate
-    soft = pnl.resolve_slot(["a"], strategy, 3, "all", [], ["a"])
-    assert soft["model"] == "a"
+    # soft exclusion alone re-admits the only candidate when it may repeat
+    soft = pnl.resolve_slot(["x-flash"], strategy, 3, "all", [], ["x-flash"])
+    assert soft["model"] == "x-flash"
     # with a hard exclusion the pool is never refilled
     with pytest.raises(pnl.ExclusionExhausted):
         pnl.resolve_slot(["a", "b"], strategy, 3, "all", [], ["a"], hard_exclude=["b"])
@@ -340,17 +347,17 @@ def test_a_winning_same_model_two_seat_arm_is_returned_unchanged(real_tiers):
 def test_a_distinct_seats_template_is_forced_apart_and_a_repeat_template_is_not(
     real_tiers,
 ):
-    distinct = _solo("tier3", "distinct-t3", count=2, distinct=True)
+    distinct = _solo("tier2b", "distinct-t2b", count=2, distinct=True)
     out = gs.select_grader(
         [distinct],
         [G_OPUS],
         real_tiers,
         "gateway",
         "r1",
-        _evaluated(real_tiers, ("glm-5.4", "qwen4-max")),
+        _evaluated(real_tiers, ("gpt-6.1-terra", "qwen4-max")),
     )
     assert [r["model"] for r in out["resolution"]["reviewers"]] == [
-        "glm-5.4",
+        "gpt-6.1-terra",
         "qwen4-max",
     ]
 

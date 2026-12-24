@@ -351,7 +351,11 @@ def test_the_profile_keeps_keys_out_and_sets_its_environment_by_override(world):
     assert env["CLAUDE_CONFIG_DIR"] == str(scratch / "home" / ".claude")
     assert env["CLAUDE_CODE_SUBAGENT_MODEL"] == ""
     assert env["ANTHROPIC_MODEL"] == decide_arm.ORCHESTRATOR
-    assert not any(n.startswith("ANTHROPIC_DEFAULT_") for n in env)
+    # only `haiku` is named, so a session never reaches the pool the workspace maps it to
+    assert [n for n in env if n.startswith("ANTHROPIC_DEFAULT_")] == [
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL"
+    ]
+    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "claude-haiku-5-5"
     assert not scratch.is_relative_to(root) and seen["cwd"] == []
     assert not any("key" in p for p in seen["home"])
     assert ".claude/commands/sc/decide.md" in seen["home"]

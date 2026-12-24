@@ -35,7 +35,7 @@ CONFIG_PANEL = {
 }
 # A `direct-*` configuration calls this seat file with no resolve and no panel.
 DIRECT_SEATS = {
-    "direct-t3": "decide-seat-glm-5-4",
+    "direct-t3": "decide-seat-qwen4-max",
     "direct-t4": "decide-seat-gpt-6-luna",
 }
 # The constant agents of the full pipeline (standard and deep); a quick run uses seats only.

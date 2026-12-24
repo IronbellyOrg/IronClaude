@@ -1,0 +1,13 @@
+diff --git a/src/superclaude/cli/swarm/transports/openai_compat.py b/src/superclaude/cli/swarm/transports/openai_compat.py
+index 88fe39752..4b558a04a 100644
+--- a/src/superclaude/cli/swarm/transports/openai_compat.py
++++ b/src/superclaude/cli/swarm/transports/openai_compat.py
+@@ -203,7 +203,7 @@ def read_env_for_pool(
+         proxy_key_env: env-var NAME carrying the API key.
+         env: optional mapping (defaults to ``os.environ``).
+ 
+-    A slot holding a GLM model is skipped: GLM is never picked automatically.
++    A slot holding a GLM model is skipped, so this reader never hands out GLM.
+ 
+     Raises:
+         TransportEnvError: when the url/key is unset/empty, or when no

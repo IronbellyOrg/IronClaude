@@ -517,6 +517,19 @@ def select_env(env: str | None = None, environ: Mapping[str, str] | None = None)
 # ---------------------------------------------------------------- resolution
 
 
+# Small models that may hold two seats of one panel; every other model seats once.
+_MAY_REPEAT = re.compile(r"flash|muse-ember|^gpt-[0-9]+(\.[0-9]+)*-luna$|^claude-haiku")
+
+
+def _may_repeat(model: str) -> bool:
+    return _MAY_REPEAT.search(model.lower()) is not None
+
+
+def _is_glm(model: str) -> bool:
+    """A GLM model is never picked automatically, as a seat or as a backup."""
+    return "glm" in model.lower()
+
+
 def resolve_slot(
     models: Sequence[str],
     strategy: str,
@@ -535,22 +548,29 @@ def resolve_slot(
     hard_exclude: model ids that can never be picked; with strict_distinct, the models in `exclude`
     (already chosen) join them. Both filter the candidate list for every strategy, fallbacks included,
     and the soft re-admission below is not taken; an empty result raises ExclusionExhausted.
+    GLM models are never picked. A model in `exclude` is not picked again unless it may repeat
+    (a small model); when nothing else is left that also raises ExclusionExhausted.
     """
     hard = set(hard_exclude) | (set(exclude) if strict_distinct else set())
-    candidates = [m for m in models if available == "all" or m in available]
+    blocked = hard | {m for m in exclude if not _may_repeat(m)}
+
+    def usable(ids: Sequence[str]) -> list[str]:
+        return [m for m in ids if available == "all" or m in available]
+
+    def allowed(ids: Sequence[str]) -> list[str]:
+        return [m for m in ids if m not in blocked and not _is_glm(m)]
+
+    listed = usable(models)
+    candidates = allowed(listed)
     source = list(models)
     stand = False
-    unfiltered = bool(candidates)
-    if hard:
-        candidates = [m for m in candidates if m not in hard]
     if not candidates:
-        stand_cands = [m for m in stand_ins if available == "all" or m in available]
-        unfiltered = unfiltered or bool(stand_cands)
-        candidates = [m for m in stand_cands if m not in hard]
+        stand_listed = usable(stand_ins)
+        candidates = allowed(stand_listed)
         source = list(stand_ins)
         stand = True
         if not candidates:
-            if hard and unfiltered:
+            if listed or stand_listed:
                 raise ExclusionExhausted(",".join(models))
             raise NoModelAvailable(",".join(models))
     if strategy == "fixed":
@@ -596,9 +616,11 @@ def resolve(
 ) -> dict:
     """Resolve a panel template into the reviewer list (schema review-panel-resolution/1).
 
-    hard_exclude / strict_distinct: see resolve_slot. A non-fixed slot left with no model is skipped and
-    recorded in `skipped_slots`; the fixed anchor raising ExclusionExhausted is fatal. Both extra keys
-    (`skipped_slots`, `excluded`) are written only when an exclusion argument is used.
+    hard_exclude / strict_distinct: see resolve_slot. With one of them, a non-fixed slot left with no
+    model is skipped and recorded in `skipped_slots`, and the fixed anchor raising ExclusionExhausted
+    is fatal; both extra keys (`skipped_slots`, `excluded`) are written only then. With neither, a
+    seat emptied by the GLM or no-repeat rule raises ExclusionExhausted, and a seat with no
+    available model at all raises NoModelAvailable: a shorter panel is never returned.
     """
     environments = tiers["environments"]
     if env not in environments:
@@ -651,7 +673,7 @@ def resolve(
             exclude = (
                 tuple(chosen)
                 if panel["distinct_across_slots"] or strict_distinct
-                else ()
+                else tuple(m for m in chosen if not _may_repeat(m))
             )
             try:
                 picked = resolve_slot(
@@ -665,6 +687,12 @@ def resolve(
                     strict_distinct=strict_distinct,
                 )
             except ExclusionExhausted as exc:
+                if not (hard_exclude or strict_distinct):
+                    raise ExclusionExhausted(
+                        slot["tier"],
+                        ": no different model is left for this seat (add one to "
+                        f"environments.{env}.stand_ins.{slot['tier']} in the tier file)",
+                    ) from exc
                 if strategy == "fixed":
                     raise ExclusionExhausted(slot["tier"]) from exc
                 skipped.append(
@@ -699,6 +727,10 @@ def resolve(
                     "launch": launch.get(picked["model"]),
                 }
             )
+    # A later seat may take a model an earlier seat listed as backup.
+    seated = {m for m in chosen if not _may_repeat(m)}
+    for reviewer in reviewers:
+        reviewer["fallbacks"] = [m for m in reviewer["fallbacks"] if m not in seated]
     if reflect:
         resolved_errors = _check_reflect_resolution(reviewers, tiers)
         if resolved_errors:

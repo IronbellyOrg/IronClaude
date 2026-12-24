@@ -1,0 +1,35 @@
+diff --git a/docs/reference/model-aliases.md b/docs/reference/model-aliases.md
+index 8feb3861a..e8f3c0b09 100644
+--- a/docs/reference/model-aliases.md
++++ b/docs/reference/model-aliases.md
+@@ -182,7 +182,7 @@ A named request outside every allowed tier has no tier fallback chain and reache
+ 
+ `_forward_tier` applies the same list-walking rules to tier requests and allowed named requests:
+ 
+-- **GLM last:** a tier request and a bare slot name try every GLM model of the tier after all other models, whatever its list position, and a model called by name has no GLM backup unless it is a GLM model. The `TIER` line that ends in `answered` shows when GLM answered. These are engineering choices that keep GLM as the last resort.
++- **GLM last:** a tier request and a bare slot name try every GLM model of the tier after all other models, whatever its list position, and a model called by name has no GLM backup unless it is a GLM model. The `TIER` line with `-> <GLM model>; answered` shows when GLM answered. These are engineering choices that keep GLM as the last resort.
+ - **Immediate switches:** selected usage, credit/quota, rate-limit, busy/overloaded, unavailable-account, retired/unrouted-model, provider-key and outdated-login errors match `SWITCH_RULES`. These switch immediately and cool down the model, normally for 3600 seconds or the parsed `Retry-After` value.
+ - **Counted server failures:** other eligible HTTP 408/429/500/502/503/504 replies and cut-off error replies count toward `FAILS_BEFORE_SWITCH`. By default the first two errors return to Claude Code for retry; the third parks the model and tries the next one. The server-error park starts at 300 seconds, doubles on later parks up to 3600 seconds, and resets after a successful response. These defaults are environment-tunable.
+ - **Context eligibility:** models whose configured window is smaller than the request's tier window, or that are cooling down, are skipped. A backup rejecting a request as too large can advance to another backup.
+@@ -205,7 +205,7 @@ An agent file can name its model by a stand-in instead of a fixed ID (issue 1716
+ 
+ ### Which kind of name to use
+ 
+-- **Tier name** (`claude-gw-tier2`): you want that tier's list in its order.
++- **Tier name** (`claude-gw-tier2`): you want that tier's list in its order, with any GLM model tried last.
+ - **Family name:** you want one kind of model because it does this job well, and newer versions of it are welcome.
+ - **Bare slot:** you want one place in a tier's list, whichever model is put there.
+ - **Exact name** (`claude-gw-gpt-6.1-sol`): you want that model tried first. It is not a pin (see "Named requests, failover and evaluation attribution").
+diff --git a/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md b/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
+index e492abc95..d85c82840 100644
+--- a/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
++++ b/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
+@@ -111,6 +111,8 @@ supported context is **UNVERIFIED**. These are response-reported IDs, not indepe
+ provider identities, agent-file discovery or quality scores. One shared check for issues 915/922/926
+ preserves these observations; the earlier 915 pilot sent neither replacement to the gateway.
+ 
++GLM is tried last on tier and slot requests, whatever its position in the order below.
++
+ | Tier | Role | Models in failover order (gateway id) | Intelligence (v5.0.2) | Price range | Tier window | ccsession profile |
+ |---|---|---|---|---|---|---|
+ | **Tier 0** | Premium. Top-priced reasoning, used on purpose, never by default. | GPT-6.3 Astra (`gpt-6.3-astra`, first since 2026-12-18, issue 1444), Claude Fable 5.1 (`claude-fable-5-1`) | 49-64 | $8.00-10.00 / $0.25-0.40 / $40.00-50.00 | 850K | none |

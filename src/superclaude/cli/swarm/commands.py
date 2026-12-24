@@ -634,7 +634,8 @@ class ModelPoolTooSmallError(RuntimeError):
             f"T2 model pool has {pool_size} model(s) but the job requests "
             f"{workers_requested} worker(s); each worker binds a distinct "
             f"T2Model0N slot. Set at least {workers_requested} T2Model0N "
-            f"slot(s), or reduce workers.count to <= {pool_size}."
+            f"slot(s), or reduce workers.count to <= {pool_size}. "
+            "GLM slots are not counted."
         )
 
 

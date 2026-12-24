@@ -14,6 +14,19 @@ Issue #346. This page records the panel shape for the live gateway, the `tier2b`
 
 Seven reviewers, one Sonnet anchor and six parallel. The file is `src/superclaude/cli/review/data/review-panel.live7.json`; `@live7` is unchanged by the default-panel change described in the next section.
 
+## Which models a panel may seat
+
+GLM is never chosen as a review seat; a seat launched as haiku can still be answered by GLM when every other Tier 2 model has failed.
+
+`review panel resolve` applies these rules to every panel, packaged or your own:
+
+- A model whose id holds `glm` is left out of every seat and backup list. The tier lists still name it, and a call by name still reaches it.
+- No large model is seated twice in one panel, and a seated large model is not listed as another seat's backup. Flash models, Muse Ember, GPT Luna and Claude Haiku may hold more than one seat. In normal work this refusal is an engineering choice.
+- Tier 3 lists GLM 5.4 and Qwen 4 Max, so a panel that needs two Tier 3 seats fills the second from the `gateway` environment's Tier 3 stand-ins, which are Tier 2 models: `gpt-6.1-sol`, `grok-4.7`, `muse-wonder-1.0`. The result marks such a seat `stand_in: true`. When an earlier seat already holds Qwen 4 Max, both Tier 3 seats are stand-ins.
+- When no different model is left for a seat, the command stops with a message that names the tier, for example `no model available for tier3: no different model is left for this seat (add one to environments.gateway.stand_ins.tier3 in the tier file)`. With `--strict-distinct` or `--hard-exclude-class` the seat is skipped and recorded in `skipped_slots` instead; the fixed anchor still stops.
+- A custom tier file written before this change may need `environments.gateway.stand_ins.tier3` for `@classic` and `@live7`.
+- Only seats are guaranteed distinct. Two seats can list the same unused backup, and a seated Qwen 4 Max can have no backup.
+
 ## The default panel (`@wonsol`, provisional)
 
 With no template argument, no `SUPERCLAUDE_REVIEW_PANEL` and no `review-panel.json`, `superclaude review panel resolve` resolves the 3-reviewer `wonsol` panel. The default is chosen by reference: `src/superclaude/cli/review/data/review-default.json` (`{"schema": "review-default/1", "template": "wonsol"}`) names a packaged template, and `default_template_name()` in `src/superclaude/cli/review/panel.py` reads it. Changing `template` to `classic` switches the default back with no code change; a pointer with a wrong schema, a malformed name or a name with no packaged template fails with an error that names `review-default.json`. The lookup order is unchanged: explicit path, `SUPERCLAUDE_REVIEW_PANEL`, `.superclaude/review-panel.json` of the project, `~/.superclaude/review-panel.json`, then the pointer.
@@ -49,7 +62,7 @@ Pooled over both batches the extra Haiku reviewers add about 3 fixed defects per
 
 `tier2b` is declared in `review-tiers.default.json` with the gateway alias `claude-gw-tier2b[1m]` and, in packaged order, `gpt-6.1-terra`, `glm-5.4`, `qwen4-max`, `muse-wonder-1.0`. The owner-supplied 2026-11-11 list used `glm-5.3` and `Qwen3.8-max`; issue 926 replaces them in place on 2026-11-30, not as a new measurement of the historical experiment. `anthropic-only` still resolves it to the Haiku stand-in.
 
-Packaged Tier 3 is GLM 5.4 and Qwen 4 Max, and Tier 4 remains GPT-6 Luna, Muse Ember 1.1 (added in second place by issue 523), Claude Haiku 5.5 and Grok 4.7 (issue 488 layout, with issue 926's in-place GLM/Qwen replacements). `tier2b` adds Terra and Muse Wonder 1.0 beyond what `t3` can draw; with `distinct_across_slots` the draws still differ where the pools allow. Whether the slot earns its place is a question for the live evals.
+Packaged Tier 3 is GLM 5.4 and Qwen 4 Max, and Tier 4 remains GPT-6 Luna, Muse Ember 1.1 (added in second place by issue 523), Claude Haiku 5.5 and Grok 4.7 (issue 488 layout, with issue 926's in-place GLM/Qwen replacements). `tier2b` adds Terra beyond what the two Tier 3 seats can draw (their stand-ins include Muse Wonder 1.0), and no large model is drawn twice (see "Which models a panel may seat"). Whether the slot earns its place is a question for the live evals.
 
 Packaged membership is not a deployed Coder change. Defaults inspected on 2026-11-30 still name
 the old pair; the owner-filed follow-up must update slots, short aliases and model order together
@@ -114,4 +127,4 @@ The study itself runs through `superclaude review grader-eval` (`freeze`, `prefl
 
 **In tests and evals, no panel or combination seats the same model twice unless it is a Flash model, Muse Ember, GPT Luna or Claude Haiku. Every other model gets one seat.**
 
-The owner set this rule on 2026-12-24, after the grader study `grader-eval-1438-2`; that study's two-seat result stays in its report as history. The panel code does not refuse a doubled seat, so whoever writes a test or an eval follows the rule. In the `gateway` environment the packaged `@live7` and `@classic` panels can resolve GLM or Qwen twice (`--run-id demo` seats `glm-5.4` twice in both), so check the resolved `model` values before using either panel in a test or an eval.
+The owner set this rule on 2026-12-24, after the grader study `grader-eval-1438-2`; that study's two-seat result stays in its report as history. The panel code now refuses such a doubled seat (see "Which models a panel may seat"). A test or eval that seats models some other way still has to follow the rule itself.
