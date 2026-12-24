@@ -1104,6 +1104,201 @@ def test_the_compare_command_prints_the_expected_notes_and_exits_zero(
     assert "check compare: ok" in out
 
 
+OLD_B1 = "tests/b/test_b.py::test_b1"
+NEW_B1 = "tests/b/test_b.py::test_b1_renamed"
+RENAME_B1 = f"{OLD_B1} -> {NEW_B1}"
+
+
+def _b1_renamed(outcome):
+    """``BEFORE`` with ``test_b1`` under its new name, with ``outcome``."""
+    return {**{k: v for k, v in BEFORE.items() if k != OLD_B1}, NEW_B1: outcome}
+
+
+def _compare_command(cli, tmp_path, after_big, expected_text, skipped=(), rows=None):
+    """``check --phase compare`` over made-up records of every real lane; returns the exit code.
+
+    ``skipped`` are the files the candidate's first shard lists as skipped as a whole; ``rows`` replaces the
+    real ledger."""
+    for lane, outcomes in {
+        "big": BEFORE,
+        "swarm-imm": {},
+        "swarm-inv": {},
+        "lint-serial": SERIAL_BEFORE,
+    }.items():
+        _outcome_folder(tmp_path, "base", outcomes, lane=lane)
+    candidate = {f"shard-{i}": {} for i in range(cli.lanes.load_lanes()["shards"])}
+    candidate["shard-0"] = after_big
+    candidate.update({"swarm-imm": {}, "swarm-inv": {}, "lint-serial": SERIAL_BEFORE})
+    for lane, outcomes in candidate.items():
+        _outcome_folder(tmp_path, "cand", outcomes, lane=lane)
+    record = tmp_path / "cand" / "ci-record-shard-0" / "record.json"
+    body = json.loads(record.read_text(encoding="utf-8"))
+    body["skipped_files"] = list(skipped)
+    record.write_text(json.dumps(body), encoding="utf-8")
+    expected = tmp_path / "expected.txt"
+    expected.write_text(expected_text, encoding="utf-8")
+    command = ["check", "--phase", "compare", "--expected", str(expected)]
+    command += ["--baseline-records", str(tmp_path / "base")]
+    command += ["--candidate-records", str(tmp_path / "cand")]
+    if rows is not None:
+        ledger = tmp_path / "ledger.yaml"
+        ledger.write_text(json.dumps(rows), encoding="utf-8")
+        command += ["--ledger", str(ledger)]
+    return cli.main(command)
+
+
+def test_the_command_accepts_a_rename_that_keeps_its_result(cli, tmp_path, capsys):
+    after = _b1_renamed("passed")
+    assert _compare_command(cli, tmp_path, after, f"{RENAME_B1}\tclearer name\n") == 0
+    assert f"expected: {RENAME_B1} (clearer name)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("outcome", ["passed", "skipped"])
+def test_a_rename_with_the_same_result_is_one_note_that_names_both_ids(
+    cli, table, tmp_path, outcome
+):
+    problems, notes = _split_compare(
+        cli,
+        table,
+        tmp_path,
+        _by_shard(_b1_renamed(outcome)),
+        expected={RENAME_B1: "renamed"},
+        before={**BEFORE, OLD_B1: outcome},
+    )
+    assert problems == [] and notes == [f"expected: {RENAME_B1} (renamed)"]
+
+
+@pytest.mark.parametrize(
+    "old, new, rows, accepted",
+    [
+        ("passed", "skipped", [], False),
+        ("skipped", "passed", [], False),
+        ("skipped", "passed", [{"node_ids": [OLD_B1], "action": "reduce"}], True),
+        ("skipped", "passed", [{"node_ids": [NEW_B1], "action": "reduce"}], True),
+        ("passed", "failed", [{"node_ids": [OLD_B1], "action": "reduce"}], False),
+    ],
+)
+def test_a_rename_with_a_changed_result_needs_a_ledger_row(
+    cli, table, tmp_path, old, new, rows, accepted
+):
+    problems, _ = _split_compare(
+        cli,
+        table,
+        tmp_path,
+        _by_shard(_b1_renamed(new)),
+        rows=rows,
+        expected={RENAME_B1: ""},
+        before={**BEFORE, OLD_B1: old},
+    )
+    if accepted:
+        assert problems == []
+    else:
+        assert len(problems) == 1
+        assert f"{RENAME_B1}: {old} became {new}" in problems[0]
+
+
+@pytest.mark.parametrize(
+    "before, after, difference",
+    [
+        # the old id is still collected
+        (BEFORE, {**BEFORE, NEW_B1: "passed"}, f"{NEW_B1}: only in the candidate"),
+        # the new id was there before
+        (
+            {**BEFORE, NEW_B1: "passed"},
+            _b1_renamed("passed"),
+            f"{OLD_B1}: only in the baseline",
+        ),
+    ],
+)
+def test_a_rename_line_that_does_not_apply_is_unused_and_hides_nothing(
+    cli, table, tmp_path, before, after, difference
+):
+    problems, notes = _split_compare(
+        cli,
+        table,
+        tmp_path,
+        _by_shard(after),
+        expected={RENAME_B1: ""},
+        before=before,
+    )
+    assert len(problems) == 1 and difference in problems[0]
+    assert notes == [f"unused expected entry: {RENAME_B1}"]
+
+
+def test_a_passed_test_that_is_skipped_under_a_plainly_listed_new_name_fails(
+    cli, tmp_path, capsys
+):
+    listed = f"{OLD_B1}\n{NEW_B1}\n"
+    assert _compare_command(cli, tmp_path, _b1_renamed("skipped"), listed) == 1
+    out = capsys.readouterr().out
+    assert f"expected: {OLD_B1} (no reason given)" in out
+    assert f"{NEW_B1}: only in the candidate, skipped" in out
+
+
+def test_a_passed_test_that_is_skipped_under_a_paired_new_name_fails(
+    cli, tmp_path, capsys
+):
+    after = _b1_renamed("skipped")
+    assert _compare_command(cli, tmp_path, after, f"{RENAME_B1}\n") == 1
+    assert f"{RENAME_B1}: passed became skipped" in capsys.readouterr().out
+
+
+NEW_TEST = "tests/b/test_b.py::test_new"
+
+
+@pytest.mark.parametrize(
+    "expected, rows",
+    [
+        ({NEW_TEST: ""}, []),
+        ({"tests/b/test_b.py": ""}, []),
+        ({}, [{"node_ids": [NEW_TEST], "action": "drop"}]),
+    ],
+)
+def test_nothing_accepts_a_new_test_that_did_not_pass(
+    cli, table, tmp_path, expected, rows
+):
+    after = {**BEFORE, NEW_TEST: "skipped"}
+    problems, _ = _split_compare(
+        cli, table, tmp_path, _by_shard(after), rows=rows, expected=expected
+    )
+    assert len(problems) == 1
+    assert f"{NEW_TEST}: only in the candidate, skipped" in problems[0]
+    assert "no ledger row" not in problems[0]
+
+
+def test_a_listed_new_test_that_passed_is_a_note(cli, table, tmp_path):
+    after = {**BEFORE, NEW_TEST: "passed"}
+    problems, notes = _split_compare(
+        cli, table, tmp_path, _by_shard(after), expected={NEW_TEST: "added"}
+    )
+    assert problems == [] and notes == [f"expected: {NEW_TEST} (added)"]
+
+
+MOVED = "tests/b/test_moved.py"
+
+
+@pytest.mark.parametrize(
+    "listed, rows",
+    [
+        (f"{OLD_B1}\n{MOVED}::test_b1\n", None),
+        (f"{OLD_B1}\n{MOVED}\n", None),
+        (
+            f"{OLD_B1} -> {MOVED}::test_b1\n",
+            [{**DROP_A2, "node_ids": [OLD_B1]}],
+        ),
+    ],
+)
+def test_a_test_renamed_into_a_file_that_is_skipped_as_a_whole_fails(
+    cli, tmp_path, capsys, listed, rows
+):
+    after = {k: v for k, v in BEFORE.items() if k != OLD_B1}
+    code = _compare_command(cli, tmp_path, after, listed, skipped=[MOVED], rows=rows)
+    out = capsys.readouterr().out
+    assert code == 1
+    assert OLD_B1 in out and MOVED in out
+    assert f"{MOVED} was skipped as a whole" in out
+
+
 def test_the_expected_file_is_read_with_a_tab_before_the_reason(cli, tmp_path):
     path = tmp_path / "expected.txt"
     entry = "tests/a/test_a.py::test_x[a # b]"
@@ -1122,6 +1317,66 @@ def test_the_expected_file_is_read_with_a_tab_before_the_reason(cli, tmp_path):
     }
     with pytest.raises(cli.InputError):
         cli.load_expected(tmp_path / "none.txt")
+
+
+def test_a_rename_line_is_one_entry_that_holds_two_ids(cli, tmp_path):
+    path = tmp_path / "expected.txt"
+    old = "tests/a/test_a.py::test_x[a -> b]"
+    new = "tests/a/test_a.py::TestY::test_y[a -> b]"
+    short = "tests/a/test_a.py::test_a1 -> tests/a/test_a.py::test_a2"
+    plain = "tests/a/test_a.py::test_z[a -> b.py::c]"
+    nested = "tests/a/test_a.py::test_z[[a] -> b.py::c]"
+    path.write_text(
+        f"{old} -> {new}\tmoved into a class\n{short}\n{plain}\n{nested}\ntests/b/test_b.py\n",
+        encoding="utf-8",
+    )
+    assert cli.load_expected(path) == {
+        f"{old} -> {new}": "moved into a class",
+        short: "",
+        plain: "",
+        nested: "",
+        "tests/b/test_b.py": "",
+    }
+    assert cli._rename(f"{old} -> {new}") == (old, new)
+    assert cli._rename(plain) is None
+    assert cli._rename(nested) is None
+    assert cli._rename("tests/b/test_b.py") is None
+
+
+@pytest.mark.parametrize("param", ["['a[b'-False]", "[a]b]", "[[a] -> b]"])
+def test_a_renamed_id_with_odd_brackets_in_its_parameter_is_read(cli, param):
+    old = f"tests/a/test_a.py::test_x{param}"
+    new = f"tests/a/test_a.py::test_y{param}"
+    assert cli._rename(f"{old} -> {new}") == (old, new)
+
+
+def test_an_id_that_spells_out_a_rename_line_is_read_as_one(cli):
+    # A plain id with this text cannot be told apart from the rename line.
+    assert cli._rename("a.py::t[x] -> b.py::u[y]") == ("a.py::t[x]", "b.py::u[y]")
+
+
+@pytest.mark.parametrize("shared", ["", "[a[b]"])
+@pytest.mark.parametrize(
+    "second", [("test_a1", "test_a3"), ("test_a3", "test_a2"), ("test_a1", "test_a2")]
+)
+def test_two_rename_lines_that_reuse_an_id_are_unreadable_input(
+    cli, tmp_path, second, shared
+):
+    path = tmp_path / "expected.txt"
+    prefix = "tests/a/test_a.py::"
+    path.write_text(
+        "".join(
+            f"{prefix}{old}{shared} -> {prefix}{new}{shared}\n"
+            for old, new in (("test_a1", "test_a2"), second)
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(cli.InputError, match="more than one rename line"):
+        cli.load_expected(path)
+    command = ["check", "--phase", "compare", "--expected", str(path)]
+    command += ["--baseline-records", str(tmp_path)]
+    command += ["--candidate-records", str(tmp_path)]
+    assert cli.main(command) == 2
 
 
 # ----- the command -----

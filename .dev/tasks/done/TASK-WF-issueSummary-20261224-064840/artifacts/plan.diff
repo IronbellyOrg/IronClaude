@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-063239
++slug: TASK-WF-issueSummary-20261224-064840
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -64,6 +64,8 @@
+ 
+ In `check_compare`, a test that is only in the candidate, or is the new id of an applied rename pair with a different result, and whose result is not `passed`, is a problem that neither the expected file (by id or by whole file) nor a ledger row can accept. The only accepted non-passing new test is the new id of an applied rename pair with the same result. Word the problem line so that it stays true when a ledger row exists (it must not say "no ledger row" for these). Update the `check_compare` docstring, the compare paragraph of `CHECK_EPILOG` (line 1248) and the `--expected` help (line 2040).
+ 
++A file skipped as a whole records no test ids (F1). So an expected entry is also a problem when its file (for a rename line, the new id's file) is in `skipped_files` of any candidate `record.json`, whether or not a rename pair applies and whatever the ledger says. The problem line names the whole entry (F1).
++
+ Add tests in `tests/ci_support/test_selection_check.py` beside the expected-file tests.
+ 
+ Covers: REQ-1691001, REQ-1691003, REQ-1691004
+@@ -73,6 +75,7 @@
+ - With the same two ids paired by a rename line, the command exits 1 and the failure line names both.
+ - A new test that did not pass fails when its id is listed, when its whole file is listed, and when a ledger row that approves a loss covers it; a pair going from `passed` to `failed` also fails with a ledger row.
+ - A new test that passed and is listed as expected is still a note and not a problem.
++- A passed test renamed into a file skipped as a whole makes the command exit 1 and name both ids, in one test with two plain lines and one with a rename line plus a ledger row that approves a loss (F1).
+ - `uv run pytest tests/ci_support/test_selection_check.py` passes.
+ - Start state: none, reads no runtime id at start: scripts/ci_selection.py:1151
+ 

@@ -1,0 +1,425 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.82,
+      "variant_score": 0.81,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "NOT MET",
+          "claim": "COMP-1 not met",
+          "evidence": "only REQ-1691001, 003 and 005 are addressed"
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "MET",
+          "claim": "COMP-2 met",
+          "evidence": "F1 whole-file skip, F2 lane move"
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "MET",
+          "claim": "COMP-3 met",
+          "evidence": "no other caller of the two changed functions"
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "MET",
+          "claim": "COMP-4 met",
+          "evidence": "Add an acceptance check and a test"
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "MET",
+          "claim": "COMP-5 met after re-evaluation",
+          "evidence": "a stated limit of what was not checked counts, as for variant 2",
+          "pass_1_evidence": "no out-of-scope statement",
+          "pass_2_evidence": "'Not checked: I ran no tests or commands.'"
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "MET",
+          "claim": "CORR-1 met",
+          "evidence": "claims traced to record.py and ci_selection.py"
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "MET",
+          "claim": "CORR-2 met",
+          "evidence": "Fix lines under F1"
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "MET",
+          "claim": "CORR-3 met",
+          "evidence": "lane and ledger used consistently"
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "MET",
+          "claim": "CORR-4 met",
+          "evidence": "no opposing claim"
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "CORR-5 met",
+          "evidence": "each finding cites lines"
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "STR-1 met",
+          "evidence": "verdict, root cause, findings, checks"
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "STR-2 met",
+          "evidence": "flat headings"
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "STR-3 met",
+          "evidence": "separate sections per concern"
+        },
+        {
+          "id": "STR-4",
+          "verdict": "MET",
+          "claim": "STR-4 met after re-evaluation",
+          "evidence": "finding ids are cross-references",
+          "pass_1_evidence": "no table of contents or index",
+          "pass_2_evidence": "IDs F1-F3 link prose to the findings block; file:line citations"
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "STR-5 met",
+          "evidence": "review card with findings block"
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "CLR-1 met",
+          "evidence": "direct statements"
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "CLR-2 met",
+          "evidence": "Refuse a listed name ..."
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "CLR-3 met",
+          "evidence": "one purpose per section"
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "CLR-4 not met after re-evaluation",
+          "evidence": "'recorder' and 'rename line' are not defined",
+          "pass_1_evidence": "lane and ledger glossed",
+          "pass_2_evidence": "No evidence found: 'lane' and 'ledger' are glossed, but 'baseline', 'candidate', 'recorder', 'rename line' are not"
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "MET",
+          "claim": "CLR-5 met",
+          "evidence": "Fix: have the comparison read the skipped list"
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "RISK-1 not met",
+          "evidence": "severity only, no probability"
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "NOT MET",
+          "claim": "RISK-2 not met",
+          "evidence": "F3 has no mitigation"
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "MET",
+          "claim": "RISK-3 met",
+          "evidence": "file-level skip failure mode"
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "NOT MET",
+          "claim": "RISK-4 not met",
+          "evidence": "no external dependency discussed as a risk"
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "MET",
+          "claim": "RISK-5 met",
+          "evidence": "asks for a test"
+        },
+        {
+          "id": "INV-1",
+          "verdict": "MET",
+          "claim": "INV-1 met after re-evaluation",
+          "evidence": "a file with no test ids is an empty collection",
+          "pass_1_evidence": "no empty or maximum case",
+          "pass_2_evidence": "'produces no test ids'"
+        },
+        {
+          "id": "INV-2",
+          "verdict": "MET",
+          "claim": "INV-2 met",
+          "evidence": "skipped_files never reaches the comparison"
+        },
+        {
+          "id": "INV-3",
+          "verdict": "MET",
+          "claim": "INV-3 met",
+          "evidence": "F3 arrow split unguarded"
+        },
+        {
+          "id": "INV-4",
+          "verdict": "NOT MET",
+          "claim": "INV-4 not met after re-evaluation",
+          "evidence": "merged tests is not a count or range case",
+          "pass_1_evidence": "no count or range case",
+          "pass_2_evidence": "'Two tests merged into one can still be accepted, with one rename line plus one plain line.'"
+        },
+        {
+          "id": "INV-5",
+          "verdict": "MET",
+          "claim": "INV-5 met",
+          "evidence": "rename chains, merged tests"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 18,
+      "denominator": 30,
+      "qual_score": 0.6,
+      "quant_score": 0.7,
+      "variant_score": 0.6499999999999999,
+      "invariant_met": 1,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "MET",
+          "claim": "COMP-1 met",
+          "evidence": "All five explicit and five inferred requirements"
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "MET",
+          "claim": "COMP-2 met after re-evaluation",
+          "evidence": "covers conflicting pairs and pairs that do not apply",
+          "pass_1_evidence": "no failure scenario examined",
+          "pass_2_evidence": "'rejection of conflicting pairs'; 'pairs that do not apply'; passed-to-failed with an approved row"
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "NOT MET",
+          "claim": "COMP-3 not met",
+          "evidence": "no dependency list"
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "MET",
+          "claim": "COMP-4 met",
+          "evidence": "observable checks listed by line"
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "MET",
+          "claim": "COMP-5 met after re-evaluation",
+          "evidence": "states the review covers the plan only",
+          "pass_1_evidence": "no out-of-scope statement",
+          "pass_2_evidence": "'no implementation changes audited'; 'this PASS covers the plan only'"
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "NOT MET",
+          "claim": "CORR-1 not met after re-evaluation",
+          "evidence": "its full-coverage claim is false and was withdrawn",
+          "pass_1_evidence": "claims all requirements met; withdrawn in debate",
+          "pass_2_evidence": "Verified: plan line ranges 30-38, 47-56, 72-76, 85-92; approved-change test at test_selection_check.py:821"
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "MET",
+          "claim": "CORR-2 met",
+          "evidence": "checks match the code"
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "MET",
+          "claim": "CORR-3 met",
+          "evidence": "consistent terms"
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "MET",
+          "claim": "CORR-4 met",
+          "evidence": "no opposing claim"
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "CORR-5 met",
+          "evidence": "line references"
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "STR-1 met",
+          "evidence": "header, result, coverage, summary"
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "STR-2 met",
+          "evidence": "flat headings"
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "STR-3 met",
+          "evidence": "separate sections"
+        },
+        {
+          "id": "STR-4",
+          "verdict": "MET",
+          "claim": "STR-4 met after re-evaluation",
+          "evidence": "plan line references are cross-references",
+          "pass_1_evidence": "no table of contents or index",
+          "pass_2_evidence": "Plan line references on each coverage bullet"
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "STR-5 met",
+          "evidence": "reviewer template"
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "CLR-1 met",
+          "evidence": "direct statements"
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "CLR-2 met",
+          "evidence": "named lines and behaviours"
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "CLR-3 met",
+          "evidence": "one purpose per section"
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "CLR-4 not met",
+          "evidence": "approved-change row not defined"
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "NOT MET",
+          "claim": "CLR-5 not met",
+          "evidence": "no next step"
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "RISK-1 not met",
+          "evidence": "no risks listed"
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "NOT MET",
+          "claim": "RISK-2 not met",
+          "evidence": "no mitigations"
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "NOT MET",
+          "claim": "RISK-3 not met",
+          "evidence": "no failure mode"
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "NOT MET",
+          "claim": "RISK-4 not met",
+          "evidence": "no external dependency"
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "MET",
+          "claim": "RISK-5 met",
+          "evidence": "names test_selection_check.py:821-839"
+        },
+        {
+          "id": "INV-1",
+          "verdict": "NOT MET",
+          "claim": "INV-1 not met",
+          "evidence": "no collection boundary"
+        },
+        {
+          "id": "INV-2",
+          "verdict": "NOT MET",
+          "claim": "INV-2 not met",
+          "evidence": "no cross-component state"
+        },
+        {
+          "id": "INV-3",
+          "verdict": "NOT MET",
+          "claim": "INV-3 not met",
+          "evidence": "no guard gap"
+        },
+        {
+          "id": "INV-4",
+          "verdict": "NOT MET",
+          "claim": "INV-4 not met",
+          "evidence": "no count case"
+        },
+        {
+          "id": "INV-5",
+          "verdict": "MET",
+          "claim": "INV-5 met",
+          "evidence": "rule-order override between Task 2 and 3"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-original"
+}

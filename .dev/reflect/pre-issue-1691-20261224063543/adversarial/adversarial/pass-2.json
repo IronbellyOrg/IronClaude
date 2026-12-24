@@ -1,0 +1,366 @@
+{
+ "variant-1-original": [
+  {
+   "id": "COMP-1",
+   "verdict": "NOT MET",
+   "claim": "Not every explicit requirement is assessed",
+   "evidence": "No evidence found: findings, 'found sound' list and notes never assess the required tests (REQ-1691004) or the guide sentence; REQ-1691005 appears only in F1 refs"
+  },
+  {
+   "id": "COMP-2",
+   "verdict": "MET",
+   "claim": "Edge and failure cases covered",
+   "evidence": "F1 whole-file skip; F2 test moved to another lane; F3 parameter containing ' -> '"
+  },
+  {
+   "id": "COMP-3",
+   "verdict": "MET",
+   "claim": "Callers and data sources identified",
+   "evidence": "'no other caller of the two changed functions beyond the compare command and tests'; recorder lists skipped_files (record.py:136-141)"
+  },
+  {
+   "id": "COMP-4",
+   "verdict": "MET",
+   "claim": "States what a complete fix must do",
+   "evidence": "'Refuse a listed name, or the new side of a rename line, whose file is newly skipped there. Add an acceptance check and a test'"
+  },
+  {
+   "id": "COMP-5",
+   "verdict": "MET",
+   "claim": "States what was not covered",
+   "evidence": "'Not checked: I ran no tests or commands.'"
+  },
+  {
+   "id": "CORR-1",
+   "verdict": "MET",
+   "claim": "Spot-checked citations match the code",
+   "evidence": "Verified: loop at ci_selection.py:1121-1132; record.py:136-141 and 311-329; importorskip at test_keys_spike.py:16; compare never reads skipped_files"
+  },
+  {
+   "id": "CORR-2",
+   "verdict": "MET",
+   "claim": "Proposed fix is feasible",
+   "evidence": "'have the comparison read the candidate's skipped-file list'; the record already stores it and the job phase reads it"
+  },
+  {
+   "id": "CORR-3",
+   "verdict": "MET",
+   "claim": "Terms used consistently",
+   "evidence": "'rename line', 'lane', 'ledger' used the same way throughout"
+  },
+  {
+   "id": "CORR-4",
+   "verdict": "MET",
+   "claim": "Verdict and findings agree",
+   "evidence": "'one blocking gap' matches F1 blocking true, F2 and F3 blocking false"
+  },
+  {
+   "id": "CORR-5",
+   "verdict": "MET",
+   "claim": "Claims carry reasons or citations",
+   "evidence": "F1 cites record.py lines and gives a worked example ending in exit 0"
+  },
+  {
+   "id": "STR-1",
+   "verdict": "MET",
+   "claim": "Verdict, cause, findings, checks in order",
+   "evidence": "'Verdict' then 'Root cause, confirmed' then F1-F3, checked, not checked, findings block"
+  },
+  {
+   "id": "STR-2",
+   "verdict": "MET",
+   "claim": "Flat, consistent hierarchy",
+   "evidence": "One title, bold lead-ins, one 'Findings block' heading"
+  },
+  {
+   "id": "STR-3",
+   "verdict": "MET",
+   "claim": "Sections are separated by purpose",
+   "evidence": "'Root cause', findings, 'What I checked and found sound', 'Not checked'"
+  },
+  {
+   "id": "STR-4",
+   "verdict": "MET",
+   "claim": "Cross-references present",
+   "evidence": "IDs F1-F3 link prose to the findings block; file:line citations"
+  },
+  {
+   "id": "STR-5",
+   "verdict": "MET",
+   "claim": "Follows the card format",
+   "evidence": "'## Findings block', a findings-v2 fence, then reviewer_model_self_report"
+  },
+  {
+   "id": "CLR-1",
+   "verdict": "MET",
+   "claim": "Direct language",
+   "evidence": "'This is the fault the issue asks to close, and no task in the plan covers it.'"
+  },
+  {
+   "id": "CLR-2",
+   "verdict": "MET",
+   "claim": "Specific actions and examples",
+   "evidence": "'Fix: have the comparison read the candidate's skipped-file list.'"
+  },
+  {
+   "id": "CLR-3",
+   "verdict": "MET",
+   "claim": "Each part has a clear purpose",
+   "evidence": "'What I checked and found sound:'"
+  },
+  {
+   "id": "CLR-4",
+   "verdict": "NOT MET",
+   "claim": "Several terms are never explained",
+   "evidence": "No evidence found: 'lane' and 'ledger' are glossed, but 'baseline', 'candidate', 'recorder', 'rename line' are not"
+  },
+  {
+   "id": "CLR-5",
+   "verdict": "MET",
+   "claim": "Next step is clear",
+   "evidence": "F1 'Fix: ... Add an acceptance check and a test for it.'"
+  },
+  {
+   "id": "RISK-1",
+   "verdict": "NOT MET",
+   "claim": "Severity given, probability not",
+   "evidence": "No evidence found: F1-F3 carry severity and blocking only; no probability assessment"
+  },
+  {
+   "id": "RISK-2",
+   "verdict": "NOT MET",
+   "claim": "Not every risk has a mitigation",
+   "evidence": "F3 names the unstated split point but gives no fix"
+  },
+  {
+   "id": "RISK-3",
+   "verdict": "MET",
+   "claim": "Failure mode and remedy given",
+   "evidence": "F1: 'the command exits 0' followed by 'Fix: ...'"
+  },
+  {
+   "id": "RISK-4",
+   "verdict": "NOT MET",
+   "claim": "External dependencies not discussed",
+   "evidence": "No evidence found: importorskip is named only as a skip mechanism; no missing-dependency scenario discussed"
+  },
+  {
+   "id": "RISK-5",
+   "verdict": "MET",
+   "claim": "Detection mechanism proposed",
+   "evidence": "'Add an acceptance check and a test for it.'"
+  },
+  {
+   "id": "INV-1",
+   "verdict": "MET",
+   "claim": "Empty collection case covered",
+   "evidence": "'produces no test ids'"
+  },
+  {
+   "id": "INV-2",
+   "verdict": "MET",
+   "claim": "Recorder-to-comparison gap covered",
+   "evidence": "'The comparison reads outcomes only for collected ids ... and never reads that list.'"
+  },
+  {
+   "id": "INV-3",
+   "verdict": "MET",
+   "claim": "Missing guard identified",
+   "evidence": "F1 unread skip list; F3 'where to split a rename line is not stated'"
+  },
+  {
+   "id": "INV-4",
+   "verdict": "MET",
+   "claim": "Test count divergence covered",
+   "evidence": "'Two tests merged into one can still be accepted, with one rename line plus one plain line.'"
+  },
+  {
+   "id": "INV-5",
+   "verdict": "MET",
+   "claim": "Combined-feature effects considered",
+   "evidence": "'Rename chains and name swaps cannot hide a difference'"
+  }
+ ],
+ "variant-2-original": [
+  {
+   "id": "COMP-1",
+   "verdict": "MET",
+   "claim": "All five explicit requirements assessed",
+   "evidence": "'All five explicit requirements and five inferred requirements are represented.'"
+  },
+  {
+   "id": "COMP-2",
+   "verdict": "MET",
+   "claim": "Edge and rejection cases listed",
+   "evidence": "'rejection of conflicting pairs'; 'pairs that do not apply'; passed-to-failed with an approved row"
+  },
+  {
+   "id": "COMP-3",
+   "verdict": "NOT MET",
+   "claim": "No dependencies or prerequisites stated",
+   "evidence": "No evidence found: searched header, coverage, adherence and notes; no callers, task order or prerequisites listed"
+  },
+  {
+   "id": "COMP-4",
+   "verdict": "MET",
+   "claim": "Lists the observable completion checks",
+   "evidence": "'The plan provides observable checks for: ... command exit code 1 and both reported names'"
+  },
+  {
+   "id": "COMP-5",
+   "verdict": "MET",
+   "claim": "States review limits",
+   "evidence": "'no implementation changes audited'; 'this PASS covers the plan only'"
+  },
+  {
+   "id": "CORR-1",
+   "verdict": "MET",
+   "claim": "Spot-checked citations match plan and tests",
+   "evidence": "Verified: plan line ranges 30-38, 47-56, 72-76, 85-92; approved-change test at test_selection_check.py:821"
+  },
+  {
+   "id": "CORR-2",
+   "verdict": "MET",
+   "claim": "Endorsed approach fits the stated constraint",
+   "evidence": "'a changed result under an unchanged name is accepted when covered by an approved row'"
+  },
+  {
+   "id": "CORR-3",
+   "verdict": "MET",
+   "claim": "Terms used consistently",
+   "evidence": "'rename entries', 'explicit pairs', 'approved-change row'"
+  },
+  {
+   "id": "CORR-4",
+   "verdict": "MET",
+   "claim": "Verdict and body agree",
+   "evidence": "'Verdict: PASS', 'Total deviations: 0', 'None found.', empty findings block"
+  },
+  {
+   "id": "CORR-5",
+   "verdict": "MET",
+   "claim": "Claims cite lines",
+   "evidence": "'at lines 30-38', 'tests/ci_support/test_selection_check.py:821-839'"
+  },
+  {
+   "id": "STR-1",
+   "verdict": "MET",
+   "claim": "Logical order",
+   "evidence": "Deviations, coverage checks, adherence summary, notes, findings block"
+  },
+  {
+   "id": "STR-2",
+   "verdict": "MET",
+   "claim": "Consistent hierarchy",
+   "evidence": "One H1 with level-2 sections only"
+  },
+  {
+   "id": "STR-3",
+   "verdict": "MET",
+   "claim": "Sections are separated by purpose",
+   "evidence": "'Deviations', 'Coverage and acceptance checks', 'Adherence summary', 'Notes'"
+  },
+  {
+   "id": "STR-4",
+   "verdict": "MET",
+   "claim": "Cross-references present",
+   "evidence": "Plan line references on each coverage bullet"
+  },
+  {
+   "id": "STR-5",
+   "verdict": "MET",
+   "claim": "Follows the card format",
+   "evidence": "Deviation table, '## Findings block', findings-v2 fence, self-report"
+  },
+  {
+   "id": "CLR-1",
+   "verdict": "MET",
+   "claim": "Direct language",
+   "evidence": "'None found.'"
+  },
+  {
+   "id": "CLR-2",
+   "verdict": "MET",
+   "claim": "Specific checks named",
+   "evidence": "'command exit code 1 and both reported names'"
+  },
+  {
+   "id": "CLR-3",
+   "verdict": "MET",
+   "claim": "Each section has a clear purpose",
+   "evidence": "'## Coverage and acceptance checks'"
+  },
+  {
+   "id": "CLR-4",
+   "verdict": "NOT MET",
+   "claim": "Terms never explained",
+   "evidence": "No evidence found: 'explicit pairs', 'approved-change row', 'code index' are used without explanation"
+  },
+  {
+   "id": "CLR-5",
+   "verdict": "NOT MET",
+   "claim": "No next step or open decision",
+   "evidence": "No evidence found: only 'Verdict: PASS'; no next action or decision point stated"
+  },
+  {
+   "id": "RISK-1",
+   "verdict": "NOT MET",
+   "claim": "No risks assessed",
+   "evidence": "No evidence found: no risks, probability or impact anywhere in the card"
+  },
+  {
+   "id": "RISK-2",
+   "verdict": "NOT MET",
+   "claim": "No mitigations",
+   "evidence": "No evidence found: no risks identified, so no mitigations"
+  },
+  {
+   "id": "RISK-3",
+   "verdict": "NOT MET",
+   "claim": "No recovery procedures",
+   "evidence": "No evidence found: coverage bullets describe rejection checks, no recovery"
+  },
+  {
+   "id": "RISK-4",
+   "verdict": "NOT MET",
+   "claim": "External dependency failures not considered",
+   "evidence": "No evidence found: the stale code index note concerns the review itself, not the change"
+  },
+  {
+   "id": "RISK-5",
+   "verdict": "MET",
+   "claim": "Names validation checks",
+   "evidence": "'The plan provides observable checks for:'"
+  },
+  {
+   "id": "INV-1",
+   "verdict": "NOT MET",
+   "claim": "Collection boundaries not addressed",
+   "evidence": "No evidence found: no empty, single-element or maximum-size case in coverage or notes"
+  },
+  {
+   "id": "INV-2",
+   "verdict": "NOT MET",
+   "claim": "No cross-component state discussed",
+   "evidence": "No evidence found: searched coverage and notes"
+  },
+  {
+   "id": "INV-3",
+   "verdict": "NOT MET",
+   "claim": "No guard gaps identified",
+   "evidence": "No evidence found: 'None found.'"
+  },
+  {
+   "id": "INV-4",
+   "verdict": "NOT MET",
+   "claim": "Count divergence not covered",
+   "evidence": "No evidence found: 'conflicting pairs' is mentioned, but no count or range case is discussed"
+  },
+  {
+   "id": "INV-5",
+   "verdict": "MET",
+   "claim": "Rename rule versus approved rows considered",
+   "evidence": "'rejection rule explicitly overrides the earlier general allowance for approved changed results'"
+  }
+ ]
+}

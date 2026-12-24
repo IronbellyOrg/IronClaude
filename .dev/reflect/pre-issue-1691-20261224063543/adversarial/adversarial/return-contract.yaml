@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issue-1691-20261224063543/adversarial/adversarial/merged-output.md"
+  convergence_score: 0.83
+  artifacts_dir: ".dev/reflect/pre-issue-1691-20261224063543/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-1-original"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

@@ -1,0 +1,15 @@
+input_tree_sha256: 3d2e3738cefd340297ec1c470ea759b5b6306d24ab95d6666d8ebc980b260d49
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-063239/TASK-WF-issueSummary-20261224-063239.md
+    sha256: 5ae104a179a8bfeebaa926d6834508b0bc8fafd881234195eb15b49e8cd3bfaf
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-063239/source.md
+    sha256: ccd4dd85d55c950fa40b89fda9bfce71a7abded8765c50b7d6d08c95403d07f2
+  - path: docs/developer-guide/test-suite-and-ci.md
+    sha256: 77ec809cd825d94ecb1c9592fe3cc574fb8a0312f344d2e932c4185aa38fdc1c
+  - path: scripts/ci_selection.py
+    sha256: 397e2cc69dc41b2f855739a488ba0657162d1e84016374b8b1276c499707c73f
+  - path: tests/ci_support/ledger.yaml
+    sha256: 204bbe1127284cade69e81806fefe14693c138fc889acb1616f0fca4a0dceffe
+  - path: tests/ci_support/test_selection_check.py
+    sha256: 2d6b579da0e073172e0ba36d504cb2737cc21bec28e48bb64577e0bd08946f26
+file_count: 6

@@ -1,0 +1,172 @@
+{
+  "agreement_clusters": [
+    "C1"
+  ],
+  "blocking_clusters": 1,
+  "calibration_coverage": {
+    "calibrated_findings": 3,
+    "clustered_findings": 3
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 6,
+    "unresolved": 0
+  },
+  "cluster_agreement": 1.0,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "A test file that skips as a whole yields no ids, and the plan never reads the skipped-file list: with old and new names listed plainly, a passed test renamed into such a file still exits 0.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.82
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.82,
+          "fp": "355e3fdf97227f13254bca6351f450d2cf284e5f7b385eabbf7b8dd420db7e33",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 65,
+            "line_start": 65,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063239/TASK-WF-issueSummary-20261224-063239.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1691001",
+            "REQ-1691003",
+            "REQ-1691005"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The per-lane new-test rule refuses a skipped test that only moved lanes, even with an approved move row, although it is not new; a check against all baseline lanes would tell the two apart.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "f2212a3517259c96cc68c84613bbe9b22f96589869033755ec4adc3e4dbd78b4",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 24,
+            "line_start": 24,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063239/TASK-WF-issueSummary-20261224-063239.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1691003"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.7317073170731707,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 1 does not say which ' -> ' to split at, so a rename of an id whose parameter holds an arrow could be read as a plain entry; no acceptance check covers that case.",
+      "cluster_id": "C3",
+      "disputed": false,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "b7b99604376dcd62991764d6750fe1ae745004d8144d773bf8a2de172a48a80c",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 36,
+            "line_start": 30,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-063239/TASK-WF-issueSummary-20261224-063239.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1691002"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.8536585365853658,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

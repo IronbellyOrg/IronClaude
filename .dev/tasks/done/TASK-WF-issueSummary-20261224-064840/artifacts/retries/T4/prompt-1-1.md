@@ -1,0 +1,65 @@
+dad577c70f8575b867b924ec86638edd2443d657
+Review one task for spec compliance.
+
+Task brief: ## Task 4: Describe rename lines and the result rules in the developer guide
+
+Depends on: Task 3
+
+In `docs/developer-guide/test-suite-and-ci.md`, rewrite the compare part of the `check` bullet (line 88). Say how to write `old-id -> new-id` with the optional tab and reason, that the two results are compared inside one lane or lane group, that the expected file never accepts a changed result while a ledger row still can, and that a new test that did not pass is refused whatever the expected file or the ledger says, unless a rename line pairs it with an old test with the same result. Remove the unqualified claim "a changed outcome is never accepted".
+
+Covers: REQ-1691005
+
+Acceptance criteria:
+T4.AC1: Every sentence about compare in that bullet is true of the code after Task 3.
+T4.AC2: The bullet shows the rename line format.
+T4.AC3: No other section of the guide changes.
+Global constraints: - Change only the compare phase of `scripts/ci_selection.py` (`load_expected`, `check_compare`, their docstrings and the compare help text), its tests in `tests/ci_support/test_selection_check.py`, and the compare sentence of `docs/developer-guide/test-suite-and-ci.md`. Another branch edits the same script at the same time.
+- Do not edit `tests/ci_support/ledger.yaml`.
+- A ledger row that accepts a changed result under an unchanged name keeps doing so.
+- Keep the signatures of `load_expected` (returns entry to reason) and `check_compare`.
+- A rename pair applies inside one compared entry (one lane or lane group). A test renamed across entries is not paired; if its new result is not `passed` the comparison fails.
+- The new-test rule is per compared entry, as "only in the candidate" already is: a test that did not pass and moved to another lane is refused too. The ledger holds no `move` row today.
+Start sha: dad577c70f8575b867b924ec86638edd2443d657
+Diff against the start snapshot: diff --git a/docs/developer-guide/test-suite-and-ci.md b/docs/developer-guide/test-suite-and-ci.md
+index 4283a81a7..a78e05d09 100644
+--- a/docs/developer-guide/test-suite-and-ci.md
++++ b/docs/developer-guide/test-suite-and-ci.md
+@@ -85,7 +85,12 @@ The planner `plan` ("Plan the shards") checks the plan and runs `partition`; it
+ `scripts/ci_selection.py` uses only the standard library and PyYAML. Exit code 0 is ok, 1 is a failed check and 2 is an unreadable input; `--json` prints JSON for machines. Its subcommands:
+ 
+ - `scripts/ci_selection.py inventory` lists the test files that should run (the files under `testpaths`, minus the exclusions).
+-- `scripts/ci_selection.py check --phase plan|job|summary|compare` is the completeness check. `plan` needs every test file in exactly one lane, `job` compares one lane's record with its planned files, its marker expression and the ledger, `summary` needs a current record of every lane of the run, and `compare` lists every difference between a candidate and a baseline, comparing the lanes of one group as one entry (the baseline's folder `ci-record-<group>`, the one-lane record of the unchanged workflow, against the merged shard records); `--expected FILE` names the files or ids (one per line, an optional reason after a tab) whose one-sided difference is accepted and printed as a note, and a changed outcome is never accepted. `--baseline` (job and summary) records the run and does not evaluate it.
++- `scripts/ci_selection.py check --phase plan|job|summary|compare` is the completeness check. `plan` needs every test file in exactly one lane, `job` compares one lane's record with its planned files, its marker expression and the ledger, `summary` needs a current record of every lane of the run, and `compare` checks a candidate's collected tests and their results against a baseline's, comparing the lanes of one group as one entry (the baseline's folder `ci-record-<group>`, the one-lane record of the unchanged workflow, against the merged shard records). `--baseline` (job and summary) records the run and does not evaluate it. In `compare`, a difference needs a ledger row unless the `--expected FILE` covers it, and some differences no file or row can accept:
++  - The file has one entry per line: a whole test file path, a full node id, or a rename written `old-id -> new-id` with two full node ids (for example `tests/a/test_a.py::test_old -> tests/a/test_a.py::test_new`), each optionally followed by a tab and a reason. A listed file or id found on one side only is accepted and printed as a note, apart from the refusals below.
++  - A rename line applies when, inside one lane or lane group, the old id is only in the baseline and the new id only in the candidate. Their two results are then compared: the same result is a note, a changed one needs a ledger row. A rename line that does not apply is printed as unused. Two rename lines with the same old id, or the same new id, are an input error.
++  - The expected file never accepts a changed result. A ledger row still can, for a test that kept its name, or for a rename whose new result is `passed`.
++  - A test found only in the candidate that did not pass is refused whatever the expected file or the ledger says, unless a rename line pairs it with an old test with the same result. So a skipped test that moves to another lane or lane group is refused too.
++  - An entry whose file (for a rename, the new id's file) the candidate skipped as a whole fails, because its tests have no result. A file skipped as a whole has no test ids, so a new one that the expected file does not list is not seen.
+ - `scripts/ci_selection.py ledger --validate` checks the ledger, and `ledger --markdown` prints it as a table for a pull request.
+ - `scripts/ci_selection.py partition [--shards K] [--index i]` assigns whole files to shards from the timing record, through the one function `shard_bins`. With no option it reads `shards` from `tests/ci_support/lanes.yaml`; an explicit `--shards` still overrides it and never goes through the table. The planner and the shard jobs call it with no option.
+ - `scripts/ci_selection.py timings --from DIR` regenerates the timing record `tests/ci_support/timings.json` from the `timing-*.json` files of a run; it is the one regeneration command, and the record stays frozen from the first matched baseline run to the last final run.
+
+Delta diff from the previous reviewed tree (empty on the first review): 
+Earlier blocking findings of this start (empty on the first review): 
+Saved-probe re-check hit locations (may be empty): 
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

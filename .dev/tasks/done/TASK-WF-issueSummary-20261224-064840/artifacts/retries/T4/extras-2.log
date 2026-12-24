@@ -1,0 +1,24 @@
+All checks passed!
+2 files already formatted
+........................................................................ [ 65%]
+......................................                                   [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1691/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1691/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1691
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+tests/ci_support/test_selection_check.py::test_the_compare_command_prints_the_expected_notes_and_exits_zero
+  /home/coder/workspaces/worktrees/IronClaude/issue-1691/tests/ci_support/test_selection_check.py:1081: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1691/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1691
+    count = cli.lanes.load_lanes()["shards"]
+
+tests/ci_support/test_selection_check.py::test_the_command_accepts_a_rename_that_keeps_its_result
+tests/ci_support/test_selection_check.py::test_a_passed_test_that_is_skipped_under_a_plainly_listed_new_name_fails
+tests/ci_support/test_selection_check.py::test_a_passed_test_that_is_skipped_under_a_paired_new_name_fails
+tests/ci_support/test_selection_check.py::test_a_test_renamed_into_a_file_that_is_skipped_as_a_whole_fails[tests/b/test_b.py::test_b1\ntests/b/test_moved.py::test_b1\n-None]
+tests/ci_support/test_selection_check.py::test_a_test_renamed_into_a_file_that_is_skipped_as_a_whole_fails[tests/b/test_b.py::test_b1\ntests/b/test_moved.py\n-None]
+tests/ci_support/test_selection_check.py::test_a_test_renamed_into_a_file_that_is_skipped_as_a_whole_fails[tests/b/test_b.py::test_b1 -> tests/b/test_moved.py::test_b1\n-rows2]
+  /home/coder/workspaces/worktrees/IronClaude/issue-1691/tests/ci_support/test_selection_check.py:1129: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1691/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1691
+    candidate = {f"shard-{i}": {} for i in range(cli.lanes.load_lanes()["shards"])}
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+110 passed, 8 warnings in 4.65s

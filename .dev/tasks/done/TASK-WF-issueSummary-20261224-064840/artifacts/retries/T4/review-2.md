@@ -1,0 +1,8 @@
+dad577c70f8575b867b924ec86638edd2443d657 85ceff389ffed3fe62583acf7679e6be43dbf79d
+F1.1 resolved
+T4.AC1 unmet (F2.1): `docs/developer-guide/test-suite-and-ci.md:92`, `scripts/ci_selection.py:1090-1101`
+T4.AC2 met: `docs/developer-guide/test-suite-and-ci.md:89`
+T4.AC3 met: `docs/developer-guide/test-suite-and-ci.md:88-93`. The supplied diff has one guide hunk, covering only the `check` bullet.
+F2.1 sev=blocking trigger=B1 ac=T4.AC1 at=docs/developer-guide/test-suite-and-ci.md:92 anchor="Every sentence about compare in that bullet is true of the code after Task 3." anchor=scripts/ci_selection.py:1090 chk=y,y,n,n family=shard-move-claim fix=Replace the last sentence of that line with "So a skipped test that moves to a different compared entry (a lane outside any group, or another lane group) is refused too; a move between the lanes of one group is not refused for moving." covers="Every sentence about compare in that bullet is true of the code after Task 3." first=A1 origin=late: The guide says a skipped test that moves to "another lane or lane group" is refused. That is false for a move between two lanes of the same group. The code merges all lanes of a group before comparing (`scripts/ci_selection.py:1090-1101`, `1133-1146`), so the test is not seen as new. This applies to the 13 shard lanes, which all belong to the group `big` (`tests/ci_support/lanes.yaml:19`, `26-32`). The wording follows the plan's own constraint ("moved to another lane is refused too"), and line 88 does say a group is compared as one entry, but the sentence as written is still wrong for shard lanes.
+F1.1 resolved
+F2.1 resolved
