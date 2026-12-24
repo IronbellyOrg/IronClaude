@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261224-064802
+reviewed_plan_sha256: 92a87661cb0c90955fb8f57d7a6363bd5d28d148a45ae53c8784284826493353
+plan_path: ./TASK-WF-issueSummary-20261224-064802.md
+source_path: ./source.md
+source_origin: .dev/issues/1739/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1739/.dev/reflect/pre-issueSummary-20261224064912/REPORT.md
+unresolved:
+  - "Medium pass skipped: the two Medium findings in .dev/reflect/pre-issueSummary-20261224064912/REPORT.md are in a table the remediation script cannot read."
+  - "M1: no task owns the required pull request sentence."
+  - "M2: the temporary-home trial can pass without installing the plugin."
+  - "One reviewer citation (source.md:24) did not hold and was dropped."

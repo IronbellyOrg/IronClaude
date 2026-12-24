@@ -712,6 +712,37 @@ def test_plugins_install_missing_enabled_defaults(tmp_path: Path, monkeypatch) -
     assert calls.count(add) == 1
 
 
+SKILL_CREATOR = "skill-creator@claude-plugins-official"
+
+
+@pytest.mark.parametrize(
+    ("before", "wanted"),
+    [
+        (None, True),  # fresh home
+        ({"notion@claude-plugins-official": True}, True),  # no choice made yet
+        ({SKILL_CREATOR: False}, False),  # switched off by the user
+    ],
+)
+def test_skill_creator_installs_unless_switched_off(
+    tmp_path: Path, monkeypatch, before, wanted
+) -> None:
+    if before is not None:
+        _plugin_home(tmp_path, before)
+    calls = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(command[1:])
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
+    monkeypatch.setattr(setup.subprocess, "run", fake_run)
+    assert setup.apply_settings_defaults(home=tmp_path)[0]
+    assert setup.install_plugins(home=tmp_path)[0]
+    assert _settings(tmp_path)["enabledPlugins"][SKILL_CREATOR] is wanted
+    install = ["plugin", "install", SKILL_CREATOR, "--scope", "user", "-y"]
+    assert (install in calls) is wanted
+
+
 def test_plugins_move_typesafe_to_its_pin(tmp_path: Path, monkeypatch) -> None:
     """A TypeSafe copy at another commit is updated to the pin; ponytail stays."""
     home = _plugin_home(tmp_path, {"typesafe@ironclaude": True})
