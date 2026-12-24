@@ -40,6 +40,10 @@ Task the `eval-suite-author` agent with the merged design + the Wave-0 digest. I
 must honor: stem == `name:`, snake_case, `.yaml`; only schema-known keys; meaningful assertions (not
 just `exit_code: 0`); fixtures / `<stem>_callbacks.py` only if genuinely needed.
 
+Inside an IronClaude checkout, a suite whose prompts seat a review panel or a combination of models
+follows the seating rule in `docs/reference/review-panel-live7.md`, section "Seating models in tests
+and evals". Read it before choosing the models, and pass it to `eval-suite-author` with the design.
+
 ## W5 — Validate (done-ness gate)
 
 ```bash

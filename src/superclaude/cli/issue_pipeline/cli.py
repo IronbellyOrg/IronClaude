@@ -682,14 +682,11 @@ def advance_command(
 def _static_approver_ids(config: cycle.Config) -> frozenset[int]:
     """The config's static approver ids; read-only (issue 900).
 
-    File mode reads and checks the local file. Source mode reads the list from the
-    trusted branch with one call and may use the saved copy inside its window; it
-    saves nothing, so the state directory is never touched.
+    ``cycle.load_approvers`` covers all three shapes: file mode reads and checks the
+    local file, source mode reads the list from the trusted branch with one call (or
+    the saved copy inside its window), and a roles-only config has no ids. Nothing is
+    saved, so the state directory is never touched.
     """
-    if config.approvers_source is None:
-        return cycle.validate_approvers(
-            config.approvers_file, allow_empty=config.approver_roles
-        )
     return cycle.load_approvers(
         config,
         _make_runner(),

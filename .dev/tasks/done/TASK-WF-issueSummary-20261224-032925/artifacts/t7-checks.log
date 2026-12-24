@@ -1,0 +1,16 @@
+git check-ignore on a raw file (M10):
+.dev/issues/1731/research/data/ledger.jsonl
+.dev/issues/1731/research/data/results/B/sample/holdout-1104.json
+files changed since the start of task 7 (git diff --name-only, untracked included):
+.dev/issues/1731/research/equal_terms.py
+.dev/issues/1731/research/winning-form.md
+.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/retries/T7/q0-head
+.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t7-checks.log
+.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t7-equal-terms.log
+.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t7-filing-size.log
+.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t7-filing-size.py
+.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/progress.md
+uv run ruff check .dev/issues/1731/research tests/skills:
+All checks passed!
+uv run pytest tests/skills/test_issue_jev_forms*.py:
+64 passed, 1 warning in 2.44s

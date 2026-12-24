@@ -1,0 +1,2 @@
+{"step": "sample", "forms": "BCDEF", "checks": 1, "requests": 12, "estimated_tokens": 214133, "by_form": {"B": 41797, "C": 35122, "D": 56144, "E": 43160, "F": 37910}, "decision": "which forms are worth sampling, and whether one or two forms can fit on the full list inside 40 million tokens"}
+{"step": "sample", "forms": "BCDEF", "checks": 30, "requests": 396, "estimated_tokens": 6709460, "by_form": {"B": 1310096, "C": 1100558, "D": 1758550, "E": 1351982, "F": 1188274}, "decision": "which one or two forms go to the full list"}

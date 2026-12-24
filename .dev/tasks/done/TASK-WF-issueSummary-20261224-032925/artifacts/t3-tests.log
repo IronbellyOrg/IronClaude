@@ -1,0 +1,4 @@
+uv run pytest tests/skills -q -p no:cacheprovider (2026-12-24, started before the three review fixes to jevrun.py)
+10624 passed, 18 skipped, 3 xfailed, 1 warning in 1132.43s (0:18:52)
+exit=0
+after the fixes: uv run pytest tests/skills/test_issue_jev_forms*.py -> 64 passed; uv run ruff check .dev/issues/1731/research tests/skills -> All checks passed!

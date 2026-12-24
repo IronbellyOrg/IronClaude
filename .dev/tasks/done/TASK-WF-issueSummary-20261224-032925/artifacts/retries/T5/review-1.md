@@ -1,0 +1,7 @@
+fd52d590097eef10acbcde5fa0a2632710622f73 0fb692abd3d6ece725bf7e180951d5baf2c07829
+T5.AC1 met .dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t5-sample.log:12-45
+T5.AC2 met .dev/issues/1731/research/sizes.jsonl:1-2, .dev/issues/1731/research/jevrun.py:314-317, .dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t5-sample.log:22
+T5.AC3 met .dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t5-sample.log:26
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t5-sample.log:10 anchor="record the projection. Only then ask for `send --step sample --forms BCDEF`" chk=n,n,n,y family=projection-order fix=add to the log that the projection was to be recorded before the second send, that this was not done, and that it could not have changed which forms were sent. covers="record the projection. Only then ask" first=A1 origin=new: the log says the projection was worked out afterwards, so the required order was not followed; the sends cannot be undone and no number or decision changes.
+F1.2 sev=minor trigger=none ac=T5.AC1 at=.dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t5-sample.log:30 anchor=.dev/issues/1731/research/jevscore.py:214 chk=n,n,n,n family=present-row-label fix=say that the sample A row shows full-list tokens and seconds first=A1 origin=new: that row shows 21558442 tokens beside sample figures of 1.1 to 1.6 million.
+F1.1 resolved

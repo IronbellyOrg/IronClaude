@@ -857,6 +857,7 @@ class StandInGateway:
     def __init__(self):
         self.script: dict[str, list] = {}
         self.calls: list[tuple[str, dict]] = []
+        self.listed = ["claude-opus-5-6", "gpt-6.1-sol", "grok-4.7", "kimi-k3"]
         gateway = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -867,17 +868,7 @@ class StandInGateway:
 
             def do_GET(self):
                 body = json.dumps(
-                    {
-                        "data": [
-                            {"id": m}
-                            for m in (
-                                "claude-opus-5-6",
-                                "gpt-6.1-sol",
-                                "grok-4.7",
-                                "kimi-k3",
-                            )
-                        ]
-                    }
+                    {"data": [{"id": m} for m in gateway.listed]}
                 ).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -4377,3 +4368,645 @@ def test_inflight_failures_do_not_multiply_an_existing_park(monkeypatch) -> None
     assert module["cooling_until"]("m1") == first == 1300
     now[0] = 1301
     assert failed("m1", immediate=True)[1] == 1901
+
+
+# --- stand-in names for agent files (issue 1716) ----------------------------
+
+
+def _stand_in_rules(tmp_path: Path, text: str = TIER_BLOCK, roles: str | None = None):
+    """(model data, every tier, access) read once, as the proxy does for an agent."""
+    tenv = models.read_defaults_file(_defaults(tmp_path, text))
+    data = models.load()[0]
+    every = models._all_tiers(data, tenv)
+    env = {}
+    if roles is not None:
+        env = {
+            "CODER_WORKSPACE_OWNER_NAME": "bruno",
+            "CODER_WORKSPACE_OWNER_ROLES": roles,
+        }
+    return data, every, models.user_access(every, tenv, env)
+
+
+def _held(text: str, slot: str, model: str) -> str:
+    """TIER_BLOCK-style settings with one slot holding another model."""
+    changed, count = re.subn(
+        rf"^export {slot}=.*$", f"export {slot}={model}", text, flags=re.M
+    )
+    assert count == 1, slot
+    return changed
+
+
+def _entries(tier: dict) -> list:
+    return [(slot, model) for slot, model, _ in tier["models"]]
+
+
+@pytest.mark.parametrize(
+    ("model", "family"),
+    [
+        ("claude-haiku-5-5", "claude-haiku"),
+        ("claude-sonnet-4-5-20250929", "claude-sonnet"),
+        ("anthropic/claude-haiku-5-5", "claude-haiku"),
+        ("us.anthropic.claude-haiku-5-5-v1:0", "claude-haiku"),
+        ("gpt-6.1-sol", "gpt-sol"),
+        ("gpt-6-luna", "gpt-luna"),
+        ("Qwen3.8-max", "qwen-max"),
+        ("qwen4-max", "qwen-max"),
+        ("muse-wonder-1.0", "muse-wonder"),
+        ("muse-wonder-full-1.0", "muse-wonder-full"),
+    ],
+)
+def test_model_family_is_the_name_without_its_version(model: str, family: str) -> None:
+    assert models.model_family(model) == family
+
+
+@pytest.mark.parametrize(
+    ("newer", "older"),
+    [
+        ("qwen4-max", "Qwen3.8-max"),
+        ("claude-haiku-6", "claude-haiku-5-5"),
+        ("kimi-k2.7", "kimi-k2-0905"),
+        ("qwen4-max", "qwen-max-2025-01-25"),
+        # A date only breaks a tie.
+        ("claude-sonnet-4-5-20250929", "claude-sonnet-4-5-20250101"),
+        ("claude-haiku-6", "claude-haiku-5-5-20260101"),
+    ],
+)
+def test_model_version_orders_newer_above_older(newer: str, older: str) -> None:
+    assert models.model_version(newer) > models.model_version(older)
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    [
+        "us.anthropic.claude-haiku-5-5-v1:0",
+        "anthropic/claude-haiku-5-5",
+        "claude-haiku-5-5[1m]",
+    ],
+)
+def test_model_version_ignores_prefixes_and_endings(spelling: str) -> None:
+    assert models.model_version(spelling) == models.model_version("claude-haiku-5-5")
+
+
+def test_family_name_lists_that_family_newest_first(tmp_path: Path) -> None:
+    text = _held(TIER_BLOCK, "T2Model01", "claude-haiku-6")
+    text = _held(text, "T2Model05", "claude-haiku-4-0")
+    text = _held(text, "T3Model02", "claude-haiku-4-0")
+    data, every, access = _stand_in_rules(tmp_path, text)
+    name, tier, passed = models.stand_in_tier(
+        "claude-gw-current-claude-haiku", data, every, access
+    )
+    # claude-haiku-4-0 sits in two slots and is used at the better-ranked one.
+    assert _entries(tier) == [
+        ("T2Model01", "claude-haiku-6"),
+        ("T4Model02", "claude-haiku-5-5"),
+        ("T3Model02", "claude-haiku-4-0"),
+    ]
+    assert (name, passed) == ("tier2", None)
+    assert tier["window"] == 950000 and tier["label"] == "claude-haiku family"
+
+
+@pytest.mark.parametrize(
+    ("family", "slot"), [("qwen-max", "T3Model02"), ("gpt-sol", "T1bModel02")]
+)
+def test_family_name_uses_the_slot_of_the_exact_name(
+    tmp_path: Path, family: str, slot: str
+) -> None:
+    data, every, access = _stand_in_rules(tmp_path)
+    _, tier, _ = models.stand_in_tier(
+        f"claude-gw-current-{family}", data, every, access
+    )
+    model = tier["models"][0][1]
+    assert tier["models"][0][0] == slot == models.best_slot(every, model)[3][0]
+
+
+def test_family_name_looks_in_the_owners_tiers_first(tmp_path: Path) -> None:
+    data, every, access = _stand_in_rules(tmp_path, RULES_BLOCK, roles="member")
+    name, tier, _ = models.stand_in_tier(
+        "claude-gw-current-gpt-sol", data, every, access
+    )
+    assert (name, tier["models"][0][0]) == ("tier2", "T2Model06")
+
+
+def test_family_name_breaks_a_version_tie_by_owner_then_rank(tmp_path: Path) -> None:
+    text = _held(RULES_BLOCK, "T1aModel02", "anthropic/claude-haiku-5-5")
+    slots = {}
+    for roles in ("member", "owner"):
+        data, every, access = _stand_in_rules(tmp_path, text, roles=roles)
+        _, tier, _ = models.stand_in_tier(
+            "claude-gw-current-claude-haiku", data, every, access
+        )
+        slots[roles] = [slot for slot, _, _ in tier["models"]]
+    # A member's own tiers come first; with every tier, the better rank does.
+    assert slots == {
+        "member": ["T4Model02", "T1aModel02"],
+        "owner": ["T1aModel02", "T4Model02"],
+    }
+
+
+def test_family_name_gives_glm_when_glm_is_named(tmp_path: Path) -> None:
+    text = _held(TIER_BLOCK, "T3Model01", "glm-9.9")
+    data, every, access = _stand_in_rules(tmp_path, text)
+    _, tier, passed = models.stand_in_tier("claude-gw-current-glm", data, every, access)
+    assert tier["models"][0][1] == "glm-9.9" and passed is None
+    assert all(models.model_family(m) == "glm" for _, m, _ in tier["models"])
+
+
+def test_slot_name_walks_its_tier_with_the_named_slot_first(tmp_path: Path) -> None:
+    data, every, access = _stand_in_rules(tmp_path)
+    name, tier, passed = models.stand_in_tier(
+        "claude-gw-t4model02", data, every, access
+    )
+    assert (name, passed, tier["window"]) == ("tier4", None, 900000)
+    assert [slot for slot, _ in _entries(tier)] == [
+        "T4Model02",
+        "T4Model01",
+        "T4Model04",
+        "T4Model03",
+    ]
+
+
+def test_slot_name_passes_glm_over_and_tries_it_last(tmp_path: Path) -> None:
+    text = _held(TIER_BLOCK, "T4Model02", "glm-9.9")
+    text = _held(text, "T4Model04", "glm-9.9-flash")
+    data, every, access = _stand_in_rules(tmp_path, text)
+    _, tier, passed = models.stand_in_tier("claude-gw-t4model02", data, every, access)
+    assert passed == ("T4Model02", "glm-9.9")
+    assert [model for _, model in _entries(tier)] == [
+        "gpt-6-luna",
+        "grok-4.7",
+        "glm-9.9",
+        "glm-9.9-flash",
+    ]
+    assert tier["window"] == 850000
+    # A GLM entry elsewhere in the tier goes last too.
+    _, tier, passed = models.stand_in_tier("claude-gw-t4model03", data, every, access)
+    assert passed is None
+    assert [model for _, model in _entries(tier)] == [
+        "grok-4.7",
+        "gpt-6-luna",
+        "glm-9.9-flash",
+        "glm-9.9",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "reason"),
+    [
+        ("claude-gw-t9model77", "T9Model77 is not a slot of any tier"),
+        ("claude-gw-t2bmodel09", "T2bModel09 is not a slot of any tier"),
+        ("claude-gw-t1amodel01", "tier1a is not available to bruno"),
+        ("claude-gw-current-claude-fable", "no slot holds a claude-fable model"),
+        ("claude-gw-t4model2", "not a stand-in name; use claude-gw-current-"),
+    ],
+)
+def test_stand_in_name_that_cannot_be_resolved_raises(
+    tmp_path: Path, name: str, reason: str
+) -> None:
+    data, every, access = _stand_in_rules(tmp_path, RULES_BLOCK, roles="member")
+    mine = {k: v for k, v in every.items() if k in access["allowed"]}
+    with pytest.raises(ValueError, match=re.escape(reason)):
+        models.stand_in_tier(name, data, mine, access)
+
+
+def test_stand_in_tier_changes_nothing_it_is_given(tmp_path: Path) -> None:
+    data, every, access = _stand_in_rules(tmp_path, RULES_BLOCK, roles="member")
+    before = json.dumps([data, every, access], sort_keys=True)
+    for name in ("claude-gw-current-qwen-max", "claude-gw-t3model01"):
+        models.stand_in_tier(name, data, every, access)
+    assert json.dumps([data, every, access], sort_keys=True) == before
+
+
+def _sent(gateway: StandInGateway, base: str, name: str, **kwargs) -> str:
+    """Ask for a stand-in name and return the model the server received."""
+    before = len(gateway.calls)
+    status, body = _ask(base, name, **kwargs)
+    assert status == 200, body
+    assert len(gateway.calls) > before
+    return gateway.models_called()[-1]
+
+
+@pytest.mark.parametrize("suffix", ["", "[1m]"])
+def test_shim_serves_a_family_name_with_its_newest_model(shim, suffix: str) -> None:
+    gateway, start, log = shim
+    base = start()
+    name = "claude-gw-current-claude-haiku" + suffix
+    assert _sent(gateway, base, name) == "claude-haiku-5-5"
+    text = log.read_text()
+    assert "TIER tier4: T4Model02 -> claude-haiku-5-5; answered" in text
+    # No server model list is fetched and no alias line is written.
+    assert "REQUEST alias=" not in text and "map refreshed" not in text
+    _defaults(log.parent, _held(TIER_BLOCK, "T2Model01", "claude-haiku-6"))
+    assert _sent(gateway, base, name) == "claude-haiku-6"
+
+
+@pytest.mark.parametrize(
+    ("family", "headers", "slot"),
+    [
+        ("qwen-max", None, "T3Model02"),
+        ("gpt-sol", AGENT, "T2Model06"),
+    ],
+)
+def test_shim_family_name_uses_the_slot_of_the_exact_name(
+    shim, family: str, headers: dict | None, slot: str
+) -> None:
+    gateway, start, log = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    model = _sent(gateway, base, f"claude-gw-current-{family}", headers=headers)
+    assert f"{slot} -> {model}; answered" in log.read_text()
+
+
+def test_shim_family_backups_are_older_versions_only(shim) -> None:
+    gateway, start, _ = shim
+    gateway.script["claude-haiku-5-5"] = [COOLING]
+    base = start(_held(TIER_BLOCK, "T2Model05", "claude-haiku-4-0"))
+    name = "claude-gw-current-claude-haiku"
+    assert _sent(gateway, base, name) == "claude-haiku-4-0"
+
+
+def test_shim_family_name_never_falls_to_another_family(shim) -> None:
+    gateway, start, _ = shim
+    gateway.script["claude-haiku-5-5"] = [COOLING]
+    base = start()
+    status, body = _ask(base, "claude-gw-current-claude-haiku")
+    assert status == 429
+    assert b"all claude-haiku family models are out of usage" in body
+    assert gateway.models_called() == ["claude-haiku-5-5"]
+
+
+def test_shim_slot_name_follows_the_slot(shim) -> None:
+    gateway, start, log = shim
+    base = start()
+    assert _sent(gateway, base, "claude-gw-t3model02") == "Qwen3.8-max"
+    _defaults(log.parent, _held(TIER_BLOCK, "T3Model02", "kimi-k3"))
+    assert _sent(gateway, base, "claude-gw-t3model02[1m]") == "kimi-k3"
+
+
+@pytest.mark.parametrize(
+    ("luna_window", "backup"), [(850000, "muse-ember-1.1"), (900000, "gpt-6-luna")]
+)
+def test_shim_slot_backups_follow_the_tier_list_and_window(
+    shim, luna_window: int, backup: str
+) -> None:
+    gateway, start, _ = shim
+    gateway.script["claude-haiku-5-5"] = [COOLING]
+    base = start(_held(TIER_BLOCK, "T4Model01_WINDOW", str(luna_window)))
+    assert _sent(gateway, base, "claude-gw-t4model02") == backup
+    assert gateway.models_called() == ["claude-haiku-5-5", backup]
+
+
+def test_shim_slot_holding_glm_is_passed_over(shim) -> None:
+    gateway, start, log = shim
+    base = start(_held(TIER_BLOCK, "T4Model02", "glm-9.9"))
+    assert _sent(gateway, base, "claude-gw-t4model02") == "gpt-6-luna"
+    assert (
+        "TIER tier4: asked=claude-gw-t4model02 agent=- T4Model02 glm-9.9 passed over"
+        in log.read_text()
+    )
+    # GLM answers once Luna and Ember are out of use.
+    gateway.script["gpt-6-luna"] = [COOLING]
+    gateway.script["muse-ember-1.1"] = [COOLING]
+    assert _sent(gateway, base, "claude-gw-t4model02") == "glm-9.9"
+
+
+def test_shim_slot_name_tries_glm_elsewhere_in_the_tier_last(shim) -> None:
+    gateway, start, _ = shim
+    text = _held(TIER_BLOCK, "T4Model04", "glm-9.9-flash")
+    gateway.script["claude-haiku-5-5"] = [COOLING]
+    base = start(_held(text, "T4Model01_WINDOW", "900000"))
+    assert _sent(gateway, base, "claude-gw-t4model02") == "gpt-6-luna"
+    assert "glm-9.9-flash" not in gateway.models_called()
+    # It is still tried once nothing else can answer.
+    gateway.script["gpt-6-luna"] = [COOLING]
+    assert _sent(gateway, base, "claude-gw-t4model02") == "glm-9.9-flash"
+
+
+@pytest.mark.parametrize(
+    "name", ["claude-gw-t1amodel01", "claude-gw-current-claude-opus"]
+)
+def test_shim_stand_in_names_keep_the_role_limit_for_a_person(shim, name: str) -> None:
+    gateway, start, _ = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    status, _ = _ask(base, name)
+    assert status == 400 and gateway.calls == []
+    assert _sent(gateway, base, name, headers=AGENT) == "claude-opus-5-6"
+
+
+def test_stand_in_request_follows_one_settings_reading(tmp_path, monkeypatch) -> None:
+    path = _defaults(tmp_path)
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(path))
+    # Another test file may leave a temporary copy of models in sys.modules.
+    monkeypatch.setitem(sys.modules, "models", models)
+    module = runpy.run_path(str(SKILL_DIR / "local-gateway-alias-proxy.py"))
+    state = module["curation"].__globals__
+    read = state["curation"]
+    readings = []
+
+    def changing(agent=False):
+        # Every reading after the first sees other models in Tier 4.
+        if readings:
+            later = _held(TIER_BLOCK, "T4Model02", "kimi-k3")
+            path.write_text(_held(later, "T4Model04", "kimi-k2"))
+        readings.append(agent)
+        return read(agent)
+
+    monkeypatch.setitem(state, "curation", changing)
+    cooling = COOLING[1]
+
+    class Reply:
+        def __init__(self, status, raw):
+            self.status, self.headers, self.raw = status, {}, raw
+
+        def read(self):
+            return self.raw
+
+    sent = []
+
+    def open_upstream(body, wait=None, identity=True):
+        sent.append(json.loads(body)["model"])
+        reply = Reply(429, cooling) if len(sent) == 1 else Reply(200, b"")
+        conn = type("Conn", (), {"close": lambda self: None})()
+        return "reply", conn, reply
+
+    handler = module["Handler"].__new__(module["Handler"])
+    handler.headers = {}
+    handler._open_upstream = open_upstream
+    handler._stream = lambda *args: None
+    handler._redact_credentials = lambda text: text
+    handler._forward_stand_in("claude-gw-t4model02", {"model": "x"}, False)
+    assert sent == ["claude-haiku-5-5", "muse-ember-1.1"]
+
+
+_NOT_A_NAME = "not a stand-in name; use claude-gw-current-<family> or claude-gw-t"
+_BROKEN_RULES = TIER_BLOCK + 'export CCSESSION_TIER_RULES="role:=tier2"\n'
+_UNSET = TIER_BLOCK.replace("export T2Model03='Qwen3.8-max'\n", "")
+
+
+@pytest.mark.parametrize(
+    ("name", "reason", "defaults", "extra"),
+    [
+        ("claude-gw-t4model2", _NOT_A_NAME, TIER_BLOCK, {}),
+        ("claude-gw-t4-model02", _NOT_A_NAME, TIER_BLOCK, {}),
+        ("claude-gw-t4model02-claude-haiku", _NOT_A_NAME, TIER_BLOCK, {}),
+        ("claude-gw-current-claude-haiku-5", _NOT_A_NAME, TIER_BLOCK, {}),
+        ("claude-gw-current-Claude", _NOT_A_NAME, TIER_BLOCK, {}),
+        ("claude-gw-t9model77", "T9Model77 is not a slot", TIER_BLOCK, {}),
+        ("claude-gw-current-nosuch", "no slot holds a nosuch model", TIER_BLOCK, {}),
+        (
+            "claude-gw-t1amodel01",
+            "tier1a is not available to bruno",
+            RULES_BLOCK,
+            {"CODER_WORKSPACE_OWNER_NAME": "bruno"},
+        ),
+        (
+            "claude-gw-t3model02",
+            "tier routing is off",
+            TIER_BLOCK,
+            {"CCSESSION_TIERS": "0"},
+        ),
+        ("claude-gw-t3model02", "CCSESSION_TIER_RULES", _BROKEN_RULES, {}),
+        (
+            "claude-gw-t3model02",
+            "T2Model03 is not set (needed by tier2)",
+            _UNSET,
+            {},
+        ),
+    ],
+)
+def test_shim_refuses_a_stand_in_it_cannot_resolve(
+    shim, name: str, reason: str, defaults: str, extra: dict
+) -> None:
+    gateway, start, log = shim
+    base = start(defaults, **extra)
+    status, body = _ask(base, name)
+    error = json.loads(body)["error"]
+    assert status == 400 and error["type"] == "invalid_request_error"
+    assert error["message"].startswith(f"ccsession {name}: ")
+    assert reason in error["message"]
+    assert gateway.calls == []
+    lines = [ln for ln in log.read_text().splitlines() if "STAND-IN refused" in ln]
+    assert len(lines) == 1
+    assert f"STAND-IN refused asked={name} agent=-: " in lines[0]
+    assert reason in lines[0]
+
+
+@pytest.mark.parametrize(
+    ("name", "asked"),
+    [
+        ("claude-gw-t4 model\n02\x1b", "claude-gw-t4model02"),
+        ("claude-gw-t" + "4" * 500, ("claude-gw-t" + "4" * 500)[:128]),
+    ],
+)
+def test_shim_cleans_the_name_in_a_refusal(shim, name: str, asked: str) -> None:
+    gateway, start, log = shim
+    base = start()
+    status, body = _ask(
+        base, name, headers={"x-claude-code-agent-id": "a1 b2;c3" + "d" * 100}
+    )
+    assert status == 400 and gateway.calls == []
+    assert json.loads(body)["error"]["message"].startswith(f"ccsession {asked}: ")
+    agent = ("a1b2c3" + "d" * 100)[:64]
+    assert f"STAND-IN refused asked={asked} agent={agent}: " in log.read_text()
+
+
+def test_shim_forwards_a_server_model_that_only_looks_like_a_stand_in(shim) -> None:
+    gateway, start, log = shim
+    gateway.listed.append("t1-mini")
+    base = start()
+    assert _sent(gateway, base, "claude-gw-t1-mini") == "t1-mini"
+    assert "STAND-IN refused" not in log.read_text()
+
+
+def test_shim_cuts_a_long_family_name_in_the_refusal(shim) -> None:
+    gateway, start, log = shim
+    base = start()
+    family = "a" * 500
+    status, body = _ask(base, f"claude-gw-current-{family}")
+    assert status == 400 and gateway.calls == []
+    message = json.loads(body)["error"]["message"]
+    (line,) = [ln for ln in log.read_text().splitlines() if "STAND-IN refused" in ln]
+    for said in (message, line):
+        assert "no slot holds a " + "a" * 128 + " model" in said
+        assert "a" * 129 not in said
+
+
+_ASKED = "asked=claude-gw-current-claude-haiku"
+_ANSWERED = "TIER tier4: T4Model02 -> claude-haiku-5-5; answered "
+
+
+def _tier_lines(log: Path) -> list:
+    """The TIER lines of the proxy's log, without the time stamp."""
+    return [
+        "TIER " + line.split(" TIER ", 1)[1]
+        for line in log.read_text().splitlines()
+        if " TIER " in line
+    ]
+
+
+@pytest.mark.parametrize(
+    ("headers", "agent"), [(AGENT, "a1b2c3d4e5f60718"), (None, "-")]
+)
+def test_stand_in_answered_line_names_asked_and_served(shim, headers, agent) -> None:
+    gateway, start, log = shim
+    base = start()
+    _sent(gateway, base, "claude-gw-current-claude-haiku", headers=headers)
+    assert (
+        f"{_ANSWERED}{_ASKED} agent={agent} served=claude-haiku-5-5 status=200 count=0"
+        in _tier_lines(log)
+    )
+    assert log.read_text().count("RESPONSE backend served model=") == 1
+
+
+def test_every_tier_line_of_a_stand_in_request_is_tagged(shim) -> None:
+    gateway, start, log = shim
+    long_error = (
+        429,
+        json.dumps(
+            {
+                "type": "error",
+                "error": {
+                    "type": "rate_limit_error",
+                    "message": "credentials are cooling down " + "x" * 10000,
+                },
+            }
+        ).encode(),
+    )
+    gateway.script["claude-haiku-5-5"] = [long_error]
+    base = start()
+    _sent(gateway, base, "claude-gw-t4model02", headers=AGENT)
+    tag = "asked=claude-gw-t4model02 agent=a1b2c3d4e5f60718"
+    lines = _tier_lines(log)
+    assert len(lines) >= 2
+    switched, answered = lines[0], lines[-1]
+    assert switched.startswith(
+        f"TIER tier4: {tag} T4Model02 claude-haiku-5-5 -> next model"
+    )
+    # The backup that answered is named, with the model in its reply.
+    assert answered == (
+        "TIER tier4: T4Model04 -> muse-ember-1.1; answered "
+        f"{tag} served=muse-ember-1.1 status=200 count=0"
+    )
+    assert all(tag in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("reply", "served"),
+    [
+        (b'{"type":"message"}', "unknown"),
+        (b'{"model":"another model"}', "anothermodel"),
+        (b'{"model":"' + b"m" * 300 + b'"}', "m" * 128),
+    ],
+)
+def test_stand_in_served_is_the_model_the_reply_names(shim, reply, served) -> None:
+    gateway, start, log = shim
+    gateway.script["claude-haiku-5-5"] = [(200, reply)]
+    base = start()
+    assert _ask(base, "claude-gw-current-claude-haiku")[0] == 200
+    assert f"{_ANSWERED}{_ASKED} agent=- served={served} status=200 count=0" in (
+        _tier_lines(log)
+    )
+
+
+def test_stand_in_served_is_unknown_when_streaming_fails(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path)))
+    monkeypatch.setitem(sys.modules, "models", models)  # as above
+    module = runpy.run_path(str(SKILL_DIR / "local-gateway-alias-proxy.py"))
+
+    class Reply:
+        status, headers = 200, {}
+
+    def fails(*args):
+        raise OSError("dropped")
+
+    handler = module["Handler"].__new__(module["Handler"])
+    handler.headers = {}
+    conn = type("Conn", (), {"close": lambda self: None})()
+    handler._open_upstream = lambda *args, **kwargs: ("reply", conn, Reply())
+    handler._stream = fails
+    with pytest.raises(OSError, match="dropped"):
+        handler._forward_stand_in("claude-gw-current-claude-haiku", {}, False)
+    assert f"{_ANSWERED}{_ASKED} agent=- served=unknown status=200" in (
+        capsys.readouterr().err
+    )
+
+
+def test_other_requests_keep_their_tier_lines(shim) -> None:
+    gateway, start, log = shim
+    base = start()
+    assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
+    assert _tier_lines(log) == [
+        "TIER tier3: T3Model01 -> glm-5.3; answered status=200 count=0"
+    ]
+
+
+def test_allowed_files_eval_pattern_matches_a_stand_in_answered_line(shim) -> None:
+    script = REPO_ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+    pattern = runpy.run_path(str(script / "eval_allowed_files.py"))["_TIER"]
+    gateway, start, log = shim
+    base = start()
+    _sent(gateway, base, "claude-gw-current-claude-haiku", headers=AGENT)
+    found = pattern.findall(log.read_text())
+    assert found == [("tier4", "T4Model02", "claude-haiku-5-5")]
+
+
+def test_compact_settings_gives_every_stand_in_name_a_window(
+    tmp_path: Path, monkeypatch
+) -> None:
+    text = _held(TIER_BLOCK, "T4Model02", "glm-9.9")
+    # A model id with no letters has no family name; it must not stop a launch.
+    text = _held(text, "T1aModel02", "123")
+    text += 'export CCSESSION_TIER_RULES="*=tier2:tier2"\n'
+    monkeypatch.setenv("CODER_WORKSPACE_OWNER_NAME", "bruno")
+    tenv = models.read_defaults_file(_defaults(tmp_path, text))
+    data = models.load()[0]
+    keys = models.compact_settings(data, tenv)["modelSettings"]
+    windows = {key: value["autoCompactWindow"] for key, value in keys.items()}
+    every = models._all_tiers(data, tenv)
+    access = models.user_access(every, tenv)
+    assert access["allowed"] == ["tier2"]
+    names = set()
+    for tier in every.values():
+        for slot, model, _ in tier["models"]:
+            names.add(f"claude-gw-{slot.lower()}")
+            if family := models.model_family(model):
+                names.add(f"claude-gw-current-{family}")
+    assert names <= set(windows)
+    assert "claude-gw-current-" not in windows
+    for name in names:
+        _, tier, _ = models.stand_in_tier(name, data, every, access)
+        assert windows[name] == tier["window"], name
+    # The GLM slot is passed over: its name takes the window of Luna.
+    assert windows["claude-gw-t4model02"] == 850000
+    assert windows["claude-gw-current-glm"] == 900000
+
+
+def test_compact_settings_holds_the_family_name_for_haiku(tmp_path: Path) -> None:
+    tenv = models.read_defaults_file(_defaults(tmp_path))
+    keys = models.compact_settings(models.load()[0], tenv)["modelSettings"]
+    for name in ("claude-gw-current-claude-haiku", "claude-gw-t4model02"):
+        assert keys[name] == {"autoCompactWindow": 900000}
+
+
+@pytest.mark.parametrize("suffix", ["", "[1m]"])
+@pytest.mark.parametrize(
+    "name", ["claude-gw-current-claude-haiku", "claude-gw-t3model02"]
+)
+def test_model_resolve_refuses_a_stand_in_name(
+    tmp_path: Path, monkeypatch, capsys, name: str, suffix: str
+) -> None:
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path)))
+    assert models.main(["models.py", "model-resolve", name + suffix]) == 3
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert f"{name} is a stand-in name, for agent files only" in captured.err
+
+
+def test_model_resolve_keeps_a_name_that_only_looks_like_a_stand_in(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path)))
+    assert models.main(["models.py", "model-resolve", "claude-gw-t1-mini"]) == 0
+    captured = capsys.readouterr()
+    assert "PROFILE_MODEL=claude-gw-t1-mini\n" in captured.out
+    assert "not in any tier" in captured.err

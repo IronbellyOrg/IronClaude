@@ -1,0 +1,14 @@
+  "arm": {
+    "id": "qwen4-max",
+    "mode": "majority",
+    "seats": [
+Error: FamilyCollision: no candidate gives an evaluated grader of another family than the judge: grader-a: the resolution ['claude-sonnet-5-6'] equals no evaluated passing arm; grader-b: no model left after excluding the judge family: no model available for tier5c after exclusion
+exit=1
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 2336 passed, 3 skipped, 1 warning in 131.10s (0:02:11) ============
+All checks passed!
+1 file already formatted
+verify ok root 8cdd61b1ff3e478c60dea56e66983056529d45eac31d1f0976632bdbd40afbc2
+== pinned files (no line means unchanged)

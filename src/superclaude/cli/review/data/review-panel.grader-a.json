@@ -1,0 +1,11 @@
+{
+  "schema": "review-panel/1",
+  "template_id": "grader-a",
+  "version": "1.0.0",
+  "description": "Stop-rule claim grader, one seat on Tier 5a (Muse Wonder 1.0). Passed study grader-eval-1438-2.",
+  "distinct_across_slots": true,
+  "apply_to": ["first"],
+  "slots": [
+    {"slot_id": "g", "tier": "tier5a", "count": 1, "strategy": "fixed"}
+  ]
+}

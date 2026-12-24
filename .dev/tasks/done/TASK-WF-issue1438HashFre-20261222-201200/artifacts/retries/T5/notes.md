@@ -1,0 +1,2 @@
+ade694c77678ade53e3177a4efec4d86b904f909
+A1 r1-1 F1.1 note src/superclaude/cli/review/grader_eval/arms.py:83 ac=T5.AC1 n,n,n,n the shippable mark is structural only (not a seat or tier of any model is checked against template slots; every non-gold arm of at most 3 seats is true); the quoted-constraint answer failed its Read-back because the reviewer quote is not byte-present in the plan; Task 14 and Task 16 check that a template resolves to exactly the evaluated arm before anything ships

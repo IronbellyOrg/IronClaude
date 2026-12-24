@@ -1,0 +1,11 @@
+{
+  "schema": "review-panel/1",
+  "template_id": "grader-b",
+  "version": "1.0.0",
+  "description": "Stop-rule claim grader, one seat on Tier 5c (Muse Ember 1.1). Passed study grader-eval-1438-2.",
+  "distinct_across_slots": true,
+  "apply_to": ["first"],
+  "slots": [
+    {"slot_id": "g", "tier": "tier5c", "count": 1, "strategy": "fixed"}
+  ]
+}

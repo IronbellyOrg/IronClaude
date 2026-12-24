@@ -1,0 +1,10 @@
+$ uv run pytest tests/unit/test_ccsession_tiers.py tests/skills/test_allowed_files_eval.py -q
+387 passed, 1 warning in 227.57s (0:03:47)
+$ make sync-dev
+exit code 0
+$ make verify-sync
+✅ All components in sync.
+$ uv run ruff check src/superclaude/skills tests/unit
+All checks passed!
+$ uv run ruff format --check src/superclaude/skills tests/unit
+339 files already formatted

@@ -1,0 +1,11 @@
+uv run python -I .dev/tasks/to-do/TASK-WF-issueSummary-20261224-032925/artifacts/t7-filing-size.py (builds requests, sends none)
+issues 658 sent 658 withheld 0
+description chars median 693 max 753
+median fixed 32 requests 21 issues_per_request [18, 32] filing_estimate 875357 max_request 47164 max_state_plus_question 785
+median study batches requests 21 issues_per_request [18, 32] filing_estimate 875357 max_request 47164 max_state_plus_question 785
+median one-copy filing_estimate 451154
+longest fixed 32 requests 21 issues_per_request [18, 32] filing_estimate 875767 max_request 47183 max_state_plus_question 805
+longest study batches requests 21 issues_per_request [18, 32] filing_estimate 875767 max_request 47183 max_state_plus_question 805
+longest one-copy filing_estimate 451573
+measured tokens per issue 1304.9 checks 17 list sizes 657 657 scaled to today's list 858607
+gh issue list --repo IronbellyOrg/IronClaude --state all --limit 5000 --json number --jq length (2026-12-24): 685

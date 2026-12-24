@@ -1,0 +1,2 @@
+124c0111d0812fdcb69370757393fcbbb2ffba7e
+A1 r1-1 F1.1 minor src/superclaude/cli/review/panel_cmd.py:274 ac=T15.AC1 n,n,n,n aggregate_cmd passes a seat file whose JSON is not an object (a string, a number or a list) to aggregate unchecked; it raises TypeError or IndexError that the except at the end of the command does not catch, so the command exits non-zero with a traceback instead of a clear message
