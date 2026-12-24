@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1438HashFre-20261222-201200
+plan_path: ./TASK-WF-issue1438HashFre-20261222-201200.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1438/.dev/reflect/pre-issue1438HashFre-20261222190329/rereview-final/REPORT.md
+unresolved:
+  - "reflect_status records the scoped final review of this package (PASS, changed lines plus dependencies); the full first review of the earlier plan (.dev/reflect/pre-issue1438HashFre-20261222190329/REPORT.md) was status partial: 13 blocking, 13 medium and 2 note findings, repaired by one regeneration, a scoped re-review that marked all 13 blockers resolved, and one Medium pass"
+  - "two Note findings of the final review (a repair label R1:R2 in the plan text; the fixture source of the passing candidate in Task 17) and two Notes of the re-review (R3 Task 11 repeat wording, R4 formatter exclusion wording) are left unrepaired by rule"
+  - "8 of the 13 blocking findings of the first review (M13 to M20) came from the independent gap probe and were not debated; each was spot-checked or validated and repaired in the rebuilt plan"
+supersedes: TASK-WF-issue1438HashFre-20261222-200539
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: cc9d621cf659823055e26a3c530af1380d7b71b66169a90188e1a52fa6355b5a

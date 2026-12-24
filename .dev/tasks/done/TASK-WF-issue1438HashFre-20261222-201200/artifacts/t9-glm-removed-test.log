@@ -1,0 +1,12 @@
+== format and lint
+57 files already formatted
+All checks passed!
+== decide status
+== study 1 record unchanged
+d795aa303d097b5ec80fcf6cc6fe116c71a918f389dc1ca35a37c3e391d229f7  tests/review/grader_eval/freeze.json
+430d93d93f5d9fdb4ddf746ec5e7c1db4f8995e91bfae1d2c7a2fd86cbfe2691  tests/review/grader_eval/results.jsonl
+== tests
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 2551 passed, 3 skipped, 1 warning in 287.45s (0:04:47) ============

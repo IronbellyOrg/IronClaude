@@ -1,0 +1,10 @@
+== format and lint
+1 file already formatted
+All checks passed!
+== threshold line
+5:threshold margin: 0.05 (confirmed by the owner on 2026-12-23)
+0
+== tests
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 88 passed, 1 warning in 16.22s ========================
