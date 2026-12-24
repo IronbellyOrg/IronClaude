@@ -15,6 +15,12 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 from review_panel_golden import golden_panel
+from test_review_cross_caller import (
+    _REFLECT_ROWS,
+    _check_graders_for,
+    _check_reflect_forms,
+    _reflect_command,
+)
 
 from superclaude.cli.review import panel as pnl
 from superclaude.cli.review import panel_cmd
@@ -229,3 +235,23 @@ def test_resolve_cmd_passes_sequence_into_the_round_robin_rule(tmp_path):
     ok = runner.invoke(panel_cmd.command, [*base, "--sequence", "2"])
     assert ok.exit_code == 0, ok.output
     assert len(json.loads(ok.output)["reviewers"]) == 2
+
+
+# ------------------------------------------------------------ issue 1438: grader beside reflect Tier 2
+
+
+def test_reflect_default_tier2_keeps_its_reviewers_and_the_limit_of_three(
+    tmp_path, monkeypatch
+):
+    """Every form of reflect's own default Tier 2 command keeps its reviewers, never more than three,
+    and the grader for each reviewer as judge is the pinned arm or the named refusal."""
+    for name in ("SUPERCLAUDE_REVIEW_PANEL", "SUPERCLAUDE_REVIEW_TIERS"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.chdir(tmp_path)
+    judges = _check_reflect_forms(_reflect_command(), monkeypatch)
+    assert pnl._REFLECT_MAX_REVIEWERS == 3
+    assert all(
+        len(rows) <= 3 for pair in _REFLECT_ROWS.values() for rows in pair if rows
+    )
+    _check_graders_for(judges)

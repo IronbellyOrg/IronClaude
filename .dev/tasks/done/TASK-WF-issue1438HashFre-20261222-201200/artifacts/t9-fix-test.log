@@ -1,0 +1,9 @@
+== format and lint
+57 files already formatted
+All checks passed!
+== decide status
+== tests
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 2549 passed, 3 skipped, 1 warning in 341.23s (0:05:41) ============

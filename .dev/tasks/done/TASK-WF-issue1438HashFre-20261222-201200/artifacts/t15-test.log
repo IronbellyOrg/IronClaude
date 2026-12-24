@@ -1,0 +1,42 @@
+== grader help
+Usage: superclaude review panel grader [OPTIONS]
+
+  Pick a grader panel of another model family than the judge (schema review-
+  grader-resolution/1).
+
+  Exits 1 with the collision message when no candidate gives an evaluated
+  grader of another family, and on an unknown model or environment.
+
+Options:
+  --judge-model TEXT  Model id of the judge the grader must not share a family
+                      with; repeatable.  [required]
+  --candidates TEXT   Comma separated panel templates (@NAME or a file), tried
+                      in order. Default: every packaged template whose id
+                      starts with grader-.
+  --run-id TEXT       Review loop id; seeds the random slots.  [required]
+  --env TEXT          Environment name; always explicit, never read from the
+                      shell.  [default: gateway]
+  --tiers FILE        Tier file (whole-file replacement).
+  --evaluated FILE    Evaluated passing arms file (review-grader-evaluated/1);
+                      default the packaged data file.
+  --help              Show this message and exit.
+== aggregate help
+Usage: superclaude review panel aggregate [OPTIONS] SEAT_FILES...
+
+  Combine seat verdict files (one JSON object per seat: claim id to true for
+  blocking).
+
+Options:
+  --mode [majority|unanimous|average]
+                                  How the seats are combined: majority,
+                                  unanimous or average.  [required]
+  --help                          Show this message and exit.
+== golden and pinned files: lines removed or changed in existing tests (git diff numstat vs HEAD)
+217	0	tests/review/test_review_panel_exclusion.py
+== format and lint
+56 files already formatted
+All checks passed!
+== tests
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 312 passed, 1 warning in 8.46s ========================

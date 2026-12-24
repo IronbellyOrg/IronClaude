@@ -1,0 +1,134 @@
+diff --git a/src/superclaude/cli/review/data/review-grader-evaluated.json b/src/superclaude/cli/review/data/review-grader-evaluated.json
+new file mode 100644
+index 000000000..53d985c12
+--- /dev/null
++++ b/src/superclaude/cli/review/data/review-grader-evaluated.json
+@@ -0,0 +1,12 @@
++{
++  "schema": "review-grader-evaluated/1",
++  "study_id": "grader-eval-1438-2",
++  "freeze_root": "8cdd61b1ff3e478c60dea56e66983056529d45eac31d1f0976632bdbd40afbc2",
++  "arms": [
++    {"id": "gpt-6.1-sol", "seats": ["gpt-6.1-sol"], "mode": "majority", "tiers": ["tier2", "tier5b"]},
++    {"id": "qwen4-max", "seats": ["qwen4-max"], "mode": "majority", "tiers": ["tier3"]},
++    {"id": "muse-wonder-1.0", "seats": ["muse-wonder-1.0"], "mode": "majority", "tiers": ["tier5a"]},
++    {"id": "muse-ember-1.1", "seats": ["muse-ember-1.1"], "mode": "majority", "tiers": ["tier5c"]},
++    {"id": "muse-wonder-1.0+muse-wonder-1.0", "seats": ["muse-wonder-1.0", "muse-wonder-1.0"], "mode": "majority", "tiers": ["tier5a"]}
++  ]
++}
+diff --git a/src/superclaude/cli/review/data/review-panel.grader-a.json b/src/superclaude/cli/review/data/review-panel.grader-a.json
+new file mode 100644
+index 000000000..3bf43351f
+--- /dev/null
++++ b/src/superclaude/cli/review/data/review-panel.grader-a.json
+@@ -0,0 +1,11 @@
++{
++  "schema": "review-panel/1",
++  "template_id": "grader-a",
++  "version": "1.0.0",
++  "description": "Stop-rule claim grader, one seat on Tier 5a (Muse Wonder 1.0). Passed study grader-eval-1438-2.",
++  "distinct_across_slots": true,
++  "apply_to": ["first"],
++  "slots": [
++    {"slot_id": "g", "tier": "tier5a", "count": 1, "strategy": "fixed"}
++  ]
++}
+diff --git a/src/superclaude/cli/review/data/review-panel.grader-b.json b/src/superclaude/cli/review/data/review-panel.grader-b.json
+new file mode 100644
+index 000000000..6e26effe4
+--- /dev/null
++++ b/src/superclaude/cli/review/data/review-panel.grader-b.json
+@@ -0,0 +1,11 @@
++{
++  "schema": "review-panel/1",
++  "template_id": "grader-b",
++  "version": "1.0.0",
++  "description": "Stop-rule claim grader, one seat on Tier 5c (Muse Ember 1.1). Passed study grader-eval-1438-2.",
++  "distinct_across_slots": true,
++  "apply_to": ["first"],
++  "slots": [
++    {"slot_id": "g", "tier": "tier5c", "count": 1, "strategy": "fixed"}
++  ]
++}
+diff --git a/tests/review/test_review_panel.py b/tests/review/test_review_panel.py
+index 7b02a7ce0..d3380fc42 100644
+--- a/tests/review/test_review_panel.py
++++ b/tests/review/test_review_panel.py
+@@ -632,6 +632,77 @@ def test_grader_without_candidates_uses_the_packaged_grader_templates(
+     assert none.exit_code == 1 and "no candidates" in none.output
+ 
+ 
++PACKAGED_GRADERS = {
++    "grader-a": "muse-wonder-1.0",
++    "grader-b": "muse-ember-1.1",
++}
++
++
++@pytest.mark.parametrize("name,model", sorted(PACKAGED_GRADERS.items()))
++def test_each_packaged_grader_template_resolves_to_its_evaluated_arm(
++    tiers, name, model
++):
++    from superclaude.cli.review import grader_select as gs
++
++    path = panel_cmd._data_dir() / f"review-panel.{name}.json"
++    ok = CliRunner().invoke(panel_cmd.command, ["validate", str(path)])
++    assert ok.exit_code == 0, ok.output
++    res = pnl.resolve(pnl.load_panel(f"@{name}"), tiers, "gateway", "r1")
++    assert [r["model"] for r in res["reviewers"]] == [model]
++    assert [model] in [a["seats"] for a in gs.load_evaluated()["arms"]]
++
++
++@pytest.mark.parametrize("judge", sorted(pnl.load_tiers()["classes"]))
++def test_packaged_grader_is_of_another_family_or_refused(tiers, judge):
++    from superclaude.cli.review import grader_select as gs
++
++    out = _grader(["--judge-model", judge, "--run-id", "r1"])
++    family = tiers["classes"][judge]
++    if family == "muse":  # uncovered: every shipped grader is a Muse model
++        assert out.exit_code == 1 and "FamilyCollision" in out.output
++        return
++    assert out.exit_code == 0, out.output
++    data = json.loads(out.output)
++    models = [r["model"] for r in data["resolution"]["reviewers"]]
++    assert data["template_id"] == "grader-a" and data["arm"]["seats"] == models
++    assert family not in {tiers["classes"][m] for m in models}
++    assert data["arm"] in gs.load_evaluated()["arms"]
++
++
++def test_a_tier3_template_gives_a_glm_judge_the_evaluated_qwen_arm():
++    out = _grader(
++        ["--judge-model", "glm-5.4", "--run-id", "r1"]
++        + ["--candidates", "@decide-eval-solo-t3"]
++    )
++    assert out.exit_code == 0, out.output
++    assert json.loads(out.output)["arm"]["seats"] == ["qwen4-max"]
++
++
++@pytest.mark.parametrize("count", [0, 1, 2, 3])
++def test_grader_with_zero_to_three_qualifying_families(tmp_path, count):
++    families = [
++        ("sonnet", "tier1b", SONNET),
++        ("gpt", "tier5b", "gpt-6.1-sol"),
++        ("muse", "tier5a", "muse-wonder-1.0"),
++    ]
++    listed = families[:count]
++    ev = _evaluated_file(tmp_path, *[(model,) for _, _, model in listed])
++    candidates = ",".join(_template(tmp_path, f, tier) for f, tier, _ in families)
++    for judge_family, _, judge in families:
++        out = _grader(
++            ["--judge-model", judge, "--run-id", "r1", "--evaluated", ev]
++            + ["--candidates", candidates]
++        )
++        others = [model for f, _, model in listed if f != judge_family]
++        if not others:
++            assert out.exit_code == 1 and "FamilyCollision" in out.output
++        else:
++            # An excluded first model lets a tier fall through, so check the model, not the template.
++            assert out.exit_code == 0, out.output
++            picked = json.loads(out.output)["resolution"]["reviewers"]
++            assert [r["model"] in others for r in picked] == [True]
++
++
+ def _seat(tmp_path, name, verdicts):
+     path = tmp_path / f"{name}.json"
+     path.write_text(json.dumps(verdicts))
