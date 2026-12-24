@@ -1,0 +1,14 @@
+schema_version: 1
+command: impact
+status: success
+caller: sc-implement-protocol
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1728/.dev/tasks/to-do/TASK-WF-applyTheCoordina-20261224-055216/impact/T1/impact.md
+input: {mode: symbols, symbols: [_question], diff_base: null, changed_files: [], depth: 1, limit: 10, tests: false, test_depth: null}
+readiness: {access: mcp, index_state: fresh, checked_at: "2026-12-24T05:55:02Z", cli_version: "1.6.2", worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1728}
+advisory: false
+degraded: []
+symbols:
+  - {name: _question, file: src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py, start_line: 212, mapped_by: name, prod: {shown: 1, total: 1}, test: {shown: 0, total: 0}, truncated: false}
+dependents:
+  - {symbol: _question, caller: build_requests, file: src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py, def_line: 224, call_site_line: 241, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+errors: []

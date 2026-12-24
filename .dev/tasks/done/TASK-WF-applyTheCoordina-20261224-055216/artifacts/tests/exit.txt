@@ -1,0 +1,12 @@
+issue_pipeline exit=0
+sweep exit=0
+observe exit=0
+asks exit=1
+swarm exit=0
+issue_watch exit=0
+pr_submit exit=0
+cli exit=0
+review exit=0
+hooks exit=0
+rest exit=0
+skills exit=0

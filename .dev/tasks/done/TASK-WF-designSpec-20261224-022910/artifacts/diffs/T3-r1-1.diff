@@ -1,0 +1,551 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+index 234bb9ffb..2def61a38 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -11,7 +11,10 @@ Standard library only. To remove the trial: delete this script, its test, the
+ 
+ from __future__ import annotations
+ 
++import argparse
+ import hashlib
++import http.client
++import ipaddress
+ import json
+ import math
+ import os
+@@ -19,8 +22,12 @@ import subprocess
+ import sys
+ import tempfile
+ import time
++import urllib.error
++import urllib.request
+ from contextlib import contextmanager
++from functools import partial
+ from pathlib import Path
++from urllib.parse import urlsplit
+ 
+ try:
+     import fcntl
+@@ -328,3 +335,212 @@ def update_record(
+         record["today"].update(today or {})
+         write_json(path, record)
+         return True
++
++
++# --- the sender: one request at a time, no retry, closed failure reasons ----------
++
++# Where a key may travel unencrypted: private, loopback and Tailscale addresses.
++PLAIN_HTTP = [
++    ipaddress.ip_network(network)
++    for network in (
++        "10.0.0.0/8",
++        "172.16.0.0/12",
++        "192.168.0.0/16",
++        "127.0.0.0/8",
++        "100.64.0.0/10",
++        "::1/128",
++        "fc00::/7",
++    )
++]
++
++
++def refusal(url: str, key: str) -> str | None:
++    """Why nothing may be sent: "no_key", "unsafe_address", or None."""
++    if not url or not key:
++        return "no_key"
++    try:
++        parts = urlsplit(url)
++        host, _ = parts.hostname, parts.port
++        if not host or "@" in parts.netloc or "\\" in parts.netloc:
++            return "unsafe_address"
++        if parts.scheme == "https":
++            return None
++        address = ipaddress.ip_address(host)
++    except ValueError:
++        return "unsafe_address"
++    allowed = any(address in network for network in PLAIN_HTTP)
++    return None if parts.scheme == "http" and allowed else "unsafe_address"
++
++
++class _NoRedirect(urllib.request.HTTPRedirectHandler):
++    def redirect_request(self, *args, **kwargs):
++        return None  # never send the key on to another address
++
++
++def post(url: str, key: str, body: bytes, timeout: float) -> bytes:
++    """One POST. ``url`` must have passed ``refusal``."""
++    request = urllib.request.Request(
++        url,
++        data=body,
++        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
++        method="POST",
++    )
++    handlers = [_NoRedirect]
++    if urlsplit(url).scheme == "http":  # a proxy could carry the key outside
++        handlers.append(urllib.request.ProxyHandler({}))
++    deadline = time.monotonic() + timeout
++    with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as reply:
++        chunks = []
++        while chunk := reply.read1(65536):
++            chunks.append(chunk)
++            if time.monotonic() > deadline:  # a slow trickle is a timeout too
++                raise TimeoutError
++    return b"".join(chunks)
++
++
++def check_reply(raw: bytes, ids: list[str]) -> tuple[str | None, dict | None, dict]:
++    """(failure reason, token counts, score by question id); usage is read first."""
++    try:
++        reply = json.loads(raw)
++        usage = reply["usage"]
++        tokens = {name: usage[name] for name in ("input_tokens", "output_tokens")}
++        if any(type(count) is not int or count < 0 for count in tokens.values()):
++            return "bad_reply", None, {}
++    except (ValueError, KeyError, TypeError):
++        return "bad_reply", None, {}
++    try:
++        if reply["model"] != MODEL:
++            return "bad_reply", tokens, {}
++        scores = {qid: reply["answers"][qid]["noul"] for qid in ids}
++    except (KeyError, TypeError):
++        return "bad_reply", tokens, {}
++    if any(type(v) not in (int, float) or not 0 <= v <= 1 for v in scores.values()):
++        return "bad_reply", tokens, {}
++    return None, tokens, scores
++
++
++def _reason(error: Exception) -> str:
++    """A closed reason; the message of an error is never kept."""
++    if isinstance(error, urllib.error.HTTPError):
++        return f"http_{error.code}"
++    if isinstance(error, urllib.error.URLError):
++        return "timeout" if isinstance(error.reason, TimeoutError) else "network"
++    if isinstance(error, TimeoutError):
++        return "timeout"
++    if isinstance(error, (OSError, http.client.HTTPException)):
++        return "network"
++    return f"error_{type(error).__name__}"
++
++
++def not_sent(reason: str) -> dict:
++    """The result of a filing that sent nothing."""
++    return {"status": "not_run", "reason": reason, "requests_sent": 0}
++
++
++def send_all(bodies: list[bytes], send) -> dict:
++    """Send the bodies in turn with ``send(body, timeout)``; stop at the first failure.
++
++    Returns the ``jev`` fields of a record. What cannot be known stays UNKNOWN.
++    """
++    start = time.monotonic()
++    reason, sent, model = None, 0, UNKNOWN
++    totals: dict[str, int] = {}
++    scores: dict[str, dict] = {}
++    for body in bodies:
++        left = FILING_SECONDS - (time.monotonic() - start)
++        if left <= 0:
++            reason = "timeout"
++            break
++        try:
++            ids = list(json.loads(body)["questions"])
++            sent += 1
++            reason, tokens, answers = check_reply(
++                send(body, min(REQUEST_SECONDS, left)), ids
++            )
++        except Exception as error:  # every failure ends the filing
++            reason, tokens, answers = _reason(error), None, {}
++        for name, count in (tokens or {}).items():
++            totals[name] = totals.get(name, 0) + count
++        if reason:
++            break
++        model = MODEL
++        for qid, score in answers.items():
++            number, name = qid[1:].split("_", 1)
++            scores.setdefault(number, {})[name] = score
++    result = {
++        "status": "not_run" if reason else "ok",
++        "reason": reason,
++        "model": model,
++        "requests_sent": sent,
++        "input_tokens": totals.get("input_tokens", UNKNOWN),
++        "output_tokens": totals.get("output_tokens", UNKNOWN),
++        "cost_usd": UNKNOWN,
++        "seconds": round(time.monotonic() - start, 3) if sent else UNKNOWN,
++        "scores": UNKNOWN,
++        "list": UNKNOWN,
++    }
++    if "input_tokens" in totals:
++        result["cost_usd"] = totals["input_tokens"] * USD_PER_MTOK / 1_000_000
++    if not reason:
++        result["scores"] = {n: [s[q] for q in QUESTIONS] for n, s in scores.items()}
++        result["list"] = sorted(
++            int(n) for n, s in scores.items() if max(s.values()) >= LIMIT
++        )
++    return result
++
++
++def finish_check(store: Path, result: dict) -> None:
++    """Save the switch-on check's result, unless it was given up as too old."""
++    with locked(store) as held:
++        if not held:
++            return
++        path = store / "check.json"
++        check = json.loads(path.read_text(encoding="utf-8"))
++        if check["status"] != "pending" or _stale(check):
++            return
++        check["status"] = "failed" if result["reason"] else "passed"
++        check["reason"] = result["reason"]
++        check["usage"] = {
++            name: result.get(name, UNKNOWN)
++            for name in ("input_tokens", "output_tokens")
++        }
++        write_json(path, check)
++
++
++def run_job(job: dict) -> None:
++    """One job of the ``send`` command: a filing's requests, or the switch-on check."""
++    store = Path(job["store"])
++    url, key = (os.environ.get(n, "") for n in ("JEV_API_URL", "JEV_API_KEY"))
++    try:
++        reason = refusal(url, key)
++        if reason:
++            result = not_sent(reason)
++        else:
++            bodies = [body.encode("utf-8") for body in job["bodies"]]
++            result = send_all(bodies, partial(post, url, key))
++    except Exception as error:
++        result = not_sent(f"error_{type(error).__name__}")
++    if job.get("check"):
++        finish_check(store, result)
++    else:
++        update_record(store, job["filing"], result)
++
++
++def _send(_args) -> int:
++    try:
++        run_job(json.load(sys.stdin))
++    except Exception:  # no output: the record then reads as did_not_finish
++        pass
++    return 0
++
++
++def main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    commands = parser.add_subparsers(dest="command", required=True)
++    commands.add_parser("send", help="internal: run one job read from stdin")
++    args = parser.parse_args(argv)
++    return {"send": _send}[args.command](args)
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+index 3dfca68c2..d50b1530f 100644
+--- a/tests/skills/test_issue_jev_trial.py
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -7,10 +7,15 @@ git repository, so no real trial folder is read or written.
+ import hashlib
+ import importlib.util
+ import json
++import os
++import socket
+ import subprocess
+ import sys
++import threading
+ import time
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+ from pathlib import Path
++from types import SimpleNamespace
+ 
+ import pytest
+ 
+@@ -294,3 +299,289 @@ def test_only_a_check_with_joined_rulings_counts(tmp_path):
+     assert jev.counts(tmp_path) is False
+     (tmp_path / "related-issues.md").write_text("")
+     assert jev.counts(tmp_path) is True
++
++
++# --- the sender ------------------------------------------------------------------
++
++KEY = "test-key-0123456789abcdef"
++
++
++def _good(request, score=0.1, **changes):
++    body = {
++        "model": jev.MODEL,
++        "usage": {"input_tokens": 1000, "output_tokens": 100},
++        "answers": {qid: {"noul": score} for qid in request["questions"]},
++    }
++    body.update(changes)
++    return 200, json.dumps(body).encode(), {}
++
++
++class Fake:
++    """A Jev service on 127.0.0.1. ``answer(n, request)`` gives (status, body, headers)."""
++
++    def __init__(self):
++        self.requests, self.paths, self.auth = [], [], []
++        self.answer = lambda _n, request: _good(request)
++        self.release = None  # set to an Event to hold every reply
++
++
++@pytest.fixture
++def fake(monkeypatch):
++    service = Fake()
++
++    class Handler(BaseHTTPRequestHandler):
++        def do_POST(self):
++            request = json.loads(
++                self.rfile.read(int(self.headers["Content-Length"])) or b"{}"
++            )
++            service.requests.append(request)
++            service.paths.append(self.path)
++            service.auth.append(self.headers["Authorization"])
++            if service.release:
++                service.release.wait(20)
++            status, body, headers = service.answer(len(service.requests), request)
++            self.send_response(status)
++            for name, value in headers.items():
++                self.send_header(name, value)
++            self.send_header("Content-Length", str(len(body)))
++            self.end_headers()
++            try:
++                self.wfile.write(body)
++            except OSError:
++                pass
++
++        def log_message(self, *args):
++            pass
++
++    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
++    threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
++    service.url = f"http://127.0.0.1:{server.server_port}/v1/systemone"
++    monkeypatch.setenv("JEV_API_URL", service.url)
++    monkeypatch.setenv("JEV_API_KEY", KEY)
++    yield service
++    if service.release:
++        service.release.set()
++    server.shutdown()
++    server.server_close()
++
++
++def _job(tmp_path, issues=70, filing="a" * 16):
++    """A counted record and the job that fills it."""
++    store = tmp_path / "store"
++    jev.create_record(store, filing)
++    bodies, _ = jev.build_requests("New thing.", _lines(issues))
++    return SimpleNamespace(
++        store=store,
++        job={
++            "store": str(store),
++            "filing": filing,
++            "bodies": [body.decode() for body in bodies],
++        },
++        read=lambda: jev.read_record(jev.record_path(store, filing))["jev"],
++    )
++
++
++def test_a_good_reply_stores_scores_list_and_figures(tmp_path, fake):
++    def answer(_n, request):
++        status, body, headers = _good(request)
++        data = json.loads(body)
++        for qid, value in (("i1_needs_existing", 0.23), ("i2_same_code", 0.22)):
++            if qid in data["answers"]:
++                data["answers"][qid]["noul"] = value
++        return status, json.dumps(data).encode(), headers
++
++    fake.answer = answer
++    case = _job(tmp_path)
++    jev.run_job(case.job)
++    got = case.read()
++    assert (got["status"], got["reason"], got["model"]) == ("ok", None, jev.MODEL)
++    assert len(fake.requests) == got["requests_sent"] == 3
++    assert fake.auth == [f"Bearer {KEY}"] * 3
++    assert len(got["scores"]) == 70
++    assert got["scores"]["1"] == [0.1, 0.1, 0.23, 0.1]
++    assert got["list"] == [1]  # at the limit is on the list, 0.22 is not
++    assert (got["input_tokens"], got["output_tokens"]) == (3000, 300)
++    assert got["cost_usd"] == pytest.approx(3000 * 0.042 / 1_000_000)
++    assert got["seconds"] >= 0
++
++
++@pytest.mark.parametrize(
++    ("url", "key", "reason"),
++    [
++        ("", KEY, "no_key"),
++        ("http://127.0.0.1:9/x", "", "no_key"),
++        ("http://example.com/x", KEY, "unsafe_address"),
++        ("http://8.8.8.8/x", KEY, "unsafe_address"),
++        ("http://169.254.1.1/x", KEY, "unsafe_address"),
++        ("http://localhost/x", KEY, "unsafe_address"),
++        ("http://127.0.0.1@evil.example/x", KEY, "unsafe_address"),
++        ("ftp://127.0.0.1/x", KEY, "unsafe_address"),
++        ("http://127.0.0.1:port/x", KEY, "unsafe_address"),
++    ],
++)
++def test_no_key_or_unsafe_address_sends_nothing(
++    tmp_path, fake, monkeypatch, url, key, reason
++):
++    monkeypatch.setenv("JEV_API_URL", url)
++    monkeypatch.setenv("JEV_API_KEY", key)
++    monkeypatch.setattr(jev, "post", lambda *a: pytest.fail("sent"))
++    case = _job(tmp_path)
++    jev.run_job(case.job)
++    got = case.read()
++    assert (got["status"], got["reason"], got["requests_sent"]) == (
++        "not_run",
++        reason,
++        0,
++    )
++    for name in ("input_tokens", "output_tokens", "cost_usd", "seconds", "list"):
++        assert got[name] == "unavailable", name
++    assert fake.requests == []
++
++
++@pytest.mark.parametrize(
++    "url",
++    [
++        "https://api.example.com/x",
++        "http://10.1.2.3/x",
++        "http://172.16.0.9:8080/x",
++        "http://192.168.1.2/x",
++        "http://127.0.0.1:1/x",
++        "http://100.101.102.103/x",
++        "http://[::1]:8/x",
++        "http://[fd00::1]/x",
++    ],
++)
++def test_addresses_that_may_receive_the_key(url):
++    assert jev.refusal(url, KEY) is None
++
++
++def _usage(**counts):
++    return lambda request: _good(request, usage=counts)
++
++
++def _answers(change):
++    def reply(request):
++        status, body, headers = _good(request)
++        data = json.loads(body)
++        change(data["answers"], next(iter(request["questions"])))
++        return status, json.dumps(data).encode(), headers
++
++    return reply
++
++
++@pytest.mark.parametrize(
++    ("reply", "reason", "tokens"),
++    [
++        (lambda r: (402, b"pay", {}), "http_402", 1000),
++        (lambda r: (429, b"slow", {"Retry-After": "1"}), "http_429", 1000),
++        (lambda r: (529, b"busy", {}), "http_529", 1000),
++        (lambda r: (302, b"", {"Location": "/elsewhere"}), "http_302", 1000),
++        (lambda r: (200, b"not json", {}), "bad_reply", 1000),
++        (lambda r: (200, json.dumps({"model": jev.MODEL}).encode(), {}),
++         "bad_reply", 1000),
++        (_usage(input_tokens=1000.5, output_tokens=100), "bad_reply", 1000),
++        (_usage(input_tokens=1000, output_tokens="100"), "bad_reply", 1000),
++        (_usage(input_tokens=True, output_tokens=100), "bad_reply", 1000),
++        (_usage(input_tokens=-1, output_tokens=100), "bad_reply", 1000),
++        (_usage(input_tokens=1000), "bad_reply", 1000),
++        (lambda r: _good(r, model="jev-2"), "bad_reply", 2000),
++        (_answers(lambda answers, qid: answers.pop(qid)), "bad_reply", 2000),
++        (_answers(lambda answers, qid: answers[qid].update(noul=1.01)),
++         "bad_reply", 2000),
++        (_answers(lambda answers, qid: answers[qid].update(noul="0.5")),
++         "bad_reply", 2000),
++    ],
++)  # fmt: skip
++def test_the_first_failure_ends_the_filing(tmp_path, fake, reply, reason, tokens):
++    fake.answer = lambda n, request: _good(request) if n == 1 else reply(request)
++    case = _job(tmp_path)  # three bodies; the second fails
++    jev.run_job(case.job)
++    got = case.read()
++    assert (got["status"], got["reason"]) == ("not_run", reason)
++    assert len(fake.requests) == got["requests_sent"] == 2
++    assert "/elsewhere" not in fake.paths
++    assert got["input_tokens"] == tokens  # what was reported is kept
++    assert got["list"] == got["scores"] == "unavailable"
++
++
++def test_a_slow_reply_is_a_timeout(tmp_path, fake, monkeypatch):
++    monkeypatch.setattr(jev, "REQUEST_SECONDS", 0.2)
++
++    def slow(_n, request):
++        time.sleep(0.6)
++        return _good(request)
++
++    fake.answer = slow
++    case = _job(tmp_path)
++    jev.run_job(case.job)
++    got = case.read()
++    assert (got["reason"], got["requests_sent"]) == ("timeout", 1)
++    assert got["input_tokens"] == got["cost_usd"] == "unavailable"
++
++
++def test_a_network_error_is_not_run(tmp_path, fake, monkeypatch):
++    with socket.socket() as free:
++        free.bind(("127.0.0.1", 0))
++        port = free.getsockname()[1]
++    monkeypatch.setenv("JEV_API_URL", f"http://127.0.0.1:{port}/x")
++    case = _job(tmp_path)
++    jev.run_job(case.job)
++    assert (case.read()["reason"], case.read()["requests_sent"]) == ("network", 1)
++
++
++def test_plain_http_ignores_any_proxy(tmp_path, fake, monkeypatch):
++    for name in ("http_proxy", "HTTP_PROXY", "all_proxy"):
++        monkeypatch.setenv(name, "http://127.0.0.1:1")
++    for name in ("no_proxy", "NO_PROXY"):
++        monkeypatch.delenv(name, raising=False)
++    case = _job(tmp_path, issues=3)
++    jev.run_job(case.job)
++    assert case.read()["status"] == "ok"
++
++
++def test_thirty_seconds_a_request_and_three_hundred_a_filing(monkeypatch):
++    clock = [0.0]
++    monkeypatch.setattr(jev, "time", SimpleNamespace(monotonic=lambda: clock[0]))
++    bodies, _ = jev.build_requests("New thing.", _lines(200))
++    limits = []
++
++    def send(body, timeout):
++        limits.append(timeout)
++        clock[0] += 90
++        return _good(json.loads(body))[1]
++
++    got = jev.send_all(bodies, send)
++    assert limits == [30, 30, 30, 30]
++    assert (got["reason"], got["requests_sent"]) == ("timeout", 4)
++
++
++def test_an_echoed_key_and_issue_text_reach_no_file_or_output(tmp_path, fake):
++    fake.answer = lambda n, request: (500, f"{KEY} Line-1-mark".encode(), {})
++    case = _job(tmp_path, issues=3)
++    ran = subprocess.run(
++        [sys.executable, str(SCRIPT), "send"],
++        input=json.dumps(case.job),
++        capture_output=True,
++        text=True,
++        env=dict(os.environ),
++    )
++    assert (ran.returncode, ran.stdout, ran.stderr) == (0, "", "")
++    assert case.read()["reason"] == "http_500"
++    stored = b"".join(p.read_bytes() for p in case.store.rglob("*") if p.is_file())
++    assert KEY.encode() not in stored
++    assert b"Line-1-mark" not in stored
++
++
++def test_the_switch_on_check_result_goes_to_check_json(tmp_path, fake):
++    store = tmp_path / "store"
++    store.mkdir()
++    pending = {"status": "pending", "reason": None, "started": time.time(),
++               "own_number": 1, "usage": {}}  # fmt: skip
++    jev.write_json(store / "check.json", pending)
++    bodies, _ = jev.build_requests("New thing.", _lines(3))
++    job = {"store": str(store), "check": True, "bodies": [bodies[0].decode()]}
++    jev.run_job(job)
++    check = json.loads((store / "check.json").read_text())
++    assert check["status"] == "passed"
++    assert check["usage"] == {"input_tokens": 1000, "output_tokens": 100}
++    assert not (store / "records").exists()

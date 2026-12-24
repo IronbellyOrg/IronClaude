@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261224-032925
+plan_path: ./TASK-WF-issueSummary-20261224-032925.md
+source_path: ./source.md
+source_origin: .dev/issues/1731/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # last verdict PASS, scope: the changed lines (review 4 of 4)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1731/.dev/reflect/pre-issueSummary-20261224030015/REPORT.md
+unresolved:
+  - "Medium: the plan does not say what happens when the first form in order does not fit inside 40 million tokens (rereview-4.md H1)."
+  - "Note: the plan does not state that the present form takes no part in the 5 percent token comparison (rereview-4.md H2)."
+  - "Note: the changed-files check in Task 7 reads as that task only."
+  - "The repair script counted 17 findings of the first review as unreadable (table form); all were covered through first-review-mediums.md."
+supersedes: TASK-WF-issueSummary-20261224-032052
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 5202c98c994cf97fc9693ff094e202b530f8ae4f5e96c2c99452b9ddef52483a

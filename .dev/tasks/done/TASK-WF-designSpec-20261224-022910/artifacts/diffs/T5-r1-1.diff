@@ -1,0 +1,448 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+index 0eb6be2f4..b08d26b64 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -41,6 +41,7 @@ except ImportError:  # no file lock (Windows): every step prints "skipped"
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ 
+ from comment_scan import kinds_found  # noqa: E402
++from fetch_candidates import index_line  # noqa: E402
+ from merge_related_issues import _cells, parse  # noqa: E402
+ from origin_repo import ClaimError, read_origin  # noqa: E402
+ 
+@@ -110,6 +111,10 @@ JEV_FIELDS = (
+     "withheld",
+ )
+ 
++# How Jev is asked may change before the switch-on (issue 1731). Each part has one
++# place: the wording is QUESTIONS, the text sent for an issue is entry_text, and the
++# score limit of Jev's list is LIMIT.
++
+ # name: (question, what "true" means, what "false" means). Copied word for word from
+ # the study of issue 1104; a test pins them.
+ QUESTIONS = {
+@@ -136,6 +141,11 @@ QUESTIONS = {
+ }
+ 
+ 
++def entry_text(record: dict) -> str:
++    """The text sent to Jev for one existing issue."""
++    return index_line(record)
++
++
+ def own_repo() -> bool:
+     """True only when ``origin`` is the trial repository."""
+     try:
+@@ -864,13 +874,106 @@ def _report(_args) -> int:
+     return 0
+ 
+ 
++# --- the command run during a filing ----------------------------------------------
++
++
++def launch(job: dict) -> None:
++    """Hand one job to a sender of its own session; do not wait for it."""
++    sender = subprocess.Popen(
++        [sys.executable, str(Path(__file__).resolve()), "send"],
++        stdin=subprocess.PIPE,
++        stdout=subprocess.DEVNULL,
++        stderr=subprocess.DEVNULL,
++        start_new_session=True,
++    )
++    sender.stdin.write(json.dumps(job).encode("utf-8"))
++    sender.stdin.close()
++
++
++def _fill_and_send(store: Path, filing: str, draft: Path, text: str) -> str | None:
++    """Fill the new record and send, or record why not. Returns that reason."""
++    records = repo_records(draft)
++    if records is None:  # another project's filing is not counted
++        with locked(store):
++            record_path(store, filing).unlink(missing_ok=True)
++        return "foreign"
++    figures = today(draft)
++    new_issue = description_body(text)
++    bodies, withheld = build_requests(
++        new_issue, [(record["number"], entry_text(record)) for record in records]
++    )
++    fields = {
++        "requests_planned": len(bodies),
++        "estimated_tokens": sum(estimate(len(body)) for body in bodies),
++        "withheld": withheld,
++    }
++    if kinds_found(new_issue):
++        reason = "secret_in_description"
++    elif over_limit(bodies):
++        reason = "over_token_limit"
++    else:
++        key = os.environ.get("JEV_API_KEY", "")
++        reason = refusal(os.environ.get("JEV_API_URL", ""), key)
++    if reason:
++        update_record(store, filing, {**fields, **not_sent(reason)}, figures)
++        return reason
++    update_record(store, filing, fields, figures)
++    decoded = [body.decode("utf-8") for body in bodies]
++    launch({"store": str(store), "filing": filing, "bodies": decoded})
++    return None
++
++
++def start(draft: Path) -> str:
++    """The one line of the ``start`` command."""
++    store = store_dir()
++    if store is None or not (store / "config.json").is_file():
++        return "jev trial: off"
++    maybe_report(store)  # write a report that is due and missing
++    if not own_repo() or not counts(draft):
++        return "skipped"
++    text = (draft / "description.md").read_text(encoding="utf-8")
++    filing = filing_id(text)
++    outcome, position = create_record(store, filing)
++    if outcome == "full" and maybe_report(store):
++        return f"full; report: {store / REPORT_NAME}"
++    if outcome != "counted":
++        return outcome
++    try:
++        reason = _fill_and_send(store, filing, draft, text)
++    except Exception as error:
++        update_record(store, filing, not_sent(f"error_{type(error).__name__}"))
++        maybe_report(store)
++        raise
++    if reason == "foreign":
++        return "skipped"
++    not_run = sum(r["jev"]["status"] == "not_run" for r in read_records(store))
++    line = f"filing {position} of {TARGET}, {not_run} not run"
++    if reason:
++        line += f"; this one not run: {reason}"
++    if maybe_report(store):
++        line += f"; report: {store / REPORT_NAME}"
++    return line
++
++
++def _start(args) -> int:
++    try:
++        line = start(Path(args.draft))
++    except Exception:  # a filing is never disturbed
++        line = "skipped"
++    print(line)
++    return 0
++
++
+ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+     commands = parser.add_subparsers(dest="command", required=True)
++    commands.add_parser("start", help="record one duplicate check").add_argument(
++        "--draft", required=True, help="the draft folder of the filing"
++    )
+     commands.add_parser("send", help="internal: run one job read from stdin")
+     commands.add_parser("report", help="print the report path, or the count so far")
+     args = parser.parse_args(argv)
+-    return {"send": _send, "report": _report}[args.command](args)
++    return {"start": _start, "send": _send, "report": _report}[args.command](args)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+index 5d0e7101f..b5c76723e 100644
+--- a/tests/skills/test_issue_jev_trial.py
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -8,6 +8,7 @@ import hashlib
+ import importlib.util
+ import json
+ import os
++import re
+ import socket
+ import subprocess
+ import sys
+@@ -826,3 +827,292 @@ def test_the_report_command_prints_the_count_then_the_path(capsys):
+         _fill(store, position)
+     assert jev.main(["report"]) == 0
+     assert capsys.readouterr().out == f"{store / 'comparison.md'}\n"
++
++
++# --- the command run during a filing ---------------------------------------------
++
++LINE = re.compile(
++    r"jev trial: off|skipped|already counted|full(; report: \S+)?"
++    r"|filing \d+ of 20, \d+ not run(; this one not run: \w+)?(; report: \S+)?"
++)
++
++
++@pytest.fixture
++def armed(repo):
++    """The trial switched on in the temporary checkout."""
++    store = jev.store_dir()
++    store.mkdir(parents=True)
++    jev.write_json(store / "config.json", {"model": jev.MODEL, "limit": jev.LIMIT})
++    return store
++
++
++def _filing(repo, records=None, description="Add a button.", name="draft"):
++    records = records or [_record(n) for n in range(1, 6)]
++    draft = _draft(repo, records, description, name)
++    return _checked(draft, [2, 3], [(2, "Duplicate"), (3, "Overlap")])
++
++
++def _start(draft, capsys):
++    capsys.readouterr()
++    assert jev.main(["start", "--draft", str(draft)]) == 0
++    out = capsys.readouterr().out
++    assert out.endswith("\n") and out.count("\n") == 1
++    assert LINE.fullmatch(out[:-1]), out
++    return out[:-1]
++
++
++def _wait(store, description="Add a button."):
++    path = jev.record_path(store, jev.filing_id(description))
++    for _ in range(500):
++        record = jev.read_record(path)
++        if record["jev"]["status"] != "started":
++            return record
++        time.sleep(0.02)
++    pytest.fail("the sender never finished")
++
++
++def _records_of(store):
++    return list((store / "records").glob("*.json"))
++
++
++def test_off_without_settings_and_skipped_without_rulings(repo, fake, capsys):
++    draft = _filing(repo)
++    assert _start(draft, capsys) == "jev trial: off"
++    store = jev.store_dir()
++    store.mkdir(parents=True)
++    jev.write_json(store / "config.json", {})
++    (draft / "related-issues.md").unlink()
++    assert _start(draft, capsys) == "skipped"
++    assert _records_of(store) == [] and fake.requests == []
++
++
++def test_a_filing_is_recorded_with_todays_figures(repo, armed, fake, capsys):
++    draft = _filing(repo)
++    expected = jev.today(draft)
++    assert _start(draft, capsys) == "filing 1 of 20, 0 not run"
++    draft.rename(repo / "renamed")
++    record = _wait(armed)
++    assert record["today"] == expected
++    assert record["today"]["tokens"] == record["today"]["cost_usd"] == "unavailable"
++    assert record["today"]["duplicate"] == [2]
++    got = record["jev"]
++    assert (got["status"], got["requests_planned"], got["requests_sent"]) == (
++        "ok",
++        1,
++        1,
++    )
++    bodies, _ = jev.build_requests(
++        "Add a button.", [(n, jev.entry_text(_record(n))) for n in range(1, 6)]
++    )
++    assert got["estimated_tokens"] == jev.estimate(len(bodies[0]))
++    assert fake.requests == [json.loads(bodies[0])]
++    assert got["withheld"] == []
++
++
++def _every_field(record):
++    assert set(record) == {"id", "started", "position", "today", "jev"}
++    assert set(record["today"]) == set(jev.TODAY_FIELDS)
++    assert set(record["jev"]) == {"status", "reason", *jev.JEV_FIELDS}
++
++
++def _unknown(record, *names):
++    for name in names:
++        assert record["jev"][name] == "unavailable", name
++
++
++def test_no_key_is_counted_and_every_field_is_filled(
++    repo, armed, fake, capsys, monkeypatch
++):
++    monkeypatch.delenv("JEV_API_KEY")
++    records = [_record(1), _record(2, body="password: hunter2hunter2")]
++    records[1]["title"] = "password: hunter2hunter2"
++    draft = _filing(repo, records)
++    expected = jev.today(draft)
++    line = _start(draft, capsys)
++    assert line == "filing 1 of 20, 1 not run; this one not run: no_key"
++    draft.rename(repo / "renamed")
++    record = _wait(armed)
++    _every_field(record)
++    assert record["today"] == expected
++    got = record["jev"]
++    assert (got["requests_planned"], got["requests_sent"]) == (1, 0)
++    assert got["withheld"] == [2] and got["estimated_tokens"] > 0
++    _unknown(record, "model", "input_tokens", "output_tokens", "cost_usd", "seconds")
++    _unknown(record, "scores", "list")
++    assert fake.requests == []
++
++
++def test_an_ok_filing_sends_every_issue_but_the_secret_one(repo, armed, fake, capsys):
++    records = [_record(n) for n in range(1, 6)]
++    records[2]["title"] = "password: hunter2hunter2"
++    _start(_filing(repo, records), capsys)
++    record = _wait(armed)
++    assert record["jev"]["withheld"] == [3]
++    sent = [k for r in fake.requests for k in r["state"]["existing_issues"]]
++    assert sent == ["i1", "i2", "i4", "i5"]
++    assert "hunter2hunter2" not in json.dumps(fake.requests)
++
++
++def test_a_secret_in_the_description_sends_nothing(repo, armed, fake, capsys):
++    text = "Use password: hunter2hunter2 to log in."
++    line = _start(_filing(repo, description=text), capsys)
++    assert line.endswith("; this one not run: secret_in_description")
++    record = _wait(armed, text)
++    _every_field(record)
++    assert record["jev"]["requests_sent"] == 0 and fake.requests == []
++
++
++@pytest.mark.parametrize(
++    "constant", ["FILING_TOKENS", "REQUEST_TOKENS", "QUESTION_TOKENS"]
++)
++def test_an_oversize_later_request_sends_nothing(
++    repo, armed, fake, capsys, monkeypatch, constant
++):
++    records = [_record(n) for n in range(1, 34)]
++    records[32]["title"] = "w " * 50_000  # only the second request is large
++    bodies, _ = jev.build_requests(
++        "Add a button.", [(r["number"], jev.entry_text(r)) for r in records]
++    )
++    first = json.loads(bodies[0])
++    limit = {
++        "FILING_TOKENS": sum(jev.estimate(len(b)) for b in bodies) - 1,
++        "REQUEST_TOKENS": jev.estimate(len(bodies[0])),
++        "QUESTION_TOKENS": jev.estimate(len(jev._dumps(first["state"])) + 1000),
++    }[constant]
++    monkeypatch.setattr(jev, constant, limit)
++    line = _start(_filing(repo, records), capsys)
++    assert line.endswith("; this one not run: over_token_limit")
++    record = _wait(armed)
++    _every_field(record)
++    assert record["jev"]["requests_planned"] == 2 and fake.requests == []
++
++
++def test_an_error_after_the_record_leaves_it_not_run(repo, armed, fake, capsys):
++    draft = _filing(repo)
++    (draft / "shortlist.json").write_text("not json")
++    assert _start(draft, capsys) == "skipped"
++    record = _wait(armed)
++    _every_field(record)
++    assert record["jev"]["reason"] == "error_JSONDecodeError"
++    assert set(record["today"].values()) == {"unavailable"}
++    _unknown(record, "requests_planned", "estimated_tokens", "list", "withheld")
++    assert record["jev"]["requests_sent"] == 0 and fake.requests == []
++
++
++def test_any_error_before_a_record_still_exits_zero(repo, capsys, monkeypatch):
++    monkeypatch.setattr(jev, "store_dir", lambda: 1 / 0)
++    assert _start(_filing(repo), capsys) == "skipped"
++
++
++def test_another_repository_or_a_foreign_url_leaves_no_record(
++    repo, armed, fake, capsys
++):
++    foreign = _record(2, url="https://github.com/Somebody/Else/issues/2")
++    assert _start(_filing(repo, [_record(1), foreign]), capsys) == "skipped"
++    _git(repo, "remote", "set-url", "origin", "https://github.com/Somebody/Else.git")
++    assert _start(_filing(repo, name="other"), capsys) == "skipped"
++    assert _records_of(armed) == [] and fake.requests == []
++
++
++def test_one_description_counts_once_and_a_twenty_first_is_full(
++    repo, armed, fake, capsys
++):
++    draft = _filing(repo)
++    _start(draft, capsys)
++    _wait(armed)
++    assert _start(draft, capsys) == "already counted"
++    for position in range(2, 21):
++        _fill(armed, position)
++    other = _filing(repo, description="Something else.", name="other")
++    assert _start(other, capsys) == f"full; report: {armed / 'comparison.md'}"
++    assert len(_records_of(armed)) == 20 and len(fake.requests) == 1
++
++
++def test_a_twentieth_filing_that_sends_nothing_still_reports(
++    repo, armed, capsys, monkeypatch
++):
++    monkeypatch.delenv("JEV_API_KEY", raising=False)
++    for position in range(1, 20):
++        _fill(armed, position)
++    report = armed / "comparison.md"
++    line = _start(_filing(repo), capsys)
++    assert line == (
++        f"filing 20 of 20, 20 not run; this one not run: no_key; report: {report}"
++    )
++    assert report.is_file()
++    report.unlink()
++    other = _filing(repo, description="Something else.", name="other")
++    assert _start(other, capsys) == f"full; report: {report}"
++    assert report.is_file()
++
++
++def _snapshot(folder):
++    return {p.name: p.read_bytes() for p in folder.iterdir()}
++
++
++@pytest.mark.parametrize("outcome", ["off", "agreeing", "failing", "disagreeing"])
++def test_the_draft_folder_is_never_written(repo, armed, fake, capsys, outcome):
++    if outcome == "off":
++        (armed / "config.json").unlink()
++    if outcome == "failing":
++        fake.answer = lambda _n, _request: (500, b"", {})
++    score = 0.0 if outcome == "disagreeing" else 0.9
++    if outcome != "failing":
++        fake.answer = lambda _n, request: _good(request, score=score)
++    draft = _filing(repo)
++    before = _snapshot(draft)
++    _start(draft, capsys)
++    if outcome != "off":
++        _wait(armed)
++    assert _snapshot(draft) == before
++
++
++@pytest.mark.parametrize("status", [200, 500])
++def test_the_trial_folder_holds_no_issue_or_description_text(
++    repo, armed, fake, capsys, status
++):
++    if status == 500:
++        fake.answer = lambda _n, request: (500, json.dumps(request).encode(), {})
++    record = _record(1, body="Body-mark words.")
++    record["title"] = "Title-mark"
++    text = "Description-mark words."
++    _start(_filing(repo, [record], text), capsys)
++    assert _wait(armed, text)["jev"]["status"] == ("ok" if status == 200 else "not_run")
++    stored = b"".join(p.read_bytes() for p in armed.rglob("*") if p.is_file())
++    for mark in (b"Title-mark", b"Body-mark", b"Description-mark", b"#1 [OPEN]"):
++        assert mark not in stored, mark
++
++
++def test_start_returns_while_the_service_holds_its_reply(repo, armed, fake):
++    fake.release = threading.Event()
++    draft = _filing(repo)
++    ran = subprocess.run(  # would hang here if the sender kept these pipes
++        [sys.executable, str(SCRIPT), "start", "--draft", str(draft)],
++        capture_output=True,
++        text=True,
++        timeout=10,
++    )
++    assert (ran.returncode, ran.stdout) == (0, "filing 1 of 20, 0 not run\n")
++    path = jev.record_path(armed, jev.filing_id("Add a button."))
++    assert jev.read_record(path)["jev"]["status"] == "started"
++    fake.release.set()
++    assert _wait(armed)["jev"]["status"] == "ok"
++
++
++def test_the_sender_has_its_own_session_and_no_output(
++    repo, armed, fake, capsys, monkeypatch
++):
++    started = []
++    real = subprocess.Popen
++
++    def spy(*args, **kwargs):
++        started.append((args[0], kwargs))
++        return real(*args, **kwargs)
++
++    monkeypatch.setattr(jev.subprocess, "Popen", spy)
++    _start(_filing(repo), capsys)
++    _wait(armed)
++    command, options = next(s for s in started if s[0][-1] == "send")
++    assert options["start_new_session"] is True
++    assert options["stdout"] == options["stderr"] == subprocess.DEVNULL
++    assert KEY not in " ".join(command)

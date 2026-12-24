@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-052553
++slug: TASK-WF-issueSummary-20261224-053114
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -77,7 +77,7 @@
+   - Limit: the workflow and the check code come from the pull request's own merge commit, so review is what stops a pull request from weakening its own check.
+   - Apply after the merge (the coordinator, repository admin), from a checkout of the merged development branch: `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/28081844 --input .github/rulesets/protect-integration.json`, then read back with `gh api repos/IronbellyOrg/IronClaude/rules/branches/integration --jq '.[].type'` (prints the four types) and `gh api repos/IronbellyOrg/IronClaude/rulesets/28081844 --jq '{enforcement, bypass_actors, checks: [.rules[] | select(.type == "required_status_checks") | .parameters]}'`. Before applying, look at the open pull requests into the development branch for one with no `Evidence guard` result, and apply only after one `Evidence guard` success from app 15368 has been observed there; record merge-back and fork reporting as not yet observed (M2). To undo, send the file again without that rule.
+ - In `## Check`, say that the integration branch check also prints `required_status_checks`.
+-- In "Set up the staging branch", say that `scripts/staging_parity.py` prints `FAIL` for its `ruleset-rules` item while the three branches' rules differ, and for its `required-checks` item whenever any of them requires a status check (M3).
++- In "Set up the staging branch", say that `scripts/staging_parity.py` prints `FAIL` for its `ruleset-rules` item while the three branches' rules differ, and for its `required-checks` item whenever any of them requires a status check (M3). Also (F1), since R5 and R6 require both items to pass, say in those two rows that neither step can pass while this holds.
+ - In step 1 of "Rename a branch role", say that a new development branch ruleset file also needs the required check rule, which `render_branch` does not produce.
+ - In `## Tests`, name the required check among what the test pins.
+ 

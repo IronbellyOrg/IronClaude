@@ -1,0 +1,49 @@
+Task 5: the sample step, sent by the coordinator on 2026-12-24 (coordinator: no stop).
+freeze.json sha256: 803bf16a790fb8060d73c3f6f8d8167f05e82342b32e8fe4267ce10edfb9e9d0
+
+Sizes written before each send (research/sizes.jsonl):
+  step=sample forms=BCDEF checks=1 requests=12 estimated_tokens=214133
+  decision: which forms are worth sampling, and whether one or two forms can fit on the full list inside 40 million tokens
+  step=sample forms=BCDEF checks=30 requests=396 estimated_tokens=6709460
+  decision: which one or two forms go to the full list
+
+One-check run: measured tokens of that check, and the projection from it alone
+(worked out afterwards from the saved record of that check with the frozen project()):
+  form B: measured=39996 projected_sample=1293641 projected_full=10820557
+  form C: measured=33896 projected_sample=1096341 projected_full=9170257
+  form D: measured=49848 projected_sample=1619910 projected_full=13471056
+  form E: measured=42480 projected_sample=1373984 projected_full=11492581
+  form F: measured=37251 projected_sample=1204856 projected_full=10077922
+  No form's projected sample passed 5000000, so all five were sampled.
+  Order missed: the task asked for this projection to be recorded before the second send
+  was asked for. It was recorded after it. The second send followed step 2 of
+  research/RUNBOOK.md; this session asked only for the one-check send. The miss could not
+  have changed which forms were sent: the highest projected sample is 1619910.
+
+Spent by form, as logged (reported input tokens):
+  form B: sample=1308775 (limit 5000000)
+  form C: sample=1110932 (limit 5000000)
+  form D: sample=1578896 (limit 5000000)
+  form E: sample=1378381 (limit 5000000)
+  form F: sample=1219990 (limit 5000000)
+  all: 6596974 (limit 40000000)
+  every one of the 31 checks of B, C, D, E and F is saved; no refused or stopped send was reported.
+
+score output:
+  pairs=43 checks=31 targets_protected=42/43 withheld_lines=0
+  sample A: checks=31 targets=42/43 marked=95/96 list_median=12 list_total=412 tokens=21558442 seconds=50.9 limit=0.23 pass
+  sample B: checks=31 targets=43/43 marked=96/96 list_median=34 list_total=1101 tokens=1308775 seconds=7.2 limit=0.10 pass
+  sample C: checks=31 targets=43/43 marked=96/96 list_median=47 list_total=1394 tokens=1110932 seconds=7.5 limit=0.08 pass
+  sample D: checks=31 targets=43/43 marked=96/96 list_median=23 list_total=747 tokens=1578896 seconds=13.6 limit=0.13 pass
+  sample E: checks=31 targets=43/43 marked=96/96 list_median=51 list_total=1515 tokens=1378381 seconds=8.0 limit=0.08 pass
+  sample F: checks=31 targets=43/43 marked=96/96 list_median=23 list_total=771 tokens=1219990 seconds=6.9 limit=0.19 pass
+  full A: checks=31 targets=42/43 marked=95/96 list_median=82 list_total=2531 tokens=21558442 seconds=50.9 limit=0.23 pass
+  projected B: sample=1308775 full=10956688
+  projected C: sample=1110932 full=9300994
+  projected D: sample=1578896 full=13098626
+  projected E: sample=1378381 full=11531297
+  projected F: sample=1219990 full=10214053
+  order=[]
+  advance=[]
+  winner=A
+  spent=6596974

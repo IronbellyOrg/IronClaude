@@ -1,0 +1,48 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-025416
++slug: TASK-WF-issueSummary-20261224-031253
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -95,9 +95,9 @@
+ 
+ Reuse the study's sender: load `.dev/issues/1104/research/run.py` with its own `load_module` pattern, set `JEV_WAITS = ()` so that `call_jev` sends each request exactly once, and send a check's requests in waves of 8 with `send_jev`. The first call whose status is not `ok` (HTTP 402, 429, any other error, or an invalid reply) stops the run after that wave with a non-zero exit. A later run by a person skips checks already saved and sends the rest.
+ 
+-Before the first request of a `send`, print and append to `research/sizes.jsonl`: step, forms, checks, requests, estimated tokens (request bytes divided by 3.5), and the decision the step can change. Refuse, sending nothing, when the estimate plus what the ledger in `data/` shows as spent would pass 5 million for one form in the sample step or 40 million in all. Spent is the reported input tokens of every reply, and the estimate for a request that reported none.
++Before the first request of a `send`, print and append to `research/sizes.jsonl`: step, forms, checks, requests, estimated tokens (request bytes divided by 3.5; M3: for `D`, pass two is counted for every issue), and the decision the step can change. Refuse, sending nothing, when the estimate plus what the ledger in `data/` shows as spent would pass 5 million for one form in the sample step or 40 million in all. Check both limits again before every wave with that wave's estimate, and stop with a non-zero exit before a wave that would pass one (M3). Spent is the reported input tokens of every reply, and the estimate for a request that reported none.
+ 
+-`freeze` writes `research/freeze.json` with the sha256 of `jevforms.py`, `jevscore.py`, `jevrun.py`, the study's `run.py` and `manifest.json`, `fetch_candidates.py`, `comment_scan.py`, and every data file the scorer or the forms read. It refuses to overwrite once the ledger holds a request. `send` and `score` refuse on any mismatch. Raw results go to `research/data/`, which gets a `.gitignore` holding `*` before anything is written there.
++`freeze` writes `research/freeze.json` with the sha256 of `jevforms.py`, `jevscore.py`, `jevrun.py`, the study's `run.py` and `manifest.json`, `fetch_candidates.py`, `comment_scan.py`, and every data file the scorer or the forms read. It refuses to overwrite once the ledger holds a request. `send` and `score` refuse on any mismatch. Exception (M1): `send --dry-run` needs no freeze file and never refuses on a limit. Raw results go to `research/data/`, which gets a `.gitignore` holding `*` before anything is written there.
+ 
+ Covers: REQ-1731001
+ 
+@@ -111,7 +111,7 @@
+ 
+ Depends on: Task 3
+ 
+-Run `uv run python -I .dev/issues/1731/research/jevrun.py send --dry-run` for both steps and all five candidate forms against the real data folder, then `freeze`. Write `.dev/issues/1731/research/RUNBOOK.md` with the exact commands of Task 5 and Task 6, the two environment variable names, and what to do on a stop (report it; rerun only by a person's decision).
++Run `uv run python -I .dev/issues/1731/research/jevrun.py send --dry-run --data <data folder>` (M1) for both steps and all five candidate forms against the real data folder, then `freeze`. Write `.dev/issues/1731/research/RUNBOOK.md` with the exact commands of Task 5 and Task 6, the two environment variable names, and what to do on a stop (report it; rerun only by a person's decision).
+ 
+ Covers: REQ-1731001
+ 
+@@ -160,7 +160,7 @@
+ 
+ Depends on: Task 6
+ 
+-Write `.dev/issues/1731/research/winning-form.md` for the issue 1728 worker and for a reader coming in blind. It opens with `## In plain words` (`Background:`, `What each answer does:`, `Risks:`). Then: the winner or the present-form fallback, with the exact questions, criteria, entry rule, order, batch size and limit; what the trial script must change to use it (for the fallback, its questions must carry the issue line again, the four-copy form, because the script now sends one copy); the figures of every form in both steps; the sizes written before each paid step; the five steps of the issue and their limits, with any that did not run and why; the winner rule as frozen. It states that the figures are tuning results on pairs already seen.
++Write `.dev/issues/1731/research/winning-form.md` for the issue 1728 worker and for a reader coming in blind. It opens with `## In plain words` (`Background:`, `What each answer does:`, `Risks:`). Then: the winner or the present-form fallback, with the exact questions, criteria, entry rule, order, batch size and limit; what the trial script must change to use it (for the fallback, its questions must carry the issue line again, the four-copy form, because the script now sends one copy); the figures of every form in both steps; the sizes written before each paid step; the five steps of the issue (M2: define at most six forms and fix the winner rule before any paid call; build the small samples from saved rulings and add offline tests; record each paid step's size and purpose, run one case, project, then run the sample and full-list steps; record the five measures and apply the fixed rule; put the winning form or fallback into the trial script, which the coordinator changed so that this issue only writes it here and the issue 1728 worker puts it in) and their limits, including the one-case projection, with any that did not run and why; the winner rule as frozen. It states that the figures are tuning results on pairs already seen.
+ 
+ The trial script and its test are not edited here; the issue 1728 worker does that before the switch-on, so that worker's build is not stopped.
+ 
+@@ -170,5 +170,6 @@
+ 
+ - The file holds the exact form and limit in a shape that can be copied into the trial script, and its figures equal those of the `score` output.
+ - It holds no issue title, body, index line or per-issue score.
++- It records each of the five steps with its limits and states the one-case projection, or says why one is missing (M2).
+ - The estimated tokens of one filing on the full list under the chosen form are stated against the trial script's limits (`FILING_TOKENS`, `REQUEST_TOKENS`, `QUESTION_TOKENS`).
+ - `git status --short` shows no change under `.dev/issues/1104/`, `src/`, or any file of issue 1728, and nothing under `research/data/`.

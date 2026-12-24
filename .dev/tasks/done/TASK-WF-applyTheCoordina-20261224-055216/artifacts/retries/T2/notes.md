@@ -1,0 +1,2 @@
+c3a594d7604f8bb27e74b967e04b6c8e3521d41e
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:182 ac=T2.AC1 chk=n,n,n,n The shared secret scanner (comment_scan.py, line 28) does not recognise a password that has a comma or semicolon among its first three characters, so such an issue is not held back; the scanner may not be changed in this task, and the limit goes into the follow-up issue text.
