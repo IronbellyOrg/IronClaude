@@ -334,18 +334,19 @@ def check_config_command(roles: bool, config_path: Path) -> None:
     """Validate the configuration, worktree and approvers list; write nothing.
 
     Reads the roster from GitHub only with --roles or when approver_roles is on. A
-    config with approvers_source always reads the list from GitHub once (one call),
-    and says which commit it read and whether the saved copy stood in for it.
+    config with approvers_source and approver_roles off reads the list from GitHub
+    once (one call), and says which commit it read and whether the saved copy stood
+    in for it. With roles on the retired source is ignored, and a note says so.
     """
     config = _load_config(config_path)
     source = config.approvers_source
     try:
         static_ids = cycle.validate_setup(config)
-        if source is None:
+        if config.approvers_file is not None:
             mtime, _ = cycle.approvers_summary(
                 config.approvers_file, allow_empty=config.approver_roles
             )
-        else:
+        elif source is not None:
             got = cycle.load_approvers(
                 config,
                 _make_runner(),
@@ -358,9 +359,11 @@ def check_config_command(roles: bool, config_path: Path) -> None:
         _config_exit(exc)
     click.echo("configuration is valid")
     click.echo(f"state_dir: {config.state_dir}")
-    if source is None:
+    if config.retired_source_ignored:
+        click.echo("note: approvers_source ignored (retired IronClaude list)")
+    if config.approvers_file is not None:
         click.echo(f"approvers_file mtime: {mtime}")
-    else:
+    elif source is not None:
         click.echo(f"approvers_source: {source.repo}@{source.branch}:{source.path}")
         click.echo(f"approvers_commit: {got.commit}")
         origin = "fresh" if got.origin == "fresh" else f"stale ({got.age_s}s)"
@@ -559,14 +562,24 @@ def _report(result: dispatch.SweepResult, dry_run: bool) -> tuple[list[str], int
     for name in result.would_run:
         lines.append(f"{_name(name)}: would_run")
     for item in result.skipped:
-        lines.append(f"{_name(item.name)}: skipped {item.reason}")
+        line = f"{_name(item.name)}: skipped {item.reason}"
+        if item.reason == "foreign_owner":
+            line += f": {dispatch.SKIP_REASONS['foreign_owner']}"
+        lines.append(line)
     for name in result.generated:
         lines.append(f"{_name(name)}: generated")
     unhealthy = any(
         c.killed or c.exit_code not in _CHILD_OK_EXITS for c in result.children
     )
+    # a config that is refused stays refused until a person fixes it
+    refused = any(
+        s.reason in ("config_invalid", "config_unreadable") for s in result.skipped
+    )
     if not result.ok:
         overall, code = f"sweep: error {result.error}", _EXIT_UNHEALTHY
+    elif refused:
+        overall = "sweep: unhealthy (a config was refused)"
+        code = _EXIT_UNHEALTHY
     elif result.waiting_until is not None:
         overall = f"sweep: waiting until {cycle.format_utc(result.waiting_until)}"
         code = 0

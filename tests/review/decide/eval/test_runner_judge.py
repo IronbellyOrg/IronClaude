@@ -197,6 +197,28 @@ def test_judge_needs_judges_in_the_study(env, capsys):
     )
 
 
+@pytest.mark.parametrize(
+    "field,model",
+    [
+        ("model", "glm-5.4"),
+        ("model", "claude-gw-glm-5-4"),
+        ("launch_model", "claude-gw-glm-5.4"),
+    ],
+)
+def test_a_judge_on_glm_is_refused_before_any_call(env, capsys, field, model):
+    """The owner, 2026-12-23: "remove glm 5.4 from all testing"."""
+    env.fakes.delay = 0
+    env.build(arms=[T1B], n_cases=1, repeats=1)
+    assert env.run("--repeat", "1") == 0
+    cfg = json.loads((env.root / "study.json").read_text())
+    cfg["judges"][0][field] = model
+    (env.root / "study.json").write_text(json.dumps(cfg))
+    before = len(env.fakes.calls)
+    assert fk.invoke(runner.judge_main, env.args()) == 1
+    assert "which is out of all testing" in capsys.readouterr().err
+    assert len(env.fakes.calls) == before
+
+
 # ---------------------------------------------------------------- the key rule (RV-2, FR-A-028)
 
 

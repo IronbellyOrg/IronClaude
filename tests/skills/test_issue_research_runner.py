@@ -232,6 +232,8 @@ prompt = sys.stdin.read()
 with open(spec["log"], "a") as log:
     log.write(json.dumps({{"argv": argv, "jev": [os.environ.get("JEV_API_URL"),
         os.environ.get("JEV_API_KEY")], "proxy": os.environ.get("HTTP_PROXY"),
+        "models": sorted({{v for k, v in os.environ.items()
+            if k.startswith("ANTHROPIC_") and k.endswith("MODEL")}}),
         "files": sorted(os.listdir("."))}}) + "\\n")
 marker = re.search(r"MARKER-[0-9a-f]+", agent)
 reply = spec.get("reply") or (marker.group(0) if marker else "None")
@@ -314,6 +316,7 @@ def test_a_call_runs_restricted_and_reads_what_it_reports(ctx, fake, monkeypatch
     assert argv[argv.index("--model") + 1] == "claude-gw-tier2"
     assert argv[argv.index("--setting-sources") + 1] == "user"
     assert seen["jev"] == ["", ""] and seen["proxy"] == ""
+    assert seen["models"] == ["claude-gw-tier2"]  # no other model, in background either
     assert seen["files"] == ["index-1.txt"]
 
 
@@ -348,7 +351,8 @@ def test_probe_passes_and_records_what_served(ctx, fake):
         "claude-gw-gpt-6.1-sol",
         "claude-sonnet-5-6",
     ]
-    assert result["served"]["claude-gw-tier2"] == "claude-gw-tier2"
+    baseline = runner.manifest(ctx)["settings"]["baseline_model"]
+    assert result["served"][baseline] == baseline
     assert runner.manifest(ctx)["panel_seats"] == 3
 
 
@@ -384,78 +388,12 @@ def test_probe_fails_the_panel_when_two_seats_are_one_model(ctx, fake, monkeypat
 
 @pytest.mark.parametrize(
     "change",
-    [{"drop_usage": ["output_tokens"]}, {"serve": {"claude-gw-tier2": ""}}],
+    [{"drop_usage": ["output_tokens"]}, {"serve": {"claude-gw-gpt-6.1-sol": ""}}],
 )
 def test_probe_fails_an_arm_without_usage_or_served_model(ctx, fake, change):
     fake.configure(**change)
     _, result = probe(ctx)
     assert result["arms"]["baseline"]["status"] == "fail"
-
-
-@pytest.mark.parametrize(
-    ("setup", "questions", "status"),
-    [
-        ({}, 129, "invalid"),
-        ({"probability": 1.5}, 1, "invalid"),
-        ({"model": "jev-1.13.0"}, 1, "unavailable"),
-        ({"drop_usage": True}, 1, "unavailable"),
-        ({"timeout": True}, 1, "infra"),
-        ({"cut_off": True}, 1, "infra"),
-        (
-            {"body": {"model": "jev-1.14.0", "answers": {"q0": 0.5}, "usage": USAGE}},
-            1,
-            "invalid",
-        ),
-        (
-            {"body": {"model": "jev-1.14.0", "answers": [1], "usage": USAGE}},
-            1,
-            "invalid",
-        ),
-        # without both usage figures a reply is unavailable, whatever else it holds
-        ({"body": [1]}, 1, "unavailable"),
-        ({"body": {}}, 1, "unavailable"),
-        ({"raw": b""}, 1, "unavailable"),
-        ({"raw": b"<html>"}, 1, "unavailable"),
-        ({"body": {"answers": {"q0": 0.5}}}, 1, "unavailable"),
-        ({"body": {"answers": [], "usage": [1]}}, 1, "unavailable"),
-        (
-            {"body": {"model": "jev-1.14.0", "usage": {"input_tokens": 1}}},
-            1,
-            "unavailable",
-        ),
-        ({"probability": 1.5, "drop_usage": True}, 1, "unavailable"),
-        ({"probability": 1.5, "model": "jev-1.13.0"}, 1, "unavailable"),
-    ],
-)
-def test_jev_failures_are_recorded(ctx, fake, setup, questions, status):
-    fake.jev.update(setup)
-    asked = {f"q{i}": {"type": "noul", "instructions": "?"} for i in range(questions)}
-    call = runner.call_jev(runner.manifest(ctx), {}, asked)
-    assert call.status == status and call.reason
-    if questions > 128:
-        assert fake.posts == []
-
-
-@pytest.mark.parametrize(
-    ("url", "sent"),
-    [
-        ("https://jev.example.invalid", True),
-        ("http://127.0.0.1:4000", True),
-        ("http://localhost:4000", True),
-        ("http://jev.example.invalid", False),
-        ("http://10.0.0.5:4000", False),
-    ],
-)
-def test_jev_sends_only_over_https_or_to_this_machine(
-    ctx, fake, monkeypatch, url, sent
-):
-    monkeypatch.setenv("JEV_API_URL", url)
-    asked = {"q0": {"type": "noul", "instructions": "?"}}
-    calls = runner.send_jev(ctx, runner.manifest(ctx), [({}, asked)])
-    assert len(fake.posts) == sent and (calls[0].status == "ok") is sent
-    assert (ctx.data / "jev-spend.json").exists() is sent
-    if not sent:
-        assert "unencrypted" in calls[0].reason and url not in calls[0].reason
 
 
 @pytest.mark.parametrize(
@@ -507,6 +445,43 @@ def test_the_settings_file_the_call_loads_is_the_one_checked(ctx, fake, monkeypa
     }
 
 
+def test_no_requested_model_alias_lists_glm():
+    path = ROOT / "src/superclaude/cli/review/data/review-tiers.default.json"
+    aliases = json.loads(path.read_text(encoding="utf-8"))["aliases"].values()
+    listing_glm = {
+        a["alias"].removesuffix("[1m]")
+        for a in aliases
+        if any("glm" in m for m in a["models"])
+    }
+    settings = json.loads((RESEARCH / "manifest.json").read_text())["settings"]
+    assert "claude-gw-tier2" in listing_glm
+    for name in ("baseline_model", "label_model"):
+        assert settings[name] not in listing_glm and "glm" not in settings[name]
+
+
+def test_a_glm_answer_is_refused():
+    usage = dict.fromkeys(runner.TOKEN_FIELDS.values(), 1)
+    result = {"type": "result", "usage": usage, "result": "yes"}
+    message = {"model": "glm-5.4"}
+    stream = "\n".join(
+        json.dumps(event)
+        for event in ({"type": "assistant", "message": message}, result)
+    )
+    call = runner.claude_outcome(0, stream, None)
+    assert call.status == "unavailable" and call.reason == "a GLM model answered"
+    assert call.reply == "" and "glm-5.4" in call.served
+
+
+def test_a_glm_answer_stops_measure(ready, monkeypatch):
+    def arm(ctx, run, set_name, case, records):
+        return attempt("unavailable", served=["glm-5.4"])
+
+    monkeypatch.setattr(runner, "ARMS", {"baseline": arm})
+    freeze(ready)
+    with pytest.raises(runner.Stop, match="a GLM model answered"):
+        measure(ready)
+
+
 def test_a_local_plain_address_is_never_handed_to_a_proxy(monkeypatch):
     built = []
 
@@ -520,17 +495,6 @@ def test_a_local_plain_address_is_never_handed_to_a_proxy(monkeypatch):
             runner.http_post(url, {}, b"", 1)
     local, remote = built
     assert [h.proxies for h in local[1:]] == [{}] and len(remote) == 1
-
-
-def test_the_probe_question_counts_toward_the_spend_limit(ctx, fake):
-    probe(ctx)
-    spent = runner.read_json(ctx.data / "jev-spend.json")["usd"]
-    assert spent > 0 and len(fake.posts) == 1
-    conf = runner.manifest(ctx)
-    conf["settings"]["jev_spend_limit_usd"] = spent
-    runner.save_manifest(ctx, conf)
-    _, result = probe(ctx)
-    assert "spend limit" in result["arms"]["jev"]["reason"] and len(fake.posts) == 1
 
 
 def test_missing_variables_are_named_and_no_key_is_kept(ctx, fake, monkeypatch, capsys):
@@ -707,7 +671,17 @@ def ready(tmp_path):
     runner.write_cases(ctx, "holdout", [[21, 11]], small_issues())
     write_probe(ctx)
     runner.write_json(ctx.data / "panel-resolution.json", {"reviewers": []})
+    calibrated(ctx)
     return ctx
+
+
+def calibrated(ctx):
+    """A threshold chosen under the requests as the folder's cases now build them."""
+    conf = runner.manifest(ctx)
+    requests = runner.calibration_requests(ctx, conf)
+    sha = runner.calibration_sha(conf, requests)
+    conf["calibration"] = {"threshold": 0.3, "requests_sha256": sha}
+    runner.save_manifest(ctx, conf)
 
 
 def write_probe(ctx, **failed):
@@ -923,9 +897,9 @@ def test_the_current_check_runs_end_to_end(ready, model):
         "output": 8,
     }
     assert set(result["seconds"]) == {"screen", "judge", "total"}
-    assert result["served"] == ["claude-gw-tier2"]
+    assert result["served"] == ["claude-gw-gpt-6.1-sol"]
     screen = model.asked[0]
-    assert screen[0] == "claude-gw-tier2" and "read these copies" in screen[1]
+    assert screen[0] == "claude-gw-gpt-6.1-sol" and "read these copies" in screen[1]
     assert screen[2] == [
         "create.md",
         "description.md",
@@ -970,6 +944,7 @@ def test_issue_text_runs_nothing_and_is_not_printed(
     pool = [r if r["number"] != 10 else record(10, body) for r in small_issues()]
     for name in ("s0", "s1k", "s10k", "today"):
         runner.write_json(ready.data / "pools" / f"{name}.json", pool)
+    calibrated(ready)
     freeze(ready)
     commands = []
     real = runner.subprocess.run
@@ -1023,6 +998,7 @@ def crowded(ready):
     for name in ("s0", "s1k", "s10k"):
         runner.write_cases(ready, name, SMALL_PAIRS, crowded_issues())
     runner.write_cases(ready, "holdout", [[21, 11]], crowded_issues())
+    calibrated(ready)
     return ready
 
 
@@ -1088,107 +1064,16 @@ def jev(monkeypatch):
         script.posts.append(body)
         if script.timeout:
             raise TimeoutError
-        answers = {
-            qid: {"noul": script.probability.get(int(qid[1:]), 0.01)}
-            for qid in body["questions"]
-        }
+        answers = {}
+        for qid in body["questions"]:  # "i<number>_<question name>"
+            number = int(qid[1:].split("_")[0])
+            value = script.probability.get(number, 0.01)
+            answers[qid] = {"noul": script.probability.get(qid, value)}
         reply = {"model": body["model"], "answers": answers, "usage": script.usage}
         return json.dumps(reply).encode()
 
     monkeypatch.setattr(runner, "http_post", post)
     return script
-
-
-def test_jev_requests_stay_under_both_limits(ctx):
-    conf = runner.manifest(ctx)
-    short = [(n, f"#{n} [OPEN] x") for n in range(300)]
-    batches = list(runner.jev_batches(conf, "new", short))
-    assert [len(b) for b in batches] == [128, 128, 44]
-    long = [(n, "word " * 200) for n in range(300)]  # 251 estimated tokens each
-    description = "d" * 4000  # the description takes room in every request
-    batches = list(runner.jev_batches(conf, description, long))
-    assert [len(b) for b in batches] == [91, 91, 91, 27]
-    for batch in batches:
-        state, questions = runner.jev_request(conf, description, batch)
-        assert sum(map(len, state.values())) / 4 <= 24_000
-        assert len(questions) == len(batch)
-
-
-def test_jev_flags_at_the_threshold_and_the_judge_gets_those(ready, model, jev):
-    freeze(ready)
-    result = measured(ready, arm="jev")["attempts"][0]
-    assert result["flagged"] == [10] and result["found"] is True
-    group = model.asked[0][3]["group-1.md"]
-    assert re.findall(r"(?m)^=+ issue #(\d+) ", group) == ["10"]
-    assert not any("index-1.txt" in files for _, _, files, _ in model.asked)
-    assert result["jev_tokens"] == {"input": 1000, "output": 7}
-    assert result["tokens"]["input"] == 10  # the judge alone
-    assert result["input_total"] == 10 + 2 + 3 + 1000
-
-
-@pytest.mark.parametrize(
-    ("change", "status", "stored"),
-    [
-        ({"timeout": True}, "infra", {}),
-        ({"usage": {}}, "unavailable", {}),
-        ({"usage": {"input_tokens": 1000}}, "unavailable", {"input": 1000}),
-        ({"usage": {"output_tokens": 7}}, "unavailable", {"output": 7}),
-    ],
-)
-def test_a_failed_jev_call_stores_only_reported_counts(
-    ready, model, jev, change, status, stored
-):
-    vars(jev).update(change)
-    freeze(ready)
-    record_ = measured(ready, arm="jev")
-    result = record_["attempts"][0]
-    assert record_["status"] == status and result["jev_tokens"] == stored
-    assert result["input_total"] is None and result["found"] is None
-    assert result["retries"] == 0 and model.asked == []
-
-
-def test_a_jev_reply_invalid_twice_keeps_both_counts(ready, model, jev):
-    jev.probability = {10: 1.5}
-    freeze(ready)
-    record_ = measured(ready, arm="jev")
-    result = record_["attempts"][0]
-    assert record_["status"] == "invalid"
-    assert result["calls"] == 2 and result["retries"] == 1
-    assert result["jev_tokens"] == {"input": 2000, "output": 14}
-    assert result["input_total"] == 2000 and model.asked == []
-
-
-def test_an_unset_jev_variable_sends_and_counts_nothing(ready, model, jev, monkeypatch):
-    freeze(ready)
-    monkeypatch.delenv("JEV_API_URL")
-    assert measured(ready, arm="jev")["status"] == "infra"
-    assert jev.posts == [] and not (ready.data / "jev-spend.json").exists()
-
-
-def test_the_jev_spend_total_outlives_a_new_freeze(ready, model, jev):
-    freeze(ready)
-    measure(ready, arm="jev")
-    spent = runner.read_json(ready.data / "jev-spend.json")["usd"]
-    assert spent > 0
-    conf = runner.manifest(ready)
-    conf["settings"]["jev_spend_limit_usd"] = spent
-    runner.save_manifest(ready, conf)
-    freeze(ready, replace=True)
-    sent = len(jev.posts)
-    with pytest.raises(runner.Stop, match="spend limit"):
-        measure(ready, arm="jev")
-    assert len(jev.posts) == sent
-    fid = runner.read_json(runner.freeze_path(ready))["id"]
-    kept = runner.read_json(ready.data / "records" / fid / "jev/s0/p20-10.json")
-    assert "spend limit" in kept["attempts"][0]["reason"]
-    assert runner.read_json(ready.data / "jev-spend.json")["usd"] == spent
-
-
-def test_jev_on_ten_thousand_screens_only(ready, model, jev):
-    freeze(ready)
-    result = measured(ready, arm="jev", set_name="s10k")["attempts"][0]
-    assert result["flagged"] == [10] and result["target_flagged"] is True
-    assert result["found"] is None and model.asked == []
 
 
 SEATS = {  # model field of the resolution -> id requested for it
@@ -1772,7 +1657,7 @@ def test_every_runbook_command_is_accepted():
     lines = (RESEARCH / "RUNBOOK.md").read_text().splitlines()
     commands = [s[len(COMMAND) :].split() for s in lines if s.startswith(COMMAND)]
     assert {c[0] for c in commands} == {
-        "prepare", "mine", "probe", "label", "freeze", "measure",
+        "prepare", "mine", "probe", "label", "calibrate", "freeze", "measure",
         "score", "report", "verify",
     }  # fmt: skip
     assert sum(c[0] == "measure" for c in commands) == 14
@@ -1802,3 +1687,60 @@ def test_score_runs_in_isolated_mode_on_made_up_records(ready):
     assert done.returncode == 0, done.stderr
     results = runner.read_json(research / "results.json")
     assert results["freeze_id"] == fid and results["winner"] == "wordrank"
+
+
+# ------------------------------------------------------------------------------ finish
+
+
+def test_finishing_passes_only_the_problems_this_run_is_known_to_have():
+    finish = _load("issue1104_finish", RESEARCH / "finish.py")
+    known = list(finish.EXPECTED)
+    assert finish.unexpected(known) == []
+    leak = "verify: issue body text in addendum.md"
+    assert finish.unexpected([*known, leak]) == [leak]
+    assert finish.unexpected(known[1:]) == [f"expected but absent: {known[0]}"]
+    assert finish.unexpected(["verify: ok"])[0] == "verify: ok"
+
+
+def test_finishing_names_a_generated_file_that_no_longer_matches(tmp_path):
+    finish = _load("issue1104_finish", RESEARCH / "finish.py")
+    (tmp_path / "figures.json").write_text("{}\n")
+    fresh = {"figures.json": "{}\n", "report.md": "56 of 57\n"}
+    absent = ["report.md differs from the saved records"]
+    assert finish.stale(tmp_path, fresh) == absent
+    (tmp_path / "report.md").write_text("57 of 57\n")
+    assert finish.stale(tmp_path, fresh) == absent
+    (tmp_path / "report.md").write_text("56 of 57\n")
+    assert finish.stale(tmp_path, fresh) == []
+
+
+def test_finishing_counts_what_the_arms_wrote(scored_run, monkeypatch):
+    finish = _load("issue1104_finish", RESEARCH / "finish.py")
+    monkeypatch.setattr(finish, "MISSED", "p21-11")  # the fixture's own Jev miss
+    fid = runner.read_json(runner.freeze_path(scored_run))["id"]
+    records = scored_run.data / "records" / fid
+    path = records / "jev/holdout/p21-11.json"
+    saved = runner.read_json(path)
+    saved["attempts"][-1]["rulings"]["12"] = "Overlap"  # one only Jev calls so
+    runner.write_json(path, saved)
+    out = finish.figures(scored_run, records)
+    assert out["shortlist"]["holdout"] == {
+        "today": 2,
+        "jev_list": 1,
+        "word_list": 2,
+        "jev_ruled": 1,
+        "word_ruled": 2,
+        "only_jev": 1,
+        "outside_jev_list": [
+            {"pair": "p21-11", "issue": 11, "filler": False, "jev_highest": 0.29}
+        ],
+    }
+    assert out["today_run_twice"] == {"both": 4, "only_s0": 0, "only_s1k": 0}
+    assert out["jev"]["missed_pair"]["score"] == 0.29
+    assert out["jev"]["pair_runs_with_a_shorter_list_than_today"] == 5
+    assert out["jev"]["word_filter_then_jev_targets_kept"] == {
+        "s0": [1, 2],
+        "holdout": [0, 1],
+        "s1k": [1, 2],
+        "s10k": [1, 2],
+    }

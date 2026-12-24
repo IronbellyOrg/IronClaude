@@ -1,0 +1,65 @@
+{
+  "about": "Invented stand-in for the counterexample: no options, no choice or timing, unexplained codes, a bare percentage, agent notes treated as the owner's, five choices in one question, no tested change and no effects.",
+  "card": {
+    "id": "d1",
+    "question": "Do Q17, Q9 and item 9 stand?",
+    "choice": "",
+    "why_now": "",
+    "options": [],
+    "premise_ids": [
+      "q17",
+      "q9"
+    ],
+    "authority_labels": [
+      "Owner ruling",
+      "Owner ruling"
+    ],
+    "premises": [
+      {
+        "id": "q17",
+        "text": "Green is usual.",
+        "label": "Owner ruling"
+      },
+      {
+        "id": "q9",
+        "text": "One coat is enough.",
+        "label": "Owner ruling"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Q7",
+        "meaning": "the seventh question about the shed"
+      }
+    ],
+    "pick": {
+      "option_id": "o3",
+      "beats_each_rival": [],
+      "confidence_level": "high",
+      "confidence_basis": "75% sure.",
+      "uncertainty": "Little."
+    },
+    "answer_question": "Accept all of them: the five choices?",
+    "answer_lines": [
+      "Answer yes: this does all five."
+    ],
+    "flips": [],
+    "effects": []
+  },
+  "findings": {
+    "no options": "options: missing or empty",
+    "no choice": "choice: missing or empty",
+    "no timing": "why_now: missing or empty",
+    "bare percentage": "pick.confidence_basis: call it uncalibrated",
+    "agent notes treated as the owner's": "premises[0]: no evidence entry and not labelled",
+    "five choices in one question": "one answer must not accept several cards",
+    "no tested change": "flips: missing or empty",
+    "no implications": "effects: missing or empty",
+    "the second agent note treated as the owner's": "premises[1]: no evidence entry and not labelled"
+  },
+  "unexplained": [
+    "Q17",
+    "Q9",
+    "item 9"
+  ]
+}

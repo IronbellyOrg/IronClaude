@@ -31,7 +31,7 @@ Named picker IDs select a model to try first, not a guaranteed backend. In [mode
 The [model-policy test](../../tests/skills/test_model_alias_policy.py) enforces these boundaries:
 
 - Skill and command `model:` frontmatter remains `opus`, `sonnet`, `haiku` or `inherit`. Existing per-call alias exceptions stay. A skill or command with no model field is still skipped. Every agent file except `README.md` states one explicit `model:` value: `inherit` for the 32 agents that had no line before issue #916, enforced by `test_every_agent_has_an_explicit_model_outcome`. The 12 agents that said `model: sonnet` now say `claude-gw-tier1b`, the tier the `sonnet` alias resolves to in a tier workspace; issue #932 (role tier limits must not apply to models named in agent files) is done in PR #983. Each plugin agent copy under `plugins/superclaude/agents/` carries the same `model:` value as its source, enforced by `test_plugin_agent_copies_carry_their_sources_model_line`. Outside a tier workspace `sonnet` follows Claude Code's own default while `claude-gw-tier1b` names a gateway tier; how those 12 agents run there is UNVERIFIED.
-- Ordinary agent frontmatter may also use a known tier picker ID or the picker ID of **any gateway model, whether or not it is in a tier** (owner decision of 2026-11-30, below), optionally ending in one `[1m]`. A picker ID is `claude-gw-` plus a lowercase slug of letters, digits, `.` and `-` (the spelling `gateway_alias` produces). Unknown tier-shaped names (`claude-gw-tier99`, `claude-gw-tier5a`), image-generation entries, malformed names, a doubled suffix and raw native IDs fail. Exact worker and owner pins below take precedence and do not gain this allowance.
+- Ordinary agent frontmatter may also use a known tier picker ID or the picker ID of **any gateway model, whether or not it is in a tier** (owner decision of 2026-11-30, below), optionally ending in one `[1m]`. A picker ID is `claude-gw-` plus a lowercase slug of letters, digits, `.` and `-` (the spelling `gateway_alias` produces). Unknown tier-shaped names (`claude-gw-tier99`, `claude-gw-tier5a`), image-generation entries, malformed names, a doubled suffix and raw native IDs fail. Exact worker and owner pins below take precedence and do not gain this allowance. Ordinary agent files may also use the two forms in "Stand-in names for agent files" below.
 - Known tier names come from packaged [ccsession-models.json](../../src/superclaude/skills/ccsession-tag/ccsession-models.json). The repository cannot list every model the gateway serves, so for a model name the test checks the spelling, not existence: `claude-gw-made-up-1.0` passes the test and is simply not served. The tier models of the packaged review data (through `assign_aliases`) are the curated set the tests use for examples. Review seats and display metadata add nothing. This static allowance establishes neither workspace access nor gateway availability.
 - **A model outside every tier has no tier fallback chain.** `named_fallback` returns nothing for it, so the proxy forwards the request as sent: if the gateway does not serve that model to the user, the request fails with the gateway's own error and no other model answers. A tier ID or a tier model keeps its fallback chain (see "Named requests, failover and evaluation attribution").
 - `MODEL_ID_LOCATIONS` permits tier and named gateway text in `src/superclaude/agents/` and `src/superclaude/cli/review/data/`. Its `src/superclaude/cli/eval/slots/` entry is an **UNVERIFIED conditional reserve**, only if slot data later ships there; the folder need not exist. No shipped eval framework is inferred from that reserve.
@@ -189,7 +189,85 @@ A named request outside every allowed tier has no tier fallback chain and reache
 
 For every evaluation attempt, retain requested picker ID, resolved native request, observed served ID and its evidence source, effort/context, and outcome separately. Stop new scoring and mark the attempt **INVALID** when unserved, substituted or served identity is unknown. A successful text reply or model self-identification does not prove which backend answered.
 
-The proxy logs `REQUEST alias=... -> real=...` on alias resolution. It separately emits `RESPONSE backend served model=...` only when a model field appears in its bounded initial response sample. There is no shared request identifier or guaranteed pairing: do not match concurrent lines by proximity. Missing metadata, a field outside the sample or absent attribution remains unknown. Frontend resolved-model telemetry is not independent backend proof. Never expose credentials or unrelated request bodies while collecting evidence.
+The proxy logs `REQUEST alias=... -> real=...` on alias resolution. It separately emits `RESPONSE backend served model=...` only when a model field appears in its bounded initial response sample. There is no shared request identifier or guaranteed pairing between these two lines: do not match concurrent lines by proximity. A request made with a stand-in name (see the next section) differs in one way: its answered `TIER` line holds both the name asked for and the model that answered, as the server reports it (`served=`). Missing metadata, a field outside the sample or absent attribution remains unknown. Frontend resolved-model telemetry is not independent backend proof. Never expose credentials or unrelated request bodies while collecting evidence.
+
+## Stand-in names for agent files
+
+An agent file can name its model by a stand-in instead of a fixed ID (issue 1716). The local proxy works out the real model on each request, so a changed slot value applies to the next request without a restart. A slot is one numbered entry in a tier's list, such as `T3Model02`. Either form may end in `[1m]`.
+
+| Form | Example line in an agent file | What answers |
+|---|---|---|
+| Family name, `claude-gw-current-<family>` | `model: claude-gw-current-claude-haiku` | The newest version of that family that a slot holds |
+| Bare slot, `claude-gw-t<tier>model<NN>` | `model: claude-gw-t3model02` | The model slot `T3Model02` holds, except GLM (below) |
+
+### Which kind of name to use
+
+- **Tier name** (`claude-gw-tier2`): you want that tier's list in its order.
+- **Family name:** you want one kind of model because it does this job well, and newer versions of it are welcome.
+- **Bare slot:** you want one place in a tier's list, whichever model is put there.
+- **Exact name** (`claude-gw-gpt-6.1-sol`): you want that model tried first. It is not a pin (see "Named requests, failover and evaluation attribution").
+
+The number in a bare slot name is the slot number, not a rank. Tier 4 lists its slots in the order 01, 04, 02, 03, so `claude-gw-t4model02` is its third model. A name means "the second best model of tier three" only while slot `T3Model02` holds that model, so whoever reorders models by benchmark results changes the slot values until number and rank agree.
+
+Stand-ins are for ordinary agent files only. Skill and command `model:` lines and the pinned agents do not take them. In a tier workspace `ccsession --model` stops with `<name> is a stand-in name, for agent files only`.
+
+### How the model is chosen
+
+An agent's request may use any tier. A person's own request (one without the `x-claude-code-agent-id` header) may use only the owner's tiers.
+
+**Family name.** The family is the model name without its version numbers and date: `claude-haiku-5-5` is `claude-haiku`, `gpt-6.1-sol` is `gpt-sol`, and `Qwen3.8-max` and `qwen4-max` are both `qwen-max`. The newest version wins, whichever slot holds it. A date only breaks a tie, and dates of different shapes or without a year are not reliably ordered. A model held in several slots is used where an exact request for it would use it, in the owner's tiers first. The backups are the other models of the same family, newest first; no other family answers.
+
+**Bare slot.** The named slot is tried first, then the rest of its tier in list order, each model once. **GLM rule:** every model whose family holds `glm` moves to the end of that list, so a bare slot holding GLM is answered by the first model of the tier's list that is not GLM, and GLM answers only when no other model can. Naming GLM asks for it: `claude-gw-current-glm` gets it.
+
+In both forms the context window is that of the first model to be tried, and a backup with a smaller window is skipped.
+
+### When the model behind a name changes
+
+| Change | Family name | Bare slot |
+|---|---|---|
+| A newer version of the same family is put in a slot | Moves to it on the next request | Changes only if it was put in that slot |
+| Another family is put in the slot | Follows its own family; refused if no slot holds that family any more | Answers with the new family |
+| A model moves to another slot | Follows the model | Answers with what its slot holds now |
+
+- **The agent's name.** An agent file that uses a stand-in has no digit in its file name or `name:`, so the name claims no version. The test enforces this.
+- **The logs.** The answered line of a stand-in request says which model was sent and which one the server reported (below).
+- **The tests.** [The model-name test](../../tests/skills/test_model_alias_policy.py) allows the two forms by rules, not by a list of model names, so a new version needs no test edit. A family must be that of a model in the packaged review tiers or of a non-image model the picker shows. A slot must be listed by a tier in `ccsession-models.json`; what it holds is not checked. Effort levels that the test refuses for a model of a family are refused for that family name too; a bare slot gets no effort check. The test also refuses `claude-gw-claude-...` and `claude-gw-anthropic-...`, because the proxy gives Claude models no such name. A passing test does not show that a name resolves in a given workspace.
+
+### Refusals, empty slots and failing models
+
+A refused request gets HTTP 400 `invalid_request_error` with `ccsession <name>: <reason>`. No model request is sent, and each refusal writes one `STAND-IN refused` line: `STAND-IN refused asked=<name> agent=<id>: <reason>`. A mistyped name (the first row below) writes other lines before it, among them a warning that the server's model list does not have the name.
+
+| Case | Reason |
+|---|---|
+| The name starts like a stand-in (`claude-gw-t<digit>` or `claude-gw-current-`), matches neither form and the server has no such model | `not a stand-in name; use claude-gw-current-<family> or claude-gw-t<tier>model<NN>` |
+| No tier lists the slot | `<slot> is not a slot of any tier` |
+| No slot the request may use holds the family | `no slot holds a <family> model` |
+| A slot is empty (unset) | `<slot> is not set (needed by <tier>)` |
+| Tier routing is off | `tier routing is off` |
+| The tier settings are broken in another way | the recorded problem |
+| A person's role lacks the slot's tier | `<tier> is not available to <user> (available: ...)` |
+
+One empty slot in any tier refuses every stand-in request. A model that fails after the name is resolved is handled as in "When the proxy tries another model". When the usage of every family model is exhausted, the reply says `ccsession: all <family> family models are out of usage`. An unreachable server gives HTTP 502 without switching.
+
+### Log lines and limits
+
+On a stand-in request every `TIER` line carries `asked=<name> agent=<id>`: right after `TIER <tier>: `, except on the answered line, where the two follow `; answered`, together with `served=<model>`:
+
+```text
+TIER tier4: T4Model02 -> claude-haiku-5-5; answered asked=claude-gw-current-claude-haiku agent=a1b2 served=claude-haiku-5-5 status=200 count=0
+```
+
+`asked=` is the name without `[1m]`. `agent=` is the agent's id, or `-` when there is none. `served=` is the model named in the reply, or `unknown`. A passed-over GLM slot adds a line that says so. No `REQUEST alias=` line is written for a stand-in.
+
+Limits:
+
+- `served=` is what the server reports, not proof of the backend.
+- `status=200` does not prove a complete reply: the line is also written when streaming fails.
+- The window of each stand-in is set when the session starts, so it can be wrong after a slot changes during the session.
+- A real server model whose name starts like a stand-in is refused while the server's model list cannot be fetched.
+- The two exact forms are reserved: they are never looked up as server model names.
+- The names work only through the local proxy.
+- **UNVERIFIED:** how Claude Code itself treats these names inside an agent (window, thinking and effort). No real model was called with them.
 
 ## Role-eval pilot (issue 915, 2026-11-30)
 

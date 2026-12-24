@@ -85,14 +85,12 @@ SKIP_REASONS: dict[str, str] = {
     "project_read_failed": "the repo's Projects could not be read (config generation)",
     "bad_name": "the Orca repo name is not a safe file name (config generation)",
     "bad_repo": "the origin owner/name is not a strict owner/name (config generation)",
-    "no_approvers_in_repo": "the project has no approvers list file on the trusted branch of the IronClaude repo (config generation)",
-    "approvers_read_failed": "the project's approvers list could not be read or is not a valid list (config generation)",
     "account_read_failed": "gh api user could not be read (config generation)",
     "generated_invalid": "the generated config failed its own validation and was removed (generation)",
     "path_in_tmp": "the Orca repo path is under /tmp (from the repo list)",
     "origin_unreadable": "git could not read the repo's origin (from the repo list)",
     "origin_not_github": "the repo's origin is not on github.com (from the repo list)",
-    "foreign_owner": "the repo's owner is not an allowed owner (from the repo list)",
+    "foreign_owner": "the repo's owner is not IronbellyOrg or IronbellyGroup: a personal repository, another organization or a fork held outside them is refused, and this computer's allowed_owners setting may leave one of the two out (the owner comes from the repo list or from the repo named in the config)",
 }
 
 _LAUNCHED = re.compile(r"^launched: ([1-9][0-9]{0,8})$", re.M)
@@ -214,7 +212,17 @@ def _enabled(path: Path) -> bool | None:
         raw = json.loads(path.read_bytes())
     except (OSError, ValueError, RecursionError):
         return None
-    return raw.get("enabled") if isinstance(raw, dict) else None
+    # a config with no key is valid and off (cycle.load_config), not unreadable
+    return raw.get("enabled", False) if isinstance(raw, dict) else None
+
+
+def _owner_left_out(config_path: Path, defaults: Defaults) -> bool:
+    """True when the config loads and this computer's ``allowed_owners`` lacks its owner."""
+    try:
+        owner = cycle.load_config(config_path).repo.split("/")[0]
+    except cycle.ConfigError:
+        return False  # no config yet, or a refused one: the sweep reports it further on
+    return owner.lower() not in {o.lower() for o in defaults.allowed_owners}
 
 
 def _opened_this_sweep(
@@ -414,6 +422,10 @@ def run_sweep(
             )
             continue
         config_path = _config_path(base, repo.name)
+        # before the first-run retry below, which could switch such a config on
+        if _owner_left_out(config_path, defaults):
+            skipped.append(Skipped(repo.name, "foreign_owner"))
+            continue
         if not config_path.exists():
             if (
                 dry_run

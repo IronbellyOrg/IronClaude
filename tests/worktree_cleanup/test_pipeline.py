@@ -363,6 +363,36 @@ def test_assess_with_a_reason_and_no_pull_request_needs_a_save_not_a_keep(wc, wo
     )
 
 
+@pytest.mark.parametrize("sent_then_deleted", [False, True])
+def test_assess_keeps_a_worktree_whose_results_are_on_no_remote_branch(
+    wc, world, sent_then_deleted
+):
+    """Rule 9 through assess (issue 917): never sent, or sent to a branch since deleted."""
+    from .test_verbs import FAR, canned_git
+
+    path = world.add("gone", state="", dev=False)
+    results = ".dev/decide/shadow/dev/917-gone.jsonl"
+    (path / results).parent.mkdir(parents=True)
+    (path / results).write_text("{}\n", encoding="utf-8")
+    canned_git(world)
+    remote = world.tmp / "remote.git"
+    if sent_then_deleted:
+        git_in(path, "add", "-f", results)
+        git_in(path, "commit", "-q", "-m", "results")
+        git_in(path, "push", "-q", str(remote), "HEAD:refs/heads/results")
+        git_in(path, "fetch", "-q", str(remote), "+refs/heads/*:refs/remotes/origin/*")
+        assert wc.read_shadow_state(world.runner, str(path)) == ""
+        git_in(remote, "update-ref", "-d", "refs/heads/results")
+    found = wc.find_worktrees(world.runner, str(world.tmp))
+    (wt, orca), _problem = wc.resolve_selector(found, "gone")
+    world.runner.register_worktree(wt.path)
+    got = wc.assess(
+        world.runner, wc.settings(world.env()), wt, orca, wc.scan_processes(world.proc), FAR,
+        [str(world.tmp)], True, reason="abandoned", fetch=True,
+    )  # fmt: skip
+    assert (got.decision.rule, got.decision.reason) == (9, wc.SHADOW_UNPUSHED)
+
+
 def test_git_branch_d_refuses_after_a_squash_merge(throwaway_repo):
     repo = throwaway_repo
     path = repo.add_worktree("topic")

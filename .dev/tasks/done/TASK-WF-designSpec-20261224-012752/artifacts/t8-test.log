@@ -1,0 +1,6 @@
+$ uv run pytest tests/skills/test_model_alias_policy.py tests/skills/test_decide_v0_primitive.py -q
+241 passed, 1 warning in 13.10s
+$ uv run ruff check tests/skills
+All checks passed!
+$ uv run ruff format --check tests/skills
+182 files already formatted

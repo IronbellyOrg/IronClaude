@@ -38,7 +38,7 @@ Content for the template to save at `~/.config/superclaude/issue-watch-defaults.
   "trigger_label": "issue-watch:trigger",
   "approval_field": "Approved",
   "approval_option": "Yes",
-  "allowed_owners": ["IronbellyOrg"],
+  "allowed_owners": ["IronbellyOrg", "IronbellyGroup"],
   "projects": {}
 }
 ```
@@ -59,7 +59,7 @@ The approval is the organization issue field `Approved` (single select, option `
 
 ## 7. Credentials
 
-The launch-level guard is text-only. The launch account approves through its maintain or admin role by default, like any role holder (the config sets `approval_launch_account_allowed` to `false` to opt out); it also approves when it is hand-listed on a local approvers file (with `approvers_source` the watcher drops the launch account from the repository list, so the list never lets it approve). Where it does approve, launched agents and workers should hold a token with no issues or projects write, or the watcher should run under a dedicated launch login. Until then the first-run report and `check-config` print `warning: approver_is_launch_account (static_list)` when a local approvers file holds the launch account (`static_list_ignored` when the repository list holds it, which the watcher then drops). The generator no longer reads the repository's maintainers: the config it writes holds `"approver_roles": "on"`, and the watcher reads the maintain and admin role holders itself in every cycle, so the watcher's token must be allowed to list the repository's collaborators (the read-only check of 2026-12-03 confirmed this once, for one host's `gh` credential only; `docs/designs/issue-watcher-setup.md` section 3.6).
+The launch-level guard is text-only. The launch account approves through its maintain or admin role by default, like any role holder (the config sets `approval_launch_account_allowed` to `false` to opt out); it also approves when it is hand-listed on a local approvers file (with `approvers_source` the watcher drops the launch account from the repository list, so the list never lets it approve). Where it does approve, launched agents and workers should hold a token with no issues or projects write, or the watcher should run under a dedicated launch login. Until then the first-run report and `check-config` print `warning: approver_is_launch_account (static_list)` when a local approvers file holds the launch account, and `(static_list_ignored)` when the retired repository list holds it while `approver_roles` is off (the watcher then drops it). With role approval on that list is not read, so that warning no longer appears; a config with no list prints `approver_is_launch_account (role)` when the launch account can approve by its role. All three warnings need `owner_account_id` to be set. The generator no longer reads the repository's maintainers: the config it writes holds `"approver_roles": "on"`, and the watcher reads the maintain and admin role holders itself in every cycle, so the watcher's token must be allowed to list the repository's collaborators (the read-only check of 2026-12-03 confirmed this once, for one host's `gh` credential only; `docs/designs/issue-watcher-setup.md` section 3.6).
 
 ## 8. Hosts must install guard version 2
 

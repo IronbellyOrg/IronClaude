@@ -1,4 +1,4 @@
-"""Task 6: the eight rules, their reasons, and the table. All facts are built by hand;
+"""Task 6: the nine rules, their reasons, and the table. All facts are built by hand;
 ``decide`` is pure, so no process, folder or network is touched here."""
 
 from __future__ import annotations
@@ -243,7 +243,7 @@ def test_the_first_failed_rule_is_the_one_shown(wc, good):
 
 
 def test_reasons_are_the_strings_of_the_spec(wc):
-    """Every reason the spec table names for rules 1 to 8 appears in the rule code."""
+    """Every reason the spec table names for rules 1 to 9 appears in the rule code."""
     import inspect
 
     text = (
@@ -263,6 +263,7 @@ def test_reasons_are_the_strings_of_the_spec(wc):
         + inspect.getsource(wc._rule7)
         + inspect.getsource(wc._rule8)
     )
+    assert wc.SHADOW_UNPUSHED == "shadow results not on GitHub"
     for words in ("is open", "issue lookup failed", "changed tracked file", "untracked file", "outside .dev",
                   "ignored local state:", "saved copy failed:", "in use: process", "holds another checkout",
                   "git operation in progress", "(needs", "pinned in Orca", "keep file present"):  # fmt: skip

@@ -1,0 +1,1 @@
+{"schema":"review-panel/1","template_id":"decide-quick-duo","version":"1.0.0","description":"Decide quick eval panel: two seats, both Tier 3 (GLM 5.4 and Qwen 4 Max).","distinct_across_slots":true,"apply_to":["first"],"slots":[{"slot_id":"quick","tier":"tier3","count":1,"strategy":"fixed"},{"slot_id":"peer1","tier":"tier3","count":1,"strategy":"random","seed":35}]}

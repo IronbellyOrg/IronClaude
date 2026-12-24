@@ -3,8 +3,9 @@
 Standard library only. The model reasons; this module checks and writes files
 (requirements FR-A-012, FR-A-013, FR-A-015, FR-A-016, FR-A-018; contract sections
 2 to 6). Exit codes: 0 READY, 20 PARTIAL, 21 EMPTY, 22 schema or version
-mismatch, 2 usage (missing or forbidden key, collision), 1 only when
-`result.json` cannot be written.
+mismatch, 2 usage (missing or forbidden key, collision, `config` and `depth` that
+disagree), 1 only when `result.json` (or the `run-clock.json` that `intake` starts) cannot
+be written. Amendments A1 to A10 of the merged design (source section 4.1) are applied here.
 """
 
 from __future__ import annotations
@@ -40,6 +41,46 @@ EXIT_MISMATCH, EXIT_FAILURE, EXIT_USAGE = 22, 1, 2
 
 REPO = "IronbellyOrg/IronClaude"
 DEPTHS = ("quick", "standard", "deep")
+# Amendment A1 (merged design, source section 4.1): the depth each named configuration
+# belongs to. `v0` is not listed: it accepts any depth and echoes it. A name that is not
+# listed here (an eval arm's own label) names no depth, so only `depth` decides.
+CONFIG_DEPTH = {
+    "quick-t3": "quick",
+    "quick-t4": "quick",
+    "direct-t3": "quick",
+    "direct-t4": "quick",
+    "quick-worker-tier2": "quick",
+    "quick-duo": "quick",
+    "quick-trio": "quick",
+    "standard": "standard",
+    "deep": "deep",
+    "deep-opus": "deep",
+}
+V0 = "v0"
+# With no `config`, `depth` picks one of these (amendment A1, rule 4 and 18.1 rule 1).
+DEPTH_CONFIG = {"quick": "quick-t3", "standard": "standard", "deep": "deep"}
+# Switched off for now (issue 917): only `v0` runs. `intake` refuses every name here before
+# any model call, and a request that names neither `config` nor `depth` runs `v0`. The full
+# pipeline does not finish a run and a quick seat that reads a file is recorded as unknown.
+NOT_READY = tuple(CONFIG_DEPTH)
+# Configurations whose result has no pack: `v0` and the `v0` prompt run by a Tier 2 worker.
+PACKLESS_CONFIGS = (V0, "quick-worker-tier2")
+REPLY_ROUTES = ("dispatch-reply", "person-only", "none")
+RESULT_EXTRA_KEYS = (
+    "verified",
+    "checks_run",
+    "preflight_calls",
+    "panel_resolution_path",
+    "invalid_calls",
+    "panel",
+    "timings",
+    # a pipeline run (spec section 11)
+    "module_version",
+    "min_cli_version",
+    "digests",
+    "independence",
+    "stage_limit",
+)
 CLASSES = ("DECIDED", "LOCKED", "MOVED", "OPEN")
 STATUSES = ("ok", "BLOCKED", "failed")
 CONFIDENCE = ("high", "moderate", "low")
@@ -103,9 +144,69 @@ def validate_request(obj: Any) -> list[str]:
         t = obj["stage_timeout_s"]
         if isinstance(t, bool) or not isinstance(t, (int, float)) or t <= 0:
             problems.append("stage_timeout_s must be a number above 0")
-    if "origin" in obj and not isinstance(obj["origin"], dict):
-        problems.append("origin must be an object")
+    if "origin" in obj:
+        problems += _origin_problems(obj["origin"])
+    if "preflight_ref" in obj and not (
+        isinstance(obj["preflight_ref"], str) and os.path.isabs(obj["preflight_ref"])
+    ):
+        problems.append("preflight_ref must be an absolute path")
+    problems += _config_depth_problems(obj)
     return problems
+
+
+def _origin_problems(origin: Any) -> list[str]:
+    if not isinstance(origin, dict):
+        return ["origin must be an object"]
+    route = origin.get("reply_route")
+    if "reply_route" in origin and route not in REPLY_ROUTES:
+        return [f"origin.reply_route must be one of {', '.join(REPLY_ROUTES)}"]
+    return []
+
+
+def _config_depth_problems(obj: dict[str, Any]) -> list[str]:
+    """Amendment A1: `config` and `depth` may both be given only when they agree."""
+    config, depth = obj.get("config"), obj.get("depth")
+    if (
+        isinstance(config, str)
+        and config in CONFIG_DEPTH
+        and depth in DEPTHS
+        and CONFIG_DEPTH[config] != depth
+    ):
+        return [
+            f"config {config!r} belongs to depth {CONFIG_DEPTH[config]!r}, "
+            f"but the request says depth {depth!r}"
+        ]
+    return []
+
+
+def resolve_config_depth(request: dict[str, Any]) -> tuple[str, str]:
+    """The (config, depth) a valid request runs (amendment A1, source section 4.1).
+
+    Only `config`: the depth of that configuration. Only `depth`: the configuration of that
+    depth (`quick` is `quick-t3`). Both: they agree (intake refused them otherwise); `v0` and
+    an unlisted name take the given depth. Neither: `standard` and `standard`, or `v0` at
+    `standard` while `NOT_READY` names configurations."""
+    config, depth = request.get("config"), request.get("depth")
+    if config is None:
+        if depth is None:
+            return (V0 if NOT_READY else "standard"), "standard"
+        return DEPTH_CONFIG[depth], depth
+    if depth is None:
+        depth = CONFIG_DEPTH.get(config, "standard")
+    return config, depth
+
+
+def switched_off(request: Any) -> str | None:
+    """Why a valid request may not run (``NOT_READY``), else None.
+
+    ``intake`` and the two later commands that lead to a call ask this; an invalid request is
+    theirs to report."""
+    if validate_request(request):
+        return None
+    config, _ = resolve_config_depth(request)
+    if config not in NOT_READY:
+        return None
+    return f"configuration {config} is switched off: only {V0} runs"
 
 
 def _decision_problems(decisions: Any) -> list[str]:
@@ -270,6 +371,132 @@ def validate_reply(obj: Any, request: dict[str, Any]) -> list[str]:
     return failed + extras
 
 
+def _timings_problems(timings: Any) -> list[str]:
+    """`timings` of a result: `panel_s` (null needs a `panel_s_reason`) and optional `smoke_s`."""
+    if not isinstance(timings, dict):
+        return ["timings must be an object"]
+    problems: list[str] = []
+
+    def is_seconds(value: Any) -> bool:
+        return (
+            not isinstance(value, bool)
+            and isinstance(value, (int, float))
+            and value >= 0
+        )
+
+    if "panel_s" in timings and not (
+        timings["panel_s"] is None or is_seconds(timings["panel_s"])
+    ):
+        problems.append("timings.panel_s must be a number of seconds or null")
+    if "panel_s" in timings and timings["panel_s"] is None:
+        reason = timings.get("panel_s_reason")
+        if not (isinstance(reason, str) and reason.strip()):
+            problems.append(
+                "timings.panel_s is null, so timings.panel_s_reason must say why"
+            )
+    if "panel_s_reason" in timings and not isinstance(timings["panel_s_reason"], str):
+        problems.append("timings.panel_s_reason must be a string")
+    if "smoke_s" in timings and not (
+        timings["smoke_s"] is None or is_seconds(timings["smoke_s"])
+    ):
+        problems.append("timings.smoke_s must be a number of seconds or null")
+    return problems
+
+
+def validate_result_extras(extra: Any, config: str) -> list[str]:
+    """Problems with the optional result fields a pipeline writes (amendment A4); empty when ok.
+
+    `verified` is false for quick and `v0` and may be true only for the full pipeline;
+    `checks_run` is empty for quick."""
+    if not isinstance(extra, dict):
+        return ["result fields must be an object"]
+    problems = [
+        f"unknown result field: {k}" for k in extra if k not in RESULT_EXTRA_KEYS
+    ]
+    quick_like = config == V0 or CONFIG_DEPTH.get(config) == "quick"
+    if "verified" in extra:
+        if not isinstance(extra["verified"], bool):
+            problems.append("verified must be true or false")
+        elif extra["verified"] and quick_like:
+            problems.append("verified must be false for quick and v0")
+    if "checks_run" in extra:
+        checks = extra["checks_run"]
+        if not (isinstance(checks, list) and all(isinstance(c, str) for c in checks)):
+            problems.append("checks_run must be a list of strings")
+        elif checks and quick_like:
+            problems.append("checks_run must be empty for quick and v0")
+    if "preflight_calls" in extra and not (
+        _is_int(extra["preflight_calls"]) and extra["preflight_calls"] >= 0
+    ):
+        problems.append("preflight_calls must be an integer of at least 0")
+    path = extra.get("panel_resolution_path")
+    if "panel_resolution_path" in extra and not (
+        path is None or (isinstance(path, str) and os.path.isabs(path))
+    ):
+        problems.append("panel_resolution_path must be an absolute path or null")
+    if "invalid_calls" in extra and not (
+        isinstance(extra["invalid_calls"], list)
+        and all(isinstance(c, str) and c for c in extra["invalid_calls"])
+    ):
+        problems.append("invalid_calls must be a list of attempt ids")
+    if "panel" in extra:
+        panel = extra["panel"]
+        if not isinstance(panel, dict):
+            problems.append("panel must be an object")
+        elif "seats" in panel and not (
+            isinstance(panel["seats"], list)
+            and all(isinstance(s, dict) for s in panel["seats"])
+        ):
+            problems.append("panel.seats must be a list of objects")
+    if "timings" in extra:
+        problems += _timings_problems(extra["timings"])
+    limit = extra.get("stage_limit", "none set")
+    if limit != "none set" and not (isinstance(limit, (int, float)) and limit > 0):
+        problems.append('stage_limit must be a number above 0 or "none set"')
+    for key in ("module_version", "min_cli_version"):
+        if key in extra and not (isinstance(extra[key], str) and extra[key]):
+            problems.append(f"{key} must be a non-empty string")
+    for key in ("digests", "independence"):
+        if key in extra and not isinstance(extra[key], dict):
+            problems.append(f"{key} must be an object")
+    return problems
+
+
+def _blocked_row(row_id: str, cause: str) -> dict[str, Any]:
+    return {
+        "id": row_id,
+        "class": "OPEN",
+        "status": "BLOCKED",
+        "pick_option_id": None,
+        "pick_text": "",
+        "rationale": cause,
+    }
+
+
+def _graded_problems(
+    request: Any, graded: list[dict[str, Any]], added: dict[str, set[str]]
+) -> list[str]:
+    """Problems with rows the full pipeline built itself, under the same pick rules as a graded
+    reply. `added` holds, by decision id, the option ids the pipeline added to the request's."""
+    problems = [p for row in graded for p in validate_row(row)]
+    decisions = request["decisions"]
+    if [r.get("id") for r in graded] != [d["id"] for d in decisions]:
+        return [*problems, "one row for each decision, in the order of the request"]
+    for decision, row in zip(decisions, graded):
+        asked = {o["id"] for o in decision.get("options") or []}
+        where, pick = f"row {row.get('id')}", row.get("pick_option_id")
+        status = row.get("status")
+        if status != "ok":
+            if pick is not None:
+                problems.append(f"{where}: only an ok row has a pick")
+        elif pick is None:
+            if asked and row.get("class") == "OPEN":
+                problems.append(f"{where}: an OPEN row with options needs a pick")
+        elif pick not in asked | added.get(decision["id"], set()):
+            problems.append(f"{where}: option id not in the request and not added")
+    return problems
+
+
 def _build(
     path: Path,
     request: Any,
@@ -277,6 +504,14 @@ def _build(
     models_path: str,
     started: str,
     finished: str,
+    *,
+    pack_path: str | None = None,
+    extra: dict[str, Any] | None = None,
+    blocked: dict[str, str] | None = None,
+    calls: dict[str, Any] | None = None,
+    graded: list[dict[str, Any]] | None = None,
+    added: dict[str, set[str]] | None = None,
+    awaiting: bool = False,
 ) -> tuple[int, dict[str, Any] | None, list[str]]:
     """(exit code, result object or None, error lines). Touches no file."""
     problems = validate_request(request)
@@ -290,39 +525,73 @@ def _build(
         )
     if os.path.lexists(path):
         return EXIT_USAGE, None, [f"result file already exists: {path}"]
+    config, depth = resolve_config_depth(request)
+    blocked = blocked or {}
+    problems = validate_result_extras(extra, config) if extra is not None else []
+    unknown = sorted(set(blocked) - {d["id"] for d in request["decisions"]})
+    problems += [f"blocked id is not a decision of the request: {i}" for i in unknown]
+    if pack_path is not None and not (
+        isinstance(pack_path, str) and os.path.isabs(pack_path)
+    ):
+        problems.append("pack_path must be an absolute path")
+    if pack_path is not None and (config == V0 or not request["decisions"]):
+        problems.append("pack_path must be null for v0 and for an empty request")
+    needs_pack = (
+        bool(request["decisions"])
+        and config in CONFIG_DEPTH
+        and config not in PACKLESS_CONFIGS
+    )
+    if needs_pack and pack_path is None:
+        problems.append(f"config {config!r} writes a pack, so pack_path is required")
+    if graded is not None:
+        problems += _graded_problems(request, graded, added or {})
+    if problems:
+        return EXIT_USAGE, None, problems
     if not request["decisions"]:
         results, used = [], 0
         state, code, reason = "EMPTY", EXIT_EMPTY, "request has no decisions"
     else:
-        results, extras = _grade(request, rows)
+        # the pipeline builds its rows from cards, with their class: nothing to grade
+        results, extras = (graded, []) if graded is not None else _grade(request, rows)
+        results = [
+            _blocked_row(r["id"], blocked[r["id"]]) if r["id"] in blocked else r
+            for r in results
+        ]
         failed = [r for r in results if r["status"] == "failed"]
-        reasons = [f"{r['id']}: {r['rationale']}" for r in failed] + extras
+        stopped = [r for r in results if r["status"] == "BLOCKED"]
+        reasons = [f"{r['id']}: {r['rationale']}" for r in failed + stopped] + extras
         used = 1
         if reasons:
             state, code = "PARTIAL", EXIT_PARTIAL
-            reason = f"{len(failed)} of {len(results)} decisions failed; " + "; ".join(
-                reasons
+            reason = (
+                f"{len(failed) + len(stopped)} of {len(results)} decisions "
+                f"{'failed or were blocked' if stopped else 'failed'}; "
+                + "; ".join(reasons)
             )
         else:
             state, code, reason = "READY", EXIT_READY, None
+        if awaiting:  # a result state, never an exit code (contract section 1)
+            state = "AWAITING_OWNER"
     result: dict[str, Any] = {
         "schema": SCHEMAS["result"],
         "run_id": request["run_id"],
-        "config": request.get("config", "v0"),
-        "depth": request.get("depth", "standard"),
+        "config": config,
+        "depth": depth,
         "state": state,
         "exit_code": code,
-        "pack_path": None,
-        "blocked_ids": [],
+        "pack_path": pack_path,
+        "blocked_ids": [r["id"] for r in results if r["status"] == "BLOCKED"],
         "decisions": results,
         "engine_schemas": {},
-        "calls": {
+        "calls": calls
+        or {
             "used": used,
             "cap": request.get("call_cap", 1),
-            "by_stage": {"v0": used},
+            "by_stage": {(depth if needs_pack else "v0"): used},
         },
         "models_path": os.path.abspath(models_path),
     }
+    result.update(extra or {})
     if "origin" in request:
         result["origin"] = request["origin"]
     if reason is not None:
@@ -356,6 +625,13 @@ def write_result(
     finished: str,
     *,
     dry_run: bool = False,
+    pack_path: str | os.PathLike[str] | None = None,
+    extra: dict[str, Any] | None = None,
+    blocked: dict[str, str] | None = None,
+    calls: dict[str, Any] | None = None,
+    graded: list[dict[str, Any]] | None = None,
+    added: dict[str, set[str]] | None = None,
+    awaiting: bool = False,
 ) -> int:
     """Check the reply rows, write result.json atomically, return the exit code.
 
@@ -363,10 +639,27 @@ def write_result(
     as `{"decisions": [...]}`. Returns 0, 20, 21 (a result file is written), 22 or
     2 (nothing written), or 1 when the file cannot be written. With `dry_run`
     nothing is written and the code that would be returned is printed.
+
+    A pipeline run also passes: `pack_path` (non-null for every named configuration except
+    `v0` and `quick-worker-tier2`, null for EMPTY), `extra` (the optional fields of
+    `RESULT_EXTRA_KEYS`), `blocked` (decision id to the reason, for example `cap reached`; the
+    row becomes BLOCKED and the run PARTIAL) and `calls` (replaces the default call counts).
     """
     path = Path(path)
     code, result, errors = _build(
-        path, request, rows, os.fspath(models_path), started, finished
+        path,
+        request,
+        rows,
+        os.fspath(models_path),
+        started,
+        finished,
+        pack_path=None if pack_path is None else os.fspath(pack_path),
+        extra=extra,
+        blocked=blocked,
+        calls=calls,
+        graded=graded,
+        added=added,
+        awaiting=awaiting,
     )
     for line in errors:
         print(line, file=sys.stderr)
@@ -387,6 +680,21 @@ def write_result(
         return EXIT_FAILURE
     print(f"{summary} result={path}")
     return code
+
+
+RUN_CLOCK = "run-clock.json"
+
+
+def write_run_clock(output_dir: str | os.PathLike[str]) -> Path:
+    """Start the run's clock: `run-clock.json` gets `intake_start` (UTC now) and nothing else.
+
+    `quick-run --prepare` adds `first_call_reserved` later; the seconds between the two are
+    `timings.panel_s` (the quantity of the reversal rule). A new intake of the same folder
+    starts a new clock, so an old `first_call_reserved` never survives it."""
+    path = Path(output_dir) / RUN_CLOCK
+    stamp = datetime.now(timezone.utc).strftime(_TIME_FORMAT)
+    _write_atomic(path, json.dumps({"intake_start": stamp}, indent=2) + "\n")
+    return path
 
 
 def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -435,6 +743,18 @@ def intake_main(args: list[str]) -> None:
         print(line, file=sys.stderr)
     if problems:
         sys.exit(EXIT_MISMATCH if _wrong_schema(request) else EXIT_USAGE)
+    off = switched_off(request)
+    if off:
+        print(off, file=sys.stderr)
+        sys.exit(EXIT_USAGE)
+    try:
+        write_run_clock(request["output_dir"])
+    except OSError as exc:
+        print(
+            f"cannot write {RUN_CLOCK} in {request['output_dir']}: {exc}",
+            file=sys.stderr,
+        )
+        sys.exit(EXIT_FAILURE)
     print(f"ok decisions={len(request['decisions'])}")
     sys.exit(EXIT_READY)
 
@@ -486,6 +806,9 @@ __all__ = [
     "validate_request",
     "validate_row",
     "validate_reply",
+    "validate_result_extras",
+    "resolve_config_depth",
+    "write_run_clock",
     "write_result",
     "intake_main",
     "finalize_main",

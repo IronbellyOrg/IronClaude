@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from superclaude.cli.issue_watch import repos
+from superclaude.cli.issue_watch import defaults, repos
 from superclaude.cli.issue_watch.repos import RepoListError, list_repos
 
 from .conftest import result
@@ -93,6 +93,34 @@ def test_a_foreign_owner_is_skipped_and_an_allowed_one_matches_any_case(
     got = list_repos(runner, ORCA, ["ironbellyorg"])
     assert [r.name for r in got.repos] == ["b"]
     assert [(s.name, s.reason) for s in got.skipped] == [("a", "foreign_owner")]
+
+
+def test_the_built_in_owners_keep_both_organizations_and_refuse_everyone_else(
+    fake_runner,
+) -> None:
+    origins = {
+        # itself a fork on GitHub, held by an allowed organization
+        "IronClaude": "https://github.com/IronbellyOrg/IronClaude.git",
+        "lower": "https://github.com/ironbellyorg/lower",
+        "group": "git@github.com:IRONBELLYGROUP/group.git",
+        "otherorg": "https://github.com/Other-Org/otherorg",
+        "personal": "https://github.com/ironbelly/personal",
+        "fork": "https://github.com/SomeoneElse/IronClaude.git",
+    }
+    paths = {name: f"/home/u/workspaces/{name}" for name in origins}
+    runner = fake_runner(
+        _script(
+            [_line(n, name, paths[name]) for n, name in enumerate(origins, 1)],
+            {paths[name]: url for name, url in origins.items()},
+        )
+    )
+    got = list_repos(runner, ORCA, defaults.Defaults().allowed_owners)
+    assert [r.name for r in got.repos] == ["IronClaude", "lower", "group"]
+    assert [(s.name, s.reason) for s in got.skipped] == [
+        ("otherorg", "foreign_owner"),
+        ("personal", "foreign_owner"),
+        ("fork", "foreign_owner"),
+    ]
 
 
 @pytest.mark.parametrize(

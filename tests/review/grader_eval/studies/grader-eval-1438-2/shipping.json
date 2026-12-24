@@ -1,0 +1,49 @@
+{
+  "fallback": {
+    "branch": "pass",
+    "family_coverage": {
+      "fable": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ],
+      "glm": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ],
+      "gpt": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ],
+      "grok": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ],
+      "haiku": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ],
+      "muse": [],
+      "opus": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ],
+      "qwen": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ],
+      "sonnet": [
+        "muse-wonder-1.0",
+        "muse-ember-1.1"
+      ]
+    },
+    "shipped_candidates": [
+      "muse-wonder-1.0",
+      "muse-ember-1.1"
+    ],
+    "uncovered_families": [
+      "muse"
+    ]
+  },
+  "schema": "grader-eval-shipping/1",
+  "study_id": "grader-eval-1438-2"
+}

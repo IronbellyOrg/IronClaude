@@ -1,0 +1,25 @@
+== help
+Usage: superclaude review grader-eval [OPTIONS] COMMAND [ARGS]...
+
+  Hash-freeze and run the grader evaluation (issue 1438).
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  freeze     Hash the cases, scorers and arms and write freeze.json...
+  preflight  One tiny unscored call per model: requested and served...
+  run        Run one stage: gold (Opus), h1 (larger models) or h2...
+  score      Compute the scores from results.jsonl and write scores.json.
+  verify     Recompute the gated groups and name the first one that differs.
+== decide status
+== format and lint
+55 files already formatted
+All checks passed!
+== tests
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1438/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1438/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1438
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 2196 passed, 3 skipped, 1 warning in 139.75s (0:02:19) ============

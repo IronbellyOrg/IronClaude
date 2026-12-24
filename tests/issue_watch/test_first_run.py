@@ -77,6 +77,7 @@ def _config(tmp_path: Path, *, approvers=(11, 22), worktree=True, **extra) -> Pa
     }
     if "approvers_source" in raw:  # source mode: exactly one of the two keys
         del raw["approvers_file"]
+    raw = {k: v for k, v in raw.items() if v is not None}  # None drops a key
     path = tmp_path / "cfg" / "IronClaude.json"
     path.write_text(json.dumps(raw))
     path.chmod(0o600)
@@ -191,6 +192,7 @@ SOURCE = {
 
 def test_a_source_mode_first_run_passes_step_one_with_a_good_list(tmp_path) -> None:
     h = Harness(tmp_path, approvers_source=SOURCE)
+    h.world.approvers_text = "11\n"  # an account other than the launch account
     out = h.run()
     assert out.status == "enabled" and out.enabled and h.enabled()
     assert [(s.name, s.ok) for s in out.steps] == [(n, True) for n in first_run.STEPS]
@@ -641,3 +643,93 @@ def test_failed_step_takes_the_newer_of_the_two_report_locations(tmp_path) -> No
     os.utime(old, (3_000_000, 3_000_000))
     found = first_run.failed_step(h.path)
     assert found is not None and found[0] == "config"
+
+
+# -- the approvers step: nobody can approve, nothing is switched on (issue 1715) ----
+
+
+def _role_lists(h: Harness, *, maintain=(), admin=(), reply=None) -> None:
+    for permission, ids in (("maintain", maintain), ("admin", admin)):
+        argv = tuple(github.argv_role_holders(REPO, permission, 1))
+        rows = [
+            {
+                "login": f"user-{i}",
+                "id": i,
+                "type": "User",
+                "role_name": permission,
+                "permissions": {"admin": permission == "admin", "maintain": True},
+            }
+            for i in ids
+        ]
+        h.world.runner.script[argv] = reply or role_reply(
+            rows, ["Content-Type: application/json"], argv=argv
+        )
+
+
+def _assert_stopped_at_approvers(h: Harness, out, reason: str) -> None:
+    assert out.status == "failed" and not h.enabled()
+    assert [(s.name, s.ok, s.reason) for s in out.steps] == [
+        ("config", True, "ok"),
+        ("approvers", False, reason),
+    ]
+    assert h.report.read_text().startswith(f"first-run: failed approvers: {reason}")
+    assert h.router.created == []  # no trigger label
+    assert first_run.failed_step(h.path)[0] == "approvers"
+
+
+def _roles_only(tmp_path, **extra) -> Harness:
+    return Harness(tmp_path, approvers_file=None, approver_roles="on", **extra)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        result(returncode=1, stderr="gh: Must have push access (HTTP 403)"),
+        result(timed_out=True),
+        role_reply(
+            {"message": "API rate limit exceeded"},
+            ["Retry-After: 120"],
+            status="HTTP/2.0 403 Forbidden",
+            returncode=1,
+            stderr="gh: API rate limit exceeded (HTTP 403)",
+        ),
+    ],
+    ids=["403", "timeout", "rate_limited"],
+)
+def test_an_unreadable_role_list_fails_the_approvers_step(tmp_path, reply) -> None:
+    h = _roles_only(tmp_path)
+    _role_lists(h, reply=reply)
+    _assert_stopped_at_approvers(h, h.run(), "approvers_unreadable")
+
+
+@pytest.mark.parametrize(
+    ("extra", "admin"),
+    [({}, ()), ({"approval_launch_account_allowed": False}, (LAUNCH_ID,))],
+    ids=["empty_list", "launch_account_opted_out"],
+)
+def test_nobody_who_can_approve_fails_the_approvers_step(
+    tmp_path, extra, admin
+) -> None:
+    h = _roles_only(tmp_path, **extra)
+    _role_lists(h, admin=admin)
+    _assert_stopped_at_approvers(h, h.run(), "no_approver_evidence")
+
+
+def test_a_list_of_excluded_ids_only_fails_the_approvers_step(tmp_path) -> None:
+    h = Harness(tmp_path, approval_excluded_ids=[11, 22])
+    _assert_stopped_at_approvers(h, h.run(), "no_approver_evidence")
+
+
+def test_the_launch_account_as_only_admin_passes_the_approvers_step(tmp_path) -> None:
+    h = _roles_only(tmp_path)
+    _role_lists(h, admin=(LAUNCH_ID,))
+    out = h.run()
+    assert out.status == "enabled" and h.enabled()
+    assert [s.name for s in out.steps] == list(first_run.STEPS)
+
+
+def test_a_usable_local_id_passes_though_the_role_read_fails(tmp_path) -> None:
+    h = Harness(tmp_path, approver_roles="on")
+    _role_lists(h, reply=result(returncode=1, stderr="boom"))
+    out = h.run()
+    assert out.status == "enabled" and h.enabled()

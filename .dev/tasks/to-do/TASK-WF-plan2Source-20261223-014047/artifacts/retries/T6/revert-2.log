@@ -1,0 +1,7 @@
+SWEEP refs/superclaude/implement/TASK-WF-plan2Source-20261223-014047/retry/T6/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/review/decide/pipeline/preflight.py
+DELETED src/superclaude/cli/review/decide/pipeline/resolve.py
+RESTORED src/superclaude/cli/review/decide_cmd.py
+DELETED tests/review/decide/test_preflight.py
+DONE

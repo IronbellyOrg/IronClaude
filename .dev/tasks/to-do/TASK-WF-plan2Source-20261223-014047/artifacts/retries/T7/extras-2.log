@@ -1,0 +1,2 @@
+ruff check on the two test files: All checks passed!
+pytest dispatch, v0 primitive, model alias policy, cli install: 321 passed

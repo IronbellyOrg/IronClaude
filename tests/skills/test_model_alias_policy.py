@@ -68,12 +68,10 @@ _REVIEW_TIERS = json.loads(
 _TIER_DATA = [
     row for row in _REVIEW_TIERS.values() if row["alias"].startswith("claude-gw-tier")
 ]
-TIER_IDS = {
-    f"claude-gw-{tier}"
-    for tier in json.loads(
-        (SRC / "skills/ccsession-tag/ccsession-models.json").read_text(encoding="utf-8")
-    )["tiers"]
-}
+_DATA = json.loads(
+    (SRC / "skills/ccsession-tag/ccsession-models.json").read_text(encoding="utf-8")
+)
+TIER_IDS = {f"claude-gw-{tier}" for tier in _DATA["tiers"]}
 NAMED_IDS = set(
     _MODEL_HELPERS["assign_aliases"](
         model for row in _TIER_DATA for model in row["models"]
@@ -96,8 +94,33 @@ IMAGE_MODEL_ID = re.compile(r"claude-gw-(?:.*-)?image(?:-.*)?")
 REFUSED_EFFORTS = {"claude-gw-glm-5.4": {"medium"}}
 
 
+# Stand-in names (issue 1716): the newest model of a family, or whatever a slot
+# holds. Both rules come from the data files, never from a list of names.
+_FAMILY_NAME = _MODEL_HELPERS["FAMILY_NAME"]
+_SLOT_NAME = _MODEL_HELPERS["SLOT_NAME"]
+_model_family = _MODEL_HELPERS["model_family"]
+STAND_IN_FAMILIES = {
+    _model_family(model) for row in _TIER_DATA for model in row["models"]
+} | {
+    _model_family(model)
+    for model in _DATA["picker"]["show"]
+    if not IMAGE_MODEL_ID.fullmatch(_MODEL_HELPERS["gateway_alias"](model))
+}
+LISTED_SLOTS = {
+    slot.lower() for tier in _DATA["tiers"].values() for slot in tier["models_env"]
+}
+
+
 def _gateway_id_allowed(bare: str) -> bool:
-    """True for a known tier id or the picker id of any non-image gateway model."""
+    """True for a known tier id, a stand-in name, or the picker id of any
+    non-image gateway model."""
+    if bare.startswith(("claude-gw-claude-", "claude-gw-anthropic-")):
+        return False  # the proxy gives Claude models no such name
+    if _MODEL_HELPERS["STAND_IN_LIKE"].match(bare):
+        if family := _FAMILY_NAME.fullmatch(bare):
+            return family[1] in STAND_IN_FAMILIES
+        slot = _SLOT_NAME.fullmatch(bare)
+        return slot is not None and slot[1] in LISTED_SLOTS
     if bare in TIER_IDS:
         return True
     if bare.startswith("claude-gw-tier"):
@@ -143,8 +166,24 @@ def _frontmatter_model(path: Path) -> str | None:
 
 
 def _effort_allowed(model: str, effort: str | None) -> bool:
-    refused = REFUSED_EFFORTS.get(model.removesuffix("[1m]"))
-    return refused is None or (effort is not None and effort not in refused)
+    bare = model.removesuffix("[1m]")
+    refused = set(REFUSED_EFFORTS.get(bare, ()))
+    # A family name may reach any model of the family, so all their limits apply.
+    # A bare slot gets no check: what it holds is the owner's to change.
+    if family := _FAMILY_NAME.fullmatch(bare):
+        for key, levels in REFUSED_EFFORTS.items():
+            if _model_family(key.removeprefix("claude-gw-")) == family[1]:
+                refused |= levels
+    return not refused or (effort is not None and effort not in refused)
+
+
+def _agent_name_allowed(model: str, stem: str, name: str | None) -> bool:
+    """An agent on a stand-in has no digit in its name: the model behind it
+    changes, so a version number there would go stale."""
+    bare = model.removesuffix("[1m]")
+    if not (_FAMILY_NAME.fullmatch(bare) or _SLOT_NAME.fullmatch(bare)):
+        return True
+    return re.search(r"[0-9]", f"{stem} {name or ''}") is None
 
 
 def _markdown_under(*dirs: str) -> list[Path]:
@@ -572,3 +611,89 @@ def test_named_id_authority_uses_curated_tiers_and_launcher_spelling() -> None:
         "a_b": "claude-gw-a-b",
         "a-b": "claude-gw-a-b-2",
     }
+
+
+# --- stand-in names (issue 1716) --------------------------------------------
+
+STAND_INS = ["claude-gw-current-claude-haiku", "claude-gw-t3model02"]
+
+
+@pytest.mark.parametrize("suffix", ["", "[1m]"])
+@pytest.mark.parametrize(
+    "model",
+    # claude-gw-current-gpt-astra: a family that only the picker lists.
+    [*STAND_INS, "claude-gw-current-gpt-astra"],
+)
+def test_agent_may_name_a_stand_in(model: str, suffix: str) -> None:
+    assert _model_allowed("src/superclaude/agents/example.md", model + suffix)
+
+
+@pytest.mark.parametrize("suffix", ["", "[1m]"])
+@pytest.mark.parametrize(
+    "model",
+    [
+        "claude-gw-current-gpt-image",  # image models are not chat models
+        "claude-gw-current-nosuch",
+        "claude-gw-t9model77",  # no tier lists this slot
+        "claude-gw-t4model2",
+        "claude-gw-t4model02-claude-haiku",
+        "claude-gw-claude-haiku-5-5",
+        "claude-gw-anthropic-claude-haiku",
+    ],
+)
+def test_agent_may_not_name_a_broken_stand_in(model: str, suffix: str) -> None:
+    assert not _model_allowed("src/superclaude/agents/example.md", model + suffix)
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "src/superclaude/skills/example/SKILL.md",
+        "src/superclaude/commands/example.md",
+        *sorted(ISSUE_WORKER_PINS | OWNER_MODEL_PINS),
+    ],
+)
+@pytest.mark.parametrize("model", STAND_INS)
+def test_only_ordinary_agents_may_name_a_stand_in(rel: str, model: str) -> None:
+    assert not _model_allowed(rel, model)
+    assert not _model_allowed(rel, model + "[1m]")
+
+
+def test_a_family_name_takes_the_effort_limits_of_its_family(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = "claude-gw-current-grok"
+    assert _effort_allowed(name, "medium") and _effort_allowed(name, None)
+    # A made-up entry, keyed like the real one.
+    monkeypatch.setitem(REFUSED_EFFORTS, "claude-gw-grok-4.7", {"medium"})
+    assert not _effort_allowed(name, "medium")
+    assert not _effort_allowed(name + "[1m]", None)
+    assert _effort_allowed(name, "low")
+    assert _effort_allowed("claude-gw-t3model02", None)
+
+
+def test_agents_on_a_stand_in_have_no_version_in_their_name() -> None:
+    bad = []
+    for path in sorted((SRC / "agents").glob("*.md")):
+        model = _frontmatter_model(path)
+        name = _frontmatter_value(path, "name")
+        if model is not None and not _agent_name_allowed(model, path.stem, name):
+            bad.append(f"{_rel(path)}: {model} on an agent named with a digit")
+    assert bad == []
+
+
+@pytest.mark.parametrize(
+    ("model", "stem", "name", "allowed"),
+    [
+        ("claude-gw-current-claude-haiku", "scout", "scout", True),
+        ("claude-gw-current-claude-haiku", "scout-55", "scout", False),
+        ("claude-gw-t3model02[1m]", "judge", "judge-t3", False),
+        ("claude-gw-t3model02", "judge", None, True),
+        # Other models keep their names, digits and all.
+        ("claude-gw-gpt-6.1-sol", "judge-t2", "judge-t2", True),
+    ],
+)
+def test_stand_in_agent_name_rule(
+    model: str, stem: str, name: str | None, allowed: bool
+) -> None:
+    assert _agent_name_allowed(model, stem, name) is allowed

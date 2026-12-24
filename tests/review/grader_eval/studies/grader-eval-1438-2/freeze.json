@@ -1,0 +1,46 @@
+{
+  "schema": "grader-eval-freeze/1",
+  "study_id": "grader-eval-1438-2",
+  "frozen_at": "2026-12-23T18:10:56Z",
+  "root": "8cdd61b1ff3e478c60dea56e66983056529d45eac31d1f0976632bdbd40afbc2",
+  "cases": {
+    "tests/review/grader_eval/cases.json": "4c14bc60d905665aed078b2b822217403a976ce6b5b5c8af4f437c154abe1329",
+    "prompt:B1": "c5dbf06910c3972ddcc6668d0c2098c2cdc6cd58728ee4bdede1541d068b1d1d",
+    "prompt:B2": "549e60e91a73657028ac796adfab994119769346e829710eb538e657e3d39d41",
+    "prompt:B3": "e260bc87f5fd0006e5eec387e33cffbb3b289e7a57268324edaba17848399216",
+    "prompt:B4": "635c69c5d19265db42c8c2ed420a7f399e80c42841a59ad3a3b6505003cb07ac",
+    "prompt:B5": "79094db69351e86c20e1182c427ea5d2228a4d2a72df3295bc353e264cb9c5a6",
+    "prompt:B6": "8e70a6470d2e9418cf991b2f154350b3e99e03a2585661a16f4cdfcb2a9447a6"
+  },
+  "scorers": {
+    "src/superclaude/cli/review/decide/eval/calls.py": "9d0f21ba07ec04677a81b8e90cc60bb84c0d3fd74a19d641a160e52aac62af4f",
+    "src/superclaude/cli/review/decide/eval/evidence.py": "a2aaef9ead319e5eed974559783b940a3e2c7a7c406ddaa384f76e4d224d4ab1",
+    "src/superclaude/cli/review/decide/eval/runner_supervisor.py": "f524bf084c75af954fb42592c2b8a82c60a3132b3e76b8c8ba680e4a3d7d78c5",
+    "src/superclaude/cli/review/decide/eval/stats.py": "169ac0fd47dee251c34a4bf9be974d132923016208c4e83e13d19e476a0ceb8b",
+    "src/superclaude/cli/review/grader.py": "4f0240cd51f4aa79d5403867acfbd9e43f3cfe2a12cfd1c0b0dffb70660f7b0a",
+    "src/superclaude/cli/review/grader_eval/__init__.py": "80a55b22866a0d57730969a90de6d083b6ec6d3d58e8800df38fd50a6b7ee499",
+    "src/superclaude/cli/review/grader_eval/arms.py": "3db36c0453776f54677d0ed18cf8035afede6b38218f1173f8cafdd451429f98",
+    "src/superclaude/cli/review/grader_eval/batches.py": "6e44f3fbd820de3f4f283cf5776d8ecbc99e2634aa93d52d8edb0ad009253056",
+    "src/superclaude/cli/review/grader_eval/freeze.py": "6a7ef094210d0f95b1f3ed3ef53db18a6531186f3f91ca1dc00d0f91dcedb7cf",
+    "src/superclaude/cli/review/grader_eval/runner.py": "36b1d75ea0b209dde52916deae251197cfeaa45af733a18374d65dbad1110692",
+    "src/superclaude/cli/review/grader_eval/scorecard.py": "ab3319814ff43cfd546863f70337498dc6cbf83a0c80d601bf0d46a2d9db6342",
+    "src/superclaude/cli/review/grader_eval/scoring.py": "a38e75e85b8c10f4ba89b880e5999d4bba8240735cbb823f5e385b924d3ce48f",
+    "src/superclaude/cli/review/grader_eval/validity.py": "ff01924311bdf84dc7a5f3c84c9b62e39bcd1f945837d01fa37f8961c89e8393",
+    "src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json": "13bdd1ff4c749e8c1c91ca60959272e6d028990d6543c412c2d8dc3a86bca2c4",
+    "src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md": "dbc4926c7421d51337e6963f28116d74dcbebde2deac018857882922bc6d4d61",
+    "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py": "4ec51161bd70655b7e0c4190c5880195babfbfa20944024e91f0833cc3a198d4",
+    "tests/review/grader_eval/analysis-plan.md": "2826da8d770d93ba8af712dcda22d9ac9d7d8817d9160b7ed2c93d58b5d44e2a"
+  },
+  "arms": {
+    "tests/review/grader_eval/arms.json": "84a697a00dc073761847d1c0ddce796826b0149abc7f3de4cd5c09b65e08bf56",
+    "src/superclaude/cli/review/data/review-tiers.default.json": "debe9a48bfadbe9440bc4906930fa1508590d3017583faf466f015293fc9a2a0"
+  },
+  "environment": {
+    "git_head": "4b96cc382c099fe47756eb57a2416df38ddcc340",
+    "python": "3.11.15",
+    "uv_lock": "b6cd27dedf764ee04432e3aa380db0b7060fcc9c5c797a6ad1acc99c52e1eca4",
+    "src/superclaude/cli/pipeline/process.py": "3abd40b8909cd3b6a06b7f4fd75b38b0af5dddf70b77663b25dd97ed4b0f5b84",
+    "src/superclaude/cli/review/decide/eval/runner_env.py": "59349e35f45e22ab6eec90e46ad31317782cfc9f698b17b9b575f920b5e0491c",
+    "src/superclaude/cli/review/decide/eval/runner_judge.py": "2791a7717b7f482ab3c18f3a1184630fd31716ebb7b499a145a9d7652b59727f"
+  }
+}

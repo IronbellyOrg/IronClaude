@@ -1,0 +1,73 @@
+{
+  "schema": "<schema>",
+  "id": "<id>",
+  "title": "<text>",
+  "question": "<text>",
+  "source_location": "<location>",
+  "revision": "<number>",
+  "digest": "<id>",
+  "aliases": ["<id>"],
+
+  "choice": "<text>",
+  "why_now": "<text>",
+  "affected": "<text>",
+  "cost_of_waiting": "<text>",
+
+  "class": "<class>",
+  "authority_labels": ["<label>"],
+  "premise_ids": ["<premise id>"],
+  "premises": [{"id": "<id>", "text": "<text>", "label": "<label>"}],
+  "conflicts": ["<text>"],
+
+  "glossary": [{"term": "<id>", "meaning": "<text>"}],
+  "dependencies": ["<text>"],
+  "constraints": ["<text>"],
+  "defaults": ["<text>"],
+
+  "options": [
+    {
+      "id": "<id>",
+      "kind": "<kind>",
+      "name": "<text>",
+      "description": "<text>",
+      "benefit": "<text>",
+      "cost": "<text>",
+      "reversibility": "<text>",
+      "feasibility": "<text>",
+      "evidence_refs": ["<evidence id>"],
+      "defender": "<id>"
+    }
+  ],
+
+  "pick": {
+    "option_id": "<option id>",
+    "beats_each_rival": [{"over": "<option id>", "why": "<text>"}],
+    "confidence_level": "<confidence>",
+    "confidence_basis": "<text>",
+    "uncertainty": "<text>"
+  },
+
+  "claims_total": "<number>",
+  "claims_checked": "<number>",
+  "unknowns": ["<text>"],
+  "searched_sources": ["<id>"],
+
+  "effects": ["<text>"],
+
+  "flips": [
+    {
+      "premises": ["<premise id>"],
+      "change": "<text>",
+      "alternate_winner": "<option id>",
+      "reason": "<criterion>",
+      "trigger": "<text>",
+      "resolver": "<text>"
+    }
+  ],
+
+  "answer_question": "<text>",
+  "answer_lines": ["<text>"],
+  "wait_consequence": "<text>",
+  "default_if_unanswered": "<text>",
+  "authorizes": "<text>"
+}

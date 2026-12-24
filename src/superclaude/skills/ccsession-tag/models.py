@@ -685,14 +685,17 @@ def compact_settings(data=None, tenv=None, extra=None) -> dict:
     CURRENT model, so a /model switch to another tier takes that tier's
     window without a restart (a CLAUDE_CODE_AUTO_COMPACT_WINDOW env value
     would pin one window for the whole session). Keys: the tier ids, and each
-    tier model by its own id and by the claude-gw- id the picker shows.
+    tier model by its own id and by the claude-gw- id the picker shows. Also
+    every stand-in name, over every defined tier: an agent may name any.
     `extra` (model id, window) adds a model launched by name that no tier has.
     """
     per_model = {}
     if extra:
         model, window = extra
         per_model[re.sub(r"\[1m\]$", "", model)] = window
-    tiers = resolve_tiers(data, tenv)
+    data = load()[0] if data is None else data
+    every, access = tier_access(data, tenv)
+    tiers = {k: v for k, v in every.items() if k in access["allowed"]}
     for name, tier in tiers.items():
         per_model[f"claude-gw-{name}"] = tier["window"]
         for _, model, window in tier["models"]:
@@ -709,6 +712,14 @@ def compact_settings(data=None, tenv=None, extra=None) -> dict:
         short = canonical_claude_name(model)
         if short and short != model:
             per_model[short] = min(window, per_model.get(short, window))
+    # Stand-in names take the window of the model an agent's request tries first.
+    held = [entry for tier in every.values() for entry in tier["models"]]
+    names = [f"claude-gw-{slot.lower()}" for slot, _, _ in held]
+    names += [f"claude-gw-current-{model_family(model)}" for _, model, _ in held]
+    for name in dict.fromkeys(names):
+        # A model id with no letters has no family name.
+        if SLOT_NAME.fullmatch(name) or FAMILY_NAME.fullmatch(name):
+            per_model[name] = stand_in_tier(name, data, every, access)[1]["window"]
     return {
         "modelSettings": {
             key: {"autoCompactWindow": max(100000, min(window, 1000000))}
@@ -723,6 +734,10 @@ def model_window(model: str, data=None, tenv=None) -> tuple:
     tenv = tier_env() if tenv is None else tenv
     # Accept the "[1m]" form users copy from the picker or the Mac profiles.
     model = model[: -len("[1m]")] if model.endswith("[1m]") else model
+    # Only the two exact forms: a name that merely starts like one may be a
+    # real server model, and the proxy refuses a mistyped one.
+    if FAMILY_NAME.fullmatch(model) or SLOT_NAME.fullmatch(model):
+        raise ValueError(f"{model} is a stand-in name, for agent files only")
     tier = re.fullmatch(r"claude-gw-(tier[0-9]{1,2}[a-z]?)", model)
     if tier:
         name = tier.group(1)
@@ -743,6 +758,127 @@ def model_window(model: str, data=None, tenv=None) -> tuple:
     if model in data["picker"]["one_million_context"]:
         return ONE_MILLION, "not in any tier; 1M list"
     return DEFAULT_WINDOW, "not in any tier"
+
+
+# --- stand-in names for agent files (issue 1716) -----------------------------
+# Two names that stand for whatever the tier slots hold today: the newest model
+# of a family (claude-gw-current-claude-haiku) or a slot (claude-gw-t3model02).
+
+FAMILY_NAME = re.compile(r"claude-gw-current-([a-z]+(?:-[a-z]+)*)")
+SLOT_NAME = re.compile(r"claude-gw-(t[0-9]{1,2}[a-z]?model[0-9]{2})")
+# A name that starts like one of the two: mistyped, unless the server has it.
+STAND_IN_LIKE = re.compile(r"claude-gw-(?:t[0-9]|current-)")
+# -2025-01-25, -20250929, @20260101 or -0905, as a whole part of a model name.
+_DATE = re.compile(r"(?:-[0-9]{4}-[0-9]{2}-[0-9]{2}|[-@][0-9]{8}|-[0-9]{4})(?![^-@])")
+
+
+def model_family(model: str) -> str:
+    """The model name without its version: claude-haiku-5-5 is claude-haiku."""
+    bare = re.sub(r"\[1m\]$", "", model)
+    slug = gateway_alias(canonical_claude_name(bare) or bare)[len("claude-gw-") :]
+    parts = (re.sub(r"[0-9.]", "", part) for part in slug.split("-"))
+    return "-".join(part for part in parts if part)
+
+
+def model_version(model: str) -> tuple:
+    """(numbers in the name, date or 0); compare two to find the newer model.
+
+    Dates are left out of the numbers and only break a tie. Dates of different
+    shapes, or without a year (-0905), are not reliably ordered against each
+    other.
+    """
+    bare = re.sub(r"\[1m\]$", "", model)
+    date = _DATE.search(bare)
+    name = _DATE.sub("", canonical_claude_name(bare) or bare)
+    numbers = tuple(int(n) for n in re.findall(r"[0-9]+", name))
+    return numbers, int(re.sub(r"[^0-9]", "", date.group(0))) if date else 0
+
+
+def best_slot(tiers: dict, model: str):
+    """(rank, tier name, tier, entry) where model ranks best, else None.
+
+    The rank is the position in the tier's list, then the tier number and
+    suffix. A model named exactly is routed by it too (the proxy's
+    named_fallback).
+    """
+    candidates = []
+    for name, tier in tiers.items():
+        number = re.fullmatch(r"tier(\d+)([a-z]?)", name)
+        for position, entry in enumerate(tier["models"]):
+            if entry[1] == model:
+                rank = (position, int(number[1]), number[2])
+                candidates.append((rank, name, tier, entry))
+    return min(candidates, key=lambda item: item[0]) if candidates else None
+
+
+def _family_tier(family: str, tiers: dict, access) -> tuple:
+    """(tier name, tier) listing the family's models in `tiers`, newest first."""
+    allowed = access["allowed"] if access else tiers
+    owner = {name: tier for name, tier in tiers.items() if name in allowed}
+    held = dict.fromkeys(
+        entry[1]
+        for tier in tiers.values()
+        for entry in tier["models"]
+        if model_family(entry[1]) == family
+    )
+    picks = []
+    for model in held:
+        mine = best_slot(owner, model)
+        picks.append((mine is None, mine or best_slot(tiers, model)))
+    if not picks:
+        # The family is request text: cut it, as the name itself is cut.
+        raise ValueError(f"no slot holds a {family[:128]} model")
+    # Two sorts, both stable: on an equal version the owner's own tiers come
+    # first, then the better rank.
+    picks.sort(key=lambda pick: (pick[0], pick[1][0]))
+    picks.sort(key=lambda pick: model_version(pick[1][3][1]), reverse=True)
+    _, name, tier, first = picks[0][1]
+    return name, {
+        **tier,
+        "label": f"{family} family",
+        "window": first[2],
+        "models": [pick[1][3] for pick in picks],
+    }
+
+
+def stand_in_tier(name: str, data: dict, tiers: dict, access) -> tuple:
+    """(tier name, tier to walk, slot passed over or None) for a stand-in name.
+
+    `name` carries no "[1m]". `tiers` are those the request may use and
+    `access` the owner's (curation() in the proxy), all from one reading of the
+    settings. A family name walks that family's models only, newest first. A
+    slot name walks its tier with the named slot first. A slot holding GLM is
+    passed over: GLM answers only when no other model of the tier can (issue
+    1717's rule), unless its family is named. Raises ValueError with the text
+    the proxy refuses with. Reads nothing and changes nothing it was given.
+    """
+    family = FAMILY_NAME.fullmatch(name)
+    if family:
+        return (*_family_tier(family[1], tiers, access), None)
+    slot = SLOT_NAME.fullmatch(name)
+    if not slot:
+        raise ValueError(
+            "not a stand-in name; use claude-gw-current-<family> or "
+            "claude-gw-t<tier>model<NN>"
+        )
+    for tier_name, listed in data["tiers"].items():
+        for key in listed["models_env"]:
+            if key.lower() != slot[1]:
+                continue
+            tier = tiers.get(tier_name)
+            if not tier:
+                raise ValueError(unavailable(tier_name, access))
+            named = next(entry for entry in tier["models"] if entry[0] == key)
+            models = {}
+            for entry in (named, *tier["models"]):
+                models.setdefault(entry[1], entry)
+            order = sorted(
+                models.values(), key=lambda entry: "glm" in model_family(entry[1])
+            )
+            passed = (key, named[1]) if order[0] != named else None
+            return tier_name, {**tier, "window": order[0][2], "models": order}, passed
+    spelled = slot[1].replace("t", "T", 1).replace("model", "Model")
+    raise ValueError(f"{spelled} is not a slot of any tier")
 
 
 def _settings_key(env=None, tenv=None) -> list:

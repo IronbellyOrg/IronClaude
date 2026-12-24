@@ -1,0 +1,6 @@
+$ uv run pytest tests/review/decide tests/skills/test_model_alias_policy.py tests/skills/test_decide_dispatch.py -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 1595 passed, 1 warning in 105.34s (0:01:45) ==================
+$ uv run ruff check src/superclaude/cli/review/decide tests/review/decide
+All checks passed!

@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261224-011432
++slug: TASK-WF-designSpec-20261224-012752
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -61,9 +61,10 @@
+ In `src/superclaude/skills/ccsession-tag/models.py`, add the two exact name patterns, a prefix pattern for names that start like one, `model_family`, `model_version`, `best_slot` and the pure function `stand_in_tier` with the contracts in `./source.md` section 3. `best_slot` is the ranking `named_fallback` uses today (`local-gateway-alias-proxy.py` line 443). Reuse `gateway_alias` (line 336), `canonical_claude_name` (line 346) and `unavailable` (line 635). Tiers have the shape `_all_tiers` returns: `{"label", "window", "models": [(slot, model, window)]}`. Add unit tests to `tests/unit/test_ccsession_tiers.py`, which already loads this module.
+ 
+ Acceptance criteria:
+-- `model_family` gives `claude-haiku` for `claude-haiku-5-5`, `claude-sonnet` for `claude-sonnet-4-5-20250929`, `gpt-sol` for `gpt-6.1-sol`, `gpt-luna` for `gpt-6-luna`, `qwen-max` for both `Qwen3.8-max` and `qwen4-max`, and different names for `muse-wonder-1.0` and `muse-wonder-full-1.0`.
+-- `model_version` orders `qwen4-max` above `Qwen3.8-max` and `claude-haiku-6` above `claude-haiku-5-5`; a date only breaks a tie, and a provider prefix or `-v1:0` ending on a Claude name adds no version number.
++- `model_family` gives `claude-haiku` for `claude-haiku-5-5`, `claude-sonnet` for `claude-sonnet-4-5-20250929`, `gpt-sol` for `gpt-6.1-sol`, `gpt-luna` for `gpt-6-luna`, `qwen-max` for both `Qwen3.8-max` and `qwen4-max`, and different names for `muse-wonder-1.0` and `muse-wonder-full-1.0`; it also gives `claude-haiku` for `anthropic/claude-haiku-5-5` and `us.anthropic.claude-haiku-5-5-v1:0` (R1:M1).
++- `model_version` orders `qwen4-max` above `Qwen3.8-max` and `claude-haiku-6` above `claude-haiku-5-5`; a date only breaks a tie, and a provider prefix or `-v1:0` ending on a Claude name adds no version number; `kimi-k2.7` ranks above `kimi-k2-0905`, and `qwen4-max` above `qwen-max-2025-01-25` (R1:M3).
+ - For a family name, `stand_in_tier` returns the newest version first, at the slot `best_slot` picks over the owner's tiers and then over all given tiers; then every other model of that family, newest first, each once; no model of another family; each other model once at its best slot; the window of the first entry; and the label `<family> family`.
++- When two names of one family tie on version and date, a name held in the owner's tiers comes before one that is not, then the one whose slot `best_slot` ranks higher comes first and sets the window, and the other follows it; shown with `claude-haiku-5-5` and `anthropic/claude-haiku-5-5` in two slots (R1:M2).
+ - A family name of family `glm` returns the made-up GLM models that slots hold, newest first: naming the family asks for GLM, so nothing is moved or passed over.
+ - For a bare slot, it returns that slot's tier with the named slot first and the rest in list order, each model once, every model whose family holds `glm` moved to the end (shown also with a made-up `glm-9.9-flash`), the window of the new first entry, and the named slot and model when they were moved.
+ - It raises `ValueError` with the section 5 reason text for a slot no tier lists, a slot whose tier is not among the given tiers, and a family no given slot holds. It reads no file, changes nothing it was given and makes no network call.
