@@ -404,6 +404,17 @@ reported by name, and the step never makes `superclaude install` fail. Rerun
 `superclaude install` to retry. When the Orca CLI is installed, the same step
 asks it to install its own skills (`computer-use`, `orca-cli`, `orchestration`).
 
+**skill-creator.** `skill-creator@claude-plugins-official` is Anthropic's plugin
+for building and testing skills. To opt out, set
+`"skill-creator@claude-plugins-official": false` under `enabledPlugins` in
+`~/.claude/settings.json`. No skill or command under `src/superclaude/` or
+`plugins/` in the IronClaude repository is named `skill-creator` (checked on
+2026-12-24; other people's plugins were not checked). The plugin puts its
+evaluation folders beside the skill it tests, as `<skill-name>-workspace/`. Only
+the IronClaude repository has a guard, and it refuses Claude Code's file writes
+only into `.claude/skills/<skill-name>-workspace/`, pointing them to
+`.dev/eval-workspaces/`; in other projects the folders stay beside the skill.
+
 **Playwright (off by default).** The `playwright@claude-plugins-official`
 plugin is off by default, because its browser server takes about 120 MB in
 every session. The defaults set it to `false`, and on a machine where earlier
@@ -611,7 +622,7 @@ reported by name and installed on a later run.
 
 ## Settings the installer fills in
 
-`superclaude install` and `superclaude update` merge the defaults below into `~/.claude/settings.json`. A key is added only when it is absent: a value you already set is never changed. Inside `env`, `enabledPlugins`, `extraKnownMarketplaces` and `modelSettings`, each name is checked on its own. A run that changes the file first copies it to `settings.json.bak.<UTC time>`. On a clean home folder the installer added 27 entries (the 10 top-level keys, 3 `env` names, 4 `modelSettings` models, 8 plugins and 2 marketplaces below). The source of this list is `src/superclaude/cli/user_settings_defaults.json`. This page does not explain what each Claude Code setting does; Claude Code's own documentation does.
+`superclaude install` and `superclaude update` merge the defaults below into `~/.claude/settings.json`. A key is added only when it is absent: a value you already set is never changed. Inside `env`, `enabledPlugins`, `extraKnownMarketplaces` and `modelSettings`, each name is checked on its own. A run that changes the file first copies it to `settings.json.bak.<UTC time>`. On a clean home folder the installer adds 29 entries (the 10 top-level keys, 3 `env` names, 5 `modelSettings` models, 9 plugins and 2 marketplaces below). The source of this list is `src/superclaude/cli/user_settings_defaults.json`. This page does not explain what each Claude Code setting does; Claude Code's own documentation does.
 
 | Key | Value the installer adds | Notes |
 |---|---|---|
@@ -634,6 +645,7 @@ reported by name and installed on a later run.
 | `enabledPlugins.notion@claude-plugins-official` | `true` | |
 | `enabledPlugins.dropbox@claude-plugins-official` | `true` | |
 | `enabledPlugins.google-cloud-storage@claude-plugins-official` | `true` | |
+| `enabledPlugins.skill-creator@claude-plugins-official` | `true` | See the skill-creator paragraph above |
 | `enabledPlugins.understand-anything@understand-anything` | `true` | |
 | `enabledPlugins.ponytail@ironclaude` | `true` | Pinned; see the Ponytail paragraph above |
 | `enabledPlugins.typesafe@ironclaude` | `true` | Pinned; see the TypeSafe paragraph above |

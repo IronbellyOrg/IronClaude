@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Anthropic's skill-creator plugin installed by default (issue 1739)
+
+- `skill-creator@claude-plugins-official` is now on in the settings defaults, so the next `superclaude install` or `superclaude update` installs it. Set `"skill-creator@claude-plugins-official": false` under `enabledPlugins` in `~/.claude/settings.json` to keep it off; a `false` you already set is kept.
+
 ### Changed: the launch-level pre-push hook, changes for six open review findings of PR 1610 (issue 1622, refs only)
 
 - The pre-push hook (`launch-level-pre-push.sh`) is bumped from version 5 to version 6. This change refs issue 1622 and does not claim to fix it as a whole; the stated residuals below stay open.

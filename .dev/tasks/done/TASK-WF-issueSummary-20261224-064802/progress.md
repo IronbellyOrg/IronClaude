@@ -1,0 +1,8 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261224-064802.md — created: 2026-12-24T19:25:55Z
+PLAN: sha256=92a87661cb0c90955fb8f57d7a6363bd5d28d148a45ae53c8784284826493353 source_sha256=f8f3c36cc8d183aa1f7e9648907a15a3edd7f91463a8bbaeece1b4ed7c68a8c5
+T1: start sha=9aa4c5de104f9b74b4aa64d5f82cd989fff17ca5
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@src/superclaude/cli/user_settings_defaults.json:40,T1.AC2@tests/cli/test_install_user_setup.py:721-722,T1.AC3@tests/cli/test_install_user_setup.py:723,T1.AC4@tests/cli/test_install_user_setup.py:728,T1.AC5@./artifacts/t1-temp-home-install.log:6 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/user_settings_defaults.json,tests/cli/test_install_user_setup.py
+T2: start sha=d3099f90df434fcde36a6b87c4c5b914b91de1bc
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@docs/getting-started/installation.md:625,T2.AC1@docs/getting-started/installation.md:643,T2.AC2@docs/getting-started/installation.md:410,T2.AC3@docs/getting-started/installation.md:416,T2.AC4@CHANGELOG.md:7 extras=lint:skip,typecheck:skip,test:skip files=docs/getting-started/installation.md,CHANGELOG.md
+FINAL: pass evidence=src/superclaude/cli/user_settings_defaults.json:40,tests/cli/test_install_user_setup.py:721-743,./artifacts/t1-temp-home-install.log:6,docs/getting-started/installation.md:625,docs/getting-started/installation.md:410,docs/getting-started/installation.md:416,CHANGELOG.md:7 state=bc71c87160861e3a0d0a053d9929b11f5d09f5bbb8c8ffc374978151176e757e
+ARCHIVE: start id=TASK-WF-issueSummary-20261224-064802 token=9dbbe63b6bce23fd
