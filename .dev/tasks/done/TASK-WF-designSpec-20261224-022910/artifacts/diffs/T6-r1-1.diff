@@ -1,0 +1,354 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+index b08d26b64..8e4db8fad 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -71,6 +71,17 @@ def counts(draft: Path) -> bool:
+     return (draft / "related-issues.md").is_file()
+ 
+ 
++# What result means yes, no, or change and retest. The switch-on stores this text and
++# the report prints it beside the figures; no code marks a reading as met.
++READINGS = (
++    "No answer: Jev ran on fewer than 15 filings, or those filings hold fewer than 20 "
++    "Duplicate or Overlap rulings.",
++    f"Yes: at score limit {LIMIT} no Duplicate is missed and at least 95% of "
++    "Overlaps are on Jev's list.",
++    "Change and retest: that holds only at limit 0.15 or 0.10.",
++    "No: otherwise.",
++)
++
+ # --- end of what the owner confirms ----------------------------------------------
+ 
+ TODAY_FIELDS = (
+@@ -537,8 +548,14 @@ def finish_check(store: Path, result: dict) -> None:
+         check = json.loads(path.read_text(encoding="utf-8"))
+         if check["status"] != "pending" or _stale(check):
+             return
+-        check["status"] = "failed" if result["reason"] else "passed"
+-        check["reason"] = result["reason"]
++        reason = result["reason"]
++        if not reason:  # the posed issue must rank itself among the top three
++            which = list(QUESTIONS).index("shared_work")
++            own = result["scores"][str(check["own_number"])][which]
++            if sum(s[which] > own for s in result["scores"].values()) > 2:
++                reason = "wrong_ranking"
++        check["status"] = "failed" if reason else "passed"
++        check["reason"] = reason
+         check["usage"] = {
+             name: result.get(name, UNKNOWN)
+             for name in ("input_tokens", "output_tokens")
+@@ -964,16 +981,128 @@ def _start(args) -> int:
+     return 0
+ 
+ 
++# --- the switch-on, in two calls --------------------------------------------------
++
++
++def _set_up(store: Path) -> bool:
++    """A trial, a check or a record already exists."""
++    return (
++        (store / "config.json").exists()
++        or (store / "check.json").exists()
++        or any((store / "records").glob("*.json"))
++    )
++
++
++def _posed(record: dict) -> str:
++    """The new issue of the switch-on check: an existing issue's title and body."""
++    return f"{record['title']}\n\n{record['body']}"
++
++
++def begin_check(draft: Path) -> str:
++    """Send the one check request. Returns "check started" or "refused: <reason>"."""
++    store = store_dir()
++    if store is None:
++        return "refused: no_main_checkout"
++    if _set_up(store):
++        return "refused: already_set_up"
++    key = os.environ.get("JEV_API_KEY", "")
++    reason = refusal(os.environ.get("JEV_API_URL", ""), key)
++    if reason:
++        return f"refused: {reason}"
++    records = repo_records(draft)
++    if records is None:
++        return "refused: wrong_repository"
++    # Title and whole body are checked too: they become the new issue.
++    clean = [
++        record
++        for record in records
++        if not any(
++            kinds_found(text)
++            for text in (entry_text(record), record["body"], _posed(record))
++        )
++    ]
++    chosen = sorted(clean, key=lambda record: record["number"])[-BATCH:]
++    if len(chosen) < BATCH:
++        return "refused: too_few_issues"
++    own = chosen[-1]
++    bodies, _ = build_requests(
++        _posed(own), [(record["number"], entry_text(record)) for record in chosen]
++    )
++    if over_limit(bodies):
++        return "refused: over_token_limit"
++    with locked(store) as held:
++        if not held:
++            return "refused: locked"
++        if _set_up(store):
++            return "refused: already_set_up"
++        check = {
++            "status": "pending",
++            "reason": None,
++            "started": time.time(),
++            "own_number": own["number"],
++            "usage": {},
++        }
++        write_json(store / "check.json", check)
++    decoded = [body.decode("utf-8") for body in bodies]
++    launch({"store": str(store), "check": True, "bodies": decoded})
++    return "check started"
++
++
++def read_check() -> str:
++    """The second call: switch the trial on only after a passed check."""
++    store = store_dir()
++    if store is None:
++        return "refused: no_main_checkout"
++    if (store / "config.json").exists():
++        return "trial on"
++    path = store / "check.json"
++    if not path.is_file():
++        return "check failed: no_check"
++    with locked(store) as held:
++        if not held:
++            return "check still running"
++        check = json.loads(path.read_text(encoding="utf-8"))
++        if check["status"] == "pending":
++            if not _stale(check):
++                return "check still running"
++            check.update(status="failed", reason="did_not_finish")
++            write_json(path, check)
++        if check["status"] != "passed":
++            return f"check failed: {check['reason']}"
++        config = {
++            "model": MODEL,
++            "limit": LIMIT,
++            "target": TARGET,
++            "armed": time.time(),
++            "readings": list(READINGS),
++        }
++        write_json(store / "config.json", config)
++    return "trial on"
++
++
++def _arm(args) -> int:
++    try:
++        line = begin_check(Path(args.draft)) if args.draft else read_check()
++    except Exception as error:  # the message could quote a file or a reply
++        line = f"refused: error_{type(error).__name__}"
++    print(line)
++    return 0 if line in ("check started", "check still running", "trial on") else 1
++
++
+ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+     commands = parser.add_subparsers(dest="command", required=True)
+     commands.add_parser("start", help="record one duplicate check").add_argument(
+         "--draft", required=True, help="the draft folder of the filing"
+     )
++    commands.add_parser("arm", help="switch the trial on, in two calls").add_argument(
++        "--draft", help="first call: a folder filled by fetch_candidates.py"
++    )
+     commands.add_parser("send", help="internal: run one job read from stdin")
+     commands.add_parser("report", help="print the report path, or the count so far")
+     args = parser.parse_args(argv)
+-    return {"start": _start, "send": _send, "report": _report}[args.command](args)
++    handlers = {"start": _start, "arm": _arm, "send": _send, "report": _report}
++    return handlers[args.command](args)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+index b5c76723e..4dc1f20b6 100644
+--- a/tests/skills/test_issue_jev_trial.py
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -1116,3 +1116,180 @@ def test_the_sender_has_its_own_session_and_no_output(
+     assert options["start_new_session"] is True
+     assert options["stdout"] == options["stderr"] == subprocess.DEVNULL
+     assert KEY not in " ".join(command)
++
++
++# --- the switch-on ----------------------------------------------------------------
++
++
++def _many(repo, count=33, name="arm"):
++    return _draft(repo, [_record(n) for n in range(1, count + 1)], name=name)
++
++
++def _arm(capsys, draft=None):
++    capsys.readouterr()
++    code = jev.main(["arm", *(["--draft", str(draft)] if draft else [])])
++    return code, capsys.readouterr().out.strip()
++
++
++def _answered(store):
++    for _ in range(500):
++        check = json.loads((store / "check.json").read_text())
++        if check["status"] != "pending":
++            return check
++        time.sleep(0.02)
++    pytest.fail("the check was never answered")
++
++
++@pytest.mark.parametrize(
++    ("break_it", "reason"),
++    [
++        ("config", "already_set_up"),
++        ("check", "already_set_up"),
++        ("record", "already_set_up"),
++        ("url", "no_key"),
++        ("key", "no_key"),
++        ("main", "no_main_checkout"),
++        ("foreign", "wrong_repository"),
++        ("limit", "over_token_limit"),
++        ("few", "too_few_issues"),
++    ],
++)
++def test_the_first_arm_refuses_and_sends_nothing(
++    repo, fake, capsys, monkeypatch, break_it, reason
++):
++    store = jev.store_dir()
++    draft = _many(repo, count=31 if break_it == "few" else 33)
++    if break_it in ("config", "check"):
++        store.mkdir(parents=True)
++        (store / f"{break_it}.json").write_text("{}")
++    elif break_it == "record":
++        jev.create_record(store, "a" * 16)
++    elif break_it in ("url", "key"):
++        monkeypatch.delenv(f"JEV_API_{break_it.upper()}")
++    elif break_it == "main":
++        monkeypatch.setattr(jev, "store_dir", lambda: None)
++    elif break_it == "foreign":
++        _git(repo, "remote", "set-url", "origin", "https://github.com/a/b.git")
++    elif break_it == "limit":
++        monkeypatch.setattr(jev, "REQUEST_TOKENS", 1)
++    monkeypatch.setattr(jev, "launch", lambda job: pytest.fail("sent"))
++    assert _arm(capsys, draft) == (1, f"refused: {reason}")
++    assert fake.requests == []
++    if break_it != "check":
++        assert not (store / "check.json").exists()
++
++
++def test_the_first_arm_returns_while_the_service_holds_its_reply(repo, fake):
++    fake.release = threading.Event()
++    ran = subprocess.run(  # would hang here if the sender kept these pipes
++        [sys.executable, str(SCRIPT), "arm", "--draft", str(_many(repo))],
++        capture_output=True,
++        text=True,
++        timeout=10,
++    )
++    assert (ran.returncode, ran.stdout) == (0, "check started\n")
++    store = jev.store_dir()
++    assert not (store / "config.json").exists()
++    fake.release.set()
++    assert _answered(store)["status"] == "passed"
++    assert not (store / "config.json").exists()
++
++
++def test_a_passed_check_switches_the_trial_on_and_takes_no_place(repo, fake, capsys):
++    fake.release = threading.Event()
++    assert _arm(capsys, _many(repo)) == (0, "check started")
++    assert _arm(capsys) == (0, "check still running")
++    fake.release.set()
++    store = jev.store_dir()
++    _answered(store)
++    assert _arm(capsys) == (0, "trial on")
++    config = json.loads((store / "config.json").read_text())
++    assert (config["model"], config["limit"], config["target"]) == (
++        jev.MODEL,
++        0.23,
++        20,
++    )
++    assert config["armed"] > 0 and config["readings"] == list(jev.READINGS)
++    assert not (store / "records").exists()
++    assert len(fake.requests) == 1
++    assert len(fake.requests[0]["questions"]) == 128
++    assert _arm(capsys) == (0, "trial on")
++
++
++def test_a_secret_beyond_the_index_line_keeps_that_issue_out(repo, fake, capsys):
++    records = [_record(n) for n in range(1, 41)]
++    hidden = "x " * 300 + "\n```\npassword: hunter2hunter2\n```\n"
++    records[39]["body"] = hidden  # the newest issue, after character 500
++    assert not jev.kinds_found(jev.entry_text(records[39]))
++    _arm(capsys, _draft(repo, records, name="arm"))
++    assert _answered(jev.store_dir())["own_number"] == 39
++    sent = fake.requests[0]["state"]
++    assert list(sent["existing_issues"]) == [f"i{n}" for n in range(8, 40)]
++    assert sent["new_issue"] == "Title 39\n\nPlain body."
++    assert "hunter2hunter2" not in json.dumps(fake.requests)
++
++
++def _ranked(higher):
++    """The posed issue (#33) scores 0.5 on shared_work; ``higher`` others beat it."""
++
++    def reply(_n, request):
++        status, body, headers = _good(request)
++        data = json.loads(body)
++        data["answers"]["i33_shared_work"]["noul"] = 0.5
++        for number in range(2, 2 + higher):
++            data["answers"][f"i{number}_shared_work"]["noul"] = 0.9
++        data["answers"]["i20_same_code"]["noul"] = 1.0  # only shared_work ranks
++        return status, json.dumps(data).encode(), headers
++
++    return reply
++
++
++def test_the_posed_issue_may_rank_third(repo, fake, capsys):
++    fake.answer = _ranked(2)
++    _arm(capsys, _many(repo))
++    assert _answered(jev.store_dir())["status"] == "passed"
++    assert _arm(capsys) == (0, "trial on")
++
++
++def _without(change):
++    def reply(_n, request):
++        status, body, headers = _good(request)
++        data = json.loads(body)
++        change(data)
++        return status, json.dumps(data).encode(), headers
++
++    return reply
++
++
++@pytest.mark.parametrize(
++    ("answer", "reason"),
++    [
++        (_ranked(3), "wrong_ranking"),
++        (_without(lambda d: d["answers"].pop("i2_same_code")), "bad_reply"),
++        (_without(lambda d: d.update(model="jev-2")), "bad_reply"),
++        (_without(lambda d: d["usage"].pop("output_tokens")), "bad_reply"),
++        (lambda _n, _request: (500, b"", {}), "http_500"),
++    ],
++)
++def test_a_failed_check_writes_no_settings_and_is_not_rerun(
++    repo, fake, capsys, answer, reason
++):
++    fake.answer = answer
++    draft = _many(repo)
++    _arm(capsys, draft)
++    store = jev.store_dir()
++    _answered(store)
++    assert _arm(capsys) == (1, f"check failed: {reason}")
++    assert _arm(capsys) == (1, f"check failed: {reason}")
++    assert _arm(capsys, draft) == (1, "refused: already_set_up")
++    assert not (store / "config.json").exists() and len(fake.requests) == 1
++
++
++def test_an_old_pending_check_fails_as_unfinished(repo, capsys):
++    store = jev.store_dir()
++    assert _arm(capsys) == (1, "check failed: no_check")
++    store.mkdir(parents=True)
++    old = time.time() - jev.STALE_SECONDS - 1
++    jev.write_json(store / "check.json", {"status": "pending", "started": old})
++    assert _arm(capsys) == (1, "check failed: did_not_finish")
++    assert not (store / "config.json").exists()

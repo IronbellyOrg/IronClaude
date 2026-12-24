@@ -1,0 +1,2 @@
+7600f2deb4e69312e034e27084b4ef0e54ba5389
+A1 r1-1 F1.1 minor .dev/issues/1728/follow-up-issue.md:21 ac=T3.AC2 chk=n,n,n,n Point 9 described the scanner gap as smaller than it is (an unquoted value with a comma or semicolon as its fourth character is also missed); the phrase was corrected after this review to "first four characters (first three when it is in quotes or backticks)", and the final review covers the corrected line. The same narrower wording in T2's note F1.1 is corrected by this line.

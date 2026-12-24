@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-applyTheCoordina-20261224-054203
++slug: TASK-WF-applyTheCoordina-20261224-055216
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -16,7 +16,7 @@
+ 
+ ## Constraints
+ 
+-- Change only `src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py`, `tests/skills/test_issue_jev_trial.py`, `.dev/brainstorms/20261224-jev-duplicate-check-trial/merged-requirements.md` and `.dev/issues/1728/follow-up-issue.md`. Do not change `comment_scan.py` or `fetch_candidates.py`. Do not edit anything under `.dev/tasks/done/`.
++- Change only `src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py`, `tests/skills/test_issue_jev_trial.py`, `.dev/brainstorms/20261224-jev-duplicate-check-trial/merged-requirements.md` and `.dev/issues/1728/follow-up-issue.md`. `make sync-dev` may also rewrite the ignored copy under `.claude/` (F1). Do not change `comment_scan.py` or `fetch_candidates.py`. Do not edit anything under `.dev/tasks/done/`.
+ - This plan overrides the approved requirements on three points, by coordinator order of 2026-12-24: each issue line once in a request, the 1,000,000 token limit a filing, and a secret check on the index line only.
+ - Keep the question texts, `BATCH = 32`, `LIMIT = 0.23`, ascending issue order, `REQUEST_TOKENS` and `QUESTION_TOKENS`.
+ - No real call to Jev or any outside service, no `superclaude install`, no commit and no push. Tests use a fake server on 127.0.0.1 inside a temporary git repository and hold at most 685 issues.
+@@ -50,7 +50,7 @@
+ - The switch-on check and the filing call the same helper; the switch-on tests still pass.
+ - `comment_scan.py` and `fetch_candidates.py` are unchanged.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:957
+-- `uv run pytest tests/skills/test_issue_jev_trial.py -v`, `uv run pytest`, `make lint` and `make verify-sync` pass.
++- `uv run pytest tests/skills/test_issue_jev_trial.py -v`, `uv run pytest`, `make lint` and, after `make sync-dev` (F1), `make verify-sync` pass.
+ 
+ ## Phase 2: The record and the issue text
+ 

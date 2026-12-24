@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261224-022248
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 2}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: e0cb2815789770eea7027c9e2340550154286fdf2bac08341d4e9072fa008c09
+status: success
+slug: TASK-WF-designSpec-20261224-022910
+plan_path: ./TASK-WF-designSpec-20261224-022910.md
+source_path: ./source.md
+source_origin: .dev/issues/1728/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 3 of 4, scope: changed lines plus prior blockers, verdict PASS
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1728/.dev/reflect/pre-designSpec-20261224022248/review-3-of-4.md
+unresolved:
+  - "Medium findings not repaired (follow-up candidates): non-integer token counts not required to be rejected; report coverage and totals not fully named in Task 4; record position, request counts and estimated tokens have no criterion (.dev/reflect/pre-designSpec-20261224022248/REPORT.md F3 to F5)"
+  - "Medium pass skipped: no finding id readable from the review reports"
