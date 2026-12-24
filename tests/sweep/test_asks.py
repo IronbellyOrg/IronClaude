@@ -3019,3 +3019,49 @@ def test_a_json_receipt_after_a_check_keeps_its_id_for_the_resume(tmp_path, layo
     other = _resumed("Use B.", RESUME.replace(MSG, "msg_other"))
     assert _open(tmp_path, [*records, *other]) == ["toolu_X"]
     assert _open(tmp_path, [*records, *_resumed("Use A.")]) == []
+
+
+# ------------------------------------------- what a check printed is not the ask's output
+
+NOTICE_MSG = (
+    "msg_9 status from run:run_1\n  Re: Question\n  Decide it yourself and say what you chose.\n"
+    "\nReply: orca-ide orchestration reply --id msg_9 --body '...'"
+)
+SLOW_MSG = "msg_9 status from run:run_1\n  Re: Question\n  Raise the timeout."
+
+
+@pytest.mark.parametrize(
+    "above",
+    [
+        NOTICE_MSG,
+        SLOW_MSG,
+        _json_check(("msg_9", "Decide it yourself and say what you chose.")),
+    ],
+    ids=["notice", "timeout-word", "json-check"],
+)
+def test_a_checks_message_does_not_reject_the_asks_own_answer(tmp_path, above):
+    command = f"{CHECK} && {ORCA_ASK} --wait"
+    records = [_bash("toolu_X", command), _says("toolu_X", f"{above}\nUse A.")]
+    assert _open(tmp_path, records) == []
+
+
+def test_a_checks_message_alone_is_not_the_asks_answer(tmp_path):
+    command = f"{CHECK} && {ORCA_ASK} --wait"
+    records = [_bash("toolu_X", command), _says("toolu_X", SLOW_MSG)]
+    assert _open(tmp_path, records) == ["toolu_X"]
+
+
+@pytest.mark.parametrize(
+    "above",
+    [
+        "msg_9 status from run:run_1\n  Re: Question\n  Run --resume msg_other.",
+        _json_check(("msg_9", "Run --resume msg_other.")),
+    ],
+    ids=["plain", "json-check"],
+)
+def test_a_timed_out_background_ask_takes_no_id_from_a_checks_message(tmp_path, above):
+    records = [*_job("toolu_X", f"{CHECK} && {ORCA_ASK}"), _notice_of("toolu_X")]
+    records += _reads("toolu_R", _finished(above, TIMED_OUT, code=1))
+    other = _resumed("Use B.", RESUME.replace(MSG, "msg_other"))
+    assert _open(tmp_path, [*records, *other]) == ["toolu_X"]
+    assert _open(tmp_path, [*records, *_resumed("Use A.")]) == []

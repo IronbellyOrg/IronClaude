@@ -393,6 +393,27 @@ def _without_keepalive(text: str) -> str:
     )
 
 
+# One message a plain ``check`` printed: its ``msg_`` line, its indented body and Orca's hints.
+_PRINTED_MESSAGE = re.compile(
+    r"(?m)^msg_.*(?:\n(?:[ \t].*|Reply: .*|To give this worker more work: .*|$))*"
+)
+
+
+def _without_messages(text: str) -> str:
+    """The output of a command that also checks, without what its ``check`` printed."""
+    text = _without_keepalive(text).lstrip()
+    # ``check --json`` prints one object ahead of the ask's output
+    if text.startswith("{"):
+        try:
+            data, end = json.JSONDecoder().raw_decode(text)
+        except ValueError:
+            data, end = None, 0
+        result = data.get("result") if isinstance(data, dict) else None
+        if isinstance(result, dict) and "messages" in result:
+            text = text[end:]
+    return _PRINTED_MESSAGE.sub("", text).strip()
+
+
 def _whole_read(block: dict) -> str | None:
     """The file a tool use reads whole: a ``Read`` with no offset or limit, or ``cat`` of it alone."""
     tool_input = block.get("input")
@@ -514,9 +535,13 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
     sent_as: dict[str, str] = {}  # message id -> the ask that reported it
     resumed: dict[str, str] = {}  # an ``ask --resume`` -> the ask it waits for
 
+    def own_output(tid: str, text: str) -> str:
+        """``text`` without other questions' messages when command ``tid`` also checks."""
+        return _without_messages(text) if tid in checks else text
+
     def note_ids(tid: str, text: str) -> None:
         if tid in asked:
-            for mid in _ASK_ID.findall(text):
+            for mid in _ASK_ID.findall(own_output(tid, text)):
                 sent_as.setdefault(mid, tid)
 
     def judge(
@@ -524,24 +549,20 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
     ) -> None:
         """Read ``text`` as the result of command ``tid``; ``then`` marks a late result."""
         sent = _SENT.search(text)
+        own = own_output(tid, text)
         if tid in asked and tid in checks and sent:
             # printed above the receipt: read before this question went out
             before = waiting if then is None else then
             for mid in _reply_ids(text[: sent.start()]):
                 can_answer.setdefault(mid, before - {tid})
         if tid in asked:
-            if _ask_result_answers(block, text):
+            if _ask_result_answers(block, own):
                 answered.setdefault(tid, uuid)
             else:
-                # a check's messages above the receipt may name another ask's id
-                receipt = sent.start() if tid in checks and sent else 0
-                if receipt and '"pending"' in sent.group():
-                    # a JSON receipt names its id before this key: cut where its object opens
-                    receipt = text.rfind("\n{", 0, receipt) + 1
-                note_ids(tid, text[receipt:])
-                if sent or _RESUMABLE.search(text):
+                note_ids(tid, text)
+                if sent or _RESUMABLE.search(own):
                     waiting.add(tid)  # a refused ask never waits: no reply is its own
-        if tid in resumed and _ask_result_answers(block, text):
+        if tid in resumed and _ask_result_answers(block, own):
             answered.setdefault(resumed[tid], uuid)
         if tid in checks:
             for mid in _reply_ids(text):
