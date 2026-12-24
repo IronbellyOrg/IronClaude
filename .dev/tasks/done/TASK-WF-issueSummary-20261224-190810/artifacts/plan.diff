@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-065022
++slug: TASK-WF-issueSummary-20261224-190810
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -82,7 +82,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `docs/designs/issue-watcher-setup.md`, section 3.3 (the bullet that starts `When readable:`): say that the loss lines compare who can approve today with who could with role approval on; that for a config naming the retired IronClaude list with roles off, the after side has no list, so the loss lines name the listed people who would stop approving; and that with a local `approvers_file` the list is kept. Remove the sentence saying these lines do not show the loss for the retired list. Say there that once roles are on, the report cannot show this loss, because the list is no longer read, so a person reads the `approvers_file_id_without_role` lines with the installed version before upgrading (section 3.8). In section 12, the bullet that starts "Under `run-all`, the sweep writes no `cycle` line": remove the `dispatch.py` line numbers and the sentence about line numbers moving, and name the code instead (`run_sweep` in `dispatch.py`, with the skip reason or condition already written beside each case).
++In `docs/designs/issue-watcher-setup.md`, section 3.3 (the bullet that starts `When readable:`): say that, for a config with roles off (R1:F4), the loss lines compare who can approve today with who could with role approval on; that for a config naming the retired IronClaude list with roles off, the after side has no list, so the loss lines name the listed people who would stop approving; and that with a local `approvers_file` the list is kept. Say too that without `owner_account_id` the report does not know the signed-in account, which the watcher counts as a launch account, so a gain or loss line for that account can be wrong (R1:F3). Remove the sentence saying these lines do not show the loss for the retired list. Say there that once roles are on, the report cannot show this loss, because the list is no longer read, so a person reads the `approvers_file_id_without_role` lines with the installed version before upgrading (section 3.8). In section 12, the bullet that starts "Under `run-all`, the sweep writes no `cycle` line": remove the `dispatch.py` line numbers and the sentence about line numbers moving, and name the code instead (`run_sweep` in `dispatch.py`, with the skip reason or condition already written beside each case).
+ 
+ Covers: REQ-1734001, REQ-1734002
+ 

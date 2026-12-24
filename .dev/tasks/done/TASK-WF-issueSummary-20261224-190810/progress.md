@@ -1,0 +1,14 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261224-190810.md — created: 2026-12-24T19:25:18Z
+PLAN: sha256=ed042bb212d711f0151697be82a1cc4740e3bfc20b669f31eae326a4674aa3f6 source_sha256=ae4ea4cfab45fa1f44f5f747eaaf5e885a4938eb2486e92b8487ddcedcbc3568
+T1: start sha=8154886c7988ed4e1fef034ee58d621da911c103
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@tests/issue_watch/test_cli.py:699-729,T1.AC1@src/superclaude/cli/issue_watch/cycle.py:802-815,T1.AC2@tests/issue_watch/test_cli.py:502-516,T1.AC2@tests/issue_watch/test_first_run.py:419-448,T1.AC3@src/superclaude/cli/issue_watch/cycle.py:741-743,T1.AC4@src/superclaude/cli/issue_watch/cli.py:325-333,T1.AC5@./artifacts/t1-test.log:11 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/issue_watch/cycle.py,tests/issue_watch/test_cli.py
+T2: start sha=27210e8d0b0e586b90bb9d753c77350845d3dffc
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@tests/issue_watch/test_cycle.py:11482-11484,T2.AC2@tests/issue_watch/test_cycle.py:11483,T2.AC3@./artifacts/t2-test.log:23,T2.AC4@./artifacts/t2-order-mutations.log:1-5,T2.AC5@./artifacts/t2-test.log:23 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_watch/test_cycle.py
+T3: start sha=af6a07c0946939d73f74d58058b0f81c426aa468
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@tests/issue_watch/test_cli.py:3254-3264,T3.AC2@src/superclaude/cli/issue_watch/dispatch.py:93,T3.AC3@src/superclaude/cli/issue_watch/cli.py:596,T3.AC4@./artifacts/t3-test.log:71 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/issue_watch/dispatch.py,tests/issue_watch/test_cli.py
+T4: start sha=112ce2d99f3b76829b7f80cb3fd5f859981b350a
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2 evidence=T4.AC1@src/superclaude/cli/issue_watch/first_run.py:240-323,T4.AC2@src/superclaude/cli/issue_watch/first_run.py:305-323,T4.AC2@./artifacts/t4-test.log:9 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/issue_watch/first_run.py
+T5: start sha=ac7b21fcb5961eb69eeb391b3e36cf5781fbbb53
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4 evidence=T5.AC1@docs/designs/issue-watcher-setup.md:232,T5.AC2@docs/designs/issue-watcher-setup.md:875,T5.AC3@docs/designs/issue-watcher-setup.md:232,T5.AC4@./artifacts/t5-test.log:72 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-setup.md
+FINAL: pass evidence=src/superclaude/cli/issue_watch/cycle.py:799-819,tests/issue_watch/test_cli.py:699-729,tests/issue_watch/test_cycle.py:11477-11498,src/superclaude/cli/issue_watch/dispatch.py:93,src/superclaude/cli/issue_watch/first_run.py:305-323,docs/designs/issue-watcher-setup.md:232,docs/designs/issue-watcher-setup.md:875,./artifacts/t5-test.log:72 state=ef2d21f1a82d74cfeada56682e96104b6f959c53d70cff64c44b782f09b370a9
+ARCHIVE: start id=TASK-WF-issueSummary-20261224-190810 token=6ef76a5a4a5a2399

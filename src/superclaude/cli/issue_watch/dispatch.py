@@ -90,7 +90,7 @@ SKIP_REASONS: dict[str, str] = {
     "path_in_tmp": "the Orca repo path is under /tmp (from the repo list)",
     "origin_unreadable": "git could not read the repo's origin (from the repo list)",
     "origin_not_github": "the repo's origin is not on github.com (from the repo list)",
-    "foreign_owner": "the repo's owner is not IronbellyOrg or IronbellyGroup: a personal repository, another organization or a fork held outside them is refused, and this computer's allowed_owners setting may leave one of the two out (the owner comes from the repo list or from the repo named in the config)",
+    "foreign_owner": "this computer does not serve the repo's owner: only IronbellyOrg or IronbellyGroup can be served, and this computer's allowed_owners setting may leave one of the two out; a personal repository, another organization or a fork held outside them is refused (the owner comes from the repo list or from the repo named in the config)",
 }
 
 _LAUNCHED = re.compile(r"^launched: ([1-9][0-9]{0,8})$", re.M)

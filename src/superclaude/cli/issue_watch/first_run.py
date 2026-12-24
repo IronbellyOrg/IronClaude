@@ -302,7 +302,7 @@ def first_run(
         return done(step)
     baseline = _store_bytes(config.state_dir)
 
-    # 4. one dry-run cycle
+    # 5. one dry-run cycle
     first = cycle.run_cycle(deps_factory(config), True)
     if first.exit_code != 0:
         step = Step("dry_run", False, str(first.reason))
@@ -310,7 +310,7 @@ def first_run(
         return done(step)
     steps.append(Step("dry_run", True))
 
-    # 5. the lock test: while the store lock is held, a second cycle ends with exit 75
+    # 6. the lock test: while the store lock is held, a second cycle ends with exit 75
     second_deps = deps_factory(config)
     with second_deps.store.lock():
         held = cycle.run_cycle(deps_factory(config), True)
@@ -320,7 +320,7 @@ def first_run(
         return done(step)
     steps.append(Step("lock", True))
 
-    # 6. the restart test: the state reloads and a second dry-run changes nothing
+    # 7. the restart test: the state reloads and a second dry-run changes nothing
     try:
         record.FileStore(config.state_dir).load()
     except record.StoreError:

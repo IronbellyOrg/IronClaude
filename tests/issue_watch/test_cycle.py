@@ -11474,11 +11474,14 @@ def test_a_roles_only_cycle_stops_when_the_role_list_cannot_be_read(
 ):
     world, roles = _roles_only_world(gh_world, tmp_path)
     roles.fail = failure()
+    _seed(tmp_state, 8, "pending", world.clock.now())  # an old entry to clean up
     res, deps = _run(tmp_path, tmp_state, world, dry_run=dry_run)
     assert (res.exit_code, res.reason) == (code, reason)
     assert res.launched_issue is None and res.would_launch is None
     assert deps.launcher.calls == []
-    assert _decisions(res.lines) == []  # no issue was looked for
+    assert _decisions(res.lines) == [(8, "pending_orphan")]  # cleanup ran first
+    assert _entry(tmp_state, 8).state == ("pending" if dry_run else "abandoned")
+    assert _discover_argv(world) not in world.gh_argvs  # no issue was looked for
     assert not [a for a in world.gh_argvs if any("/events" in x for x in a)]
     (warning,) = _roles_warnings(res.lines)
     waits = code == 5

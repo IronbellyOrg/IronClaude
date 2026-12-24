@@ -1,0 +1,419 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 2,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 0,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 18,
+      "denominator": 30,
+      "qual_score": 0.6,
+      "quant_score": 0.85,
+      "variant_score": 0.725,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "MET",
+          "claim": "COMP-1 is met in variant-1",
+          "evidence": "'Checked and found sound' covers report modes, reorder trials, phrases, comments; F1 and F3 cover the guide"
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "MET",
+          "claim": "COMP-2 is met in variant-1",
+          "evidence": "F4: 'no owner_account_id set' edge case"
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "NOT MET",
+          "claim": "COMP-3 re-evaluated for variant-1",
+          "evidence": "One missing confirmation step is not coverage of dependencies and prerequisites",
+          "pass_1_evidence": "No evidence found: searched all sections of the card",
+          "pass_2_evidence": "F2: 'a person must decide'; no step to get confirmation."
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "NOT MET",
+          "claim": "COMP-4 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "NOT MET",
+          "claim": "COMP-5 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "MET",
+          "claim": "CORR-1 is met in variant-1",
+          "evidence": "F1 confirmed at guide line 875; F3 at handoff lines 23-24; F4 at cycle.py:780"
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "MET",
+          "claim": "CORR-2 is met in variant-1",
+          "evidence": "F1 gives a check failure that follows from plan line 91 and the guide text"
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "MET",
+          "claim": "CORR-3 is met in variant-1",
+          "evidence": "'report', 'watcher', 'old shared list' used consistently"
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "NOT MET",
+          "claim": "CORR-4 re-evaluated for variant-1",
+          "evidence": "'right report in every configuration mode' sits against F4, a case where it shows a wrong loss",
+          "pass_1_evidence": "'every configuration mode traced' limits the verdict sentence; F4 is listed separately",
+          "pass_2_evidence": "'right report in every configuration mode' versus F4 'can show a loss' wrongly."
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "CORR-5 is met in variant-1",
+          "evidence": "Each row has an Evidence cell with file and line"
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "STR-1 is met in variant-1",
+          "evidence": "Verdict, Deviations, Checked and found sound, Findings block"
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "STR-2 is met in variant-1",
+          "evidence": "One title, level-two sections only"
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "STR-3 is met in variant-1",
+          "evidence": "Separate findings, checked list and machine block"
+        },
+        {
+          "id": "STR-4",
+          "verdict": "MET",
+          "claim": "STR-4 is met in variant-1",
+          "evidence": "IDs F1-F4 cross-referenced from the verdict"
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "STR-5 is met in variant-1",
+          "evidence": "Persona header, verdict, deviation table, findings block"
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "CLR-1 is met in variant-1",
+          "evidence": "'Task 5's acceptance check fails as written'"
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "CLR-2 is met in variant-1",
+          "evidence": "F1 names the file and its real folder"
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "CLR-3 is met in variant-1",
+          "evidence": "Section headings match their contents"
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "CLR-4 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "MET",
+          "claim": "CLR-5 is met in variant-1",
+          "evidence": "F2 asks for a confirmation step; F1 names the failing check"
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "RISK-1 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "NOT MET",
+          "claim": "RISK-2 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "NOT MET",
+          "claim": "RISK-3 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "NOT MET",
+          "claim": "RISK-4 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "NOT MET",
+          "claim": "RISK-5 is not met in variant-1",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "INV-1",
+          "verdict": "NOT MET",
+          "claim": "INV-1 re-evaluated for variant-1",
+          "evidence": "'local list and no list' names modes; no empty, single or maximum-size analysis",
+          "pass_1_evidence": "No evidence found: searched all sections of the card",
+          "pass_2_evidence": "'local list and no list'."
+        },
+        {
+          "id": "INV-2",
+          "verdict": "MET",
+          "claim": "INV-2 is met in variant-1",
+          "evidence": "F4: report and running watcher treat the signed-in account differently"
+        },
+        {
+          "id": "INV-3",
+          "verdict": "MET",
+          "claim": "INV-3 is met in variant-1",
+          "evidence": "F4: missing owner_account_id is unguarded in the report"
+        },
+        {
+          "id": "INV-4",
+          "verdict": "NOT MET",
+          "claim": "INV-4 re-evaluated for variant-1",
+          "evidence": "F3 is a wrong line number, not a count or range scenario in the planned work",
+          "pass_1_evidence": "No evidence found: searched all sections of the card",
+          "pass_2_evidence": "F4 spurious loss; F3 'line 23' versus line 24."
+        },
+        {
+          "id": "INV-5",
+          "verdict": "MET",
+          "claim": "INV-5 is met in variant-1",
+          "evidence": "F4: old shared list combined with no owner_account_id"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 0,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 0,
+        "Invariant & Edge Case Coverage": 0
+      },
+      "total_met": 13,
+      "denominator": 30,
+      "qual_score": 0.43333333333333335,
+      "quant_score": 0.7,
+      "variant_score": 0.5666666666666667,
+      "invariant_met": 0,
+      "final": [
+        {
+          "id": "COMP-1",
+          "verdict": "NOT MET",
+          "claim": "COMP-1 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "COMP-2",
+          "verdict": "NOT MET",
+          "claim": "COMP-2 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "COMP-3",
+          "verdict": "NOT MET",
+          "claim": "COMP-3 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "COMP-4",
+          "verdict": "NOT MET",
+          "claim": "COMP-4 re-evaluated for variant-2",
+          "evidence": "Names missing commands; defines no completion criteria of its own",
+          "pass_1_evidence": "No evidence found: searched all sections of the card",
+          "pass_2_evidence": "Deviation 1: 'full test suite, lint, sync checks and an overall allowed-file diff review'."
+        },
+        {
+          "id": "COMP-5",
+          "verdict": "NOT MET",
+          "claim": "COMP-5 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "CORR-1",
+          "verdict": "NOT MET",
+          "claim": "CORR-1 is not met in variant-2",
+          "evidence": "source.md:25 is a row of an unmeasured worker estimate, not a required check"
+        },
+        {
+          "id": "CORR-2",
+          "verdict": "MET",
+          "claim": "CORR-2 is met in variant-2",
+          "evidence": "Coverage audit: cleanup test matches existing handling"
+        },
+        {
+          "id": "CORR-3",
+          "verdict": "MET",
+          "claim": "CORR-3 is met in variant-2",
+          "evidence": "'checks' and 'Blocking (Missing)' used consistently"
+        },
+        {
+          "id": "CORR-4",
+          "verdict": "MET",
+          "claim": "CORR-4 is met in variant-2",
+          "evidence": "Verdict FAIL, one deviation, one blocking entry agree"
+        },
+        {
+          "id": "CORR-5",
+          "verdict": "MET",
+          "claim": "CORR-5 is met in variant-2",
+          "evidence": "Cites source.md:25 and plan lines 89-93"
+        },
+        {
+          "id": "STR-1",
+          "verdict": "MET",
+          "claim": "STR-1 is met in variant-2",
+          "evidence": "Verdict, Deviations, Coverage audit, Findings block"
+        },
+        {
+          "id": "STR-2",
+          "verdict": "MET",
+          "claim": "STR-2 is met in variant-2",
+          "evidence": "One title, level-two sections only"
+        },
+        {
+          "id": "STR-3",
+          "verdict": "MET",
+          "claim": "STR-3 is met in variant-2",
+          "evidence": "Deviations, coverage audit and machine block are separate"
+        },
+        {
+          "id": "STR-4",
+          "verdict": "MET",
+          "claim": "STR-4 is met in variant-2",
+          "evidence": "Line citations to spec and plan"
+        },
+        {
+          "id": "STR-5",
+          "verdict": "MET",
+          "claim": "STR-5 is met in variant-2",
+          "evidence": "Persona, verdict, deviation table, findings block"
+        },
+        {
+          "id": "CLR-1",
+          "verdict": "MET",
+          "claim": "CLR-1 is met in variant-2",
+          "evidence": "'Final verification is incomplete'"
+        },
+        {
+          "id": "CLR-2",
+          "verdict": "MET",
+          "claim": "CLR-2 is met in variant-2",
+          "evidence": "Names suite, lint, sync and diff review"
+        },
+        {
+          "id": "CLR-3",
+          "verdict": "MET",
+          "claim": "CLR-3 is met in variant-2",
+          "evidence": "Section headings match their contents"
+        },
+        {
+          "id": "CLR-4",
+          "verdict": "NOT MET",
+          "claim": "CLR-4 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "CLR-5",
+          "verdict": "MET",
+          "claim": "CLR-5 is met in variant-2",
+          "evidence": "FAIL verdict with the missing checks named"
+        },
+        {
+          "id": "RISK-1",
+          "verdict": "NOT MET",
+          "claim": "RISK-1 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-2",
+          "verdict": "NOT MET",
+          "claim": "RISK-2 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-3",
+          "verdict": "NOT MET",
+          "claim": "RISK-3 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-4",
+          "verdict": "NOT MET",
+          "claim": "RISK-4 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "RISK-5",
+          "verdict": "NOT MET",
+          "claim": "RISK-5 re-evaluated for variant-2",
+          "evidence": "Reports absent checks; proposes no mechanism for detecting a named risk",
+          "pass_1_evidence": "No evidence found: searched all sections of the card",
+          "pass_2_evidence": "'full test suite, lint, sync checks and an overall allowed-file diff review'."
+        },
+        {
+          "id": "INV-1",
+          "verdict": "NOT MET",
+          "claim": "INV-1 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "INV-2",
+          "verdict": "NOT MET",
+          "claim": "INV-2 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "INV-3",
+          "verdict": "NOT MET",
+          "claim": "INV-3 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "INV-4",
+          "verdict": "NOT MET",
+          "claim": "INV-4 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        },
+        {
+          "id": "INV-5",
+          "verdict": "NOT MET",
+          "claim": "INV-5 is not met in variant-2",
+          "evidence": "No evidence found: searched all sections of the card"
+        }
+      ],
+      "eligible": false
+    }
+  ],
+  "selected_base": "variant-1"
+}
