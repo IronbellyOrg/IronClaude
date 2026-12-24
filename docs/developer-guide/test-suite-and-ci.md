@@ -88,12 +88,27 @@ The planner `plan` ("Plan the shards") checks the plan and runs `partition`; it 
 - `scripts/ci_selection.py check --phase plan|job|summary|compare` is the completeness check. `plan` needs every test file in exactly one lane, `job` compares one lane's record with its planned files, its marker expression and the ledger, `summary` needs a current record of every lane of the run, and `compare` lists every difference between a candidate and a baseline, comparing the lanes of one group as one entry (the baseline's folder `ci-record-<group>`, the one-lane record of the unchanged workflow, against the merged shard records); `--expected FILE` names the files or ids (one per line, an optional reason after a tab) whose one-sided difference is accepted and printed as a note, and a changed outcome is never accepted. `--baseline` (job and summary) records the run and does not evaluate it.
 - `scripts/ci_selection.py ledger --validate` checks the ledger, and `ledger --markdown` prints it as a table for a pull request.
 - `scripts/ci_selection.py partition [--shards K] [--index i]` assigns whole files to shards from the timing record, through the one function `shard_bins`. With no option it reads `shards` from `tests/ci_support/lanes.yaml`; an explicit `--shards` still overrides it and never goes through the table. The planner and the shard jobs call it with no option.
-- `scripts/ci_selection.py timings --from DIR` regenerates the timing record `tests/ci_support/timings.json` from the `timing-*.json` files of a run; it is the one regeneration command, and the record stays frozen from the first matched baseline run to the last final run.
+- `scripts/ci_selection.py timings --from DIR` regenerates the timing record `tests/ci_support/timings.json` from the `timing-*.json` files of one or more runs, one folder per run (`--from` takes several folders and can be repeated); it is the one regeneration command, and the record stays frozen from the first matched baseline run to the last final run. See "The timing record" below.
 - `scripts/ci_selection.py lane --name NAME` prints the pytest words of one lane; for a shard lane it prints the sorted files of that shard and an `--ignore` for the serial-only file.
 - `scripts/ci_selection.py trials [--verify]` checks the saved trial manifests: every manifest is there, none overlaps another, and with `--verify` every listed id still collects.
 - `scripts/ci_selection.py report --baseline FILE... --candidate FILE...` reads saved `gh run view <id> --json jobs` files and prints, for each reading, the ratio against one fifth of the baseline median, the time until all required results, the bounding job and a verdict.
 
 Locally: `make ci-check` runs the inventory, `ledger --validate` and the plan phase of `check`; `make ci-lane LANE=<name>` runs one lane (`ARGS="--collect-only -q"` adds pytest arguments), so `make ci-lane LANE=shard-<i>` runs one shard locally.
+
+### The timing record
+
+`partition` splits the test files into shards by the seconds in `tests/ci_support/timings.json`. A file without an entry counts as the mean of the recorded files, so a slow new file can make one shard much longer than the others.
+
+The "Test Summary" job (`check --phase summary`) names every test file that ran and has no entry, with its measured seconds, in the job log and on the run's summary page. A file over 60 seconds also gets a GitHub warning. The report is advice only: it never fails the run. A `--baseline` run reports nothing.
+
+Rebuild the record when that warning appears, or when a change makes a recorded file much faster or slower. The freeze named in the `timings` bullet above still applies.
+
+Build it from at least three full runs of one commit. For each test, `timings` takes the median of its seconds over the runs that have it, and a file's seconds are the sum of those medians. The runs must be separate, because a re-run of one run replaces its artifacts; a push run plus two manual starts of the `Tests` workflow is one way. Download each run into its own folder, then build the record and commit the new file:
+
+```bash
+gh run download <run-id> --repo IronbellyOrg/IronClaude --pattern 'ci-record-*' --dir <folder>/<run-id>   # once per run
+uv run python scripts/ci_selection.py timings --from <folder>/<run-1> <folder>/<run-2> <folder>/<run-3> --source-run "<the run ids>"
+```
 
 ### The ledger
 

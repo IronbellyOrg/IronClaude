@@ -355,6 +355,122 @@ def test_timings_refuses_a_folder_without_timing_files_and_a_duplicate_id(tmp_pa
     )
 
 
+def _item(setup=0.0, call=0.0, teardown=0.0) -> dict:
+    return {"setup": setup, "call": call, "teardown": teardown, "outcome": "passed"}
+
+
+def test_one_folder_per_lane_is_read_and_a_test_two_lanes_ran_counts_once(
+    cli, tmp_path
+):
+    for name, items in (
+        ("ci-record-shard-0", {"t.py::a": _item(call=2.0), "t.py::b": _item(call=1.0)}),
+        ("ci-record-swarm-imm", {"t.py::a": _item(call=5.0)}),
+    ):
+        (tmp_path / name).mkdir()
+        _timing_folder(tmp_path / name, items)
+    body = cli.build_timings(tmp_path)
+    assert body["files"]["t.py"] == {"seconds": 6.0, "items": 2}
+    assert body["slow_items"]["t.py::a"]["call"] == 5.0
+
+
+def test_several_runs_give_each_test_its_median_and_a_file_their_sum(
+    cli, tmp_path, capsys
+):
+    runs = []
+    for number, items in enumerate(
+        (
+            {"t.py::a": _item(call=2.0), "t.py::b": _item(call=1.0)},
+            {"t.py::a": _item(call=30.0), "t.py::b": _item(call=5.0)},
+            {"t.py::a": _item(call=3.0)},
+        ),
+        start=1,
+    ):
+        lane = tmp_path / f"run-{number}" / "ci-record-shard-0"
+        lane.mkdir(parents=True)
+        _timing_folder(lane, items)
+        (lane / "record.json").write_text(f'{{"commit": "sha{number}"}}', "utf-8")
+        runs.append(str(tmp_path / f"run-{number}"))
+    later_lane = tmp_path / "run-1" / "ci-record-shard-1"
+    later_lane.mkdir()
+    (later_lane / "record.json").write_text('{"commit": "other"}', "utf-8")
+    once, repeated = tmp_path / "once.json", tmp_path / "repeated.json"
+
+    assert cli.main(["timings", "--from", *runs, "--out", str(once)]) == 0
+    assert "from 3 runs" in capsys.readouterr().out
+    flags = [arg for run in runs for arg in ("--from", run)]
+    assert cli.main(["timings", *flags, "--out", str(repeated)]) == 0
+
+    assert once.read_bytes() == repeated.read_bytes()
+    body = json.loads(once.read_text(encoding="utf-8"))
+    assert body["files"]["t.py"] == {"seconds": 6.0, "items": 2}
+    assert body["slow_items"]["t.py::a"]["call"] == 3.0
+    assert body["commit"] == "sha1"
+
+
+def test_a_malformed_run_record_is_an_input_error_that_names_it(cli, tmp_path, capsys):
+    _timing_folder(tmp_path, {"t.py::a": _item()})
+    (tmp_path / "record.json").write_text("not json", "utf-8")
+    out = tmp_path / "x.json"
+    assert cli.main(["timings", "--from", str(tmp_path), "--out", str(out)]) == 2
+    assert "record.json" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_a_test_in_two_timing_files_of_one_lane_folder_is_refused(cli, tmp_path):
+    lane = tmp_path / "ci-record-shard-0"
+    lane.mkdir()
+    for name in ("timing-gw0.json", "timing-gw1.json"):
+        (lane / name).write_text(
+            json.dumps({"items": {"t.py::a": _item()}}), encoding="utf-8"
+        )
+    with pytest.raises(cli.InputError, match="has timing entries in both"):
+        cli.run_item_times(tmp_path)
+
+
+def _bad_call(value: str) -> str:
+    return '{"items": {"t.py::a": {"setup": 0, "call": %s, "teardown": 0}}}' % value
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        "[1]",
+        '{"items": {"t.py::a": {"setup": 0, "call": 1}}}',
+        '{"items": {"t.py::a": 3}}',
+        _bad_call('"x"'),
+        _bad_call('"5"'),
+        _bad_call("true"),
+        _bad_call("-1"),
+        _bad_call("NaN"),
+        pytest.param(_bad_call("1" + "0" * 400), id="integer-too-large"),
+        pytest.param("[" * 100_000, id="nested-too-deeply"),
+        pytest.param(
+            '{"items": {"t.py::a": {"setup": 1e308, "call": 1e308, "teardown": 1e308}}}',
+            id="infinite-total",
+        ),
+    ],
+)
+def test_a_malformed_timing_file_is_an_input_error_that_names_it(
+    cli, tmp_path, capsys, text
+):
+    (tmp_path / "timing-main.json").write_text(text, encoding="utf-8")
+    out = tmp_path / "x.json"
+    assert cli.main(["timings", "--from", str(tmp_path), "--out", str(out)]) == 2
+    assert "timing-main.json" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_the_slow_item_boundary_adds_the_phases_the_same_way_on_every_python(
+    cli, tmp_path
+):
+    """0.7 + 0.2 + 0.1 is 0.9999999999999999, so the test stays below the 1 s boundary."""
+    body = cli.build_timings(
+        _timing_folder(tmp_path, {"t.py::a": _item(0.7, 0.2, 0.1)})
+    )
+    assert body["slow_items"] == {}
+
+
 def test_items_at_or_above_one_second_become_slow_items(cli, tmp_path):
     items = {
         "t.py::quick": {

@@ -1257,6 +1257,152 @@ def test_a_pending_keep_row_is_printed_as_pending(cli, capsys, tmp_path):
     assert "pending: 1 keep row(s) still wait for their approver" in out
 
 
+# ----- the report of test files that are not in the timing record (issue 1713) -----
+RECORDED = {"tests/a/test_a.py": {"seconds": 1.0, "items": 2}}
+
+
+@pytest.fixture
+def summary_run(cli, table, tmp_path, monkeypatch, capsys):
+    """Run ``check --phase summary`` on small lane records: ``times`` is {lane: {test id: seconds}}."""
+    monkeypatch.setattr(cli.lanes, "load_lanes", lambda path=None: table)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    (tmp_path / "ledger.yaml").write_text(
+        json.dumps([KEEP_IMM, KEEP_INV]), encoding="utf-8"
+    )
+    (tmp_path / "timings.json").write_text(
+        json.dumps({"files": RECORDED}), encoding="utf-8"
+    )
+
+    def run(times, step_summary=None, **records):
+        root = _records(tmp_path, **records)
+        for lane, items in times.items():
+            folder = root / LANE_ARTIFACT.get(lane, f"ci-record-{lane}")
+            folder.mkdir(exist_ok=True)
+            body = {
+                "items": {
+                    nodeid: {"setup": 0.0, "call": seconds, "teardown": 0.0}
+                    for nodeid, seconds in items.items()
+                }
+            }
+            (folder / "timing-gw0.json").write_text(json.dumps(body), encoding="utf-8")
+        if step_summary is not None:
+            monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(step_summary))
+        code = cli.main(
+            [
+                *"check --phase summary --commit c0ffee --run-id 77 --attempt 1".split(),
+                *["--event", "push", "--needs-json", "{}", "--records", str(root)],
+                *["--ledger", str(tmp_path / "ledger.yaml")],
+                *["--timings", str(tmp_path / "timings.json")],
+            ]
+        )
+        return code, capsys.readouterr().out
+
+    return run
+
+
+def _warnings(out):
+    return [line for line in out.splitlines() if line.startswith("::")]
+
+
+def test_a_short_unrecorded_file_is_listed_without_a_warning(summary_run, tmp_path):
+    page = tmp_path / "page.md"
+    page.write_text("earlier step\n", encoding="utf-8")
+    code, out = summary_run({"big": {"tests/new/test_n.py::test_x": 2.5}}, page)
+    assert code == 0 and _warnings(out) == []
+    assert "without an entry in the timing record: 1" in out
+    assert "  2.5 s  tests/new/test_n.py" in out
+    text = page.read_text(encoding="utf-8")
+    assert text.startswith("earlier step\n")
+    assert "| 2.5 | tests/new/test_n.py |  |" in text
+
+
+def test_a_slow_unrecorded_file_warns_and_does_not_fail_the_check(
+    summary_run, tmp_path
+):
+    """Seconds of one file on two shards add up; a test that two lanes ran counts once."""
+    page = tmp_path / "page.md"
+    code, out = summary_run(
+        {
+            "big": {"tests/new/test_n.py::test_x": 40.0},
+            "shard-9": {"tests/new/test_n.py::test_y": 25.0},
+            "swarm-imm": {"tests/new/test_n.py::test_x": 39.0},
+            "swarm-inv": {"tests/new/test_m.py::test_z": 1.0},
+        },
+        page,
+    )
+    assert code == 0 and "check summary: ok" in out
+    (warning,) = _warnings(out)
+    assert warning.startswith("::warning file=tests/new/test_n.py,title=")
+    assert "tests/new/test_n.py took 65.0 s" in warning
+    assert "docs/developer-guide/test-suite-and-ci.md" in warning
+    assert out.index("65.0 s  tests/new/test_n.py") < out.index(
+        "1.0 s  tests/new/test_m.py"
+    )
+    assert "| 65.0 | tests/new/test_n.py | over 60 s |" in page.read_text("utf-8")
+
+
+def test_exactly_sixty_seconds_and_a_slow_recorded_file_do_not_warn(summary_run):
+    code, out = summary_run(
+        {
+            "big": {
+                "tests/new/test_n.py::test_x": 30.0,
+                "tests/new/test_n.py::test_y": 30.0,
+                "tests/a/test_a.py::test_a1": 500.0,
+            }
+        }
+    )
+    assert code == 0 and _warnings(out) == []
+    assert "60.0 s  tests/new/test_n.py" in out and "  500.0 s" not in out
+
+
+def test_when_every_file_is_recorded_nothing_goes_to_the_step_summary(
+    summary_run, tmp_path
+):
+    page = tmp_path / "page.md"
+    code, out = summary_run({"big": {"tests/a/test_a.py::test_a1": 5.0}}, page)
+    assert code == 0 and "every test file that ran is in the timing record" in out
+    assert not page.exists()
+
+
+def test_a_hostile_path_cannot_forge_a_workflow_command(summary_run):
+    code, out = summary_run({"big": {"tests/x\ny:error,%\r.py::test_x": 61.0}})
+    assert code == 0 and not any(line.startswith("y:") for line in out.splitlines())
+    (warning,) = _warnings(out)
+    assert "file=tests/x%0Ay%3Aerror%2C%25%0D.py," in warning
+    assert "61.0 s  tests/x%0Ay:error,%25%0D.py" in out
+
+
+def test_a_path_that_is_not_utf8_is_still_reported(summary_run, tmp_path):
+    page = tmp_path / "page.md"
+    code, out = summary_run({"big": {"tests/new/test_\udcff.py::test_x": 61.0}}, page)
+    assert code == 0 and "report skipped" not in out
+    assert out.encode("utf-8")  # a lone surrogate would raise here, as on a real stdout
+    assert len(_warnings(out)) == 1
+    assert "tests/new/test_\\udcff.py" in page.read_text(encoding="utf-8")
+
+
+def test_a_bad_timing_file_skips_the_report_and_keeps_the_check_green(summary_run):
+    code, out = summary_run({"big": {"t.py::a\n::error::no": -1.0}})
+    assert code == 0 and _warnings(out) == [] and "check summary: ok" in out
+    (note,) = [line for line in out.splitlines() if "report skipped" in line]
+    assert "timing-gw0.json" in note and "a%0A::error::no" in note
+
+
+def test_a_failing_check_still_fails_and_still_reports(summary_run):
+    code, out = summary_run(
+        {"big": {"tests/new/test_n.py::test_x": 61.0}}, **{"swarm-inv": None}
+    )
+    assert code == 1 and "FAIL:" in out
+    assert len(_warnings(out)) == 1
+
+
+def test_a_step_summary_that_cannot_be_written_only_skips_the_report(
+    summary_run, tmp_path
+):
+    code, out = summary_run({"big": {"tests/new/test_n.py::test_x": 2.0}}, tmp_path)
+    assert code == 0 and "timing report skipped: " in out
+
+
 def test_the_shipped_ledger_holds_one_keep_row_per_double_collected_swarm_id(cli):
     rows = cli.load_ledger()
     keep = [r for r in rows if r["action"] == "keep"]
