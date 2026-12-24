@@ -393,9 +393,11 @@ def _without_keepalive(text: str) -> str:
     )
 
 
-# One message a plain ``check`` printed: its ``msg_`` line, its indented body and Orca's hints.
+# One message a plain ``check`` printed: its ``msg_<id> <type> from <sender>`` line, an indented
+# body and Orca's hints. An answer that only starts with a message id has no such shape.
 _PRINTED_MESSAGE = re.compile(
-    r"(?m)^msg_.*(?:\n(?:[ \t].*|Reply: .*|To give this worker more work: .*|$))*"
+    r"(?m)^msg_[\w-]+ [a-z_]+ from \S.*\n[ \t].*"
+    r"(?:\n(?:[ \t].*|Reply: .*|To give this worker more work: .*|$))*"
 )
 
 

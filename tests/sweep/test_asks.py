@@ -3065,3 +3065,13 @@ def test_a_timed_out_background_ask_takes_no_id_from_a_checks_message(tmp_path, 
     other = _resumed("Use B.", RESUME.replace(MSG, "msg_other"))
     assert _open(tmp_path, [*records, *other]) == ["toolu_X"]
     assert _open(tmp_path, [*records, *_resumed("Use A.")]) == []
+
+
+@pytest.mark.parametrize("above", [None, NOTICE_MSG], ids=["alone", "after-a-message"])
+def test_an_answer_that_starts_with_a_message_id_is_still_an_answer(tmp_path, above):
+    command = f"{CHECK} && {ORCA_ASK} --wait"
+    result = "msg_abc123 is the one to resume."
+    if above:
+        result = f"{above}\n{result}"
+    records = [_bash("toolu_X", command), _says("toolu_X", result)]
+    assert _open(tmp_path, records) == []
