@@ -303,6 +303,30 @@ def test_build_env_isolation_keys_win_over_extra_env(
     assert "CLAUDE_CODE_ENTRYPOINT" not in env
 
 
+def test_the_child_env_names_a_pinned_haiku_model(
+    home_iso: HomeIsolation,
+    io_files: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A workspace may map ``haiku`` to a pool that holds GLM; eval runs do not."""
+    monkeypatch.setenv("ANTHROPIC_DEFAULT_HAIKU_MODEL", "claude-gw-tier2")
+    output_file, error_file = io_files
+    args = {
+        "home": home_iso,
+        "prompt": "probe",
+        "output_file": output_file,
+        "error_file": error_file,
+    }
+    name = "ANTHROPIC_DEFAULT_HAIKU_MODEL"
+    adapter = ClaudeProcessAdapter(**args)
+    assert adapter.build_env()[name] == "claude-haiku-5-5"
+    handed = adapter._build_process()._extra_env_vars
+    assert handed[name] == "claude-haiku-5-5"
+    explicit = ClaudeProcessAdapter(**args, extra_env={name: "claude-haiku-4-5"})
+    assert explicit.build_env()[name] == "claude-haiku-4-5"
+    assert explicit._build_process()._extra_env_vars[name] == "claude-haiku-4-5"
+
+
 def test_build_command_delegates_to_claude_process(
     home_iso: HomeIsolation,
     io_files: tuple[Path, Path],

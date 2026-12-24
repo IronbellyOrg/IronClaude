@@ -149,15 +149,17 @@ def test_gateway_resolves_all_seven_with_the_packaged_tier2b(tiers, live7):
     assert got["t2b-1"]["model"] in tiers["aliases"]["tier2b"]["models"]
     assert got["t2b-1"]["alias"] == "claude-gw-tier2b[1m]"
     assert got["t2-1"]["model"] != got["t2b-1"]["model"]
-    # Tier 4 lists four models (Luna, Ember, Haiku 5.5, Grok 4.7) and Tier 3 two (GLM, Qwen); the
-    # distinctness rule applies while another candidate exists.
+    # Tier 4 lists four models (Luna, Ember, Haiku 5.5, Grok 4.7). Tier 3 lists two and GLM is never
+    # seated, so its second seat takes a gateway stand-in.
     assert got["t4-1"]["model"] != got["t4-2"]["model"]
     assert {got["t4-1"]["model"], got["t4-2"]["model"]} <= set(
         tiers["aliases"]["tier4"]["models"]
     )
     assert got["t3-1"]["model"] != got["t3-2"]["model"]
-    assert {got["t3-1"]["model"], got["t3-2"]["model"]} == {"glm-5.4", "qwen4-max"}
-    assert all(not r["stand_in"] for r in out["reviewers"])
+    # an earlier seat may already hold Qwen, so either Tier 3 seat can be a stand-in
+    for rid, r in got.items():
+        stand = rid.startswith("t3-") and r["model"] != "qwen4-max"
+        assert r["stand_in"] is stand, rid
 
 
 def test_gateway_fails_closed_for_a_placeholder_tier2b(tiers, live7):

@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummaryR2-20261224-193538
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 0, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: a6c4b1246b1fc234b10f1017b9db6fc183c3531114fd2f40dcba3a4f5cc8420c
+status: success
+slug: TASK-WF-issueSummaryR2-20261224-193834
+plan_path: ./TASK-WF-issueSummaryR2-20261224-193834.md
+source_path: ./source.md
+source_origin: .dev/issues/1717/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1717/.dev/reflect/pre-issue-1717-r2-20261224193000/rereview-6-coordinator.md
+unresolved:
+  - "Last review is PASS, scoped to changed lines plus prior blockers, not a fresh review of the whole plan."
+  - "Follow-up (Medium): the list of tests to change misses test_review_panel.py lines 219-228, 245-261, 305-310, 313-330 and test_review_panel_exclusion.py lines 98-100; the full review test run shows them."
+  - "Follow-up (Medium): the eval-run haiku pin covers ClaudeProcessAdapter only; the terminal harness (PtyDriver) must take its environment from build_env when it is wired."
+  - "Follow-up (Note): no test that a value in extra_env still wins over the pin; source.md still says review panels never use GLM, which the plan's Constraints corrects."

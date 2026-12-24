@@ -10,7 +10,8 @@ openai_compat`` against the live proxy defined in ``~/.aienv``:
                ``T2ProxyUrl=http://192.168.133.101:4000/cli/v1``.
   * Key      : ``T2ProxyKey`` from ``.aienv``.
   * Models   : ``T2Model0N`` from ``.aienv`` (Coder Tier 2 since 2026-10:
-               muse-spark-1.3 / grok-4.7 / Qwen3.8-max / glm-5.3). NEVER
+               muse-spark-1.3 / grok-4.7 / Qwen3.8-max and a GLM slot this suite
+              leaves out). NEVER
                queried from the proxy API.
 
 These tests are **gated** and SKIP unless ``SWARM_REAL_E2E=1`` is set AND the
@@ -24,7 +25,7 @@ Ground truth established live (2026-06-09):
     below use ``pin_model`` (pool of 1 → every slot same model); the
     ``pin_pool`` tests assert an N-worker job covers all N pool models.
   * ``qwen3.6-plus`` (~6 s) and ``deepseek-v4-pro`` (~32 s) reliably return
-    HTTP 200 with real content on the full lens prompts. (kimi/glm 400 on some
+    HTTP 200 with real content on the full lens prompts. (kimi 400 on some
     assembled prompts — real model-specific sensitivity, not a swarm bug.)
   * ``swarm run`` is dispatch-only today: it writes execution-log.{jsonl,md},
     manifest.json, .swarm-state.json. Worker *content* is not persisted to disk
@@ -52,11 +53,15 @@ from superclaude.cli.swarm.commands import (
 
 MANIFEST_FILENAME = "manifest.json"
 
-# Models from .aienv that reliably do real work on full lens prompts.
-# Live probe 2026-10-01 (/cli/v1/chat/completions, temperature 0.2): all four
-# Tier 2 models answer; Qwen ~2.5 s, GLM ~3 s, Grok ~1.5 s, Muse ~29 s.
+# The single-model pins. Qwen3.8-max is a .aienv model that reliably does real work
+# on full lens prompts; gpt-6-luna is not from .aienv.
+# Live probe 2026-10-01 (/cli/v1/chat/completions, temperature 0.2): the Tier 2
+# models answer; Qwen ~2.5 s, Grok ~1.5 s, Muse ~29 s. No GLM model is used here
+# (owner, 2026-12-23: "remove glm 5.4 from all testing"). GPT 6 Luna runs on
+# several workers, so it is a model that may repeat; that this proxy serves it
+# is not verified.
 MODEL_FAST = "Qwen3.8-max"
-MODEL_REASONER = "glm-5.3"
+MODEL_REASONER = "gpt-6-luna"
 
 # Latency floor that proves a real network round-trip (the stub transport
 # returns in ~0 ms; any real proxy call is far above this).
@@ -86,12 +91,12 @@ def runner() -> CliRunner:
 
 @pytest.fixture()
 def pin_model(monkeypatch):
-    """Return a function that pins T2Model01 to a chosen .aienv model and
+    """Return a function that pins T2Model01 to a chosen model and
     clears the rest, so the shared-transport binds that model for all workers.
 
     Also normalizes T2ProxyUrl to the authorized ``/cli/v1`` OpenAI path if the
     sourced value is the bare ``/cli`` base (so the test works whether the
-    runner already appended ``/v1`` or not). Only ``.aienv`` values are used.
+    runner already appended ``/v1`` or not). The URL is the ``.aienv`` one.
     """
 
     def _pin(model: str) -> None:
@@ -108,7 +113,7 @@ def pin_model(monkeypatch):
 
 @pytest.fixture()
 def pin_pool(monkeypatch):
-    """Return a function that pins T2Model01..0N to an ORDERED list of .aienv
+    """Return a function that pins T2Model01..0N to an ORDERED list of
     models (clearing the rest) and normalizes T2ProxyUrl to /cli/v1.
 
     This is the multi-model-pool counterpart to ``pin_model``: it lets a test
@@ -316,7 +321,7 @@ def test_doc_completeness_real(runner, pin_model, tmp_path):
 
 
 def test_reasoner_model_real_pipeline(runner, pin_model, tmp_path):
-    """A second real .aienv model (glm-5.3) drives a full pipeline —
+    """A second real model (gpt-6-luna, not from .aienv) drives a full pipeline —
     proves the suite isn't bound to a single model."""
     pin_model(MODEL_REASONER)
     out = tmp_path / "out"
@@ -340,13 +345,14 @@ def test_manifest_records_real_openai_compat_run(runner, pin_model, tmp_path):
 # ---------------------------------------------------------------------------
 # Per-worker model differentiation — confirm a single job uses ALL pool models
 # ---------------------------------------------------------------------------
-# Ordered .aienv model pool (T2Model01..04). model_id is stamped by the
+# Ordered model pools (T2Model01..04). The four-model pool adds muse-wonder-1.0
+# to the three .aienv models. model_id is stamped by the
 # transport on EVERY WorkerResult (success AND proxy_error), so these tests
 # assert per-slot model *attribution* covering the pool — independent of
 # whether a given model returns 200 or 400 on the prompt.
-AIENV_POOL_4 = ["muse-spark-1.3", "grok-4.7", "Qwen3.8-max", "glm-5.3"]
+AIENV_POOL_4 = ["muse-spark-1.3", "grok-4.7", "Qwen3.8-max", "muse-wonder-1.0"]
 AIENV_POOL_3 = ["muse-spark-1.3", "grok-4.7", "Qwen3.8-max"]
-RELIABLE_2 = ["Qwen3.8-max", "glm-5.3"]
+RELIABLE_2 = ["Qwen3.8-max", "grok-4.7"]
 
 
 def _model_ids(out: Path) -> list[str]:
@@ -354,7 +360,7 @@ def _model_ids(out: Path) -> list[str]:
 
 
 def test_four_workers_use_all_four_models(runner, pin_pool, tmp_path):
-    """The headline proof: a 4-worker job over the full 4-model .aienv pool
+    """The headline proof: a 4-worker job over the full 4-model pool
     binds each worker slot to a DISTINCT model — all four models are used in a
     single job (not T2Model01 shared across all)."""
     pin_pool(AIENV_POOL_4)

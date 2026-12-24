@@ -1359,7 +1359,9 @@ def test_process_py_is_unchanged():
 
 
 @pytest.mark.parametrize("how", ["resolved-panel", "direct-seat", "launch-override"])
-def test_an_arm_that_seats_glm_is_refused_before_any_call(env, capsys, how):
+def test_an_arm_that_seats_glm_is_refused_before_any_call(
+    env, capsys, monkeypatch, how
+):
     """The owner, 2026-12-23: "remove glm 5.4 from all testing"."""
     if how == "resolved-panel":
         env.build(arms=[T1B], n_cases=1, models={"v0-t1b": ["glm-5.4"]})
@@ -1367,6 +1369,8 @@ def test_an_arm_that_seats_glm_is_refused_before_any_call(env, capsys, how):
         other = {"launch_models": {"model-a": "claude-gw-glm-5-4"}}
         env.build(arms=[{**T1B, **other}], n_cases=1)
     else:
+        seats = runner.decide_arm.rs.DIRECT_SEATS
+        monkeypatch.setitem(seats, "direct-t3", "decide-seat-glm-5-4")
         direct = fk.arm("one-seat", "decide", config="direct-t3")
         direct.pop("panel_template")
         env.build(arms=[direct], n_cases=1)

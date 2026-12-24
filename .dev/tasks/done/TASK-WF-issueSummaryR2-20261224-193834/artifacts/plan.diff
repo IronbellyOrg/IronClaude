@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR2-20261224-193538
++slug: TASK-WF-issueSummaryR2-20261224-193834
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -114,14 +114,14 @@
+ 
+ In `tests/unit/test_ccsession_tiers.py` add an offline fake-server test: a request for `claude-gw-glm-5.4` is answered by `glm-5.4`.
+ 
+-Eval runs can reach GLM through `haiku`. In `src/superclaude/cli/eval/claude_process.py`, set `ANTHROPIC_DEFAULT_HAIKU_MODEL` to `case_audit.READER_MODEL` (`claude-haiku-5-5`, so no new model literal; F1) in both `ClaudeProcessAdapter._build_process` and `ClaudeProcessAdapter.build_env`, over the value inherited from the workspace; a value passed in `extra_env` still wins. The three suites that launch `haiku` are `adversarial_merge_consistency.yaml`, `model_capability_matrix.yaml` and `frontier_vs_cheap_combo.yaml` in `src/superclaude/cli/eval/suites/`. Today `superclaude eval run` starts no child process (`_resolve_executor_factory` in `src/superclaude/cli/eval/commands.py` returns `_NullLifecycleExecutor`), so the pin protects the launch path for when it is wired (C3).
++Eval runs can reach GLM through `haiku`. In `src/superclaude/cli/eval/claude_process.py`, set `ANTHROPIC_DEFAULT_HAIKU_MODEL` to `case_audit.READER_MODEL` (`claude-haiku-5-5`, so no new model literal; F1) in both `ClaudeProcessAdapter._build_process` and `ClaudeProcessAdapter.build_env`, over the value inherited from the workspace; a value passed in `extra_env` still wins. Import `case_audit` inside those two methods, not at the top of the file, because it loads `fcntl` (F5). The three suites that launch `haiku` are `adversarial_merge_consistency.yaml`, `model_capability_matrix.yaml` and `frontier_vs_cheap_combo.yaml` in `src/superclaude/cli/eval/suites/`. Today `superclaude eval run` starts no child process (`_resolve_executor_factory` in `src/superclaude/cli/eval/commands.py` returns `_NullLifecycleExecutor`), so the pin protects the launch path for when it is wired (C3).
+ 
+ Covers: REQ-1717001, REQ-1717004
+ 
+ Acceptance criteria:
+ - No model list or constant in `tests/swarm/test_e2e_real_proxy.py` holds a GLM model, and no list holds one model twice.
+ - The named-call test passes, and `uv run pytest tests/unit/test_ccsession_tiers.py tests/unit/test_ccsession_tag.py` passes.
+-- A test in `tests/cli/eval/test_claude_process_adapter.py` fails before the change and passes after it: with the parent environment naming another `haiku` model, both the built environment and the `env_vars` handed to `ClaudeProcess` name `claude-haiku-5-5`, and `uv run pytest tests/cli/eval/test_claude_process_adapter.py` passes (C3).
++- A test in `tests/cli/eval/test_claude_process_adapter.py` fails before the change and passes after it: with the parent environment naming another `haiku` model, both the built environment and the `env_vars` handed to `ClaudeProcess` name `claude-haiku-5-5`, and `uv run pytest tests/cli/eval/test_claude_process_adapter.py tests/evidence/test_capture.py` passes (C3, F5).
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/eval/claude_process.py:284
+ 
+ ## Task 5: Document the seat rules

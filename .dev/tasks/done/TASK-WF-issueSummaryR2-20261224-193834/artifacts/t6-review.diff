@@ -1,0 +1,228 @@
+diff --git a/docs/reference/model-aliases.md b/docs/reference/model-aliases.md
+index fb412375e..e8f3c0b09 100644
+--- a/docs/reference/model-aliases.md
++++ b/docs/reference/model-aliases.md
+@@ -26,7 +26,7 @@ Named picker IDs select a model to try first, not a guaranteed backend. In [mode
+ 
+ [review-tiers.default.json](../../src/superclaude/cli/review/data/review-tiers.default.json) has six gateway-tier alias entries, for tier1a, tier1b, tier2, tier2b, tier3 and tier4. Its three legacy keys `tier5a`, `tier5b` and `tier5c` instead hold `review-seat-5a`, `review-seat-5b` and `review-seat-5c`: labels for review-panel seats, **not ccsession tiers**. The entries in its `names` map are display metadata, not a live served-model inventory or an agent-ID allow-list.
+ 
+-Review panels choose seats from those tier lists with one more rule. GLM is never chosen as a review seat; a seat launched as haiku can still be answered by GLM when every other Tier 2 model has failed. Naming a GLM model still works: the picker entry, a call by its ID and `claude-gw-current-glm` are unchanged. The seat rules are in [the review panel page](review-panel-live7.md#which-models-a-panel-may-seat).
++Review panels choose seats from those tier lists with two more rules: no GLM seat, and no large model seated twice. GLM is never chosen as a review seat; a seat launched as haiku can still be answered by GLM when every other Tier 2 model has failed. Naming a GLM model still works: the picker entry, a call by its ID and `claude-gw-current-glm` are unchanged. The seat rules are in [the review panel page](review-panel-live7.md#which-models-a-panel-may-seat).
+ 
+ ## What a primitive may name
+ 
+@@ -174,7 +174,7 @@ The context limit of a request is configured policy, not a tested backend maximu
+ 
+ ## Named requests, failover and evaluation attribution
+ 
+-A **named ID is not a pin**. In [local-gateway-alias-proxy.py](../../src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py), `named_fallback` chooses the allowed tier where the requested native model has the best position, breaking ties by tier number and suffix. It tries that model first, then the other unique models in that tier. Production accepts silent failover.
++A **named ID is not a pin**. In [local-gateway-alias-proxy.py](../../src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py), `named_fallback` chooses the allowed tier where the requested native model has the best position, breaking ties by tier number and suffix. It tries that model first, then the other unique models in that tier, leaving out GLM unless the requested model is a GLM model. Production accepts silent failover.
+ 
+ A named request outside every allowed tier has no tier fallback chain and reaches ordinary forwarding: it is sent as asked and never switched to another model, so an unserved model fails with the gateway's error (`named_fallback` returning nothing, then `_proxy`, in `local-gateway-alias-proxy.py`). One such request, `claude-gw-muse-ember-1.0`, was served on 2026-11-30 (see "What was observed on 2026-11-30"); that is a single observation, not proof the downstream gateway accepts it for every user. Configured membership, picker listing and an attributable successful response are separate evidence.
+ 
+@@ -182,6 +182,7 @@ A named request outside every allowed tier has no tier fallback chain and reache
+ 
+ `_forward_tier` applies the same list-walking rules to tier requests and allowed named requests:
+ 
++- **GLM last:** a tier request and a bare slot name try every GLM model of the tier after all other models, whatever its list position, and a model called by name has no GLM backup unless it is a GLM model. The `TIER` line with `-> <GLM model>; answered` shows when GLM answered. These are engineering choices that keep GLM as the last resort.
+ - **Immediate switches:** selected usage, credit/quota, rate-limit, busy/overloaded, unavailable-account, retired/unrouted-model, provider-key and outdated-login errors match `SWITCH_RULES`. These switch immediately and cool down the model, normally for 3600 seconds or the parsed `Retry-After` value.
+ - **Counted server failures:** other eligible HTTP 408/429/500/502/503/504 replies and cut-off error replies count toward `FAILS_BEFORE_SWITCH`. By default the first two errors return to Claude Code for retry; the third parks the model and tries the next one. The server-error park starts at 300 seconds, doubles on later parks up to 3600 seconds, and resets after a successful response. These defaults are environment-tunable.
+ - **Context eligibility:** models whose configured window is smaller than the request's tier window, or that are cooling down, are skipped. A backup rejecting a request as too large can advance to another backup.
+@@ -204,7 +205,7 @@ An agent file can name its model by a stand-in instead of a fixed ID (issue 1716
+ 
+ ### Which kind of name to use
+ 
+-- **Tier name** (`claude-gw-tier2`): you want that tier's list in its order.
++- **Tier name** (`claude-gw-tier2`): you want that tier's list in its order, with any GLM model tried last.
+ - **Family name:** you want one kind of model because it does this job well, and newer versions of it are welcome.
+ - **Bare slot:** you want one place in a tier's list, whichever model is put there.
+ - **Exact name** (`claude-gw-gpt-6.1-sol`): you want that model tried first. It is not a pin (see "Named requests, failover and evaluation attribution").
+diff --git a/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md b/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
+index 36288e722..d85c82840 100644
+--- a/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
++++ b/src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
+@@ -58,7 +58,10 @@ A file's existence alone does not prove discovery or availability.
+ 
+ A **named ID is not a pin**. `local-gateway-alias-proxy.py:named_fallback` chooses the allowed
+ tier with the requested model's best position (then tier number/suffix), tries that model first,
+-then the other unique models in that tier. Production accepts silent failover. A model in no
++then the other unique models in that tier, leaving out GLM unless the requested model is a GLM
++model. A tier request and a bare slot name try GLM last, whatever its position in the tier's list.
++Both GLM rules are engineering choices that keep GLM as the last resort. Production accepts silent
++failover. A model in no
+ allowed tier has no tier fallback chain and reaches ordinary forwarding (sent as asked, never
+ switched to another model); on 2026-11-30 `muse-ember-1.0` was such a model and was served for
+ one user, which does not establish acceptance for every user, and it is still in no tier. Its
+@@ -108,6 +111,8 @@ supported context is **UNVERIFIED**. These are response-reported IDs, not indepe
+ provider identities, agent-file discovery or quality scores. One shared check for issues 915/922/926
+ preserves these observations; the earlier 915 pilot sent neither replacement to the gateway.
+ 
++GLM is tried last on tier and slot requests, whatever its position in the order below.
++
+ | Tier | Role | Models in failover order (gateway id) | Intelligence (v5.0.2) | Price range | Tier window | ccsession profile |
+ |---|---|---|---|---|---|---|
+ | **Tier 0** | Premium. Top-priced reasoning, used on purpose, never by default. | GPT-6.3 Astra (`gpt-6.3-astra`, first since 2026-12-18, issue 1444), Claude Fable 5.1 (`claude-fable-5-1`) | 49-64 | $8.00-10.00 / $0.25-0.40 / $40.00-50.00 | 850K | none |
+diff --git a/src/superclaude/skills/ccsession-tag/README.md b/src/superclaude/skills/ccsession-tag/README.md
+index a60636e7e..53cfb626e 100644
+--- a/src/superclaude/skills/ccsession-tag/README.md
++++ b/src/superclaude/skills/ccsession-tag/README.md
+@@ -725,6 +725,10 @@ model after Terra in the historical 2026-11-12 owner decision was GLM-5.3 (issue
+ The desired packaged successor is GLM 5.4 in that same position; deployed failover changes only
+ when the Coder defaults are updated. The error-handling behavior remains unchanged.
+ 
++GLM is tried last on tier and slot requests, whatever its position in the tier's list, so the
++model after Terra is the next one that is not GLM. A model called by name never takes a GLM
++model as backup unless it is a GLM model itself. Naming GLM still works.
++
+ | | What happens |
+ |---|---|
+ | Picker (`/model`) | Shows the tiers (Tier 0, Tier 1a, ...), each with its models; with `+models` in the owner's rule, also each model on its own, in `CCSESSION_MODEL_ORDER` order |
+@@ -736,7 +740,8 @@ when the Coder defaults are updated. The error-handling behavior remains unchang
+ | Shim | Always on |
+ 
+ A named model starts with the requested model, then falls back within the allowed
+-tier where it holds the best list position (ties go to the higher tier). It
++tier where it holds the best list position (ties go to the higher tier). GLM is
++no backup of another model called by name. It
+ skips backups with a smaller context window than the requested model and shares
+ failure counts and cooldowns with tier requests. A model outside all allowed
+ tiers, or outside tier mode, keeps plain forwarding with no fallback. Successful
+diff --git a/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py b/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
+index 52475a8a2..a4f37b924 100755
+--- a/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
++++ b/src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
+@@ -447,13 +447,18 @@ def named_fallback(model, agent=False):
+     An agent request (issue 932) looks in the owner's tiers first and in every
+     defined tier (curation(agent=True)) only when none of them lists the model,
+     so a model the owner can use keeps its in-role failover list.
++
++    A GLM model backs up only a GLM request (issue 1717).
+     """
+     for wide in (False, True)[: 1 + bool(agent)]:
+         found = model_data.best_slot(curation(wide)["tiers"], model)
+         if found:
+             _, name, tier, first = found
+             entries = [first]
++            glm = "glm" in model_data.model_family(first[1])
+             for entry in tier["models"]:
++                if not glm and "glm" in model_data.model_family(entry[1]):
++                    continue
+                 if entry[1] not in {m for _, m, _ in entries}:
+                     entries.append(entry)
+             return name, {**tier, "window": first[2], "models": entries}
+@@ -882,7 +887,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
+         stand-in request, "asked=... agent=... " for every TIER line.
+         """
+         rules = curation(agent)
+-        tier = tier if tier is not None else rules["tiers"].get(name)
++        if tier is None:  # a tier request: GLM is tried only after every other model
++            tier = rules["tiers"].get(name)
++            if tier:
++                tier = {**tier, "models": model_data.glm_last(tier["models"])}
+         if not tier:
+             why = rules["tier_problem"] or model_data.unavailable(name, rules["access"])
+             audit(f"TIER {name}: {tag}cannot route ({why})")
+diff --git a/src/superclaude/skills/ccsession-tag/models.py b/src/superclaude/skills/ccsession-tag/models.py
+index 96ab4d62e..eba89b35b 100644
+--- a/src/superclaude/skills/ccsession-tag/models.py
++++ b/src/superclaude/skills/ccsession-tag/models.py
+@@ -841,6 +841,14 @@ def _family_tier(family: str, tiers: dict, access) -> tuple:
+     }
+ 
+ 
++def glm_last(entries) -> list:
++    """(slot, model, window) entries with every GLM model moved to the end, else as given.
++
++    GLM is the last resort of an ordinary request (issue 1717).
++    """
++    return sorted(entries, key=lambda entry: "glm" in model_family(entry[1]))
++
++
+ def stand_in_tier(name: str, data: dict, tiers: dict, access) -> tuple:
+     """(tier name, tier to walk, slot passed over or None) for a stand-in name.
+ 
+@@ -872,9 +880,7 @@ def stand_in_tier(name: str, data: dict, tiers: dict, access) -> tuple:
+             models = {}
+             for entry in (named, *tier["models"]):
+                 models.setdefault(entry[1], entry)
+-            order = sorted(
+-                models.values(), key=lambda entry: "glm" in model_family(entry[1])
+-            )
++            order = glm_last(models.values())
+             passed = (key, named[1]) if order[0] != named else None
+             return tier_name, {**tier, "window": order[0][2], "models": order}, passed
+     spelled = slot[1].replace("t", "T", 1).replace("model", "Model")
+diff --git a/tests/unit/test_ccsession_tiers.py b/tests/unit/test_ccsession_tiers.py
+index b82385776..3ffb188fa 100644
+--- a/tests/unit/test_ccsession_tiers.py
++++ b/tests/unit/test_ccsession_tiers.py
+@@ -1059,6 +1059,28 @@ def test_a_call_by_name_is_still_answered_by_glm(shim) -> None:
+     assert status == 200 and gateway.models_called() == ["glm-5.4"]
+ 
+ 
++# Tier 2b of TIER_BLOCK: GPT Terra (too small for the tier window), GLM, Qwen, Muse Wonder.
++_NOT_GLM_2B = ["gpt-6.1-terra", "Qwen3.8-max", "muse-wonder-1.0"]
++
++
++def test_a_tier_request_reaches_glm_only_after_every_other_model(shim) -> None:
++    gateway, start, log = shim
++    for model in _NOT_GLM_2B:
++        gateway.script[model] = [COOLING]
++    status, _ = _ask(start(), "claude-gw-tier2b")
++    assert status == 200
++    assert gateway.models_called() == [*_NOT_GLM_2B[1:], "glm-5.3"]
++    assert "TIER tier2b: T2bModel02 -> glm-5.3; answered" in log.read_text()
++
++
++def test_a_model_called_by_name_never_backs_up_onto_glm(shim) -> None:
++    gateway, start, _ = shim
++    for model in _NOT_GLM_2B:
++        gateway.script[model] = [COOLING]
++    _ask(start(), "claude-gw-gpt-6.1-terra")
++    assert gateway.models_called() == _NOT_GLM_2B
++
++
+ def test_picker_shows_tiers_and_show_all_adds_env_models(shim) -> None:
+     gateway, start, _ = shim
+     base = start()
+@@ -1491,10 +1513,10 @@ def test_changed_env_file_applies_to_a_running_shim(shim, tmp_path) -> None:
+     gateway, start, _ = shim
+     base = start()
+     _defaults(
+-        tmp_path, TIER_BLOCK.replace("T2Model01=muse-spark-1.3", "T2Model01=glm-5.3")
++        tmp_path, TIER_BLOCK.replace("T2Model01=muse-spark-1.3", "T2Model01=kimi-k3")
+     )
+     _ask(base, "claude-gw-tier2")
+-    assert gateway.models_called() == ["glm-5.3"]
++    assert gateway.models_called() == ["kimi-k3"]
+ 
+ 
+ def test_long_pause_after_a_reply_starts_is_not_cut(shim) -> None:
+@@ -3693,7 +3715,7 @@ def test_agent_request_is_served_from_a_tier_outside_the_role(shim) -> None:
+     assert log.read_text().count(AGENT_AUDIT) == 1
+     # An agent request inside the role is served as before and writes no line.
+     assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
+-    assert gateway.models_called()[-1] == "glm-5.3"
++    assert gateway.models_called()[-1] == "Qwen3.8-max"  # GLM is tried last
+     assert log.read_text().count(AGENT_AUDIT) == 1
+     # The picker and the health report are not widened by agent traffic.
+     assert _model_ids(base) == [
+@@ -3766,7 +3788,8 @@ def test_shim_offers_and_routes_only_the_owners_tiers(shim, tmp_path) -> None:
+     status, body = _ask(base, "claude-gw-tier1a")
+     assert status == 400 and b"tier1a is not available to bob" in body
+     assert _ask(base, "claude-gw-tier3")[0] == 200
+-    assert gateway.models_called() == ["glm-5.3"]  # Tier 3 starts with GLM 5.3
++    # Tier 3 lists GLM 5.3 first, and GLM is tried last.
++    assert gateway.models_called() == ["Qwen3.8-max"]
+     # A changed entry applies to the running shim on the next request.
+     _defaults(tmp_path, ACCESS_BLOCK.replace("bob=2:tier2,3", "bob=1a:1a,2"))
+     assert _ask(base, "claude-gw-tier1a")[0] == 200
+@@ -4943,7 +4966,7 @@ def test_other_requests_keep_their_tier_lines(shim) -> None:
+     base = start()
+     assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
+     assert _tier_lines(log) == [
+-        "TIER tier3: T3Model01 -> glm-5.3; answered status=200 count=0"
++        "TIER tier3: T3Model02 -> Qwen3.8-max; answered status=200 count=0"
+     ]
+ 
+ 

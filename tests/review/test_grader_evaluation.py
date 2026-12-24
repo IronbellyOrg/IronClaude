@@ -1289,7 +1289,14 @@ def test_shipping_figures_count_only_arms_an_installed_template_resolves():
     )
     # The frozen scorer marks by seat count, so it lists a setup no template can resolve.
     assert "qwen4-max" in scores["fallback"]["shipped_candidates"]
-    figures = gs.shipping_figures(scores, tiers)
+    # `decide-eval-solo-t3` seats Qwen 4 Max since issue 1717 (GLM is never seated), a setup the
+    # closed study's saved figures were recorded without.
+    full = gs.shipping_figures(scores, tiers)
+    assert "qwen4-max" in full["fallback"]["shipped_candidates"]
+    panels = [
+        p for p in gs.packaged_panels() if p["template_id"] != "decide-eval-solo-t3"
+    ]
+    figures = gs.shipping_figures(scores, tiers, panels)
     assert figures["fallback"]["branch"] == "pass"
     assert figures["fallback"]["shipped_candidates"] == [
         "muse-wonder-1.0",

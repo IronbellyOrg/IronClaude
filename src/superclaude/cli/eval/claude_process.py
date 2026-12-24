@@ -234,7 +234,9 @@ class ClaudeProcessAdapter:
            build_env`, after stripping ``CLAUDECODE`` /
            ``CLAUDE_CODE_ENTRYPOINT`` to prevent nested-session
            detection).
-        2. ``extra_env`` (capability toggles, debug flags).
+        2. A pinned ``haiku`` model, so an eval run never reaches the shared pool
+           a workspace maps it to (no GLM in testing), then ``extra_env``
+           (capability toggles, debug flags), which may override the pin.
         3. :meth:`HomeIsolation.env` — ``HOME``, ``CLAUDE_SESSION_ID``,
            and optional ``CLAUDE_FAKE_TIME_OFFSET``. Isolation always
            wins so a misconfigured ``extra_env`` cannot leak the
@@ -248,7 +250,11 @@ class ClaudeProcessAdapter:
         # Build a throwaway ClaudeProcess just for its build_env helper.
         # The helper does the CLAUDECODE / CLAUDE_CODE_ENTRYPOINT
         # scrubbing that the adapter must inherit verbatim.
-        merged: dict[str, str] = {}
+        from superclaude.cli.review.decide.eval import case_audit  # loads fcntl
+
+        merged: dict[str, str] = {
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL": case_audit.READER_MODEL
+        }
         merged.update(self._extra_env)
         merged.update(self._home.env())
         proc = self._build_process()
@@ -277,7 +283,11 @@ class ClaudeProcessAdapter:
         scrub on every call (consistent with its upstream contract).
         """
 
-        merged_env: dict[str, str] = {}
+        from superclaude.cli.review.decide.eval import case_audit  # loads fcntl
+
+        merged_env: dict[str, str] = {
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL": case_audit.READER_MODEL
+        }
         merged_env.update(self._extra_env)
         # HomeIsolation.env wins by construction (applied last).
         merged_env.update(self._home.env())

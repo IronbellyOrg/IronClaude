@@ -447,13 +447,18 @@ def named_fallback(model, agent=False):
     An agent request (issue 932) looks in the owner's tiers first and in every
     defined tier (curation(agent=True)) only when none of them lists the model,
     so a model the owner can use keeps its in-role failover list.
+
+    A GLM model backs up only a GLM request (issue 1717).
     """
     for wide in (False, True)[: 1 + bool(agent)]:
         found = model_data.best_slot(curation(wide)["tiers"], model)
         if found:
             _, name, tier, first = found
             entries = [first]
+            glm = "glm" in model_data.model_family(first[1])
             for entry in tier["models"]:
+                if not glm and "glm" in model_data.model_family(entry[1]):
+                    continue
                 if entry[1] not in {m for _, m, _ in entries}:
                     entries.append(entry)
             return name, {**tier, "window": first[2], "models": entries}
@@ -889,7 +894,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         stand-in request, "asked=... agent=... " for every TIER line.
         """
         rules = curation(agent)
-        tier = tier if tier is not None else rules["tiers"].get(name)
+        if tier is None:  # a tier request: GLM is tried only after every other model
+            tier = rules["tiers"].get(name)
+            if tier:
+                tier = {**tier, "models": model_data.glm_last(tier["models"])}
         if not tier:
             why = rules["tier_problem"] or model_data.unavailable(name, rules["access"])
             audit(f"TIER {name}: {tag}cannot route ({why})")

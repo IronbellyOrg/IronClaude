@@ -194,12 +194,12 @@ def test_random_is_reproducible_and_inside_candidates(tiers):
     for _ in range(20):
         assert pnl.resolve_slot(models, "random", "123|t3|1", "all", []) == first
     seen = {
-        pnl.resolve_slot(models, "random", f"s{i}", ["glm-5.4", "grok-4.7"], [])[
+        pnl.resolve_slot(models, "random", f"s{i}", ["grok-4.7", "qwen4-max"], [])[
             "model"
         ]
         for i in range(40)
     }
-    assert seen <= {"glm-5.4", "grok-4.7"}
+    assert seen <= {"grok-4.7", "qwen4-max"}
     assert len(seen) == 2
 
 
@@ -212,19 +212,22 @@ def test_exclude_applies_only_when_another_candidate_exists():
             ]
             == "b"
         )
-    only = pnl.resolve_slot(["a"], "random", "s", "all", [], exclude=("a",))
-    assert only["model"] == "a"
+    # only a model that may repeat is re-admitted
+    only = pnl.resolve_slot(["x-flash"], "random", "s", "all", [], exclude=("x-flash",))
+    assert only["model"] == "x-flash"
+    with pytest.raises(pnl.ExclusionExhausted):
+        pnl.resolve_slot(["a"], "random", "s", "all", [], exclude=("a",))
 
 
 def test_distinct_across_slots(tiers, tpl):
     t = copy.deepcopy(tiers)
-    t["aliases"]["tier2"]["models"] = ["m1", "m2"]
-    t["aliases"]["tier3"]["models"] = ["m1", "m2"]
+    t["aliases"]["tier2"]["models"] = ["m1", "m2", "m3"]
+    t["aliases"]["tier3"]["models"] = ["m1", "m2", "m3"]
     t["environments"]["x"] = {"available": "all", "stand_ins": {}, "launch": {}}
     for run in ("a", "b", "c", "d", "e"):
         out = pnl.resolve(tpl, t, "x", run)
         by_id = {r["reviewer_id"]: r["model"] for r in out["reviewers"]}
-        # two candidates: the second slot instance must differ from the first one
+        # few candidates: the second slot instance must differ from the first one
         assert by_id["t3-1"] != by_id["t2-1"]
 
 
@@ -246,9 +249,13 @@ def test_adding_a_model_family_is_a_data_edit_only(tiers, tpl, tmp_path):
     t = copy.deepcopy(tiers)
     t["aliases"]["tier3"]["models"] = ["acme-1"]
     t["environments"]["acme"] = {
-        "available": ["acme-1", "claude-sonnet-5-6"],
-        "stand_ins": {"tier2": ["claude-sonnet-5-6"]},
-        "launch": {"acme-1": "acme-launcher", "claude-sonnet-5-6": "sonnet"},
+        "available": ["acme-1", "claude-sonnet-5-6", "claude-haiku-5-5"],
+        "stand_ins": {"tier2": ["claude-haiku-5-5"], "tier3": ["claude-haiku-5-5"]},
+        "launch": {
+            "acme-1": "acme-launcher",
+            "claude-sonnet-5-6": "sonnet",
+            "claude-haiku-5-5": "haiku",
+        },
     }
     t["names"]["acme-1"] = "Acme One"
     assert pnl.validate_tiers(t) == []
@@ -306,7 +313,8 @@ def test_gateway_resolution_prints_launch_null(tiers, tpl):
     out = pnl.resolve(tpl, tiers, "gateway", "run")
     assert all(r["launch"] is None for r in out["reviewers"])
     assert out["reviewers"][0]["model"] == "claude-sonnet-5-6"
-    assert all(r["stand_in"] is False for r in out["reviewers"])
+    # only the second Tier 3 seat takes a stand-in
+    assert [r["reviewer_id"] for r in out["reviewers"] if r["stand_in"]] == ["t3-2"]
     assert len(out["template_sha256"]) == 64 and len(out["tiers_sha256"]) == 64
 
 
@@ -319,15 +327,16 @@ def test_round_robin_uses_sequence(tiers):
         "apply_to": ["first"],
         "slots": [
             {"slot_id": "a", "tier": "tier1b", "count": 1, "strategy": "fixed"},
-            {"slot_id": "b", "tier": "tier3", "count": 2, "strategy": "round_robin"},
+            {"slot_id": "b", "tier": "tier2", "count": 2, "strategy": "round_robin"},
         ],
     }
     assert pnl.validate_panel(tpl, tiers) == []
-    n = len(tiers["aliases"]["tier3"]["models"])
-    out = pnl.resolve(tpl, tiers, "gateway", "run", sequence=n)
-    models = tiers["aliases"]["tier3"]["models"]
+    models = [m for m in tiers["aliases"]["tier2"]["models"] if "glm" not in m]
+    out = pnl.resolve(tpl, tiers, "gateway", "run", sequence=len(models))
     got = [r["model"] for r in out["reviewers"] if r["slot_id"] == "b"]
-    assert got == [models[0], models[1]]
+    # the second seat indexes into what is left after the first one is taken
+    rest = models[1:]
+    assert got == [models[0], rest[(len(models) + 1) % len(rest)]]
 
 
 def test_select_env_precedence():
@@ -786,5 +795,81 @@ def test_resolve_and_validate_are_unchanged_by_the_new_subcommands():
 def test_round_robin_skips_excluded_models_when_another_is_free():
     r = pnl.resolve_slot(["a", "b", "c"], "round_robin", 0, "all", [], exclude=("a",))
     assert r["model"] == "b"
-    only = pnl.resolve_slot(["a"], "round_robin", 0, "all", [], exclude=("a",))
-    assert only["model"] == "a"
+    with pytest.raises(pnl.ExclusionExhausted):
+        pnl.resolve_slot(["a"], "round_robin", 0, "all", [], exclude=("a",))
+
+
+# --- GLM and doubled large models (issue 1717) -------------------------------
+
+_SMALL = ("flash", "muse-ember", "-luna", "claude-haiku")
+
+
+def _packaged_panel_names():
+    data = Path(pnl.__file__).parent / "data"
+    return sorted(
+        p.name[len("review-panel.") : -len(".json")]
+        for p in data.glob("review-panel.*.json")
+    )
+
+
+def _assert_seat_rules(out):
+    seats = [r["model"] for r in out["reviewers"]]
+    listed = seats + [m for r in out["reviewers"] for m in r["fallbacks"]]
+    assert not [m for m in listed if "glm" in m], out["template_id"]
+    large = [m for m in seats if not any(k in m for k in _SMALL)]
+    assert len(large) == len(set(large)), (out["template_id"], seats)
+    for r in out["reviewers"]:
+        assert not set(r["fallbacks"]) & set(large), (out["template_id"], r)
+
+
+def test_no_packaged_panel_seats_glm_or_a_large_model_twice(tiers):
+    wired = copy.deepcopy(tiers)
+    # the reflect profile needs launch values, which the packaged gateway does not set
+    wired["environments"]["gateway"]["launch"] = {m: "sonnet" for m in wired["classes"]}
+    resolved = set()
+    for name in _packaged_panel_names():
+        panel = pnl.packaged_panel(name)
+        for env in ("gateway", "anthropic-only"):
+            table = wired if name.startswith("reflect-") else tiers
+            for i in range(60):
+                out = pnl.resolve(panel, table, env, f"run-{i}", sequence=i)
+                _assert_seat_rules(out)
+            resolved.add((name, env))
+    assert len(resolved) == 2 * len(_packaged_panel_names())
+
+
+@pytest.mark.parametrize("name", ["live7", "classic"])
+def test_gateway_fills_the_second_tier3_seat_with_a_stand_in(tiers, name):
+    stand_ins = tiers["environments"]["gateway"]["stand_ins"]["tier3"]
+    for i in range(60):
+        out = pnl.resolve(pnl.packaged_panel(name), tiers, "gateway", f"run-{i}")
+        assert [r["model"] for r in out["reviewers"]].count("qwen4-max") <= 1
+        others = [
+            r
+            for r in out["reviewers"]
+            if r["tier"] == "tier3" and r["model"] != "qwen4-max"
+        ]
+        assert others
+        assert all(r["stand_in"] and r["model"] in stand_ins for r in others)
+
+
+def test_live7_without_a_gateway_is_one_sonnet_and_six_haiku(tiers):
+    out = pnl.resolve(pnl.packaged_panel("live7"), tiers, "anthropic-only", "r1")
+    models = [r["model"] for r in out["reviewers"]]
+    assert models.count("claude-sonnet-5-6") == 1
+    assert models.count("claude-haiku-5-5") == 6
+
+
+def test_cli_stops_when_no_different_model_is_left(tiers, tmp_path):
+    t = copy.deepcopy(tiers)
+    t["environments"]["gateway"]["stand_ins"] = {}
+    path = tmp_path / "tiers.json"
+    path.write_text(json.dumps(t))
+    args = ["resolve", "--template", "@classic", "--env", "gateway"]
+    args += ["--run-id", "r1", "--tiers", str(path)]
+    out = CliRunner().invoke(panel_cmd.command, args)
+    assert out.exit_code != 0
+    assert "environments.gateway.stand_ins.tier3" in out.output
+    strict = CliRunner().invoke(panel_cmd.command, [*args, "--strict-distinct"])
+    assert strict.exit_code == 0, strict.output
+    assert {s["slot_id"] for s in json.loads(strict.output)["skipped_slots"]} == {"t3"}

@@ -1,0 +1,127 @@
+diff --git a/src/superclaude/cli/swarm/commands.py b/src/superclaude/cli/swarm/commands.py
+index 4dc1ca4af..a65922576 100644
+--- a/src/superclaude/cli/swarm/commands.py
++++ b/src/superclaude/cli/swarm/commands.py
+@@ -634,7 +634,8 @@ class ModelPoolTooSmallError(RuntimeError):
+             f"T2 model pool has {pool_size} model(s) but the job requests "
+             f"{workers_requested} worker(s); each worker binds a distinct "
+             f"T2Model0N slot. Set at least {workers_requested} T2Model0N "
+-            f"slot(s), or reduce workers.count to <= {pool_size}."
++            f"slot(s), or reduce workers.count to <= {pool_size}. "
++            "GLM slots are not counted."
+         )
+ 
+ 
+diff --git a/src/superclaude/cli/swarm/transports/openai_compat.py b/src/superclaude/cli/swarm/transports/openai_compat.py
+index 6c0471748..4b558a04a 100644
+--- a/src/superclaude/cli/swarm/transports/openai_compat.py
++++ b/src/superclaude/cli/swarm/transports/openai_compat.py
+@@ -161,7 +161,8 @@ class TransportEnvError(RuntimeError):
+         super().__init__(
+             f"T2 proxy env contract incomplete; missing: {names}. "
+             f"Set {T2_PROXY_URL_ENV}, {T2_PROXY_KEY_ENV}, and at least "
+-            f"one {T2_MODEL_ENV_PREFIX}1..{T2_MODEL_MAX_SLOTS} slot."
++            f"one {T2_MODEL_ENV_PREFIX}1..{T2_MODEL_MAX_SLOTS} slot "
++            "(GLM slots are not used)."
+         )
+ 
+ 
+@@ -202,9 +203,11 @@ def read_env_for_pool(
+         proxy_key_env: env-var NAME carrying the API key.
+         env: optional mapping (defaults to ``os.environ``).
+ 
++    A slot holding a GLM model is skipped, so this reader never hands out GLM.
++
+     Raises:
+         TransportEnvError: when the url/key is unset/empty, or when no
+-            ``f"{model_prefix}{index}"`` slot resolves to a non-empty value.
++            ``f"{model_prefix}{index}"`` slot holds a non-empty, non-GLM value.
+     """
+     env_map: Mapping[str, str] = env if env is not None else os.environ
+     base_url = (env_map.get(proxy_url_env) or "").strip()
+@@ -213,7 +216,7 @@ def read_env_for_pool(
+     models: list[str] = []
+     for index in range(1, max_slots + 1):
+         value = (env_map.get(f"{model_prefix}{index}") or "").strip()
+-        if value:
++        if value and "glm" not in value.lower():
+             models.append(value)
+ 
+     missing: list[str] = []
+diff --git a/tests/swarm/test_coder_tier_env_2026_10.py b/tests/swarm/test_coder_tier_env_2026_10.py
+index bb171f3b4..cfa8285b4 100644
+--- a/tests/swarm/test_coder_tier_env_2026_10.py
++++ b/tests/swarm/test_coder_tier_env_2026_10.py
+@@ -16,9 +16,16 @@ from superclaude.cli.reflect._diversity import (
+ )
+ from superclaude.cli.reflect.fallback import evaluate_quorum
+ from superclaude.cli.reflect.runner import count_model_aliases
++from superclaude.cli.swarm.commands import (
++    ModelPoolTooSmallError,
++    _resolve_run_transport_factory,
++)
+ from superclaude.cli.swarm.config import SwarmConfig
+ from superclaude.cli.swarm.models import WorkerResult
+-from superclaude.cli.swarm.transports.openai_compat import read_env_for_pool
++from superclaude.cli.swarm.transports.openai_compat import (
++    TransportEnvError,
++    read_env_for_pool,
++)
+ 
+ CODER_ENV = {
+     "T2ProxyUrl": "https://gateway.invalid/cli/v1",
+@@ -70,7 +77,8 @@ def test_transport_pools_ignore_window_lines() -> None:
+         proxy_key_env="T1ProxyKey",
+         env=CODER_ENV,
+     )
+-    assert t2.models == T2_POOL
++    # the fourth slot holds GLM, which the transport pool never takes
++    assert t2.models == T2_POOL[:3]
+     # reflect's fallback ladder (T1Model01 -> T1Model02): Opus 5.5, then GPT 6.1 Sol.
+     assert t1.models[:2] == ("claude-opus-5-5", "gpt-6.1-sol")
+ 
+@@ -149,3 +157,44 @@ def test_reflect_fallback_ladder_binds_opus_then_gpt() -> None:
+         "claude-opus-5-5",
+         "gpt-6.1-sol",
+     ]
++
++
++_PROXY = {"T2ProxyUrl": "http://127.0.0.1:9", "T2ProxyKey": "placeholder"}
++
++
++@pytest.mark.unit
++def test_a_glm_slot_is_left_out_of_the_transport_pool() -> None:
++    env = {
++        **_PROXY,
++        "T2Model01": "grok-4.7",
++        "T2Model02": "GLM-5.3",
++        "T2Model03": "Qwen3.8-max",
++        "T2Model04": "muse-spark-1.3",
++    }
++    transport = _resolve_run_transport_factory(
++        "openai_compat", env=env, workers_requested=3
++    )
++    assert transport is not None
++    pool = read_env_for_pool(
++        model_prefix="T2Model0",
++        max_slots=9,
++        proxy_url_env="T2ProxyUrl",
++        proxy_key_env="T2ProxyKey",
++        env=env,
++    )
++    assert pool.models == ("grok-4.7", "Qwen3.8-max", "muse-spark-1.3")
++    with pytest.raises(ModelPoolTooSmallError, match="GLM slots are not counted"):
++        _resolve_run_transport_factory("openai_compat", env=env, workers_requested=4)
++
++
++@pytest.mark.unit
++def test_a_pool_of_glm_slots_only_is_refused() -> None:
++    env = {**_PROXY, "T2Model01": "glm-5.3", "T2Model02": "glm-5.4"}
++    with pytest.raises(TransportEnvError, match="GLM slots are not used"):
++        read_env_for_pool(
++            model_prefix="T2Model0",
++            max_slots=9,
++            proxy_url_env="T2ProxyUrl",
++            proxy_key_env="T2ProxyKey",
++            env=env,
++        )

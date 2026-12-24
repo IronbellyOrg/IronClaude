@@ -76,8 +76,8 @@ def test_solo_t1b_resolves_to_sonnet():
     assert [r["model"] for r in _resolve("solo-t1b")] == ["claude-sonnet-5-6"]
 
 
-def test_solo_t3_resolves_to_glm():
-    assert [r["model"] for r in _resolve("solo-t3")] == ["glm-5.4"]
+def test_solo_t3_resolves_to_qwen_because_glm_is_never_seated():
+    assert [r["model"] for r in _resolve("solo-t3")] == ["qwen4-max"]
 
 
 def test_small3_holds_three_distinct_models_outside_gpt_and_muse():
@@ -89,4 +89,7 @@ def test_small3_holds_three_distinct_models_outside_gpt_and_muse():
 
 def test_small2_holds_two_distinct_tier3_models():
     models = [r["model"] for r in _resolve("small2")]
-    assert sorted(models) == ["glm-5.4", "qwen4-max"] and models[0] == "glm-5.4"
+    stand_ins = json.loads(TIERS.read_text(encoding="utf-8"))["environments"][
+        "gateway"
+    ]["stand_ins"]["tier3"]
+    assert models[0] == "qwen4-max" and models[1] in stand_ins

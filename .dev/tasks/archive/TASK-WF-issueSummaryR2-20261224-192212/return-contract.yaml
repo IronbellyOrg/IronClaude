@@ -1,0 +1,11 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummaryR2-20261224-191941
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 12, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 3f8f0d8c7170fc498a30eaa2d881b7508d3e0946ec45ea1feac7c5df367fd67a
+unresolved:
+  - "SUPERSEDED by TASK-WF-issueSummaryR2-20261224-192903: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummaryR2-20261224-192903

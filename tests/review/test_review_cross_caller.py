@@ -752,20 +752,17 @@ def test_leg_f_anthropic_only_refuses_stand_ins_and_takes_an_equal_arm(
 
 # Decide: each template with the options the recorded studies use. The run id seeds the random seats,
 # so the allowed model orders are listed and every one of them must occur.
-_GLM, _QWEN, _LUNA = "glm-5.4", "qwen4-max", "gpt-6-luna"
+_QWEN, _LUNA, _GROK = "qwen4-max", "gpt-6-luna", "grok-4.7"
+_T3_STAND_INS = (_SOL, _GROK, _WONDER)  # a second Tier 3 seat; GLM is never seated
 _STRICT = ("--strict-distinct",)
 _NO_GPT_MUSE = _STRICT + ("--hard-exclude-class", "gpt", "--hard-exclude-class", "muse")
 DECIDE_CASES = [
     ("decide-eval-solo-t1b", (), {(_SONNET,)}),
-    ("decide-eval-solo-t3", (), {(_GLM,)}),
-    ("decide-eval-small2", (), {(_GLM, _QWEN)}),
-    ("decide-eval-small2", _STRICT, {(_GLM, _QWEN)}),
-    ("decide-eval-small3", (), {(_LUNA, _GLM, _QWEN), (_LUNA, _QWEN, _GLM)}),
-    (
-        "decide-eval-small3",
-        _NO_GPT_MUSE,
-        {(_HAIKU, _GLM, _QWEN), (_HAIKU, _QWEN, _GLM)},
-    ),
+    ("decide-eval-solo-t3", (), {(_QWEN,)}),
+    ("decide-eval-small2", (), {(_QWEN, m) for m in _T3_STAND_INS}),
+    ("decide-eval-small2", _STRICT, {(_QWEN, m) for m in _T3_STAND_INS}),
+    ("decide-eval-small3", (), {(_LUNA, _QWEN, m) for m in _T3_STAND_INS}),
+    ("decide-eval-small3", _NO_GPT_MUSE, {(_HAIKU, _QWEN, _GROK)}),
 ]
 
 
@@ -782,12 +779,15 @@ def test_leg_f_decide_templates_resolve_as_before_and_get_the_pinned_grader(
         assert out["template_id"] == name
         _same_as_saved(f"decide|{name}|{' '.join(options)}|{run_id}", out)
         rows = _rows(out)
-        assert all(row[1:] == (False, None) for row in rows)
+        assert all(row[2] is None for row in rows)
+        # only a second Tier 3 seat is a stand-in
+        assert [row[1] for row in rows] == [
+            r["tier"] == "tier3" and r["model"] != _QWEN for r in out["reviewers"]
+        ]
         order = tuple(row[0] for row in rows)
-        if run_id == RUN_ID and name == "decide-eval-small3" and not options:
-            assert order == (_LUNA, _QWEN, _GLM)
         seen.add(order)
         judges.update(order)
     assert seen == allowed
     for judge in sorted(judges):
-        _check_grader(judge, "gateway", [_WONDER])
+        # The shipped graders are Muse models, so a Muse judge is refused.
+        _check_grader(judge, "gateway", None if judge == _WONDER else [_WONDER])

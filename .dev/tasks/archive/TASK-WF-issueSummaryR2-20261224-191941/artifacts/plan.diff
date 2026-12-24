@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR2-20261224-190916
++slug: TASK-WF-issueSummaryR2-20261224-191941
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -12,7 +12,7 @@
+ # Stop choosing GLM automatically, and stop seating a large model twice (issue 1717)
+ 
+ Source: ./source.md
+-Goal: No automatic review seat or review backup is a GLM model, no panel seats a large model twice, an ordinary tier request reaches GLM only as the last resort, and GLM still works when someone names it.
++Goal: No automatic review seat or review backup is a GLM model (one open exception, M1, in Constraints), no panel seats a large model twice, an ordinary tier request reaches GLM only as the last resort, and GLM still works when someone names it.
+ 
+ ## Constraints
+ 
+@@ -25,6 +25,7 @@
+ - The machine is shared: run only the affected test files while building; the full suite runs once, before the commit.
+ - Edit under `src/superclaude/`, then run `make sync-dev`; never stage anything under `.claude/`.
+ - Known limits, to be named in the pull request: the `/sc:implement` retry adviser ladder reads `T2Model02` directly and can name a GLM model; the reflect skill's default panel launches one reviewer as `haiku`, which a tier workspace answers from Tier 2, where GLM is the last backup; two seats can list the same unused large backup; the gateway's own routing outside the ccsession shim is not in this repository; the other one-model live tests in `tests/swarm/test_e2e_real_proxy.py` already put one large model on several workers.
++- Open exception (M1), not approved yet: the `haiku` reflect reviewer in the known limits above can be answered by GLM, although review panels must never use GLM, as a seat or as a backup (`.dev/issues/1717/decisions.md`). Only the approval of this plan accepts it; no task starts before that approval.
+ - Files outside the issue's allowed list, each with its reason:
+ - `src/superclaude/skills/sc-decide-protocol/panels/` (four panel descriptions and `golden-resolution.json`): they name GLM or save its seats.
+ - `src/superclaude/cli/review/decide/pipeline/resolve.py` and `decide/eval/decide_arm.py`: an automatic GLM seat, and a `haiku` helper in an evaluation.

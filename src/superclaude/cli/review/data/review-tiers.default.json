@@ -1,6 +1,6 @@
 {
   "schema": "review-tiers/1",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "aliases": {
     "tier1a": {"alias": "claude-gw-tier1a[1m]", "models": ["claude-opus-5-6", "claude-sonnet-5-6"]},
     "tier1b": {"alias": "claude-gw-tier1b[1m]", "models": ["claude-sonnet-5-6", "gpt-6.1-sol", "muse-wonder-full-1.0"]},
@@ -28,9 +28,9 @@
   },
   "environments": {
     "gateway": {
-      "note": "Gateway model lists are configuration, not live availability evidence. For the agent-file route, use a literal maintained picker ID in model frontmatter and Agent(subagent_type) without a model override; the exposed per-call model enum is alias-only. Fresh scratch types were undiscoverable in the issue 915 probe, so named backend delivery and no-allowed-tier downstream acceptance remain unverified. Named requests are not pins: production accepts silent tier failover. Eval scoring stops as INVALID for unserved, substituted or unknown served identity; record requested and observed served IDs separately. This note does not change panel dispatch or the headless hold. The legacy tier5a, tier5b and tier5c keys name review-seat-5a, review-seat-5b and review-seat-5c panel seats, not ccsession tiers; they do not extend the gateway-tier picker-ID authority.",
+      "note": "Gateway model lists are configuration, not live availability evidence. For the agent-file route, use a literal maintained picker ID in model frontmatter and Agent(subagent_type) without a model override; the exposed per-call model enum is alias-only. Fresh scratch types were undiscoverable in the issue 915 probe, so named backend delivery and no-allowed-tier downstream acceptance remain unverified. Named requests are not pins: production accepts silent tier failover. Eval scoring stops as INVALID for unserved, substituted or unknown served identity; record requested and observed served IDs separately. This note does not change panel dispatch or the headless hold. The legacy tier5a, tier5b and tier5c keys name review-seat-5a, review-seat-5b and review-seat-5c panel seats, not ccsession tiers; they do not extend the gateway-tier picker-ID authority. A second Tier 3 seat of one panel takes a tier3 stand-in: these are Tier 2 models without GLM, without Qwen 4 Max and without Muse Spark 1.3 (it has no Decide seat file).",
       "available": "all",
-      "stand_ins": {},
+      "stand_ins": {"tier3": ["gpt-6.1-sol", "grok-4.7", "muse-wonder-1.0"]},
       "launch": {}
     },
     "anthropic-only": {

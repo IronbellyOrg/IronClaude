@@ -1,0 +1,81 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR2-20261224-192212
++slug: TASK-WF-issueSummaryR2-20261224-192903
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -12,7 +12,7 @@
+ # Stop choosing GLM automatically, and stop seating a large model twice (issue 1717)
+ 
+ Source: ./source.md
+-Goal: No automatic review seat or review backup is a GLM model (one open exception, M1, in Constraints), no panel seats a large model twice, an ordinary tier request reaches GLM only as the last resort, and GLM still works when someone names it.
++Goal: No automatic review seat or review backup is chosen as a GLM model (a seat launched as `haiku` can still be answered by GLM when every other Tier 2 model has failed; C1), no panel seats a large model twice, an ordinary tier request reaches GLM only as the last resort, and GLM still works when someone names it.
+ 
+ ## Constraints
+ 
+@@ -25,11 +25,14 @@
+ - The machine is shared: run only the affected test files while building; the full suite runs once, before the commit.
+ - Edit under `src/superclaude/`, then run `make sync-dev`; never stage anything under `.claude/`.
+ - Known limits, to be named in the pull request: the `/sc:implement` retry adviser ladder reads `T2Model02` directly and can name a GLM model; the reflect skill's default panel launches one reviewer as `haiku`, which a tier workspace answers from Tier 2, where GLM is the last backup; two seats can list the same unused large backup; every real swarm run, not only a review, also leaves GLM slots out, so GLM cannot be chosen for one (R2:M7); the gateway's own routing outside the ccsession shim is not in this repository; the other one-model live tests in `tests/swarm/test_e2e_real_proxy.py` already put one large model on several workers.
+-- Open exception (M1), not approved yet: the `haiku` reflect reviewer in the known limits above can be answered by GLM, although review panels must never use GLM, as a seat or as a backup (`.dev/issues/1717/decisions.md`). Only the approval of this plan accepts it; no task starts before that approval. The approval request names this exception and says that refusing it sends the plan back for work that closes it (R1:F1).
++- Exception (M1), answered KEEP, for normal work only: the owner's words "yes glm to be used as a last resort" cover a review seat launched as `haiku` (the reflect skill's default panel). The pull request names this limit. This is Decide's recommendation relayed by the coordinator, not an owner decision (C1).
++- "Review panels never use GLM" is an engineering choice about picking seats, not the owner's rule. The owner's rule without exception is for tests (C2).
+ - Files outside the issue's allowed list, each with its reason:
+ - `src/superclaude/skills/sc-decide-protocol/panels/` (four panel descriptions and `golden-resolution.json`): they name GLM or save its seats.
+ - `src/superclaude/cli/review/decide/pipeline/resolve.py` and `decide/eval/decide_arm.py`: an automatic GLM seat, and a `haiku` helper in an evaluation.
+ - `src/superclaude/cli/swarm/transports/openai_compat.py`: the worker pool that `superclaude reflect run` and the swarm review lenses seat from.
++- `src/superclaude/cli/swarm/commands.py`: the `ModelPoolTooSmallError` message (C3).
++- `src/superclaude/cli/eval/claude_process.py` and `tests/cli/eval/test_claude_process_adapter.py`: the `haiku` model of an eval run (C3).
+ - `src/superclaude/skills/ccsession-tag/` (`models.py`, `local-gateway-alias-proxy.py`, `MODEL-TIERS.md`, `README.md`): request order and the text that describes it.
+ - Tests and saved results that pin the old seats: `tests/review/` (panel, cross-caller, CLI, grader-evaluation, seat-file and Decide tests and the unfrozen files under `fixtures/`), `tests/swarm/test_coder_tier_env_2026_10.py` and `tests/swarm/test_e2e_real_proxy.py`.
+ 
+@@ -111,25 +114,32 @@
+ 
+ In `tests/unit/test_ccsession_tiers.py` add an offline fake-server test: a request for `claude-gw-glm-5.4` is answered by `glm-5.4`.
+ 
++Eval runs can reach GLM through `haiku`. In `src/superclaude/cli/eval/claude_process.py`, set `ANTHROPIC_DEFAULT_HAIKU_MODEL` to `claude-haiku-5-5` in both `ClaudeProcessAdapter._build_process` and `ClaudeProcessAdapter.build_env`, over the value inherited from the workspace, as `tests/paid/harness.py` line 223 does; a value passed in `extra_env` still wins. The three suites that launch `haiku` are `adversarial_merge_consistency.yaml`, `model_capability_matrix.yaml` and `frontier_vs_cheap_combo.yaml` in `src/superclaude/cli/eval/suites/`. Today `superclaude eval run` starts no child process (`_resolve_executor_factory` in `src/superclaude/cli/eval/commands.py` returns `_NullLifecycleExecutor`), so the pin protects the launch path for when it is wired (C3).
++
+ Covers: REQ-1717001, REQ-1717004
+ 
+ Acceptance criteria:
+ - No model list or constant in `tests/swarm/test_e2e_real_proxy.py` holds a GLM model, and no list holds one model twice.
+ - The named-call test passes, and `uv run pytest tests/unit/test_ccsession_tiers.py tests/unit/test_ccsession_tag.py` passes.
++- A test in `tests/cli/eval/test_claude_process_adapter.py` fails before the change and passes after it: with the parent environment naming another `haiku` model, both the built environment and the `env_vars` handed to `ClaudeProcess` name `claude-haiku-5-5`, and `uv run pytest tests/cli/eval/test_claude_process_adapter.py` passes (C3).
++- Start state: none, reads no runtime id at start: src/superclaude/cli/eval/claude_process.py:284
+ 
+ ## Task 5: Document the seat rules
+ 
+ Depends on: Task 1
+ 
+-Update `docs/reference/review-panel-live7.md`: the `tier3` stand-ins and the `stand_in: true` mark; a panel needing two Tier 3 seats fills the second from Tier 2; no automatic seat or backup of a panel is a GLM model; no large model is seated twice and which may repeat; the stop message, and that an older custom tier file needs `environments.gateway.stand_ins.tier3`; only seats are guaranteed distinct, and a seated Qwen 4 Max can have no backup; and the section on seating models in tests and evals, which today says the panel code does not refuse a doubled seat. Give the owner's rule as his rule "in tests and evals", and call the refusal in normal work an engineering choice.
++Both documents say, word for word: "GLM is never chosen as a review seat; a seat launched as haiku can still be answered by GLM when every other Tier 2 model has failed." (C4)
+ 
+-Update `docs/reference/model-aliases.md`: GLM is never picked automatically for a review seat, and naming it still works.
++Update `docs/reference/review-panel-live7.md`: the `tier3` stand-ins and the `stand_in: true` mark; a panel needing two Tier 3 seats fills the second from Tier 2; no large model is seated twice and which may repeat; the stop message, and that an older custom tier file needs `environments.gateway.stand_ins.tier3`; only seats are guaranteed distinct, and a seated Qwen 4 Max can have no backup; and the section on seating models in tests and evals, which today says the panel code does not refuse a doubled seat. Give the owner's rule as his rule "in tests and evals", and call the refusal in normal work an engineering choice.
++
++Update `docs/reference/model-aliases.md`: naming GLM still works (C4).
+ 
+ Covers: REQ-1717003, REQ-1717005
+ 
+ Acceptance criteria:
+ - Both documents match the code after Task 1 and every model, tier and stand-in in them matches `review-tiers.default.json`.
+-- No sentence attributes the normal-work refusal to the owner, and no sentence promises that no review can ever reach GLM.
++- No sentence attributes the normal-work refusal to the owner.
++- Both documents hold the sentence quoted above word for word, and no other sentence promises that no automatic seat or backup can ever be answered by GLM, or contradicts it (C4).
+ - `uv run pytest tests/review/ tests/skills/test_model_alias_policy.py` passes.
+ 
+ ## Phase 4: Ordinary requests
+@@ -143,7 +153,7 @@
+ In `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py`:
+ 
+ - The `claude-gw-tier<N>` request of `_post` walks the tier with GLM moved last, so GLM is tried only after every other model failed or cannot be used.
+-- `named_fallback`, the backup list of a model requested by name, leaves GLM out unless the requested model is a GLM model. Review seats are called by name, so this is what keeps GLM from backing one up.
++- `named_fallback`, the backup list of a model requested by name, leaves GLM out unless the requested model is a GLM model. Review seats are called by name, so this is what keeps GLM from backing one up. That a model called by name never falls back to GLM is an engineering choice, not the owner's rule (C5).
+ - A request that names a GLM model or the GLM family is answered by GLM, as today. A reply that says the request is too large still goes straight back to the caller.
+ - The existing `TIER <name>: <slot> -> <model>; answered` audit line shows that GLM answered.
+ 

@@ -58,7 +58,10 @@ A file's existence alone does not prove discovery or availability.
 
 A **named ID is not a pin**. `local-gateway-alias-proxy.py:named_fallback` chooses the allowed
 tier with the requested model's best position (then tier number/suffix), tries that model first,
-then the other unique models in that tier. Production accepts silent failover. A model in no
+then the other unique models in that tier, leaving out GLM unless the requested model is a GLM
+model. A tier request and a bare slot name try GLM last, whatever its position in the tier's list.
+Both GLM rules are engineering choices that keep GLM as the last resort. Production accepts silent
+failover. A model in no
 allowed tier has no tier fallback chain and reaches ordinary forwarding (sent as asked, never
 switched to another model); on 2026-11-30 `muse-ember-1.0` was such a model and was served for
 one user, which does not establish acceptance for every user, and it is still in no tier. Its
@@ -107,6 +110,8 @@ context limits; `/model/info` had no matching models and `/cli/model/info` retur
 supported context is **UNVERIFIED**. These are response-reported IDs, not independently established
 provider identities, agent-file discovery or quality scores. One shared check for issues 915/922/926
 preserves these observations; the earlier 915 pilot sent neither replacement to the gateway.
+
+GLM is tried last on tier and slot requests, whatever its position in the order below.
 
 | Tier | Role | Models in failover order (gateway id) | Intelligence (v5.0.2) | Price range | Tier window | ccsession profile |
 |---|---|---|---|---|---|---|
