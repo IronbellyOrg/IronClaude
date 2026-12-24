@@ -33,3 +33,12 @@ So "the full test suite passes once" is **not met** by the local runs.
 does not say on this machine, and the pull request checks run the full suite on a clean machine."
 Step 12 stays open until the pull request's full test run passes; it is then recorded as met with the
 run's link. If that run fails, the worker stops and tells the coordinator. No merge before then.
+
+## Met (2026-12-24)
+
+The pull request's full test run passed on commit `0391790ee87763ff4596e4ed0b1b9a3060a25491`: all 13
+test shards, both swarm lanes, the Python 3.10 job and the test summary concluded `success`
+(`t12-ci-run.txt`): https://github.com/IronbellyOrg/IronClaude/actions/runs/51686462163
+
+So "the full test suite passes once" is **met** by this run, as the coordinator ruled above. The local
+runs stay recorded as not passing.
