@@ -1,7 +1,7 @@
 """The coordinator-Run lookup of the watcher (issue 1347, follow-up).
 
 ``find_coordinator_run`` reads the origin remote with ``git -C <root> remote get-url origin`` and the
-Runs with ``orchestration run-list --json``. Both are patched here, so no process starts and no
+Runs with ``orchestration run-list``, a page at a time. Both are patched here, so no process starts and no
 real Orca is touched.
 """
 
@@ -205,7 +205,7 @@ def test_the_two_argv_it_runs_are_exactly_these(monkeypatch, tmp_path):
     found(host)
 
     assert host.git == [["git", "-C", str(host.root), "remote", "get-url", "origin"]]
-    assert host.orca == [["orchestration", "run-list", "--json"]]
+    assert host.orca == [["orchestration", "run-list", "--json", "--limit", "100"]]
 
 
 def test_a_relative_root_is_made_absolute_for_the_git_read(monkeypatch, tmp_path):
@@ -221,3 +221,67 @@ def test_a_relative_root_is_made_absolute_for_the_git_read(monkeypatch, tmp_path
 
     assert target.find_coordinator_run(ctx).run_id == COORD
     assert host.git[0][2] == str(host.root)
+
+
+# --- the Run list comes in pages (issue 1735) -------------------------------------------------
+
+
+class Pages(Host):
+    """``Host`` whose Run list has two pages: ``FIVE`` and a cursor, then ``second``."""
+
+    def __init__(self, monkeypatch, tmp_path, second, first=FIVE):
+        super().__init__(monkeypatch, tmp_path)
+        self.first, self.second = list(first), second
+
+    def run_orca(self, argv):
+        self.orca.append(list(argv))
+        if "--cursor" in argv:
+            return self.second
+        body = {"ok": True, "result": {"runs": self.first, "nextCursor": "c1"}}
+        return 0, json.dumps(body)
+
+
+def page_two(*runs):
+    return 0, json.dumps({"ok": True, "result": {"runs": list(runs)}})
+
+
+def test_a_coordinator_run_on_the_second_page_is_found(monkeypatch, tmp_path):
+    host = Pages(monkeypatch, tmp_path, page_two(MATCH))
+
+    assert found(host).run_id == COORD
+    assert host.orca[1][-2:] == ["--cursor", "c1"]
+
+
+@pytest.mark.parametrize("second", [(3, ""), (0, "not json")])
+def test_a_second_page_that_cannot_be_read_is_unreadable_never_missing(
+    monkeypatch, tmp_path, second
+):
+    assert found(Pages(monkeypatch, tmp_path, second)).kind == "unreadable"
+
+
+def test_two_coordinator_runs_on_different_pages_are_ambiguous(monkeypatch, tmp_path):
+    second = {"id": "run_bbbbbbbbbbbb", "objective": "COORD-IronClaude"}
+    host = Pages(monkeypatch, tmp_path, page_two(second), first=[MATCH])
+
+    assert found(host).kind == "ambiguous"
+
+
+def test_time_that_runs_out_before_the_second_page_is_unreadable(monkeypatch, tmp_path):
+    host = Pages(monkeypatch, tmp_path, page_two(MATCH))
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(contract.time, "monotonic", lambda: clock["now"])
+    first = host.run_orca
+
+    def slow(argv):
+        clock["now"] = 1020.0  # the first page "took" 20 s: 25 s of 45 are left
+        return first(argv)
+
+    monkeypatch.setattr(orca, "orca_runner", slow)
+    ctx = ModuleContext(
+        now=None, deadline=1045.0, root=host.root, state_dir=host.root, params={}
+    )
+
+    result = target.find_coordinator_run(ctx)
+
+    assert (result.kind, result.message) == ("unreadable", target.NO_TIME)
+    assert len(host.orca) == 1

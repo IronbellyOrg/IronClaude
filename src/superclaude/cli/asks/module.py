@@ -425,7 +425,8 @@ MODULE = AsksRelayModule()  # what the tick worker loads through ``SPEC.module``
 # ``relay.origin_repo_name``, the ``-C <root>`` read of the engine lookup and the ``-C <root> worktree
 # list --porcelain`` read of the decision ledger. Data for the call-site tests.
 ASK_ORCA = Policy(
-    (*ASK_READ_ORCA.templates, *ASK_SEND.templates), ASK_SEND.placeholders
+    (*ASK_READ_ORCA.templates, *ASK_SEND.templates),
+    {**ASK_READ_ORCA.placeholders, **ASK_SEND.placeholders},
 )
 ASK_GIT = Policy(
     (*ASK_READ_GIT.templates, *ASK_ROOT_GIT.templates, *ASK_WORKTREE_GIT.templates),

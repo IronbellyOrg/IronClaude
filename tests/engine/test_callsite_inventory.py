@@ -26,7 +26,7 @@ from superclaude.cli.asks import net, relay
 from superclaude.cli.coord_watch import policy as watch_policy
 from superclaude.cli.coord_watch import send as watch_send
 from superclaude.cli.engine import orca as engine_orca
-from superclaude.cli.engine.allowlist import GH_PR_LIST, check
+from superclaude.cli.engine.allowlist import GH_PR_LIST, RUN_LIST, check
 from superclaude.cli.engine.contract import ModuleContext
 from superclaude.cli.sweep import ledger
 from superclaude.cli.sweep import module as sweep_module
@@ -51,6 +51,7 @@ POLICIES = {
     "watch_read": WATCH_READ,
     "watch_git": WATCH_GIT,
     "gh": GH_PR_LIST,  # the read-only ``gh pr list`` family (issue 1347, Task 10)
+    "run_list": RUN_LIST,  # the paged Run list of ``engine.orca`` (issue 1735)
 }
 
 FILES = [*sorted((CLI / "asks").glob("*.py")), CLI / "sweep" / "ledger.py"]
@@ -63,14 +64,13 @@ SEND_SITES = {("asks/relay.py", "orca_send"), ("coord_watch/send.py", "send_wake
 CALLS = {
     ("asks/net.py", "list_automations", "runner", 1): "control",
     ("asks/net.py", "retire_net", "runner", 1): "control",  # the removal by id
-    ("asks/relay.py", "discover_project_run", "read_runner", 1): "read",
     ("asks/relay.py", "orca_send", "send_runner", 1): "send",
     ("asks/relay.py", "origin_repo_name", "subprocess.run", 1): "git",
     ("coord_watch/send.py", "send_wake", "send_runner", 1): "watch_send",
-    ("coord_watch/target.py", "find_coordinator_run", "read_runner", 1): "watch_read",
     ("coord_watch/target.py", "_origin_name", "subprocess.run", 1): "watch_git",
+    ("engine/orca.py", "read_run_list", "runner", 1): "run_list",
     ("sweep/ledger.py", "_fetch_workers", "_call", 1): "ledger",
-    ("sweep/ledger.py", "build_ledger", "_call", 3): "ledger",
+    ("sweep/ledger.py", "build_ledger", "_call", 2): "ledger",
 }
 # Starters that run neither an Orca nor a git read: each is named, with the reason it has no policy.
 OTHER = {
@@ -154,8 +154,9 @@ def test_a_new_path_or_a_send_outside_its_policy_fails_the_inventory(tmp_path):
     base = collect(FILES, CLI)
     rogue = tmp_path / "rogue.py"
     rogue.write_text(
+        "def orca_send():\n"
+        "    send_runner(['worktree', 'rm', '--force'])\n"  # a literal outside the send policy
         "def discover_project_run():\n"
-        "    read_runner(['worktree', 'rm', '--force'])\n"  # a literal outside the read policy
         "    return orca_runner(['orchestration', 'run-list', '--json'])\n"  # skips the check
         "def elsewhere():\n"
         "    return send_runner(['orchestration', 'send', '--to', 'x'])\n"
@@ -163,8 +164,7 @@ def test_a_new_path_or_a_send_outside_its_policy_fails_the_inventory(tmp_path):
     shown = sites_in(rogue, "asks/relay.py")  # as if it were part of relay.py
     out = problems([*base, *shown])
     assert any(
-        "discover_project_run" in line and "outside the read policy" in line
-        for line in out
+        "orca_send" in line and "outside the send policy" in line for line in out
     )
     assert any("sends outside the send policy" in line for line in out)
     assert any("elsewhere" in line for line in out)  # a path the table does not list
@@ -232,9 +232,9 @@ def test_the_project_run_lookup_and_the_origin_read_fit_the_read_policies(monkey
 
     assert relay.discover_project_run().run_id == RUN
 
-    assert seen == [["orchestration", "run-list", "--json"]] and git == [
-        ["git", "remote", "get-url", "origin"]
-    ]
+    assert seen == [
+        ["orchestration", "run-list", "--json", "--limit", "100"]
+    ] and git == [["git", "remote", "get-url", "origin"]]
     check(READ, seen[0])
     check(GIT, git[0][1:])
 
@@ -308,7 +308,7 @@ def test_the_watcher_run_lookup_fits_the_two_read_policies(monkeypatch, tmp_path
 
     assert target.find_coordinator_run(ctx).run_id == RUN
 
-    assert seen == [["orchestration", "run-list", "--json"]]
+    assert seen == [["orchestration", "run-list", "--json", "--limit", "100"]]
     assert git == [["git", "-C", str(tmp_path), "remote", "get-url", "origin"]]
     check(WATCH_READ, seen[0])
     check(WATCH_GIT, git[0][1:])

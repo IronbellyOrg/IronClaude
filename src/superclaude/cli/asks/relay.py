@@ -17,13 +17,14 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from superclaude.cli.engine.orca import orca_runner
+from superclaude.cli.engine.orca import RunListError, orca_runner, read_run_list
 from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
 from superclaude.cli.sweep import ask_format
@@ -47,6 +48,9 @@ send_runner = checked_runner(ASK_SEND, lambda: orca_runner)
 SWEEP_TIMEOUT_S = 110
 ORIGIN_TIMEOUT_S = 10  # the ``git remote get-url origin`` read of the project lookup
 OBJECTIVE_PREFIX = "COORD-"  # a project Run's objective starts with COORD-<RepoName>
+# A second or later page of the Run list starts only while the pages so far took under this, so the
+# lookup of ``asks relay --check`` grows by 10 s at most (issue 1735).
+RUN_PAGES_WINDOW_S = 10
 COVERAGE_MARK = "Ask coverage unknown"
 SUBJECT = "Ask relay"
 
@@ -347,9 +351,8 @@ def _names_project(objective: str, name: str) -> bool:
 def discover_project_run() -> Discovery:
     """Find the one Run whose objective starts with ``COORD-<RepoName>``. Read-only.
 
-    Reads ``orchestration run-list --json`` through ``orca_runner`` and validates the answer as
-    ``_call`` of the Run ledger does: exit code 0, ``ok`` true, a ``result.runs`` list, and every
-    row a dict with a string, null or missing ``objective``. A row whose objective names the
+    Reads every page of ``orchestration run-list`` (``engine.orca.read_run_list``, which checks the
+    exit code, ``ok`` and the ``result.runs`` list of each page) and wants every row a dict with a string, null or missing ``objective``. A row whose objective names the
     project must have an ``id`` that fully matches ``RUN_ID_RE``, else the lookup fails; any other
     row with such an id is skipped, because the host list holds ``run_legacy_local`` (Orca's
     legacy state row, ``LEGACY_RUN_ID``). Exactly one match gives its id. Zero matches is
@@ -359,35 +362,29 @@ def discover_project_run() -> Discovery:
     name, cause = origin_repo_name()
     if name is None:
         return _unreadable(cause)
+    started = time.monotonic()
     try:
-        code, out = read_runner(["orchestration", "run-list", "--json"])
+        rows = read_run_list(
+            read_runner,
+            ready=lambda: time.monotonic() - started < RUN_PAGES_WINDOW_S,
+        )
     except FileNotFoundError:
         return _unreadable("the Orca CLI was not found")
     except (OSError, subprocess.SubprocessError) as exc:
         return _unreadable(
             f"`orchestration run-list` did not run ({type(exc).__name__})"
         )
-    return project_run_from_reply(code, out, name)
+    except RunListError as exc:
+        return _unreadable(str(exc))
+    return project_run_from_rows(rows, name)
 
 
-def project_run_from_reply(code: int, out: str, name: str) -> Discovery:
-    """Validate a ``run-list --json`` reply and pick the one Run named ``COORD-<name>``.
+def project_run_from_rows(runs: list, name: str) -> Discovery:
+    """Pick the one Run named ``COORD-<name>`` among the rows of every page of ``run-list``.
 
     Starts no process: the part of ``discover_project_run`` that the change watcher shares (issue
     1347). The checks, the legacy-row skip and the three outcomes are those documented there.
     """
-    if code != 0:
-        return _unreadable(f"`orchestration run-list` exited {code}")
-    try:
-        data = json.loads(out)
-    except ValueError:
-        return _unreadable("`orchestration run-list` did not return JSON")
-    if not isinstance(data, dict) or data.get("ok") is not True:
-        return _unreadable("`orchestration run-list` did not return ok=true")
-    result = data.get("result")
-    runs = result.get("runs") if isinstance(result, dict) else None
-    if not isinstance(runs, list):
-        return _unreadable("`orchestration run-list` returned no runs list")
     matches = []
     for row in runs:
         objective = row.get("objective") if isinstance(row, dict) else None

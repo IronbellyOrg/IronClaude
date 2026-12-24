@@ -17,6 +17,8 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
+from .orca import RUN_CURSOR_RE, RUN_PAGE_LIMIT
+
 FORBIDDEN_TOKENS = frozenset(
     {"--include-remote"}
 )  # rejected in any position, as in probes
@@ -104,3 +106,12 @@ ORCA_INBOX_PEEK = Policy(
 def check_inbox_peek(argv: Iterable[str]) -> None:
     """Raise ``ArgvRejected`` unless ``argv`` is the one allowed non-consuming inbox read."""
     check(ORCA_INBOX_PEEK, argv)
+
+
+# The Run list (issue 1735): the first page and a later page, the two forms ``orca.read_run_list``
+# sends. A policy that allows this read takes these templates and their placeholder.
+_RUN_LIST = ("orchestration", "run-list", "--json", "--limit", str(RUN_PAGE_LIMIT))
+RUN_LIST = Policy(
+    (_RUN_LIST, (*_RUN_LIST, "--cursor", "<cursor>")),
+    {"<cursor>": RUN_CURSOR_RE},
+)

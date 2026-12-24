@@ -31,6 +31,7 @@ import click
 from superclaude.cli.engine.allowlist import (
     GH_PR_LIST,
     ORCA_INBOX_PEEK,
+    RUN_LIST,
     Policy,
     check_gh,
 )
@@ -379,7 +380,7 @@ MODULE = SweepModule()  # what the tick worker loads through ``SPEC.module``
 # not widened by it.
 RUN_LEDGER_ORCA = Policy(
     (
-        ("orchestration", "run-list", "--json"),
+        *RUN_LIST.templates,  # every page of the Run list (issue 1735)
         ("worktree", "list", "--json"),
         ("orchestration", "task-list", "--run", "<run>", "--json"),
         (

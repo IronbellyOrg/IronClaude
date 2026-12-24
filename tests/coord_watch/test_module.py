@@ -261,7 +261,7 @@ def test_one_tick_reads_the_origin_and_the_run_list_once_each(world):
 
     assert len(world.git) == 2 and len(world.reads) == 2  # one of each per tick
     assert world.git[0] == ["git", "-C", str(world.root), "remote", "get-url", "origin"]
-    assert world.reads[0] == ["orchestration", "run-list", "--json"]
+    assert world.reads[0] == ["orchestration", "run-list", "--json", "--limit", "100"]
 
 
 def _missing(world):

@@ -24,7 +24,14 @@ SEND = [
     *("--subject", "s", "--body", "b", "--payload", "{}", "--from", WATCH_FROM),
     "--json",
 ]
-LIST = ["orchestration", "run-list", "--json"]
+LIST = ["orchestration", "run-list", "--json", "--limit", "100"]
+
+
+def test_the_watch_orca_policy_takes_a_later_page_of_the_run_list():
+    check(WATCH_ORCA, [*LIST, "--cursor", "c1"])
+    for policy in (WATCH_ORCA, WATCH_READ_ORCA):
+        with pytest.raises(ArgvRejected):
+            check(policy, ["orchestration", "run-list", "--json"])
 
 
 def test_the_watch_orca_policy_is_the_send_plus_the_one_read():
@@ -76,7 +83,18 @@ def test_the_git_read_refuses_anything_else(argv):
         check(WATCH_READ_GIT, argv)
 
 
-def test_the_read_orca_policy_has_one_template_and_no_send():
-    assert WATCH_READ_ORCA.templates == (("orchestration", "run-list", "--json"),)
+def test_the_read_orca_policy_has_the_two_page_templates_and_no_send():
+    assert WATCH_READ_ORCA.templates == (
+        ("orchestration", "run-list", "--json", "--limit", "100"),
+        (
+            "orchestration",
+            "run-list",
+            "--json",
+            "--limit",
+            "100",
+            "--cursor",
+            "<cursor>",
+        ),
+    )
     with pytest.raises(ArgvRejected):
         check(WATCH_READ_ORCA, SEND)
