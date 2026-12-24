@@ -3204,3 +3204,186 @@ def test_run_all_refuses_a_relative_program_path(run_all, tmp_path) -> None:
 def test_run_all_help_exits_0_and_is_listed() -> None:
     assert CliRunner().invoke(main, ["issue-watch", "run-all", "--help"]).exit_code == 0
     assert "run-all" in CliRunner().invoke(main, ["issue-watch", "--help"]).output
+
+
+def test_run_all_says_why_an_owner_is_refused(run_all) -> None:
+    from superclaude.cli.issue_watch import dispatch
+
+    invoke, _ = run_all
+    res = invoke(
+        result=dispatch.SweepResult(
+            ok=True, skipped=(dispatch.Skipped("fork", "foreign_owner"),)
+        )
+    )
+    assert res.exit_code == 0, res.output
+    (line,) = [x for x in res.output.splitlines() if x.startswith("fork: ")]
+    assert line.startswith("fork: skipped foreign_owner: ")
+    for words in (
+        "IronbellyOrg or IronbellyGroup",
+        "personal repository",
+        "another organization",
+        "fork held outside",
+        "allowed_owners",
+    ):
+        assert words in line
+
+
+@pytest.mark.parametrize("source", [_DROP, SRC_DICT], ids=["no_list", "ignored"])
+def test_check_config_on_a_roles_only_config(
+    tmp_path, config, config_file, monkeypatch, source
+) -> None:
+    write_config(
+        config_file,
+        config,
+        approvers_file=_DROP,
+        approvers_source=source,
+        approver_roles="on",
+    )
+    runner = _roles_runner(monkeypatch, holders=[12])
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    assert "approvers_file mtime" not in result.output
+    assert "approvers_commit" not in result.output
+    note = "note: approvers_source ignored (retired IronClaude list)"
+    assert (note in result.output.splitlines()) is (source is not _DROP)
+    assert not [a for a, _ in runner.calls if any("object(expr" in x for x in a)]
+
+
+# --- the approver lines of check-config without a list (issue 1715) ----------------
+
+
+def _roles_only_lines(
+    tmp_path, config, config_file, monkeypatch, *, holders=(), failure=None, **keys
+) -> list[str]:
+    write_config(config_file, config, approvers_file=_DROP, approver_roles="on", **keys)
+    _roles_runner(monkeypatch, holders=holders, failure=failure)
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    return result.output.splitlines()
+
+
+def test_roles_only_lines_say_who_approves(
+    tmp_path, config, config_file, monkeypatch
+) -> None:
+    lines = _roles_only_lines(tmp_path, config, config_file, monkeypatch, holders=[12])
+    assert "approvers: maintain and admin role holders only" in lines
+    assert not [x for x in lines if "static_ids" in x or "without_role" in x]
+    assert "warning: no_approver_evidence" not in lines
+
+
+def test_roles_only_unreadable_roster_warns_and_names_no_list(
+    tmp_path, config, config_file, monkeypatch
+) -> None:
+    failure = command_result(stderr="boom", returncode=1)
+    lines = _roles_only_lines(
+        tmp_path, config, config_file, monkeypatch, failure=failure
+    )
+    assert "warning: no_approver_evidence" in lines
+    assert not [x for x in lines if "without_role" in x]
+
+
+@pytest.mark.parametrize(
+    ("holders", "keys", "warned"),
+    [
+        ([1001], {}, True),
+        ([1001], {"approval_excluded_ids": [1001]}, False),
+        ([1001], {"approval_launch_account_allowed": False}, False),
+        ([], {}, False),  # write access only
+    ],
+)
+def test_roles_only_launch_account_warning(
+    tmp_path, config, config_file, monkeypatch, holders, keys, warned
+) -> None:
+    lines = _roles_only_lines(
+        tmp_path,
+        config,
+        config_file,
+        monkeypatch,
+        holders=holders,
+        owner_account_id=1001,
+        **keys,
+    )
+    assert ("warning: approver_is_launch_account (role)" in lines) is warned
+    assert ("warning: no_approver_evidence" in lines) is not warned
+
+
+def test_a_list_of_excluded_ids_with_roles_off_warns_without_a_role_read(
+    tmp_path, config, config_file
+) -> None:
+    config.approvers_file.write_text("7\n", "utf-8")
+    write_config(config_file, config, approval_excluded_ids=[7])
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    assert "warning: no_approver_evidence" in result.output.splitlines()
+
+
+def test_a_usable_list_gives_no_evidence_warning_when_the_role_read_fails(
+    tmp_path, config, config_file, monkeypatch
+) -> None:
+    write_config(config_file, config, approver_roles="on")
+    _roles_runner(monkeypatch, failure=command_result(stderr="boom", returncode=1))
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    assert "warning: no_approver_evidence" not in result.output
+    assert "approvers_file_ids_without_role: unknown" in result.output
+
+
+def test_the_evidence_warning_ignores_the_forced_on_roles_of_the_roles_flag(
+    tmp_path, config, config_file, monkeypatch
+) -> None:
+    config.approvers_file.write_text("7\n", "utf-8")
+    write_config(config_file, config, approval_excluded_ids=[7])  # roles off
+    _roles_runner(monkeypatch, holders=[12])  # 12 could approve only with roles on
+    result = _check(tmp_path, config_file, "--roles")
+    assert result.exit_code == 0, result.output
+    assert "warning: no_approver_evidence" in result.output.splitlines()
+
+
+# -- a refused config is loud (issue 1715) -----------------------------------------
+
+
+@pytest.mark.parametrize("waiting", [False, True])
+@pytest.mark.parametrize("reason", ["config_invalid", "config_unreadable"])
+def test_run_all_is_unhealthy_when_a_config_is_refused(
+    run_all, reason, waiting
+) -> None:
+    from superclaude.cli.issue_watch import dispatch
+
+    invoke, _ = run_all
+    res = invoke(
+        result=dispatch.SweepResult(
+            ok=True,
+            skipped=(dispatch.Skipped("B", reason),),
+            waiting_until=datetime(2026, 12, 24, tzinfo=timezone.utc)
+            if waiting
+            else None,
+        )
+    )
+    assert res.exit_code == 1, res.output
+    assert res.output.strip().endswith("sweep: unhealthy (a config was refused)")
+
+
+@pytest.mark.parametrize("reason", ["not_enabled", "no_project", "foreign_owner"])
+def test_run_all_stays_clean_for_a_skip_that_is_not_a_refusal(run_all, reason) -> None:
+    from superclaude.cli.issue_watch import dispatch
+
+    invoke, _ = run_all
+    res = invoke(
+        result=dispatch.SweepResult(ok=True, skipped=(dispatch.Skipped("B", reason),))
+    )
+    assert res.exit_code == 0 and res.output.strip().endswith("sweep: clean")
+
+
+def test_run_all_reports_a_sweep_error_before_a_refused_config(run_all) -> None:
+    from superclaude.cli.issue_watch import dispatch
+
+    invoke, _ = run_all
+    res = invoke(
+        result=dispatch.SweepResult(
+            ok=False,
+            error="list_failed",
+            skipped=(dispatch.Skipped("B", "config_invalid"),),
+        )
+    )
+    assert res.exit_code == 1
+    assert res.output.strip().endswith("sweep: error list_failed")
