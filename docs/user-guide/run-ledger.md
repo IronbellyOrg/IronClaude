@@ -8,7 +8,7 @@ Source issue: IronbellyOrg/IronClaude#895. The schedule and the hook registratio
 
 ## What it is and where it lives
 
-- Built by `superclaude sweep ledger`. It is deterministic: it makes four kinds of read-only Orca call (`run-list`, `worktree list`, `task-list`, `worker-list`) and runs no model. It finds the Orca CLI as `ORCA_CLI_COMMAND` when that is set (that one only), else `orca-ide`, else `orca` (`engine/orca.py`), unlike `sweep run`, which never uses bare `orca`.
+- Built by `superclaude sweep ledger`. It is deterministic: it makes four kinds of read-only Orca call (`run-list`, `worktree list`, `task-list`, `worker-list`) and runs no model. It reads every page of `run-list` (100 Runs a page, at most 20 pages), so it makes one `task-list` call for every Run on the host except the legacy one. It finds the Orca CLI as `ORCA_CLI_COMMAND` when that is set (that one only), else `orca-ide`, else `orca` (`engine/orca.py`), unlike `sweep run`, which never uses bare `orca`.
 - File: `${XDG_STATE_HOME:-~/.local/state}/superclaude/run-ledger.json`. Use `--ledger <path>` or the environment variable `SUPERCLAUDE_RUN_LEDGER` to point somewhere else. It is never written inside a repository, so there is nothing to stage or ignore.
 - A Run is kept when any one of these holds (the legacy Run `run_legacy_local` is always left out):
   - a worker of the Run used a worktree that Orca still lists, the main checkout included;

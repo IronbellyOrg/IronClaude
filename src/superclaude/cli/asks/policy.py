@@ -13,13 +13,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from superclaude.cli.engine.allowlist import Policy, check
+from superclaude.cli.engine.allowlist import RUN_LIST, Policy, check
 from superclaude.cli.sweep.ledger import RUN_ID_RE
 
 # Read: the project Run lookup and the origin remote name, both of ``relay``. ``orchestration
 # run-current`` is not here: ``_resolve_run`` reaches it through ``probes.bind_run``, which the
 # sweep's ``ALLOWED_ORCA`` checks. The git read is checked by the static test only, not at run time.
-ASK_READ_ORCA = Policy((("orchestration", "run-list", "--json"),))
+ASK_READ_ORCA = RUN_LIST  # every page of the Run list (issue 1735)
 ASK_READ_GIT = Policy((("remote", "get-url", "origin"),))  # the arguments after ``git``
 # The same read as the engine module makes it: a tick runs in ``/``, so the checkout is named with
 # ``-C`` and is an absolute path. It is the template of ``coord_watch.policy.WATCH_READ_GIT`` (a test

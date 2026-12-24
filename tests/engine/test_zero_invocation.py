@@ -24,7 +24,7 @@ from superclaude.cli.sweep import probes
 
 STARTERS = ("run", "Popen", "call", "check_call", "check_output")
 RUN = "run_0123456789ab"
-READ_OK = ["orchestration", "run-list", "--json"]
+READ_OK = ["orchestration", "run-list", "--json", "--limit", "100"]
 SEND_OK = [
     *("orchestration", "send", "--to", f"run:{RUN}", "--type", "status"),
     *("--subject", "s", "--body", "b", "--from", "ask-relay", "--json"),
@@ -145,7 +145,7 @@ def test_the_wake_send_runner_is_read_at_call_time(monkeypatch):
 
 # --- the watcher's Run lookup: one read argv through its own checked runner (issue 1347) ----------
 
-WATCH_READ_OK = ["orchestration", "run-list", "--json"]
+WATCH_READ_OK = ["orchestration", "run-list", "--json", "--limit", "100"]
 
 
 def test_the_watcher_run_list_reaches_the_shared_runner_once_through_read_runner(
