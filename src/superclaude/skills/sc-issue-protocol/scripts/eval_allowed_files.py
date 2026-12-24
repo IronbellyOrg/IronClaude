@@ -40,7 +40,8 @@ Usage:
         another model makes the row ``unknown``, but a foreign line that matches the
         request and names the expected model can still make it ``served``. The gateway
         address that the proxy prints at its start is removed from the proxy's log and
-        error file when the call ends.
+        error file when the call ends. The call's reply, output and log window are saved with
+        the user and password part of any ``http`` or ``https`` address masked.
         Each pair of ``models.json`` and ``cases.json`` without an accepted row gets
         one new attempt: the case's base commit is extracted with ``git archive`` into a
         temporary folder (``.claude`` left out) that is removed after the call; the
@@ -49,7 +50,9 @@ Usage:
         ``replies/``. Status follows the gateway attribution rule (``attribute``). A
         pair is skipped when its highest-attempt row is ``served`` and, for role gold,
         its ``check`` is ``ok``; a candidate reply that the list checker refuses is an
-        accuracy result and is never retried. A gold row counts only when its isolated
+        accuracy result and is never retried. A ``--shared-log`` row (``isolated`` not
+        true) never counts: its pair is not skipped, not scored and not built into a
+        gold list. A gold row counts only when its isolated
         log shows the expected Opus model on every answer (a tier id can be answered by
         another model of its tier). ``--dry-run`` prints the proxy plan and each command
         and writes nothing. ``--probe`` makes one call for ``--model`` (``--expect`` is
@@ -206,7 +209,8 @@ def score_call(gold_entries: list, reply_entries: list | None) -> dict:
     ``missed`` holds the gold files the reply lacks, by the gold category; ``added`` holds
     the reply files the gold list lacks, by the category the model gave; ``recategorised``
     counts files both lists hold under different categories. ``reply_entries`` None is a
-    reply that did not parse: every gold file is missed and ``format_error`` is true.
+    reply that did not parse or that the claim check refused: every gold file is missed and
+    ``format_error`` is true.
     """
     gold = dict(_path_category(e) for e in gold_entries)
     result: dict = {
@@ -279,6 +283,11 @@ def effective_rows(rows: list[dict], role: str) -> dict[tuple[str, str], dict]:
     return best
 
 
+def _practice(row: dict) -> bool:
+    """A row not made through its own proxy (``--shared-log``): it never counts."""
+    return row.get("isolated") is not True
+
+
 def _parse(text: str | None) -> list | None:
     if text is None:
         return None
@@ -296,6 +305,7 @@ def score_rows(
     Returns the model ids in order of first appearance, the score of each valid
     (served) pair and, per model, how many pairs are INVALID by status. A pair whose
     highest attempt is not ``served``, or that has no row, is INVALID and never scored.
+    A served reply whose ``check`` is not ``ok`` counts as answered and finds nothing.
     """
     effective = effective_rows(rows, "candidate")
     models = list(
@@ -306,11 +316,15 @@ def score_rows(
     for model in models:
         for case in case_ids:
             row = effective.get((model, case))
-            status = row["status"] if row else "missing"
-            if row is None or status != "served":
+            if row is None:
+                status = "missing"
+            else:
+                status = "practice" if _practice(row) else row["status"]
+            if status != "served":
                 invalid[model][status] = invalid[model].get(status, 0) + 1
                 continue
-            entries = _parse(read_reply(row))
+            # _parse has no checkout, so a refused reply (a missing path) would pass it
+            entries = _parse(read_reply(row)) if row["check"] == "ok" else None
             scores[model][case] = {
                 "row": row,
                 "score": score_call(gold[case], entries),
@@ -455,6 +469,8 @@ def build_gold(work_dir: Path) -> dict:
         row = latest.get(case)
         if row is None:
             raise EvalRefusal(f"gold-missing:{case}")
+        if _practice(row):
+            raise EvalRefusal(f"gold-practice:{case}")
         if row["status"] != "served":
             raise EvalRefusal(f"gold-not-served:{case}")
         if row["check"] != "ok":
@@ -894,29 +910,46 @@ def start_call_proxy(
 GATEWAY_MASK = "<gateway>"
 
 
+_URL_USERINFO = re.compile(r'(https?://)[^/\s"]+@', re.IGNORECASE)
+
+
+def mask_userinfo(text: str) -> str:
+    """Mask the user and password part of every ``http`` or ``https`` address in ``text``."""
+    return _URL_USERINFO.sub(rf"\1{GATEWAY_MASK}@", text)
+
+
 def redact_gateway(path: Path, upstream: str) -> bool:
     """Replace the gateway address in the file ``path`` by ``<gateway>``; return whether
-    anything changed. The address is the full URL, its ``host:port`` and its host. A
-    loopback address is left alone: it names no other machine."""
+    anything changed. For another host the address is the full URL, its ``host:port`` and
+    its host. A loopback host and port stay: they name no other machine. The user part and
+    the password of ``upstream`` are masked too, for a loopback address as well."""
     try:
         parts = urlsplit(upstream)
         host = parts.hostname
     except ValueError:
         return False
-    if not host or host == "localhost":
+    userinfo = parts.netloc.rpartition("@")[0]
+    local = not host or host == "localhost"
+    if not local:
+        try:
+            local = ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            pass
+    if local and not userinfo:
         return False
-    try:
-        if ipaddress.ip_address(host).is_loopback:
-            return False
-    except ValueError:
-        pass
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
     redacted = text
-    for secret in (upstream.rstrip("/"), parts.netloc, host):
-        redacted = redacted.replace(secret, GATEWAY_MASK)
+    if not local:
+        for secret in (upstream.rstrip("/"), parts.netloc):
+            redacted = redacted.replace(secret, GATEWAY_MASK)
+    for secret in (userinfo, parts.password):
+        if secret:
+            redacted = redacted.replace(f"{secret}@", f"{GATEWAY_MASK}@")
+    if not local:
+        redacted = redacted.replace(host, GATEWAY_MASK)
     if redacted == text:
         return False
     path.write_text(redacted, encoding="utf-8")
@@ -1046,18 +1079,22 @@ def attributed_call(
     With ``iso`` (``{"log": Path, "upstream": str, "skill_dir": Path}``) the call runs
     through its own proxy on its own port with a new log file; the proxy is stopped after
     the call returns and the whole log is the window. Without it the window is the part of
-    the shared log written during the call, which other sessions write to as well."""
+    the shared log written during the call, which other sessions write to as well.
+
+    The output and the window are returned with the user part of every ``http`` and
+    ``https`` address masked."""
     if iso is None:
         offset = log_size(proxy_log)
         started = time.monotonic()
         returncode, stdout, stderr = call(argv, cwd, timeout, None)
         seconds = round(time.monotonic() - started, 3)
+        window = read_window(proxy_log, offset)
         return {
             "returncode": returncode,
-            "stdout": stdout,
-            "stderr": stderr,
+            "stdout": mask_userinfo(stdout),
+            "stderr": mask_userinfo(stderr),
             "seconds": seconds,
-            "window": read_window(proxy_log, offset),
+            "window": None if window is None else [mask_userinfo(w) for w in window],
             "isolated": False,
             "log_name": None,
         }
@@ -1070,21 +1107,26 @@ def attributed_call(
         seconds = round(time.monotonic() - started, 3)
     finally:
         stop_call_proxy(process)
+    window = read_window(iso["log"], 0)
     return {
         "returncode": returncode,
-        "stdout": stdout,
-        "stderr": stderr,
+        "stdout": mask_userinfo(stdout),
+        "stderr": mask_userinfo(stderr),
         "seconds": seconds,
-        "window": read_window(iso["log"], 0),
+        "window": None if window is None else [mask_userinfo(w) for w in window],
         "isolated": True,
         "log_name": iso.get("name", iso["log"].name),
     }
 
 
 def accepted(row: dict | None, role: str) -> bool:
-    """A pair is skipped only for a served row (and, for gold, a checked reply)."""
+    """A pair is skipped only for a served row of its own proxy (and, for gold, a checked
+    reply)."""
     return bool(
-        row and row["status"] == "served" and (role != "gold" or row["check"] == "ok")
+        row
+        and not _practice(row)
+        and row["status"] == "served"
+        and (role != "gold" or row["check"] == "ok")
     )
 
 

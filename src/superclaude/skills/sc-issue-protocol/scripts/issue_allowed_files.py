@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -144,7 +145,11 @@ def parse_list(text: str, root: str | os.PathLike[str] | None = None) -> list[En
 def render_block(entries: list[Entry]) -> str:
     """The marked block: heading, ``SCOPE_NOTE`` and the canonical table."""
     rows = [
-        "| " + " | ".join((e.path, e.category, e.reason.replace("|", "\\|"))) + " |"
+        "| "
+        + " | ".join(
+            (e.path.replace("|", "\\|"), e.category, e.reason.replace("|", "\\|"))
+        )
+        + " |"
         for e in entries
     ]
     lines = [
@@ -201,6 +206,7 @@ def _atomic_write(path: Path, text: str) -> None:
     try:
         with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
             stream.write(text)
+        shutil.copymode(path, temp)  # mkstemp made it owner-only
         os.replace(temp, path)
     except BaseException:
         Path(temp).unlink(missing_ok=True)

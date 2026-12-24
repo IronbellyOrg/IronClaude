@@ -1,0 +1,5 @@
+argv: uv run python src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py verify --work-dir .dev/tasks/done/TASK-WF-issue1616MoveThe-20261222-190407/artifacts/allowed-files-eval --stage inputs
+refused:frozen-changed:scripts/eval_allowed_files.py
+exit code: 1
+argv: git status --short -- .dev/tasks/done/TASK-WF-issue1616MoveThe-20261222-190407
+(end of status output)

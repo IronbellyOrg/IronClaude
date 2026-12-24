@@ -146,10 +146,20 @@ def row(model, case, attempt=1, status="served", check="ok", seconds=10.0, **ext
         "tokens_cached": 0,
         "tokens_out": 100_000,
         "client_cost": None,
+        "isolated": True,
         "reply": f"replies/{model}-{case}-{attempt}.md",
     }
     base.update(extra)
     return base
+
+
+def as_practice(made: dict, missing: bool) -> dict:
+    """The row as a ``--shared-log`` run leaves it, or one that lost the field."""
+    if missing:
+        del made["isolated"]
+    else:
+        made["isolated"] = False
+    return made
 
 
 def reader(texts):
@@ -213,6 +223,16 @@ def test_an_unparseable_reply_is_a_format_error_with_every_file_missed():
     m = summary["models"][0]
     assert m["format_errors"] == 1 and m["recall"] == 0.0 and m["found"] == 0
     assert sum(m["missed"].values()) == 3
+
+
+def test_a_reply_the_claim_check_refused_is_answered_and_finds_nothing():
+    rows = [row("m", "101", check="refused:missing-path:x")]
+    summary = ev.summarize(
+        rows, gold_dict(["101"]), {"m": PRICE}, ["101"], reader(perfect(rows))
+    )
+    m = summary["models"][0]
+    assert m["cases_valid"] == 1 and m["invalid_count"] == 0
+    assert m["found"] == 0 and sum(m["missed"].values()) == m["gold_total"] == 3
 
 
 def test_a_row_with_unknown_tokens_gives_the_model_an_unknown_total_cost():
@@ -543,6 +563,35 @@ def test_build_gold_refuses_and_names_the_case(tmp_path, rows, code):
     assert not (work / "gold.json").exists()
 
 
+@pytest.mark.parametrize("missing", [False, True])
+def test_build_gold_refuses_a_practice_row(tmp_path, missing):
+    rows = [as_practice(gold_row("101"), missing), gold_row("102")]
+    texts = {r["reply"].removeprefix("replies/"): table(GOLD_ROWS) for r in rows}
+    work = gold_work(tmp_path, rows, texts)
+    with pytest.raises(ev.EvalRefusal) as caught:
+        ev.build_gold(work)
+    assert caught.value.code == "gold-practice:101"
+    assert not (work / "gold.json").exists()
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_a_practice_row_is_counted_as_practice_and_never_scored(missing):
+    rows = [as_practice(row("m", "101"), missing)]
+    models, scores, invalid = ev.score_rows(
+        rows, gold_dict(["101"]), ["101"], reader(perfect(rows))
+    )
+    assert scores == {"m": {}} and invalid == {"m": {"practice": 1}}
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_a_practice_row_does_not_stop_the_next_real_call(tmp_path, missing):
+    env = run_env(tmp_path, cases=("101",))
+    made = as_practice(row("m1", "101", 1), missing)
+    (env["work"] / "calls.jsonl").write_text(json.dumps(made) + "\n")
+    pairs = ev.plan_pairs(env["work"], "candidate", None, None)
+    assert [(m["picker_id"], c["number"], n) for m, c, n in pairs] == [("m1", 101, 2)]
+
+
 def test_build_gold_refuses_an_effective_reply_the_checker_cannot_parse(tmp_path):
     rows = [gold_row("101"), gold_row("102")]
     texts = {
@@ -817,59 +866,65 @@ def test_a_missing_log_or_a_window_without_a_matching_line_is_unknown(tmp_path):
 
 
 def test_a_nonzero_exit_or_unreadable_output_is_unserved_and_the_next_run_retries(
-    tmp_path,
+    tmp_path, monkeypatch
 ):
     env = run_env(tmp_path, cases=("101",))
-    rows, _ = go(env, fake=FakeModel(env["log"], served_for("m1", "n1"), rc=1))
+    log = FakeProxies(monkeypatch).holder
+    rows, _ = iso_go(env, fake=FakeModel(log, served_for("m1", "n1"), rc=1))
     assert (rows[0]["status"], rows[0]["check"], rows[0]["attempt"]) == (
         "unserved",
         "none",
         1,
     )
-    rows, _ = go(
-        env, fake=FakeModel(env["log"], served_for("m1", "n1"), stdout="not json")
+    # the fake proxy wants a new log per call; a real one refuses an old log too
+    rows, _ = iso_go(
+        env, fake=FakeModel(log, served_for("m1", "n1"), stdout="not json")
     )
     assert (rows[0]["status"], rows[0]["attempt"]) == ("unserved", 2)
-    rows, _ = go(env, fake=FakeModel(env["log"], served_for("m1", "n1")))
+    rows, _ = iso_go(env, fake=FakeModel(log, served_for("m1", "n1")))
     assert (rows[0]["status"], rows[0]["attempt"]) == ("served", 3)
-    rows, fake = go(env)
+    rows, fake = iso_go(env)
     assert rows == [] and fake.calls == []  # a served row is accepted
 
 
-def test_a_served_gold_reply_the_checker_refuses_gets_a_new_attempt(tmp_path):
+def test_a_served_gold_reply_the_checker_refuses_gets_a_new_attempt(
+    tmp_path, monkeypatch
+):
     env = run_env(tmp_path, cases=("101",))
+    log = FakeProxies(monkeypatch).holder
 
     def make(reply):
         lines = lambda argv: tier_lines("tier1a", "opus-native")  # noqa: E731
-        return FakeModel(env["log"], lines, reply=reply)
+        return FakeModel(log, lines, reply=reply)
 
-    rows, _ = go(env, role="gold", fake=make(BAD_REPLY))
+    rows, _ = iso_go(env, role="gold", fake=make(BAD_REPLY))
     assert (rows[0]["status"], rows[0]["check"]) == (
         "served",
         "refused:missing-path:plugins/gone.py",
     )
-    rows, _ = go(env, role="gold", fake=make(OK_REPLY))
+    rows, _ = iso_go(env, role="gold", fake=make(OK_REPLY))
     assert (rows[0]["attempt"], rows[0]["check"]) == (2, "ok")
-    rows, fake = go(env, role="gold")
+    rows, fake = iso_go(env, role="gold")
     assert rows == [] and fake.calls == []
 
 
-def test_a_served_candidate_reply_the_checker_refuses_is_never_retried(tmp_path):
+def test_a_served_candidate_reply_the_checker_refuses_is_never_retried(
+    tmp_path, monkeypatch
+):
     env = run_env(tmp_path, cases=("101",))
-    rows, _ = go(
-        env, fake=FakeModel(env["log"], served_for("m1", "n1"), reply=BAD_REPLY)
-    )
+    log = FakeProxies(monkeypatch).holder
+    rows, _ = iso_go(env, fake=FakeModel(log, served_for("m1", "n1"), reply=BAD_REPLY))
     assert rows[0]["check"].startswith("refused:missing-path")
-    again, fake = go(env)
+    again, fake = iso_go(env)
     assert again == [] and fake.calls == []
     prose = tmp_path / "second"
     prose.mkdir()
     env2 = run_env(prose, cases=("101",))
-    rows, _ = go(
-        env2, fake=FakeModel(env2["log"], served_for("m1", "n1"), reply="no table")
+    rows, _ = iso_go(
+        env2, fake=FakeModel(log, served_for("m1", "n1"), reply="no table")
     )
     assert rows[0]["check"] == "format-error"
-    again, fake = go(env2)
+    again, fake = iso_go(env2)
     assert again == [] and fake.calls == []
 
 
@@ -1301,6 +1356,95 @@ def test_the_real_proxy_start_line_is_redacted_when_the_call_ends(tmp_path):
     assert "gateway.example.invalid" not in text and ev.GATEWAY_MASK in text
     assert f"listening on http://127.0.0.1:{port}" in text
     assert not log.exists() or "gateway.example.invalid" not in log.read_text()
+
+
+@pytest.mark.parametrize(
+    ("host", "userinfo"),
+    [
+        ("127.0.0.1", "made-up-user:made-up-pass"),
+        ("localhost", "made-up-user:made-up-pass"),
+        ("127.0.0.1", "made-up-token"),
+        ("127.0.0.1", "made-up-user:"),
+    ],
+)
+def test_redaction_masks_the_user_part_of_a_local_address(tmp_path, host, userinfo):
+    upstream = f"http://{userinfo}@{host}:4000/cli"
+    password = userinfo.partition(":")[2]
+    partial = f"retry {password}@{host}:4000 failed\n" if password else ""
+    path = tmp_path / "proxy.log.stderr"
+    path.write_text(f"-> {upstream} mail a@b\n{partial}")
+    assert ev.redact_gateway(path, upstream) is True
+    text = path.read_text()
+    assert "made-up" not in text
+    assert f"-> http://<gateway>@{host}:4000/cli mail a@b" in text
+
+
+def test_the_real_proxy_start_line_loses_a_local_password(tmp_path):
+    log = tmp_path / "logs" / "local.log"
+    upstream = "http://made-up-user:made-up-pass@127.0.0.1:9/cli"
+    process, _ = ev.start_call_proxy(log, upstream, SKILL)
+    stderr = Path(f"{log}.stderr")
+    try:
+        deadline = time.monotonic() + 5
+        while "listening" not in stderr.read_text() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert "made-up-pass" in stderr.read_text()  # the proxy does print it
+    finally:
+        ev.stop_call_proxy(process)
+    for path in (stderr, log):
+        if path.exists():
+            assert "made-up" not in path.read_text()
+
+
+SECRET_URL = "http://made-up-user:made-up-pass@127.0.0.1:4000/cli"
+
+
+def leaky_call(log):
+    """A model call whose reply, error output and proxy-log line all name ``SECRET_URL``."""
+
+    def call(argv, cwd, timeout, env=None):
+        if log is not None:  # None: the per-call proxy log is redact_gateway's job
+            with log.open("a") as stream:
+                stream.write(f"gateway unreachable at {SECRET_URL}\n")
+        reply = f"ccsession: gateway unreachable at {SECRET_URL}: refused"
+        return 0, json.dumps({"result": reply}), f"error at {SECRET_URL}\n"
+
+    return call
+
+
+def assert_nothing_saved_holds_the_secret(work):
+    saved = [p for p in work.rglob("*") if p.is_file()]
+    for path in saved:
+        assert "made-up" not in path.read_text(), path.name
+    assert any("<gateway>@127.0.0.1" in p.read_text() for p in saved)
+
+
+def test_a_shared_log_run_saves_no_password(tmp_path):
+    env = run_env(tmp_path, cases=("101",))
+    rows, _ = go(env, fake=leaky_call(env["log"]))
+    assert len(rows) == 1
+    assert_nothing_saved_holds_the_secret(env["work"])
+
+
+def test_a_run_through_its_own_proxy_saves_no_password_from_a_call(
+    tmp_path, monkeypatch
+):
+    env = run_env(tmp_path, cases=("101",))
+    FakeProxies(monkeypatch)
+    rows, _ = iso_go(env, fake=leaky_call(None))
+    assert len(rows) == 1
+    assert_nothing_saved_holds_the_secret(env["work"])
+
+
+def test_a_probe_saves_no_password_in_any_file(tmp_path):
+    work, skill = probe_env(tmp_path)
+    log = tmp_path / "proxy.log"
+    log.write_text("")
+    ev.run_probe(
+        work, "candidate", "m9", "n9", proxy_log=log, shared_log=True, skill_dir=skill,
+        call=leaky_call(log), out=lambda line: None, cwd=tmp_path,
+    )  # fmt: skip
+    assert_nothing_saved_holds_the_secret(work)
 
 
 def test_the_real_proxy_starts_on_its_own_port_with_a_new_log_and_stops(tmp_path):
