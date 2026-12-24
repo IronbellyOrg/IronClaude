@@ -1256,6 +1256,12 @@ def test_the_score_command_refuses_inputs_that_changed_after_the_freeze(study):
     layout, _, doc, fakes, tmp = study
     for stage in ("gold", "h1", "h2"):
         _run(layout, fakes, tmp, stage)
+    scorer = "src/superclaude/cli/review/grader_eval/scoring.py"
+    original = layout.path(scorer).read_bytes()
+    _touch(layout, scorer)
+    out = _score(layout)
+    assert out.exit_code == 1 and scorer in out.output
+    layout.path(scorer).write_bytes(original)
     _touch(layout, ge_freeze.CASES_FILE)
     out = _score(layout)
     assert out.exit_code == 1 and ge_freeze.CASES_FILE in out.output

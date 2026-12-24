@@ -168,6 +168,30 @@ def run_cmd(layout, stage, upstream, models, slots, isolation):
     click.echo(json.dumps(out, sort_keys=True))
 
 
+# The frozen files `score` runs or reads that `verify_ci` leaves out. The rest of the frozen
+# scorer files only make or check model calls, so a later change there must not stop a rescore.
+SCORE_FILES = (
+    freeze_mod.TIERS_FILE,
+    "src/superclaude/cli/review/grader.py",
+    "src/superclaude/cli/review/grader_eval/__init__.py",
+    "src/superclaude/cli/review/grader_eval/arms.py",
+    "src/superclaude/cli/review/grader_eval/batches.py",
+    "src/superclaude/cli/review/grader_eval/freeze.py",
+    "src/superclaude/cli/review/grader_eval/scorecard.py",
+    "src/superclaude/cli/review/grader_eval/scoring.py",
+    "src/superclaude/cli/review/decide/eval/stats.py",
+)
+
+
+def _require_frozen_score_files(layout) -> None:
+    stored = freeze_mod.load_freeze(layout, freeze_mod.study_id_of(layout))
+    frozen = {**stored["scorers"], **stored["arms"]}
+    for rel in SCORE_FILES:
+        path = layout.path(rel)
+        if not path.is_file() or freeze_mod.sha256_file(path) != frozen.get(rel):
+            raise freeze_mod.FreezeMismatch("score", rel)
+
+
 def _require_complete(layout) -> None:
     """Refuse a half-run study: the frozen scorer would count each missing call as invalid."""
     study = freeze_mod.study_id_of(layout)
@@ -198,7 +222,8 @@ def _require_complete(layout) -> None:
 def score_cmd(layout, resamples):
     """Compute the scores from results.jsonl; write scores.json and shipping.json."""
     try:
-        freeze_mod.verify_ci(layout)  # the inputs and rows are the frozen ones
+        freeze_mod.verify_ci(layout)  # cases, arms, plan and rows are the frozen ones
+        _require_frozen_score_files(layout)  # and so is the scoring code
         _require_complete(layout)
         scores = scorecard.write_scores(layout, resamples=resamples)
         figures = shipping_figures(
