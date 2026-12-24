@@ -1,0 +1,5 @@
+bf9f04ca8a01769426ea37a89a466f5b6db4cebc 1d0afc78b120203f985218a7869201e25a40059a
+T3.AC1 unmet .dev/tasks/to-do/TASK-WF-issueSummary-20261224-202441/artifacts/compare.py:66 (F1.1)
+T3.AC2 unmet .dev/tasks/to-do/TASK-WF-issueSummary-20261224-202441/artifacts/t3-compare.log:2 (F1.1)
+T3.AC3 met .dev/tasks/to-do/TASK-WF-issueSummary-20261224-202441/artifacts/compare.py:83
+F1.1 sev=blocking trigger=B1,B4 ac=T3.AC1 at=.dev/tasks/to-do/TASK-WF-issueSummary-20261224-202441/artifacts/compare.py:66 anchor="totals of verdicts (real secret-like value, false alarm) for anything newly held or newly flagged" chk=y,n,n,y family=new-flag-places fix=Also list the places the added check flags inside texts the old pattern already held, by blanking the old pattern's matches and running the added check on what is left; read them and record verdict totals. covers="Read every newly flagged place locally, including new flags of the added check inside a text the old scanner already held" first=A1 origin=new: a flag counts as new only when the old pattern matched nowhere in the whole text.

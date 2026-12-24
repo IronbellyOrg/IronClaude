@@ -1,0 +1,4 @@
+uv run pytest tests/skills/test_issue_post_guards.py : 167 passed (exit 0)
+make sync-dev : exit 0
+make verify-sync : exit 0, All components in sync.
+make lint : exit 0, All checks passed!

@@ -1,0 +1,299 @@
+{
+  "agreement_clusters": [
+    "C2"
+  ],
+  "blocking_clusters": 2,
+  "calibration_coverage": {
+    "calibrated_findings": 9,
+    "clustered_findings": 9
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C1"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 17,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.2808988764044944,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "Quoted and underscore-joined names are accepted with 'is', so prose like 'The \"token\" is required' or 'the access_token is expired' is newly flagged.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.88,
+        0.88,
+        0.87,
+        0.85,
+        0.72,
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "80b443fb38459e55fc89bce2356dd970f7c369e03dd1f1e168ee76e90be9d784",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 55,
+            "line_start": 55,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-002",
+            "REQ-1741001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "85c4a156d40b56e889fd4f25926492a2ae596dc9e6f079cad83c8fb17cd1e2b9",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 35,
+            "line_start": 33,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741001",
+            "REQ-1741003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.87,
+          "fp": "80b443fb38459e55fc89bce2356dd970f7c369e03dd1f1e168ee76e90be9d784",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 35,
+            "line_start": 35,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-002",
+            "REQ-1741001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "336374f75c99dc9b584d74e4048241f5aa32d3d04572a4e12ddabfcff4c3ef15",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 35,
+            "line_start": 32,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "336374f75c99dc9b584d74e4048241f5aa32d3d04572a4e12ddabfcff4c3ef15",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 57,
+            "line_start": 57,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "85c4a156d40b56e889fd4f25926492a2ae596dc9e6f079cad83c8fb17cd1e2b9",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 35,
+            "line_start": 30,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741001",
+            "REQ-1741003"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9438202247191012,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): Task 3 prints issue numbers and requires per-issue verdicts, while the specification requires counts-only reporting. The comparison output and acceptance check must be reconciled.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.5
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.5,
+          "fp": "256aaf1218c93df2e1999a3e683fbc7d49c473af48320f69ef18d88e58e5f36d",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 82,
+            "line_start": 74,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1741004"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.2808988764044944,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Note: The three additional name and value shapes are authorized expansion under the coordinator comment quoted in the plan, replacing their original follow-up-only treatment.",
+      "cluster_id": "C3",
+      "disputed": false,
+      "member_scores": [
+        0.65,
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "009e7ff92dc2622d931b5d1030a5a2cfc45c85116fef2a645defce7f04d38402",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 11,
+            "line_start": 7,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/source.md",
+            "role": "spec",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "1617e643984c7d99dd18a79d0d05f8e61e9c56bfeb6acc58b5f75fe0b2d216f8",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 20,
+            "line_start": 20,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261224-191452/TASK-WF-issueSummary-20261224-191452.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.5056179775280899,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

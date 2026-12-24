@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issue1741-20261224191644/adversarial/merged-verdict.yaml"
+  convergence_score: 0.80  # 12 of 15 points agreed in full; 15 of 15 on superior variant and grade
+  artifacts_dir: ".dev/reflect/pre-issue1741-20261224191644/adversarial/adversarial/"
+  status: "partial"  # merge complete; convergence blocked by the invariant probe
+  base_variant: "variant-1-original.md (reviewer-1, analyzer)"
+  unresolved_conflicts: 3  # C-002, C-004, C-005: part of the fix only
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:  # each is carried as open work by the merged finding named in the comment
+    - {id: INV-003, category: guard_conditions, assumption: "The value stands on the same line as the name", severity: HIGH}  # M7
+    - {id: INV-005, category: guard_conditions, assumption: "The limit 'other code assigned to underscore names' covers what new names newly flag", severity: HIGH}  # M8
+    - {id: INV-008, category: count_divergence, assumption: "'Strictly grouped' covers the numbers people write", severity: HIGH}  # M3
+    - {id: INV-010, category: collection_boundaries, assumption: "A list still holds its comma when the list test runs", severity: HIGH}  # M6
+    - {id: INV-013, category: interaction_effects, assumption: "Mark stripping helps every exemption, not only the list test", severity: HIGH}  # M2

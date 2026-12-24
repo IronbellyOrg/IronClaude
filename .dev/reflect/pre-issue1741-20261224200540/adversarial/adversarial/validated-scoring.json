@@ -1,0 +1,407 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original.md",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 18,
+      "denominator": 30,
+      "qual_score": 0.6,
+      "quant_score": 0.8675,
+      "variant_score": 0.73375,
+      "invariant_met": 2,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in variant-1-original.md",
+          "evidence": "Adherence: '5 numbered, plus faults M1 to M8 and M10'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in variant-1-original.md",
+          "evidence": "Findings 3 and 4: unclosed quote; single ungrouped number",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-1-original.md",
+          "evidence": "Notes: 'I did not open the saved issue list'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in variant-1-original.md",
+          "evidence": "Fix under Finding 1: move the checks to Task 2 (probe INV-005 traced the widened form as meetable)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in variant-1-original.md",
+          "evidence": "'added check' and 'old pattern' used the same way throughout",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in variant-1-original.md",
+          "evidence": "Deviations table has an Evidence column with plan lines",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-1-original.md",
+          "evidence": "Deviations, summary, notes, findings block in that order",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-1-original.md",
+          "evidence": "Flat H2 sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-1-original.md",
+          "evidence": "Table, detail, summary and notes are separate",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-1-original.md",
+          "evidence": "Numbered findings cross-referenced by 'Finding 1', 'Finding 2'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-1-original.md",
+          "evidence": "Ends with a findings-v2 block",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-1-original.md",
+          "evidence": "Claims are stated flatly, no hedging words",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-1-original.md",
+          "evidence": "Concrete examples: 'token: null', 'ab,cd*'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-1-original.md",
+          "evidence": "Each section heading states its purpose",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in variant-1-original.md",
+          "evidence": "'Fix.' paragraph names the plan line and the edit",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in variant-1-original.md",
+          "evidence": "Fix asks for removal tests in Task 2",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in variant-1-original.md",
+          "evidence": "Finding 3: no rule for a missing closing mark",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in variant-1-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-1-original.md",
+          "evidence": "Finding 1: the added check interacts with the unchanged pattern",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original.md",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 0,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 15,
+      "denominator": 30,
+      "qual_score": 0.5,
+      "quant_score": 0.7425,
+      "variant_score": 0.6212500000000001,
+      "invariant_met": 1,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in variant-2-original.md",
+          "evidence": "Adherence: 'Spec units audited: 25'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in variant-2-original.md",
+          "evidence": "'Unverified: 2 units, the brainstorm/design prerequisite'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-2-original.md",
+          "evidence": "Notes: 'No tests were run, no saved issues were opened'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in variant-2-original.md",
+          "evidence": "No false claim found by either round; empty literals confirmed flagged",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in variant-2-original.md",
+          "evidence": "'unchanged pattern' used consistently",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in variant-2-original.md",
+          "evidence": "F1 cites plan and scanner lines",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-2-original.md",
+          "evidence": "Header, deviations, summary, notes, findings block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-2-original.md",
+          "evidence": "Flat H2 sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-2-original.md",
+          "evidence": "Table, summary and notes are separate",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-2-original.md",
+          "evidence": "F1/F2 ids cross-referenced between table and block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-2-original.md",
+          "evidence": "Ends with a findings-v2 block",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-2-original.md",
+          "evidence": "Verdict: 'FAIL. One blocking contradiction'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-2-original.md",
+          "evidence": "Names the five literals and the line",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-2-original.md",
+          "evidence": "Each section heading states its purpose",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in variant-2-original.md",
+          "evidence": "No evidence found in the card's table, summary or notes",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-2-original.md",
+          "evidence": "F1: 'An added exemption cannot undo that flag'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-original.md"
+}

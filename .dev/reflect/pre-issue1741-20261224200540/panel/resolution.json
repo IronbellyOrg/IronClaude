@@ -1,0 +1,51 @@
+{
+  "environment": "anthropic-only",
+  "excluded": {
+    "classes": [],
+    "models": []
+  },
+  "review_kind": "first",
+  "reviewers": [
+    {
+      "alias": "review-seat-5a",
+      "fallback_depth": 1,
+      "fallbacks": [],
+      "launch": "sonnet",
+      "model": "claude-sonnet-5-6",
+      "model_name": "Claude Sonnet 5.6",
+      "reviewer_id": "t5a-1",
+      "seed": null,
+      "slot_id": "t5a",
+      "stand_in": false,
+      "strategy": "fixed",
+      "tier": "tier5a"
+    },
+    {
+      "alias": "review-seat-5b",
+      "fallback_depth": 0,
+      "fallbacks": [],
+      "launch": "haiku",
+      "model": "claude-haiku-5-5",
+      "model_name": "Claude Haiku 5.5",
+      "reviewer_id": "t5b-1",
+      "seed": "2528702437|t5b|1",
+      "slot_id": "t5b",
+      "stand_in": true,
+      "strategy": "random",
+      "tier": "tier5b"
+    }
+  ],
+  "run_id": "pre-issue1741-20261224200540",
+  "schema": "review-panel-resolution/1",
+  "skipped_slots": [
+    {
+      "reason": "no model available for tier5c after exclusion",
+      "slot_id": "t5c"
+    }
+  ],
+  "template_id": "wonsol",
+  "template_sha256": "311d447ddbf01b1aab322141b6197002bffb2645fdab5a4d9e01008ca8d2f181",
+  "template_version": "1.0.0",
+  "tiers_sha256": "f0237d18c906e758f39910de8d8fd2496ee7aa8beec54f8f01aab0d1c3e2693f",
+  "tiers_version": "1.5.0"
+}

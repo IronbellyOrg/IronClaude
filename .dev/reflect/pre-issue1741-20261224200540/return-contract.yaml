@@ -1,0 +1,41 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1741/.dev/reflect/pre-issue1741-20261224200540/REPORT.md
+confidence_calibrated: 0.76
+escalation_rule_matched: 6
+coverage_pct: 1.0
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+citations_total: 17
+citations_revalidated: 17
+citations_dropped: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+input_drift_detected: false
+adversarial_artifacts_dir: .dev/reflect/pre-issue1741-20261224200540/adversarial/adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+needs_human_decision: false
+regression_present: false
+finding_counts: {blocking: 2, label_high: 0, medium: 6, note: 4}
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  reviewers_requested: 2
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  calibration_coverage: "6/6"

@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 6
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 4
+per_signal_breakdown: {scope_size: 1, task_count: 1, blast_radius: 1, spec_density: 1, ambiguity_signals: 0}
+escalation_reason: "parsed-sparse pre-filter, and calibrated confidence 0.76 below 0.85"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

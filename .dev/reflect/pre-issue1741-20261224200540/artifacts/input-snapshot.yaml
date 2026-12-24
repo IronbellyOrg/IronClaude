@@ -1,0 +1,17 @@
+input_tree_sha256: 808d8033ba767a49ec93b61588f31a0bc23690c4dbedb5d4d54bdc6be62a003e
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/source.md
+    sha256: db3926a0710c496054ce28a6d58d8d943ae13fc18ee8317b77de467f4fb63c47
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-200437/TASK-WF-issueSummary-20261224-200437.md
+    sha256: b8067faa045fe043bae4b26c35e5a85d978d8789729aa077b13225f08a74040e
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py
+    sha256: 2ae110576eecdc2d299df90e9715e0fc143386562e1afbb9437aa037a922b492
+  - path: tests/skills/test_issue_post_guards.py
+    sha256: 952f461800ec46da5207e63977310c690af2c8a07bf2fe2e43e9b9bf043de8a3
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/validate_related_issues.py
+    sha256: d91cbc55dbc8daf4c475312c50756f09396afe79bcf982ee52739dc45a79c9b5
+  - path: src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh
+    sha256: 8bd5fe1d341264f5480bd85d5d559082ef7b2e93bf876725cb01a5315dfcb1e6
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/fetch_candidates.py
+    sha256: d1ee8e75ad77ea0fbac0e2c522a755bb7bbb3aedeec8a6853135e72dccfabb3f
+file_count: 7

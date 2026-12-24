@@ -1,0 +1,12 @@
+23a60d44b7ebeab849ad14ef5ab2ad7cbf62e437 2e243be8ed6021900b0c07eaa257822f08f1b1d6
+F1.1 resolved
+T1.AC1 met tests/skills/test_issue_post_guards.py:384
+T1.AC2 met tests/skills/test_issue_post_guards.py:402
+T1.AC3 unmet .dev/tasks/to-do/TASK-WF-issueSummary-20261224-202441/artifacts/t1-red.log:36 (F2.1)
+T1.AC4 met tests/skills/test_issue_post_guards.py:425
+T1.AC5 met src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:126
+T1.AC6 met src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:323
+F2.1 sev=blocking trigger=B1 ac=T1.AC3 at=.dev/tasks/to-do/TASK-WF-issueSummary-20261224-202441/artifacts/t1-red.log:36 anchor="`./artifacts/t1-red.log` shows the catching tests failing on the unchanged scanner" chk=y,n,n,n family=red-log-incomplete fix=Run the current catching tests against the unchanged scanner again and rewrite the log with all their ids and the new counts. first=A1 origin=late: the log lists 34 failures but there are now 35 catching tests; asterisk-beside-comma is not in it.
+F2.2 sev=blocking trigger=B4 ac=scope at=src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:45 anchor="when the same mark is already open before the name on that line" chk=n,n,n,y family=open-span fix=Also count an opening quote that follows a string prefix letter (f, r, b, u), and add a quiet test for that shape. covers=A quote or backtick after the joiner closes an earlier span, and no value is read there first=A1 origin=late: a quote with a letter on both sides is never counted, so the opening quote of a Python f-string is ignored and code between later quotes is reported.
+F2.3 sev=blocking trigger=B4 ac=scope at=src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:96 anchor="when the same mark is already open before the name on that line" chk=n,n,n,y family=open-span fix=Treat a mark as closing a span only when an opening mark (one not preceded by a letter) is actually unmatched before the name, and add a catching test with a plural possessive. covers=the same mark is already open before the name first=A1 origin=late: a plural possessive apostrophe counts as an open quote, so a value starting with punctuation after it is not reported.
+F2.4 sev=note trigger=none ac=scope at=src/superclaude/skills/sc-issue-protocol/scripts/comment_scan.py:73 anchor="after removing outer brackets and dots from the core" chk=n,n,n,n family=list-rule-extra-marks fix=None needed first=A1 origin=late: a single leading asterisk on the whole value is still removed before the list test.
