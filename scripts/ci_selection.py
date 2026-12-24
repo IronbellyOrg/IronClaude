@@ -967,8 +967,9 @@ def check_summary(
     return problems, notes
 
 
-# A node id: path.py::name, with an optional [parameter] that may hold any text.
-_NODE_ID = r"[^\s\[\]]+\.py::[^\s\[\]]+(?:\[.*\])?"
+# A node id: path.py::name, with an optional [parameter] that may hold any text. The path may hold spaces
+# (not as its first character) but no "::", so it never runs from one id of a rename line into the other.
+_NODE_ID = r"(?!\s)(?:(?!::)[^\[\]])+\.py::[^\s\[\]]+(?:\[.*\])?"
 RENAME_LINE = re.compile(rf"({_NODE_ID}) -> ({_NODE_ID})")
 
 

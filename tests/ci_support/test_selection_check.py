@@ -1114,11 +1114,19 @@ def _b1_renamed(outcome):
     return {**{k: v for k, v in BEFORE.items() if k != OLD_B1}, NEW_B1: outcome}
 
 
-def _compare_command(cli, tmp_path, after_big, expected_text, skipped=(), rows=None):
+def _compare_command(
+    cli,
+    tmp_path,
+    after_big,
+    expected_text,
+    skipped=(),
+    rows=None,
+    skipped_in="shard-0",
+):
     """``check --phase compare`` over made-up records of every real lane; returns the exit code.
 
-    ``skipped`` are the files the candidate's first shard lists as skipped as a whole; ``rows`` replaces the
-    real ledger."""
+    ``skipped`` are the files the candidate lane ``skipped_in`` lists as skipped as a whole; ``rows``
+    replaces the real ledger."""
     for lane, outcomes in {
         "big": BEFORE,
         "swarm-imm": {},
@@ -1131,7 +1139,7 @@ def _compare_command(cli, tmp_path, after_big, expected_text, skipped=(), rows=N
     candidate.update({"swarm-imm": {}, "swarm-inv": {}, "lint-serial": SERIAL_BEFORE})
     for lane, outcomes in candidate.items():
         _outcome_folder(tmp_path, "cand", outcomes, lane=lane)
-    record = tmp_path / "cand" / "ci-record-shard-0" / "record.json"
+    record = tmp_path / "cand" / f"ci-record-{skipped_in}" / "record.json"
     body = json.loads(record.read_text(encoding="utf-8"))
     body["skipped_files"] = list(skipped)
     record.write_text(json.dumps(body), encoding="utf-8")
@@ -1288,11 +1296,16 @@ MOVED = "tests/b/test_moved.py"
         ),
     ],
 )
+@pytest.mark.parametrize("skipped_in", ["first shard", "last shard", "lint-serial"])
 def test_a_test_renamed_into_a_file_that_is_skipped_as_a_whole_fails(
-    cli, tmp_path, capsys, listed, rows
+    cli, tmp_path, capsys, listed, rows, skipped_in
 ):
+    last = f"shard-{cli.lanes.load_lanes()['shards'] - 1}"
+    lane = {"first shard": "shard-0", "last shard": last}.get(skipped_in, skipped_in)
     after = {k: v for k, v in BEFORE.items() if k != OLD_B1}
-    code = _compare_command(cli, tmp_path, after, listed, skipped=[MOVED], rows=rows)
+    code = _compare_command(
+        cli, tmp_path, after, listed, skipped=[MOVED], rows=rows, skipped_in=lane
+    )
     out = capsys.readouterr().out
     assert code == 1
     assert OLD_B1 in out and MOVED in out
@@ -1348,6 +1361,14 @@ def test_a_renamed_id_with_odd_brackets_in_its_parameter_is_read(cli, param):
     old = f"tests/a/test_a.py::test_x{param}"
     new = f"tests/a/test_a.py::test_y{param}"
     assert cli._rename(f"{old} -> {new}") == (old, new)
+
+
+@pytest.mark.parametrize("folder", ["tests/my tests", "my tests/a b"])
+def test_a_rename_line_whose_path_holds_a_space_is_read(cli, folder):
+    old, new = f"{folder}/test_x.py::old", f"{folder}/test_x.py::TestY::new[a b]"
+    assert cli._rename(f"{old} -> {new}") == (old, new)
+    # two spaces after the arrow: the second one is not part of the new id
+    assert cli._rename(f"{old} ->  {new}") is None
 
 
 def test_an_id_that_spells_out_a_rename_line_is_read_as_one(cli):
