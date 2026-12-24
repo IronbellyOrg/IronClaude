@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-051115
++slug: TASK-WF-issueSummary-20261224-052553
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -30,8 +30,9 @@
+ 
+ In `.github/rulesets/protect-integration.json` append, as the last item of `rules`, a rule of type `required_status_checks` whose `parameters` are `strict_required_status_checks_policy: false`, `do_not_enforce_on_create: false` and `required_status_checks: [{"context": "Evidence guard", "integration_id": 15368}]`. Keep the three existing rules and the admin bypass actor unchanged.
+ 
+-Two tests read this file and must follow it:
++Three tests read this file and must follow it (M1):
+ 
++- `tests/identity/test_github_files_and_floors.py`: `test_every_role_value_has_its_ruleset_file` compares `render_branch(value)` with each role's file, so it leaves the `required_status_checks` rule out of the development role's file body for that comparison (M1).
+ - `tests/docs/test_branch_protection_rulesets.py`: `test_branch_rulesets` expects the fourth rule, with its exact parameters, only for the development role's file (`protect-` plus `roles(_REPO)["development"]`), and three rules for the other two. `test_owner_command_body_files_are_the_shipped_rulesets` compares historical copies that predate the rule, so it leaves the `required_status_checks` rule out of the shipped body before comparing and does not edit any historical copy.
+ - `tests/org_rulesets/test_render.py`: `test_branch_bodies_equal_the_files` compares `render_branch("integration")` (master's rules, used for other repositories) with the file, so it leaves the `required_status_checks` rule out of the file body for that one comparison.
+ 
+@@ -39,7 +40,7 @@
+ - `protect-integration.json` holds exactly the four rule types `deletion`, `non_fast_forward`, `pull_request` and `required_status_checks`, the last with the parameters above, and its bypass actor is unchanged.
+ - `protect-staging.json`, `protect-master.json`, the files under `.github/rulesets/other-repos/` and `scripts/apply_org_rulesets.py` (`render_branch`, called by `plan_bodies`) are unchanged.
+ - The ruleset test fails if the development file loses the check, turns strict on, names another context or app, or if staging or master gains the rule.
+-- `uv run pytest tests/docs/test_branch_protection_rulesets.py tests/org_rulesets/` passes.
++- `uv run pytest tests/docs/test_branch_protection_rulesets.py tests/org_rulesets/ tests/identity/test_github_files_and_floors.py` passes (M1).
+ 
+ ## Phase 2: The check reports
+ 
+@@ -74,9 +75,9 @@
+   - When no result appears, and the way out: a merge conflict (no run; resolve it); a `[skip ci]` marker in the head commit message (push a commit without it); the base changed to the development branch from a branch `Tests` does not list (the default event types do not include that edit; push a commit, or close and reopen); a fork run or a pull request opened by a workflow waiting for approval (a person with write access approves the run); a last run that started before the job existed (push, or close and reopen; a re-run reuses the old merge commit).
+   - A cancelled or failed run: the workflow has no `concurrency` group, so a newer run does not cancel it. Re-run it within 30 days with `gh run rerun <run-id> --failed --repo IronbellyOrg/IronClaude`; after that push a commit or close and reopen; the admin bypass is the last way.
+   - Limit: the workflow and the check code come from the pull request's own merge commit, so review is what stops a pull request from weakening its own check.
+-  - Apply after the merge (the coordinator, repository admin), from a checkout of the merged development branch: `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/28081844 --input .github/rulesets/protect-integration.json`, then read back with `gh api repos/IronbellyOrg/IronClaude/rules/branches/integration --jq '.[].type'` (prints the four types) and `gh api repos/IronbellyOrg/IronClaude/rulesets/28081844 --jq '{enforcement, bypass_actors, checks: [.rules[] | select(.type == "required_status_checks") | .parameters]}'`. Before applying, look at the open pull requests into the development branch for one with no `Evidence guard` result. To undo, send the file again without that rule.
++  - Apply after the merge (the coordinator, repository admin), from a checkout of the merged development branch: `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/28081844 --input .github/rulesets/protect-integration.json`, then read back with `gh api repos/IronbellyOrg/IronClaude/rules/branches/integration --jq '.[].type'` (prints the four types) and `gh api repos/IronbellyOrg/IronClaude/rulesets/28081844 --jq '{enforcement, bypass_actors, checks: [.rules[] | select(.type == "required_status_checks") | .parameters]}'`. Before applying, look at the open pull requests into the development branch for one with no `Evidence guard` result, and apply only after one `Evidence guard` success from app 15368 has been observed there; record merge-back and fork reporting as not yet observed (M2). To undo, send the file again without that rule.
+ - In `## Check`, say that the integration branch check also prints `required_status_checks`.
+-- In "Set up the staging branch", say that while only the development branch requires the check, `scripts/staging_parity.py` prints `FAIL` for its `ruleset-rules` and `required-checks` items.
++- In "Set up the staging branch", say that `scripts/staging_parity.py` prints `FAIL` for its `ruleset-rules` item while the three branches' rules differ, and for its `required-checks` item whenever any of them requires a status check (M3).
+ - In step 1 of "Rename a branch role", say that a new development branch ruleset file also needs the required check rule, which `render_branch` does not produce.
+ - In `## Tests`, name the required check among what the test pins.
+ 

@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261224-053114.md — created: 2026-12-24T05:38:36Z
+PLAN: sha256=8f930f4dd22202b5697fd554578f68d975604c2c8f22f9b1ce09fe055e611e74 source_sha256=fe64c7fdd423a020e778fa2c26772c6239dd3ef6090b577e8fcf508db613752a
+T1: start sha=2c0393e78c746eb6f3f557b6c7ed5b023ce22c3d
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@.github/rulesets/protect-integration.json:22,T1.AC2@scripts/apply_org_rulesets.py:79,T1.AC3@tests/docs/test_branch_protection_rulesets.py:111,T1.AC4@./artifacts/t1-test.log:10 extras=lint:pass,typecheck:skip,test:pass files=.github/rulesets/protect-integration.json,tests/docs/test_branch_protection_rulesets.py,tests/org_rulesets/test_render.py,tests/identity/test_github_files_and_floors.py
+T2: start sha=637d43239225aab8765fa129bf465015169caa1d
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/evidence/test_ci_evidence_guard.py:33-44,T2.AC2@.github/workflows/test.yml:343,T2.AC3@./artifacts/t2-test.log:8 extras=lint:pass,typecheck:skip,test:pass files=tests/evidence/test_ci_evidence_guard.py
+T3: start sha=e2de124be1a5117081abf69324db0d343541b338
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@docs/developer-guide/branch-protection.md:25-64,T3.AC2@docs/developer-guide/branch-protection.md:182,T3.AC3@./artifacts/t3-test.log:16,notes@./artifacts/retries/T3/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=docs/developer-guide/branch-protection.md,tests/docs/test_branch_protection_rulesets.py
+T4: start sha=512b69b7045e8087de782ca0dbdf8b1154f65f50
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@docs/developer-guide/release-procedure.md:247,T4.AC2@docs/developer-guide/release-procedure.md:150,T4.AC3@./artifacts/t4-test.log:9 extras=lint:skip,typecheck:skip,test:pass files=docs/developer-guide/release-procedure.md
+FINAL: pass evidence=.github/rulesets/protect-integration.json:22-29,tests/docs/test_branch_protection_rulesets.py:108-112,tests/evidence/test_ci_evidence_guard.py:33-44,docs/developer-guide/branch-protection.md:25-64,docs/developer-guide/release-procedure.md:247,./artifacts/t1-test.log:10,./artifacts/t2-test.log:8,./artifacts/t3-test.log:16,./artifacts/t4-test.log:9 state=9263419d4e5640cf34a7d48b0b0cb3c12b644598b42df132b0c788cfa9cfb7a4
+ARCHIVE: start id=TASK-WF-issueSummary-20261224-053114 token=9ccdc7f97b3c7150

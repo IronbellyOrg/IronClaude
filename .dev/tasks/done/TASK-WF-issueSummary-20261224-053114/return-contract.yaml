@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261224-052553
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 8f930f4dd22202b5697fd554578f68d975604c2c8f22f9b1ce09fe055e611e74
+status: success
+slug: TASK-WF-issueSummary-20261224-053114
+plan_path: ./TASK-WF-issueSummary-20261224-053114.md
+source_path: ./source.md
+source_origin: .dev/issues/1736/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1736/.dev/reflect/pre-issueSummary1736-20261224051448/REPORT.md
+unresolved:
+  - "Re-review and final review passed (changed lines plus prior blockers); the first review report is partial (debate agreement 0.71)."
+  - "Medium findings of the first review not repaired (no machine-readable id): no command or action for open pull requests with no result; the historical-copy comparison is skipped in this checkout."
+  - "While integration requires the check, the staging run sheet steps R5 and R6 cannot pass; scripts/staging_parity.py is out of scope."
+  - "Note: the plan text carries review labels (M1), (M2), (M3), (F1) that must not be copied into code or guides."
