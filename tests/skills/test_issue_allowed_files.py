@@ -209,6 +209,11 @@ def test_the_summary_after_append_holds_every_path_category_and_reason(tmp_path)
     assert [(e.path, e.category, e.reason) for e in iaf.parse_list(text)] == FIVE_ROWS
 
 
+def test_a_path_with_a_vertical_bar_is_read_back_from_the_written_block():
+    entry = iaf.Entry("src/a|b.py", "touched", "Holds a | bar.")
+    assert iaf.parse_list(iaf.render_block([entry])) == [entry]
+
+
 def test_append_replaces_an_existing_block_in_place(tmp_path):
     old = iaf.render_block([iaf.Entry("old.py", "touched", "Old.")])
     summary = f"# Head\n\n{old}\n## Tail\nkept text\n"
@@ -219,6 +224,33 @@ def test_append_replaces_an_existing_block_in_place(tmp_path):
     assert "old.py" not in text and "| new.py | touched | New. |" in text
     assert text.startswith("# Head\n\n" + iaf.BEGIN)
     assert text.endswith(iaf.END + "\n\n## Tail\nkept text\n")
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o640])
+def test_append_keeps_the_permissions_of_the_summary(tmp_path, mode):
+    target = tmp_path / "issue-summary.md"
+    target.write_text(SUMMARY)
+    target.chmod(mode)
+    source = tmp_path / "list.md"
+    source.write_text(table())
+    result = run("append", "--list", source, "--to", target)
+    assert result.returncode == 0
+    assert target.stat().st_mode & 0o777 == mode
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["issue-summary.md", "list.md"]
+
+
+def test_a_failed_write_leaves_the_summary_and_no_temporary_file(tmp_path, monkeypatch):
+    target = tmp_path / "issue-summary.md"
+    target.write_text(SUMMARY)
+
+    def fail(source, destination):
+        raise OSError("no permission bits")
+
+    monkeypatch.setattr(iaf.shutil, "copymode", fail)
+    with pytest.raises(OSError, match="no permission bits"):
+        iaf._atomic_write(target, "new text")
+    assert target.read_text() == SUMMARY
+    assert [p.name for p in tmp_path.iterdir()] == ["issue-summary.md"]
 
 
 def test_append_adds_the_newline_a_summary_without_one_lacks(tmp_path):

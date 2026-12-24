@@ -19,7 +19,7 @@ Covers: {{COVERS}}. Paths: {{PATHS}}.
 ## Related Issues/PRs
 Parent: #{{PARENT}}. Promotion pull request: #{{PROMOTION_PR}}; no search is run.
 ## Fix approach
-Status: proposed at filing; not an approved plan. Repo: {{REPO}}. Base branch: {{STAGING}}. Allowed files: none, a row edits nothing.
+Status: proposed at filing; not an approved plan. Repo: {{REPO}}. Base branch: {{STAGING}}. A row edits nothing.
 Commands: run `{{STEPS}}`. Step: on a FAIL file a bug issue (the fix loop in `refs/run.md` of the skill). Drawback: one run of the row. Rollback: none, it only reads.
 ## Test plan
 - Tests to run: {{TESTS}}

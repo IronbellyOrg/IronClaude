@@ -46,7 +46,7 @@
 
 ## Relevant files and links
 
-- Repo: <owner/repo>. Base branch: <branch>. Allowed files: <REQUIRED. Exact repo-relative paths, or "N/A: no file changes">; keep the diff under <n> changed lines.
+- Repo: <owner/repo>. Base branch: <branch>. Keep the diff under <n> changed lines.
 - <path or link>: <OPTIONAL, repeat. What it is for here, and what must not be edited.>
 - Related issues and pull requests: <#number with its state and how it overlaps, or "N/A: none">.
 
@@ -54,7 +54,7 @@
 
 - [ ] <REQUIRED. A checkable condition with the command that proves it: `<command>`.>
 - [ ] <REQUIRED. Name a test that fails without the change and passes with it: `<command>`, or "N/A: no automated test fits, and the manual check is: <what to run and what a pass looks like>".>
-- [ ] <Tests, lint and sync pass: `<command>`. Only the allowed files changed: `git diff --cached --name-only`.>
+- [ ] <Tests, lint and sync pass: `<command>`.>
 - [ ] The pull request goes through `/sc:pr-submit --monitor 3` after the owner's typed go, and its URL starts with `https://github.com/<owner/repo>/pull/`.
 
 ## Pick-up note
@@ -68,7 +68,7 @@ You are coming in blind. <REQUIRED. What is built and what is not, in one senten
 **Forbidden, and stop and ask the owner when:**
 
 - You would write to GitHub (comment, label, edit, close), push or merge without the owner's typed go in chat for that exact action.
-- You need an answer to a decision above, a diff would leave the allowed files, or a re-check contradicts the fact list.
+- You need an answer to a decision above, or a re-check contradicts the fact list.
 - <OPTIONAL. Case bans: commands not to run, files not to edit, sessions not to touch; or "N/A: none".>
 - No secrets, tokens or personal data in the body, a diff or a comment.
 

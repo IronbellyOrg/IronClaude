@@ -1,7 +1,7 @@
 ---
 name: sc:issue-protocol
 description: "Behavioral protocol for /sc:issue: --claim assigns an existing GitHub issue on the origin repo (and its ClickUp task), checks its accuracy, writes a summary and a next-step prompt, then creates an Orca worktree and writes a handoff for the coordinator, which starts the agent in it at the --pipeline level; --create files a templated GitHub issue with a GitHub issue type, the Complexity and Priority issue fields and a mode label. Spawns tier-pinned worker agents for every lookup and draft; the orchestrator makes every GitHub and ClickUp write."
-allowed-tools: Read, Glob, Grep, Write, Edit, Bash, Task, Skill, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Edit, Bash, Task, TaskStop, Skill, AskUserQuestion
 ---
 
 <!-- Extended metadata (for documentation, not parsed):
@@ -91,7 +91,7 @@ Workers make read-only GitHub and git calls, write only under `.dev/issues/`, ru
 
 Every spawn prompt names each exact path the job must write under `.dev/issues/` and states that these are input files for the orchestrator's next tool calls, not report files: the worker writes them with the Write tool, and returning their content as text counts as no output (`E-WORKER-NO-OUTPUT`).
 
-The claim-time finder `issue-allowed-files` (claim Wave 4) is outside the three rules above about an unavailable model, workers writing their own files and a text return: it holds `Read, Grep, Glob` only, never the `model` parameter, and returns its table as text, which the orchestrator saves as `<D>/allowed-files.md` and checks with `scripts/issue_allowed_files.py`. A finder that cannot run, or whose list is refused twice, is the warning `allowed files unchecked: <reason>`, never `E-TIER-UNAVAILABLE`, `E-WORKER-NO-OUTPUT` or any other STOP.
+The claim-time finder `issue-allowed-files` (claim Wave 4) is outside the three rules above about an unavailable model, workers writing their own files and a text return: it holds `Read, Grep, Glob` only, never the `model` parameter, and returns its table as text, which the orchestrator saves as `<D>/allowed-files.md` and checks with `scripts/issue_allowed_files.py`. Each start has a 20 minute limit (`refs/claim.md`, Wave 4). A finder that cannot run, whose list is refused twice, or that reaches that limit is the warning `allowed files unchecked: <reason>`, never `E-TIER-UNAVAILABLE`, `E-WORKER-NO-OUTPUT` or any other STOP.
 
 ## Repository and GitHub call rules
 

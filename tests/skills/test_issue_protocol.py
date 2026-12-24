@@ -43,7 +43,9 @@ AGENTS = [ROOT / f"src/superclaude/agents/issue-worker-t{n}.md" for n in (3, 2, 
 JUDGES = [ROOT / "src/superclaude/agents/issue-judge-t2.md"]
 
 SPAWN_RULE = "never pass the `model` parameter"
-ALLOWED_TOOLS = "Read, Glob, Grep, Write, Edit, Bash, Task, Skill, AskUserQuestion"
+ALLOWED_TOOLS = (
+    "Read, Glob, Grep, Write, Edit, Bash, Task, TaskStop, Skill, AskUserQuestion"
+)
 
 # The three required plan sections (issue 651): `## Priority` is the first heading of
 # every issue-body template (issue 1301), and `## Fix approach` and `## Test plan` are
@@ -1054,6 +1056,18 @@ def allowed_files_rule_hits(text: str) -> list[str]:
 )
 def test_filing_text_holds_no_allowed_files_rule(relative):
     assert allowed_files_rule_hits(_text(SKILL_DIR / relative)) == []
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "core/ISSUE-STANDARD.md",
+        "core/ISSUE-FULL.md",
+        "skills/sc-release-testing-protocol/templates/test-body.md",
+    ],
+)
+def test_other_issue_templates_hold_no_allowed_files_rule(relative):
+    assert allowed_files_rule_hits(_text(ROOT / "src/superclaude" / relative)) == []
 
 
 def test_allowed_files_check_reports_the_old_template_sentence():

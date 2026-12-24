@@ -1,0 +1,9 @@
+86697b72d3fd5c728a5312b8081b590629e8b87c tree=c2872add067179352742a01d746468c6c1bde438
+T1.AC1 met: src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:906, tests/skills/test_allowed_files_eval.py:1315
+T1.AC2 met: tests/skills/test_allowed_files_eval.py:1327
+T1.AC3 unmet (F1.1): tests/skills/test_allowed_files_eval.py:1366
+T1.AC4 met: tests/skills/test_allowed_files_eval.py:1260 (the whole test file ran: 83 passed)
+T1.AC5 met: src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:1524
+
+F1.1 sev=blocking trigger=B1 ac=T1.AC3 at=tests/skills/test_allowed_files_eval.py:1366 anchor="a test, also in `--shared-log` mode" chk=y,n,n,n family=isolated-mode-untested fix=add a run that uses `leaky_call` with `shared_log=False` and a made-up upstream, then call `assert_nothing_saved_holds_the_secret` covers="F3: a test, also in `--shared-log` mode, gives a fake model call whose reply and output hold an address with made-up credentials" first=A1 origin=new: Both new tests of the saved files use only the shared-log mode. No test covers the default mode, where each call has its own proxy. Its masking could be removed and neither new test would notice.
+F1.2 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:43 anchor=src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:963 chk=n,y,n,n family=mask-claim-too-wide fix=narrow the sentence to what is masked for any address and what is cleaned only of the configured gateway address first=A1 origin=new: The module description says the user and password of any http or https address are masked in everything saved from a call. In the default mode the proxy log and .stderr files only go through redact_gateway with the configured gateway address.
