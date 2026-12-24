@@ -17,9 +17,10 @@ are read, so a copy can neither mint an ask nor settle one.
 
 What settles an ask: a selection, only its own ``tool_result``; a marker ask, a later human
 user record (not a tool result, not an injected system record, not a bare nudge); a Bash ask,
-its own ``tool_result``, unless that reports a failure or only says the question is still out
-(a send receipt, a background notice, a timeout). A ``Re: Question`` reply in a later ordinary
-``check`` result answers the latest question that was out when the reply's id was first seen
+its own ``tool_result``, unless that is a failure, a send receipt, a background notice, a
+timeout, empty or one of Orca's notices; the result of an ``ask --resume`` of its message id, by
+the same rule; and, for a command that went to the background, a whole read of its output file
+after it exited with 0. A ``Re: Question`` reply in a later ordinary ``check`` result answers the latest question that was out when the reply's id was first seen
 and is still open, once. Orca's own notices under that subject answer nothing, and a refused
 question gets no reply. Elapsed time and a later assistant record settle nothing; a later
 assistant record only sets ``moved_on``.
@@ -30,6 +31,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import replace
@@ -96,6 +98,13 @@ def _is_human_reply(record: dict) -> bool:
     if not text or text.startswith(_INJECTED_PREFIXES):
         return False
     return text.lower().rstrip(".!") not in _NUDGES
+
+
+def _ends_exchange(record: dict) -> bool:
+    """A person's reply. A finished background job is also a user record, and nobody wrote it."""
+    return _is_human_reply(record) and not _text_of(record).lstrip().startswith(
+        "<task-notification>"
+    )
 
 
 # The body moved unchanged to ``ask_format.marker_lines`` (issue 1298); the old name stays an alias.
@@ -370,6 +379,74 @@ _ORCA_NOTICES = (
 )
 
 
+_BACKGROUND = re.compile(r"\A\s*Command (?:running in|was moved to the) background")
+_OUTPUT_PATH = re.compile(r"Output is being written to: (\S+)\.(?!\S)")
+_EXIT_TRAILER = re.compile(r"^\[exited with code (\d+)\]\Z", re.MULTILINE)
+# The message id an ask was sent under: its receipt, its JSON result or its timeout text.
+_ASK_ID = re.compile(r'(?:Question |"messageId"\s*:\s*"|--resume )(msg_[\w-]+)')
+_RESUMED_ID = re.compile(r"--resume[\s=]+['\"]?(msg_[\w-]+)")
+
+
+def _without_keepalive(text: str) -> str:
+    return "\n".join(
+        ln for ln in text.split("\n") if not ln.startswith('{"_keepalive"')
+    )
+
+
+def _whole_read(block: dict) -> str | None:
+    """The file a tool use reads whole: a ``Read`` with no offset or limit, or ``cat`` of it alone."""
+    tool_input = block.get("input")
+    if not isinstance(tool_input, dict):
+        return None
+    if block.get("name") == "Read":
+        path = tool_input.get("file_path")
+        whole = "offset" not in tool_input and "limit" not in tool_input
+        return path if whole and isinstance(path, str) else None
+    command = tool_input.get("command")
+    if block.get("name") != "Bash" or not isinstance(command, str):
+        return None
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    return words[1] if len(words) == 2 and words[0] == "cat" else None
+
+
+def _exited_output(text: str, numbered: bool) -> tuple[str, bool] | None:
+    """``(output, exited with 0)`` of a whole read of a finished job's file, else None."""
+    text = re.sub(r"(?s)<system-reminder>.*?</system-reminder>", "", text)
+    if numbered:  # the line numbers of ``Read``
+        text = re.sub(r"(?m)^ *\d+(?:\t|→)", "", text)
+    body = _without_keepalive(text).rstrip()
+    trailer = _EXIT_TRAILER.search(body)
+    if not trailer:
+        return None
+    return body[: trailer.start()].rstrip(), trailer.group(1) == "0"
+
+
+def _ask_result_answers(block: dict, text: str) -> bool:
+    """Whether the result of a Bash ask is its answer. When in doubt, the ask stays open."""
+    if block.get("is_error") or any(notice in text for notice in _ORCA_NOTICES):
+        return False
+    rest = _without_keepalive(text).strip()
+    if rest in ("", "(Bash completed with no output)"):
+        return False
+    try:
+        data = json.loads(rest)
+    except ValueError:
+        data = None
+    result = data.get("result") if isinstance(data, dict) else None
+    if isinstance(result, dict):  # ``ask --json``: its own fields say what happened
+        answer = result.get("answer")
+        return bool(
+            isinstance(answer, str)
+            and answer.strip()
+            and not result.get("timedOut")
+            and not result.get("cancelled")
+        )
+    return not (_PENDING_RESULT.search(text) or _SENT.search(text))
+
+
 def _reply_ids(text: str) -> list[str]:
     """The message ids of the answering replies in a ``check`` result, JSON or plain text."""
     lines = text.split("\n")
@@ -407,9 +484,20 @@ def _reply_ids(text: str) -> list[str]:
 def _bash_answers(records: list[dict]) -> dict[str, str]:
     """``{tool use id of a Bash ask: uuid of the record that answered it}``.
 
-    The ask's own result answers it, unless it reports a failure or only says the question is
-    still out. A reply can answer only the asks that were out when its id was first seen in any
-    ``check`` result; an ordinary ``check`` then gives it to the latest of them still open, once.
+    ``_ask_result_answers`` says whether the ask's own result answers it. A reply can answer only
+    the asks that were out when its id was first seen in any ``check`` result; an ordinary
+    ``check`` then gives it to the latest of them still open, once.
+
+    A ``check`` or ``ask`` that went to the background has a late result: a whole read of its
+    output file after it exited with 0. That text is judged like the command's own result, and a
+    reply first seen there can answer only the asks that were out when the command started.
+
+    An ``ask --resume`` belongs to the ask that reported its message id (an exit code other than
+    0 gives only the id); an id no ask reported answers nothing.
+
+    shortcut: a later ``check`` reply is not compared with an answer a resume returned, so one
+    delivered both ways would close another open ask (none seen in a local scan); upgrade by
+    keeping the answered text per message id.
     """
     asked: dict[str, int] = {}  # tool use id -> order of the ask
     checks: dict[
@@ -420,7 +508,58 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
         str, set[str]
     ] = {}  # reply id -> asks waiting when it was first seen
     answered: dict[str, str] = {}
+    started: dict[str, set[str]] = {}  # background command -> asks out when it started
+    outputs: dict[str, str] = {}  # output file -> the background command writing it
+    reading: dict[str, tuple[str, bool]] = {}  # whole read -> (command, numbered)
+    sent_as: dict[str, str] = {}  # message id -> the ask that reported it
+    resumed: dict[str, str] = {}  # an ``ask --resume`` -> the ask it waits for
+
+    def note_ids(tid: str, text: str) -> None:
+        if tid in asked:
+            for mid in _ASK_ID.findall(text):
+                sent_as.setdefault(mid, tid)
+
+    def judge(
+        tid: str, block: dict, text: str, uuid: str, then: set[str] | None = None
+    ) -> None:
+        """Read ``text`` as the result of command ``tid``; ``then`` marks a late result."""
+        sent = _SENT.search(text)
+        if tid in asked and tid in checks and sent:
+            # printed above the receipt: read before this question went out
+            before = waiting if then is None else then
+            for mid in _reply_ids(text[: sent.start()]):
+                can_answer.setdefault(mid, before - {tid})
+        if tid in asked:
+            if _ask_result_answers(block, text):
+                answered.setdefault(tid, uuid)
+            else:
+                # a check's messages above the receipt may name another ask's id
+                receipt = sent.start() if tid in checks and sent else 0
+                if receipt and '"pending"' in sent.group():
+                    # a JSON receipt names its id before this key: cut where its object opens
+                    receipt = text.rfind("\n{", 0, receipt) + 1
+                note_ids(tid, text[receipt:])
+                if sent or _RESUMABLE.search(text):
+                    waiting.add(tid)  # a refused ask never waits: no reply is its own
+        if tid in resumed and _ask_result_answers(block, text):
+            answered.setdefault(resumed[tid], uuid)
+        if tid in checks:
+            for mid in _reply_ids(text):
+                out = waiting if then is None else then | (waiting & {tid})
+                seen_by = can_answer.setdefault(mid, set(out))
+                open_asks = seen_by - answered.keys()
+                if checks[tid] and not block.get("is_error") and open_asks:
+                    can_answer[mid] = set()  # one reply answers once
+                    latest = max(open_asks, key=asked.__getitem__)
+                    answered[latest] = uuid
+
     for record in records:
+        notice = _text_of(record).lstrip() if record["type"] == "user" else ""
+        if notice.startswith("<task-notification>"):
+            job = re.search(r"<tool-use-id>([^<]+)</tool-use-id>", notice)
+            output = re.search(r"<output-file>([^<]+)</output-file>", notice)
+            if job and output and job.group(1) in started:
+                outputs[output.group(1)] = job.group(1)
         for b in _blocks(record):
             if record["type"] == "assistant":
                 tool_input = b.get("input")
@@ -428,18 +567,20 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
                     tool_input.get("command") if isinstance(tool_input, dict) else None
                 )
                 tid = b.get("id")
-                if (
-                    b.get("type") != "tool_use"
-                    or b.get("name") != "Bash"
-                    or not isinstance(tid, str)
-                    or not isinstance(command, str)
-                ):
+                if b.get("type") != "tool_use" or not isinstance(tid, str):
                     continue
-                if (
-                    _ORCA_ASK.search(command)
-                    and ask_format.read_question_arg(command)[0]
-                ):
-                    asked[tid] = len(asked)
+                source = outputs.get(_whole_read(b) or "")
+                if source:
+                    reading[tid] = (source, b.get("name") == "Read")
+                if b.get("name") != "Bash" or not isinstance(command, str):
+                    continue
+                if _ORCA_ASK.search(command):
+                    if ask_format.read_question_arg(command)[0]:
+                        asked[tid] = len(asked)
+                    else:
+                        named = _RESUMED_ID.search(command)
+                        if named and named.group(1) in sent_as:
+                            resumed[tid] = sent_as[named.group(1)]
                 if _ORCA_CHECK.search(command):
                     checks[tid] = not _OLD_MESSAGES.search(command)
                 continue
@@ -447,25 +588,24 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
             if b.get("type") != "tool_result":
                 continue
             text = _result_text(b)
-            sent = _SENT.search(text)
-            if tid in asked and tid in checks and sent:
-                # printed above the receipt: read before this question went out
-                for mid in _reply_ids(text[: sent.start()]):
-                    can_answer.setdefault(mid, set(waiting))
-            if tid in asked:
-                failed = b.get("is_error") or _PENDING_RESULT.search(text)
-                if not failed and not sent:
-                    answered[tid] = record["uuid"]
-                elif sent or _RESUMABLE.search(text):
-                    waiting.add(tid)  # a refused ask never waits: no reply is its own
-            if tid in checks:
-                for mid in _reply_ids(text):
-                    seen_by = can_answer.setdefault(mid, set(waiting))
-                    open_asks = seen_by - answered.keys()
-                    if checks[tid] and not b.get("is_error") and open_asks:
-                        can_answer[mid] = set()  # one reply answers once
-                        latest = max(open_asks, key=asked.__getitem__)
-                        answered[latest] = record["uuid"]
+            if tid in reading:
+                source, numbered = reading[tid]
+                late = None if b.get("is_error") else _exited_output(text, numbered)
+                if late is not None:
+                    output, succeeded = late
+                    if succeeded:
+                        judge(source, b, output, record["uuid"], started[source])
+                    else:
+                        note_ids(source, output)
+                continue
+            if (tid in asked or tid in checks or tid in resumed) and _BACKGROUND.match(
+                text
+            ):
+                started[tid] = set(waiting)
+                output = _OUTPUT_PATH.search(text)
+                if output:
+                    outputs[output.group(1)] = tid
+            judge(tid, b, text, record["uuid"])
     return answered
 
 
@@ -608,7 +748,7 @@ def _file_asks(
     asks: list[AskEvidence] = []
     for k, record in enumerate(records):
         if record["type"] != "assistant" or any(
-            _is_human_reply(r) for r in records[k + 1 :]
+            _ends_exchange(r) for r in records[k + 1 :]
         ):
             continue
         for b in _blocks(record):
@@ -689,7 +829,7 @@ def _dedupe_announcements(
     # replies at or before k. Every announcement and file ask comes from an assistant record (lines 104,
     # 369 and 496) while a person's reply is a user record (line 85), so the strict ``_any_between(humans,
     # lo, hi)`` is false exactly when the two exchange numbers are equal.
-    humans = [k for k, r in enumerate(records) if _is_human_reply(r)]
+    humans = [k for k, r in enumerate(records) if _ends_exchange(r)]
     # slots[(path, exchange)][block] = [an answered announcement has this block, open announcement ids]
     slots: dict[tuple[str, int], dict[str, list]] = {}
     for answered, group in ((False, asks), (True, answered_dispatch)):
@@ -833,7 +973,26 @@ def has_human_reply(parsed: list[object]) -> bool:
     A cut tail with such a reply settles every ask before it and shows every ask after it, so its
     ask coverage is known; a cut tail with none may hide an unsettled ask that began before it.
     """
-    return any(_is_human_reply(r) for r in parsed if _usable(r))
+    return any(_ends_exchange(r) for r in parsed if _usable(r))
+
+
+def _copy_test(marker: str) -> Callable[[str], bool]:
+    """Whether a Bash ask's question is the one the marker question ``marker`` repeats.
+
+    A marker with field lines repeats only an equal whole block; a bare legacy marker keeps the
+    first-line rule (issue 1118: "Use A" must not hide "Use A or B?")."""
+    whole = _norm_block(marker) if _has_fields(marker) else None
+    key = _first_line_key(marker)
+
+    def same(asked: str) -> bool:
+        asked = _strip_marker(asked)
+        if whole is not None:
+            full = _norm_block(asked)
+            return bool(full) and full == whole
+        first = _first_line_key(asked)
+        return bool(first) and first == key
+
+    return same
 
 
 def detect_asks(
@@ -851,37 +1010,18 @@ def detect_asks(
     # with the same wording is its own ask.
     index = {r["uuid"]: k for k, r in enumerate(records)}
     # A question that could not be read exactly (unbalanced quote, substitution) never hides a marker.
-    bash = [
-        (
-            k,
-            _first_line_key(_strip_marker(q)),
-            _norm_block(_strip_marker(q)),
-        )
-        for k, q, unparsed in _bash_questions(records)
-        if not unparsed
-    ]
+    bash = [(k, q) for k, q, unparsed in _bash_questions(records) if not unparsed]
 
     def is_copy(ask: AskEvidence) -> bool:
         m = index.get(ask.record_uuid)
         if m is None:
             return False
-        key = _first_line_key(ask.question)
-        # a block with field lines is a copy only of an equal whole block; a bare legacy marker keeps
-        # the first-line rule (issue 1118: "Use A" must not hide "Use A or B?")
-        whole = _norm_block(ask.question) if _has_fields(ask.question) else None
-        for b, q, full in bash:
-            if whole is not None:
-                if not full or full != whole:
-                    continue
-            elif not q or q != key:
+        same = _copy_test(ask.question)
+        for b, q in bash:
+            if not same(q):
                 continue
             low, high = sorted((m, b))
-            # a finished background command is recorded as a user record, but nobody wrote it
-            if not any(
-                _is_human_reply(r)
-                and not _text_of(r).lstrip().startswith("<task-notification>")
-                for r in records[low + 1 : high]
-            ):
+            if not any(_ends_exchange(r) for r in records[low + 1 : high]):
                 return True
         return False
 

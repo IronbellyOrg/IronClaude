@@ -2657,3 +2657,365 @@ def test_machine_prefixes_and_nudges_are_public_and_still_reject_replies():
         assert not sweep_asks._is_human_reply(_text("user", nudge))
         assert not sweep_asks._is_human_reply(_text("user", nudge.upper() + "."))
     assert sweep_asks._is_human_reply(_text("user", "Yes, ship it."))
+
+
+# ------------------------------------------- a background job notice is no reply (issue 1700)
+
+
+def _notice(tid: str = "toolu_job", path: str = "/tmp/x.output") -> dict:
+    """The record Claude Code writes when a background job finishes."""
+    return _rec(
+        "user",
+        f"<task-notification>\n<tool-use-id>{tid}</tool-use-id>\n"
+        f"<output-file>{path}</output-file>\n<status>completed</status>\n"
+        "</task-notification>",
+        "2026-12-02T10:02:00.000Z",
+    )
+
+
+def _hold_announcement() -> dict:
+    return _bash("toolu_A", _ask_command(BLOCK_NAMING_THE_FILE))
+
+
+def _hold_write() -> list[dict]:
+    return [_write("toolu_W", HOLD_PATH, HOLD_FILE), _result("toolu_W")]
+
+
+@pytest.mark.parametrize(
+    "records",
+    [
+        lambda: [_hold_announcement(), _notice(), *_hold_write()],
+        lambda: [*_hold_write(), _hold_announcement(), _notice()],
+    ],
+    ids=["ask-notice-write", "write-ask-notice"],
+)
+def test_a_notice_does_not_keep_a_question_file_from_its_announcement(
+    tmp_path, records
+):
+    (ask,) = _all_asks(tmp_path, records())
+    assert ask.ask_id == f"ask1:{SID}:tu:toolu_W#0"
+
+
+def test_a_persons_reply_or_other_words_still_keep_two_questions(tmp_path):
+    reply = _text("user", "Ask me again.")
+    two = _all_asks(tmp_path, [_hold_announcement(), reply, *_hold_write()])
+    assert sorted(a.kind for a in two) == ["dispatch", "file"]
+    other = _bash(
+        "toolu_A", _ask_command(BLOCK_NAMING_THE_FILE.replace("rollout", "rollback"))
+    )
+    two = _all_asks(tmp_path, [other, _notice(), *_hold_write()])
+    assert sorted(a.kind for a in two) == ["dispatch", "file"]
+    # the reply settles the file written before it
+    (ask,) = _all_asks(tmp_path, [*_hold_write(), reply, _hold_announcement()])
+    assert ask.kind == "dispatch"
+
+
+def test_the_backward_read_goes_past_a_notice_to_an_open_question_file(
+    tmp_path, small_limits
+):
+    busy = [_text("assistant", "w" * 1000) for _ in range(40)]
+    later = [_text("assistant", "w" * 1000) for _ in range(25)]
+    tail = _tail(tmp_path, [*_hold_write(), *busy, _notice(), *later])
+    assert [a.ask_id for a in tail.asks] == [f"ask1:{SID}:tu:toolu_W#0"]
+
+
+# ------------------------------------------- one rule for an ask's own result (issue 1700)
+
+NO_OUTPUT = "(Bash completed with no output)"
+
+
+def _json_answer(answer: str | None = "Use A.", **extra) -> str:
+    """An ``ask --json`` result: keep-alive lines, then the object Orca prints."""
+    result = {"answer": answer, "timedOut": False, "timeoutMs": 1500000, **extra}
+    body = json.dumps({"ok": True, "result": result}, indent=2)
+    return '{"_keepalive":true}\n{"_keepalive":true}\n' + body
+
+
+@pytest.mark.parametrize(
+    "result",
+    [_json_answer(), "1", "true", '{"_keepalive":true}\nUse A.'],
+    ids=["answered-json", "one", "true", "text-after-keepalive"],
+)
+def test_an_asks_own_answer_settles_it(tmp_path, result):
+    assert _open(tmp_path, [_bash("toolu_X", ORCA_ASK), _says("toolu_X", result)]) == []
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        "",
+        "  \n",
+        NO_OUTPUT,
+        '{"_keepalive":true}\n',
+        _json_answer(None, timedOut=True),
+        _json_answer(None),
+        _json_answer(""),
+        _json_answer(cancelled=True),
+        RECEIPT_JSON,
+        GAVE_UP,
+    ],
+    ids=[
+        "empty",
+        "blank",
+        "no-output",
+        "keepalive-only",
+        "timed-out",
+        "null-answer",
+        "empty-answer",
+        "cancelled",
+        "receipt",
+        "gave-up",
+    ],
+)
+def test_an_asks_own_result_without_an_answer_keeps_it_open(tmp_path, result):
+    records = [_bash("toolu_X", ORCA_ASK), _says("toolu_X", result)]
+    assert _open(tmp_path, records) == ["toolu_X"]
+
+
+# ------------------------------------------- a late result read from a job's output (issue 1700)
+
+OUTPUT = "/tmp/x.output"  # the file BACKGROUND names
+EXIT0 = "[exited with code 0]"
+
+
+def _numbered(text: str) -> str:
+    """A whole ``Read`` of a finished job's file: numbered lines, then one empty numbered line."""
+    return "".join(f"{n}\t{line}\n" for n, line in enumerate(text.split("\n"), 1)) + (
+        f"{text.count(chr(10)) + 2}\t"
+    )
+
+
+def _finished(*lines: str, code: int = 0) -> str:
+    return "\n".join(['{"_keepalive":true}', *lines, f"[exited with code {code}]"])
+
+
+def _read(tid: str, path: str = OUTPUT, **extra) -> dict:
+    block = {
+        "type": "tool_use",
+        "id": tid,
+        "name": "Read",
+        "input": {"file_path": path, **extra},
+    }
+    return _rec("assistant", [block], "2026-12-02T10:00:00.000Z")
+
+
+def _reads(tid: str, text: str, path: str = OUTPUT, **extra) -> list[dict]:
+    return [_read(tid, path, **extra), _says(tid, _numbered(text))]
+
+
+def _job(tid: str, command: str) -> list[dict]:
+    return [_bash(tid, command), _says(tid, BACKGROUND)]
+
+
+def _notice_of(tid: str, path: str = OUTPUT) -> dict:
+    text = (
+        f"<task-notification>\n<task-id>b1</task-id>\n<tool-use-id>{tid}</tool-use-id>\n"
+        f"<output-file>{path}</output-file>\n<status>completed</status>\n"
+        "</task-notification>"
+    )
+    return _rec("user", text, "2026-12-02T10:01:00.000Z")
+
+
+PRETTY = json.dumps(json.loads(_json_check(("msg_1", "A")).split("\n", 1)[1]), indent=2)
+
+
+def _waited() -> list[dict]:
+    """A sent ask, then a background ``check --wait`` and its notice."""
+    return [*_sent(), *_job("toolu_C", CHECK), _notice_of("toolu_C")]
+
+
+@pytest.mark.parametrize("output", [REPLY, PRETTY], ids=["plain", "pretty-json"])
+@pytest.mark.parametrize("how", ["read", "cat", "cat-quoted"])
+def test_a_reply_read_from_a_background_checks_output_settles_the_ask(
+    tmp_path, how, output
+):
+    text = _finished(output)
+    command = f"cat {OUTPUT}" if how == "cat" else f"cat '{OUTPUT}'"
+    late = (
+        _reads("toolu_R", text) if how == "read" else _checked("toolu_R", text, command)
+    )
+    assert _open(tmp_path, _waited()) == ["toolu_X"]
+    assert _open(tmp_path, [*_waited(), *late]) == []
+
+
+def test_a_read_with_a_reminder_block_is_still_whole(tmp_path):
+    body = _numbered(_finished(REPLY)) + "\n<system-reminder>\nnote\n</system-reminder>"
+    late = [_read("toolu_R"), _says("toolu_R", body)]
+    assert _open(tmp_path, [*_waited(), *late]) == []
+
+
+def test_a_job_moved_to_the_background_is_found_by_its_notice(tmp_path):
+    records = [*_sent(), _bash("toolu_C", CHECK), _says("toolu_C", MOVED)]
+    records += [_notice_of("toolu_C"), *_reads("toolu_R", _finished(REPLY))]
+    assert _open(tmp_path, records) == []
+
+
+@pytest.mark.parametrize(
+    "output",
+    ["Use A.", _json_answer()],
+    ids=["plain", "json"],
+)
+def test_a_background_asks_own_finished_output_settles_it(tmp_path, output):
+    records = [*_job("toolu_X", ORCA_ASK), _notice_of("toolu_X")]
+    assert _open(tmp_path, records) == ["toolu_X"]
+    assert _open(tmp_path, [*records, *_reads("toolu_R", _finished(output))]) == []
+
+
+@pytest.mark.parametrize(
+    "late",
+    [
+        lambda: _checked("toolu_R", _finished(REPLY), f"tail -n 2 {OUTPUT}"),
+        lambda: _checked("toolu_R", _finished(REPLY), f"ls -l {OUTPUT}"),
+        lambda: _checked("toolu_R", _finished(REPLY), f"wc -l {OUTPUT}"),
+        lambda: _checked("toolu_R", _finished(REPLY), f"cat {OUTPUT} /tmp/y"),
+        lambda: _reads("toolu_R", _finished(REPLY), offset=2),
+        lambda: _reads("toolu_R", _finished(REPLY), limit=9),
+        lambda: _reads("toolu_R", _finished(REPLY), path="/tmp/y.output"),
+        lambda: _reads("toolu_R", _finished(RECEIPT)),
+        lambda: _reads("toolu_R", _finished()),
+        lambda: _reads("toolu_R", _finished(REPLY, code=1)),
+        lambda: _reads("toolu_R", '{"_keepalive":true}\n' + REPLY),
+        lambda: [
+            _read("toolu_R"),
+            _says("toolu_R", _numbered(_finished(REPLY)), is_error=True),
+        ],
+    ],
+    ids=[
+        "tail",
+        "ls",
+        "wc",
+        "cat-two-files",
+        "offset",
+        "limit",
+        "other-file",
+        "receipt-only",
+        "keepalive-only",
+        "exit-1",
+        "still-running",
+        "read-error",
+    ],
+)
+def test_anything_but_a_whole_read_of_a_finished_answer_keeps_the_ask_open(
+    tmp_path, late
+):
+    assert _open(tmp_path, [*_waited(), *late()]) == ["toolu_X"]
+
+
+def test_a_background_peek_check_answers_nothing(tmp_path):
+    records = [*_sent(), *_job("toolu_C", CHECK + " --peek"), _notice_of("toolu_C")]
+    assert _open(tmp_path, [*records, *_reads("toolu_R", _finished(REPLY))]) == [
+        "toolu_X"
+    ]
+
+
+@pytest.mark.parametrize("notice", [True, False], ids=["notice", "no-notice"])
+def test_a_late_reply_never_closes_an_ask_sent_after_the_job_started(tmp_path, notice):
+    records = [*_sent("toolu_1"), *_job("toolu_C", CHECK)]
+    records += [_notice_of("toolu_C")] if notice else []
+    records += [*_sent("toolu_2"), *_reads("toolu_R", _finished(REPLY))]
+    assert _open(tmp_path, records) == ["toolu_2"]
+
+
+def test_an_old_reply_above_the_receipt_in_late_text_leaves_the_own_ask_open(tmp_path):
+    records = [*_job("toolu_X", f"{CHECK} && {ORCA_ASK}"), _notice_of("toolu_X")]
+    records += _reads("toolu_R", _finished(REPLY, RECEIPT))
+    assert _open(tmp_path, records) == ["toolu_X"]
+
+
+# ------------------------------------------- an answer returned by ``ask --resume`` (issue 1700)
+
+MSG = "msg_1cebaa22ba17"  # the id of RECEIPT
+RESUME = f"orca-ide orchestration ask --resume {MSG} --timeout-ms 1500000"
+TIMED_OUT = f"Timed out after 1500000 ms. Resume with --resume {MSG}."
+
+
+def _resumed(result: str, command: str = RESUME, **extra) -> list[dict]:
+    return [_bash("toolu_W", command), _says("toolu_W", result, **extra)]
+
+
+@pytest.mark.parametrize("answer", ["Use A.", _json_answer()], ids=["plain", "json"])
+@pytest.mark.parametrize(
+    "first",
+    [RECEIPT, RECEIPT_JSON, TIMED_OUT],
+    ids=["receipt", "receipt-json", "timeout"],
+)
+def test_a_resumed_asks_result_settles_the_question_it_resumes(tmp_path, first, answer):
+    records = [_bash("toolu_X", ORCA_ASK), _says("toolu_X", first)]
+    assert _open(tmp_path, records) == ["toolu_X"]
+    assert _open(tmp_path, [*records, *_resumed(answer)]) == []
+
+
+def test_a_background_resume_is_read_from_its_output(tmp_path):
+    records = [*_sent(), *_job("toolu_W", RESUME), _notice_of("toolu_W")]
+    assert _open(tmp_path, records) == ["toolu_X"]
+    records += _reads("toolu_R", _finished("Use A."))
+    assert _open(tmp_path, records) == []
+
+
+@pytest.mark.parametrize(
+    ("result", "extra"),
+    [
+        (TIMED_OUT, {}),
+        (_json_answer(None, timedOut=True), {"is_error": True}),
+        ("Error: Exit code 1", {"is_error": True}),
+        (RECEIPT, {}),
+        (BACKGROUND, {}),
+        (GAVE_UP, {}),
+        (NO_OUTPUT, {}),
+    ],
+    ids=[
+        "timeout",
+        "timed-out-json",
+        "error",
+        "receipt",
+        "background",
+        "gave-up",
+        "no-output",
+    ],
+)
+def test_a_resume_without_an_answer_keeps_the_question_open(tmp_path, result, extra):
+    records = [*_sent(), *_resumed(result, **extra)]
+    assert _open(tmp_path, records) == ["toolu_X"]
+
+
+def test_a_resume_of_another_id_answers_nothing(tmp_path):
+    command = RESUME.replace(MSG, "msg_other")
+    records = [*_sent(), *_resumed("Use A.", command)]
+    assert _open(tmp_path, records) == ["toolu_X"]
+
+
+def test_a_resume_settles_only_the_question_it_names(tmp_path):
+    second = [
+        _bash("toolu_Y", _ask_command("DECISION NEEDED: use C or D?")),
+        _says("toolu_Y", RECEIPT.replace(MSG, "msg_2")),
+    ]
+    records = [*_sent(), *second, *_resumed("Use A.")]
+    assert _open(tmp_path, records) == ["toolu_Y"]
+
+
+def test_a_timed_out_background_ask_is_settled_by_its_resume(tmp_path):
+    records = [*_job("toolu_X", ORCA_ASK), _notice_of("toolu_X")]
+    records += _reads("toolu_R", _finished(TIMED_OUT, code=1))
+    assert _open(tmp_path, records) == ["toolu_X"]
+    assert _open(tmp_path, [*records, *_resumed("Use A.")]) == []
+
+
+def test_a_line_that_only_ends_with_the_exit_trailer_is_a_running_job(tmp_path):
+    late = _reads("toolu_R", f"{REPLY}\necho {EXIT0}")
+    assert _open(tmp_path, [*_waited(), *late]) == ["toolu_X"]
+
+
+@pytest.mark.parametrize("layout", ["compact", "pretty"])
+def test_a_json_receipt_after_a_check_keeps_its_id_for_the_resume(tmp_path, layout):
+    receipt = RECEIPT_JSON
+    if layout == "pretty":
+        receipt = json.dumps(json.loads(RECEIPT_JSON), indent=2)
+    above = "msg_1 status from run:run_1\n  Re: Question\n  Run --resume msg_other."
+    records = [
+        _bash("toolu_X", f"{CHECK} && {ORCA_ASK}"),
+        _says("toolu_X", f"{above}\n{receipt}"),
+    ]
+    assert _open(tmp_path, records) == ["toolu_X"]
+    other = _resumed("Use B.", RESUME.replace(MSG, "msg_other"))
+    assert _open(tmp_path, [*records, *other]) == ["toolu_X"]
+    assert _open(tmp_path, [*records, *_resumed("Use A.")]) == []

@@ -1,0 +1,11 @@
+{
+ "metrics_schema_version": "1.0",
+ "run_id": "pre-TASK-WF-issueSummary-20261224192100",
+ "skill": "sc-reflect",
+ "mode": "pre",
+ "tier_reached": 2,
+ "status": "partial",
+ "deviation_counts": {
+  "total": 0
+ }
+}

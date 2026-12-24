@@ -1,0 +1,10 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "opus:qa"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+findings_file: adversarial/merged-review.md
+blocking: ['S-01', 'S-02', 'S-03', 'S-04', 'S-05', 'S-06', 'S-07', 'S-08']
+medium: ['S-09', 'S-10', 'S-11', 'S-12']

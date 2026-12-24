@@ -1430,3 +1430,128 @@ def test_a_later_reply_in_a_later_tick_settles_the_old_pending_view_after_a_skip
     assert [e["ask_id"] for e in flags_of(world.w1_file, "unverified_source")] == [old]
     assert pending_ids(world, tmp_path, tape) == []  # the reply settled it
     assert [e["ask_id"] for e in asked_events(world.w1_file)] == [old]
+
+
+# ------------------------------------- one question around a background job notice (issue 1700)
+
+NOTICE = "<task-notification>\n<status>completed</status>\n</task-notification>"
+
+
+def bash_ask(question: str, quote: str = "'") -> list[dict]:
+    command = f"orca orchestration ask --question {quote}{question}{quote}"
+    return [
+        tm.uses("d1", "toolu_dsp", "Bash", {"command": command}, 1),
+        tm.returns("u1", "toolu_dsp", "Question msg_1 sent.", 2),
+    ]
+
+
+def recorded(world, tmp_path, *reads: list[dict]) -> list[str]:
+    """The kinds of the ``asked`` events after one tick for each read."""
+    tape = tape_path(world, tmp_path)
+    for records in reads:
+        put(tape, *records)
+        tick(world, tmp_path, tape)
+    return [e["kind"] for e in asked_events(world.w1_file)]
+
+
+@pytest.mark.stand_in
+@pytest.mark.parametrize("split", [False, True], ids=["one-read", "two-reads"])
+def test_a_notice_between_an_ask_and_its_printed_copy_records_one_question(
+    world, tmp_path, split
+):
+    after = [tm.person("n1", NOTICE, 3), tm.says("a1", "Use A or B?", 4)]
+    ask = bash_ask("Use A or B?")
+    reads = [ask, after] if split else [[*ask, *after]]
+    assert recorded(world, tmp_path, *reads) == ["dispatch"]
+
+
+@pytest.mark.stand_in
+@pytest.mark.parametrize("split", [False, True], ids=["one-read", "two-reads"])
+@pytest.mark.parametrize(
+    ("asked", "quote", "between", "printed"),
+    [
+        ("Use A or B?", "'", "Ask me again.", "Use A or B?"),
+        ("Use A or B?", "'", "Why?", "Use A or B?"),
+        ("Use A or B?", "'", NOTICE, "Use C or D?"),
+        ("Use A or B? $HOME", '"', NOTICE, "Use A or B? $HOME"),
+    ],
+    ids=["persons-reply", "persons-question", "other-words", "unparsed-ask"],
+)
+def test_two_real_questions_stay_two(
+    world, tmp_path, split, asked, quote, between, printed
+):
+    after = [tm.person("n1", between, 3), tm.says("a1", printed, 4)]
+    ask = bash_ask(asked, quote)
+    reads = [ask, after] if split else [[*ask, *after]]
+    assert recorded(world, tmp_path, *reads) == ["dispatch", "marker"]
+
+
+def test_a_printed_question_before_a_notice_is_still_recorded_once(world, tmp_path):
+    said = tm.says("a1", "Use A or B?", 1)
+    assert recorded(world, tmp_path, [said, tm.person("n1", NOTICE, 2)]) == ["marker"]
+
+
+@pytest.mark.stand_in
+@pytest.mark.parametrize("reply", ["Why?", "Ask me again."])
+def test_a_reply_read_before_the_printed_copy_keeps_two_questions(
+    world, tmp_path, reply
+):
+    ask = bash_ask("Use A or B?")
+    reads = [[*ask, tm.person("n1", reply, 3)], [tm.says("a1", "Use A or B?", 4)]]
+    assert recorded(world, tmp_path, *reads) == ["dispatch", "marker"]
+
+
+@pytest.mark.stand_in
+def test_a_notice_read_with_the_ask_still_lets_the_later_copy_match(world, tmp_path):
+    ask = bash_ask("Use A or B?")
+    reads = [[*ask, tm.person("n1", NOTICE, 3)], [tm.says("a1", "Use A or B?", 4)]]
+    assert recorded(world, tmp_path, *reads) == ["dispatch"]
+
+
+@pytest.mark.stand_in
+def test_the_saved_shell_question_holds_one_more_field(world, tmp_path):
+    tape = tape_path(world, tmp_path)
+
+    def extra() -> dict:
+        views = cursor_entry(world, tmp_path, tape)["pending"]
+        held = {v["kind"]: v for v in views}
+        added = held["dispatch"].keys() - held["marker"].keys()
+        return {name: held["dispatch"][name] for name in added}
+
+    put(tape, tm.says("a1", "Approve the plan?", 0), *bash_ask("Use A or B?"))
+    tick(world, tmp_path, tape)
+    assert extra() == {"hides_copy": True}
+    put(tape, tm.person("n1", "Why?", 3))
+    tick(world, tmp_path, tape)
+    assert extra() == {"hides_copy": False}
+
+
+@pytest.mark.stand_in
+def test_a_failed_write_does_not_save_the_reply_it_did_not_record(world, tmp_path):
+    tape = tape_path(world, tmp_path)
+    other = tape_path(world, tmp_path, world.w2)
+    put(tape, *bash_ask("Use A or B?"))
+    tick(world, tmp_path, tape)
+    put(tape, tm.says("a1", "Use A or B?", 3), tm.person("n1", "Ask me again.", 4))
+    put(other, tm.says("a2", "Skip the test?", 5))
+    with locked(world.w1_file, lock_name=LOCK_NAME):
+        tick(world, tmp_path, [tape, other], lock_timeout=0.2)
+    tick(world, tmp_path, tape)
+    assert [e["kind"] for e in asked_events(world.w1_file)] == ["dispatch"]
+
+
+@pytest.mark.stand_in
+def test_an_ask_answered_in_a_read_output_file_is_settled_by_that_read(world, tmp_path):
+    ask = "orca orchestration ask --question 'Use A or B?'"
+    moved = "Command running in background with ID: b1. Output is being written to: /tmp/b1.output."
+    output = "1\tUse A.\n2\t[exited with code 0]\n3\t"
+    tape = tape_path(world, tmp_path)
+    put(
+        tape,
+        tm.uses("d1", "toolu_dsp", "Bash", {"command": ask}, 1),
+        tm.returns("u1", "toolu_dsp", moved, 2),
+        tm.uses("d2", "toolu_read", "Read", {"file_path": "/tmp/b1.output"}, 3),
+        tm.returns("u2", "toolu_read", output, 4),
+    )
+    out = tick(world, tmp_path, tape)
+    assert [(a.asked["kind"], a.settled_by) for a in out.asks] == [("dispatch", "u2")]

@@ -1,0 +1,7 @@
+MOVED ./artifacts/t2-after.log -> .dev/tasks/to-do/TASK-WF-issueSummary-20261224-200100/artifacts/retries/T2/artifacts-2/t2-after.log
+SWEEP refs/superclaude/implement/TASK-WF-issueSummary-20261224-200100/retry/T2/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/cli/asks/decision_ingest.py
+RESTORED src/superclaude/cli/sweep/asks.py
+RESTORED tests/asks/test_decision_cursor.py
+DONE

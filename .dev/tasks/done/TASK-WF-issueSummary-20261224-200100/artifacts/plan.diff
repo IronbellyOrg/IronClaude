@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-195519
++slug: TASK-WF-issueSummary-20261224-200100
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -110,7 +110,7 @@
+ 
+ In `_bash_answers`, note the message id each Bash ask reports in its own or late result (`Question msg_<id> sent.`, `"messageId"`, or `--resume msg_<id>` in a timeout text). The id is also taken from any whole `Read` or `cat` of that ask's output file that ends in an exit trailer, whatever the exit code; a non-zero one gives only the id and answers nothing (S-08). A Bash `orchestration ask` with `--resume msg_<id>` and no question belongs to the ask that reported that id; its result, own or late, answers that ask by the Task 3 function. An id no ask reported answers nothing. A resume never becomes a new ask.
+ 
+-Known limit (S-06): a later `check` reply is not compared with an answer a resume returned; a local scan (66 asks that returned an answer, 46 later check results with a reply) found none delivered twice.
++Known limit (S-06): a later `check` reply is not compared with an answer a resume returned; a local scan (66 asks that returned an answer, 46 later check results with a reply) found none delivered twice. If one were, it would close another open question (R1:F1).
+ 
+ Update the module's opening description to say what now settles a Bash ask.
+ 

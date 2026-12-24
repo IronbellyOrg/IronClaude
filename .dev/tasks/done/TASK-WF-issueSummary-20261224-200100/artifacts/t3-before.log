@@ -1,0 +1,60 @@
+$ uv run pytest tests/sweep/test_asks.py -q -p no:cacheprovider -k asks_own  (source unchanged since the task start)
+F...FFFF.....F                                                           [100%]
+=================================== FAILURES ===================================
+______________ test_an_asks_own_answer_settles_it[answered-json] _______________
+tests/sweep/test_asks.py:2740: in test_an_asks_own_answer_settles_it
+    assert _open(tmp_path, [_bash("toolu_X", ORCA_ASK), _says("toolu_X", result)]) == []
+E   AssertionError: assert ['toolu_X'] == []
+E     
+E     Left contains one more item: 'toolu_X'
+E     Use -v to get more diff
+________ test_an_asks_own_result_without_an_answer_keeps_it_open[empty] ________
+tests/sweep/test_asks.py:2772: in test_an_asks_own_result_without_an_answer_keeps_it_open
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+________ test_an_asks_own_result_without_an_answer_keeps_it_open[blank] ________
+tests/sweep/test_asks.py:2772: in test_an_asks_own_result_without_an_answer_keeps_it_open
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+______ test_an_asks_own_result_without_an_answer_keeps_it_open[no-output] ______
+tests/sweep/test_asks.py:2772: in test_an_asks_own_result_without_an_answer_keeps_it_open
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+___ test_an_asks_own_result_without_an_answer_keeps_it_open[keepalive-only] ____
+tests/sweep/test_asks.py:2772: in test_an_asks_own_result_without_an_answer_keeps_it_open
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+_______ test_an_asks_own_result_without_an_answer_keeps_it_open[gave-up] _______
+tests/sweep/test_asks.py:2772: in test_an_asks_own_result_without_an_answer_keeps_it_open
+    assert _open(tmp_path, records) == ["toolu_X"]
+E   AssertionError: assert [] == ['toolu_X']
+E     
+E     Right contains one more item: 'toolu_X'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1700/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1700
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_an_asks_own_answer_settles_it[answered-json]
+FAILED tests/sweep/test_asks.py::test_an_asks_own_result_without_an_answer_keeps_it_open[empty]
+FAILED tests/sweep/test_asks.py::test_an_asks_own_result_without_an_answer_keeps_it_open[blank]
+FAILED tests/sweep/test_asks.py::test_an_asks_own_result_without_an_answer_keeps_it_open[no-output]
+FAILED tests/sweep/test_asks.py::test_an_asks_own_result_without_an_answer_keeps_it_open[keepalive-only]
+FAILED tests/sweep/test_asks.py::test_an_asks_own_result_without_an_answer_keeps_it_open[gave-up]
+6 failed, 8 passed, 172 deselected, 1 warning in 1.20s
+exit 1
