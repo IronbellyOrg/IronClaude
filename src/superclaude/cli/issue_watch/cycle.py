@@ -683,9 +683,10 @@ def approver_policy(
 
     Without a local file (a source list or a roles-only config) nothing was listed for
     this host by hand, so the launch accounts are dropped from the list ids: a host
-    signed in as a listed approver does not approve its own launches (it still can by
-    role, when ``approval_launch_account_allowed`` is not set to false). File mode
-    keeps its hand-listing rule.
+    signed in as a listed approver does not approve its own launches by that list. On
+    a roles-only config it still can by role, when ``approval_launch_account_allowed``
+    is not set to false; a config that reads the source list has roles off, so there
+    it cannot. File mode keeps its hand-listing rule.
     """
     if config.approvers_file is None:
         static_ids = static_ids - launch_ids

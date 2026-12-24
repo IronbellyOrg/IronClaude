@@ -1555,6 +1555,30 @@ def test_approver_policy_source_mode_leaves_the_role_route_to_the_launch_host_by
     )
 
 
+@pytest.mark.parametrize(
+    ("roles", "expected"), [("off", (False, "none")), ("on", (True, "role"))]
+)
+def test_a_loaded_retired_source_config_approves_the_launch_account_only_by_role__issue1715(
+    tmp_path, roles, expected
+):
+    """Through the loader: with roles off the source is read and nothing approves it."""
+    config = cycle.load_config(
+        _write_config(
+            tmp_path,
+            drop=("approvers_file",),
+            approvers_source=SOURCE,
+            approver_roles=roles,
+        )
+    )
+    assert (config.approvers_source is None) == (roles == "on")
+    policy = cycle.approver_policy(
+        config, frozenset({1001, 2002}), launch_ids=frozenset({2002})
+    )
+    snapshot = ApproverSnapshot(policy, role_ids=frozenset({2002}), role_state="ok")
+    host = verdict(snapshot, 2002)
+    assert (host.allowed, host.source) == expected
+
+
 def test_approver_policy_file_mode_keeps_a_hand_listed_launch_account__issue900(
     tmp_path,
 ):
