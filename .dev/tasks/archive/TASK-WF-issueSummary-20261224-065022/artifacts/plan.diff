@@ -1,0 +1,19 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-062634
++slug: TASK-WF-issueSummary-20261224-065022
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -88,6 +88,6 @@
+ 
+ Acceptance criteria:
+ - Section 3.3 matches what the report from Task 1 prints, and contains the sentence about reading the `approvers_file_id_without_role` lines before upgrading, with a pointer to section 3.8.
+-- No `dispatch.py` line number remains anywhere in the guide, and every function, file and reason code the changed bullet names exists in `src/superclaude/cli/issue_watch/`.
++- No `dispatch.py` line number remains anywhere in the guide, and every function, Python file and reason code the changed bullet names exists in `src/superclaude/cli/issue_watch/` (F1).
+ - The diff of the guide touches only those two bullets.
+ - `uv run pytest tests/issue_watch -q` passes.

@@ -1,0 +1,5 @@
+Trial 1: self._sweep() moved below the pending stop. Command: uv run pytest tests/issue_watch/test_cycle.py -k roles_only_cycle_stops
+6 failed, 1103 deselected, 1 warning in 3.97s
+Trial 2: self._discover() also run before the pending stop. Same command.
+6 failed, 1103 deselected, 1 warning in 4.54s
+After both trials cycle.py was put back: sha256 eec83e2cf681cf7172627cfa6829570e5e206f37eb1858961d1c40fea681edd3, the same as before them.

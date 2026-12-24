@@ -797,13 +797,22 @@ def _roster_read_lines(
             lines.append(f"approvers_file_ids_without_role: {len(missing)}")
             lines.extend(f"approvers_file_id_without_role: {i}" for i in missing)
         # Gains and losses come from the one membership function: the same role
-        # ids judged once with the rule off and once with it on.
+        # ids judged once with the rule off over today's list, and once with it on
+        # over the list that stays. Role approval drops the retired source list.
         off = replace(snap, policy=replace(policy, role_rule="off"))
+        kept = frozenset() if config.approvers_source is not None else static_ids
+        on = replace(
+            snap,
+            policy=replace(
+                approver_policy(config, kept, launch_ids=_owner_ids(config)),
+                role_rule="on",
+            ),
+        )
         gains: list[int] = []
         loses: list[int] = []
         for i in sorted(static_ids | holders):
             before = predicates.verdict(off, i).allowed
-            after = predicates.verdict(snap, i).allowed
+            after = predicates.verdict(on, i).allowed
             if after and not before:
                 gains.append(i)
             elif before and not after:

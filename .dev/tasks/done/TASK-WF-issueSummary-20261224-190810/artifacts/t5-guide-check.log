@@ -1,0 +1,2 @@
+Command: grep -n -E "dispatch\.py.{0,3}lines? [0-9]|dispatch\.py:[0-9]" docs/designs/issue-watcher-setup.md
+exit code: 1 (1 means no match)

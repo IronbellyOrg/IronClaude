@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261224-190810
+plan_path: ./TASK-WF-issueSummary-20261224-190810.md
+source_path: ./source.md
+source_origin: .dev/issues/1734/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1734/.dev/reflect/pre-issueSummary-20261224062823/REPORT.md
+unresolved: ["Medium, declined: no plan task runs the full suite, lint, sync check or allowed-file review; final checks belong to the executor", "artifacts/prior-findings.md of the replaced packages has no findings block; its Medium findings are restated in .dev/reflect/pre-issueSummary-20261224062823/medium/findings.md", "Note: the guide cites line 23 of the handoff document for the scheduled job; the entry is on line 24", "Note: the labels R1:F3 and R1:F4 in Task 5 are not text for the guide"]
+supersedes: TASK-WF-issueSummary-20261224-065022
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: ed042bb212d711f0151697be82a1cc4740e3bfc20b669f31eae326a4674aa3f6

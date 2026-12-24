@@ -1,0 +1,15 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "sonnet:analyzer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_from: adversarial/merged-verdict.md
+findings:
+  - {id: F1, grade: Blocking, raised_by: card-1, claim: "Task 5 acceptance check cannot pass: the guide bullet names a document outside src/superclaude/cli/issue_watch/", citation: "plan:91, guide:875"}
+  - {id: F2, grade: Medium, raised_by: card-2, claim: "No task runs the full suite, lint, sync or allowed-file review the estimate lists; final checks belong to the executor", citation: "source.md:25"}
+  - {id: F3, grade: Medium, raised_by: card-1, claim: "Without owner_account_id the report does not drop the signed-in account the watcher drops", citation: "cycle.py:780 against cycle.py:1277-1279"}
+  - {id: F4, grade: Medium, raised_by: fault-finder, claim: "The guide sentence about who can approve today is true only with role approval off", citation: "plan:85"}
+  - {id: F5, grade: Note, raised_by: card-1, claim: "Report meaning comes from Decide's relayed answer, not an owner decision", citation: "source.md:13, plan:23"}
+  - {id: F6, grade: Note, raised_by: card-1, claim: "Guide cites line 23 of the handoff document; the entry is on line 24", citation: "guide:875"}

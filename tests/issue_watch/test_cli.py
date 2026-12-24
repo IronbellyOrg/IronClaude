@@ -696,6 +696,39 @@ def test_check_config_source_mode_refuses_with_the_reasons_exit__issue900(
     assert_fallback(invalid.output, "approvers_invalid")
 
 
+@pytest.mark.parametrize(
+    ("launch_allowed", "gains"), [(True, ["12", "1001"]), (False, ["12"])]
+)
+def test_check_config_roles_names_who_stops_approving_with_the_old_list(
+    tmp_path, config, monkeypatch, launch_allowed, gains
+):
+    """Role approval drops the retired list, so a listed person without a role loses."""
+    path = write_config(
+        tmp_path / "source.json",
+        config,
+        approvers_file=_DROP,
+        approvers_source=SRC_DICT,
+        approval_excluded_ids=[13],
+        owner_account_id=1001,
+        approval_launch_account_allowed=launch_allowed,
+    )
+    runner = _roles_runner(monkeypatch, holders=[11, 12, 1001])
+    runner.script[tuple(github.argv_approvers_source(**SRC_DICT))] = approvers_reply(
+        "11\n99\n13\n1001\n", SRC_COMMIT
+    )
+    result = _check(tmp_path, path, "--roles")
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert [x for x in lines if x.startswith("approver_loses_authority")] == [
+        "approver_loses_authority_count: 1",
+        "approver_loses_authority: 99",
+    ]
+    assert [x for x in lines if x.startswith("approver_gains_authority")] == [
+        f"approver_gains_authority_count: {len(gains)}",
+        *[f"approver_gains_authority: {ident}" for ident in gains],
+    ]
+
+
 def test_check_config_file_mode_prints_no_source_lines__issue900(
     tmp_path, config, config_file
 ):
@@ -3218,6 +3251,9 @@ def test_run_all_says_why_an_owner_is_refused(run_all) -> None:
     assert res.exit_code == 0, res.output
     (line,) = [x for x in res.output.splitlines() if x.startswith("fork: ")]
     assert line.startswith("fork: skipped foreign_owner: ")
+    assert dispatch.SKIP_REASONS["foreign_owner"].startswith(
+        "this computer does not serve the repo's owner"
+    )
     for words in (
         "IronbellyOrg or IronbellyGroup",
         "personal repository",
