@@ -1,0 +1,27 @@
+$ jevrun.py send --step sample --forms BCDEF --dry-run
+form B: checks=31 requests=68 estimated_tokens=1351893
+form C: checks=31 requests=68 estimated_tokens=1135680
+form D: checks=31 requests=136 estimated_tokens=1814694
+form E: checks=31 requests=68 estimated_tokens=1395141
+form F: checks=31 requests=68 estimated_tokens=1226184
+step=sample forms=BCDEF checks=31 requests=408 estimated_tokens=6923592
+decision this can change: which one or two forms go to the full list
+exit=0
+$ jevrun.py send --step full --forms BCDEF --dry-run
+form B: checks=31 requests=525 estimated_tokens=11299062
+form C: checks=31 requests=525 estimated_tokens=9490261
+form D: checks=31 requests=1050 estimated_tokens=15160169
+form E: checks=31 requests=525 estimated_tokens=11644298
+form F: checks=31 requests=525 estimated_tokens=10247585
+step=full forms=BCDEF checks=31 requests=3150 estimated_tokens=57841375
+decision this can change: which form, if any, replaces the present one
+exit=0
+$ jevrun.py send --step sample --first 1 --forms BCDEF --dry-run
+form B: checks=1 requests=2 estimated_tokens=41797
+form C: checks=1 requests=2 estimated_tokens=35122
+form D: checks=1 requests=4 estimated_tokens=56144
+form E: checks=1 requests=2 estimated_tokens=43160
+form F: checks=1 requests=2 estimated_tokens=37910
+step=sample forms=BCDEF checks=1 requests=12 estimated_tokens=214133
+decision this can change: which forms are worth sampling, and whether one or two forms can fit on the full list inside 40 million tokens
+exit=0
