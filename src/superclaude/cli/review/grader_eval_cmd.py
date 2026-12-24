@@ -13,8 +13,10 @@ from superclaude.cli.review.decide.eval.runner_env import (
     resolve_upstream,
     settings_file,
 )
+from superclaude.cli.review.grader_eval import arms as arms_mod
 from superclaude.cli.review.grader_eval import freeze as freeze_mod
 from superclaude.cli.review.grader_eval import scorecard
+from superclaude.cli.review.grader_select import shipping_figures
 
 # `runner` needs fcntl (Linux only), so the two commands that use it import it themselves:
 # this module is loaded on every CLI start.
@@ -170,9 +172,20 @@ def run_cmd(layout, stage, upstream, models, slots, isolation):
 @click.option("--resamples", default=10000, show_default=True, type=click.IntRange(1))
 @click.pass_obj
 def score_cmd(layout, resamples):
-    """Compute the scores from results.jsonl and write scores.json."""
+    """Compute the scores from results.jsonl; write scores.json and shipping.json."""
     try:
         scores = scorecard.write_scores(layout, resamples=resamples)
+        figures = shipping_figures(
+            scores, arms_mod.load_tiers(layout.path(freeze_mod.TIERS_FILE))
+        )
     except (freeze_mod.FreezeError, KeyError, StopIteration) as exc:
         raise _fail(exc) from exc
+    out = freeze_mod.storage_dir(layout, scores["study_id"]) / "shipping.json"
+    out.write_text(
+        json.dumps(figures, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     click.echo(f"scored study {scores['study_id']}: {scores['result']}")
+    click.echo(
+        "shippable setups (an installed template resolves them): "
+        + (", ".join(figures["fallback"]["shipped_candidates"]) or "none")
+    )

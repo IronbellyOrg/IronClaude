@@ -22,6 +22,7 @@ from superclaude.cli.review import (  # noqa: E402
     grader_eval_cmd,
     review_group,
 )
+from superclaude.cli.review import grader_select as gs  # noqa: E402
 from superclaude.cli.review.decide.eval import evidence, proxy  # noqa: E402
 from superclaude.cli.review.decide.eval import stats as decide_stats  # noqa: E402
 from superclaude.cli.review.grader_eval import arms as ge_arms  # noqa: E402
@@ -1231,3 +1232,35 @@ def test_write_scores_writes_scores_json_from_the_results(study):
         ["--repo", str(layout.repo), "score", "--resamples", "10"],
     )
     assert out.exit_code == 0 and "scored study" in out.output
+    assert path.with_name("shipping.json").is_file()
+
+
+def test_shipping_figures_count_only_arms_an_installed_template_resolves():
+    layout = ge_freeze.Layout()
+    study_id = ge_freeze.study_id_of(layout)
+    tiers = ge_arms.load_tiers()
+    rows = [
+        r
+        for r in ge_freeze.read_rows(layout, study_id)
+        if r.get("scored") is True and r.get("study") == study_id
+    ]
+    scores = ge_scorecard.build_scores(
+        ge_arms.load_arms(),
+        ge_batches.load_cases(),
+        rows,
+        tiers,
+        study_id=study_id,
+        freeze_root="r",
+        resamples=1,
+    )
+    # The frozen scorer marks by seat count, so it lists a setup no template can resolve.
+    assert "qwen4-max" in scores["fallback"]["shipped_candidates"]
+    figures = gs.shipping_figures(scores, tiers)
+    assert figures["fallback"]["branch"] == "pass"
+    assert figures["fallback"]["shipped_candidates"] == [
+        "muse-wonder-1.0",
+        "muse-ember-1.1",
+    ]
+    assert figures["fallback"]["uncovered_families"] == ["muse"]
+    committed = ge_freeze.storage_dir(layout, study_id) / "shipping.json"
+    assert json.loads(committed.read_text(encoding="utf-8")) == figures

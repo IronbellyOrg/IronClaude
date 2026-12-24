@@ -91,6 +91,62 @@ def load_evaluated(path: Path | str | None = None) -> dict[str, Any]:
     return data
 
 
+def packaged_panels() -> list[dict[str, Any]]:
+    """Every panel template the package installs, in file name order."""
+    return [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(EVALUATED_PATH.parent.glob("review-panel.*.json"))
+    ]
+
+
+def shipping_figures(
+    scores: Mapping[str, Any],
+    tiers: Mapping[str, Any],
+    panels: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """The shipping figures of a study, counting an arm as shippable only when an installed
+    template resolves to its seats (gateway, nothing excluded).
+
+    The study's frozen scorer marks arms shippable by seat count alone, which is wider than its
+    analysis plan ("only when a packaged panel template can express its models, its seat count
+    and its aggregation mode"). Frozen files are not edited after a study ran, so the figures are
+    derived here from the scores; no pass or fail verdict changes.
+    """
+    resolved = set()
+    for panel in packaged_panels() if panels is None else panels:
+        try:
+            resolution = pnl.resolve(panel, tiers, "gateway", "shipping", "first")
+        except (ValueError, pnl.NoModelAvailable):
+            continue  # a template that does not resolve here resolves no setup
+        resolved.add(tuple(sorted(r["model"] for r in resolution["reviewers"])))
+    arms = scores["arms"]
+
+    def shippable(arm_id: str) -> bool:
+        arm = arms[arm_id]
+        return arm["mode"] == PASS_MODE and tuple(sorted(arm["seats"])) in resolved
+
+    small = [i for i in scores["second_hypothesis"]["passing"] if shippable(i)]
+    branch = "pass" if small else "fallback"
+    shipped = small if small else list(scores["first_hypothesis"]["passing"])
+    classes = tiers["classes"]
+    coverage = {
+        family: [
+            i for i in shipped if family not in {classes[m] for m in arms[i]["seats"]}
+        ]
+        for family in sorted(set(classes.values()))
+    }
+    return {
+        "schema": "grader-eval-shipping/1",
+        "study_id": scores["study_id"],
+        "fallback": {
+            "branch": branch,
+            "shipped_candidates": shipped,
+            "family_coverage": coverage,
+            "uncovered_families": [f for f, a in coverage.items() if not a],
+        },
+    }
+
+
 def _arm_for(models: Sequence[str], evaluated: Mapping[str, Any]) -> dict | None:
     want = sorted(models)
     for arm in evaluated.get("arms", []):

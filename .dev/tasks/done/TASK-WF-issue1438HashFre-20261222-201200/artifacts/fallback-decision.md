@@ -39,4 +39,4 @@ In the `gateway` environment: under `panel grader`, the first copy of a fixed se
 
 ## Judge families without an evaluated passing grader
 
-The frozen scores say none (`fallback.uncovered_families` is empty), because they count qwen4-max as shippable. With the shipped templates, **muse** is uncovered: any judge set that includes a Muse model gets the family-collision refusal. The frozen rule allows a named refusal. The other eight families (opus, sonnet, haiku, fable, gpt, glm, grok, qwen) are covered.
+The frozen scores say none (`fallback.uncovered_families` is empty), because the frozen scorer marks setups shippable by seat count alone. `shipping.json` beside the scores (added 2026-12-24) counts only setups an installed template resolves: shipped candidates muse-wonder-1.0 and muse-ember-1.1, uncovered family muse. With the shipped templates, **muse** is uncovered: any judge set that includes a Muse model gets the family-collision refusal. The frozen rule allows a named refusal. The other eight families (opus, sonnet, haiku, fable, gpt, glm, grok, qwen) are covered.
