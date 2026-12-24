@@ -1,0 +1,26 @@
+issue_pipeline exit=0
+sweep exit=0
+observe exit=0
+asks exit=0
+swarm exit=0
+issue_watch exit=0
+pr_submit exit=0
+cli exit=0
+review exit=0
+rest exit=0
+hooks exit=0
+skills exit=0
+== asks.log: 1658 passed, 1 warning in 61.89s (0:01:01)
+== cli.log: 2834 passed, 5 skipped, 6 warnings in 152.48s (0:02:32)
+== hooks.log: 6213 passed, 8 skipped, 1 xfailed, 1 warning in 1315.01s (0:21:55)
+== issue_pipeline.log: 2271 passed, 1 warning in 21.22s
+== issue_watch.log: 4485 passed, 1 warning in 93.18s (0:01:33)
+== observe.log: 1971 passed, 1 warning in 58.12s
+== pr_submit.log: 2838 passed, 1 skipped, 6 xfailed, 1 warning in 123.66s (0:02:03)
+== rest.log: 10750 passed, 35 skipped, 19 warnings in 1276.48s (0:21:16)
+== review.log: 2618 passed, 3 skipped, 1 warning in 194.32s (0:03:14)
+== skills.log: 10630 passed, 18 skipped, 3 xfailed, 1 warning in 1314.93s (0:21:54)
+== swarm.log: 3315 passed, 23 skipped, 1 warning in 75.34s (0:01:15)
+== sweep.log: 1777 passed, 1 warning in 33.79s
+
+[exited with code 0]

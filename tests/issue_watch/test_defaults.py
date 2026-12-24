@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 
@@ -21,7 +22,7 @@ def test_an_absent_file_gives_the_built_in_values(tmp_path: Path) -> None:
     assert got.approver_logins == ("ironbelly", "clayphi")
     assert got.trigger_label == "issue-watch:trigger"
     assert (got.approval_field, got.approval_option) == ("Approved", "Yes")
-    assert got.allowed_owners == ("IronbellyOrg",)
+    assert got.allowed_owners == ("IronbellyOrg", "IronbellyGroup")
     assert got.projects == {}
     assert got == defaults.Defaults()
 
@@ -34,14 +35,14 @@ def test_a_valid_file_is_read(tmp_path: Path) -> None:
             "trigger_label": "watch:go",
             "approval_field": "Approved",
             "approval_option": "Yes",
-            "allowed_owners": ["IronbellyOrg", "Other-Org"],
+            "allowed_owners": ["IronbellyOrg", "IronbellyGroup"],
             "projects": {"IronbellyOrg/IronClaude": "PVT_kwDOabc-_1"},
         },
     )
     got = defaults.load_defaults(tmp_path)
     assert got.approver_logins == ("ironbelly", "clayphi", "a-maintainer")
     assert got.trigger_label == "watch:go"
-    assert got.allowed_owners == ("IronbellyOrg", "Other-Org")
+    assert got.allowed_owners == ("IronbellyOrg", "IronbellyGroup")
     assert got.projects == {"IronbellyOrg/IronClaude": "PVT_kwDOabc-_1"}
 
 
@@ -141,3 +142,29 @@ def test_the_module_imports_no_process_module() -> None:
     source = Path(defaults.__file__).read_text()
     for banned in ("subprocess", "os.system", "shell=True"):
         assert banned not in source
+
+
+def test_allowed_owners_can_narrow_the_two_organizations(tmp_path: Path) -> None:
+    _write(tmp_path, {"allowed_owners": ["ironbellygroup"]})
+    assert defaults.load_defaults(tmp_path).allowed_owners == ("ironbellygroup",)
+
+
+@pytest.mark.parametrize("owners", [["Other-Org"], ["IronbellyOrg", "Other-Org"]])
+def test_allowed_owners_can_never_add_an_owner(tmp_path: Path, owners) -> None:
+    _write(tmp_path, {"allowed_owners": owners})
+    with pytest.raises(cycle.ConfigError) as err:
+        defaults.load_defaults(tmp_path)
+    assert err.value.reason == "config_invalid"
+    assert "IronbellyOrg and IronbellyGroup" in err.value.detail
+
+
+def test_the_worktree_cleanup_script_names_the_same_owners() -> None:
+    """The script runs without the package, so it keeps its own ``OWNERS``."""
+    script = Path(__file__).parents[2] / "scripts" / "worktree_cleanup.py"
+    (owners,) = [
+        ast.literal_eval(node.value)
+        for node in ast.parse(script.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.Assign)
+        and [getattr(t, "id", None) for t in node.targets] == ["OWNERS"]
+    ]
+    assert {o.lower() for o in owners} == {o.lower() for o in cycle.ALLOWED_ORGS}

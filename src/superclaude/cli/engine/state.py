@@ -102,6 +102,9 @@ class ModuleState:
     failure_count: int = 0  # consecutive
     reason_code: str | None = None
     last_attempt_was_retry: bool = False
+    degraded_since: str | None = (
+        None  # first ``degraded`` end with no ``success`` since
+    )
     schema_version: int = STATE_SCHEMA_VERSION
 
 
@@ -166,7 +169,12 @@ def _problem(data: dict) -> str | None:
     for key in ("started_at", "cycle_started_at"):
         if not _is_time(data.get(key)):
             return f"{key} is missing or not a time"
-    for key in ("finished_at", "last_success_at", "last_complete_scan_at"):
+    for key in (
+        "finished_at",
+        "last_success_at",
+        "last_complete_scan_at",
+        "degraded_since",
+    ):
         if data.get(key) is not None and not _is_time(data[key]):
             return f"{key} is neither null nor a time"
     count = data.get("failure_count")
@@ -226,8 +234,8 @@ def start_attempt(
 ) -> ModuleState:
     """The ``running`` record written before module work.
 
-    It copies ``last_success_at``, ``last_complete_scan_at`` and ``failure_count`` from the previous
-    record unchanged. A non-retry attempt starts a new cycle (``cycle_started_at`` is its own
+    It copies ``last_success_at``, ``last_complete_scan_at``, ``failure_count`` and
+    ``degraded_since`` from the previous record unchanged. A non-retry attempt starts a new cycle (``cycle_started_at`` is its own
     ``started_at``); a retry leaves the cycle start of the previous record.
     """
     cycle = (
@@ -244,6 +252,7 @@ def start_attempt(
         last_complete_scan_at=previous.last_complete_scan_at if previous else None,
         failure_count=previous.failure_count if previous else 0,
         last_attempt_was_retry=retry,
+        degraded_since=previous.degraded_since if previous else None,
     )
 
 
@@ -255,6 +264,9 @@ def finish_attempt(
     ``success`` sets ``last_success_at`` and ``last_complete_scan_at`` to ``now`` and the failure
     count to 0. ``failed`` and ``degraded`` keep both stamps and add 1 to ``failure_count``.
     ``reason`` is the bounded ``reason_code`` (None on success).
+
+    ``degraded_since`` starts at the first ``degraded`` end and only ``success`` clears it. A
+    ``failed`` attempt keeps it (the module still has not worked) and never starts one.
     """
     if status == "success":
         stamp = iso_utc(now)
@@ -266,15 +278,21 @@ def finish_attempt(
             last_complete_scan_at=stamp,
             failure_count=0,
             reason_code=None,
+            degraded_since=None,
         )
     if status not in ("degraded", "failed"):
         raise ValueError(f"an attempt cannot end {status!r}")
+    stamp = iso_utc(now)
+    since = running.degraded_since
+    if status == "degraded":
+        since = since or stamp
     return dataclasses.replace(
         running,
         status=status,
-        finished_at=iso_utc(now),
+        finished_at=stamp,
         failure_count=running.failure_count + 1,
         reason_code=reason,
+        degraded_since=since,
     )
 
 

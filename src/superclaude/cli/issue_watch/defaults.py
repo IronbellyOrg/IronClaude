@@ -3,7 +3,8 @@
 ``issue-watch-defaults.json`` is the file the Coder template saves under the config
 directory (``~/.config/superclaude`` by default). It holds the values every repository
 shares: who may approve, the trigger label, the approval issue field, the owners whose
-repositories may be served and an optional map from ``owner/name`` to a Project node id.
+repositories this computer's sweep serves (it can only narrow ``cycle.ALLOWED_ORGS``) and an
+optional map from ``owner/name`` to a Project node id.
 
 This module is pure: it reads that one file and runs no command. A key the file leaves out
 takes its built-in value, and an absent file gives the built-ins. Unknown keys, a wrong
@@ -18,14 +19,14 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .cycle import ConfigError
+from .cycle import ALLOWED_ORGS, RETIRED_SOURCE_BRANCH, ConfigError
 from .github import valid_repo
 from .predicates import APPROVAL_FIELD_NAME, APPROVAL_FIELD_VALUE
 
 DEFAULTS_FILE = "issue-watch-defaults.json"
 DEFAULT_CONFIG_DIR = "~/.config/superclaude"
 
-APPROVERS_BRANCH = "integration"
+APPROVERS_BRANCH = RETIRED_SOURCE_BRANCH
 """The trusted branch of the IronClaude repo that the approvers lists are read from (issue 900)."""
 APPROVERS_DIR = ".github/issue-watch-approvers"
 """The folder of that branch holding one ``<name>.txt`` list per project."""
@@ -33,7 +34,7 @@ APPROVERS_DIR = ".github/issue-watch-approvers"
 # Accepted for old defaults files; generation no longer uses it (the lists live in the repo).
 BUILTIN_APPROVER_LOGINS = ("ironbelly", "clayphi")
 BUILTIN_TRIGGER_LABEL = "issue-watch:trigger"
-BUILTIN_ALLOWED_OWNERS = ("IronbellyOrg",)
+BUILTIN_ALLOWED_OWNERS = ALLOWED_ORGS
 
 _KEYS = frozenset(
     {
@@ -92,6 +93,15 @@ def _logins(value: object, key: str, pattern: re.Pattern[str]) -> tuple[str, ...
     if len({v.lower() for v in value}) != len(value):
         raise _invalid(f"{key} must not repeat a name")
     return tuple(value)
+
+
+def _owners(value: object) -> tuple[str, ...]:
+    """``allowed_owners`` may leave an allowed organization out, never add another owner."""
+    owners = _logins(value, "allowed_owners", _OWNER)
+    known = {org.lower() for org in ALLOWED_ORGS}
+    if any(owner.lower() not in known for owner in owners):
+        raise _invalid("allowed_owners may only name IronbellyOrg and IronbellyGroup")
+    return owners
 
 
 def _projects(value: object) -> dict[str, str]:
@@ -156,7 +166,7 @@ def load_defaults(config_dir: str | Path = DEFAULT_CONFIG_DIR) -> Defaults:
         else base.trigger_label,
         approval_field=_fixed(raw, "approval_field", base.approval_field),
         approval_option=_fixed(raw, "approval_option", base.approval_option),
-        allowed_owners=_logins(raw["allowed_owners"], "allowed_owners", _OWNER)
+        allowed_owners=_owners(raw["allowed_owners"])
         if "allowed_owners" in raw
         else base.allowed_owners,
         projects=_projects(raw["projects"]) if "projects" in raw else {},

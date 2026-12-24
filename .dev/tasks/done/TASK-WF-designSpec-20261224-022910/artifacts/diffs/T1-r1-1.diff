@@ -1,0 +1,353 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/SKILL.md b/src/superclaude/skills/sc-issue-protocol/SKILL.md
+index 249a89988..aad66e9b5 100644
+--- a/src/superclaude/skills/sc-issue-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-issue-protocol/SKILL.md
+@@ -46,6 +46,7 @@ For issues filed through `/sc:issue --create`, its four templates replace the te
+ | `scripts/build_shortlist.py` | create Wave 1a: checks every saved screen reply (only issue numbers of its own part, every part answered), writes `<D>/shortlist.json` and the judge groups `<D>/group-<g>.json` and `.md`; prints counts or problem lines, never text |
+ | `scripts/validate_related_issues.py` | create Wave 1b: checks the text a judging agent returned for its group (one ruling for every issue of the group, shape, quotes found in their sources, 200-character limit, dependency lines, secret-like text); prints problem lines, never file text |
+ | `scripts/merge_related_issues.py` | create Wave 1b: joins the checked group replies into `<D>/related-issues.md` without any quote of an existing issue, refusing unless every flagged issue has exactly one ruling; prints a count or problem lines, never file text |
++| `scripts/jev_trial.py` | create Wave 1b, after the merge (`start`): records a second, outside pick for 20 checks of IronbellyOrg/IronClaude, prints one status line, changes no ruling or post; `arm` and `report` are run by a person |
+ | `scripts/find_related_comment.py` | create Wave 5 step 0: finds our earlier related comment on the chosen issue by author, marker and `Source:` line and prints only its id or `none`, never comment text |
+ | `scripts/comment_scan.py` | create Wave 5 step 0: scans `related-comment.md` for secret-like text before it is posted; prints kinds, never text |
+ | `scripts/precedent_lookup.py` | create Wave 1c and claim Wave 2c (`find`), create Waves 2, 4 and 5 (`flags`, `render`) and claim Wave 4 (`append`): finds a solved issue's marked precedent comment, filters it by trust and state, matches it, checks its paths against the current tree and writes `<D>/precedent.md`; prints counts and closed words only, never a title, body, comment or summary |
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+new file mode 100644
+index 000000000..0d178daa5
+--- /dev/null
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -0,0 +1,161 @@
++#!/usr/bin/env python3
++"""Recorded-only trial: score every issue with Jev beside the duplicate check (issue 1728).
++
++``/sc:issue --create`` keeps deciding everything. For 20 completed checks of
++IronbellyOrg/IronClaude this script also sends each issue's index line to Jev and
++records what Jev would have picked. Nothing here writes into the draft folder.
++
++Standard library only. To remove the trial: delete this script, its test, the
++``## Jev trial`` section of ``refs/create.md`` and its row in ``SKILL.md``.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import math
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from comment_scan import kinds_found  # noqa: E402
++from origin_repo import ClaimError, read_origin  # noqa: E402
++
++REPO = "IronbellyOrg/IronClaude"
++ISSUE_URL = f"https://github.com/{REPO}/issues/"
++MODEL = "jev-1.14.0"
++LIMIT = 0.23
++TARGET = 20
++BATCH = 32
++FILING_TOKENS = 1_000_000
++REQUEST_TOKENS = 60_000
++QUESTION_TOKENS = 28_000
++BYTES_PER_TOKEN = 3.5
++USD_PER_MTOK = 0.042
++REQUEST_SECONDS = 30
++FILING_SECONDS = 300
++STALE_SECONDS = 600
++LOCK_SECONDS = 2
++
++# name: (question, what "true" means, what "false" means). Copied word for word from
++# the study of issue 1104; a test pins them.
++QUESTIONS = {
++    "shared_work": (
++        "Would finishing `existing_issue` also finish part of the work that `new_issue` asks for?",
++        "Some of what `new_issue` asks for would then already be done.",
++        "All of what `new_issue` asks for would still be left to do.",
++    ),
++    "same_code": (
++        "Would the work in `existing_issue` change a command, file or component that the work in `new_issue` also changes?",
++        "Both name, or clearly need to change, one particular command, file or component.",
++        "They change different things, or share only general words such as issue, agent, skill, test or docs.",
++    ),
++    "needs_existing": (
++        "Does the work in `new_issue` have to wait for the work in `existing_issue`?",
++        "`new_issue` uses something that `existing_issue` has still to build, fix or decide.",
++        "`new_issue` can be done today without anything from `existing_issue`.",
++    ),
++    "needed_by_existing": (
++        "Does the work in `existing_issue` have to wait for the work in `new_issue`?",
++        "`existing_issue` uses something that `new_issue` has still to build, fix or decide.",
++        "`existing_issue` can be done today without anything from `new_issue`.",
++    ),
++}
++
++
++def own_repo() -> bool:
++    """True only when ``origin`` is the trial repository."""
++    try:
++        return read_origin().casefold() == REPO.casefold()
++    except ClaimError:
++        return False
++
++
++def repo_records(draft: str | Path) -> list[dict] | None:
++    """The fetched issues, or None unless origin and every url are the trial repository.
++
++    A missing or unreadable ``candidates.json`` raises: that is an error, not a
++    foreign repository.
++    """
++    if not own_repo():
++        return None
++    records = json.loads((Path(draft) / "candidates.json").read_text(encoding="utf-8"))
++    prefix = ISSUE_URL.casefold()
++    for record in records:
++        if not str(record.get("url", "")).casefold().startswith(prefix):
++            return None
++    return records
++
++
++def description_body(text: str) -> str:
++    """The description without its template heading line."""
++    lines = text.strip().splitlines()
++    if lines and lines[0].startswith("# "):
++        lines = lines[1:]
++    return "\n".join(lines).strip()
++
++
++def filing_id(text: str) -> str:
++    """One filing is one description, whatever its heading or blank lines."""
++    plain = " ".join(description_body(text).split())
++    return hashlib.sha256(plain.encode("utf-8")).hexdigest()[:16]
++
++
++def _dumps(value: object) -> bytes:
++    return json.dumps(value, ensure_ascii=False).encode("utf-8")
++
++
++def _question(number: int, name: str) -> dict:
++    ask, yes, no = QUESTIONS[name]
++    return {
++        "type": "noul",
++        "instructions": {
++            "existing_issue": f"existing_issues.i{number}",
++            "question": ask,
++        },
++        "criteria": {"true": yes, "false": no},
++    }
++
++
++def build_requests(
++    new_issue: str, lines: list[tuple[int, str]]
++) -> tuple[list[bytes], list[int]]:
++    """Request bodies of up to BATCH issues, and the numbers held back as secret-like.
++
++    Each index line sits once, in its request's state; its four questions point to it.
++    """
++    withheld = sorted(number for number, line in lines if kinds_found(line))
++    kept = sorted((n, line) for n, line in lines if n not in set(withheld))
++    bodies = []
++    for start in range(0, len(kept), BATCH):
++        batch = kept[start : start + BATCH]
++        state = {
++            "new_issue": new_issue,
++            "existing_issues": {f"i{n}": line for n, line in batch},
++        }
++        questions = {
++            f"i{n}_{name}": _question(n, name) for n, _ in batch for name in QUESTIONS
++        }
++        bodies.append(_dumps({"model": MODEL, "state": state, "questions": questions}))
++    return bodies, withheld
++
++
++def estimate(size: int) -> int:
++    """Estimated input tokens of ``size`` bytes, on the high side."""
++    return math.ceil(size / BYTES_PER_TOKEN)
++
++
++def over_limit(bodies: list[bytes]) -> bool:
++    """True when the filing, a request, or state plus one question is too big."""
++    total = 0
++    for body in bodies:
++        total += estimate(len(body))
++        data = json.loads(body)
++        longest = max(len(_dumps(q)) for q in data["questions"].values())
++        if (
++            estimate(len(body)) > REQUEST_TOKENS
++            or estimate(len(_dumps(data["state"])) + longest) > QUESTION_TOKENS
++        ):
++            return True
++    return total > FILING_TOKENS
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+new file mode 100644
+index 000000000..b0ce3458a
+--- /dev/null
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -0,0 +1,168 @@
++"""Tests for scripts/jev_trial.py of the issue skill (issue 1728).
++
++Offline: the Jev service is a fake on 127.0.0.1 and every run sits in a temporary
++git repository, so no real trial folder is read or written.
++"""
++
++import hashlib
++import importlib.util
++import json
++import subprocess
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2]
++SCRIPT = ROOT / "src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py"
++OWN = "https://github.com/IronbellyOrg/IronClaude.git"
++URL = "https://github.com/IronbellyOrg/IronClaude/issues/{}"
++
++_spec = importlib.util.spec_from_file_location("jev_trial", SCRIPT)
++jev = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(jev)
++
++
++def _git(cwd, *args):
++    subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True)
++
++
++@pytest.fixture
++def repo(tmp_path, monkeypatch):
++    """A temporary checkout whose origin is the trial repository; cwd is inside it."""
++    path = tmp_path / "checkout"
++    path.mkdir()
++    _git(path, "init", "-q")
++    _git(path, "remote", "add", "origin", OWN)
++    monkeypatch.chdir(path)
++    return path
++
++
++def _record(number, body="Plain body.", url=None):
++    return {
++        "number": number,
++        "id": 9000 + number,
++        "title": f"Title {number}",
++        "state": "OPEN",
++        "url": url or URL.format(number),
++        "body": body,
++        "labels": [],
++    }
++
++
++def _draft(repo, records, description="Add a retry button.", name="draft"):
++    draft = repo / name
++    draft.mkdir()
++    (draft / "candidates.json").write_text(json.dumps(records), encoding="utf-8")
++    (draft / "description.md").write_text(
++        f"# Description given to /sc:issue --create\n\n{description}\n",
++        encoding="utf-8",
++    )
++    return draft
++
++
++# --- the request ------------------------------------------------------------------
++
++
++def _lines(count):
++    return [(n, f"#{n} [OPEN] Line-{n}-mark") for n in range(1, count + 1)]
++
++
++def test_every_line_appears_once_and_four_questions_point_to_it():
++    bodies, withheld = jev.build_requests("New thing.", list(reversed(_lines(70))))
++    assert withheld == []
++    parsed = [json.loads(body) for body in bodies]
++    assert [len(p["state"]["existing_issues"]) for p in parsed] == [32, 32, 6]
++    assert [p["model"] for p in parsed] == [jev.MODEL] * 3
++    text = b"".join(bodies).decode("utf-8")
++    numbers = []
++    for request in parsed:
++        for key in request["state"]["existing_issues"]:
++            number = int(key[1:])
++            numbers.append(number)
++            assert text.count(f"Line-{number}-mark") == 1
++            for name in jev.QUESTIONS:
++                question = request["questions"][f"i{number}_{name}"]
++                assert question["type"] == "noul"
++                assert question["instructions"]["existing_issue"] == (
++                    f"existing_issues.{key}"
++                )
++        assert len(request["questions"]) == 4 * len(request["state"]["existing_issues"])
++    assert numbers == list(range(1, 71))
++
++
++def test_no_issue_gives_no_request():
++    assert jev.build_requests("New thing.", []) == ([], [])
++
++
++def test_the_question_wording_is_pinned():
++    digest = hashlib.sha256(
++        json.dumps(jev.QUESTIONS, sort_keys=True).encode("utf-8")
++    ).hexdigest()
++    assert digest == "74c4b6b8526fc877fa6648ea99d6a13edb0190c7a28c37caa84a536b4676ec2b"
++
++
++def test_a_secret_like_line_is_withheld_and_the_rest_is_unchanged():
++    lines = _lines(3)
++    lines[1] = (2, "#2 [OPEN] password: hunter2hunter2")
++    bodies, withheld = jev.build_requests("New thing.", lines)
++    assert withheld == [2]
++    state = json.loads(bodies[0])["state"]["existing_issues"]
++    assert state == {"i1": lines[0][1], "i3": lines[2][1]}
++    assert b"hunter2hunter2" not in bodies[0]
++
++
++@pytest.mark.parametrize(
++    "constant", ["FILING_TOKENS", "REQUEST_TOKENS", "QUESTION_TOKENS"]
++)
++def test_each_size_limit_holds_at_the_limit_and_fails_one_above(monkeypatch, constant):
++    bodies, _ = jev.build_requests("New thing.", _lines(40))
++    parsed = [json.loads(body) for body in bodies]
++    size = {
++        "FILING_TOKENS": sum(jev.estimate(len(b)) for b in bodies),
++        "REQUEST_TOKENS": max(jev.estimate(len(b)) for b in bodies),
++        "QUESTION_TOKENS": max(
++            jev.estimate(
++                len(jev._dumps(p["state"]))
++                + max(len(jev._dumps(q)) for q in p["questions"].values())
++            )
++            for p in parsed
++        ),
++    }[constant]
++    before = list(bodies)
++    monkeypatch.setattr(jev, constant, size)
++    assert jev.over_limit(bodies) is False
++    monkeypatch.setattr(jev, constant, size - 1)
++    assert jev.over_limit(bodies) is True
++    assert bodies == before  # nothing is ever cut
++
++
++# --- the repository and the filing ------------------------------------------------
++
++
++def test_only_the_trial_repository_gives_records(repo):
++    draft = _draft(repo, [_record(1)])
++    assert [r["number"] for r in jev.repo_records(draft)] == [1]
++    _git(repo, "remote", "set-url", "origin", OWN.lower())
++    assert jev.repo_records(draft) is not None
++    for origin in (
++        "https://github.com/IronbellyOrg/IronClaudeX.git",
++        "https://github.com/Somebody/IronClaude.git",
++        "https://gitlab.com/IronbellyOrg/IronClaude.git",
++    ):
++        _git(repo, "remote", "set-url", "origin", origin)
++        assert jev.repo_records(draft) is None, origin
++    _git(repo, "remote", "remove", "origin")
++    assert jev.repo_records(draft) is None
++
++
++def test_one_foreign_url_refuses_the_whole_list(repo):
++    foreign = _record(2, url="https://github.com/Somebody/Else/issues/2")
++    assert jev.repo_records(_draft(repo, [_record(1), foreign])) is None
++
++
++def test_filing_id_ignores_the_heading_and_blank_lines():
++    one = "# Description given to /sc:issue --create\n\nAdd a button.\nMore.\n"
++    two = "# Another heading\nAdd a button.\n\n\nMore."
++    assert jev.filing_id(one) == jev.filing_id(two)
++    assert len(jev.filing_id(one)) == 16
++    assert jev.filing_id(one) != jev.filing_id(one + "Changed.")

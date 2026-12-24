@@ -28,6 +28,20 @@ def _load(name):
     return json.loads((_RULESETS / f"{name}.json").read_text(encoding="utf-8"))
 
 
+# Only the development branch requires a check (issue 1736). 15368 is the GitHub Actions app.
+_DEVELOPMENT_FILE = f"protect-{roles(_REPO)['development']}"
+_REQUIRED_CHECK = {
+    "type": "required_status_checks",
+    "parameters": {
+        "strict_required_status_checks_policy": False,
+        "do_not_enforce_on_create": False,
+        "required_status_checks": [
+            {"context": "Evidence guard", "integration_id": 15368}
+        ],
+    },
+}
+
+
 # Other IronbellyOrg repos (issue 837): ruleset files derived from protect-master, one table of targets.
 _OTHER = _RULESETS / "other-repos"
 
@@ -91,11 +105,11 @@ def test_branch_rulesets(name, ref):
     # Named explicitly: the default branch moved to integration, so ~DEFAULT_BRANCH would miss master.
     assert data["conditions"]["ref_name"] == {"include": [ref], "exclude": []}
     assert data["bypass_actors"] == [_ADMIN_PR_BYPASS]
-    assert sorted(r["type"] for r in data["rules"]) == [
-        "deletion",
-        "non_fast_forward",
-        "pull_request",
-    ]
+    types = ["deletion", "non_fast_forward", "pull_request"]
+    if name == _DEVELOPMENT_FILE:
+        types.append("required_status_checks")
+        assert _REQUIRED_CHECK in data["rules"]
+    assert sorted(r["type"] for r in data["rules"]) == types
     pr = next(r for r in data["rules"] if r["type"] == "pull_request")
     # Issue 900: one approving review, and it must come from the code owner of a
     # protected path (the issue-watch approvers lists and CODEOWNERS).
@@ -122,7 +136,10 @@ def test_owner_command_body_files_are_the_shipped_rulesets(name):
     copy = _PACKAGE_ARTIFACTS / f"{name}.json"
     if not copy.exists():
         pytest.skip("the plan package is not in this checkout")
-    assert json.loads(copy.read_text(encoding="utf-8")) == _load(name)
+    shipped = _load(name)
+    # The copies predate the required check (issue 1736) and stay as they were sent.
+    shipped["rules"] = [r for r in shipped["rules"] if r != _REQUIRED_CHECK]
+    assert json.loads(copy.read_text(encoding="utf-8")) == shipped
 
 
 def test_tag_ruleset():
@@ -154,6 +171,11 @@ def test_guide_has_apply_and_check_commands():
     assert "gh api --method POST repos/IronbellyOrg/IronClaude/rulesets --input" in text
     assert "rules/branches/master" in text
     assert "enforcement=disabled" in text
+    assert "Evidence guard" in text
+    assert (
+        "gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/28081844 "
+        "--input .github/rulesets/protect-integration.json"
+    ) in text
     for name in (*_BRANCH_FILES, "protect-release-tags"):
         assert f".github/rulesets/{name}.json" in text
 

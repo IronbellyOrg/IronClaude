@@ -1,0 +1,51 @@
+diff --git a/.dev/brainstorms/20261224-jev-duplicate-check-trial/merged-requirements.md b/.dev/brainstorms/20261224-jev-duplicate-check-trial/merged-requirements.md
+index 8eb9b0847..187af8427 100644
+--- a/.dev/brainstorms/20261224-jev-duplicate-check-trial/merged-requirements.md
++++ b/.dev/brainstorms/20261224-jev-duplicate-check-trial/merged-requirements.md
+@@ -140,3 +140,15 @@ File `tests/skills/test_issue_jev_trial.py`, with a fake service and a temporary
+ - **Outside text:** an IronClaude issue or a description may quote another project; only pattern-matched secrets are held back, and patterns are not proof.
+ - **Records live under the main checkout's `.dev/`.** `git clean -x` would delete them, and they are lost if the repository is re-cloned.
+ - **A model retirement or gateway change mid-trial** turns later filings into "not run".
++
++## Override by coordinator order of 2026-12-24
++
++The coordinator's order of 2026-12-24 replaces parts of the text above. The lines above stay as they were approved; where they differ, this section holds.
++
++- Requirement 17 (each issue line once): replaced. Each issue's index line is repeated inside each of its four questions (`instructions.existing_issue`), the form measured by the study of issue 1104. The question texts are unchanged.
++- Requirement 16 (lines in a shared state): the state now holds `new_issue` only. Groups of 32 and the sending rules are unchanged.
++- Requirement 19 (1,000,000 estimated tokens a filing): replaced by 2,000,000. The limits of 60,000 a request and 28,000 for the state plus the longest question stay.
++- Requirement 23 (the secret check on the issue line): replaced. An issue is left out and its number recorded as withheld when its title, its whole body (alone and joined after the title) or its index line looks secret-like. The check of the description is unchanged.
++- "Report contents" (the request form had no accuracy test before this): the report now says the form was tested only on issue pairs already seen, not on new filings.
++- Older wording that follows from the replaced rules: where "In plain words", requirement 5, test T1 or "Risks" speak of pointers or of a shorter new request form, there is none now. Test T6's secret in a line now covers title, body and line.
++- The size and cost figures in "Paid steps" and under it are for the old form. The study of issue 1731 gives about 911,000 estimated tokens a filing at 685 issues, so 20 filings are about 18.2 million, about 0.77 USD at the list price, and at most 1.68 USD at the new limit. These are tuning figures on pairs already seen.
+diff --git a/.dev/issues/1728/follow-up-issue.md b/.dev/issues/1728/follow-up-issue.md
+new file mode 100644
+index 000000000..a778349c0
+--- /dev/null
++++ b/.dev/issues/1728/follow-up-issue.md
+@@ -0,0 +1,25 @@
++# Jev trial script: known gaps, first that a second `arm` while paused rewrites the stored readings
++
++## In plain words
++
++Background: issue 1728 runs an outside scoring model, Jev, beside the duplicate check of `/sc:issue --create` for 20 filings and only records what it would have picked. The script is `src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py`. Its review left the gaps below.
++What each answer does: No answer needed.
++Risks: the first point can change the rules of the trial partway through. Until it is fixed, resume a paused trial by renaming the settings file back, and do not run `arm`.
++
++**Priority.** Medium: the first point has a workaround, and the others are rare or mostly affect the figures.
++
++## Points
++
++1. A second `arm` (without `--draft`) while the trial is paused (settings file renamed) switches it on again and rewrites the stored readings.
++2. A counted filing can print `skipped`: any error after its record is made ends the line that way, also after the requests went out.
++3. If the trial lock is busy for over 2 seconds, today's figures and the held-back list are not saved, although the requests go out.
++4. A reply with no declared length and not sent in chunks, cut off on the way, reads as `bad_reply`, not `network`.
++5. An empty `--draft` value is treated as the second `arm` call.
++6. The saved score limit is only printed in the report; the list and the coverage use the limit in the code.
++7. A partly failed filing counts as "known" in the report's token and cost totals.
++8. Two filings can get the same position number in a very unlikely case: a filing whose list holds another project's issue is removed after a later filing was counted.
++9. The shared secret scanner (`comment_scan.py`) misses a password with a comma or semicolon among its first three characters, so such an issue is not held back and such a description is sent too. The scanner is older than this script.
++
++## Done when
++
++- [ ] Each point is fixed with a test, or recorded as accepted, and `uv run pytest tests/skills/test_issue_jev_trial.py` passes.

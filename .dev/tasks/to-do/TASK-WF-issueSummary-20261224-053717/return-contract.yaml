@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261224-053129
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 9, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 8dfee81e91dae8ac2f5c80885241331582bf67643be8f77e4bca694eb62c48cb
+status: success
+slug: TASK-WF-issueSummary-20261224-053717
+plan_path: ./TASK-WF-issueSummary-20261224-053717.md
+source_path: ./source.md
+source_origin: .dev/issues/1735/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1735/.dev/reflect/pre-TASK-WF-issueSummary-20261224-050910/final-review.md
+unresolved:
+  - "First review ran as partial: the two review cards were not combined by the debate step (single-reviewer fallback)."
+  - "Final review Medium, not repaired: no acceptance check covers the warning texts 'no successful run since' and 'reason_code=none recorded'."
+  - "medium-ids could not read 5 medium rows of earlier reports; the four readable ids were repaired."

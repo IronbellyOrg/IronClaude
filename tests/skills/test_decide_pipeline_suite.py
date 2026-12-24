@@ -583,6 +583,7 @@ LISTED_USES = (
     ("cli/asks/decision_store.py", "_COPY_CHUNK = 1 << 20", "copy chunk size"),
     ("cli/coord_watch/changes.py", "BOOTSTRAP_LINES = 20", "rows listed"),
     ("cli/coord_watch/pending.py", "KEEP_EVENTS = 20", "events kept"),
+    ("cli/engine/orca.py", "MAX_RUN_PAGES = 20", "the most pages read"),
     ("cli/evidence/secrets.py", "_CHUNK = 1 << 20", "read chunk size"),
     ("cli/evidence/spool.py", "handle.read(1 << 20)", "read block size"),
     ("cli/evidence/summarize.py", "number <= 20", "lines kept from the start"),
@@ -623,6 +624,11 @@ LISTED_USES = (
         "skills/sc-issue-protocol/scripts/clickup_claim.py",
         "DEFAULT_MAX_PAGES = 20",
         "pages read",
+    ),
+    (
+        "skills/sc-issue-protocol/scripts/jev_trial.py",
+        "TARGET = 20",
+        "filings the trial records",
     ),
     (
         "skills/sc-issue-protocol/scripts/precedent_lookup.py",

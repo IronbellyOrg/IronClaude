@@ -1,0 +1,14 @@
+13d72f5b5ebffa0dae2655b0bf78420dbff51441 379e12ce1b5331cbd784c88ef56d729ecee8ed79
+T1.AC1 met: `src/superclaude/cli/issue_watch/defaults.py:37`, `src/superclaude/cli/issue_watch/dispatch.py:386`, `src/superclaude/cli/issue_watch/repos.py:140`, `tests/issue_watch/test_repos.py:408`
+T1.AC2 met: `src/superclaude/cli/issue_watch/dispatch.py:95`, `src/superclaude/cli/issue_watch/cli.py:563`, `tests/issue_watch/test_cli.py:3220`, `tests/issue_watch/test_repos.py:427`
+T1.AC3 met: `src/superclaude/cli/issue_watch/cycle.py:325`, `tests/issue_watch/test_cycle.py:6274`
+T1.AC4 met: `src/superclaude/cli/issue_watch/defaults.py:102`, `tests/issue_watch/test_defaults.py:148`
+T1.AC5 met: `src/superclaude/cli/issue_watch/dispatch.py:226`, `src/superclaude/cli/issue_watch/dispatch.py:427` (runs before the first-run retry at `dispatch.py:456`, as the coordinator instruction asks), `tests/issue_watch/test_dispatch.py:886`
+T1.AC6 met: `tests/issue_watch/test_defaults.py:170`, `scripts/worktree_cleanup.py:88`
+T1.AC7 met: `src/superclaude/cli/issue_watch/dispatch.py:306`
+T1.AC8 unmet [F1.1]: `tests/issue_watch/test_cycle.py:1190`. The recorded run shows 6771 passed (`.dev/tasks/to-do/TASK-WF-designSpec-20261224-005112/artifacts/t1-test.log:102`).
+T1.AC9 met: `src/superclaude/cli/issue_watch/cli.py:586`
+
+F1.1 sev=blocking trigger=B1 ac=T1.AC8 at=tests/issue_watch/test_cycle.py:1190 anchor="Tests that use another owner in a config or defaults file are updated, among them `_OTHER_REPO` (`test_cycle.py:6191`), `test_cycle.py:1190`" chk=ynnn family=named-test-not-updated fix=change "octo/repo" to "IronbellyGroup/repo" at lines 1190 and 1196 covers="Tests that use another owner in a config or defaults file are updated" first=start origin=inherited: The test the criterion names still uses another owner. It passes only because it builds the config object directly (`tests/issue_watch/conftest.py:480`) and never goes through the loader that now refuses that owner.
+F1.2 sev=blocking trigger=B2 ac=scope at=src/superclaude/cli/issue_watch/dispatch.py:95 anchor=src/superclaude/cli/issue_watch/dispatch.py:427 chk=nynn family=skip-reason-source fix=replace "(from the repo list)" with wording that also covers the config file's `repo` owner first=A1 origin=new: The skip message says it comes from the repository list, but the new check also gives this skip for a repository the list kept, because the owner in its config file is left out on this computer.
+F1.3 sev=minor trigger=none ac=T1.AC5 at=tests/issue_watch/test_dispatch.py:851 anchor=src/superclaude/cli/issue_watch/dispatch.py:226 chk=nnnn family=case-fold-untested fix=set `ONLY_ORG` to `allowed_owners=("ironbellyorg",)` first=A1 origin=new: The code ignores letter case correctly, but no new test would fail if the new owner check compared case exactly.

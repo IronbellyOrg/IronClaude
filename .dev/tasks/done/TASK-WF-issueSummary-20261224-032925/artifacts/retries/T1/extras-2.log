@@ -1,0 +1,2 @@
+pytest tests/skills/test_issue_jev_forms.py: 18 passed, 1 warning
+ruff check: All checks passed!

@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261224-022248
++slug: TASK-WF-designSpec-20261224-022910
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -96,6 +96,7 @@
+ Acceptance criteria:
+ - `today` returns the shortlist numbers, the Duplicate and Overlap numbers, part and group counts, characters handed over, screen and judge seconds from file times, and `unavailable` for today's tokens and cost.
+ - `comparison.md` is written only when 20 records exist and none is running, by temporary file and `os.link`; a finished report is never rewritten and a write killed midway leaves no partial `comparison.md`.
++- The sender that finishes the 20th record leaves `comparison.md` with no further command; if it is due but missing, also after a killed sender's record passes 600 seconds, `report` writes it (F1).
+ - On a fixture the figures match: Duplicate and Overlap coverage (n of m, per kind and total, "cannot be judged" when m is 0), every miss with score and rank, one row per filing including `not_run` ones, list lengths, times, tokens, cost, withheld targets listed and left out of coverage, and coverage and list length at 0.10, 0.15, 0.23 and 0.35 marked as looked at afterwards.
+ - The report prints the stored readings beside the figures, marks none as met and holds the limits sentence list of the requirements file.
+ - `report` prints the report path once it exists, else `<n> of 20 recorded, <r> still running`, and exits 0.
+@@ -124,7 +125,8 @@
+ - It returns while the fake server still holds its reply; the sender runs in its own session with its output discarded and completes the record.
+ - Another repository or a foreign candidate url sends nothing and leaves no record.
+ - The same description counts once; a 21st filing sends nothing and prints `full`.
+-- A 20th filing that is `not_run` before sending still produces `comparison.md`.
++- A 20th filing that is `not_run` before sending still produces `comparison.md`, and any later `start` writes it if it is due but missing (F1).
++- An issue whose line holds secret-like text is in no request, and after `start` its number is in the record's `withheld` list, for an `ok` and for a `not_run: no_key` record; an `ok` filing sends all other issues (F2).
+ - Start state: none, reads no runtime id at start: ./source.md:56
+ - `uv run pytest tests/skills/test_issue_jev_trial.py -v` passes.
+ 

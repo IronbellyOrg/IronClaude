@@ -91,9 +91,9 @@ def test_every_watcher_literal_argv_fits_the_wake_policy():
         source = path.read_text(encoding="utf-8")
         assert misfits(source, "watch") == [], path.name
         found += len(argv_literals(source))
-    # the send of send.py plus the run-list and the origin read of target.py; a fourth argv
-    # literal must be looked at
-    assert found == 3
+    # the send of send.py plus the origin read of target.py (the Run list argv is in
+    # ``engine/orca.py``); a third argv literal must be looked at
+    assert found == 2
 
 
 def test_a_watcher_literal_outside_the_wake_policy_is_flagged():
@@ -359,10 +359,8 @@ def test_the_inbox_process_start_checks_the_peek_template_before_it_starts():
 def test_the_literals_are_found_at_all():
     # a floor, so a changed walker cannot pass with zero literals
     asks = sum(len(argv_literals(p.read_text(encoding="utf-8"))) for p in ASKS)
-    assert (
-        asks >= 4
-    )  # run-list, send, git, automations list (create is built in a helper)
-    assert len(argv_literals(LEDGER.read_text(encoding="utf-8"))) >= 4
+    assert asks >= 3  # send, git, automations list (create is built in a helper)
+    assert len(argv_literals(LEDGER.read_text(encoding="utf-8"))) >= 3
 
 
 def test_a_literal_outside_the_policy_is_flagged(tmp_path: Path):

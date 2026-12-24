@@ -18,6 +18,7 @@ from superclaude.cli.asks import module as ask_module
 from superclaude.cli.asks.decision_fold import fold
 from superclaude.cli.asks.decision_store import LOCK_NAME, read_source
 from superclaude.cli.coord_watch import target as watch_target
+from superclaude.cli.engine import orca as engine_orca
 from superclaude.cli.engine import registry, worker
 from superclaude.cli.engine.contract import ModuleContext, ModuleOutput
 from superclaude.cli.engine.state import (
@@ -34,6 +35,8 @@ from .test_decision_append import lines_of
 from .test_decision_rollup import FakeGit, porcelain
 
 OTHER = "run_ffffffffffff"
+# the real lookup, kept before ``env`` replaces it
+REAL_FIND = watch_target.find_coordinator_run
 MODULE = ask_module.MODULE
 ASK_ID = "ask1:S1:rec:u-1#0"
 
@@ -595,3 +598,23 @@ def test_a_module_budget_under_the_reserve_leaves_the_mirror_pending_and_the_nex
     later = run_module(ctx_of(env, scan))
 
     assert later.reason is None and mirror.read_bytes() == env.work_file.read_bytes()
+
+
+def test_a_coordinator_run_on_the_second_page_gets_the_ask(env, monkeypatch):
+    """Issue 1735: the real lookup reads every page, so the missed question is passed on."""
+    monkeypatch.setattr(watch_target, "find_coordinator_run", REAL_FIND)
+    monkeypatch.setattr(watch_target, "_origin_name", lambda ctx: ("IronClaude", ""))
+
+    def run_list(argv):
+        # not the Run the scan names: a lookup that finds nothing falls back to that one
+        row = {"id": OTHER, "objective": "COORD-IronClaude: relay"}
+        later = "--cursor" in argv
+        result = {"runs": [row]} if later else {"runs": [], "nextCursor": "c1"}
+        return 0, json.dumps({"ok": True, "result": result})
+
+    monkeypatch.setattr(engine_orca, "orca_runner", run_list)
+
+    run_module(ctx_of(env, payload_of(env.tmp, [an_ask()])))
+
+    [send] = sends(env)
+    assert send[send.index("--to") + 1] == f"run:{OTHER}"

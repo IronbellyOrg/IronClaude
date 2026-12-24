@@ -1,0 +1,27 @@
+issue_pipeline exit=0
+sweep exit=0
+observe exit=0
+asks exit=0
+swarm exit=0
+issue_watch exit=0
+pr_submit exit=0
+cli exit=0
+review exit=1
+skills exit=0
+rest exit=0
+hooks exit=0
+== asks.log: 1658 passed, 1 warning in 56.89s
+== cli.log: 2834 passed, 5 skipped, 6 warnings in 132.31s (0:02:12)
+== hooks.log: 6213 passed, 8 skipped, 1 xfailed, 1 warning in 1195.50s (0:19:55)
+== issue_pipeline.log: 2271 passed, 1 warning in 28.58s
+== issue_watch.log: 4485 passed, 1 warning in 83.62s (0:01:23)
+== observe.log: 1971 passed, 1 warning in 54.93s
+== pr_submit.log: 2838 passed, 1 skipped, 6 xfailed, 1 warning in 106.96s (0:01:46)
+== rest.log: 10750 passed, 35 skipped, 19 warnings in 1142.11s (0:19:02)
+== review.log: 1 failed, 2617 passed, 3 skipped, 1 warning in 153.55s (0:02:33)
+FAILED tests/review/decide/test_decide_permissions.py::test_the_session_reaches_no_key_and_writes_only_its_run_folder[skill]
+== skills.log: 10633 passed, 18 skipped, 3 xfailed, 1 warning in 1142.50s (0:19:02)
+== swarm.log: 3315 passed, 23 skipped, 1 warning in 73.82s (0:01:13)
+== sweep.log: 1777 passed, 1 warning in 33.55s
+
+[exited with code 0]

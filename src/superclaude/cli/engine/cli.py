@@ -25,6 +25,7 @@ SCHEMA_VERSION = 1
 HEALTH_STALE_S = (
     600  # a tick module whose last complete scan is older than this is unhealthy
 )
+WARN_DEGRADED_S = 3600  # degraded for this long: ``status`` adds a warning line
 
 
 @click.group("engine")
@@ -155,6 +156,18 @@ def _age_s(state: Any, now: datetime) -> int | None:
     return max(0, int((now - stamp).total_seconds()))
 
 
+def _warning(name: str, state: Any, now: datetime) -> str | None:
+    """The warning line of a module with no success for an hour since it first ended degraded."""
+    since = None if state is None else parse_time(state.degraded_since or "")
+    if since is None or (now - since).total_seconds() < WARN_DEGRADED_S:
+        return None
+    return (
+        f"WARNING: {name} degraded: no successful run since {state.degraded_since} "
+        f"({int((now - since).total_seconds() // 60)} min), "
+        f"reason_code={state.reason_code or 'none recorded'}"
+    )
+
+
 def _status(root: Path, now: datetime) -> dict[str, Any]:
     from . import registry
 
@@ -172,6 +185,8 @@ def _status(root: Path, now: datetime) -> dict[str, Any]:
             row["state_problem"] = problem
             row["health"] = _health(state, problem, now)
             row["age_s"] = _age_s(state, now)
+            if warning := _warning(spec.name, state, now):
+                row["warning"] = warning
         rows.append(row)
     return {
         "schema_version": SCHEMA_VERSION,
@@ -200,6 +215,8 @@ def _echo_rows(rows: list[dict[str, Any]]) -> None:
             if record["status"] == "running":  # a killed attempt stays running
                 line += f" running_since={record['started_at']}"
         click.echo(line)
+        if "warning" in row:
+            click.echo(row["warning"])
 
 
 def _workspace_status(workspace: str, as_json: bool) -> None:

@@ -118,6 +118,8 @@ class FakeProcs:
             "orchestration",
             "run-list",
             "--json",
+            "--limit",
+            "100",
         ]:
             if self.run_list_hook is not None:
                 self.run_list_hook()
@@ -239,7 +241,13 @@ def test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadlin
         *("--limit", "200", "--json"),
     ]
     assert [c[0] for c in procs.calls] == ["git", procs.orca, procs.orca]
-    assert procs.calls[1][1:] == ["orchestration", "run-list", "--json"]
+    assert procs.calls[1][1:] == [
+        "orchestration",
+        "run-list",
+        "--json",
+        "--limit",
+        "100",
+    ]
 
 
 # --- what the source reports --------------------------------------------------------------------
@@ -788,7 +796,7 @@ def test_a_fake_orca_executable_is_peeked_and_the_mailbox_is_left_alone(
         tmp_path / "bin",
         f'echo "$@" >> "{log}"\n'
         'case "$*" in\n'
-        f'  "orchestration run-list --json") cat "{runs}" ;;\n'
+        f'  "orchestration run-list --json --limit 100") cat "{runs}" ;;\n'
         f'  "orchestration inbox "*) cat "{mailbox}" ;;\n'
         f'  *) : > "{consumed}"; cat "{mailbox}" ;;\n'
         "esac\n",
@@ -800,7 +808,7 @@ def test_a_fake_orca_executable_is_peeked_and_the_mailbox_is_left_alone(
 
     assert [m.id for m in messages] == ["msg_1"] and source.unscanned is None
     assert log.read_text(encoding="utf-8").splitlines() == [
-        "orchestration run-list --json",
+        "orchestration run-list --json --limit 100",
         f"orchestration inbox --terminal run:{RUN} --limit 200 --json",
     ]
     assert not consumed.exists()  # no consuming read was started
@@ -813,7 +821,7 @@ def test_a_hung_peek_is_stopped_inside_the_budget(tmp_path, monkeypatch):
     script = write_fake_orca(
         tmp_path / "bin",
         'case "$*" in\n'
-        f'  "orchestration run-list --json") cat "{runs}" ;;\n'
+        f'  "orchestration run-list --json --limit 100") cat "{runs}" ;;\n'
         "  *) exec sleep 30 ;;\n"
         "esac\n",
     )

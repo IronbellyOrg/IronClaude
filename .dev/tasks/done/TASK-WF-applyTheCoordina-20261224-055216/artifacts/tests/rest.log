@@ -1,0 +1,228 @@
+........................................................................ [  0%]
+........................................................................ [  1%]
+.........................................s...s.......................... [  2%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 14%]
+........................................ss.............................. [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 30%]
+.sss.................................................................... [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 40%]
+..............................................................s......... [ 41%]
+........................................s............................... [ 42%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+.................................s...................................... [ 52%]
+...........................................................s............ [ 52%]
+........................................................................ [ 53%]
+.................................................sssssss................ [ 54%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 56%]
+...........................................s............................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+.....................s................................................s. [ 78%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+ssssssssss.............................................................. [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 88%]
+......................................sss............................... [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+........................................................                 [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+tests/identity/test_workflow_aggregators.py::test_the_edited_workflow_passes_every_rule
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant3_PersistentArtifact::test_canonical_subdirs_all_present
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'observed_subdirs' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant4_ZeroTrustQA::test_pass_bullet_byte_identical
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'rf_qa_text' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/ci_support/test_lanes.py::test_table_has_one_lane_per_shard_and_the_three_other_lanes
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/test_lanes.py:46: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    table = lanes.load_lanes()
+
+tests/ci_support/test_lanes.py::test_table_has_one_lane_per_shard_and_the_three_other_lanes
+tests/ci_support/test_selection_lane.py::test_the_lane_names_of_the_real_table_are_the_shards_and_three_more
+tests/ci_support/test_selection_lane.py::test_an_unknown_lane_exits_2_and_names_the_lanes
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.py:138: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    return [lane["name"] for lane in load_lanes(path)["lanes"]]
+
+tests/ci_support/test_lanes.py::test_table_has_one_lane_per_shard_and_the_three_other_lanes
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.py:152: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    for entry in load_lanes(path)["lanes"]:
+
+tests/ci_support/test_lanes.py::test_every_shard_lane_carries_the_group_big_and_its_index
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/test_lanes.py:71: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    table = lanes.load_lanes()
+
+tests/ci_support/test_lanes.py::test_expected_artifacts_for_each_event
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/test_lanes.py:83: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    count = lanes.load_lanes()["shards"]
+
+tests/ci_support/test_lanes.py::test_expected_artifacts_for_each_event
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.py:145: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    for lane in load_lanes(path)["lanes"]
+
+tests/ci_support/test_selection_check.py::test_the_compare_command_prints_the_expected_notes_and_exits_zero
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/test_selection_check.py:1081: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    count = cli.lanes.load_lanes()["shards"]
+
+tests/ci_support/test_selection_lane.py::test_a_shard_lane_gives_the_files_of_its_shard_and_the_serial_ignore
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/test_selection_lane.py:26: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    count = cli.lanes.load_lanes()["shards"]
+
+tests/ci_support/test_selection_lane.py::test_the_lane_names_of_the_real_table_are_the_shards_and_three_more
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/test_selection_lane.py:38: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    count = cli.lanes.load_lanes()["shards"]
+
+tests/ci_support/test_selection_lane.py::test_a_shard_lane_without_an_assignment_is_an_error
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/test_selection_lane.py:48: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    table = cli.lanes.load_lanes()
+
+tests/identity/test_workflow_aggregators.py::test_the_edited_workflow_passes_every_rule
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/identity/test_workflow_aggregators.py:308: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1728/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1728
+    return lanes.load_lanes()
+
+tests/pipeline/test_release_gate_validation.py::TestKnownBugPatterns::test_wrong_operand_state_mutation_detected
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/src/superclaude/cli/pipeline/invariant_pass.py:107: UserWarning: Duplicate variable_name '_loaded_start_index' in scope 'class-level' (occurrence #2)
+    warnings = check_duplicate_variables(entries)
+
+tests/pipeline/test_release_gate_validation.py::TestKnownBugPatterns::test_sentinel_ambiguity_detected
+  /home/coder/workspaces/worktrees/IronClaude/issue-1728/src/superclaude/cli/pipeline/invariant_pass.py:107: UserWarning: Duplicate variable_name '_replayed_event_offset' in scope 'class-level' (occurrence #2)
+    warnings = check_duplicate_variables(entries)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10750 passed, 35 skipped, 19 warnings in 1394.68s (0:23:14)

@@ -1,0 +1,187 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+index bfd6ac194..f3b759cad 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -53,7 +53,7 @@ MODEL = "jev-1.14.0"
+ LIMIT = 0.23
+ TARGET = 20
+ BATCH = 32
+-FILING_TOKENS = 1_000_000
++FILING_TOKENS = 2_000_000  # coordinator order of 2026-12-24; was 1,000,000
+ REQUEST_TOKENS = 60_000
+ QUESTION_TOKENS = 28_000
+ BYTES_PER_TOKEN = 3.5
+@@ -113,7 +113,7 @@ LIMITS_OF_REPORT = (
+     "Jev found anything that screen missed.",
+     "Today's tokens and cost are unavailable.",
+     "Jev's time is for one-at-a-time sending.",
+-    "The request form had no accuracy test before this trial.",
++    "The request form was tested only on issue pairs already seen, not on new filings.",
+     "A session that skips the step leaves no trace, so this counts recorded filings "
+     "only.",
+     COUNTING_LIMIT,
+@@ -209,14 +209,11 @@ def _dumps(value: object) -> bytes:
+     return json.dumps(value, ensure_ascii=False).encode("utf-8")
+ 
+ 
+-def _question(number: int, name: str) -> dict:
++def _question(line: str, name: str) -> dict:
+     ask, yes, no = QUESTIONS[name]
+     return {
+         "type": "noul",
+-        "instructions": {
+-            "existing_issue": f"existing_issues.i{number}",
+-            "question": ask,
+-        },
++        "instructions": {"existing_issue": line, "question": ask},
+         "criteria": {"true": yes, "false": no},
+     }
+ 
+@@ -226,19 +223,19 @@ def build_requests(
+ ) -> tuple[list[bytes], list[int]]:
+     """Request bodies of up to BATCH issues, and the numbers held back as secret-like.
+ 
+-    Each index line sits once, in its request's state; its four questions point to it.
++    The state holds the new issue only. Each issue's index line is repeated inside each
++    of its four questions, the form measured by the study of issue 1104.
+     """
+     withheld = sorted(number for number, line in lines if kinds_found(line))
+     kept = sorted((n, line) for n, line in lines if n not in set(withheld))
+     bodies = []
+     for start in range(0, len(kept), BATCH):
+         batch = kept[start : start + BATCH]
+-        state = {
+-            "new_issue": new_issue,
+-            "existing_issues": {f"i{n}": line for n, line in batch},
+-        }
++        state = {"new_issue": new_issue}
+         questions = {
+-            f"i{n}_{name}": _question(n, name) for n, _ in batch for name in QUESTIONS
++            f"i{n}_{name}": _question(line, name)
++            for n, line in batch
++            for name in QUESTIONS
+         }
+         bodies.append(_dumps({"model": MODEL, "state": state, "questions": questions}))
+     return bodies, withheld
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+index d30ca3f09..44f1bd0f3 100644
+--- a/tests/skills/test_issue_jev_trial.py
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -75,27 +75,45 @@ def _lines(count):
+     return [(n, f"#{n} [OPEN] Line-{n}-mark") for n in range(1, count + 1)]
+ 
+ 
+-def test_every_line_appears_once_and_four_questions_point_to_it():
+-    bodies, withheld = jev.build_requests("New thing.", list(reversed(_lines(70))))
++def _asked(request):
++    """The issue numbers of one request, in the order they are asked."""
++    return list(dict.fromkeys(int(q.split("_")[0][1:]) for q in request["questions"]))
++
++
++def test_each_issue_line_sits_inside_each_of_its_four_questions():
++    lines = _lines(70)
++    bodies, withheld = jev.build_requests("New thing.", list(reversed(lines)))
+     assert withheld == []
+     parsed = [json.loads(body) for body in bodies]
+-    assert [len(p["state"]["existing_issues"]) for p in parsed] == [32, 32, 6]
+-    assert [p["model"] for p in parsed] == [jev.MODEL] * 3
+-    text = b"".join(bodies).decode("utf-8")
+-    numbers = []
++    assert [len(_asked(p)) for p in parsed] == [32, 32, 6]
+     for request in parsed:
+-        for key in request["state"]["existing_issues"]:
+-            number = int(key[1:])
+-            numbers.append(number)
+-            assert text.count(f"Line-{number}-mark") == 1
++        assert set(request) == {"model", "state", "questions"}
++        assert request["model"] == jev.MODEL
++        assert request["state"] == {"new_issue": "New thing."}
++        assert len(request["questions"]) == 4 * len(_asked(request))
++        for number in _asked(request):
+             for name in jev.QUESTIONS:
+                 question = request["questions"][f"i{number}_{name}"]
+                 assert question["type"] == "noul"
+-                assert question["instructions"]["existing_issue"] == (
+-                    f"existing_issues.{key}"
+-                )
+-        assert len(request["questions"]) == 4 * len(request["state"]["existing_issues"])
+-    assert numbers == list(range(1, 71))
++                assert question["instructions"] == {
++                    "existing_issue": dict(lines)[number],
++                    "question": jev.QUESTIONS[name][0],
++                }
++    assert [n for p in parsed for n in _asked(p)] == list(range(1, 71))
++
++
++def test_about_seven_hundred_issues_stay_under_the_limits():
++    names = " ".join(f"some/long/folder/module_name_{n}.py" for n in range(8))
++    records = [_record(n, body=names + " word" * 200) for n in range(1, 686)]
++    for record in records:
++        record["title"] = "title " * 40
++    bodies, _ = jev.build_requests(
++        "New thing.", [(r["number"], jev.entry_text(r)) for r in records]
++    )
++    total = sum(jev.estimate(len(body)) for body in bodies)
++    assert 1_000_000 < total < jev.FILING_TOKENS == 2_000_000
++    assert (jev.REQUEST_TOKENS, jev.QUESTION_TOKENS) == (60_000, 28_000)
++    assert jev.over_limit(bodies) is False
+ 
+ 
+ def test_no_issue_gives_no_request():
+@@ -114,8 +132,10 @@ def test_a_secret_like_line_is_withheld_and_the_rest_is_unchanged():
+     lines[1] = (2, "#2 [OPEN] password: hunter2hunter2")
+     bodies, withheld = jev.build_requests("New thing.", lines)
+     assert withheld == [2]
+-    state = json.loads(bodies[0])["state"]["existing_issues"]
+-    assert state == {"i1": lines[0][1], "i3": lines[2][1]}
++    request = json.loads(bodies[0])
++    assert _asked(request) == [1, 3]
++    asked = {q["instructions"]["existing_issue"] for q in request["questions"].values()}
++    assert asked == {lines[0][1], lines[2][1]}
+     assert b"hunter2hunter2" not in bodies[0]
+ 
+ 
+@@ -753,6 +773,8 @@ def test_the_report_names_its_rules_and_its_figures_match(tmp_path):
+         "| 0.35 | 1 of 1 | 0 of 2 | 1 of 3 |",
+         "none is marked as met",
+         "- A check that stopped before its rulings were joined is not counted.",
++        "- The request form was tested only on issue pairs already seen, not on new "
++        "filings.",
+     ):
+         assert line in text, line
+     rows = [x.split("|")[1].strip() for x in text.splitlines() if x.startswith("| ")]
+@@ -948,8 +970,7 @@ def test_an_ok_filing_sends_every_issue_but_the_secret_one(repo, armed, fake, ca
+     _start(_filing(repo, records), capsys)
+     record = _wait(armed)
+     assert record["jev"]["withheld"] == [3]
+-    sent = [k for r in fake.requests for k in r["state"]["existing_issues"]]
+-    assert sent == ["i1", "i2", "i4", "i5"]
++    assert [n for r in fake.requests for n in _asked(r)] == [1, 2, 4, 5]
+     assert "hunter2hunter2" not in json.dumps(fake.requests)
+ 
+ 
+@@ -969,10 +990,11 @@ def test_an_oversize_later_request_sends_nothing(
+     repo, armed, fake, capsys, monkeypatch, constant
+ ):
+     records = [_record(n) for n in range(1, 34)]
+-    records[32]["title"] = "w " * 50_000  # only the second request is large
++    records[32]["title"] = "w " * 8_000  # only the second request is large
+     bodies, _ = jev.build_requests(
+         "Add a button.", [(r["number"], jev.entry_text(r)) for r in records]
+     )
++    assert jev.over_limit(bodies) is False  # so only the lowered limit can trip
+     first = json.loads(bodies[0])
+     limit = {
+         "FILING_TOKENS": sum(jev.estimate(len(b)) for b in bodies) - 1,
+@@ -1223,9 +1245,8 @@ def test_a_secret_beyond_the_index_line_keeps_that_issue_out(repo, fake, capsys)
+     assert not jev.kinds_found(jev.entry_text(records[39]))
+     _arm(capsys, _draft(repo, records, name="arm"))
+     assert _answered(jev.store_dir())["own_number"] == 39
+-    sent = fake.requests[0]["state"]
+-    assert list(sent["existing_issues"]) == [f"i{n}" for n in range(8, 40)]
+-    assert sent["new_issue"] == "Title 39\n\nPlain body."
++    assert _asked(fake.requests[0]) == list(range(8, 40))
++    assert fake.requests[0]["state"] == {"new_issue": "Title 39\n\nPlain body."}
+     assert "hunter2hunter2" not in json.dumps(fake.requests)
+ 
+ 

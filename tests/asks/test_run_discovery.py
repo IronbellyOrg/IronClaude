@@ -518,6 +518,8 @@ def test_the_worst_case_lookup_leaves_the_sweep_a_usable_budget():
 
     per_call = probes.Budget().per_call_s  # `bind_run`'s one `run-current` call
     worst_lookup = per_call + relay.ORIGIN_TIMEOUT_S + run_ledger.ORCA_TIMEOUT_SECONDS
+    # further pages of the Run list start only inside this window (issue 1735)
+    worst_lookup += relay.RUN_PAGES_WINDOW_S
     # After the sweep `check` can wait on the ask-ledger lock and then on the run-ledger lock.
     post_sweep = 2 * run_ledger.LOCK_TIMEOUT_SECONDS
     assert (
@@ -556,77 +558,128 @@ def test_repo_name_from_origin_refuses_a_url_that_is_not_github(stdout):
     )
 
 
-def test_project_run_from_reply_finds_the_one_match():
-    out = reply([{"id": OTHER_RUN, "objective": "COORD-Other: x"}, MATCH])
-    found = relay.project_run_from_reply(0, out, "IronClaude")
+def test_project_run_from_rows_finds_the_one_match():
+    out = [{"id": OTHER_RUN, "objective": "COORD-Other: x"}, MATCH]
+    found = relay.project_run_from_rows(out, "IronClaude")
     assert (found.kind, found.run_id, found.message) == ("found", PROJECT_RUN, "")
 
 
-def test_project_run_from_reply_with_no_match_is_missing_and_names_run():
-    found = relay.project_run_from_reply(
-        0, reply([{"id": OTHER_RUN, "objective": "COORD-Other"}]), "IronClaude"
+def test_project_run_from_rows_with_no_match_is_missing_and_names_run():
+    found = relay.project_run_from_rows(
+        ([{"id": OTHER_RUN, "objective": "COORD-Other"}]), "IronClaude"
     )
     assert found.kind == "missing" and "--run" in found.message
     assert "COORD-IronClaude" in found.message
 
 
-def test_project_run_from_reply_with_two_matches_is_ambiguous():
+def test_project_run_from_rows_with_two_matches_is_ambiguous():
     second = {"id": SECOND_RUN, "objective": "COORD-IronClaude"}
-    found = relay.project_run_from_reply(0, reply([MATCH, second]), "IronClaude")
+    found = relay.project_run_from_rows(([MATCH, second]), "IronClaude")
     assert found.kind == "ambiguous" and "--run" in found.message
     assert PROJECT_RUN in found.message and SECOND_RUN in found.message
 
 
-def test_project_run_from_reply_does_not_match_a_longer_project_name():
+def test_project_run_from_rows_does_not_match_a_longer_project_name():
     lookalike = {"id": LOOKALIKE_RUN, "objective": "COORD-IronClaude-tools: relay"}
+    assert relay.project_run_from_rows(([lookalike]), "IronClaude").kind == "missing"
     assert (
-        relay.project_run_from_reply(0, reply([lookalike]), "IronClaude").kind
-        == "missing"
-    )
-    assert (
-        relay.project_run_from_reply(0, reply([MATCH, lookalike]), "IronClaude").run_id
+        relay.project_run_from_rows(([MATCH, lookalike]), "IronClaude").run_id
         == PROJECT_RUN
     )
 
 
-def test_project_run_from_reply_ignores_another_projects_coordinator_run():
+def test_project_run_from_rows_ignores_another_projects_coordinator_run():
     other = {"id": OTHER_RUN, "objective": "COORD-IronOrca: relay"}
-    assert (
-        relay.project_run_from_reply(0, reply([other]), "IronClaude").kind == "missing"
-    )
+    assert relay.project_run_from_rows(([other]), "IronClaude").kind == "missing"
 
 
-def test_project_run_from_reply_skips_the_legacy_row_and_a_row_without_objective():
+def test_project_run_from_rows_skips_the_legacy_row_and_a_row_without_objective():
     rows = [
         {"id": "run_legacy_local", "objective": "legacy"},
         {"id": OTHER_RUN},
         {"id": SECOND_RUN, "objective": None},
         MATCH,
     ]
-    assert (
-        relay.project_run_from_reply(0, reply(rows), "IronClaude").run_id == PROJECT_RUN
-    )
+    assert relay.project_run_from_rows((rows), "IronClaude").run_id == PROJECT_RUN
 
 
 @pytest.mark.parametrize(
-    ("code", "out", "text"),
+    ("rows", "text"),
     [
-        (3, "", "exited 3"),
-        (0, "not json", "did not return JSON"),
-        (
-            0,
-            json.dumps({"ok": False, "result": {"runs": []}}),
-            "did not return ok=true",
-        ),
-        (0, json.dumps([1]), "did not return ok=true"),
-        (0, json.dumps({"ok": True, "result": {}}), "returned no runs list"),
-        (0, json.dumps({"ok": True, "result": {"runs": "x"}}), "returned no runs list"),
-        (0, reply(["not a dict"]), "malformed Run row"),
-        (0, reply([{"id": PROJECT_RUN, "objective": 5}]), "malformed Run row"),
-        (0, reply([{"id": "bad", "objective": "COORD-IronClaude"}]), "malformed id"),
+        (["not a dict"], "malformed Run row"),
+        ([{"id": PROJECT_RUN, "objective": 5}], "malformed Run row"),
+        ([{"id": "bad", "objective": "COORD-IronClaude"}], "malformed id"),
     ],
 )
-def test_project_run_from_reply_failures_are_unreadable_and_name_run(code, out, text):
-    found = relay.project_run_from_reply(code, out, "IronClaude")
+def test_project_run_from_rows_failures_are_unreadable_and_name_run(rows, text):
+    found = relay.project_run_from_rows(rows, "IronClaude")
     assert found.kind == "unreadable" and found.run_id is None
     assert text in found.message and "--run" in found.message
+
+
+# --- the Run list comes in pages (issue 1735) -------------------------------------------------
+
+OTHERS = [{"id": OTHER_RUN, "objective": "COORD-Other: relay"}]
+
+
+def paged(fakes, monkeypatch, second):
+    """Page one holds only another project's Run and a cursor; ``second`` answers page two."""
+
+    def orca(args):
+        if args[:2] != ["orchestration", "run-list"]:
+            return fakes.orca(args)
+        fakes.orca_calls.append(list(args))
+        if "--cursor" in args:
+            return second
+        body = {"ok": True, "result": {"runs": OTHERS, "nextCursor": "c1"}}
+        return 0, json.dumps(body)
+
+    monkeypatch.setattr(relay, "orca_runner", orca)
+
+
+def page_two(*runs):
+    return 0, json.dumps({"ok": True, "result": {"runs": list(runs)}})
+
+
+def test_a_project_run_on_the_second_page_gets_the_ask(tmp_path, monkeypatch):
+    fakes = Fakes(tmp_path, monkeypatch)
+    paged(fakes, monkeypatch, page_two(MATCH))
+    result = invoke(tmp_path, "--send")
+    assert result.exit_code == 0 and fakes.sent_to == [f"run:{PROJECT_RUN}"]
+    assert fakes.run_list_calls[1][-2:] == ["--cursor", "c1"]
+
+
+@pytest.mark.parametrize("second", [(1, ""), (0, "not json")])
+def test_a_second_page_that_cannot_be_read_is_unreadable_never_missing(
+    tmp_path, monkeypatch, second
+):
+    fakes = Fakes(tmp_path, monkeypatch)
+    paged(fakes, monkeypatch, second)
+    assert relay.discover_project_run().kind == "unreadable"
+
+
+def test_two_project_runs_on_different_pages_are_ambiguous(tmp_path, monkeypatch):
+    fakes = Fakes(tmp_path, monkeypatch)
+    other = {"id": SECOND_RUN, "objective": "COORD-IronClaude: second"}
+
+    def orca(args):
+        fakes.orca_calls.append(list(args))
+        if "--cursor" in args:
+            return page_two(other)
+        return 0, json.dumps(
+            {"ok": True, "result": {"runs": [MATCH], "nextCursor": "c1"}}
+        )
+
+    monkeypatch.setattr(relay, "orca_runner", orca)
+    found = relay.discover_project_run()
+    assert found.kind == "ambiguous" and SECOND_RUN in found.message
+
+
+def test_a_slow_first_page_starts_no_second_call(tmp_path, monkeypatch):
+    fakes = Fakes(tmp_path, monkeypatch)
+    paged(fakes, monkeypatch, page_two(MATCH))
+    ticks = iter([1000.0, 1000.0 + relay.RUN_PAGES_WINDOW_S])
+    monkeypatch.setattr(relay, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    found = relay.discover_project_run()
+    assert found.kind == "unreadable" and "--run" in found.message
+    assert len(fakes.run_list_calls) == 1

@@ -24,8 +24,10 @@ import click
 from superclaude.cli.engine.clock import iso_utc, utc_now
 from superclaude.cli.engine.orca import (
     ORCA_TIMEOUT_SECONDS,
+    RunListError,
     orca_binary_path,  # noqa: F401  (a re-export)
     orca_runner,
+    read_run_list,
 )
 
 # Moved to the engine, same objects; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
@@ -327,6 +329,24 @@ def _fetch_workers(runner: Runner, run_id: str) -> list:
     )
 
 
+def _fetch_runs(runner: Runner) -> list:
+    """All Run rows, every page of ``run-list``; failures are ``OrcaFailure`` as ``_call`` words them."""
+    try:
+        return read_run_list(runner)
+    except FileNotFoundError:
+        raise OrcaFailure(f"orca-failure: {_ORCA_HINT}") from None
+    except subprocess.TimeoutExpired:
+        raise OrcaFailure(
+            "orca-failure: `orca orchestration run-list` timed out after "
+            f"{ORCA_TIMEOUT_SECONDS} s"
+        ) from None
+    except RunListError as exc:
+        cause = str(exc).replace("`orchestration", "`orca orchestration", 1)
+        if " exited " in cause:
+            cause += f" ({_ORCA_HINT}?)"
+        raise OrcaFailure(f"orca-failure: {cause}") from None
+
+
 def _recent_non_legacy(runs: list, generated: datetime) -> bool:
     """A non-legacy Run created or updated within the last 24 h (unparseable times never count)."""
     cutoff = generated - timedelta(hours=NEW_FALLBACK_HOURS)
@@ -349,14 +369,12 @@ def build_ledger(
     """Read Orca and return the whole new ledger in memory; nothing is written here.
 
     ``generated_at`` is taken from ``now()`` before the first Orca call, so a Run created
-    mid-build is never missed by the ``new`` rule. Calls only ``run-list``, ``worktree list``,
+    mid-build is never missed by the ``new`` rule. Calls only ``run-list`` (every page), ``worktree list``,
     ``task-list`` and ``worker-list`` (never through ``probes``). Raises ``OrcaFailure`` or
     ``Implausible``; ``accept_empty`` bypasses only the zero-included guard.
     """
     generated = now()
-    runs = _list_field(
-        _call(runner, ["orchestration", "run-list", "--json"]), "runs", "run-list"
-    )
+    runs = _fetch_runs(runner)
     worktrees = _list_field(
         _call(runner, ["worktree", "list", "--json"]), "worktrees", "worktree list"
     )

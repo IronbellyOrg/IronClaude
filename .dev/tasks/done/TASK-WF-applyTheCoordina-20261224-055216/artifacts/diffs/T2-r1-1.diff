@@ -1,0 +1,109 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+index f3b759cad..44300a61f 100644
+--- a/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
++++ b/src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py
+@@ -167,6 +167,22 @@ def entry_text(record: dict) -> str:
+     return index_line(record)
+ 
+ 
++def _posed(record: dict) -> str:
++    """The new issue of the switch-on check: an existing issue's title and body."""
++    return f"{record['title']}\n\n{record['body']}"
++
++
++def secret_like(record: dict) -> bool:
++    """True when an issue is held back: its title, its whole body or its sent line
++    looks secret-like.
++
++    The line alone is not enough: it cuts the body after 500 characters and lists a
++    backticked word bare.
++    """
++    texts = (record["title"], record["body"], _posed(record), entry_text(record))
++    return any(kinds_found(text) for text in texts)
++
++
+ def own_repo() -> bool:
+     """True only when ``origin`` is the trial repository."""
+     try:
+@@ -927,13 +943,15 @@ def _fill_and_send(store: Path, filing: str, draft: Path, text: str) -> str | No
+         return "foreign"
+     figures = today(draft)
+     new_issue = description_body(text)
+-    bodies, withheld = build_requests(
+-        new_issue, [(record["number"], entry_text(record)) for record in records]
++    held = {record["number"] for record in records if secret_like(record)}
++    bodies, _ = build_requests(
++        new_issue,
++        [(r["number"], entry_text(r)) for r in records if r["number"] not in held],
+     )
+     fields = {
+         "requests_planned": len(bodies),
+         "estimated_tokens": sum(estimate(len(body)) for body in bodies),
+-        "withheld": withheld,
++        "withheld": sorted(held),
+     }
+     if kinds_found(new_issue):
+         reason = "secret_in_description"
+@@ -1004,11 +1022,6 @@ def _set_up(store: Path) -> bool:
+     )
+ 
+ 
+-def _posed(record: dict) -> str:
+-    """The new issue of the switch-on check: an existing issue's title and body."""
+-    return f"{record['title']}\n\n{record['body']}"
+-
+-
+ def begin_check(draft: Path) -> str:
+     """Send the one check request. Returns "check started" or "refused: <reason>"."""
+     store = store_dir()
+@@ -1023,15 +1036,7 @@ def begin_check(draft: Path) -> str:
+     records = repo_records(draft)
+     if records is None:
+         return "refused: wrong_repository"
+-    # Title and whole body are checked too: they become the new issue.
+-    clean = [
+-        record
+-        for record in records
+-        if not any(
+-            kinds_found(text)
+-            for text in (entry_text(record), record["body"], _posed(record))
+-        )
+-    ]
++    clean = [record for record in records if not secret_like(record)]
+     chosen = sorted(clean, key=lambda record: record["number"])[-BATCH:]
+     if len(chosen) < BATCH:
+         return "refused: too_few_issues"
+diff --git a/tests/skills/test_issue_jev_trial.py b/tests/skills/test_issue_jev_trial.py
+index 44f1bd0f3..fba415446 100644
+--- a/tests/skills/test_issue_jev_trial.py
++++ b/tests/skills/test_issue_jev_trial.py
+@@ -974,6 +974,29 @@ def test_an_ok_filing_sends_every_issue_but_the_secret_one(repo, armed, fake, ca
+     assert "hunter2hunter2" not in json.dumps(fake.requests)
+ 
+ 
++@pytest.mark.parametrize(
++    "body, part",
++    [
++        # past the cut of the index line, but listed bare among its names
++        ("x " * 300 + "password: `hunter2hunter2`", "hunter2hunter2"),
++        # cut at character 500, so the line holds too little to be recognised
++        ("w" * 489 + " ghp_" + "Zq9" * 10, "ghp_Zq9"),
++    ],
++)
++def test_a_secret_the_index_line_hides_holds_the_issue_back(
++    repo, armed, fake, capsys, body, part
++):
++    records = [_record(n) for n in range(1, 6)]
++    records[2]["body"] = body
++    line = jev.entry_text(records[2])
++    assert part in line and not jev.kinds_found(line)  # the line alone would be sent
++    _start(_filing(repo, records), capsys)
++    record = _wait(armed)
++    assert record["jev"]["withheld"] == [3]
++    assert [n for r in fake.requests for n in _asked(r)] == [1, 2, 4, 5]
++    assert part not in json.dumps(fake.requests)
++
++
+ def test_a_secret_in_the_description_sends_nothing(repo, armed, fake, capsys):
+     text = "Use password: hunter2hunter2 to log in."
+     line = _start(_filing(repo, description=text), capsys)

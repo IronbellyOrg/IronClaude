@@ -1,0 +1,13 @@
+cbc7d190ca6bf0a5f1f32c90701c3e51ce5f3832 c57a8ec1ece91f9c42a46ff4e95f4296967d8162
+T3.AC1 met tests/skills/test_issue_jev_forms_run.py:97-206
+T3.AC2 met tests/skills/test_issue_jev_forms_run.py:1-215, .dev/issues/1731/research/jevrun.py:11-49
+T3.AC3 met .dev/issues/1731/research/jevrun.py:42, .dev/issues/1731/research/jevrun.py:306
+F1.1 sev=blocking trigger=B3 ac=scope at=.dev/issues/1731/research/jevrun.py:118 anchor=.dev/issues/1731/research/jevrun.py:118 chk=n,n,y,y family=freeze-again-order fix=in cmd_freeze, work out the hashes before path.replace, then write that value; add a test with a wrong data folder. covers="It refuses to overwrite once the ledger holds a request, except with `freeze --again`" first=A1 origin=new: freeze --again renames the old freeze file before it hashes the inputs; if hashing fails no freeze.json is left, a plain freeze then succeeds although requests are logged, and a later --again renames over freeze-1.json.
+F1.2 sev=blocking trigger=B4 ac=scope at=.dev/issues/1731/research/jevrun.py:227 anchor="Each saved check records its elapsed seconds from first request to last reply" chk=n,n,n,y family=screen-seconds fix=build the requests first, then start the clock first=A1 origin=new: the clock starts before the first set of requests is built.
+F1.3 sev=blocking trigger=B2 ac=scope at=.dev/issues/1731/research/jevrun.py:7 anchor=.dev/issues/1731/research/jevrun.py:269 chk=n,y,n,n family=rerun-claim fix=say that no request is retried within a run and a later run sends an unsaved check again in full first=A1 origin=new: the opening text says no reply is asked for twice, which holds within one run only.
+F1.4 sev=minor trigger=none ac=scope at=.dev/issues/1731/research/jevrun.py:287 anchor=none chk=n,n,n,n family=first-decision fix=use the first wording only for the sample step first=A1 origin=new: send --step full --first N records the sample step's decision; the plan never runs that.
+F1.5 sev=minor trigger=none ac=T3.AC1 at=tests/skills/test_issue_jev_forms_run.py:184 anchor=none chk=n,n,n,n family=weak-tests fix=fake clock with exact seconds; a case where the per-form limit stops a later wave first=A1 origin=new: seconds >= 0 would pass if 0 were saved, and the later-wave limit is tested for the 40 million total only.
+F1.6 sev=note trigger=none ac=scope at=.dev/issues/1731/research/jevrun.py:298 anchor=none chk=n,n,n,n family=extra-refusal fix=mention in the run steps first=A1 origin=new: the runner also refuses a send when a new issue's text looks secret-like, which the task did not ask for.
+F1.1 resolved
+F1.2 resolved
+F1.3 resolved

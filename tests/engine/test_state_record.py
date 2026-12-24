@@ -90,6 +90,7 @@ BAD_FILES = {
     "reason_code too long": as_dict(reason_code="a" * 65),
     "module_id not a string": as_dict(module_id=3),
     "attempt_id empty": as_dict(attempt_id=""),
+    "degraded_since unparsable": as_dict(degraded_since="x"),
 }
 
 
@@ -298,6 +299,57 @@ def test_the_two_stamps_and_the_failure_count_survive_a_running_then_interrupted
     assert interrupted.last_success_at == previous.last_success_at
     assert interrupted.last_complete_scan_at == previous.last_complete_scan_at
     assert interrupted.failure_count == 4
+
+
+# --- how long a module has been degraded (issue 1735) --------------------------------------
+
+
+def attempt(previous, status, reason, minute):
+    """One whole attempt that ends ``status`` at 13:``minute``."""
+    running = state.start_attempt(
+        previous, module_id="sweep", key="k" * 64, attempt_id="a",
+        started_at=T0, retry=False,
+    )  # fmt: skip
+    now = datetime(2026, 12, 11, 13, minute, tzinfo=timezone.utc)
+    return state.finish_attempt(running, status, reason, now)
+
+
+def test_degraded_since_is_the_first_degraded_end_until_a_success():
+    first = attempt(None, "degraded", "run_mismatch", 0)
+    second = attempt(first, "degraded", "send_refused", 5)
+    failed = attempt(second, "failed", "crashed", 10)
+    ok = attempt(failed, "success", None, 15)
+    again = attempt(ok, "degraded", "run_mismatch", 20)
+
+    since = "2026-12-11T13:00:00Z"
+    assert [first.degraded_since, second.degraded_since, failed.degraded_since] == [
+        since
+    ] * 3
+    assert ok.degraded_since is None
+    assert again.degraded_since == "2026-12-11T13:20:00Z"
+
+
+@pytest.mark.parametrize("since", [None, T0])
+def test_a_running_failed_or_interrupted_attempt_keeps_degraded_since(since):
+    previous = record(degraded_since=since)
+    now = datetime(2026, 12, 11, 14, 0, tzinfo=timezone.utc)
+
+    running = state.start_attempt(
+        previous, module_id="sweep", key=previous.root_key, attempt_id="a2",
+        started_at=T1, retry=False,
+    )  # fmt: skip
+
+    assert running.degraded_since == since
+    assert state.interrupt_leftover(running, now).degraded_since == since
+    failed = state.finish_attempt(running, "failed", "crashed", now)
+    assert failed.degraded_since == since
+
+
+def test_a_record_written_before_degraded_since_reads_as_before(tmp_path):
+    path = tmp_path / "state.json"
+    write_raw(path, {k: v for k, v in as_dict().items() if k != "degraded_since"})
+
+    assert state.read_module_state(path) == (record(), "")
 
 
 # --- the state base is always an absolute path (issue 1330) ---------------------------------

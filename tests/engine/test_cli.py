@@ -779,6 +779,47 @@ def test_status_root_output_is_byte_identical_to_the_task_8_output(where, monkey
         assert row["health"] == {"healthy": False, "problem": "no state file"}
 
 
+# --- one warning line after an hour degraded (issue 1735) ----------------------------------------------
+
+
+def warned(where, monkeypatch, age_s: int, **fields):
+    """``(since, WARNING lines of the text, the sweep row's warning)`` for a stretch ``age_s`` old."""
+    monkeypatch.setattr(engine_cli, "utc_now", lambda: NOW)
+    since = iso_utc(NOW - timedelta(seconds=age_s))
+    put_record(where, where.root, degraded_since=since, **fields)
+    text = run("status", "--root", str(where.root)).stdout
+    lines = [ln for ln in text.splitlines() if ln.startswith("WARNING:")]
+    return since, lines, status_json(where)["modules"][0].get("warning")
+
+
+@pytest.mark.parametrize("status", ["degraded", "failed"])
+def test_status_warns_once_when_degraded_for_an_hour(where, monkeypatch, status):
+    since, lines, warning = warned(
+        where, monkeypatch, 3600, status=status, reason_code="run_mismatch"
+    )
+
+    assert lines == [
+        f"WARNING: sweep degraded: no successful run since {since} (60 min), "
+        "reason_code=run_mismatch"
+    ]
+    assert warning == lines[0]
+
+
+def test_status_does_not_warn_before_an_hour(where, monkeypatch):
+    _, lines, warning = warned(
+        where, monkeypatch, 3599, status="degraded", reason_code="x"
+    )
+
+    assert (lines, warning) == ([], None)
+
+
+def test_the_warning_says_none_recorded_when_there_is_no_reason(where, monkeypatch):
+    _, [line], _ = warned(where, monkeypatch, 7259, status="running")
+
+    assert "no successful run since" in line and "(120 min)" in line
+    assert line.endswith("reason_code=none recorded")
+
+
 # --- the change watcher in a real tick (issue 1347, Task 10) -------------------------------------------
 # The sweep is a stand-in that hands on a complete scan whose rows a test sets; ``coord_watch`` is the
 # real module and its send goes to a fake Orca executable that refuses. The module finds the coordinator
@@ -868,7 +909,13 @@ def test_the_watcher_runs_after_the_sweep_and_status_shows_its_record_and_health
     assert watch["health"] == {"healthy": True, "problem": ""}
     # a quiet seed sends nothing: the log holds the one ``run-list`` read and no ``send``
     assert "send" not in watcher.log.read_text()
-    assert watcher.log.read_text().split() == ["orchestration", "run-list", "--json"]
+    assert watcher.log.read_text().split() == [
+        "orchestration",
+        "run-list",
+        "--json",
+        "--limit",
+        "100",
+    ]
 
 
 def test_a_refused_send_leaves_send_refused_in_the_watcher_record(where, refused):

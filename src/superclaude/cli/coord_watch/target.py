@@ -1,15 +1,15 @@
 """Find the coordinator Run the wake goes to (issue 1347, follow-up).
 
 ``find_coordinator_run`` is the one Run whose objective starts with ``COORD-<RepoName>``, found from the
-checkout's ``origin`` remote and ``orchestration run-list --json``: the lookup the ask relay uses, with
+checkout's ``origin`` remote and every page of ``orchestration run-list``: the lookup the ask relay uses, with
 the same matching rules (``asks.relay``), so the number of Runs in the sweep's scope no longer matters.
-It runs two read-only argv, both checked against the watcher's policies before any process starts,
-and it never creates or binds a Run.
+Its two reads (the Run list one call per page) are checked against the watcher's policies before any
+process starts, and it never creates or binds a Run.
 
 Every failure is a ``Discovery`` of kind ``unreadable`` (a missing Run is ``missing``, two or more are
 ``ambiguous``); the module ends the tick with ``run_mismatch`` for each, so nothing is sent. The lookup
 starts nothing when the module has less than the 30 s of the Orca call left, and looks at the clock
-again after the git read, so it never leaves the module a send it has no time for.
+again after the git read and before each further page, so it never leaves the module a send it has no time for.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from superclaude.cli.asks.relay import (
     Discovery,
-    project_run_from_reply,
+    project_run_from_rows,
     repo_name_from_origin,
 )
 from superclaude.cli.engine import orca
@@ -29,7 +29,7 @@ from superclaude.cli.engine.contract import ModuleContext, call_timeout
 from .policy import WATCH_READ_GIT, read_runner
 
 GIT_TIMEOUT_S = 10.0
-NO_TIME = "not enough time left"
+NO_TIME = orca.NO_TIME  # ``sweep.inbox_source`` compares it
 
 
 def _unreadable(cause: str) -> Discovery:
@@ -73,7 +73,7 @@ def find_coordinator_run(ctx: ModuleContext) -> Discovery:
     if _no_time(ctx):  # the git read took time: the Orca read must still fit
         return _unreadable(NO_TIME)
     try:
-        code, out = read_runner(["orchestration", "run-list", "--json"])
+        rows = orca.read_run_list(read_runner, ready=lambda: not _no_time(ctx))
     except ArgvRejected:
         raise  # a bug in this file, not a lookup failure
     except FileNotFoundError:
@@ -82,4 +82,6 @@ def find_coordinator_run(ctx: ModuleContext) -> Discovery:
         return _unreadable(
             f"`orchestration run-list` did not run ({type(exc).__name__})"
         )
-    return project_run_from_reply(code, out, name)
+    except orca.RunListError as exc:
+        return _unreadable(str(exc))
+    return project_run_from_rows(rows, name)

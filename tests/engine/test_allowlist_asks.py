@@ -61,6 +61,13 @@ def test_a_rejection_is_caught_where_discover_project_run_catches_oserror(monkey
     assert found.kind == "unreadable"  # fails open: no exception, no all-clear
 
 
+def test_the_old_one_page_form_is_refused_by_the_ask_read_and_module_policies():
+    bare = ["orchestration", "run-list", "--json"]
+    for checker in (lambda a: check(READ, a), ask_module.SPEC.allowlist.check_orca):
+        with pytest.raises(ArgvRejected):
+            checker(bare)
+
+
 def test_the_spec_carries_the_lookup_and_send_policies_and_their_checkers():
     allowlist = ask_module.SPEC.allowlist
     assert allowlist.orca == (*READ.templates, *SEND.templates)
@@ -69,7 +76,10 @@ def test_the_spec_carries_the_lookup_and_send_policies_and_their_checkers():
         *ROOT_GIT.templates,
         *WORKTREE_GIT.templates,
     )
-    allowlist.check_orca(["orchestration", "run-list", "--json"])
+    allowlist.check_orca(["orchestration", "run-list", "--json", "--limit", "100"])
+    allowlist.check_orca(
+        ["orchestration", "run-list", "--json", "--limit", "100", "--cursor", "c1"]
+    )
     allowlist.check_orca(send_args("s", "b"))
     allowlist.check_git(["remote", "get-url", "origin"])
     allowlist.check_git(["-C", "/srv/checkout", "remote", "get-url", "origin"])
@@ -153,15 +163,20 @@ def test_the_root_read_is_the_watchers_read_and_the_sender_name_is_one_literal(
 
 def test_the_read_policies_accept_what_relay_runs():
     check(
-        READ, ["orchestration", "run-list", "--json"]
+        READ, ["orchestration", "run-list", "--json", "--limit", "100"]
     )  # relay.py: discover_project_run
+    check(
+        READ,
+        ["orchestration", "run-list", "--json", "--limit", "100", "--cursor", "c1"],
+    )
     check(GIT, ["remote", "get-url", "origin"])  # relay.py: origin_repo_name
 
 
 @pytest.mark.parametrize(
     ("policy", "argv"),
     [
-        (READ, ["orchestration", "run-list", "--json", "--x"]),
+        (READ, ["orchestration", "run-list", "--json"]),
+        (READ, ["orchestration", "run-list", "--json", "--limit", "100", "--x"]),
         (READ, ["orchestration", "run-list"]),
         (READ, ["run-list", "orchestration", "--json"]),
         (READ, ["--json", "orchestration", "run-list"]),
@@ -300,7 +315,7 @@ def test_the_send_policy_is_held_apart_from_every_read_policy():
     for policy in (READ, GIT, CONTROL):
         with pytest.raises(ArgvRejected):
             check(policy, good)
-    for argv in (["orchestration", "run-list", "--json"], OLD_CREATE):
+    for argv in (["orchestration", "run-list", "--json", "--limit", "100"], OLD_CREATE):
         with pytest.raises(ArgvRejected):
             check(SEND, argv)
 

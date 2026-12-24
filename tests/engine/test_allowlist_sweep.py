@@ -29,7 +29,8 @@ def test_the_sweep_spec_names_the_probes_objects_themselves():
 
 
 RUN_LEDGER_ACCEPTED = [
-    ("orchestration", "run-list", "--json"),
+    ("orchestration", "run-list", "--json", "--limit", "100"),
+    ("orchestration", "run-list", "--json", "--limit", "100", "--cursor", CURSOR),
     ("worktree", "list", "--json"),
     ("orchestration", "task-list", "--run", RUN, "--json"),
     ("orchestration", "worker-list", "--run", RUN, "--json", "--limit", "50"),
@@ -48,7 +49,15 @@ def test_the_run_ledger_policy_accepts_its_calls(argv):
 @pytest.mark.parametrize(
     "argv",
     [
-        ("orchestration", "run-list", "--json", "--x"),  # an extra token
+        ("orchestration", "run-list", "--json"),  # the old one-page form
+        (
+            "orchestration",
+            "run-list",
+            "--json",
+            "--limit",
+            "100",
+            "--x",
+        ),  # an extra token
         ("--json", "orchestration", "run-list"),  # reordered
         (
             "orchestration",

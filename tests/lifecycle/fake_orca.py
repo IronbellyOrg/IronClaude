@@ -48,7 +48,8 @@ TEMPLATES = (
     ("worktree", "current", "--json"),
     ("worktree", "ps", "--agent-wait"),
     ("worktree", "ps", "--agent-wait", "--json"),
-    ("orchestration", "run-list", "--json"),
+    ("orchestration", "run-list", "--json", "--limit", "100"),
+    ("orchestration", "run-list", "--json", "--limit", "100", "--cursor", "<cursor>"),
     (
         "orchestration",
         "send",
@@ -140,7 +141,7 @@ def _reply_for(template: tuple[str, ...], argv: list[str], state: dict, path: st
             if isinstance(items, list) and items
             else None
         )
-    if template == ("orchestration", "run-list", "--json"):
+    if template[:2] == ("orchestration", "run-list"):
         return state.get("run_list")
     if template[:2] == ("orchestration", "send"):
         return state.get("send", DEFAULT_SEND)

@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261224-004734
++slug: TASK-WF-designSpec-20261224-005112
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -35,9 +35,10 @@
+ 
+ Acceptance criteria:
+ - With no defaults file, `list_repos` as `run_sweep` calls it keeps repositories of `IronbellyOrg` and of `IronbellyGroup`, in any letter case.
+-- A repository of another organization, a personal repository, and a fork held by an owner outside the two (for example a person's fork of IronClaude) are skipped `foreign_owner`; `IronbellyOrg/IronClaude`, a fork held inside, is kept. The `run-all` output line of that skip prints the reason text, which names both organizations and these three refused kinds, and a test checks that output (F1).
++- A repository of another organization, a personal repository, and a fork held by an owner outside the two (for example a person's fork of IronClaude) are skipped `foreign_owner`; `IronbellyOrg/IronClaude`, a fork held inside, is kept. The `run-all` output line of that skip prints the reason text, which names both organizations and these three refused kinds and says that this computer's `allowed_owners` setting may also leave the owner out (R1:N1), and a test checks that output (F1).
+ - A config whose `repo` is outside the two organizations is `config_invalid`, with a message naming both, for a hand-written config too.
+-- `allowed_owners` naming only one of the two narrows the sweep to it; naming any other owner, alone or beside them, is `config_invalid`.
++- `allowed_owners` naming only one of the two narrows the sweep to it; naming any other owner, alone or beside them, is `config_invalid`. The names are compared ignoring case, and a test loads a lower-case name (R1:F4).
++- `run_sweep` also skips, as `foreign_owner`, a loaded config whose `repo` owner is not in `allowed_owners`, ignoring case, and a test checks it (R1:F3).
+ - A test in `tests/issue_watch/test_defaults.py` loads `OWNERS` from `scripts/worktree_cleanup.py` and finds the same names as `cycle.ALLOWED_ORGS`, ignoring case. The script is not changed.
+ - The `Approved` field and Project checks of `dispatch._precheck` are unchanged: a repository of an allowed organization still needs both.
+ - Tests that use another owner in a config or defaults file are updated, among them `_OTHER_REPO` (`test_cycle.py:6191`), `test_cycle.py:1190`, `test_pending_list_cli.py:297` and the expectations of `test_defaults.py:24-44`. `uv run pytest tests/issue_watch tests/issue_pipeline` passes.
+@@ -167,11 +168,11 @@
+ Covers: REQ-1715003, REQ-1715004
+ 
+ Acceptance criteria:
+-- The guide states who is eligible: a repository of `IronbellyOrg` or `IronbellyGroup` (a computer may narrow this and never widen it; personal repositories, other organizations and forks held outside the two are refused), with the `Approved` field, one Project or one named in the defaults file, an Orca record, a Coordinator worktree and write access. It states that eligible projects switch themselves on after a passing first run.
++- The guide states who is eligible: a repository of `IronbellyOrg` or `IronbellyGroup` (a computer may narrow this and never widen it; personal repositories, other organizations and forks held outside the two are refused; the owner is read from the local `origin`, so a transfer that leaves the old owner there is not detected (R1:F6)), with the `Approved` field, one Project or one named in the defaults file, an Orca record, a Coordinator worktree and write access. It states that eligible projects switch themselves on after a passing first run.
+ - It states that everyone GitHub reports as maintain or admin can approve, including through a team or the organization; that the account the watcher runs as can approve through its own role unless `approval_launch_account_allowed` is false; that a separate agent account gets write access only or goes in `approval_excluded_ids`; and the accepted risk that agents sharing the owner's login can approve.
+ - It holds a table of what a local edit can and cannot do, including that a hand-added `approvers_file` still adds approvers.
+ - It says what happens when GitHub cannot be read: during setup, during a cycle with roles only, and during a cycle with a list.
+-- Section 3.8 gives the migration of the three existing list files in order, with each gate: name the computers and allow one watcher per login; take a baseline with `check-config --roles` and `run-all --dry-run`; settle each listed id without a role; upgrade every computer and check each enabled config for `no_approver_evidence`; the owner confirms the written list of computers before the lists are deleted. It gives the way back to the old version and says it works only while the lists exist.
++- Section 3.8 gives the migration of the three existing list files in order, with each gate: name the computers and allow one watcher per login; take a baseline with `check-config --roles` and `run-all --dry-run` that records each computer's `allowed_owners` (R1:F5); settle each listed id without a role; upgrade every computer, require `run-all --dry-run` to exit 0 after each upgrade (R1:F5) and check each enabled config for `no_approver_evidence`; the owner confirms the written list of computers before the lists are deleted. It gives the way back to the old version and says it works only while the lists exist.
+ - No sentence in the guide tells a reader to add a list file to IronClaude or an owner to `allowed_owners` beyond the two, and the guide no longer names the skip reasons `no_approvers_in_repo` or `approvers_read_failed` as current.
+ 
+ ## Task 9: Update the design record and the command guide
+@@ -185,4 +186,5 @@
+ Acceptance criteria:
+ - Both documents describe roles-only configs as the generated shape, the refusal of any other list source, the two allowed organizations, the stop on an unreadable role list (exit 3, or exit 5 for a rate limit), the `approvers` first-run step, the new launch-account warning and the unhealthy sweep for a refused config, matching the code of this branch.
+ - Neither document lists `no_approvers_in_repo` or `approvers_read_failed` as a current skip reason.
++- The `allowed_owners` example in `docs/designs/issue-watcher-zero-setup-coder-handoff.md` names both organizations (R1:F2).
+ - `uv run pytest`, `make lint` and `make verify-sync` pass with all changes of this plan in place.

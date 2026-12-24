@@ -120,10 +120,11 @@ def test_the_decision_ledger_worktree_read_is_not_a_sweep_read_and_no_sweep_read
 
 
 def test_the_ask_read_argv_are_refused_by_the_sweep_checks():
-    assert sweep_orca_refuses(("orchestration", "run-list", "--json"))
+    assert sweep_orca_refuses(("orchestration", "run-list", "--json", "--limit", "100"))
     assert sweep_git_refuses(("remote", "get-url", "origin"))
     check(
-        ask_module.ASK_READ_ORCA, ("orchestration", "run-list", "--json")
+        ask_module.ASK_READ_ORCA,
+        ("orchestration", "run-list", "--json", "--limit", "100"),
     )  # and allowed here
     check(ask_module.ASK_READ_GIT, ("remote", "get-url", "origin"))
 
@@ -146,7 +147,10 @@ def test_neither_read_path_lets_through(name):
 
 def test_the_ask_policies_are_not_each_others_vectors():
     allowed = {
-        "read": (ask_module.ASK_READ_ORCA, ["orchestration", "run-list", "--json"]),
+        "read": (
+            ask_module.ASK_READ_ORCA,
+            ["orchestration", "run-list", "--json", "--limit", "100"],
+        ),
         "control": (ask_module.ASK_CONTROL, ["automations", "list", "--json"]),
         "send": (ask_module.ASK_SEND, SEND),
     }

@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-053129
++slug: TASK-WF-issueSummary-20261224-053717
+ version: "1"
+ priority: High
+ created_date: "2026-12-24"
+@@ -30,10 +30,10 @@
+ 
+ In `src/superclaude/cli/engine/allowlist.py` add a `Policy` named `RUN_LIST` with exactly two templates: `orchestration run-list --json --limit 100` and the same followed by `--cursor <cursor>`. It imports `RUN_CURSOR_RE` and `RUN_PAGE_LIMIT` from `engine/orca.py` (F1).
+ 
+-In `src/superclaude/cli/engine/orca.py`, which never contains the word "allowlist" (F1), add `RUN_CURSOR_RE` (the same pattern as `CURSOR_RE` in `src/superclaude/cli/sweep/probes.py`; the engine may not import the sweep package), `RUN_PAGE_LIMIT = 100`, `MAX_RUN_PAGES = 20`, `NO_TIME = "not enough time left"`, the exception `RunListError` and `read_run_list(runner, ready=...)`. It builds the argv as a list literal (with the cursor added by `+=`), calls `runner` once per page, follows `result.nextCursor` until a reply has none, and returns all rows of `result.runs`. A row whose string `id` was already returned by an earlier page is dropped. It raises `RunListError`, never returning a part list, when a reply has a non-zero exit, is not JSON, has no `ok` true or no `result.runs` list, when a cursor is not a string, repeats or does not match `RUN_CURSOR_RE`, when more than `MAX_RUN_PAGES` pages are needed, or when `ready()` is false before a second or later page. The error texts for a bad reply are the ones `project_run_from_reply` in `src/superclaude/cli/asks/relay.py` uses today. Errors raised by `runner` itself pass through unchanged.
++In `src/superclaude/cli/engine/orca.py`, which never contains the word "allowlist" (F1), add `RUN_CURSOR_RE` (the same pattern as `CURSOR_RE` in `src/superclaude/cli/sweep/probes.py`; the engine may not import the sweep package), `RUN_PAGE_LIMIT = 100`, `MAX_RUN_PAGES = 20`, `NO_TIME = "not enough time left"`, the exception `RunListError` and `read_run_list(runner, ready=...)`. It builds the argv as a list literal (with the cursor added by `+=`), calls `runner` once per page, follows `result.nextCursor` until it is absent or null (R2:F4), and returns all rows of `result.runs`. A row whose string `id` was already returned by an earlier page is dropped. It raises `RunListError`, never returning a part list, when a reply has a non-zero exit, is not JSON, has no `ok` true or no `result.runs` list, when a cursor is a non-string other than null (R2:F4), repeats or does not match `RUN_CURSOR_RE`, when more than `MAX_RUN_PAGES` pages are needed, or when `ready()` is false before a second or later page. The error texts for a bad reply are the ones `project_run_from_reply` in `src/superclaude/cli/asks/relay.py` uses today. Errors raised by `runner` itself pass through unchanged.
+ 
+ Acceptance criteria:
+-- New `tests/engine/test_run_list.py`: one page, two pages (the second argv ends `--cursor <value>`), each bad-reply case on the first and on the second page, a repeated cursor, a cursor starting with `-`, a non-string cursor, the page bound, `ready` false before page two, and a duplicate id across pages.
++- New `tests/engine/test_run_list.py`: one page, two pages (the second argv ends `--cursor <value>`), each bad-reply case on the first and on the second page, a repeated cursor, a cursor starting with `-`, a non-string cursor, a null `nextCursor` that ends the read (R2:F4), the page bound, `ready` false before page two, and a duplicate id across pages.
+ - The same file checks that every argv the reader sends passes `check(RUN_LIST, argv)`, that `--limit 200`, the bare `orchestration run-list --json` and an extra token are rejected, and that `RUN_CURSOR_RE == probes.CURSOR_RE`.
+ - `tests/engine/test_callsite_inventory.py` lists the new `runner` call in `engine/orca.py` under a `run_list` policy entry, and `uv run pytest tests/engine` passes.
+ 
+@@ -79,7 +79,7 @@
+ 
+ Covers: REQ-1735005
+ 
+-In `src/superclaude/cli/engine/state.py` give `ModuleState` an optional `degraded_since: str | None = None` (no schema version change, so older records still read). `finish_attempt` sets it only when an attempt ends `degraded` and none is set, and clears it on `success`; a `failed` attempt, `start_attempt` and `interrupt_leftover` keep an existing value and never start one (F3). `_problem` refuses a value that is neither null nor a time. In `src/superclaude/cli/engine/cli.py`, `_status` adds `warning` to a tick module's row when `degraded_since` is 3600 seconds old or more, and `_echo_rows` prints it as one line of its own that starts `WARNING:` and names the module, the time it started, the whole minutes and the reason code. The threshold is a constant. No new job, model, setting or message is added.
++In `src/superclaude/cli/engine/state.py` give `ModuleState` an optional `degraded_since: str | None = None` (no schema version change, so older records still read). `finish_attempt` sets it only when an attempt ends `degraded` and none is set, and clears it on `success`; a `failed` attempt, `start_attempt` and `interrupt_leftover` keep an existing value and never start one (F3). A failed attempt continues the stretch because the module still has not worked, and clearing on failure would hide a long degraded stretch (R1:N1). `_problem` refuses a value that is neither null nor a time. In `src/superclaude/cli/engine/cli.py`, `_status` adds `warning` to a tick module's row when `degraded_since` is 3600 seconds old or more, and `_echo_rows` prints it as one line of its own that starts `WARNING:` and names the module, the time it started, `no successful run since` that time (R1:N1), the whole minutes and the reason code (`reason_code=none recorded` when the record holds none, R2:F6). The threshold is a constant. No new job, model, setting or message is added.
+ 
+ Dependents that must keep working: `engine/worker.py` (calls `start_attempt`, `finish_attempt`, `interrupt_leftover`) and `_workspace_status` in `engine/cli.py`, which prints through `_echo_rows`.
+ 
+@@ -95,8 +95,8 @@
+ 
+ Depends on: Task 3, Task 4
+ 
+-In `docs/developer-guide/sweep-engine.md`, update the argv rows for the ask module, change watcher and `sweep ledger` (paged `run-list --json --limit 100 [--cursor <c>]`, at most 20 pages, an unreadable page is `unreadable`), and add `degraded_since` and the `WARNING:` line where the state record and `engine status` are described. In `docs/user-guide/run-ledger.md`, say that the build reads every page of `run-list`, so it now makes one `task-list` call for every Run on the host.
++In `docs/developer-guide/sweep-engine.md`, update the argv rows for the ask module, change watcher and `sweep ledger` (paged `run-list --json --limit 100 [--cursor <c>]`, at most 20 pages, an unreadable page is `unreadable`), and add `degraded_since` and the `WARNING:` line where the state record and `engine status` are described. In `docs/user-guide/run-ledger.md`, say that the build reads every page of `run-list`, so it now makes one `task-list` call for every Run on the host. In `docs/developer-guide/sweep-engine-runbook.md`, change the stage-two check (near line 103) to `run-list --json --limit 100`, following `nextCursor` (R2:F5).
+ 
+ Acceptance criteria:
+-- No line of the two documents still shows the bare `run-list --json` argv as what these readers send.
++- No line of the three documents (R2:F5) still shows the bare `run-list --json` argv as what these readers send or what a person runs.
+ - `make lint` and `make verify-sync` pass.

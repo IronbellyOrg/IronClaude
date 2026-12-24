@@ -17,7 +17,7 @@ GEN = datetime(2026, 11, 26, 18, 0, 0, tzinfo=timezone.utc)
 OLD = "2026-11-01 10:00:00"
 WT = {"id": "repoA::/home/u/feature", "isMainWorktree": False}
 ARGV_TEMPLATES = [
-    r"orchestration run-list --json",
+    r"orchestration run-list --json --limit 100( --cursor \S+)?",
     r"worktree list --json",
     r"orchestration task-list --run run_[0-9a-f]{12} --json",
     r"orchestration worker-list --run run_[0-9a-f]{12} --json --limit 100( --cursor \S+)?",
@@ -197,8 +197,13 @@ def test_orca_failure_raises(mode):
             raise subprocess.TimeoutExpired(["orca", *args], 30)
         return 0, json.dumps({"ok": False, "error": "boom"})
 
-    with pytest.raises(OrcaFailure, match="^orca-failure:"):
+    with pytest.raises(OrcaFailure, match="^orca-failure:") as info:
         build_ledger(runner, None, fixed_now)
+    if mode == "exit":
+        assert str(info.value) == (
+            "orca-failure: `orca orchestration run-list` exited 1 "
+            "(orca not found or Orca app not running?)"
+        )
 
 
 def test_missing_binary_message(monkeypatch):
@@ -319,3 +324,37 @@ def test_orca_binary_resolved_like_the_sweep(
         shutil, "which", lambda name: f"/bin/{name}" if name in installed else None
     )
     assert ledger.orca_binary_path() == expected
+
+
+class PagedRuns(FakeOrca):
+    """``FakeOrca`` whose Run list has two pages; ``second`` replaces the second reply."""
+
+    def __init__(self, first, later, second=None):
+        super().__init__(first)
+        self.later, self.second = later, second
+
+    def __call__(self, args):
+        reply = super().__call__(args)
+        if args[:2] != ["orchestration", "run-list"]:
+            return reply
+        if "--cursor" not in args:
+            return ok({"runs": self.runs, "nextCursor": "c1"})
+        return self.second or ok({"runs": self.later})
+
+
+def test_the_runs_of_both_pages_are_listed():
+    """Issue 1735: the Run list comes in pages."""
+    fake = PagedRuns([run(1)], [run(2)])
+
+    data = build_ledger(fake, None, fixed_now)
+
+    assert data["orca"]["runs_listed"] == 2
+    assert ["orchestration", "task-list", "--run", rid(2), "--json"] in fake.calls
+
+
+@pytest.mark.parametrize("second", [(1, ""), (0, "not json")])
+def test_a_second_page_that_cannot_be_read_keeps_the_old_ledger(second):
+    fake = PagedRuns([run(1)], [], second)
+
+    with pytest.raises(OrcaFailure, match="^orca-failure:"):
+        build_ledger(fake, PREVIOUS, fixed_now)
