@@ -1235,6 +1235,34 @@ def test_write_scores_writes_scores_json_from_the_results(study):
     assert path.with_name("shipping.json").is_file()
 
 
+def _score(layout):
+    return CliRunner().invoke(
+        grader_eval_cmd.command,
+        ["--repo", str(layout.repo), "score", "--resamples", "10"],
+    )
+
+
+def test_the_score_command_refuses_an_incomplete_study(study):
+    layout, _, doc, fakes, tmp = study
+    _run(layout, fakes, tmp, "gold")
+    out = _score(layout)
+    assert out.exit_code == 1 and "incomplete" in out.output
+    folder = ge_freeze.storage_dir(layout, doc["study_id"])
+    assert not (folder / "scores.json").exists()
+    assert not (folder / "shipping.json").exists()
+
+
+def test_the_score_command_refuses_inputs_that_changed_after_the_freeze(study):
+    layout, _, doc, fakes, tmp = study
+    for stage in ("gold", "h1", "h2"):
+        _run(layout, fakes, tmp, stage)
+    _touch(layout, ge_freeze.CASES_FILE)
+    out = _score(layout)
+    assert out.exit_code == 1 and ge_freeze.CASES_FILE in out.output
+    folder = ge_freeze.storage_dir(layout, doc["study_id"])
+    assert not (folder / "scores.json").exists()
+
+
 def test_shipping_figures_count_only_arms_an_installed_template_resolves():
     layout = ge_freeze.Layout()
     study_id = ge_freeze.study_id_of(layout)

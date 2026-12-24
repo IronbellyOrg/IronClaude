@@ -14,8 +14,8 @@ from superclaude.cli.review.decide.eval.runner_env import (
     settings_file,
 )
 from superclaude.cli.review.grader_eval import arms as arms_mod
+from superclaude.cli.review.grader_eval import batches, scorecard
 from superclaude.cli.review.grader_eval import freeze as freeze_mod
-from superclaude.cli.review.grader_eval import scorecard
 from superclaude.cli.review.grader_select import shipping_figures
 
 # `runner` needs fcntl (Linux only), so the two commands that use it import it themselves:
@@ -168,12 +168,38 @@ def run_cmd(layout, stage, upstream, models, slots, isolation):
     click.echo(json.dumps(out, sort_keys=True))
 
 
+def _require_complete(layout) -> None:
+    """Refuse a half-run study: the frozen scorer would count each missing call as invalid."""
+    study = freeze_mod.study_id_of(layout)
+    doc = arms_mod.load_arms(
+        layout.path(freeze_mod.ARMS_FILE), layout.path(freeze_mod.TIERS_FILE)
+    )
+    data = batches.load_cases(layout.path(freeze_mod.CASES_FILE))
+    have = {
+        (r["model"], r["case"], int(r["repeat"]))
+        for r in freeze_mod.read_rows(layout, study)
+        if r.get("scored") is True and r.get("study") == study
+    }
+    missing = sum(
+        (model, batch["batch"], n) not in have
+        for model, row in doc["models"].items()
+        for batch in data["batches"]
+        for n in range(1, int(doc["repeats"][row["size"]]) + 1)
+    )
+    if missing:
+        raise click.ClickException(
+            f"E-GRADER-EVAL: study {study} is incomplete: {missing} calls have no result row"
+        )
+
+
 @command.command("score")
 @click.option("--resamples", default=10000, show_default=True, type=click.IntRange(1))
 @click.pass_obj
 def score_cmd(layout, resamples):
     """Compute the scores from results.jsonl; write scores.json and shipping.json."""
     try:
+        freeze_mod.verify_ci(layout)  # the inputs and rows are the frozen ones
+        _require_complete(layout)
         scores = scorecard.write_scores(layout, resamples=resamples)
         figures = shipping_figures(
             scores, arms_mod.load_tiers(layout.path(freeze_mod.TIERS_FILE))

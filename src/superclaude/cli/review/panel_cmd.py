@@ -266,11 +266,10 @@ def aggregate_cmd(mode, seat_files) -> None:
     seats: dict[str, dict] = {}
     try:
         for n, name in enumerate(seat_files, start=1):
-            seat = (
-                f"{Path(name).stem}"
-                if Path(name).stem not in seats
-                else f"{Path(name).stem}-{n}"
-            )
+            stem = Path(name).stem
+            seat = stem
+            while seat in seats:  # a later name must never replace an earlier seat
+                seat, n = f"{stem}-{n}", n + 1
             seats[seat] = json.loads(Path(name).read_text(encoding="utf-8"))
         result = aggregate(seats, mode)
     except GraderError as exc:

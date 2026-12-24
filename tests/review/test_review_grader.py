@@ -1,12 +1,15 @@
 """Consensus and average aggregation of grader verdicts (issue 1438, Task 3)."""
 
 import itertools
+import json
 import re
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 
 from superclaude.cli.review.grader import MODES, GraderError, aggregate
+from superclaude.cli.review.panel_cmd import aggregate_cmd
 
 MODULE = Path(__file__).resolve().parents[2] / "src/superclaude/cli/review/grader.py"
 
@@ -108,6 +111,24 @@ def test_seats_with_different_claim_ids_are_refused():
 def test_a_non_boolean_verdict_is_refused():
     with pytest.raises(GraderError, match="not a boolean"):
         aggregate({"s1": {"a": 1}}, "majority")
+
+
+def test_the_command_keeps_every_seat_when_a_file_name_looks_generated(tmp_path):
+    (tmp_path / "other").mkdir()
+    files = [
+        (tmp_path / "a.json", True),
+        (tmp_path / "a-3.json", True),
+        (tmp_path / "other" / "a.json", False),
+    ]
+    for path, verdict in files:
+        path.write_text(json.dumps({"c": verdict}), encoding="utf-8")
+    out = CliRunner().invoke(
+        aggregate_cmd, ["--mode", "majority", *[str(p) for p, _ in files]]
+    )
+    assert out.exit_code == 0
+    result = json.loads(out.output)
+    assert len(result["seats"]) == 3
+    assert result["claims"]["c"]["verdict"] is True
 
 
 def test_module_does_not_import_the_decide_package():
