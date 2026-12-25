@@ -1,0 +1,26 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-plan07SpeedBudge-20261225-191239
++slug: TASK-WF-plan07SpeedBudge-20261225-192537
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -50,6 +50,8 @@
+ 
+ Before the move, save the output of `git grep -n -F 'test_panel_slots' -- . ':!.dev' ':!.claude-audit'` to `./artifacts/t2-grep-before.txt` and the output of `uv run pytest tests/cli/eval/test_panel_slots.py -q` to `./artifacts/t2-before.log` (31 tests pass today). Then run `git mv tests/cli/eval/test_panel_slots.py tests/cli/reflect/test_panel_slots.py`. In `tests/ci_support/timings.json`, remove the entry with the key `tests/cli/eval/test_panel_slots.py` from its place between `tests/cli/eval/test_orchestrator.py` and `tests/cli/eval/test_parallel_15.py`, and insert it with the key `tests/cli/reflect/test_panel_slots.py` and the same two values (`items` 31, `seconds` 0.176) between `tests/cli/reflect/test_panel_engine.py` and `tests/cli/reflect/test_preflight_phase_complete.py`, in the file's existing indentation. Update every other hit the saved search shows, if there is one (today the timing entry is the only hit).
+ 
++Depends on: Task 1 (F1)
++
+ Acceptance criteria:
+ - `./artifacts/t2-grep-before.txt` holds the search output taken before the move; every path it lists is updated.
+ - `tests/cli/eval/test_panel_slots.py` no longer exists and `tests/cli/reflect/test_panel_slots.py` does; `git status` shows the change as a rename and `git diff --cached -M --stat` (after staging) shows no content change in the moved file.
+@@ -57,3 +59,5 @@
+ - `./artifacts/t2-grep-after.txt` holds the output of the same search after the change: its only hit is the entry `tests/cli/reflect/test_panel_slots.py` in `tests/ci_support/timings.json`.
+ - `tests/ci_support/timings.json` still parses as JSON, has the same number of entries as before, its keys are in the same sorted order rule as before (the new key sits between `tests/cli/reflect/test_panel_engine.py` and `tests/cli/reflect/test_preflight_phase_complete.py`), and its diff shows only the removal of the old four lines and the insertion of the four new ones.
+ - `uv run pytest tests/ci_support/test_selection_partition.py tests/ci_support/test_selection_check.py tests/docs/test_test_suite_and_ci_page.py -q` passes (the tests that read the timing record and the page that names it); output in `./artifacts/t2-ci-support.log`.
++- (F1) With both tasks' changes in place and before the commit, `./artifacts/final-checks.log` holds the output of `uv run pytest tests/cli/eval -q`, `make lint` and `uv run ruff format --check src/ tests/`; all three pass.
++- (F1) `./artifacts/final-files.txt` holds the output of `git status --porcelain --no-renames -- . ':!.dev'`; it lists no file outside the four named in the first Constraints line.
