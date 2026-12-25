@@ -45,9 +45,7 @@ def _accepted(text: str) -> set[str]:
 
 WAVE0 = _between(SKILL, "### Wave 0", "### Wave 1")
 WAVE2 = _between(SKILL, "### Wave 2", "### Wave 3")
-STEP4 = _line(WAVE2, "4. For `--depth deep`")
 STEP5 = _line(WAVE2, "5. For `--depth deep` **only**")
-AUGGIE_FENCE = _between(WAVE2, "```bash\nsuperclaude evidence capture", "\n```")
 ERRORS = _between(SKILL, "## Error Handling", "## Token Cost Profile")
 OPTION_ROW = _line(CMD, "| `--revagent`")
 WAVE0_BULLETS = [ln.strip() for ln in WAVE0.splitlines() if ln.strip().startswith("- ")]
@@ -71,7 +69,6 @@ def test_command_surface():
     usage = _between(CMD, "## Usage", "## Options")
     assert "--revagent opus" in usage and "--revagent sonnet" in usage
     assert "`--revagent` picks the request alias" in OPTION_ROW
-    assert "`--auggie-model`" in OPTION_ROW
     assert "CLAUDE_CODE_SUBAGENT_MODEL_FORCE" in OPTION_ROW
     assert "frontmatter model" in OPTION_ROW
 
@@ -94,7 +91,7 @@ def test_missing_value_stop_and_full_predicate():
 
 def test_validation_precedes_env_check_and_is_depth_independent():
     step = WAVE0.index("1. Validate `--revagent`")
-    assert step < WAVE0.index("command -v auggie")
+    assert step < WAVE0.index("git rev-parse --is-inside-work-tree")
     assert "applies at every `--depth`" in WAVE0
     assert "never falls back to the default" in WAVE0
     flow1 = _line(CMD, "1. **Parse arguments**")
@@ -133,12 +130,6 @@ def test_step5_passes_model_and_stays_deep_only():
     assert "re-spawn" in STEP5 and "reuses the same `model` argument" in STEP5
 
 
-def test_revagent_never_reaches_auggie():
-    assert "revagent" not in STEP4
-    assert "revagent" not in AUGGIE_FENCE
-    assert '--model "${AUGGIE_MODEL:-prism-b}"' in AUGGIE_FENCE
-
-
 def test_tool_coordination_names_only_the_reviewer_spawn():
     task = _line(CMD, "- **Task**:")
     for literal in (
@@ -146,7 +137,6 @@ def test_tool_coordination_names_only_the_reviewer_spawn():
         "--depth deep",
         "model",
         "--revagent",
-        "Auggie CLI",
     ):
         assert literal in task
     assert "Delegate per-persona deep passes to" not in task

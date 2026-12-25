@@ -1,0 +1,3 @@
+60c14036f37424ddd2a0fca4621baed9b1518153
+A1 r1-1 F1.1 minor ./artifacts/t3-sync.log:1 ac=T3.AC3 chk=n,n,n,n The sync log only says that make sync-dev ran before the log and holds no output of it. The outcome the AC asks for (no drift) is shown by the logged make verify-sync and by the reviewer's own run.
+A1 r1-1 F1.2 minor ./progress.md:7 ac=T3.AC4 chk=n,n,n,n The clause "the completion report says so too" cannot be checked at task review because the completion report does not exist yet. The note itself meets the rest of the AC; the completion report must state that the real claim run was not run, needs a reinstall by the coordinator and has not been observed.

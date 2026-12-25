@@ -1458,6 +1458,16 @@ class Manifest:
     accepted_recipe_args: Optional[dict[str, Any]] = None
     # The job's target marker pair, so resume guards the same close marker.
     accepted_delimiters: Optional["Delimiters"] = None
+    # The job's own settings, restored on resume. None means "not recorded"
+    # (a record written before these fields existed). The last two hold the
+    # names of environment variables, never their values.
+    accepted_amalgamation_mode: Optional[str] = None
+    accepted_status_policy: Optional["StatusPolicy"] = None
+    accepted_recipe: Optional[str] = None
+    accepted_schema_version: Optional[str] = None
+    accepted_salvage: Optional[bool] = None
+    accepted_base_url_env: Optional[str] = None
+    accepted_api_key_env: Optional[str] = None
 
 
 @dataclass(frozen=True)

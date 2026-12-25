@@ -1,0 +1,9 @@
+$ make sync-dev   (ran before this log; it copied the source files to the local development copies)
+$ make verify-sync
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+$ git diff --cached --name-only, paths not under .dev/tasks (expected: none)
+end of list

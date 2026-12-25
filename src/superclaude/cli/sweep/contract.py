@@ -62,6 +62,7 @@ WATCH_CONSUMED_FIELDS = (
     "rows[].notes",
     "rows[].detail.dimensions.result",
     "rows[].detail.dimensions.progress",  # a row going quiet must publish a report (issue 1599)
+    "rows[].detail.dimensions.retry",  # the request-loop mark the watcher compares (issue 1264)
     "sources[].name",
     "sources[].unscanned",
     "ask_coverage.complete",

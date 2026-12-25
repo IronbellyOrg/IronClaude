@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-plan04UniqueIdsJ-20261225-154135
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 5}
+medium_pass: used
+fix_cycles: 0
+reviewed_plan_sha256: 9e72b507bcc654caeb0e091ffd8a7783871295f155d0175f94e00615ddae9fd9
+status: success
+slug: TASK-WF-plan04UniqueIdsJ-20261225-155325
+plan_path: ./TASK-WF-plan04UniqueIdsJ-20261225-155325.md
+source_path: ./source.md
+source_origin: .dev/issues/1763/sub-issues/04-unique-ids-junit-totals.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # first review PASS with 1 Medium and 5 Notes (Tier 1, --depth quick); Medium repaired in one pass; final review PASS, no findings (.dev/reflect/final-plan04UniqueIdsJ-20261225/final-review.md)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1763/.dev/reflect/pre-plan04UniqueIdsJ-20261225154504/REPORT.md
+unresolved: []

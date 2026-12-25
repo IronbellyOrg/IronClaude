@@ -1,0 +1,47 @@
+input_tree_sha256: 8770779545eac1b20d71ae9a603d8dc466294c0db91bda9b0c321a5fa70b2036
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md
+    sha256: fe86e696cc847a9d2868a8ab1fe39f2ee9f7ce50dc2449234b7c508196eeddc6
+  - path: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/codegraph-grounding.md
+    sha256: fe1f453de8fb4f133f37c7e8ca59985412f8d1df7e9ae009113f985dd8a9cd31
+  - path: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md
+    sha256: 21c6262b0e38d6fa1473578a37ae2fc71c0373141d5bb4b4daf96ae48a9e7279
+  - path: CHANGELOG.md
+    sha256: e15dfa3ff33a167443f1976f085d9ccf3aacadb1a4cb795205e78a53e50f0432
+  - path: docs/getting-started/upgrading.md
+    sha256: e3c75e5d198363d8b83cebb4fb4b0dbbc873827a3a2e0219dc2a13a691c7a6b5
+  - path: docs/reference/troubleshooting.md
+    sha256: bff85e24f0bb6d16b7770a106b58fe70a068d677bf163923c80a2cfcde194011
+  - path: docs/user-guide/flags.md
+    sha256: 99468c0787d319921c988fa8549894f29683ba6fa22d24a8ec7a7ad73cf37269
+  - path: src/superclaude/cli/init_lite.py
+    sha256: 9ad27bb60617efafcf69a07a7c29ecc4b98e49d67e0df69211b6da150e5da6a2
+  - path: src/superclaude/cli/install_ccsession.py
+    sha256: 8e0f72a313ae753406469a9d7bf07b4329a93e2e5b3954f7fbaf1a593f82c482
+  - path: src/superclaude/cli/install_hooks.py
+    sha256: e3519f6bd35c38727f409afcef012ef738779e916013096f62082a6d4f85f3e8
+  - path: src/superclaude/cli/install_keep.py
+    sha256: 0a40b29aefdc1fcb8b6e4070602239eb679d35acb4d84d1df96e5f3e18b6a9e2
+  - path: src/superclaude/cli/install_user_setup.py
+    sha256: 990eb84d9756fcda544d42adeb7c609741420efb94c60e1f0ce9e2c935aceccb
+  - path: src/superclaude/cli/main.py
+    sha256: 8e55459bd4706b1169bb675a483ce2ee475498d96fd86b0fa774eaac525a47fd
+  - path: src/superclaude/cli/recommend/cache.py
+    sha256: cbfef24650bb19fce4db57c768bef6d80a63604d0a63a80d246c298332afcfc7
+  - path: src/superclaude/skills/ccsession-tag/retention.py
+    sha256: 702ede30d310d40d16bee8b689d3be1d7a5d201b4446fb73d5a6a559837a7c30
+  - path: tests/cli/test_install_hooks.py
+    sha256: b6593055133cb420fd12e5c92105c4c661d5b8f41fca52aecfa6b3911871a3c8
+  - path: tests/cli/test_install_skill_safety.py
+    sha256: 31a41434d14aeecf8788d3c363e738403db807267d32c59182f51b77909e97f7
+  - path: tests/cli/test_install_user_setup.py
+    sha256: 39438db6b3ea37e635bd7aa1c92cb7014c226708253d4c90e75c3e43c52698cf
+  - path: tests/cli/test_update_command.py
+    sha256: 70cc7173f8323170955df4fb41d662166c6d869c6bdf6a3935c374ee4e78bcfe
+  - path: tests/unit/test_ccsession_tag.py
+    sha256: bd6ee9ba72386b3d6e588f11f986f8b97c6f0bb7c157a709e6f25d9cda8e16ea
+  - path: tests/unit/test_cli_install.py
+    sha256: 4fa2c2acd0e449ba2a38a194fb7299a812e42036663e3510b9cc12838a339df7
+  - path: tests/unit/test_session_keep.py
+    sha256: c25f662c8c1edf51ac419f3fddfbe6da97eebbb438040c0d944f5ce9c64cefa9
+file_count: 22

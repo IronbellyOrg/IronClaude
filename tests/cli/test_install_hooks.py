@@ -31,10 +31,10 @@ import pytest
 
 from superclaude.cli.install_hooks import (
     _atomic_write_json,
-    _backup_path,
     install_hooks,
     validate_session_id,
 )
+from superclaude.cli.install_keep import _backup_target
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -530,10 +530,10 @@ def test_case_8_atomic_write_no_partial(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_backup_path_format(tmp_path):
+def test_settings_backup_name_format(tmp_path):
     target = tmp_path / "settings.json"
     target.touch()
-    b1 = _backup_path(target)
+    b1 = _backup_target(target)
     # Has the .bak. prefix and a Zulu timestamp suffix
     assert ".bak." in b1.name
     assert b1.name.endswith("Z")

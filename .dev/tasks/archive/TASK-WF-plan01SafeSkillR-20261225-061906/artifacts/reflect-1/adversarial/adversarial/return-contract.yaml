@@ -1,0 +1,23 @@
+# Return contract written by sc:adversarial-protocol (Mode A), 2026-12-25.
+# Judge and orchestrator: the calling session (claude-fable-5-2). Advocates, fault-finder and merge executor: alias sonnet.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/adversarial/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/artifacts/reflect-1/adversarial/adversarial"
+  status: "partial"  # merge and validation passed; convergence status is BLOCKED_BY_INVARIANTS (1 HIGH unaddressed) and no Round 3 runs at depth standard
+  base_variant: "reviewer-1-card"  # reviewer-1-card.yaml, persona analyzer, header model_class sonnet
+  unresolved_conflicts: 0
+  fallback_mode: true  # a follow-up message to the Round 1 advocates was refused by the launch-level guard; Round 2 used a fresh sonnet advocate per side
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "sufficiency_challenge"
+      assumption: "Test cases that raise KeyboardInterrupt from the first and second rename prove the interrupt fix; a fake that only raises moves nothing, so the unsafe build passes"
+      severity: "HIGH"
+  # Context for the caller (not part of the schema):
+  # merged verdict: FAIL. Blocking after the debate: reviewer-1-card F1 (the 'link' assertion cannot fail),
+  # reviewer-1-card F3 (interrupt path can delete the only old copy; upgraded in Round 2 by both advocates),
+  # reviewer-1-card F5 with reviewer-2-card F1 (no merge-before-commit rule; one defect).
+  # reviewer-2-card F2 downgraded to Medium. INV-001 is carried into F3's recommended fix.
+  # MEDIUM warnings (non-blocking): INV-002, INV-003, INV-004, INV-005, INV-006 (see invariant-probe.md).

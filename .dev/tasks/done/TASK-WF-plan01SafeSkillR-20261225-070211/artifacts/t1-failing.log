@@ -1,0 +1,206 @@
+$ uv run pytest tests/cli/test_install_skill_safety.py -q   (code before Tasks 2 to 4)
+FFFFFF.FFFFFFFFFFFFFFFFFF                                                [100%]
+=================================== FAILURES ===================================
+______________ test_force_with_an_unsafe_name_changes_nothing[..] ______________
+tests/cli/test_install_skill_safety.py:107: in test_force_with_an_unsafe_name_changes_nothing
+    result = skill_mod.install_skill_command(name, target, force=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_skill.py:48: in install_skill_command
+    shutil.rmtree(skill_target)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:763: in rmtree
+    onerror(os.rmdir, path, sys.exc_info())
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:761: in rmtree
+    os.rmdir(path, dir_fd=dir_fd)
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-748/test_force_with_an_unsafe_name0/home/.claude/skills/..'
+______________ test_force_with_an_unsafe_name_changes_nothing[.] _______________
+tests/cli/test_install_skill_safety.py:109: in test_force_with_an_unsafe_name_changes_nothing
+    assert result == (False, f"Skill '{name}' not found")
+E   assert (True, "Skill...laude/skills") == (False, "Skill '.' not found")
+E     
+E     At index 0 diff: True != False
+E     Use -v to get more diff
+_______________ test_force_with_an_unsafe_name_changes_nothing[] _______________
+tests/cli/test_install_skill_safety.py:109: in test_force_with_an_unsafe_name_changes_nothing
+    assert result == (False, f"Skill '{name}' not found")
+E   assert (True, "Skill...laude/skills") == (False, "Skill '' not found")
+E     
+E     At index 0 diff: True != False
+E     Use -v to get more diff
+___________ test_force_with_an_unsafe_name_changes_nothing[../hooks] ___________
+tests/cli/test_install_skill_safety.py:109: in test_force_with_an_unsafe_name_changes_nothing
+    assert result == (False, f"Skill '{name}' not found")
+E   assert (True, "Skill...lls/../hooks") == (False, "Skil...s' not found")
+E     
+E     At index 0 diff: True != False
+E     Use -v to get more diff
+________ test_force_with_an_unsafe_name_changes_nothing[<scratch path>] ________
+tests/cli/test_install_skill_safety.py:109: in test_force_with_an_unsafe_name_changes_nothing
+    assert result == (False, f"Skill '{name}' not found")
+E   assert (False, "Fail...ratch-skill'") == (False, "Skil...l' not found")
+E     
+E     At index 1 diff: "Failed to install skill: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-748/test_force_with_an_unsafe_name4/home/scratch-skill'" != "Skill '/tmp/pytest-of-coder/pytest-748/test_force_with_an_unsafe_name4/home/scratch-skill' not found"
+E     Use -v to get more diff
+________ test_force_with_an_unsafe_name_changes_nothing[sc-recommend/] _________
+tests/cli/test_install_skill_safety.py:109: in test_force_with_an_unsafe_name_changes_nothing
+    assert result == (False, f"Skill '{name}' not found")
+E   assert (True, "Skill...sc-recommend") == (False, "Skil.../' not found")
+E     
+E     At index 0 diff: True != False
+E     Use -v to get more diff
+_______________ test_install_skill_command_line_refuses_dot_dot ________________
+tests/cli/test_install_skill_safety.py:123: in test_install_skill_command_line_refuses_dot_dot
+    assert _snapshot(home) == before
+E   assert {'scratch-ski...': b'scratch'} == {'scratch-ski...('dir',), ...}
+E     
+E     Omitting 3 identical items, use -vv to show
+E     Right contains 4 more items:
+E     {'.claude/hooks': ('dir',),
+E      '.claude/hooks/mine.sh': b'mine',
+E      '.claude/settings.json': b'{"keep": 1}',
+E      '.claude/skills': ('dir',)}
+E     Use -v to get more diff
+__________________ test_failed_copy_keeps_the_installed_skill __________________
+tests/cli/test_install_skill_safety.py:141: in test_failed_copy_keeps_the_installed_skill
+    assert (target / SKILL / "SKILL.md").read_text() == "old copy"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-748/test_failed_copy_keeps_the_ins0/home/.claude/skills/confidence-check/SKILL.md'
+___________________ test_failed_swap_puts_the_old_skill_back ___________________
+tests/cli/test_install_skill_safety.py:160: in test_failed_swap_puts_the_old_skill_back
+    assert not ok, message
+E   AssertionError: Skill 'confidence-check' installed successfully to /tmp/pytest-of-coder/pytest-748/test_failed_swap_puts_the_old_0/home/.claude/skills/confidence-check
+E   assert not True
+______________ test_failed_put_back_keeps_and_names_the_old_copy _______________
+tests/cli/test_install_skill_safety.py:178: in test_failed_put_back_keeps_and_names_the_old_copy
+    assert not ok, message
+E   AssertionError: Skill 'confidence-check' installed successfully to /tmp/pytest-of-coder/pytest-748/test_failed_put_back_keeps_and0/home/.claude/skills/confidence-check
+E   assert not True
+_______________ test_interrupted_swap_keeps_the_old_skill[first] _______________
+tests/cli/test_install_skill_safety.py:207: in test_interrupted_swap_keeps_the_old_skill
+    with pytest.raises(KeyboardInterrupt):
+E   Failed: DID NOT RAISE KeyboardInterrupt
+______________ test_interrupted_swap_keeps_the_old_skill[second] _______________
+tests/cli/test_install_skill_safety.py:207: in test_interrupted_swap_keeps_the_old_skill
+    with pytest.raises(KeyboardInterrupt):
+E   Failed: DID NOT RAISE KeyboardInterrupt
+________ test_interrupted_swap_keeps_the_old_skill[second-and-put-back] ________
+tests/cli/test_install_skill_safety.py:207: in test_interrupted_swap_keeps_the_old_skill
+    with pytest.raises(KeyboardInterrupt):
+E   Failed: DID NOT RAISE KeyboardInterrupt
+____________ test_linked_skill_is_refused_and_its_target_untouched _____________
+tests/cli/test_install_skill_safety.py:228: in test_linked_skill_is_refused_and_its_target_untouched
+    ok, message = skill_mod.install_skill_command(SKILL, target, force=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_skill.py:48: in install_skill_command
+    shutil.rmtree(skill_target)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:769: in rmtree
+    onerror(os.path.islink, path, sys.exc_info())
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:767: in rmtree
+    raise OSError("Cannot call rmtree on a symbolic link")
+E   OSError: Cannot call rmtree on a symbolic link
+_____________ test_dangling_skill_link_is_refused[one skill-True] ______________
+tests/cli/test_install_skill_safety.py:252: in test_dangling_skill_link_is_refused
+    assert REFUSAL in message
+E   assert 'is a link or a file, not a folder' in "Failed to install skill: [Errno 17] File exists: '/tmp/pytest-of-coder/pytest-748/test_dangling_skill_link_is_re0/home/.claude/skills/confidence-check'"
+_____________ test_dangling_skill_link_is_refused[one skill-False] _____________
+tests/cli/test_install_skill_safety.py:252: in test_dangling_skill_link_is_refused
+    assert REFUSAL in message
+E   assert 'is a link or a file, not a folder' in "Failed to install skill: [Errno 17] File exists: '/tmp/pytest-of-coder/pytest-748/test_dangling_skill_link_is_re1/home/.claude/skills/confidence-check'"
+_____________ test_dangling_skill_link_is_refused[all skills-True] _____________
+tests/cli/test_install_skill_safety.py:251: in test_dangling_skill_link_is_refused
+    assert not ok, message
+E   AssertionError: No skills to install
+E   assert not True
+____________ test_dangling_skill_link_is_refused[all skills-False] _____________
+tests/cli/test_install_skill_safety.py:251: in test_dangling_skill_link_is_refused
+    assert not ok, message
+E   AssertionError: No skills to install
+E   assert not True
+________________ test_plain_file_at_the_skill_place_is_refused _________________
+tests/cli/test_install_skill_safety.py:262: in test_plain_file_at_the_skill_place_is_refused
+    ok, message = skill_mod.install_skill_command(SKILL, target, force=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_skill.py:48: in install_skill_command
+    shutil.rmtree(skill_target)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:752: in rmtree
+    _rmtree_safe_fd(fd, path, onerror)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:647: in _rmtree_safe_fd
+    onerror(os.scandir, path, sys.exc_info())
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:643: in _rmtree_safe_fd
+    with os.scandir(topfd) as scandir_it:
+         ^^^^^^^^^^^^^^^^^
+E   NotADirectoryError: [Errno 20] Not a directory: PosixPath('/tmp/pytest-of-coder/pytest-748/test_plain_file_at_the_skill_p0/home/.claude/skills/confidence-check')
+________________ test_forced_run_continues_past_a_linked_skill _________________
+tests/cli/test_install_skill_safety.py:285: in test_forced_run_continues_past_a_linked_skill
+    ok, message = skills_mod.install_all_skills(target_path=target, force=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_skills.py:106: in install_all_skills
+    success, message = install_skill_command(
+src/superclaude/cli/install_skill.py:48: in install_skill_command
+    shutil.rmtree(skill_target)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:769: in rmtree
+    onerror(os.path.islink, path, sys.exc_info())
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/shutil.py:767: in rmtree
+    raise OSError("Cannot call rmtree on a symbolic link")
+E   OSError: Cannot call rmtree on a symbolic link
+________________ test_every_skill_failing_is_a_failure[names0] _________________
+tests/cli/test_install_skill_safety.py:305: in test_every_skill_failing_is_a_failure
+    assert ok is False
+E   assert True is False
+________________ test_every_skill_failing_is_a_failure[names1] _________________
+tests/cli/test_install_skill_safety.py:305: in test_every_skill_failing_is_a_failure
+    assert ok is False
+E   assert True is False
+_____________________ test_empty_shipped_list_is_a_failure _____________________
+tests/cli/test_install_skill_safety.py:317: in test_empty_shipped_list_is_a_failure
+    assert ok is False
+E   assert True is False
+_______________ test_skill_served_by_a_command_is_kept_and_named _______________
+tests/cli/test_install_skill_safety.py:332: in test_skill_served_by_a_command_is_kept_and_named
+    assert (older / "SKILL.md").read_text() == "old copy"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-coder/pytest-748/test_skill_served_by_a_command0/home/.claude/skills/sc-demo/SKILL.md'
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1766
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/test_install_skill_safety.py::test_force_with_an_unsafe_name_changes_nothing[..]
+FAILED tests/cli/test_install_skill_safety.py::test_force_with_an_unsafe_name_changes_nothing[.]
+FAILED tests/cli/test_install_skill_safety.py::test_force_with_an_unsafe_name_changes_nothing[]
+FAILED tests/cli/test_install_skill_safety.py::test_force_with_an_unsafe_name_changes_nothing[../hooks]
+FAILED tests/cli/test_install_skill_safety.py::test_force_with_an_unsafe_name_changes_nothing[<scratch path>]
+FAILED tests/cli/test_install_skill_safety.py::test_force_with_an_unsafe_name_changes_nothing[sc-recommend/]
+FAILED tests/cli/test_install_skill_safety.py::test_install_skill_command_line_refuses_dot_dot
+FAILED tests/cli/test_install_skill_safety.py::test_failed_copy_keeps_the_installed_skill
+FAILED tests/cli/test_install_skill_safety.py::test_failed_swap_puts_the_old_skill_back
+FAILED tests/cli/test_install_skill_safety.py::test_failed_put_back_keeps_and_names_the_old_copy
+FAILED tests/cli/test_install_skill_safety.py::test_interrupted_swap_keeps_the_old_skill[first]
+FAILED tests/cli/test_install_skill_safety.py::test_interrupted_swap_keeps_the_old_skill[second]
+FAILED tests/cli/test_install_skill_safety.py::test_interrupted_swap_keeps_the_old_skill[second-and-put-back]
+FAILED tests/cli/test_install_skill_safety.py::test_linked_skill_is_refused_and_its_target_untouched
+FAILED tests/cli/test_install_skill_safety.py::test_dangling_skill_link_is_refused[one skill-True]
+FAILED tests/cli/test_install_skill_safety.py::test_dangling_skill_link_is_refused[one skill-False]
+FAILED tests/cli/test_install_skill_safety.py::test_dangling_skill_link_is_refused[all skills-True]
+FAILED tests/cli/test_install_skill_safety.py::test_dangling_skill_link_is_refused[all skills-False]
+FAILED tests/cli/test_install_skill_safety.py::test_plain_file_at_the_skill_place_is_refused
+FAILED tests/cli/test_install_skill_safety.py::test_forced_run_continues_past_a_linked_skill
+FAILED tests/cli/test_install_skill_safety.py::test_every_skill_failing_is_a_failure[names0]
+FAILED tests/cli/test_install_skill_safety.py::test_every_skill_failing_is_a_failure[names1]
+FAILED tests/cli/test_install_skill_safety.py::test_empty_shipped_list_is_a_failure
+FAILED tests/cli/test_install_skill_safety.py::test_skill_served_by_a_command_is_kept_and_named
+24 failed, 1 passed, 1 warning in 2.67s
+rc=1

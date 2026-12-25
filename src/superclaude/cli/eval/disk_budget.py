@@ -81,6 +81,8 @@ through the event without explicit locking.
 from __future__ import annotations
 
 import json
+import os
+import stat
 import threading
 import time
 from dataclasses import dataclass
@@ -151,8 +153,8 @@ DISK_BUDGET_RETENTION_ADVICE: str = (
     "The run directory, summary.{md,json}, junit.xml, per-eval artifacts for "
     "finished evals, and disk_budget_exceeded.json side-car are retained for "
     "forensic inspection. "
-    "Raise --max-disk-mb (or set to 0 to disable the budget) and/or pass "
-    "--keep-home False on the next invocation; see docs/eval/retention.md "
+    "Raise --max-disk-mb (or set to 0 to disable the budget) and/or run "
+    "without --keep-home on the next invocation; see docs/eval/retention.md "
     "for the full OPS-003 retention policy."
 )
 
@@ -239,13 +241,13 @@ class DiskBudgetPoller:
 
     Notes
     -----
-    The recursive size walk uses :meth:`pathlib.Path.rglob` and
-    :meth:`pathlib.Path.stat` with ``follow_symlinks=False`` so the
-    poller cannot be tricked into double-counting via a symlink into a
-    sibling tree. Files that disappear between the directory walk and
-    the ``stat()`` call (eg. an in-flight runner cleaning up its scratch
-    HOME) are silently ignored — a transient OS error must not crash the
-    poller thread.
+    The recursive size walk uses :func:`os.walk` and :func:`os.lstat`,
+    neither of which follows a symlink, so the poller cannot be tricked
+    into double-counting via a symlink into a sibling tree. Directories
+    that disappear during the walk and files that disappear between the
+    directory walk and the ``lstat()`` call (eg. an in-flight runner
+    cleaning up its scratch HOME) are silently ignored — a transient OS
+    error must not crash the poller thread.
     """
 
     DEFAULT_TICK_SEC = DEFAULT_DISK_POLL_TICK_SEC
@@ -416,34 +418,34 @@ class DiskBudgetPoller:
                 return
 
     def _compute_usage(self) -> int:
-        """Sum every regular file under ``output_dir`` non-recursively-of-symlinks.
+        """Sum every regular file under ``output_dir`` without following symlinks.
 
         Returns ``0`` when the directory does not exist yet; lets the
         poller run before the orchestrator has created its run
-        directory without raising. Per-file ``OSError`` is swallowed so
-        a vanishing in-flight scratch file does not crash the poller.
+        directory without raising. A directory that cannot be listed
+        and a file that cannot be read are skipped, so a vanishing
+        in-flight scratch tree does not crash the poller.
         """
         root = self._output_dir
         if not root.is_dir():
             return 0
         total = 0
-        # ``rglob('*')`` returns every entry including directories and
-        # symlinks. We only count regular files (``is_file()`` returns
-        # ``False`` for symlinks to files thanks to ``follow_symlinks``
-        # behaviour of the underlying ``stat`` — but we also guard with
-        # ``is_symlink()`` to be explicit about the policy).
-        for entry in root.rglob("*"):
-            if entry.is_symlink():
-                continue
-            try:
-                if not entry.is_file():
+        # ``os.walk`` does not follow symlinks to directories and skips
+        # a directory whose listing raises ``OSError`` (its default).
+        for dirpath, _dirnames, filenames in os.walk(root):
+            for name in filenames:
+                try:
+                    # ``lstat`` never follows a link, so a symlink is
+                    # never a regular file here: one call is both the
+                    # link check and the size read.
+                    info = os.lstat(os.path.join(dirpath, name))
+                except OSError:
+                    # Transient: the file was reaped between the listing
+                    # and ``lstat``. Skip — the next tick will catch any
+                    # persistent growth.
                     continue
-                total += entry.stat().st_size
-            except (OSError, FileNotFoundError):
-                # Transient: file was reaped between ``rglob`` and
-                # ``stat``. Skip — the next tick will catch any
-                # persistent growth.
-                continue
+                if stat.S_ISREG(info.st_mode):
+                    total += info.st_size
         return total
 
     def _record_breach(self, usage_bytes: int) -> None:

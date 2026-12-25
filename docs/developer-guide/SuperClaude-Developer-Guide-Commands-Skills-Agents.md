@@ -1215,8 +1215,8 @@ The block shows three rows of the table in `src/superclaude/skills/sc-auggie-rev
 
 | Scenario | Behavior | Fallback |
 |----------|----------|----------|
-| `auggie` missing | STOP at Wave 0 with install hint | None |
-| Auggie chunk fails after retry | Continue with remaining chunks; status `partial`; note in audit and report header | Findings from successful chunks still produced |
+| `gh` unauthed for PR mode | STOP at Wave 0 with `gh auth login` hint | None |
+| A pass fails | Continue with remaining chunks; status `partial`; note in audit and report header | Findings from completed passes still produced |
 | `gh pr review` post fails | Save the body to `<output-dir>/REVIEW.md`, surface the path to the user, status `partial` | None |
 ```
 

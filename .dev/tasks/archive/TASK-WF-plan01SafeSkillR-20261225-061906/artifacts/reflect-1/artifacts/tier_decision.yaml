@@ -1,0 +1,19 @@
+selected_tier: 2
+fired_rule_number: 5
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 5.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "The source has no labelled requirement ids (0 parsed, 44 inferred), so the parsed-sparse pre-filter forbids any Tier 1 stop; S_dev_density is 0.27 (> 0.20), so rule 5 also fires."
+confidence_calibrated: 0.79   # blind calibration of the T1 card (launch alias opus; the calibrator reports its model as Claude Fable 5.2); below 0.85, so rule 6 would also escalate
+S_scope: 5
+S_domains: 3
+S_dev_density: 0.2727
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
