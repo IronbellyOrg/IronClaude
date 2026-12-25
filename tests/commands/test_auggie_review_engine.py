@@ -1451,16 +1451,20 @@ def check_no_index_is_built(skill: str, agent: str) -> None:
 
 def check_codegraph_tool_lists(skill: str, agent: str) -> None:
     """Three codegraph tools for the agent, the same three and the status tool
-    for the skill, nothing else, anywhere in either text (FR-2.9)."""
+    for the skill, nothing else: on the declared tool line and anywhere in
+    either text (FR-2.9)."""
 
-    def codegraph_tools(text: str, start: str) -> list[str]:
-        assert any(ln.startswith(start) for ln in text.splitlines()), start
+    def names(text: str) -> list[str]:
         return sorted(set(re.findall(r"codegraph_[a-z]+", text)))
 
-    assert codegraph_tools(agent, "tools:") == sorted(CODEGRAPH_TOOLS)
-    assert codegraph_tools(skill, "allowed-tools:") == sorted(
-        (*CODEGRAPH_TOOLS, "codegraph_status")
-    )
+    for text, start, want in (
+        (agent, "tools:", sorted(CODEGRAPH_TOOLS)),
+        (skill, "allowed-tools:", sorted((*CODEGRAPH_TOOLS, "codegraph_status"))),
+    ):
+        lines = [ln for ln in text.splitlines() if ln.startswith(start)]
+        assert len(lines) == 1, f"{len(lines)} lines start with {start!r}"
+        assert names(lines[0]) == want, start
+        assert names(text) == want, start
 
 
 def test_codegraph_two_conditions_in_skill_and_agent():
