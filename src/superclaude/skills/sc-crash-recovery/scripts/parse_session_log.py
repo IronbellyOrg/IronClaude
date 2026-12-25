@@ -29,15 +29,19 @@ def main() -> int:
         return 2
 
     events = []
-    with args.path.open() as f:
+    # A log cut in the middle of a character still opens: bad bytes are replaced.
+    with args.path.open(encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
             if not line:
                 continue
             try:
-                events.append(json.loads(line))
+                event = json.loads(line)
             except json.JSONDecodeError:
                 continue
+            # A line that is valid JSON but not an object (null, 5, []) is not an event.
+            if isinstance(event, dict):
+                events.append(event)
 
     # Keep only real user/assistant message events. Drop file-history-snapshot,
     # meta-tagged caveats, sidechains, and tool-result echoes.
@@ -49,7 +53,9 @@ def main() -> int:
             continue
         if ev.get("type") == "file-history-snapshot":
             continue
-        msg = ev.get("message", {})
+        msg = ev.get("message")
+        if not isinstance(msg, dict):
+            msg = {}
         role = msg.get("role") or ev.get("type")
         if role not in ("user", "assistant"):
             continue
@@ -63,7 +69,8 @@ def main() -> int:
                     continue
                 btype = block.get("type")
                 if btype == "text":
-                    text_parts.append(block.get("text", ""))
+                    if isinstance(block.get("text"), str):
+                        text_parts.append(block["text"])
                 elif btype == "tool_use":
                     tool_calls.append(
                         {
@@ -92,7 +99,8 @@ def main() -> int:
             }
         )
 
-    last = turns[-args.turns :]
+    # turns[-0:] would be every turn, so zero or less is handled apart.
+    last = turns[-args.turns :] if args.turns > 0 else []
     out = {
         "session_file": str(args.path),
         "total_events": len(events),

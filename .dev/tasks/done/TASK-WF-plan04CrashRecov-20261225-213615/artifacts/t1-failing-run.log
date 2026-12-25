@@ -1,0 +1,152 @@
+.......................F.FFFFFFFFFFFFFFFFFF.....                         [100%]
+=================================== FAILURES ===================================
+_____________ test_bootstrap_scan_resolves_session_logs_from_home ______________
+tests/unit/test_crash_recovery_bootstrap.py:279: in test_bootstrap_scan_resolves_session_logs_from_home
+    assert payload["session_log_dir"] == str(session_dir)
+E   AssertionError: assert '/tmp/pytest-...es_s0-project' == '/tmp/pytest-...es-s0-project'
+E     
+E     Skipping 114 identical leading characters in diff, use -v to show
+E     - -1646-test-bootstrap-scan-resolves-s0-project
+E     ?           ^         ^    ^        ^
+E     + -1646-test_bootstrap_scan_resolves_s0-project
+E     ?           ^         ^    ^        ^
+____________ test_bootstrap_scan_empty_and_large_inventories[empty] ____________
+tests/unit/test_crash_recovery_bootstrap.py:344: in test_bootstrap_scan_empty_and_large_inventories
+    assert payload["session_log_dir_exists"] is (case != "absent")
+E   AssertionError: assert False is ('empty' != 'absent')
+_______ test_bootstrap_scan_empty_and_large_inventories[large_sessions] ________
+tests/unit/test_crash_recovery_bootstrap.py:344: in test_bootstrap_scan_empty_and_large_inventories
+    assert payload["session_log_dir_exists"] is (case != "absent")
+E   AssertionError: assert False is ('large_sessions' != 'absent')
+_______ test_bootstrap_scan_empty_and_large_inventories[large_artifacts] _______
+tests/unit/test_crash_recovery_bootstrap.py:344: in test_bootstrap_scan_empty_and_large_inventories
+    assert payload["session_log_dir_exists"] is (case != "absent")
+E   AssertionError: assert False is ('large_artifacts' != 'absent')
+_______________ test_session_folder_name_uses_the_launcher_rule ________________
+tests/unit/test_crash_recovery_bootstrap.py:372: in test_session_folder_name_uses_the_launcher_rule
+    assert payload["session_log_dir_exists"] is True
+E   assert False is True
+________________ test_unreadable_folder_does_not_stop_the_scan _________________
+tests/unit/test_crash_recovery_bootstrap.py:388: in test_unreadable_folder_does_not_stop_the_scan
+    assert result.returncode == 0, result.stderr
+E   AssertionError: 
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...n.sh', '/tmp/pytest-of-coder/pytest-1646/test_unreadable_folder_does_no0/project'], returncode=1, stdout='', stderr='').returncode
+___________________ test_failing_find_does_not_stop_the_scan ___________________
+tests/unit/test_crash_recovery_bootstrap.py:399: in test_failing_find_does_not_stop_the_scan
+    assert result.returncode == 0, result.stderr
+E   AssertionError: 
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...n.sh', '/tmp/pytest-of-coder/pytest-1646/test_failing_find_does_not_sto0/project'], returncode=1, stdout='', stderr='').returncode
+____________________ test_unreadable_execution_log_is_named ____________________
+tests/unit/test_crash_recovery_bootstrap.py:421: in test_unreadable_execution_log_is_named
+    assert _named_on_stderr(result, "execution-log.jsonl")
+E   assert False
+E    +  where False = _named_on_stderr(CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr=''), 'execution-log.jsonl')
+___________________ test_closed_session_log_folder_is_named ____________________
+tests/unit/test_crash_recovery_bootstrap.py:439: in test_closed_session_log_folder_is_named
+    assert result.returncode == 0, result.stderr
+E   AssertionError: 
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...n.sh', '/tmp/pytest-of-coder/pytest-1646/test_closed_session_log_folder0/project'], returncode=1, stdout='', stderr='').returncode
+___________________ test_closed_superclaude_folder_is_named ____________________
+tests/unit/test_crash_recovery_bootstrap.py:456: in test_closed_superclaude_folder_is_named
+    assert result.returncode == 0, result.stderr
+E   AssertionError: 
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...n.sh', '/tmp/pytest-of-coder/pytest-1646/test_closed_superclaude_folder0/project'], returncode=1, stdout='', stderr='').returncode
+_________________ test_closed_claude_projects_folder_is_named __________________
+tests/unit/test_crash_recovery_bootstrap.py:474: in test_closed_claude_projects_folder_is_named
+    assert _named_on_stderr(result, ".claude/projects")
+E   assert False
+E    +  where False = _named_on_stderr(CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr=''), '.claude/projects')
+_________________ test_worktree_and_subfolder_are_repositories _________________
+tests/unit/test_crash_recovery_bootstrap.py:492: in test_worktree_and_subfolder_are_repositories
+    assert json.loads(in_copy.stdout)["git"]["is_repo"] is True
+E   assert False is True
+______________ test_refused_repository_is_named_from_a_subfolder _______________
+tests/unit/test_crash_recovery_bootstrap.py:511: in test_refused_repository_is_named_from_a_subfolder
+    assert "bad config line" in result.stderr
+E   assert 'bad config line' in ''
+E    +  where '' = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').stderr
+_______________________ test_failing_git_status_is_named _______________________
+tests/unit/test_crash_recovery_bootstrap.py:531: in test_failing_git_status_is_named
+    assert "stand-in failure" in result.stderr
+E   assert 'stand-in failure' in ''
+E    +  where '' = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').stderr
+_____________________ test_output_is_json_for_hostile_text _____________________
+tests/unit/test_crash_recovery_bootstrap.py:551: in test_output_is_json_for_hostile_text
+    payload = json.loads(result.stdout)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/decoder.py:337: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/decoder.py:353: in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+E   json.decoder.JSONDecodeError: Invalid \escape: line 12 column 123 (char 583)
+________________________ test_long_log_line_stays_json _________________________
+tests/unit/test_crash_recovery_bootstrap.py:568: in test_long_log_line_stays_json
+    (row,) = json.loads(result.stdout)["sprints"]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/decoder.py:337: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/json/decoder.py:353: in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+E   json.decoder.JSONDecodeError: Invalid control character at: line 13 column 379 (char 864)
+_______________ test_home_with_a_space_lists_whole_session_paths _______________
+tests/unit/test_crash_recovery_bootstrap.py:583: in test_home_with_a_space_lists_whole_session_paths
+    assert json.loads(result.stdout)["recent_sessions"] == [str(log)]
+E   AssertionError: assert ['/tmp/pytest..._lists_w0/ho'] == ['/tmp/pytest...ession.jsonl']
+E     
+E     At index 0 diff: '/tmp/pytest-of-coder/pytest-1646/test_home_with_a_space_lists_w0/ho' != '/tmp/pytest-of-coder/pytest-1646/test_home_with_a_space_lists_w0/ho me/.claude/projects/-tmp-pytest-of-coder-pytest-1646-test-home-with-a-space-lists-w0-project/session.jsonl'
+E     Use -v to get more diff
+_______________________ test_failed_helper_ends_the_scan _______________________
+tests/unit/test_crash_recovery_bootstrap.py:597: in test_failed_helper_ends_the_scan
+    assert result.returncode != 0
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1779/src/superclaude/skills/sc-crash...    "dev_research":         "",\n    "docs":                 "",\n    "claudedocs":           ""\n  }\n}\n', stderr='').returncode
+_____________________ test_planted_git_program_is_not_run ______________________
+tests/unit/test_crash_recovery_bootstrap.py:624: in test_planted_git_program_is_not_run
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1646/test_planted_git_program_is_no0/MARK').exists
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_resolves_session_logs_from_home
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[empty]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[large_sessions]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[large_artifacts]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_session_folder_name_uses_the_launcher_rule
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_unreadable_folder_does_not_stop_the_scan
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_failing_find_does_not_stop_the_scan
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_unreadable_execution_log_is_named
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_closed_session_log_folder_is_named
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_closed_superclaude_folder_is_named
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_closed_claude_projects_folder_is_named
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_worktree_and_subfolder_are_repositories
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_refused_repository_is_named_from_a_subfolder
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_failing_git_status_is_named
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_output_is_json_for_hostile_text
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_long_log_line_stays_json
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_home_with_a_space_lists_whole_session_paths
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_failed_helper_ends_the_scan
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_planted_git_program_is_not_run
+19 failed, 29 passed, 1 warning in 3.56s
+
+NOTE (written by the implementer, not pytest output): test_failed_helper_ends_the_scan fails here for another cause than a finding. The unchanged scan calls no python3 helper, so the stand-in python3 is never started and the scan exits 0. This failure does not count as proof of a fault.
+NOTE: this run was made as user id 1000 (not root); no test was skipped.

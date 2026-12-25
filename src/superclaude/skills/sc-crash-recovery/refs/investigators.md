@@ -38,6 +38,8 @@ For tasks: report frontmatter `status:` and count of checked vs unchecked checkl
 Return as a markdown table grouped by pipeline type. Be terse — paths, statuses, timestamps. No prose.
 
 If you find more than 10 artifact bundles, return all of them anyway. The user wants completeness.
+
+In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
 ```
 
 **Estimated time:** 30–90s depending on tree size.
@@ -57,7 +59,7 @@ Session log directory: <SESSION_LOG_DIR>
 Most recent session files (already identified): <up to 3 paths>
 
 For each of the top 3 most recent sessions (by mtime):
-1. Run scripts/parse_session_log.py <session-file> --turns 8 to get the last 8 conversational turns
+1. Run ~/.claude/skills/sc-crash-recovery/scripts/parse_session_log.py '<session-file>' --turns 8 to get the last 8 conversational turns (when that file does not exist, run the project copy .claude/skills/sc-crash-recovery/scripts/parse_session_log.py the same way)
 2. From those turns, extract:
    - the last user prompt (verbatim, truncated to ~300 chars)
    - the last 1-2 assistant text replies (verbatim, truncated to ~600 chars each)
@@ -67,6 +69,8 @@ For each of the top 3 most recent sessions (by mtime):
 The point is to reconstruct "what was the user asking, what was the assistant doing, when did it stop". Multiple sessions because the user may have had multiple instances running at crash time.
 
 Return as markdown with one subsection per session. Lead each subsection with the session file path and timestamp. DO NOT dump the raw JSONL or speculate about content you didn't read.
+
+In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
 ```
 
 **Estimated time:** 15–30s. The parse script handles the heavy lifting.
@@ -114,6 +118,8 @@ Run these commands (read-only, no modifications):
 - git -C <PROJECT_PATH> log -10 --oneline
 - git -C <PROJECT_PATH> stash list
 - git -C <PROJECT_PATH> branch --show-current
+
+Pass `-c core.fsmonitor=false` to every git command you run. In every command you run or suggest, write each path that comes from the user, the scan or the disk in single quotes, and write a single quote inside it as `'\''`.
 
 Return:
 - current branch
