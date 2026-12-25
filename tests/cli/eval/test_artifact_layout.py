@@ -176,6 +176,18 @@ def test_compose_per_eval_dir_rejects_path_traversal(tmp_path: Path) -> None:
         compose_per_eval_dir(run_dir, "has slash/in-it")
 
 
+def test_compose_per_eval_dir_rejects_dot_names(tmp_path: Path) -> None:
+    """``.`` and ``..`` are refused; other names with dots stay accepted."""
+
+    run_dir = tmp_path / "run"
+    with pytest.raises(ValueError):
+        compose_per_eval_dir(run_dir, ".")
+    with pytest.raises(ValueError):
+        compose_per_eval_dir(run_dir, "..")
+    assert compose_per_eval_dir(run_dir, ".hidden").name == ".hidden"
+    assert compose_per_eval_dir(run_dir, "a..b").name == "a..b"
+
+
 def test_allocate_per_eval_paths_creates_subtree(tmp_path: Path) -> None:
     """FR-G4 AC: ``logs.jsonl``, ``tty.transcript``, ``artifacts/`` exist.
 

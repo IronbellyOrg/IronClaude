@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-plan02NameCleanu-20261225-125956
++slug: TASK-WF-plan02NameCleanu-20261225-131042
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -16,7 +16,7 @@
+ 
+ ## Constraints
+ 
+-- Change only these files: `src/superclaude/skills/ccsession-tag/session_keep.py`, `src/superclaude/skills/ccsession-tag/hooks/session-start.sh`, `src/superclaude/skills/ccsession-tag/README.md` and `tests/unit/test_session_keep.py`. `tests/unit/test_install_ccsession.py` is shared with other work and is not touched.
++- Change only these files: `src/superclaude/skills/ccsession-tag/session_keep.py`, `src/superclaude/skills/ccsession-tag/hooks/session-start.sh`, `src/superclaude/skills/ccsession-tag/README.md`, `tests/unit/test_session_keep.py` and (R1:F1) line 1569 of `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md`. `tests/unit/test_install_ccsession.py` is shared with other work and is not touched.
+ - Out of scope: following linked folders; detecting a real folder that is empty because its disk is not mounted; the `classify` command and the `lists` function of the same file, which also skip linked lists.
+ - Every test uses a temporary home folder (under pytest's `tmp_path`) and made-up data. No test and no hand check runs the cleanup, the launcher or the hook against the real home folder or the real saved session names.
+ - The hook tests give the hook, and the shell that reads its output file, a fixed environment of `PATH`, `HOME` (the temporary home) and `CLAUDE_ENV_FILE` (a temporary file) only, never the inherited one.
+@@ -96,7 +96,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/skills/ccsession-tag/hooks/session-start.sh`, replace line 30 so the line appended to `$CLAUDE_ENV_FILE` is `export CLAUDE_SESSION_ID=<value>`, with the value written by `printf` with `%q`, for example `printf 'export CLAUDE_SESSION_ID=%q\n' "$SESSION_ID" >> "$CLAUDE_ENV_FILE" 2>/dev/null || true`. A file that cannot be written still does not fail the hook. Update the header comment at lines 6-7 if its wording no longer fits. Nothing else in the hook changes, and the installed copy under the home folder is not touched.
++In `src/superclaude/skills/ccsession-tag/hooks/session-start.sh`, replace line 30 so the line appended to `$CLAUDE_ENV_FILE` is `export CLAUDE_SESSION_ID=<value>`, with the value written by `printf` with `%q`, for example `printf 'export CLAUDE_SESSION_ID=%q\n' "$SESSION_ID" >> "$CLAUDE_ENV_FILE" 2>/dev/null || true`. A file that cannot be written still does not fail the hook. Update the header comment at lines 6-7 if its wording no longer fits. Nothing else in the hook changes, and the installed copy under the home folder is not touched. (R1:F1) In line 1569 of `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md`, change `CLAUDE_SESSION_ID=<id>` to `export CLAUDE_SESSION_ID=<quoted id>`.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/unit/test_session_keep.py -q` passes every test, including `test_the_hook_exports_the_session_id` and `test_the_hook_quotes_the_session_id`. Save the run to `./artifacts/t4-test.log`.

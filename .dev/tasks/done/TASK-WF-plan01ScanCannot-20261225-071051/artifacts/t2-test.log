@@ -1,0 +1,35 @@
+$ uv run pytest tests/unit/test_crash_recovery_bootstrap.py -q   (after the Task 2 change)
+..............F.......                                                   [100%]
+=================================== FAILURES ===================================
+_____________________ test_project_path_is_never_a_program _____________________
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_never_runs_a_command[PWD[$(touch MARK)]h]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_never_runs_a_command[PWD[$(touch MARK)]d]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_accepts_leading_zeros
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[0h]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[00d]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[-5h]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[24]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[1.5h]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[h]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[5H]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[100000h]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[100000d]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_other_values[1h\n]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_rejects_another_second_argument
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_since_default_and_window
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_skill_pre_approves_only_these_tools
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_resolves_session_logs_from_home
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[absent]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[empty]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[large_sessions]
+PASSED tests/unit/test_crash_recovery_bootstrap.py::test_bootstrap_scan_empty_and_large_inventories[large_artifacts]
+FAILED tests/unit/test_crash_recovery_bootstrap.py::test_project_path_is_never_a_program
+1 failed, 21 passed, 1 warning in 1.78s
+rc=1

@@ -25,6 +25,8 @@ exercised separately via the constants the poller publishes.
 from __future__ import annotations
 
 import json
+import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -313,6 +315,100 @@ class TestSymlinkHandling:
         finally:
             target.unlink(missing_ok=True)
             outside.rmdir()
+
+
+# ---------------------------------------------------------------------------
+# A folder that vanishes during a measurement (audit finding C-0424)
+# ---------------------------------------------------------------------------
+
+
+def _is_gone_folder(path: object) -> bool:
+    try:
+        return Path(os.fspath(path)).name == "gone"  # type: ignore[arg-type]
+    except TypeError:
+        return False
+
+
+def test_usage_skips_only_the_vanished_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A folder that cannot be listed is skipped; the rest is still counted."""
+    run = tmp_path / "run"
+    _write_bytes(run / "gone" / "a.bin", 1000)
+    _write_bytes(run / "kept" / "b.bin", 2000)
+    _write_bytes(run / "c.bin", 500)
+    real_scandir = os.scandir
+
+    def fake_scandir(path: object = ".") -> object:
+        if _is_gone_folder(path):
+            raise FileNotFoundError(path)
+        return real_scandir(path)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(os, "scandir", fake_scandir)
+
+    assert DiskBudgetPoller(run, max_disk_mb=1)._compute_usage() == 2500
+
+
+def test_poller_survives_a_vanished_folder_and_still_reports_a_later_breach(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The watcher thread outlives one failed listing and still sees a breach.
+
+    Both ``os.scandir`` and ``Path.rglob`` are replaced: on Python 3.10
+    ``pathlib`` keeps its own reference to ``scandir``, so a patch of
+    ``os.scandir`` alone would not notice a return to the ``rglob`` walk.
+    """
+    run = tmp_path / "run"
+    _write_bytes(run / "gone" / "small.bin", 10)
+    failed_once = threading.Event()
+    real_scandir = os.scandir
+
+    def fake_scandir(path: object = ".") -> object:
+        if _is_gone_folder(path) and not failed_once.is_set():
+            failed_once.set()
+            raise FileNotFoundError(path)
+        return real_scandir(path)  # type: ignore[arg-type]
+
+    def fake_rglob(self: Path, pattern: str) -> object:
+        failed_once.set()
+        raise FileNotFoundError(self)
+
+    monkeypatch.setattr(os, "scandir", fake_scandir)
+    monkeypatch.setattr(Path, "rglob", fake_rglob)
+
+    poller = DiskBudgetPoller(run, max_disk_mb=1, tick_sec=0.02)
+    poller.start()
+    try:
+        assert failed_once.wait(2.0), "the first measurement never hit the failure"
+        _write_bytes(run / "payload.bin", int(1.5 * 1024 * 1024))
+        assert _wait_for_breach(poller)
+        detail = poller.breach_detail()
+        assert detail is not None
+        assert detail["usage_bytes"] > 1024 * 1024
+    finally:
+        poller.stop()
+
+
+# ---------------------------------------------------------------------------
+# The breach advice must be something the command accepts (C-0515)
+# ---------------------------------------------------------------------------
+
+
+def test_advice_gives_no_value_to_a_plain_flag() -> None:
+    """No plain switch of ``eval run`` is followed by ``True`` or ``False``."""
+    from superclaude.cli.eval.commands import eval_run
+    from superclaude.cli.eval.disk_budget import DISK_BUDGET_RETENTION_ADVICE
+
+    spellings = [
+        spelling
+        for param in eval_run.params
+        if getattr(param, "is_flag", False)
+        for spelling in (*param.opts, *param.secondary_opts)
+    ]
+    assert "--keep-home" in spellings
+    for spelling in spellings:
+        pattern = re.escape(spelling) + r"\s+(True|False)\b"
+        assert not re.search(pattern, DISK_BUDGET_RETENTION_ADVICE), spelling
 
 
 # ---------------------------------------------------------------------------

@@ -65,7 +65,7 @@ your edited copy is saved first depends on the kind of file:
 | In `~/.claude/` | If your copy differs from the shipped one |
 |-----------------|-------------------------------------------|
 | Commands (`commands/sc/`), rules (`rules/`), output styles (`output-styles/`), core files (`CLAUDE.md`, `RULES.md` and the other core `.md` files), agents (`agents/`) and templates (`templates/`) | A copy is saved next to it as `<name>.bak.<UTC time>` (for example `analyze.md.bak.20261118T170151Z`) before the file is overwritten. See [Saved copies](#saved-copies-of-changed-files). Releases 6.1.0 and earlier overwrite core files, agents and templates with no copy; 6.4.0 saves them. |
-| Skill folders (`skills/`) and hook scripts (`hooks/`) | Overwritten with no copy. Each shipped skill folder is deleted and copied again, so any file you added inside one is lost. |
+| Skill folders (`skills/`) and hook scripts (`hooks/`) | Overwritten with no copy. Each shipped skill folder is replaced whole, so any file you added inside one is lost. |
 | `settings.json` | Backed up as `settings.json.bak.<timestamp>` before the installer merges its entries, on every run. |
 
 Copy any file you changed or added inside a skill folder, and any hook script

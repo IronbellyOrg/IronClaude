@@ -1,0 +1,19 @@
+$ uv run pytest tests/skills/test_api_retry_hang_harness.py -v -p no:cacheprovider
+tests/skills/test_api_retry_hang_harness.py::test_terminal_busy_reads_the_newest_status_line_of_the_kept_captures PASSED [  7%]
+tests/skills/test_api_retry_hang_harness.py::test_a_launcher_script_is_refused_before_anything_starts[exit 0] PASSED [ 15%]
+tests/skills/test_api_retry_hang_harness.py::test_a_launcher_script_is_refused_before_anything_starts[exec node /opt/claude/cli.js] PASSED [ 23%]
+tests/skills/test_api_retry_hang_harness.py::test_control_file_switches_error_to_answer_without_restart PASSED [ 30%]
+tests/skills/test_api_retry_hang_harness.py::test_control_file_switches_silent_to_answer_without_restart PASSED [ 38%]
+tests/skills/test_api_retry_hang_harness.py::test_tool_request_returns_each_tool_call[bash] PASSED [ 46%]
+tests/skills/test_api_retry_hang_harness.py::test_tool_request_returns_each_tool_call[question] PASSED [ 53%]
+tests/skills/test_api_retry_hang_harness.py::test_slow_answer_is_valid_and_sent_in_pieces PASSED [ 61%]
+tests/skills/test_api_retry_hang_harness.py::test_unknown_behaviour_is_refused PASSED [ 69%]
+tests/skills/test_api_retry_hang_harness.py::test_describe_hang_reads_fixed_fields_only PASSED [ 76%]
+tests/skills/test_api_retry_hang_harness.py::test_longest_gap_without_turn_record PASSED [ 84%]
+tests/skills/test_api_retry_hang_harness.py::test_run_end_is_found_without_any_retry_record PASSED [ 92%]
+tests/skills/test_api_retry_hang_harness.py::test_wait_quiet_counts_from_the_call_not_from_old_output PASSED [100%]
+======================== 13 passed, 1 warning in 4.59s =========================
+$ uv run ruff check tests/skills/api_retry_hang_harness.py tests/skills/test_api_retry_hang_harness.py
+All checks passed!
+$ uv run ruff format --check tests/skills/api_retry_hang_harness.py tests/skills/test_api_retry_hang_harness.py
+2 files already formatted

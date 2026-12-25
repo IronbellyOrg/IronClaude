@@ -1,0 +1,31 @@
+6c6
+< slug: TASK-WF-plan01SafeSkillR-20261225-061906
+---
+> slug: TASK-WF-plan01SafeSkillR-20261225-065637
+26a27
+> - For whoever commits this work (B2): fetch and merge `origin/integration` before each commit, between tasks and never while a task is open. If git refuses the merge because of uncommitted changes, commit first and merge at once; never use `git stash`. The regression gate's full test run is made on the merged tree. The Task 5 changelog entry is committed last, and after the merge it is checked to be still one entry under `## [Unreleased]` with no conflict marker.
+32c33
+< Create `tests/cli/test_install_skill_safety.py` with the twelve tests of the source's "Failing-first tests" table. Run it once against the unchanged code and save the output.
+---
+> Create `tests/cli/test_install_skill_safety.py` with the twelve tests of the source's "Failing-first tests" table and one interrupt test (B3). Run it once against the unchanged code and save the output.
+43,44c44,46
+< - `test_linked_skill_is_refused_and_its_target_untouched`: the installed skill is a link to a folder; with `force=True` the result is a failure whose message contains "link", and link and folder are unchanged.
+< - `test_dangling_skill_link_is_refused`: parametrized over `force` true and false, and over `install_skill_command` and `install_all_skills`; asserts a failure that contains "link", the link unchanged, and nothing created at the link's target.
+---
+> - `test_interrupted_swap_keeps_the_old_skill` (B3): parametrized over the first rename (its stand-in does the real rename, then raises `KeyboardInterrupt`) and the second rename (raises `KeyboardInterrupt`); calls with `force=True` inside `pytest.raises(KeyboardInterrupt)` and asserts the old skill is at its place with its old bytes.
+> - `test_linked_skill_is_refused_and_its_target_untouched`: the installed skill is a link to a folder; with `force=True` the result is a failure whose message contains `is a link or a file, not a folder` (B1), and link and folder are unchanged.
+> - `test_dangling_skill_link_is_refused`: parametrized over `force` true and false, and over `install_skill_command` and `install_all_skills`; asserts a failure that contains `is a link or a file, not a folder` (B1), the link unchanged, and nothing created at the link's target.
+52c54
+< - `tests/cli/test_install_skill_safety.py` exists and holds the twelve test functions named above; no test reads or writes outside `tmp_path`, and none uses the network.
+---
+> - `tests/cli/test_install_skill_safety.py` exists and holds the thirteen test functions named above (B3); no test reads or writes outside `tmp_path`, and none uses the network.
+89,90c91,92
+< - If that second rename fails for any reason, including `KeyboardInterrupt`, rename `<temp>/old` back to the target; an interrupt is raised again after the put-back, any other error becomes a failure result.
+< - Delete the temporary folder at the end. Exception: when the put-back itself failed, keep it and return a failure whose message ends with `The previous copy is at <temp>/old`.
+---
+> - After the temporary folder exists, any exception at either rename or between them (an ordinary error or `KeyboardInterrupt`) is handled by what is on disk: if `<temp>/old` exists and the target does not, rename `<temp>/old` back to the target. An interrupt is raised again, any other error becomes a failure result. (B3)
+> - Delete the temporary folder when both renames succeeded with no exception, or when `<temp>/old` does not exist. Otherwise keep it and give `The previous copy is at <temp>/old`: at the end of the failure result for an ordinary error, on standard error before an interrupt is raised again. (B3)
+96c98
+< - These tests in `tests/cli/test_install_skill_safety.py` pass: `test_failed_copy_keeps_the_installed_skill`, `test_failed_swap_puts_the_old_skill_back`, `test_failed_put_back_keeps_and_names_the_old_copy`, `test_linked_skill_is_refused_and_its_target_untouched`, `test_plain_file_at_the_skill_place_is_refused`, and the `install_skill_command` cases of `test_dangling_skill_link_is_refused`.
+---
+> - These tests in `tests/cli/test_install_skill_safety.py` pass: `test_failed_copy_keeps_the_installed_skill`, `test_failed_swap_puts_the_old_skill_back`, `test_failed_put_back_keeps_and_names_the_old_copy`, `test_interrupted_swap_keeps_the_old_skill` (B3), `test_linked_skill_is_refused_and_its_target_untouched`, `test_plain_file_at_the_skill_place_is_refused`, and the `install_skill_command` cases of `test_dangling_skill_link_is_refused`.
