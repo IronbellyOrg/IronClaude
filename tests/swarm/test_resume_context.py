@@ -1684,3 +1684,47 @@ def test_resume_on_the_proxy_refuses_a_practice_record_with_too_few_usable_names
     assert "model pool has 2 model(s) but the job requests 3 worker(s)" in result.output
     assert sent == []
     assert {p.name: p.read_bytes() for p in output.iterdir() if p.is_file()} == before
+
+
+def test_resume_on_the_proxy_refuses_a_practice_record_that_lists_a_skipped_name(
+    tmp_path, monkeypatch
+):
+    """Enough usable names for every slot, but dropping one would shift them.
+
+    Real builder, no network: the send step is replaced and must not be reached.
+    """
+    spec = _settings_spec(tmp_path)
+    spec["transport"]["kind"] = "stub"
+    spec["workers"].update(count=3, models=["GLM-5", "real-a", "real-b", "real-c"])
+    output = tmp_path / "out"
+    preflight_mod.run_preflight(spec, output_dir=output)
+    monkeypatch.setenv("T2ProxyUrl", "http://proxy.example.test/v1")
+    monkeypatch.setenv("T2ProxyKey", "test-key")
+    bound = []
+
+    def recording_dispatch(preflight, *, transport_for_slot, **kwargs):
+        bound.extend(transport_for_slot(pos).model for pos in range(3))
+        return []
+
+    monkeypatch.setattr(
+        "superclaude.cli.swarm.dispatch.dispatch_wave1", recording_dispatch
+    )
+    before = {p.name: p.read_bytes() for p in output.iterdir() if p.is_file()}
+    result = CliRunner().invoke(
+        run_cmd,
+        [
+            "--resume",
+            "saved-settings",
+            "--output",
+            str(output),
+            "--transport",
+            "openai_compat",
+        ],
+    )
+    if result.exception and not isinstance(result.exception, SystemExit):
+        raise result.exception
+    assert bound == [], f"slots were bound to {bound}, shifted from the job file"
+    assert result.exit_code != 0, result.output
+    assert "workers.models" in result.output
+    assert "GLM-5" in result.output
+    assert {p.name: p.read_bytes() for p in output.iterdir() if p.is_file()} == before

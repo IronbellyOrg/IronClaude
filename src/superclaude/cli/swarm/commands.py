@@ -2893,6 +2893,12 @@ def _run_resume_branch(
         from superclaude.cli.swarm.transports.openai_compat import (
             TransportEnvError as _TransportEnvError,
         )
+        from superclaude.cli.swarm.transports.openai_compat import (
+            real_model_names as _real_model_names,
+        )
+        from superclaude.cli.swarm.transports.openai_compat import (
+            without_skipped_models as _without_skipped_models,
+        )
 
         try:
             # Guard against the ORIGINAL worker count (not len(remaining_indices)):
@@ -2927,6 +2933,31 @@ def _run_resume_branch(
                 err=True,
             )
             raise click.exceptions.Exit(EXIT_INVALID)
+
+        # A practice record counts its slots on the listed names. On the proxy
+        # the pool leaves skipped names out, so every slot after one would run
+        # on another model than the job file pairs it with. A proxy record is
+        # not refused: its first run built the same pool by the same rule.
+        # Checked after the build, so the errors above keep their text.
+        if (
+            resolved_transport_kind == "openai_compat"
+            and manifest_obj.preflight.transport_kind != "openai_compat"
+            and manifest_obj.accepted_base_url_env is not None
+        ):
+            _real = _real_model_names(rehydrated_spec.workers.models)
+            _usable = _without_skipped_models(_real)
+            _skipped = [name for name in _real if name not in _usable]
+            if _skipped:
+                click.echo(
+                    "swarm run --resume: cannot resume this practice record on "
+                    "the proxy -- workers.models lists a name that is never "
+                    f"used ({', '.join(_skipped)}) next to real names, so the "
+                    "remaining slots would run on other models than the job "
+                    "file pairs them with. Remove that name from "
+                    "workers.models in the job file and start a new run.",
+                    err=True,
+                )
+                raise click.exceptions.Exit(EXIT_INVALID)
 
         # Per-slot model identity must survive resume. dispatch_wave1 fans out
         # synthetic slot indices 0..K-1 for the K remaining workers, but the
