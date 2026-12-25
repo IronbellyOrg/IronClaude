@@ -1,0 +1,27 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+convergence_status: BLOCKED_BY_INVARIANTS   # 12 of 12 diff points agreed; 8 HIGH unaddressed invariant-probe items (INV-001 to INV-008)
+base_variant: variant-1-original
+adversarial_status: partial
+source_cards:
+  - .dev/reflect/pre-regenerateSource-20261225033401/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-regenerateSource-20261225033401/reviewer-cards/reviewer-2-card.yaml
+merged_output_path: .dev/reflect/pre-regenerateSource-20261225033401/adversarial/merged-reflection-card.md
+adversarial_return_contract: .dev/reflect/pre-regenerateSource-20261225033401/adversarial/adversarial/return-contract.yaml
+merged_findings:   # ids and grades copied from the findings block of merged_output_path
+  - {id: F1, grade: blocking, sources: ["reviewer-1:F1", "reviewer-2:F2"]}
+  - {id: F2, grade: blocking, sources: ["reviewer-1:F2", "reviewer-2:F1"]}
+  - {id: F3, grade: blocking, sources: ["reviewer-1:F3", "reviewer-2:F3"]}
+  - {id: F4, grade: blocking, sources: ["reviewer-1:F4"]}
+  - {id: F5, grade: blocking, sources: ["reviewer-1:F5", "reviewer-2:F4"]}
+  - {id: F6, grade: blocking, sources: ["reviewer-1:F10", "reviewer-2:F5"]}
+  - {id: F7, grade: medium, sources: ["reviewer-1:F6", "reviewer-2:F6"]}
+  - {id: F8, grade: medium, sources: ["reviewer-1:F7"]}
+  - {id: F9, grade: medium, sources: ["reviewer-1:F8"]}
+  - {id: F10, grade: medium, sources: ["reviewer-1:F9"]}   # kept Medium by the orchestrator fact check against the advocates' final agreement
+  - {id: F11, grade: medium, sources: ["reviewer-1:F11"]}
+  - {id: F12, grade: medium, sources: ["reviewer-1:F12"]}
+  - {id: F13, grade: note, sources: ["reviewer-1:F13"]}
+finding_counts: {blocking: 6, label_high: 0, medium: 6, note: 1}
+judge_identity: session orchestrator (fable) scored and planned the merge; calibrator and fault-finder on opus, advocates on sonnet and haiku (requested; not observed)

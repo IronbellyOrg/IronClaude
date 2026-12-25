@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-regenerateSource-20261225033401/adversarial/merged-reflection-card.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-regenerateSource-20261225033401/adversarial/adversarial/"
+  status: "partial"   # all 12 diff points agreed, but the invariant gate blocks convergence (BLOCKED_BY_INVARIANTS); depth standard has no Round 3
+  base_variant: "variant-1-original (sonnet:analyzer)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: guard_conditions, assumption: "a scheduled job takes its lock before it loads its code", severity: HIGH}
+    - {id: INV-002, category: state_variables, assumption: "every way an update can end has a place in the printed answer, including an interrupted one", severity: HIGH}
+    - {id: INV-003, category: interaction_effects, assumption: "an update that hangs does not hold both locks and stop other work", severity: HIGH}
+    - {id: INV-004, category: guard_conditions, assumption: "a command killed from outside still reports and keeps its locks until git has finished", severity: HIGH}
+    - {id: INV-005, category: sufficiency_challenge, assumption: "importing the command line is enough to show that the engine's modules load", severity: HIGH}
+    - {id: INV-006, category: guard_conditions, assumption: "the checkout always has a usable interpreter of its own", severity: HIGH}
+    - {id: INV-007, category: guard_conditions, assumption: "the caller always passes the folder and state folder the scheduled job uses", severity: HIGH}
+    - {id: INV-008, category: sufficiency_challenge, assumption: "a wider caller search finds every caller and cannot pass on a missing folder", severity: HIGH}
