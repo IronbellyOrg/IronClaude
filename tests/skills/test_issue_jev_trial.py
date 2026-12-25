@@ -1482,6 +1482,25 @@ def test_a_switch_on_cut_short_is_refused_afterwards(repo, fake, capsys, monkeyp
     assert not (store / "config.json").exists()
 
 
+@pytest.mark.parametrize("sign", ["settings moved aside", "a record"])
+def test_a_check_the_previous_version_left_passed_is_refused(repo, fake, capsys, sign):
+    store = jev.store_dir()
+    _arm(capsys, _many(repo))
+    check = _answered(store)
+    assert _arm(capsys) == (0, "trial on")
+    check["status"] = "passed"  # what the previous version left behind
+    jev.write_json(store / "check.json", check)
+    settings = store / "config.json"
+    if sign == "a record":
+        assert jev.create_record(store, "f" * 16)[0] == "counted"
+        settings.rename(store / "off.json")
+    else:
+        settings.rename(store / "config.json.paused")
+    assert _arm(capsys) == (1, "refused: trial_paused")
+    assert not settings.exists()
+    assert json.loads((store / "check.json").read_text())["status"] == "used"
+
+
 def test_a_secret_beyond_the_index_line_keeps_that_issue_out(repo, fake, capsys):
     records = [_record(n) for n in range(1, 41)]
     hidden = "x " * 300 + "\n```\npassword: hunter2hunter2\n```\n"

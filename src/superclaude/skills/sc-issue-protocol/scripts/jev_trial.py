@@ -1066,6 +1066,19 @@ def _set_up(store: Path) -> bool:
     )
 
 
+def _was_on(store: Path) -> bool:
+    """Signs that the trial was on before: settings moved aside, a record, the report.
+
+    shortcut: settings moved to a name not starting with config.json, with no record
+    yet, leave no sign; only a check an earlier version left passed can meet that.
+    """
+    return (
+        any(path.name != "config.json" for path in store.glob("config.json*"))
+        or any((store / "records").glob("*.json"))
+        or (store / REPORT_NAME).exists()
+    )
+
+
 def begin_check(draft: Path) -> str:
     """Send the one check request. Returns "check started" or "refused: <reason>"."""
     store = store_dir()
@@ -1126,6 +1139,9 @@ def read_check() -> str:
             if not _stale(check):
                 return "check still running"
             check.update(status="failed", reason="did_not_finish")
+            write_json(path, check)
+        if check["status"] == "passed" and _was_on(store):
+            check["status"] = "used"  # an earlier version switched on without the mark
             write_json(path, check)
         if check["status"] == "used":  # switched on once; the settings were moved away
             return "refused: trial_paused"
