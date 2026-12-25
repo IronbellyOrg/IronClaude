@@ -580,7 +580,6 @@ def test_old_size_based_mdtm_policy_is_not_retained(stale_policy):
             [
                 "--no-post-pr --no-remediation-offer",
                 "internal reviewer only",
-                "default prism-b",
             ],
         ),
         (

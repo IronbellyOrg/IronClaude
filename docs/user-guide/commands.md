@@ -70,7 +70,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:impact`](#scimpact---change-impact-report) | What depends on a symbol or a diff, from the code graph | `impact.md` | Report only |
 | [`/sc:test`](#sctest---testing) | Tests + coverage | `test.md` | Only with `--fix` |
 | `/sc:adversarial` | Adversarial debate, compare, merge of artifacts | `adversarial.md` | Report only |
-| `/sc:auggie-review` | Auggie code review of PRs and diffs | `auggie-review.md` | Report only |
+| `/sc:auggie-review` | Grounded code review of PRs, diffs and snapshots | `auggie-review.md` | Report only |
 | `/sc:cleanup-audit` | Read-only multi-pass repository cleanup audit | `cleanup-audit.md` | Report only |
 | `/sc:swarm-wizard` | Plain-language guide to the swarm CLI | `swarm-wizard.md` | Report only |
 | `/sc:validate-tests` | Validate tier classification against YAML specs | `validate-tests.md` | Report only |
@@ -176,17 +176,17 @@ Full option list: `~/.claude/commands/sc/adversarial.md`.
 
 ---
 
-### `/sc:auggie-review` - Auggie-Powered Code Review
+### `/sc:auggie-review` - Grounded Code Review
 
-**When to use:** Review a PR, a local diff, or a file snapshot for narrow bugs, architectural risks and anti-patterns, using Auggie's indexed codebase context. It is advisory only (it never edits the code under review) and posts the report to the PR unless you pass `--no-post-pr`.
+**When to use:** Review a PR, a local diff, or a file snapshot for narrow bugs, architectural risks and anti-patterns. The session's own model reads the change, and code search gives background about pushed code. It is advisory only (it never edits the code under review) and posts the report to the PR unless you pass `--no-post-pr`.
 
 **Syntax:**
 
 ```
-/sc:auggie-review [<PR-num|PR-URL>|--diff <base>...HEAD|--snapshot <path>] [--focus security,architecture,quality,performance,all] [--depth quick|standard|deep] [--post-pr|--no-post-pr] [--remediation-offer|--no-remediation-offer]
+/sc:auggie-review [<PR-num|PR-URL>|--diff <base>...HEAD|--snapshot <path>] [--focus security,architecture,quality,performance,all] [--depth quick|standard|deep] [--force] [--post-pr|--no-post-pr] [--remediation-offer|--no-remediation-offer] [--revagent opus|sonnet|haiku|fable]
 ```
 
-**MCP servers:** codegraph
+**MCP servers:** litellm, codegraph
 
 ---
 

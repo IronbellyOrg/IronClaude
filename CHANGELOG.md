@@ -4,6 +4,15 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: reinstalling a skill no longer deletes first (sub-issue 1799 of issue 1766)
+
+- `superclaude install-skill` accepts only the name of a skill the package ships. A name such as `..`, `.`, an empty name, a name with a slash or a full path is answered with `Skill '<name>' not found` and nothing is changed.
+- An installed skill that is a link or a plain file is refused with a message when `--force` is given, and a dangling link is always refused. The link, the file and the folder a link points to are left as they are; remove the entry yourself to install the shipped copy.
+- A reinstall with `--force` copies the shipped skill next to the installed one and then swaps the two by rename, so a reinstall that fails leaves the old skill in place. If the old skill cannot be put back, the message names the folder that holds it.
+- An older installed copy of a skill whose job a `/sc:` command has taken over is no longer deleted. The run names the copy and prints the command that removes it (`rm -r <path>`).
+- A run in which every skill failed to install, or in which the package holds no skills, now ends as a failure instead of reporting success.
+- Accepted limit: a process that is killed between the two renames leaves the old copy in a folder named `.install-*` inside the skills folder.
+
 ### Anthropic's skill-creator plugin installed by default (issue 1739)
 
 - `skill-creator@claude-plugins-official` is now on in the settings defaults, so the next `superclaude install` or `superclaude update` installs it. Set `"skill-creator@claude-plugins-official": false` under `enabledPlugins` in `~/.claude/settings.json` to keep it off; a `false` you already set is kept.

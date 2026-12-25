@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261225-140932
+plan_path: ./TASK-WF-issueSummary-20261225-140932.md
+source_path: ./source.md
+source_origin: .dev/issues/1796/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # final review after the Medium pass: changed lines only, verdict PASS, 3 Medium follow-up candidates
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1796/.dev/reflect/rereview-issueSummary-20261225-140429/review-final.md
+unresolved: []
+supersedes: TASK-WF-issueSummary-20261225-140429
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 62d8782336d7b22baf1383de3d5d63277249fd059258f32baa7921896f04b3e7

@@ -324,6 +324,9 @@ What that changes:
   marker and Orca tab record, and the names whose conversation is already gone.
   A session saved in any list without an `agent` marker is never touched, and
   neither is the running session (`CLAUDE_SESSION_ID`).
+  While the projects folder holds a linked project folder, `--prune` removes
+  nothing and names the folder, because a conversation behind the link cannot
+  be told from one that is gone.
 
 **Nothing is deleted unless you run `ccsession --prune --apply`.** `--prune` on its
 own is a dry run: it lists each session it would delete (name, last change, age,

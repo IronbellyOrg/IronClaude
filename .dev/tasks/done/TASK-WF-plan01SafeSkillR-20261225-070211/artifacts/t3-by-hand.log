@@ -1,0 +1,24 @@
+$ T=$(mktemp -d); mkdir -p "$T/.claude/skills"
+throwaway home: /tmp/tmp.Ckp0BSfNgb
+(each install command below ran as: HOME="$T" CLAUDE_CONFIG_DIR="$T/.claude" UV_CACHE_DIR=<the normal uv cache> uv run --no-sync superclaude install-skill ...)
+
+$ HOME="$T" uv run superclaude install-skill confidence-check ; echo "exit $?"
+📦 Installing skill 'confidence-check' to /tmp/tmp.Ckp0BSfNgb/.claude/skills...
+✅ Skill 'confidence-check' installed successfully to /tmp/tmp.Ckp0BSfNgb/.claude/skills/confidence-check
+exit 0
+
+$ HOME="$T" uv run superclaude install-skill confidence-check --force; echo "exit $?"
+📦 Installing skill 'confidence-check' to /tmp/tmp.Ckp0BSfNgb/.claude/skills...
+✅ Skill 'confidence-check' installed successfully to /tmp/tmp.Ckp0BSfNgb/.claude/skills/confidence-check
+exit 0
+
+$ ls -A "$T/.claude/skills"
+confidence-check
+
+$ find "$T/.claude/skills" -name '.install-*' | wc -l
+0
+
+$ find "$T/.claude/skills/confidence-check" -type f | sort | head -5
+/tmp/tmp.Ckp0BSfNgb/.claude/skills/confidence-check/SKILL.md
+/tmp/tmp.Ckp0BSfNgb/.claude/skills/confidence-check/__init__.py
+/tmp/tmp.Ckp0BSfNgb/.claude/skills/confidence-check/confidence.ts

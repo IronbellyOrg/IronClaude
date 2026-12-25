@@ -1918,7 +1918,14 @@ def test_ten_dimensions_are_sessions_columns_and_not_json_keys(ctx):
 # the additive key ``detail``, and four dimension keys may appear, only under
 # ``rows[].detail.dimensions``. Everything else in DIMENSION_KEYS stays out of the JSON.
 # Issue 1599 adds the fifth key ``progress``.
-DETAIL_DIMENSION_KEYS = {"lifecycle", "health", "result", "freshness", "progress"}
+DETAIL_DIMENSION_KEYS = {
+    "lifecycle",
+    "health",
+    "result",
+    "freshness",
+    "progress",
+    "retry",
+}
 
 
 def dimension_guard_violations(payload: dict) -> list[str]:
@@ -2138,6 +2145,7 @@ def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
             "result": "unknown",
             "freshness": "unknown",
             "progress": "unknown",
+            "retry": "none",
         },
         "summary": "working: liveness_verdict live",
         "recommendation": report.NEXT_INSPECTION["working"],
@@ -2166,6 +2174,7 @@ def test_a_row_without_a_worktree_has_null_path_branch_origin_and_issue(ctx):
         "result": "unknown",
         "freshness": "unknown",
         "progress": "unknown",
+        "retry": "none",
     }
     assert detail["summary"] == "working: liveness_verdict live"
     # the recommendation does not depend on a worktree

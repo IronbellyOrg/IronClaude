@@ -4,7 +4,10 @@ Skill Installation Command
 Installs SuperClaude skills to ~/.claude/skills/ directory.
 """
 
+import os
 import shutil
+import sys
+import tempfile
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -32,32 +35,77 @@ def install_skill_command(
     if not skill_source.exists():
         return False, f"Skill source directory not found: {skill_source}"
 
-    # Create target directory
     skill_target = target_path / skill_name
-    target_path.mkdir(parents=True, exist_ok=True)
+
+    # A link or a plain file at the skill's place is the user's own: it is never followed and
+    # never replaced. is_symlink() comes first because exists() is False for a dangling link.
+    is_link = skill_target.is_symlink()
+    present = skill_target.exists()
+    if (is_link and not present) or (
+        present and force and (is_link or not skill_target.is_dir())
+    ):
+        return (
+            False,
+            f"Skill '{skill_name}' at {skill_target} is a link or a file, not a folder; "
+            "left untouched. Remove it yourself to install the shipped copy.",
+        )
 
     # Check if skill already installed
-    if skill_target.exists() and not force:
+    if present and not force:
         return (
             False,
             f"Skill '{skill_name}' already installed (use --force to reinstall)",
         )
 
-    # Remove existing if force
-    if skill_target.exists() and force:
-        shutil.rmtree(skill_target)
+    # Create target directory
+    target_path.mkdir(parents=True, exist_ok=True)
 
-    # Copy skill files. The installed package ships compiled caches whose bytes change on
-    # every package reinstall; copying them made a second update change ~/.claude (issue 1535).
+    # Copy next to the target, then swap by rename, so a failed copy or swap leaves the
+    # installed skill in place (the pattern of install_codegraph.py).
     try:
+        temp = Path(tempfile.mkdtemp(prefix=".install-", dir=target_path))
+    except OSError as e:
+        return False, f"Failed to install skill: {e}"
+    new, old = temp / "new", temp / "old"
+
+    try:
+        # The installed package ships compiled caches whose bytes change on every package
+        # reinstall; copying them made a second update change ~/.claude (issue 1535).
         shutil.copytree(
             skill_source,
-            skill_target,
+            new,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
-        return True, f"Skill '{skill_name}' installed successfully to {skill_target}"
-    except Exception as e:
-        return False, f"Failed to install skill: {e}"
+        if skill_target.exists():
+            os.rename(skill_target, old)
+        os.rename(new, skill_target)
+    except BaseException as e:
+        err = e
+        # Decide by what is on disk: the old copy goes back when the swap did not finish.
+        if old.exists() and not skill_target.exists():
+            try:
+                os.rename(old, skill_target)
+            except OSError:
+                pass
+            except BaseException as again:
+                # A second Ctrl-C while the old copy goes back: still report it below.
+                err = again
+        kept = ""
+        if old.exists():
+            kept = f"The previous copy is at {old}"
+        else:
+            shutil.rmtree(temp, ignore_errors=True)
+        # Ctrl-C and the like: report, then let it through
+        if not isinstance(err, Exception):
+            if kept:
+                print(kept, file=sys.stderr)
+            raise err
+        return False, f"Failed to install skill: {err}" + (f". {kept}" if kept else "")
+
+    shutil.rmtree(temp, ignore_errors=True)
+    # A read-only folder inside the old copy survives the removal: name what is left.
+    kept = f". The previous copy is at {old}" if old.exists() else ""
+    return True, f"Skill '{skill_name}' installed successfully to {skill_target}{kept}"
 
 
 def _get_skill_source(skill_name: str) -> Optional[Path]:
@@ -73,6 +121,11 @@ def _get_skill_source(skill_name: str) -> Optional[Path]:
     Returns:
         Path to skill source directory
     """
+    # Only the name of a shipped skill is accepted: "..", ".", an empty name, a full path
+    # or a name with a slash would aim the delete of --force outside the skill's own folder.
+    if skill_name not in list_available_skills():
+        return None
+
     package_root = Path(__file__).resolve().parent.parent
     skill_dirs: List[Path] = []
 

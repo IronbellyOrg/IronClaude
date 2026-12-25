@@ -1,0 +1,27 @@
+input_tree_sha256: 37424997ca51f8089d6f6148fe30453f5ebc58e89a019dc9d44f7867d0f34fe3
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md
+    sha256: cfa7ebf9a7f4f58666eb0d56b5375ec837faeeb15377fc4d407067a616c1dc9f
+  - path: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/source.md
+    sha256: 056e96f407f75e92b18b0a0294f7b0d4df27596a65f88036983629d884a2f97e
+  - path: CHANGELOG.md
+    sha256: 290785ad1afab094c4f960ad1c7dc84d4862b7e25f730357487d17eb26b95abc
+  - path: docs/getting-started/upgrading.md
+    sha256: 18d8d44a83360a947d78ed4838cffc293c178891ab09baca05817bf728fd6bd6
+  - path: docs/user-guide/flags.md
+    sha256: 99468c0787d319921c988fa8549894f29683ba6fa22d24a8ec7a7ad73cf37269
+  - path: src/superclaude/cli/install_agents.py
+    sha256: a4e2faea3da814d0a93803de76fd08992284266ca0040bfd7a0c7508a74f8b04
+  - path: src/superclaude/cli/install_codegraph.py
+    sha256: 63a9dc4607ad4b0e29f324a5c947daff3edd6e9fdb1cf58f543286bc0483d7fa
+  - path: src/superclaude/cli/install_skill.py
+    sha256: 8656b884f9c460b9a79d05fa4172f14c1e656225a77af60af63bfceb5ae96c45
+  - path: src/superclaude/cli/install_skills.py
+    sha256: b34c9bfae98deea6a5a0d5b03c357b852e815aea9f368b9947a7dbb6729a5d2d
+  - path: src/superclaude/cli/main.py
+    sha256: 8e55459bd4706b1169bb675a483ce2ee475498d96fd86b0fa774eaac525a47fd
+  - path: tests/cli/test_help_examples.py
+    sha256: 8a084d9eef6dac08f4375f6a6ebad19cc9405e61c7e44d2a5cbc127986c48bd0
+  - path: tests/unit/test_cli_install.py
+    sha256: 4fa2c2acd0e449ba2a38a194fb7299a812e42036663e3510b9cc12838a339df7
+file_count: 12

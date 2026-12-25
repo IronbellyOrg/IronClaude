@@ -1,0 +1,64 @@
+diff --git a/tests/skills/api_retry_hang_harness.py b/tests/skills/api_retry_hang_harness.py
+index 2bbadb659..4c2366b2e 100644
+--- a/tests/skills/api_retry_hang_harness.py
++++ b/tests/skills/api_retry_hang_harness.py
+@@ -663,9 +663,9 @@ def run_scenario(name: str, out: Path, args: argparse.Namespace) -> dict:
+                     "busy_after": busy,
+                 }
+             )
+-            # A second Escape only when the first left the session busy: the newest
+-            # status line still offers the interrupt (the log is asked only when no
+-            # status line was drawn) and the client had not already ended the run.
++            # A second Escape only when the first left the session busy: none is sent
++            # once the newest status line no longer offers the interrupt, once the
++            # log gained a user record, or when the client had already ended the run.
+             if busy is False or interrupted or result["hang"]["client_ended_run"]:
+                 break
+         result["escapes"] = escapes
+@@ -725,7 +725,8 @@ def main() -> int:
+     # A launcher script can swap in a real credential and a real gateway, so refuse one.
+     with open(resolved, "rb") as handle:
+         head = handle.read(64)
+-    if head[:2] == b"#!" and b"node" not in head:
++    # Only the interpreter line counts: a shell launcher may name node further down.
++    if head[:2] == b"#!" and b"node" not in head.split(b"\n", 1)[0]:
+         parser.error(
+             f"{resolved} is a launcher script; pass --claude <the real Claude Code program>"
+         )
+diff --git a/tests/skills/test_api_retry_hang_harness.py b/tests/skills/test_api_retry_hang_harness.py
+index 321ad5c5d..82e574890 100644
+--- a/tests/skills/test_api_retry_hang_harness.py
++++ b/tests/skills/test_api_retry_hang_harness.py
+@@ -17,6 +17,7 @@ from tests.skills.api_retry_hang_harness import (
+     Session,
+     describe_hang,
+     longest_gap_without_turn_record,
++    main,
+     terminal_busy,
+ )
+ 
+@@ -31,6 +32,24 @@ def test_terminal_busy_reads_the_newest_status_line_of_the_kept_captures():
+     assert terminal_busy(b"no status line yet") is None
+ 
+ 
++@pytest.mark.parametrize("body", ["exit 0", "exec node /opt/claude/cli.js"])
++def test_a_launcher_script_is_refused_before_anything_starts(
++    tmp_path, monkeypatch, capsys, body
++):
++    launcher = tmp_path / "claude"
++    launcher.write_text(f"#!/bin/sh\n{body}\n")
++    launcher.chmod(0o755)
++    out = tmp_path / "out"
++    monkeypatch.setattr(
++        "sys.argv", ["harness", "--out", str(out), "--claude", str(launcher)]
++    )
++    with pytest.raises(SystemExit) as stopped:
++        main()
++    assert stopped.value.code == 2
++    assert "is a launcher script" in capsys.readouterr().err
++    assert not out.exists()
++
++
+ @pytest.fixture
+ def gateway(tmp_path):
+     control = tmp_path / "control"
