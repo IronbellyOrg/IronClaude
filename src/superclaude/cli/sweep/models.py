@@ -281,6 +281,33 @@ class AskEvidence:
     fields: dict | None = field(default=None, compare=False, hash=False)
 
 
+# Issue 1264: attempts of a never-answered model request were 305 to 341 seconds apart in the
+# hang capture; a longer gap between two request records starts a new run.
+REQUEST_GAP_MAX_S = 420
+# Issue 1264: a log is hung when its current run holds at least ``REQUEST_RUN_MIN`` request
+# records, the first at least ``REQUEST_RUN_AGE_S`` old and the newest at most
+# ``REQUEST_GAP_MAX_S`` old (``classify.retry_of``).
+REQUEST_RUN_MIN = 2
+REQUEST_RUN_AGE_S = 900
+RETRY_NONE = "none"
+RETRY_HUNG = "hung"  # the session's own log is in a request loop
+RETRY_HELPER_HUNG = (
+    "helper_hung"  # a helper log is, and the session wrote nothing since
+)
+
+
+@dataclass(frozen=True)
+class RequestRun:
+    """The current run of ``api-request`` records of one log (issue 1264): the request records
+    after the newest ``assistant`` or ``user`` record, cut again at every gap longer than
+    ``REQUEST_GAP_MAX_S``."""
+
+    log: str  # file name of the log
+    first_ts: datetime
+    newest_ts: datetime
+    count: int
+
+
 @dataclass(frozen=True)
 class TranscriptTail:
     path: Path
@@ -319,6 +346,10 @@ class TranscriptTail:
     # Issue 1699: time of the reply that ended the last turn, set only when the log shows nothing
     # left that would wake the session (no pending job, wakeup, cron or ``worker-start``).
     turn_ended_ts: datetime | None = None
+    # Issue 1264: the current run of request records of this log (None when it is empty), and one
+    # per helper log read whose current run is not empty.
+    request_run: RequestRun | None = None
+    helper_request_runs: tuple[RequestRun, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -367,6 +398,13 @@ class SessionRow:
     last_reply: datetime | None = None
     # Issue 1699: the turn ended then with nothing pending and no helper log is newer; else None.
     turn_ended: datetime | None = None
+    # Issue 1264: ``RETRY_*``, set by ``classify_all`` (``classify.retry_of``). A request to look,
+    # never proof of a stall.
+    retry: str = RETRY_NONE
+    # Issue 1264, report text only, never JSON: the current run of the session's own log, and the
+    # helper runs. After ``classify_all`` the second holds only the helper logs that count as hung.
+    request_run: RequestRun | None = None
+    helper_request_runs: tuple[RequestRun, ...] = ()
 
 
 @dataclass(frozen=True)

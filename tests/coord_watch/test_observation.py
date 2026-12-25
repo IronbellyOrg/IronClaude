@@ -62,6 +62,8 @@ def row(
         dims["lifecycle"] = lifecycle
     if progress is not None:  # None leaves the key out: a payload with no progress
         dims["progress"] = progress
+    if "retry" in kw:  # absent leaves the key out: a payload written before issue 1264
+        dims["retry"] = kw["retry"]
     return {
         "row_id": row_id,
         "class": cls,
@@ -921,6 +923,7 @@ def test_cleaned_is_not_a_fingerprint_field_and_a_row_without_it_is_valid():
         "person_started",
         "result",
         "progress",
+        "retry",
     )
     assert set(built(cleaned=True).fields()) == set(observation.FINGERPRINT_FIELDS)
     assert built().cleaned is False  # a Row built without it, as the other tests do
@@ -1207,3 +1210,48 @@ def test_a_truly_unreadable_contract_beside_a_large_worktree_keeps_its_row_unrea
 
     assert unread_ids(obs) == ["orca:d3"]
     assert obs.complete is False
+
+
+# --- the request-loop mark of the sweep (issue 1264) --------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("published", "read"),
+    [
+        ("hung", "hung"),
+        ("helper_hung", "helper_hung"),
+        ("none", "none"),
+        ("something else", "none"),
+        (None, "none"),
+    ],
+)
+def test_retry_is_read_from_the_sweep_payload_and_is_one_of_the_compared_fields(
+    tmp_path, published, read
+):
+    rows = [row("orca:d1", retry=published)]
+    got = observe(payload(tmp_path, rows=rows), tmp_path).rows["orca:d1"]
+
+    assert got.retry == read
+    assert got.fields()["retry"] == read
+    assert "retry" in observation.FINGERPRINT_FIELDS
+
+
+def test_a_payload_without_the_retry_key_reads_as_none(tmp_path):
+    got = observe(payload(tmp_path, rows=[row("orca:d1")]), tmp_path).rows["orca:d1"]
+
+    assert got.retry == "none"
+
+
+def test_a_record_stored_before_retry_existed_differs_from_no_unmarked_row(tmp_path):
+    unmarked = observe(
+        payload(tmp_path, rows=[row("orca:d1", retry="none")]), tmp_path
+    ).rows["orca:d1"]
+    record = fold(None, unmarked, T0)
+    old = {k: v for k, v in record.items() if k != "retry"}
+    assert "retry" in record and "retry" not in old
+
+    assert diff_fields(old, unmarked) == []
+    marked = observe(
+        payload(tmp_path, rows=[row("orca:d1", retry="hung")]), tmp_path
+    ).rows["orca:d1"]
+    assert diff_fields(old, marked) == ["retry"]

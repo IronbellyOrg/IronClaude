@@ -119,6 +119,7 @@ TYPES = {
     ),
     "rows[].detail.dimensions.result": _str_or_none,
     "rows[].detail.dimensions.progress": _str_or_none,
+    "rows[].detail.dimensions.retry": lambda v: v in ("none", "hung", "helper_hung"),
     "sources[].name": lambda v: isinstance(v, str),
     "sources[].unscanned": _str_or_none,
     "ask_coverage.complete": lambda v: isinstance(v, bool),

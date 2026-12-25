@@ -601,6 +601,7 @@ LISTED_USES = (
     ("cli/review/handoff/intake.py", "SNIFF_LINES = 20", "lines looked at"),
     ("cli/review/handoff/intake.py", "READ_BLOCK = 1 << 20", "read block size"),
     ("cli/sweep/asks.py", "_REPAIR_LOOKBACK = 20", "lines looked back"),
+    ("cli/sweep/probes.py", "HELPER_RUN_LOGS = 20", "helper logs read for one session"),
     ("hooks/scripts/launch-job-identity.sh", "read((1 << 20) + 1)", "1 MiB read"),
     ("hooks/scripts/launch-job-identity.sh", "len(raw) > 1 << 20", "1 MiB limit"),
     ("hooks/scripts/worker-stop-guard.sh", "--limit 20", "rows asked for"),
