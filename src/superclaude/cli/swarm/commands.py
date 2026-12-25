@@ -2944,9 +2944,11 @@ def _run_resume_branch(
             and manifest_obj.preflight.transport_kind != "openai_compat"
             and manifest_obj.accepted_base_url_env is not None
         ):
+            # Only the slots the job uses count: a skipped name behind the
+            # last slot shifts nothing.
             _real = _real_model_names(rehydrated_spec.workers.models)
-            _usable = _without_skipped_models(_real)
-            _skipped = [name for name in _real if name not in _usable]
+            _slots = _real[:workers_requested]
+            _skipped = [n for n in _slots if n not in _without_skipped_models(_slots)]
             if _skipped:
                 click.echo(
                     "swarm run --resume: cannot resume this practice record on "

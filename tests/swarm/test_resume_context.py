@@ -1686,16 +1686,14 @@ def test_resume_on_the_proxy_refuses_a_practice_record_with_too_few_usable_names
     assert {p.name: p.read_bytes() for p in output.iterdir() if p.is_file()} == before
 
 
-def test_resume_on_the_proxy_refuses_a_practice_record_that_lists_a_skipped_name(
-    tmp_path, monkeypatch
-):
-    """Enough usable names for every slot, but dropping one would shift them.
+def _resume_practice_record_on_the_proxy(tmp_path, monkeypatch, count, models):
+    """Resume a practice record on the proxy with the real builder, no network.
 
-    Real builder, no network: the send step is replaced and must not be reached.
+    The send step is replaced; it records the model bound to each slot.
     """
     spec = _settings_spec(tmp_path)
     spec["transport"]["kind"] = "stub"
-    spec["workers"].update(count=3, models=["GLM-5", "real-a", "real-b", "real-c"])
+    spec["workers"].update(count=count, models=list(models))
     output = tmp_path / "out"
     preflight_mod.run_preflight(spec, output_dir=output)
     monkeypatch.setenv("T2ProxyUrl", "http://proxy.example.test/v1")
@@ -1703,7 +1701,7 @@ def test_resume_on_the_proxy_refuses_a_practice_record_that_lists_a_skipped_name
     bound = []
 
     def recording_dispatch(preflight, *, transport_for_slot, **kwargs):
-        bound.extend(transport_for_slot(pos).model for pos in range(3))
+        bound.extend(transport_for_slot(pos).model for pos in range(count))
         return []
 
     monkeypatch.setattr(
@@ -1721,6 +1719,16 @@ def test_resume_on_the_proxy_refuses_a_practice_record_that_lists_a_skipped_name
             "openai_compat",
         ],
     )
+    return result, bound, output, before
+
+
+def test_resume_on_the_proxy_refuses_a_practice_record_that_lists_a_skipped_name(
+    tmp_path, monkeypatch
+):
+    """Enough usable names for every slot, but dropping one would shift them."""
+    result, bound, output, before = _resume_practice_record_on_the_proxy(
+        tmp_path, monkeypatch, 3, ["GLM-5", "real-a", "real-b", "real-c"]
+    )
     if result.exception and not isinstance(result.exception, SystemExit):
         raise result.exception
     assert bound == [], f"slots were bound to {bound}, shifted from the job file"
@@ -1728,3 +1736,14 @@ def test_resume_on_the_proxy_refuses_a_practice_record_that_lists_a_skipped_name
     assert "workers.models" in result.output
     assert "GLM-5" in result.output
     assert {p.name: p.read_bytes() for p in output.iterdir() if p.is_file()} == before
+
+
+def test_resume_on_the_proxy_allows_a_skipped_name_after_every_slot(
+    tmp_path, monkeypatch
+):
+    """A skipped name behind the last slot shifts nothing, so it is not refused."""
+    result, bound, _output, _before = _resume_practice_record_on_the_proxy(
+        tmp_path, monkeypatch, 2, ["real-a", "real-b", "GLM-5"]
+    )
+    assert "cannot resume this practice record" not in result.output
+    assert bound == ["real-a", "real-b"]
