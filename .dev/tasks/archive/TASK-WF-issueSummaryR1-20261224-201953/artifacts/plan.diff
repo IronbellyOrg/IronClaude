@@ -1,0 +1,27 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryR1-20261224-200650
++slug: TASK-WF-issueSummaryR1-20261224-201953
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -115,13 +115,13 @@
+ 
+ ## Task 7: Keep silently recorded rows when an older event is accepted
+ 
+-In `src/superclaude/cli/coord_watch/pending.py` (`_accept` with `carry=True`), a row that the slot's changes do not name takes the live baseline record; a row that a change names keeps the existing rule.
++In `src/superclaude/cli/coord_watch/pending.py` (`_accept` with `carry=True`), a row in both the slot's snapshot and the live baseline that the slot's changes do not name takes the live baseline record, but an unmarked snapshot record (no hold or join) is never replaced by a held or joined one (B1); every other row keeps the existing rule.
+ 
+ Covers: REQ-1699003
+ 
+ Acceptance criteria:
+ - A test in `tests/coord_watch/test_pending.py` reproduces the loss first: a silent worker, an unsent event about another row, the worker replies and is recorded without a wake, the older event is accepted, the worker goes silent again and is announced again. If it cannot be reproduced, no code changes and the closing note says why.
+-- The existing tests of `tests/coord_watch/test_pending.py` pass (holds, late joins, removals and kept results).
++- The existing tests of `tests/coord_watch/test_pending.py` and `tests/coord_watch/test_changes.py` (B1) pass (holds, late joins, removals and kept results).
+ - Start state: none, launch path unchanged: src/superclaude/cli/coord_watch/pending.py:254
+ 
+ ## Phase 4: Test, comment and design document

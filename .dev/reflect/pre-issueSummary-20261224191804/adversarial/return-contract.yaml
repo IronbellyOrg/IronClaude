@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1699/.dev/reflect/pre-issueSummary-20261224191804/adversarial/merged-verdict.yaml"
+  convergence_score: 0.89
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1699/.dev/reflect/pre-issueSummary-20261224191804/adversarial/"
+  status: "partial"  # probe items below; round 2 ran in fresh subagents; 30-criterion rubric not run
+  base_variant: "variant-1 (analyzer)"
+  unresolved_conflicts: 2  # response labels on shared assumptions A-001 and A-003; no finding grade is disputed
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:  # as rated by the probe; merged verdict regrades both to Medium (M8, M9)
+    - {id: "P1", category: "guard_conditions", assumption: "newest worker of an old Run has a finish time", severity: "HIGH"}
+    - {id: "P2", category: "collection_boundaries", assumption: "background job notices are user records", severity: "HIGH"}

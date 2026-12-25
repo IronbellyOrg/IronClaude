@@ -71,6 +71,7 @@ CALLS = {
     ("engine/orca.py", "read_run_list", "runner", 1): "run_list",
     ("sweep/ledger.py", "_fetch_workers", "_call", 1): "ledger",
     ("sweep/ledger.py", "build_ledger", "_call", 2): "ledger",
+    ("sweep/ledger.py", "_newest_dispatch_time", "_call", 1): "ledger",
 }
 # Starters that run neither an Orca nor a git read: each is named, with the reason it has no policy.
 OTHER = {

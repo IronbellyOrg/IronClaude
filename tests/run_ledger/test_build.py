@@ -277,7 +277,7 @@ def test_generated_at_taken_before_first_call():
     assert data["generated_at"] == "2026-11-26T18:00:00Z"
 
 
-def test_workers_not_fetched_for_runs_already_in():
+def test_every_kept_run_is_read_for_a_running_worker():
     in_by_task, in_by_new, out = run(1), run(2, created="2026-11-26 17:50:00"), run(3)
     fake = FakeOrca(
         [in_by_task, in_by_new, out],
@@ -289,7 +289,9 @@ def test_workers_not_fetched_for_runs_already_in():
         fixed_now,
     )
     fetched = {c[3] for c in fake.calls if c[1] == "worker-list"}
-    assert fetched == {rid(3)}
+    # rid(1) and rid(2) are already in, and are read all the same to mark a running worker
+    # (issue 1699)
+    assert fetched == {rid(1), rid(2), rid(3)}
     assert sorted(e["id"] for e in data["runs"]) == [rid(1), rid(2)]
     assert data["orca"] == {"runs_listed": 3, "worktrees_listed": 1}
     assert data["version"] == 1

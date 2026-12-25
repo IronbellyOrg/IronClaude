@@ -1,0 +1,14 @@
+43 files left unchanged
+All checks passed!
+exit=0
+2247 passed, 1 warning in 27.08s
+{
+ "ended, nothing pending": 29,
+ "turn not ended": 8,
+ "ended, held: wakes=False pending_jobs=True": 16,
+ "ended, held: wakes=True pending_jobs=False": 5,
+ "ended, held: wakes=True pending_jobs=True": 2
+}
+{
+
+[exited with code 0]

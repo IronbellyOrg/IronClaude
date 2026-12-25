@@ -1,0 +1,15 @@
+status: success
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.82
+base_variant: reviewer-1
+merged_output_path: .dev/reflect/pre-issueSummaryR1-20261224200900/adversarial/merged-verdict.yaml
+artifacts_dir: .dev/reflect/pre-issueSummaryR1-20261224200900/adversarial/
+unresolved_conflicts:
+  - "B2 grade: advocates split Blocking / Medium; ruled Medium"
+  - "Q1 grade: advocates split Blocking / Medium; ruled Medium"
+invariant_probe:
+  high_reported: 1
+  high_unaddressed_after_grading: 0
+  note: "Probe item P1 was rated HIGH and ruled Medium by the orchestrator without a rebuttal."
+unaddressed_artifacts_skipped: [diff-analysis.md, base-selection.md, refactor-plan.md, merge-log.md]

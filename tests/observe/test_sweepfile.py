@@ -334,16 +334,16 @@ def test_readers_never_accept_a_half_rewritten_file(tmp_path):
     put(tmp_path, NAME, small.encode())
     done = threading.Event()
     seen: list[tuple[str, str | None, int]] = []
-    errors: list[str] = []
+    writes: list[str | None] = []  # what each write returned
 
     def writer():
         try:
             for i in range(60):
-                reason = sweep_commands._publish_latest(
-                    large if i % 2 == 0 else small, tmp_path
+                writes.append(
+                    sweep_commands._publish_latest(
+                        large if i % 2 == 0 else small, tmp_path
+                    )
                 )
-                if reason is not None:
-                    errors.append(reason)
         finally:
             done.set()
 
@@ -359,7 +359,9 @@ def test_readers_never_accept_a_half_rewritten_file(tmp_path):
     for thread in threads:
         thread.join(60)
 
-    assert errors == []
+    # readers that hold the file past the writer's lock wait make it skip that write (issue 1699)
+    assert set(writes) <= {None, f"{sweep_commands.LATEST_NAME} is locked"}
+    assert None in writes, "no write succeeded"
     assert seen, "the readers never ran"
     # Every read is a whole old or whole new document: never a parse failure, never a mix. A
     # reader that did not get the lock in time says "busy", which is a refusal and not a read.

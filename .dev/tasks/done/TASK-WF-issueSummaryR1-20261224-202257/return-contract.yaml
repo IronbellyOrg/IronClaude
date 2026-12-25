@@ -1,0 +1,20 @@
+contract_version: "1.1"
+slug: TASK-WF-issueSummaryR1-20261224-202257
+supersedes: TASK-WF-issueSummaryR1-20261224-201953
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 11, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: dfd0ced71eae1d177ddb1e6fd3888f5a1069058637c1659463e8e6f3a9911bee
+status: success
+plan_path: ./TASK-WF-issueSummaryR1-20261224-202257.md
+source_path: ./source.md
+source_origin: .dev/issues/1699/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1699/.dev/reflect/final-1699/card.md
+unresolved: ["Three minor findings of the final review are follow-up candidates, not repaired."]

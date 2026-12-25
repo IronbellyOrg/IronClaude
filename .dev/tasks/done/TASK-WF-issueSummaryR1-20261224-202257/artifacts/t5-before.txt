@@ -1,0 +1,3 @@
+FAILED tests/sweep/test_classify.py::test_a_live_worker_whose_turn_ended_is_silent_at_once[turn-ended]
+FAILED tests/sweep/test_classify.py::test_a_resumed_worker_whose_turn_ended_is_silent_at_once
+2 failed, 11 passed, 348 deselected, 1 warning in 1.07s

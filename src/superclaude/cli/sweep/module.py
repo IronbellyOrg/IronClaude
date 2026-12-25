@@ -396,11 +396,21 @@ RUN_LEDGER_ORCA = Policy(
             *("orchestration", "worker-list", "--run", "<run>", "--json"),
             *("--limit", "<limit>", "--cursor", "<cursor>"),
         ),
+        # at most one per Run with no Orca time and no earlier record (issue 1699)
+        (
+            "orchestration",
+            "worker-show",
+            "--dispatch",
+            "<dispatch>",
+            "--json",
+            "--full",
+        ),
     ),
     {
         "<run>": probes.RUN_ID_RE,
         "<limit>": probes.LIMIT_RE,
         "<cursor>": probes.CURSOR_RE,
+        "<dispatch>": probes.DISPATCH_ID_RE,
     },
 )
 

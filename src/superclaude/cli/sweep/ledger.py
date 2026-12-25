@@ -9,6 +9,7 @@ guards, the file store, and the ``sweep ledger`` click command.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -38,6 +39,7 @@ from superclaude.cli.engine.state import (
 )
 from superclaude.cli.engine.state import locked as _locked
 
+from .models import outcome_liveness, worker_running
 from .probes import RUN_ID_RE, parse_time
 
 TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled"})
@@ -329,6 +331,109 @@ def _fetch_workers(runner: Runner, run_id: str) -> list:
     )
 
 
+# --- Dating a Run that Orca sends no usable time for (issue 1699) -----------------------
+# Current Orca Run and Task rows carry no time, so without this no entry got ``last_active_at``
+# and the ``entry_recent`` cutoff never left a Run out.
+
+# A local copy of ``probes.DISPATCH_ID_RE`` (see ``_CURSOR_PATTERN``).
+_DISPATCH_PATTERN = r"ctx_[0-9a-f]{12}"
+DATING = 1  # the top-level mark of a ledger built with these rules
+
+
+def _fingerprint(tasks: list, workers: list) -> str:
+    """Changes when a Task or a worker changes; liveness is left out, it flips on its own."""
+    parts = [
+        json.dumps([t.get("id"), t.get("status")]) for t in tasks if isinstance(t, dict)
+    ] + [
+        json.dumps(
+            [
+                w.get("dispatchId"),
+                w.get("state") or w.get("dispatchStatus"),
+                outcome_liveness(w)[0],
+            ]
+        )
+        for w in workers
+        if isinstance(w, dict)
+    ]
+    return hashlib.sha256("\n".join(sorted(parts)).encode()).hexdigest()[:16]
+
+
+def _newest_dispatch_time(runner: Runner, workers: list) -> datetime | None:
+    """The later of ``dispatchedAt`` and ``completedAt`` of the newest Dispatch (rows are newest
+    first), from one ``worker-show``; None when it cannot be read. Only the two times are used."""
+    first = workers[0] if workers and isinstance(workers[0], dict) else {}
+    dispatch = first.get("dispatchId")
+    if not isinstance(dispatch, str) or not re.fullmatch(_DISPATCH_PATTERN, dispatch):
+        return None
+    try:
+        show = _call(
+            runner,
+            [
+                "orchestration",
+                "worker-show",
+                "--dispatch",
+                dispatch,
+                "--json",
+                "--full",
+            ],
+        )
+    except OrcaFailure:
+        return None
+    record = show.get("dispatch")
+    record = record if isinstance(record, dict) else {}
+    stamps = [_as_dt(record.get(key)) for key in ("dispatchedAt", "completedAt")]
+    return max((s for s in stamps if s is not None), default=None)
+
+
+def _date_entry(
+    runner: Runner,
+    entry: dict,
+    tasks: list,
+    workers: list | None,
+    before: dict | None,
+    built_before: bool,
+    generated: datetime,
+) -> None:
+    """Mark ``live_workers`` on an entry with a running worker, date one with a confirmed live
+    worker now, and date (with its ``state``) one Orca's times leave undated. ``before`` is the
+    previous ledger's entry of this Run and ``built_before`` says that ledger was built with
+    these rules."""
+    timed = "last_active_at" in entry  # Orca's own times
+    if workers is None:
+        try:
+            workers = _fetch_workers(runner, entry["id"])
+        except OrcaFailure:  # one unreadable Run must not freeze the whole ledger
+            if not timed:
+                kept = before or {}
+                entry["last_active_at"] = kept.get("last_active_at") or iso_utc(
+                    generated
+                )
+                if "state" in kept:
+                    entry["state"] = kept["state"]
+            return
+    live = ("in_progress", "live") in [outcome_liveness(w) for w in workers]
+    if any(worker_running(w) for w in workers):
+        entry["live_workers"] = True
+    if live:
+        entry["last_active_at"] = iso_utc(generated)
+    if timed:
+        return
+    entry["state"] = _fingerprint(tasks, workers)
+    if live:
+        return
+    if before and before.get("state") and _as_dt(before.get("last_active_at")):
+        same = before["state"] == entry["state"]
+        entry["last_active_at"] = (
+            before["last_active_at"] if same else iso_utc(generated)
+        )
+    elif before is None and built_before:  # a Run that came back
+        entry["last_active_at"] = iso_utc(generated)
+    else:  # first sight
+        entry["last_active_at"] = iso_utc(
+            _newest_dispatch_time(runner, workers) or generated
+        )
+
+
 def _fetch_runs(runner: Runner) -> list:
     """All Run rows, every page of ``run-list``; failures are ``OrcaFailure`` as ``_call`` words them."""
     try:
@@ -370,8 +475,9 @@ def build_ledger(
 
     ``generated_at`` is taken from ``now()`` before the first Orca call, so a Run created
     mid-build is never missed by the ``new`` rule. Calls only ``run-list`` (every page), ``worktree list``,
-    ``task-list`` and ``worker-list`` (never through ``probes``). Raises ``OrcaFailure`` or
-    ``Implausible``; ``accept_empty`` bypasses only the zero-included guard.
+    ``task-list``, ``worker-list`` and, to date some Runs with no earlier record to compare
+    with (``_date_entry``), ``worker-show`` (never through ``probes``). Raises ``OrcaFailure`` or ``Implausible``; ``accept_empty``
+    bypasses only the zero-included guard.
     """
     generated = now()
     runs = _fetch_runs(runner)
@@ -396,7 +502,8 @@ def build_ledger(
         )
         for run in candidates
     }
-    # Short-circuit: workers are fetched only for Runs not already IN by Task or `new`.
+    # Short-circuit: here workers are fetched only for Runs not already IN by Task or `new`;
+    # `_date_entry` below fetches them for the other kept Runs, to mark a running worker.
     already_in = {
         e["id"]
         for e in decide(candidates, {}, tasks_by_run, worktrees, previous, generated)[0]
@@ -421,8 +528,22 @@ def build_ledger(
             "implausible: 0 Runs would be kept, the previous ledger had some and a Run is under 24 h old "
             "(pass --accept-empty if that is right)"
         )
+
+    earlier = previous if isinstance(previous, dict) else {}
+    prior = {e.get("id"): e for e in earlier.get("runs", []) if isinstance(e, dict)}
+    for entry in entries:
+        _date_entry(
+            runner,
+            entry,
+            tasks_by_run.get(entry["id"]) or [],
+            workers_by_run.get(entry["id"]),
+            prior.get(entry["id"]),
+            earlier.get("dating") == DATING,
+            generated,
+        )
     return {
         "version": LEDGER_VERSION,
+        "dating": DATING,
         "generated_at": iso_utc(generated),
         "orca": {"runs_listed": len(runs), "worktrees_listed": len(worktrees)},
         "counts": counts,

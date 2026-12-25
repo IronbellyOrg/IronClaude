@@ -1,0 +1,6 @@
+E   AssertionError: assert 'live but silent' == 'working'
+E     
+E     - working
+E     + live but silent
+FAILED tests/coord_watch/test_pending.py::test_an_accepted_resend_keeps_a_silent_workers_reply_recorded_without_a_wake
+1 failed, 61 deselected, 1 warning in 1.51s

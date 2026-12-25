@@ -263,15 +263,22 @@ def _accept(s: WatchState, slot: dict[str, Any], *, carry: bool = False) -> Watc
 
     A row the snapshot holds with a hold or join marker, and the live baseline also holds, takes the
     live record: a later tick may have cleared the marker (a held row that promoted silently), and the
-    older snapshot must not bring the hold back (issue 1618, G1). A snapshot record without a marker
-    is never replaced.
+    older snapshot must not bring the hold back (issue 1618, G1).
+
+    A row both hold that the slot's changes do not name takes the live record too: it may have been
+    recorded since without a wake, for example a silent worker that replied (issue 1699). Such a
+    row's snapshot record without a marker is still never replaced by a held or joined one.
     """
     baseline = slot["snapshot"]
     if carry:
         removed = {c["row_id"] for c in slot["changes"] if c["kind"] in GONE_KINDS}
+        named = {c["row_id"] for c in slot["changes"]}
         baseline = {
             **{
-                k: s.baseline[k] if k in s.baseline and _marked(v) else v
+                k: s.baseline[k]
+                if k in s.baseline
+                and (_marked(v) or (k not in named and not _marked(s.baseline[k])))
+                else v
                 for k, v in baseline.items()
             },
             **{

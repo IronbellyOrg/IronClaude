@@ -20,7 +20,7 @@ import stat as stat_codes
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
@@ -38,6 +38,7 @@ from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
     END_OF_PATH,
+    QUIET_AFTER_S,
     RECEIPT_FILE,
     RECEIPT_KEYS,
     RUN_CONTRACTS_DIR,
@@ -45,6 +46,7 @@ from .models import (
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
     WC4_KEYS,
+    WORKER_START_MARK,
     ContractRecord,
     OrcaObservation,
     PackageRecord,
@@ -57,6 +59,7 @@ from .models import (
     WorktreeState,
     relative_contract_paths,
     report_folders,
+    worker_running,
 )
 from .scope import ProjectScope, path_of_ident, project_scope
 
@@ -207,7 +210,11 @@ class Budget:
         total_s: float = 90.0,
         per_call_s: float = 10.0,
         clock: Callable[[], float] = time.monotonic,
+        reserve_s: float = 0.0,
     ) -> None:
+        # ``reserve_s`` (issue 1699): with less than this left, the less important Orca calls
+        # are not started, so the worktree and transcript reads keep time. 0 keeps none back.
+        self.reserve_s = reserve_s
         # ``shows`` None (the default, issue 766) sizes the show allowance from the workers
         # the Runs hold (``share_shows``), so only the time budget bounds the shows; an int
         # is a hard cap that is split across the Runs as before.
@@ -310,6 +317,10 @@ class Budget:
     def spent(self) -> bool:
         """True when under 1 s of the total is left: no call gets a timeout and no re-read runs."""
         return self._remaining() < 1.0
+
+    def reserved(self) -> bool:
+        """True when only the reserve is left, so a call that can be skipped is not started."""
+        return self.reserve_s > 0 and self._remaining() < self.reserve_s
 
     def cut(self) -> bool:
         """True when the last timeout handed out was cut below ``per_call_s``."""
@@ -1076,6 +1087,198 @@ def _launch_folder(records: list[object], key: str) -> str | None:
     return UNUSABLE_CWD if unusable else None
 
 
+# A notification's own fields come before these; what follows is a job's output and may quote one.
+_NOTICE_OUTPUT = re.compile(r"<(?:result|event)>")
+
+
+class _Jobs:
+    """What a session log started that may still wake the session (issue 1699)."""
+
+    def __init__(self) -> None:
+        self.pending: set[str] = set()
+        self.wakes = False  # a wakeup, cron, fired task or worker-start was seen
+        self._stops: dict[str, str] = {}  # TaskStop call id -> the task it stops
+        self.named: set[str] = set()  # ids in helper results and job notices
+        self.over: set[str] = set()  # ids this log saw end
+        self.resumed: set[str] = set()  # resumed here and not ended here since
+
+    def _end(self, task: str) -> None:
+        self.pending.discard(task)
+        self.resumed.discard(task)
+        self.over.add(task)
+
+    def feed(self, record: dict) -> None:
+        kind = record.get("type")
+        content = _get(record, "message", "content")
+        blocks = (
+            [b for b in content if isinstance(b, dict)]
+            if isinstance(content, list)
+            else []
+        )
+        if record.get("subtype") == "scheduled_task_fire":
+            self.wakes = True
+        elif kind == "assistant":
+            for block in blocks:
+                if block.get("type") == "tool_use":
+                    self._call(block)
+        elif kind == "user":
+            for block in blocks:
+                self._stopped(block)
+                self._notice(block.get("text"))
+            self._notice(content)
+            self._started(record.get("toolUseResult"))
+        elif kind == "queue-operation":
+            self._notice(record.get("content"))
+        elif kind == "attachment":
+            if _get(record, "attachment", "type") == "queued_command":
+                self._notice(_get(record, "attachment", "prompt"))
+
+    def _call(self, block: dict) -> None:
+        name, given = block.get("name"), block.get("input")
+        given = given if isinstance(given, dict) else {}
+        if name in ("ScheduleWakeup", "CronCreate"):
+            self.wakes = True
+        elif WORKER_START_MARK in str(given.get("command", "")):
+            self.wakes = True
+        elif name == "TaskStop":
+            self._stops[str(block.get("id"))] = str(
+                given.get("task_id") or given.get("shell_id")
+            )
+
+    def _stopped(self, block: dict) -> None:
+        if block.get("type") != "tool_result":
+            return
+        task = self._stops.pop(str(block.get("tool_use_id")), None)
+        if task is None:
+            return
+        if not block.get("is_error") or "not running" in str(block.get("content")):
+            self._end(task)
+
+    def _started(self, result: object) -> None:
+        if not isinstance(result, dict):
+            return
+        for key in ("agentId", "agent_id", "resumedAgentId"):
+            if result.get(key):
+                self.named.add(str(result[key]))
+        job = None
+        if result.get("backgroundTaskId"):
+            job = result["backgroundTaskId"]
+        elif result.get("status") in ("async_launched", "teammate_spawned"):
+            # shortcut: a team-member helper sends no end notice, so such a session is never
+            # shown early; upgrade when team members report their end in the leader's log.
+            job = (
+                result.get("agentId") or result.get("agent_id") or result.get("taskId")
+            )
+        elif result.get("resumedAgentId"):
+            job = result["resumedAgentId"]
+            self.resumed.add(str(job))
+        elif "taskId" in result and ("timeoutMs" in result or "persistent" in result):
+            job = result["taskId"]  # a Monitor
+        if job:
+            self.pending.add(str(job))
+
+    def _notice(self, text: object) -> None:
+        if not isinstance(text, str) or not text.lstrip().startswith(
+            "<task-notification>"
+        ):
+            return
+        head = _NOTICE_OUTPUT.split(text, maxsplit=1)[0]
+        task = re.search(r"<task-id>([^<]+)</task-id>", head)
+        # an ordinary monitor event has no status and ends nothing
+        if not task:
+            return
+        self.named.add(task.group(1))
+        # the expiry words count only where the event starts, not where its output quotes them
+        expired = text.startswith("<event>[Monitor expired after", len(head))
+        if "<status>" in head or expired:
+            self._end(task.group(1))
+
+
+def _turn_end(records: Iterable[object]) -> tuple[datetime | None, _Jobs]:
+    """(time of the assistant record that ended the last turn, the jobs of this log).
+
+    The time is None when this log does not show an ended turn with nothing pending
+    (issue 1699); ``_turn_end_confirmed`` adds what the helper logs show.
+    """
+    jobs = _Jobs()
+    ended = None
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        jobs.feed(record)
+        kind = record.get("type")
+        if kind in ("user", "assistant") and not record.get("isSidechain"):
+            ended = None
+            if (
+                kind == "assistant"
+                and _get(record, "message", "stop_reason") == "end_turn"
+            ):
+                ended = parse_time(record.get("timestamp"))
+        elif record.get("subtype") == "turn_duration":
+            agents = record.get("pendingBackgroundAgentCount")
+            if isinstance(agents, int) and agents > 0:
+                ended = None
+    return (None if jobs.pending or jobs.wakes else ended), jobs
+
+
+def _log_records(
+    path: Path, budget: Budget | None, size: int | None = None
+) -> Iterator[dict]:
+    """The records of a log, or of its first ``size`` bytes, line by line; no symlink is followed."""
+    with open(path, "rb", opener=_nofollow_opener) as handle:
+        info = os.fstat(handle.fileno())
+        if not stat_codes.S_ISREG(info.st_mode):
+            raise ReadFailed("not a regular file")
+        left = info.st_size if size is None else size
+        while left > 0:
+            if budget is not None and budget.spent():
+                raise _BudgetSpent
+            line = handle.readline(left)
+            if not line:
+                return
+            left -= len(line)
+            record = _json_or_none(line.decode("utf-8", "replace"))
+            if isinstance(record, dict):
+                yield record
+
+
+def _turn_end_confirmed(
+    path: Path,
+    size: int,
+    tail_end: datetime,
+    helpers: tuple[Path, ...],
+    budget: Budget | None,
+) -> datetime | None:
+    """The ended turn checked against the whole log and the helper logs (issue 1699).
+
+    A job a helper started is recorded in the helper's log but can report to this session.
+    None when something is pending, the turn is too old to matter, the budget ends or a log
+    cannot be read.
+    """
+    if (_utcnow() - tail_end).total_seconds() >= QUIET_AFTER_S:
+        return None
+    try:
+        ended, main = _turn_end(_log_records(path, budget, size))
+        # a helper's own helper that no record of this log names counts as pending
+        ids = {h.stem.removeprefix("agent-") for h in helpers}
+        if ended is None or ids - main.named:
+            return None
+        pending: set[str] = set()
+        over = set(main.over)
+        for helper in helpers:
+            jobs = _Jobs()
+            for record in _log_records(helper, budget):
+                jobs.feed(record)
+            # a resume reuses an id, so an end in another log may be the earlier run's
+            if jobs.wakes or jobs.resumed:
+                return None
+            pending |= jobs.pending
+            over |= jobs.over
+    except (_BudgetSpent, ReadFailed, OSError):
+        return None
+    return None if pending - over else ended
+
+
 def _tail_from_bytes(
     path: Path,
     data: bytes,
@@ -1125,6 +1328,9 @@ def _tail_from_bytes(
         ask_coverage_unknown=readable and not complete and not saw_reply,
         start_ts=start_ts if readable and not complete else None,
         last_reply_ts=reply_ts,
+        # from the records read here only: ``_transcript`` confirms it against the whole log
+        # and the helper logs
+        turn_ended_ts=_turn_end(parsed)[0] if readable else None,
     )
 
 
@@ -1180,7 +1386,7 @@ def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
     """Newest modification time of the session's helper logs, or None (issue 1599).
 
     A session waiting on its helpers writes nothing to its own transcript. The logs are only
-    ``stat``ed, never opened, and no symlink is followed.
+    ``stat``ed, not opened here, and no symlink is followed.
     """
     session = path.parent / path.stem
     folder = session / "subagents"
@@ -1196,6 +1402,29 @@ def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
             ]
         return datetime.fromtimestamp(max(times), timezone.utc) if times else None
     except (ReadFailed, OSError, ValueError, OverflowError):
+        return None
+
+
+def _helper_logs(path: Path, root: Path | None) -> tuple[Path, ...] | None:
+    """The session's helper logs (``agent-<id>.jsonl``), listed and not opened here.
+
+    None when the folder is there but cannot be listed safely (issue 1699).
+    """
+    session = path.parent / path.stem
+    folder = session / "subagents"
+    try:
+        if session.is_symlink() or folder.is_symlink():
+            return None
+        _check_inside(folder, root)
+        with os.scandir(folder) as scan:
+            return tuple(
+                folder / e.name
+                for e in scan
+                if e.name.startswith("agent-") and e.name.endswith(".jsonl")
+            )
+    except FileNotFoundError:
+        return ()
+    except (ReadFailed, OSError, ValueError):
         return None
 
 
@@ -1220,14 +1449,15 @@ def _transcript(
     except OSError:
         return unreadable(epoch, "transcript not readable")
 
-    def read() -> tuple[bytes, bool, datetime | None]:
+    def read() -> tuple[bytes, bool, datetime | None, int]:
         size = os.stat(path).st_size
         with open(path, "rb") as handle:
             if size > TRANSCRIPT_TAIL:
                 data, complete = _read_backward(handle, size, budget)
                 # The session start a cut read cannot give; a read that reached byte 0 has it.
-                return data, complete, (None if complete else _head_start(handle))
-            return handle.read(), True, None
+                start = None if complete else _head_start(handle)
+                return data, complete, start, size
+            return handle.read(), True, None, size
 
     def budget_stop() -> tuple[TranscriptTail, str]:
         # Only a given budget raises _BudgetSpent. The reason is the skipped-file row's text.
@@ -1249,8 +1479,15 @@ def _transcript(
             return unreadable(mtime, "transcript not readable")
     except OSError:
         return unreadable(mtime, "transcript not readable")
-    data, complete, start_ts = result  # type: ignore[misc]
+    data, complete, start_ts, size = result  # type: ignore[misc]
     tail = _tail_from_bytes(path, data, complete, mtime, start_ts)
+    if tail.turn_ended_ts is not None:
+        helpers = _helper_logs(path, root)
+        if helpers is None:
+            tail = replace(tail, turn_ended_ts=None)
+        elif helpers or not complete:
+            ended = _turn_end_confirmed(path, size, tail.turn_ended_ts, helpers, budget)
+            tail = replace(tail, turn_ended_ts=ended)
     return replace(tail, helper_ts=_helper_mtime(path, root)), reason
 
 
@@ -2070,6 +2307,7 @@ def _all_worker_pages(
     budget: Budget,
     state: _OrcaState,
     sources: list[SourceCoverage],
+    hold: Callable[[], bool],
 ) -> list[dict]:
     """Every worker row of a Run: the first page plus each page its cursor leads to.
 
@@ -2099,6 +2337,8 @@ def _all_worker_pages(
             gap = (name, "page cursor missing")
         elif cursor in seen:
             gap = (name, "page cursor repeated")
+        elif hold():
+            gap = (name, _unscanned(budget.budget_reason()) or "")
         else:
             seen.add(cursor)
             try:
@@ -2158,6 +2398,7 @@ def _orca_reads(
     scope: ProjectScope,
     bound: frozenset[str] = frozenset(),
     from_ledger: bool = False,
+    exempt: frozenset[str] = frozenset(),
 ) -> list[OrcaObservation]:
     """worker-list and task-list (ready and all) for every Run, then worker-show.
 
@@ -2169,6 +2410,9 @@ def _orca_reads(
     Only a worker whose list row has a path inside the project scope is read. A Run is
     trusted when it is bound, named with ``--run`` (``from_ledger`` false) or tied (it holds
     an admitted worker); the source rows of an untrusted ledger Run are never committed.
+
+    Once only the ``Budget`` reserve is left, a ledger Run outside ``exempt`` gets no further
+    ``worker-list`` or ``task-list`` call; each skip is an unscanned source (issue 1699).
     """
     rows: list[OrcaObservation] = []
     fetched: list[tuple[str, list[dict], list[dict], dict[str, dict]]] = []
@@ -2176,6 +2420,7 @@ def _orca_reads(
     pathless_total = 0
     ready_hidden = 0
     generic_failed = False
+    generic_held = False
 
     def skip(name: str, sink: list[SourceCoverage]) -> None:
         sink.append(SourceCoverage(name, "unscanned", None, "orca unavailable"))
@@ -2205,10 +2450,27 @@ def _orca_reads(
                 )
             )
 
+    over = _unscanned(budget.budget_reason())
+
+    def held_row() -> None:
+        """One unnamed row for ledger Runs the time budget left unread or read in part."""
+        nonlocal generic_held
+        state.truncated = True  # so no session is taken to have no Orca origin
+        if not generic_held:
+            generic_held = True
+            sources.append(
+                SourceCoverage("orca worker-list (ledger Run)", "unscanned", None, over)
+            )
+
     for run in runs:
         list_name, task_name = f"orca worker-list {run}", f"orca task-list {run}"
         ready_name = f"orca task-list --ready {run}"
         ledger_run = from_ledger and run not in bound
+        spare = ledger_run and run not in exempt
+
+        def held(spare: bool = spare) -> bool:
+            return spare and budget.reserved()
+
         if not state.available:
             if ledger_run:
                 generic_row()  # tie unknown: nothing that names the Run is committed
@@ -2217,13 +2479,16 @@ def _orca_reads(
                 skip(name, sources)
             state.trusted_runs.append(run)
             continue
+        if held():
+            held_row()  # not read, so its tie to the project is unknown
+            continue
         buf: list[SourceCoverage] = []
         sub = _OrcaState(available=state.available)
         listing = _call(budget, "orchestration", "worker-list", "--run", run, "--json")
         workers: list[dict] = []
         listed = record(list_name, listing, buf)
         if listed:
-            workers = _all_worker_pages(run, listing.data, budget, sub, buf)
+            workers = _all_worker_pages(run, listing.data, budget, sub, buf, held)
             if not sub.available:
                 state.available = False
         admitted = [
@@ -2238,7 +2503,10 @@ def _orca_reads(
             elif workers and len(pathless) == len(workers):
                 pathless_total += len(pathless)  # counted, the Run is never named
                 state.truncated = state.truncated or sub.truncated  # a cut page
-            continue  # no row, no flag, no further call
+            # a call of this Run was stopped by the time budget
+            if any(s.unscanned == over for s in buf):
+                held_row()
+            continue  # no other row and no further call
         # The Run is trusted from here on: bound, named with --run, or tied.
         state.trusted_runs.append(run)
         state.truncated = state.truncated or sub.truncated
@@ -2277,7 +2545,11 @@ def _orca_reads(
         hidden[run] = {w.get("taskId") for w in removed}
         tasks_by_id: dict[str, dict] = {}
         ready_tasks: list[dict] = []
-        if state.available:
+        if not state.available:
+            skip(ready_name, sources)
+        elif held():
+            sources.append(SourceCoverage(ready_name, "unscanned", None, over))
+        else:
             ready = _call(
                 budget, "orchestration", "task-list", "--ready", "--run", run, "--json"
             )
@@ -2288,17 +2560,17 @@ def _orca_reads(
                     if isinstance(raw, list)
                     else []
                 )
+        if not state.available:
+            skip(task_name, sources)
+        elif held():
+            sources.append(SourceCoverage(task_name, "unscanned", None, over))
         else:
-            skip(ready_name, sources)
-        if state.available:
             every = _call(budget, "orchestration", "task-list", "--run", run, "--json")
             if record(task_name, every, sources):
                 raw = _get(every.data, "tasks")
                 for task in raw if isinstance(raw, list) else []:
                     if isinstance(task, dict) and isinstance(task.get("id"), str):
                         tasks_by_id[task["id"]] = task
-        else:
-            skip(task_name, sources)
         if run not in bound:
             known = {w.get("taskId") for w in workers}
             ready_hidden += sum(
@@ -2420,11 +2692,16 @@ def _run_rows(
 ShowRead = tuple[object | None, SourceCoverage]
 
 
-def _show_call(dispatch: str, budget: Budget, state: _OrcaState) -> ShowRead:
+def _show_call(
+    dispatch: str, budget: Budget, state: _OrcaState, running: bool = False
+) -> ShowRead:
     """One ``worker-show`` call: the reply (or None) and its source row; safe to run in a thread."""
     name = f"orca worker-show {dispatch}"
     if not state.available:  # an outage seen by an earlier show stops the later ones
         return None, SourceCoverage(name, "unscanned", None, "orca unavailable")
+    if not running and budget.reserved():
+        reason = _unscanned(budget.budget_reason())
+        return None, SourceCoverage(name, "unscanned", None, reason)
     result = _call(
         budget,
         "orchestration",
@@ -2472,11 +2749,16 @@ def _read_shows(
     allowance and the rows are the same whatever the thread count. The calls then run in
     parallel (``SHOW_THREADS`` of 1 runs them one by one) and each result keeps its own
     slot, so the rows come back in worker order. An outage seen by one show stops the
-    shows that have not started; a call already running finishes.
+    shows that have not started; a call already running finishes. The shows of running
+    workers start first, and only they start once the ``Budget`` reserve is reached.
     """
     done: dict[tuple[str, str], ShowRead] = {}
     todo: list[tuple[str, str]] = []
+    running: set[tuple[str, str]] = set()
     for run, workers, _, _ in fetched:
+        running.update(
+            (run, str(w.get("dispatchId"))) for w in workers if worker_running(w)
+        )
         for dispatch in _show_jobs(run, workers):
             name = f"orca worker-show {dispatch}"
             if not state.available:
@@ -2491,13 +2773,16 @@ def _read_shows(
                 )
             else:
                 todo.append((run, dispatch))
+    todo.sort(key=lambda key: key not in running)  # stable: rows keep their own order
+
+    def show(key: tuple[str, str]) -> ShowRead:
+        return _show_call(key[1], budget, state, key in running)
+
     if SHOW_THREADS > 1 and len(todo) > 1:
         with ThreadPoolExecutor(max_workers=SHOW_THREADS) as pool:
-            results = list(
-                pool.map(lambda key: _show_call(key[1], budget, state), todo)
-            )
+            results = list(pool.map(show, todo))
     else:
-        results = [_show_call(key[1], budget, state) for key in todo]
+        results = [show(key) for key in todo]
     done.update(zip(todo, results))
     return done
 
@@ -2611,6 +2896,7 @@ def collect(
         scope=scope,
         bound=frozenset(ctx.bound_runs),
         from_ledger=ctx.run_source is not None,
+        exempt=frozenset(ctx.reserve_exempt),
     )
 
     ps_result: OrcaResult | None = None

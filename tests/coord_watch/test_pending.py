@@ -397,6 +397,35 @@ def test_an_accepted_resend_delivers_the_old_event_and_the_new_fact_waits_for_th
     assert "orca:d3" in stored(folder).baseline
 
 
+def test_an_accepted_resend_keeps_a_silent_workers_reply_recorded_without_a_wake(
+    folder, root
+):
+    """Issue 1699: the older event's snapshot still says silent, so accepting it must not undo the
+    reply recorded since, or the next silence is never announced."""
+    silent = row("orca:w", cls="live but silent", rule="silent")
+    replying = row("orca:w", cls="working", rule="working")
+    other = row("orca:d2")
+    seed(folder, root, silent)
+    down = Sender(*[UNCERTAIN] * 3)
+
+    # an event about another row that cannot be sent, then the reply, confirmed two ticks later
+    tick(folder, root, obs(300, silent, other), send=down, now=at(300))
+    for seconds in (900, 1500):
+        tick(folder, root, obs(seconds, replying, other), send=down, now=at(seconds))
+    assert stored(folder).baseline["orca:w"]["class"] == "working"
+
+    up = Sender()
+    tick(folder, root, obs(2100, replying, other), send=up, now=at(2100))
+    assert [c["row_id"] for c in up.calls[0][2]["changes"]] == ["orca:d2"]
+    assert stored(folder).baseline["orca:w"]["class"] == "working"
+
+    for seconds in (2700, 3300):
+        tick(folder, root, obs(seconds, silent, other), send=up, now=at(seconds))
+
+    assert [c["row_id"] for c in up.calls[-1][2]["changes"]] == ["orca:w"]
+    assert up.calls[-1][2]["changes"][0]["to"]["class"] == "live but silent"
+
+
 # --- replacement and obligations ---------------------------------------------------------------------
 
 

@@ -1,0 +1,15 @@
+second test with no time kept back (reserve_s removed in a temporary copy):
+E   assert False
+E    +  where False = any(<generator object _assert_kept_time.<locals>.<genexpr> at 0x71f8fb8f9380>)
+1 failed, 1 deselected, 1 warning in 0.65s
+tests/sweep/test_read_order.py against the sources from before task 2:
+E   AssertionError: assert ['run_bbbbbbbbbbbb'] == ['run_ccccccc...eeeeeeeeeeee']
+E     
+E     At index 0 diff: 'run_bbbbbbbbbbbb' != 'run_cccccccccccc'
+E     Right contains 2 more items, first extra item: 'run_bbbbbbbbbbbb'
+E     Use -v to get more diff
+E   AssertionError: assert ['run_0000000...000000000002'] == ['run_ccccccc...bbbbbbbbbbbb']
+E     
+E     At index 0 diff: 'run_000000000001' != 'run_cccccccccccc'
+E     Use -v to get more diff
+2 failed, 1 warning in 1.51s

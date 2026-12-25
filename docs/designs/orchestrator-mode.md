@@ -1,5 +1,7 @@
 # Orchestrator mode, Phase 1: `/sc:sweep` architecture design
 
+> **Historical document.** This is the Phase 1 design of 2026-11-08, kept as history. For the current classes and rules, read [Orchestrator mode](../user-guide/orchestrator-mode.md).
+
 ## 1. Status, scope and inputs
 
 Status: design for review, issue #339 Phase 1, written 2026-11-08 by `/sc:design --type architecture --format spec`. It holds no implementation code. Owner approval of the WC-16 text (section 8) was given: the rule id WC-16 on 2026-11-09 (OQ-3) and the wording "On every coordinator wake or wait timeout" on 2026-11-12 (OQ-3 addendum).

@@ -1,0 +1,47 @@
+input_tree_sha256: 6228ad314e802edc065658e5d61992f6f123f0e30dfde64b0185e486df8d6a2e
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-191125/TASK-WF-issueSummary-20261224-191125.md
+    sha256: 16a2837409db924a695cc8112f1b8fe6edd047f9bbe2b581fd667978dd1677f0
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-191125/artifacts/codegraph-grounding.md
+    sha256: 370b8978f6416748ee89b563591a54e64a21e7db41c4edc04b6af22ac8566450
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261224-191125/source.md
+    sha256: b5b1bab453be308e5239955a7f49acf34ae4984d55e58142675140a609b97ed0
+  - path: docs/designs/orchestrator-mode.md
+    sha256: cf129563d75e6d8c3d577a9cda3d481750a4b226797d52c81bedb167c68a46b0
+  - path: docs/user-guide/orchestrator-mode.md
+    sha256: d0000c628387970c107a7cd2146dfa5840e3949778bff4cb0d3189ec8dea16ec
+  - path: docs/user-guide/run-ledger.md
+    sha256: 85263d7cf9b6552406775e4539d912031c571adcb09af1cf4ad3b04c03d665b6
+  - path: src/superclaude/cli/asks/commands.py
+    sha256: f9ec8dc5c869b82490ac7c78b70dfcba1b89d4c0493a91826bb7bb324bbf3b8f
+  - path: src/superclaude/cli/coord_watch/changes.py
+    sha256: 116a8f5550d92c75bd0a7221990e812317fa2a565eaf3d63b575fe0a575ad0ee
+  - path: src/superclaude/cli/coord_watch/observation.py
+    sha256: a0d58645f8400fa574bea719113012fb0064d47953537363415366ad9f48dbb7
+  - path: src/superclaude/cli/coord_watch/pending.py
+    sha256: db79b204294b92e1ff72dc8051aea255aaf7e459db51c7dd8b87f2ac610b9c65
+  - path: src/superclaude/cli/sweep/classify.py
+    sha256: a8a3d59447d1477c46a086b8ac9cb23abcd7771d555a43ec2d77fb352ec9450e
+  - path: src/superclaude/cli/sweep/commands.py
+    sha256: 4233d137543c2768f5f1b9eae65ec63305808300117cc10bda8563c82e242793
+  - path: src/superclaude/cli/sweep/inbox_source.py
+    sha256: e9c04ce1aabfb9119635901c351fe55d7f17f6e91101bfe6ea1e1d9f8ed452df
+  - path: src/superclaude/cli/sweep/models.py
+    sha256: bcc49399f6758acf5ce224cd220ecbb40bdb4816533f44541e734b00cf660629
+  - path: src/superclaude/cli/sweep/module.py
+    sha256: 7845e646e1aae7964b870e16bafb4fe46abd0e90cc92b891425ef1cf3c5f7d9b
+  - path: src/superclaude/cli/sweep/probes.py
+    sha256: 252ab21cb7913bb98130df888f3306e29a9e92e2a98613412c76fc1fbe750874
+  - path: src/superclaude/cli/sweep/report.py
+    sha256: a249a804114978c0a828ab59a43c90c0ff9c560844196c0521c2f1e469bd6010
+  - path: tests/coord_watch/test_observation.py
+    sha256: 25c8187a9ce67970be44526fc4ea6aa768f8a864fb5838061306214aa7c4cfe9
+  - path: tests/coord_watch/test_pending.py
+    sha256: 4471447f0119f5514351fcb41eee23fb282eb0f1a50dbe50ad9225e1bd1a5481
+  - path: tests/observe/test_sweepfile.py
+    sha256: 0464630493eb29143b4bfe2db5b1f3a88558692dba205aadf68434b21aa6fc7e
+  - path: tests/sweep/test_classify.py
+    sha256: 72d5681a15eaecab6977297c8baaa959b1ade6a8448c7d3312d0589732bd421f
+  - path: tests/sweep/test_report.py
+    sha256: c8e9e9c5386cceb639a4891c6cd12b5420c6175df62f262558d0a08d88c8bc91
+file_count: 22

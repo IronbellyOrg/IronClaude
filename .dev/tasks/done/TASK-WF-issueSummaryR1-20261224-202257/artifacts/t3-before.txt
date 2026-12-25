@@ -1,0 +1,9 @@
+E   AssertionError: assert 'running' == 'settled'
+E     
+E     - settled
+E     + running
+E   AssertionError: assert ('could not d...', 'fallback') == ('waiting on ...ked_contract')
+E     
+E     At index 0 diff: 'could not determine' != 'waiting on a person'
+E     Use -v to get more diff
+2 failed, 3 passed, 349 deselected, 1 warning in 99.11s (0:01:39)

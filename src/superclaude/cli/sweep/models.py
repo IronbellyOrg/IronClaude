@@ -25,13 +25,17 @@ JSON_SCHEMA_VERSION = 1
 
 # The progress value of a row (issue 1599), measured from the session's last reply, or from the
 # Dispatch start for a live but silent row with no reply read: ``quiet`` when that is more than
-# QUIET_AFTER_S seconds old, ``advancing`` when it is not, ``unknown`` when it cannot be said.
+# QUIET_AFTER_S seconds old or the row is live but silent, ``advancing`` when it is not,
+# ``unknown`` when it cannot be said.
 # ``quiet`` is a request to inspect, never a stall proof. The 45 minutes are the cap of
 # Deadline W in "Liveness supervision" of WORKER-CONTRACT.md.
 PROGRESS_ADVANCING = "advancing"
 PROGRESS_QUIET = "quiet"
 PROGRESS_UNKNOWN = "unknown"
 QUIET_AFTER_S = 45 * 60
+# Looked for in the shell calls of a session log (issue 1699), never run; kept out of ``probes``,
+# whose source holds no write verb even as a string.
+WORKER_START_MARK = "worker-start"
 
 # Shared by ``probes`` (which reads a contract through a row's report folder) and
 # ``classify`` (which attaches that contract to the row), so the two cannot drift.
@@ -154,6 +158,24 @@ PACKAGE_STATES: tuple[str, ...] = (
 SAFE_VALUES: tuple[str, ...] = ("yes", "no", "could not determine")
 
 
+def outcome_liveness(worker: object) -> tuple[object, object]:
+    """``(outcome, liveness)`` of a worker row: top level when concise, under ``projection`` when full."""
+    if not isinstance(worker, dict):
+        return None, None
+    projection = worker.get("projection")
+    projection = projection if isinstance(projection, dict) else {}
+    liveness = worker.get("liveness") or projection.get("liveness")
+    if isinstance(liveness, dict):
+        liveness = liveness.get("verdict")
+    return worker.get("outcome") or projection.get("outcome"), liveness
+
+
+def worker_running(worker: object) -> bool:
+    """A worker row Orca reports as in progress and not exited (issue 1699)."""
+    outcome, liveness = outcome_liveness(worker)
+    return outcome == "in_progress" and liveness != "exited"
+
+
 @dataclass(frozen=True)
 class SweepContext:
     now: datetime
@@ -170,6 +192,9 @@ class SweepContext:
     scope: ProjectScope | None = None
     # The Run that bind_run found (the coordinator's own Run); explicit --run ids are never bound.
     bound_runs: tuple[str, ...] = ()
+    # Ledger Runs still read once the ``Budget`` reserve is reached (issue 1699): the
+    # coordinator Run and the Runs with a running worker.
+    reserve_exempt: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -291,6 +316,9 @@ class TranscriptTail:
     # not the session working) and newest modification time of its helper (subagent) logs.
     last_reply_ts: datetime | None = None
     helper_ts: datetime | None = None
+    # Issue 1699: time of the reply that ended the last turn, set only when the log shows nothing
+    # left that would wake the session (no pending job, wakeup, cron or ``worker-start``).
+    turn_ended_ts: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -337,6 +365,8 @@ class SessionRow:
     progress: str = PROGRESS_UNKNOWN
     # Issue 1599: when the session or one of its helpers last answered; None when not known.
     last_reply: datetime | None = None
+    # Issue 1699: the turn ended then with nothing pending and no helper log is newer; else None.
+    turn_ended: datetime | None = None
 
 
 @dataclass(frozen=True)

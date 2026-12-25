@@ -1,0 +1,536 @@
+diff --git a/src/superclaude/cli/sweep/models.py b/src/superclaude/cli/sweep/models.py
+index 0c8908208..faeafd614 100644
+--- a/src/superclaude/cli/sweep/models.py
++++ b/src/superclaude/cli/sweep/models.py
+@@ -32,6 +32,9 @@ PROGRESS_ADVANCING = "advancing"
+ PROGRESS_QUIET = "quiet"
+ PROGRESS_UNKNOWN = "unknown"
+ QUIET_AFTER_S = 45 * 60
++# Looked for in the shell calls of a session log (issue 1699), never run; kept out of ``probes``,
++# whose source holds no write verb even as a string.
++WORKER_START_MARK = "worker-start"
+ 
+ # Shared by ``probes`` (which reads a contract through a row's report folder) and
+ # ``classify`` (which attaches that contract to the row), so the two cannot drift.
+@@ -312,6 +315,9 @@ class TranscriptTail:
+     # not the session working) and newest modification time of its helper (subagent) logs.
+     last_reply_ts: datetime | None = None
+     helper_ts: datetime | None = None
++    # Issue 1699: time of the reply that ended the last turn, set only when the log shows nothing
++    # left that would wake the session (no pending job, wakeup, cron or ``worker-start``).
++    turn_ended_ts: datetime | None = None
+ 
+ 
+ @dataclass(frozen=True)
+diff --git a/src/superclaude/cli/sweep/probes.py b/src/superclaude/cli/sweep/probes.py
+index 9ec21d8da..c0dbe0530 100644
+--- a/src/superclaude/cli/sweep/probes.py
++++ b/src/superclaude/cli/sweep/probes.py
+@@ -20,7 +20,7 @@ import stat as stat_codes
+ import subprocess
+ import threading
+ import time
+-from collections.abc import Callable, Iterator
++from collections.abc import Callable, Iterable, Iterator
+ from concurrent.futures import ThreadPoolExecutor
+ from dataclasses import dataclass, field, replace
+ from datetime import datetime, timedelta, timezone
+@@ -38,6 +38,7 @@ from .asks import detect_asks, has_human_reply
+ from .models import (
+     CONTRACT_FILE,
+     END_OF_PATH,
++    QUIET_AFTER_S,
+     RECEIPT_FILE,
+     RECEIPT_KEYS,
+     RUN_CONTRACTS_DIR,
+@@ -45,6 +46,7 @@ from .models import (
+     SHOW_CAP_REASON,
+     TIME_BUDGET_REASON,
+     WC4_KEYS,
++    WORKER_START_MARK,
+     ContractRecord,
+     OrcaObservation,
+     PackageRecord,
+@@ -1085,12 +1087,174 @@ def _launch_folder(records: list[object], key: str) -> str | None:
+     return UNUSABLE_CWD if unusable else None
+ 
+ 
++# A notification's own fields come before these; what follows is a job's output and may quote one.
++_NOTICE_OUTPUT = re.compile(r"<(?:result|event)>")
++
++
++class _Jobs:
++    """What a session log started that may still wake the session (issue 1699)."""
++
++    def __init__(self) -> None:
++        self.pending: set[str] = set()
++        self.wakes = False  # a wakeup, cron, fired task or worker-start was seen
++        self._stops: dict[str, str] = {}  # TaskStop call id -> the task it stops
++        self.named: set[str] = set()  # ids in helper results and job notices
++
++    def feed(self, record: dict) -> None:
++        kind = record.get("type")
++        content = _get(record, "message", "content")
++        blocks = (
++            [b for b in content if isinstance(b, dict)]
++            if isinstance(content, list)
++            else []
++        )
++        if record.get("subtype") == "scheduled_task_fire":
++            self.wakes = True
++        elif kind == "assistant":
++            for block in blocks:
++                if block.get("type") == "tool_use":
++                    self._call(block)
++        elif kind == "user":
++            for block in blocks:
++                self._stopped(block)
++                self._notice(block.get("text"))
++            self._notice(content)
++            self._started(record.get("toolUseResult"))
++        elif kind == "queue-operation":
++            self._notice(record.get("content"))
++        elif kind == "attachment":
++            if _get(record, "attachment", "type") == "queued_command":
++                self._notice(_get(record, "attachment", "prompt"))
++
++    def _call(self, block: dict) -> None:
++        name, given = block.get("name"), block.get("input")
++        given = given if isinstance(given, dict) else {}
++        if name in ("ScheduleWakeup", "CronCreate"):
++            self.wakes = True
++        elif WORKER_START_MARK in str(given.get("command", "")):
++            self.wakes = True
++        elif name == "TaskStop":
++            self._stops[str(block.get("id"))] = str(
++                given.get("task_id") or given.get("shell_id")
++            )
++
++    def _stopped(self, block: dict) -> None:
++        if block.get("type") != "tool_result":
++            return
++        task = self._stops.pop(str(block.get("tool_use_id")), None)
++        if task is None:
++            return
++        if not block.get("is_error") or "not running" in str(block.get("content")):
++            self.pending.discard(task)
++
++    def _started(self, result: object) -> None:
++        if not isinstance(result, dict):
++            return
++        for key in ("agentId", "agent_id", "resumedAgentId"):
++            if result.get(key):
++                self.named.add(str(result[key]))
++        job = None
++        if result.get("backgroundTaskId"):
++            job = result["backgroundTaskId"]
++        elif result.get("status") in ("async_launched", "teammate_spawned"):
++            # shortcut: a team-member helper sends no end notice, so such a session is never
++            # shown early; upgrade when team members report their end in the leader's log.
++            job = (
++                result.get("agentId") or result.get("agent_id") or result.get("taskId")
++            )
++        elif result.get("resumedAgentId"):
++            job = result["resumedAgentId"]
++        elif "taskId" in result and ("timeoutMs" in result or "persistent" in result):
++            job = result["taskId"]  # a Monitor
++        if job:
++            self.pending.add(str(job))
++
++    def _notice(self, text: object) -> None:
++        if not isinstance(text, str) or not text.lstrip().startswith(
++            "<task-notification>"
++        ):
++            return
++        head = _NOTICE_OUTPUT.split(text, maxsplit=1)[0]
++        task = re.search(r"<task-id>([^<]+)</task-id>", head)
++        # an ordinary monitor event has no status and ends nothing
++        if not task:
++            return
++        self.named.add(task.group(1))
++        # the expiry words count only where the event starts, not where its output quotes them
++        expired = text.startswith("<event>[Monitor expired after", len(head))
++        if "<status>" in head or expired:
++            self.pending.discard(task.group(1))
++
++
++def _turn_end(
++    records: Iterable[object], helpers: frozenset[str] = frozenset()
++) -> datetime | None:
++    """Time of the assistant record that ended the last turn, or None when the log does not show
++    an ended turn with nothing pending (issue 1699).
++
++    ``helpers`` are the ids of the session's helper logs. A helper's own helper has no start
++    record in this log, so an id that no record names counts as pending.
++    """
++    jobs = _Jobs()
++    ended = None
++    for record in records:
++        if not isinstance(record, dict):
++            continue
++        jobs.feed(record)
++        kind = record.get("type")
++        if kind in ("user", "assistant") and not record.get("isSidechain"):
++            ended = None
++            if (
++                kind == "assistant"
++                and _get(record, "message", "stop_reason") == "end_turn"
++            ):
++                ended = parse_time(record.get("timestamp"))
++        elif record.get("subtype") == "turn_duration":
++            agents = record.get("pendingBackgroundAgentCount")
++            if isinstance(agents, int) and agents > 0:
++                ended = None
++    if jobs.pending or jobs.wakes or helpers - jobs.named:
++        return None
++    return ended
++
++
++def _turn_end_cut(
++    path: Path,
++    size: int,
++    tail_end: datetime,
++    helpers: frozenset[str],
++    budget: Budget | None,
++) -> datetime | None:
++    """``_turn_end`` for a cut read: the tail showed an ended turn, so read the whole log line by
++    line. None when the turn is too old to matter, the budget ends or the file cannot be read."""
++    if (_utcnow() - tail_end).total_seconds() >= QUIET_AFTER_S:
++        return None
++
++    def records(handle: BinaryIO) -> Iterator[object]:
++        read = 0
++        while read < size:
++            if budget is not None and budget.spent():
++                raise _BudgetSpent
++            line = handle.readline(size - read)
++            if not line:
++                return
++            read += len(line)
++            yield _json_or_none(line.decode("utf-8", "replace"))
++
++    try:
++        with open(path, "rb") as handle:
++            return _turn_end(records(handle), helpers)
++    except (_BudgetSpent, OSError):
++        return None
++
++
+ def _tail_from_bytes(
+     path: Path,
+     data: bytes,
+     complete: bool,
+     mtime: datetime,
+     start_ts: datetime | None = None,
++    helpers: frozenset[str] = frozenset(),
+ ) -> TranscriptTail:
+     stamps: list[datetime] = []
+     parsed: list[object] = []
+@@ -1134,6 +1298,10 @@ def _tail_from_bytes(
+         ask_coverage_unknown=readable and not complete and not saw_reply,
+         start_ts=start_ts if readable and not complete else None,
+         last_reply_ts=reply_ts,
++        # of a cut read only the part read: ``_transcript`` confirms it against the whole log
++        turn_ended_ts=_turn_end(parsed, helpers if complete else frozenset())
++        if readable
++        else None,
+     )
+ 
+ 
+@@ -1208,6 +1376,29 @@ def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
+         return None
+ 
+ 
++def _helper_ids(path: Path, root: Path | None) -> frozenset[str] | None:
++    """Ids of the session's helper logs, taken from their file names; the logs are not opened.
++
++    None when the folder is there but cannot be listed safely (issue 1699).
++    """
++    session = path.parent / path.stem
++    folder = session / "subagents"
++    try:
++        if session.is_symlink() or folder.is_symlink():
++            return None
++        _check_inside(folder, root)
++        with os.scandir(folder) as scan:
++            return frozenset(
++                e.name.removeprefix("agent-").removesuffix(".jsonl")
++                for e in scan
++                if e.name.startswith("agent-") and e.name.endswith(".jsonl")
++            )
++    except FileNotFoundError:
++        return frozenset()
++    except (ReadFailed, OSError, ValueError):
++        return None
++
++
+ def _transcript(
+     path: Path, root: Path | None, budget: Budget | None = None
+ ) -> tuple[TranscriptTail, str | None]:
+@@ -1229,14 +1420,15 @@ def _transcript(
+     except OSError:
+         return unreadable(epoch, "transcript not readable")
+ 
+-    def read() -> tuple[bytes, bool, datetime | None]:
++    def read() -> tuple[bytes, bool, datetime | None, int]:
+         size = os.stat(path).st_size
+         with open(path, "rb") as handle:
+             if size > TRANSCRIPT_TAIL:
+                 data, complete = _read_backward(handle, size, budget)
+                 # The session start a cut read cannot give; a read that reached byte 0 has it.
+-                return data, complete, (None if complete else _head_start(handle))
+-            return handle.read(), True, None
++                start = None if complete else _head_start(handle)
++                return data, complete, start, size
++            return handle.read(), True, None, size
+ 
+     def budget_stop() -> tuple[TranscriptTail, str]:
+         # Only a given budget raises _BudgetSpent. The reason is the skipped-file row's text.
+@@ -1258,8 +1450,16 @@ def _transcript(
+             return unreadable(mtime, "transcript not readable")
+     except OSError:
+         return unreadable(mtime, "transcript not readable")
+-    data, complete, start_ts = result  # type: ignore[misc]
+-    tail = _tail_from_bytes(path, data, complete, mtime, start_ts)
++    data, complete, start_ts, size = result  # type: ignore[misc]
++    helpers = _helper_ids(path, root)
++    tail = _tail_from_bytes(
++        path, data, complete, mtime, start_ts, helpers or frozenset()
++    )
++    if helpers is None:
++        tail = replace(tail, turn_ended_ts=None)
++    elif not complete and tail.turn_ended_ts is not None:
++        ended = _turn_end_cut(path, size, tail.turn_ended_ts, helpers, budget)
++        tail = replace(tail, turn_ended_ts=ended)
+     return replace(tail, helper_ts=_helper_mtime(path, root)), reason
+ 
+ 
+diff --git a/tests/sweep/test_turn_end.py b/tests/sweep/test_turn_end.py
+new file mode 100644
+index 000000000..61c094b0c
+--- /dev/null
++++ b/tests/sweep/test_turn_end.py
+@@ -0,0 +1,223 @@
++"""``TranscriptTail.turn_ended_ts``: the log shows a turn that ended with nothing pending
++(issue 1699). Record shapes are the ones Claude Code writes."""
++
++from __future__ import annotations
++
++import json
++from datetime import datetime, timedelta, timezone
++
++import pytest
++
++from superclaude.cli.sweep import probes
++
++NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
++ENDED = NOW - timedelta(minutes=5)
++
++
++def _record(kind: str, at: datetime = ENDED, **extra) -> dict:
++    stamp = at.strftime("%Y-%m-%dT%H:%M:%S.000Z")
++    base = {"type": kind, "timestamp": stamp, "sessionId": "s1", "uuid": "u1"}
++    return {**base, **extra}
++
++
++def said(stop: str = "end_turn", at: datetime = ENDED, **extra) -> dict:
++    return _record("assistant", at, message={"stop_reason": stop}, **extra)
++
++
++def call(name: str, call_id: str = "toolu_1", **given) -> dict:
++    block = {"type": "tool_use", "id": call_id, "name": name, "input": given}
++    return _record("assistant", message={"stop_reason": "tool_use", "content": [block]})
++
++
++def result(value=None, call_id: str = "toolu_0", **block) -> dict:
++    content = [{"type": "tool_result", "tool_use_id": call_id, **block}]
++    return _record("user", message={"content": content}, toolUseResult=value)
++
++
++def notice(job: str, body: str = "<status>completed</status>") -> str:
++    return (
++        f"<task-notification>\n<task-id>{job}</task-id>\n{body}\n</task-notification>"
++    )
++
++
++def as_user(text: str) -> dict:
++    return _record("user", message={"content": text})
++
++
++def as_queue(text: str) -> dict:
++    return _record("queue-operation", operation="enqueue", content=text)
++
++
++def as_attachment(text: str) -> dict:
++    attachment = {"type": "queued_command", "prompt": text}
++    return _record("attachment", attachment=attachment)
++
++
++SHELL = result({"backgroundTaskId": "b1"})
++AGENT = result({"status": "async_launched", "agentId": "a1"})
++RESUME = result({"success": True, "resumedAgentId": "a1"})
++MONITOR = result({"taskId": "m1", "timeoutMs": 1000, "persistent": False})
++PERSISTENT = result({"taskId": "m1", "timeoutMs": 1000, "persistent": True})
++EVENT = as_queue(notice("m1", "<summary>Monitor event</summary><event>line</event>"))
++EXPIRED = as_queue(
++    notice("m1", "<event>[Monitor expired after 30m with 1 event]</event>")
++)
++STOP = call("TaskStop", "toolu_9", task_id="b1")
++STOPPED = result({"task_id": "b1"}, "toolu_9")
++
++
++def _refused(text: str) -> dict:
++    return result(None, "toolu_9", is_error=True, content=text)
++
++
++CASES = {
++    "an ended turn": ([said()], True),
++    "a turn in a tool call": ([said("tool_use")], False),
++    "a later user record": ([said(), as_user("go on")], False),
++    "a later sidechain record": ([said(), said("tool_use", isSidechain=True)], True),
++    "a pending shell job": ([SHELL, said()], False),
++    "a finished shell job": ([SHELL, as_user(notice("b1")), said()], True),
++    "a pending background agent": ([AGENT, said()], False),
++    "a team member": (
++        [result({"status": "teammate_spawned", "agent_id": "t@x"}), said()],
++        False,
++    ),
++    "a resumed agent": ([AGENT, as_queue(notice("a1")), RESUME, said()], False),
++    "a resumed agent that ended": (
++        [AGENT, as_queue(notice("a1")), RESUME, as_queue(notice("a1")), said()],
++        True,
++    ),
++    "a monitor with an ordinary event": ([MONITOR, EVENT, said()], False),
++    "a persistent monitor": ([PERSISTENT, EVENT, said()], False),
++    "an expired monitor": ([MONITOR, EXPIRED, said()], True),
++    "a stopped job": ([SHELL, STOP, STOPPED, said()], True),
++    "a job already over": (
++        [SHELL, STOP, _refused("Task b1 is not running (status: completed)"), said()],
++        True,
++    ),
++    "a rejected stop": (
++        [SHELL, STOP, _refused("The user rejected this"), said()],
++        False,
++    ),
++    "a user notification": ([SHELL, as_user(notice("b1")), said()], True),
++    "a queued notification": ([SHELL, as_queue(notice("b1")), said()], True),
++    "an attached notification": ([SHELL, as_attachment(notice("b1")), said()], True),
++    "a status quoted in an event": (
++        [MONITOR, as_queue(notice("m1", "<event><status>x</status></event>")), said()],
++        False,
++    ),
++    "an event quoting the expiry words": (
++        [
++            MONITOR,
++            as_queue(notice("m1", "<event>x <event>[Monitor expired after</event>")),
++            said(),
++        ],
++        False,
++    ),
++    "a scheduled wakeup": ([call("ScheduleWakeup"), result(), said()], False),
++    "a cron": ([call("CronCreate"), result(), said()], False),
++    "a fired scheduled task": (
++        [_record("system", subtype="scheduled_task_fire"), said()],
++        False,
++    ),
++    "a worker start": (
++        [call("Bash", command="orca orchestration worker-start --x"), result(), said()],
++        False,
++    ),
++    "pending agents at the turn end": (
++        [
++            said(),
++            _record("system", subtype="turn_duration", pendingBackgroundAgentCount=1),
++        ],
++        False,
++    ),
++}
++
++
++@pytest.mark.parametrize(("records", "ended"), CASES.values(), ids=CASES)
++def test_turn_end_from_the_log(sweep_root, records, ended):
++    raw = "".join(json.dumps(r) + "\n" for r in records).encode()
++
++    tail = probes.read_transcript_tail(sweep_root.transcript(raw=raw))
++
++    assert tail.turn_ended_ts == (ENDED if ended else None)
++
++
++def _helper_log(transcript, helper: str) -> None:
++    folder = transcript.parent / transcript.stem / "subagents"
++    folder.mkdir(parents=True)
++    (folder / f"agent-{helper}.jsonl").write_text("")
++
++
++@pytest.mark.parametrize(("helper", "ended"), [("a1", True), ("nested", False)])
++def test_a_helper_log_the_main_log_never_names_is_pending(sweep_root, helper, ended):
++    records = [AGENT, as_user(notice("a1")), said()]
++    raw = "".join(json.dumps(r) + "\n" for r in records).encode()
++    path = sweep_root.transcript(raw=raw)
++    _helper_log(path, helper)
++
++    tail = probes.read_transcript_tail(path)
++
++    assert tail.turn_ended_ts == (ENDED if ended else None)
++
++
++def _cut_tail(
++    sweep_root, monkeypatch, before_the_cut, now=NOW, budget=None, helper=None
++):
++    """A log whose first records lie before the cut of the read."""
++    monkeypatch.setattr(probes, "_utcnow", lambda: now)
++    filler = [result({"stdout": "x" * 200}) for _ in range(20)]
++    records = [*before_the_cut, *filler, as_user("a person's words"), said()]
++    raw = "".join(json.dumps(r) + "\n" for r in records).encode()
++    path = sweep_root.transcript(raw=raw)
++    if helper is not None:
++        _helper_log(path, helper)
++    monkeypatch.setattr(probes, "TRANSCRIPT_TAIL", 1000)
++    monkeypatch.setattr(probes, "TRANSCRIPT_CHUNK", 1000)
++    tail = probes._transcript(path, None, budget)[0]
++    assert not tail.tail_complete
++    return tail.turn_ended_ts
++
++
++@pytest.mark.parametrize(
++    "start", [SHELL, call("CronCreate"), call("Bash", command="x worker-start y")]
++)
++def test_a_start_before_the_cut_of_a_cut_read_counts(sweep_root, monkeypatch, start):
++    assert _cut_tail(sweep_root, monkeypatch, [start]) is None
++
++
++def test_a_cut_read_with_nothing_before_the_cut_is_an_ended_turn(
++    sweep_root, monkeypatch
++):
++    done = [SHELL, as_user(notice("b1"))]
++
++    assert _cut_tail(sweep_root, monkeypatch, done) == ENDED
++
++
++@pytest.mark.parametrize(("helper", "ended"), [("a1", True), ("nested", False)])
++def test_a_cut_read_judges_helper_logs_against_the_whole_log(
++    sweep_root, monkeypatch, helper, ended
++):
++    done = [AGENT, as_user(notice("a1"))]  # the helper is named before the cut only
++
++    seen = _cut_tail(sweep_root, monkeypatch, done, helper=helper)
++
++    assert seen == (ENDED if ended else None)
++
++
++def test_a_cut_read_of_an_old_turn_is_not_confirmed(sweep_root, monkeypatch):
++    later = ENDED + timedelta(minutes=45)
++
++    assert _cut_tail(sweep_root, monkeypatch, [], now=later) is None
++
++
++def test_a_cut_read_that_runs_out_of_time_is_not_confirmed(sweep_root, monkeypatch):
++    class Spent(probes.Budget):
++        calls = 0
++
++        def spent(self) -> bool:
++            Spent.calls += 1
++            return Spent.calls > 5  # the tail is read, then the time ends
++
++    assert _cut_tail(sweep_root, monkeypatch, [], budget=Spent()) is None
++    assert Spent.calls > 5

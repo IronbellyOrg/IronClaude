@@ -1,0 +1,3 @@
+first-sight test of tests/run_ledger/test_dating.py with ledger.py and module.py from before task 1:
+E   KeyError: 'last_active_at'
+1 failed, 12 deselected, 1 warning in 0.57s

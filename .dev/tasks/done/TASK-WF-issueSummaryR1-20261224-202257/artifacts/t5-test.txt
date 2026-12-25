@@ -1,0 +1,1 @@
+tests/sweep tests/coord_watch after task 5: 2266 passed, 1 warning in 31.32s; make sync-dev and make verify-sync exit 0

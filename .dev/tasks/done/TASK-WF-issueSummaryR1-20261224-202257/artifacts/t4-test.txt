@@ -1,0 +1,3 @@
+tests/sweep tests/coord_watch after task 4: 2242 passed, 1 warning in 22.70s
+tests/sweep tests/coord_watch after the fix of task 4: 2247 passed, 1 warning in 27.08s
+tests/sweep tests/coord_watch after the rebuild of task 4 (attempt 3): 2259 passed, 1 warning in 28.41s
