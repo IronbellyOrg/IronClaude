@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 8
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 3
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 1
+  blast_radius: 0
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "Step 1B.2b: 0 parsed requirement ids against 10 inferred rows; the parsed-sparse pre-filter forbids a Tier 1 stop (row 8 would have stopped at Tier 1)."
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-buildSubIssue188-20261225-162147
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: a8987d7e22a38ece23d7f54e0b1691da92d66c6d3d4a8885719b2730e4cda61f
+status: success
+slug: TASK-WF-buildSubIssue188-20261225-162822
+plan_path: ./TASK-WF-buildSubIssue188-20261225-162822.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1670/.dev/reflect/final-buildSubIssue188/final-review.md
+unresolved:
+  - "reflect_status covers the final review only (scope: the hunks changed by the Medium pass and their dependencies), verdict PASS; the full first review (verdict FAIL, 2 blocking, repaired) is .dev/reflect/pre-buildSubIssue188-20261225154726/REPORT.md and review 2 of 4 (PASS) is .dev/reflect/rereview-buildSubIssue188-2/re-review-2.md"
+  - "Follow-up candidate, Medium, not repaired (final review F1): no test shows that save drops an old snapshots.json entry whose archive is lost or damaged"
+  - "Note, not repaired: the key left_out is not in the plan's list of cases.json keys; and no step checks that the specification files are added to the change (first review M8)"
+  - "Unverified by a run: the git behaviour behind the archive completeness proof; the failing-first test of Task 3 settles it during the build"
+  - "The second reviewer seat of the first review was requested as haiku and served by gpt-6.1-sol; no verified independence is claimed for it"

@@ -1,0 +1,191 @@
+{
+  "cases": {
+    "TASK-WF-designSpec-20261223-003354/T16": {
+      "accepted": "14f75fc66b7688feaac05ca89ad11f6812aa842e",
+      "failed": "592eab79d6a55e460cecdab89ad6491d7c5c3836",
+      "package": "TASK-WF-designSpec-20261223-003354",
+      "start": "e0d6124cc31eb464b1be3bc7b1f7cae6a876337c",
+      "task": "16"
+    },
+    "TASK-WF-designSpec-20261223-003354/T5": {
+      "accepted": "85c8eeb276331a6efab6f084f8a14432d0968f05",
+      "failed": "ef7468392bfa5146c54b16a95ee057f798cd72bc",
+      "package": "TASK-WF-designSpec-20261223-003354",
+      "start": "0e52c2c0ac627b332077edabcbf56beb40b41b8d",
+      "task": "5"
+    },
+    "TASK-WF-designSpec-20261224-005112/T1": {
+      "accepted": "285e3509382c4cf47d9efa4d50481ef2e0d83761",
+      "failed": "795d00466061d5ab99da1fcd831c5743e080a5fd",
+      "package": "TASK-WF-designSpec-20261224-005112",
+      "start": "13d72f5b5ebffa0dae2655b0bf78420dbff51441",
+      "task": "1"
+    },
+    "TASK-WF-designSpecR1-20261223-001711/T7": {
+      "accepted": "87287f7e89a158d94cb5398935b14f0505e65dc1",
+      "failed": "ad29ef593c7f7744f3603227fcb2080e59c2916c",
+      "package": "TASK-WF-designSpecR1-20261223-001711",
+      "start": "7757629ccbce02f24c2c4e613551591bb5d5cde0",
+      "task": "7"
+    },
+    "TASK-WF-designSpecR1-20261223-034832/T14": {
+      "accepted": "f19f2c97578138665d2d6c9f6fa22cc8532f36cb",
+      "failed": "44bb99e27f7211159b3c33ca01f669d15c57a889",
+      "package": "TASK-WF-designSpecR1-20261223-034832",
+      "start": "7a4141fb9221a010dd764f9d131633321bd0afdf",
+      "task": "14"
+    },
+    "TASK-WF-designSpecR1-20261223-034832/T15": {
+      "accepted": "5bd048aeda51d1ed589011d01fe467fcc02d6f0c",
+      "failed": "ced9f6041e959751a98c8fa1582917b34a551d87",
+      "package": "TASK-WF-designSpecR1-20261223-034832",
+      "start": "f19f2c97578138665d2d6c9f6fa22cc8532f36cb",
+      "task": "15"
+    },
+    "TASK-WF-designSpecRev1-20261217-230307/T10": {
+      "accepted": "7cffc8a6a145ffce5e44cbf4f642caa9a1c33ff3",
+      "failed": "66c6172f6029e4a17d985f6e10528f22d2b20d2e",
+      "package": "TASK-WF-designSpecRev1-20261217-230307",
+      "start": "42fe9674f1eed6ae9ad5afff7b61a14032f9f193",
+      "task": "10"
+    },
+    "TASK-WF-designSpecRev1-20261217-230307/T20": {
+      "accepted": "7a85344884db182cd22f6242a650870693a07170",
+      "failed": "5f19d12c153d50b81810d39946df98ef4ba1e970",
+      "package": "TASK-WF-designSpecRev1-20261217-230307",
+      "start": "9347f4ccdb5fe25fb092f423fd9ee5449e8431f4",
+      "task": "20"
+    },
+    "TASK-WF-fixC4C5Brief-20261223-070222/T1": {
+      "accepted": "17aa187ee016b66e4cdb8b8875d7ff618a77e450",
+      "failed": "5621a4efc17baaf544c38593418bd20c9cd1ca0d",
+      "package": "TASK-WF-fixC4C5Brief-20261223-070222",
+      "start": "ab05727ba1868cb063a23b8b712e8b10597a321e",
+      "task": "1"
+    },
+    "TASK-WF-issueSummary-20261224-032925/T1": {
+      "accepted": "af50105af1536ca8a84ccfc47e7cc313ddf8e843",
+      "failed": "40cb2de18331a235b4abb2ff2581b8564c21ce4b",
+      "package": "TASK-WF-issueSummary-20261224-032925",
+      "start": "da345207abe6805747b51d175402367053affda6",
+      "task": "1"
+    },
+    "TASK-WF-issueSummary-20261224-063005/T1": {
+      "accepted": "a173542d983b76213095620fad1a5418346dc08a",
+      "failed": "cea4583d9f3e842b810d9312878d518c7e075512",
+      "package": "TASK-WF-issueSummary-20261224-063005",
+      "start": "857eb591cbf6fd3b0a528c4bf4fa7fdc3cbb7e6c",
+      "task": "1"
+    },
+    "TASK-WF-issueSummary-20261224-064840/T1": {
+      "accepted": "c09168d24525fd7498af5e6412f577e431029bbe",
+      "failed": "2faff6787926ec520c1c45f679f6871b4583aa52",
+      "package": "TASK-WF-issueSummary-20261224-064840",
+      "start": "2941c6f8452fabe6ba41e4bd1e5698f843cbf3bb",
+      "task": "1"
+    },
+    "TASK-WF-issueSummary-20261224-200100/T2": {
+      "accepted": "b9ce9bad66ed9a7fbc3ab03432b90ba5fa7b4167",
+      "failed": "f214218acac6700092d45497b2a4fc6e9f9dfb99",
+      "package": "TASK-WF-issueSummary-20261224-200100",
+      "start": "783eabeef3d6af5bb739b71791e4ad0956c426bc",
+      "task": "2"
+    },
+    "TASK-WF-issueSummary-20261224-202441/T1": {
+      "accepted": "7c2d8de09744d710429b63d69d1d453b8adecf61",
+      "failed": "25d928ed1bd876d56548c5895eab17e283db1863",
+      "package": "TASK-WF-issueSummary-20261224-202441",
+      "start": "23a60d44b7ebeab849ad14ef5ab2ad7cbf62e437",
+      "task": "1"
+    },
+    "TASK-WF-issueSummary-20261224-202441/T2": {
+      "accepted": "bf9f04ca8a01769426ea37a89a466f5b6db4cebc",
+      "failed": "0138afdded8df96202474e1ca01af8ac2eb084d2",
+      "package": "TASK-WF-issueSummary-20261224-202441",
+      "start": "7c2d8de09744d710429b63d69d1d453b8adecf61",
+      "task": "2"
+    },
+    "TASK-WF-issueSummaryR1-20261224-202257/T2": {
+      "accepted": "b01ea8b94f2eea9c7cd6264cbb2e43b428ef6181",
+      "failed": "09047ad8e1eda07edd33179c3dc2bc91bfa3d124",
+      "package": "TASK-WF-issueSummaryR1-20261224-202257",
+      "start": "04f3eaff65ee1377050d20abfe077ee99c5a1ea7",
+      "task": "2"
+    },
+    "TASK-WF-issueSummaryR1-20261224-202257/T4": {
+      "accepted": "a02e4a170682701ef62573418f08f6acd2dcb78a",
+      "failed": "43e6bb3c7d55a11a37a4ddc93fe528bbefe5b88f",
+      "package": "TASK-WF-issueSummaryR1-20261224-202257",
+      "start": "78f22fd1e98ca71ee5c4585185da3d2fb90eabde",
+      "task": "4"
+    },
+    "TASK-WF-plan2Source-20261223-014047/T8": {
+      "accepted": "3199d6aabc31132e3d38dfe631dd6a08995fb9c9",
+      "failed": "48ba17fa885d315d473da712ef54e2853ace6f5e",
+      "package": "TASK-WF-plan2Source-20261223-014047",
+      "start": "b4ee47a1b659844602736e6a9277070fa945a141",
+      "task": "8"
+    },
+    "TASK-WF-plan2Source-20261223-014047/T9": {
+      "accepted": "369b4d41eb0d4ba5e31db55d6a1b94b3711e5b71",
+      "failed": "9ac99138d3fe5118e1c07f23813a0d56cd67434f",
+      "package": "TASK-WF-plan2Source-20261223-014047",
+      "start": "3199d6aabc31132e3d38dfe631dd6a08995fb9c9",
+      "task": "9"
+    },
+    "TASK-WF-planInputR2-20261223-041523/T10": {
+      "accepted": "8f4ce044c5d7f539d58382bab3e2af63da42a769",
+      "failed": "7fd4b0f5b88f3a9d20a76bfe3202bb701ba7cd39",
+      "package": "TASK-WF-planInputR2-20261223-041523",
+      "start": "64b1f59736c0ff8611716c04fad910ce0e68307d",
+      "task": "10"
+    },
+    "TASK-WF-planInputR2-20261223-041523/T7": {
+      "accepted": "d0088fef7c41aee8d2ada2215bf6cfc14e83af16",
+      "failed": "a065ecb8563cac7a6c627d580b3a5281070c77fc",
+      "package": "TASK-WF-planInputR2-20261223-041523",
+      "start": "6d66246279f1cbbbdfb63e7a3a56279c7accdf1e",
+      "task": "7"
+    },
+    "TASK-WF-remediationSourc-20261222-215446/T3": {
+      "accepted": "3f0e57b2145bf60e03ed7c0b6c7dcc011622aec9",
+      "failed": "99f454778dc90a6a6847cfd23236cc535897ba1d",
+      "package": "TASK-WF-remediationSourc-20261222-215446",
+      "start": "f956b3ae21096ba1b3eaa67f6c741e3054bc4876",
+      "task": "3"
+    }
+  },
+  "eligible_after_cap": 22,
+  "eligible_before_cap": 26,
+  "left_out": [],
+  "pilot": [
+    "TASK-WF-planInputR2-20261223-041523/T7",
+    "TASK-WF-designSpec-20261223-003354/T16"
+  ],
+  "replaced": [],
+  "reserve": [
+    "TASK-WF-issueSummaryR1-20261224-202257/T4",
+    "TASK-WF-issueSummary-20261224-064840/T1",
+    "TASK-WF-designSpecRev1-20261217-230307/T10",
+    "TASK-WF-designSpecR1-20261223-001711/T7",
+    "TASK-WF-plan2Source-20261223-014047/T9",
+    "TASK-WF-issueSummary-20261224-202441/T2",
+    "TASK-WF-remediationSourc-20261222-215446/T3",
+    "TASK-WF-issueSummary-20261224-032925/T1"
+  ],
+  "scored": [
+    "TASK-WF-issueSummaryR1-20261224-202257/T2",
+    "TASK-WF-planInputR2-20261223-041523/T10",
+    "TASK-WF-designSpec-20261224-005112/T1",
+    "TASK-WF-issueSummary-20261224-200100/T2",
+    "TASK-WF-issueSummary-20261224-202441/T1",
+    "TASK-WF-plan2Source-20261223-014047/T8",
+    "TASK-WF-fixC4C5Brief-20261223-070222/T1",
+    "TASK-WF-designSpecR1-20261223-034832/T15",
+    "TASK-WF-issueSummary-20261224-063005/T1",
+    "TASK-WF-designSpecR1-20261223-034832/T14",
+    "TASK-WF-designSpecRev1-20261217-230307/T20",
+    "TASK-WF-designSpec-20261223-003354/T5"
+  ],
+  "seed": "exp-subtract-first"
+}

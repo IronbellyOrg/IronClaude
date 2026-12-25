@@ -1,0 +1,22 @@
+..............F.                                                         [100%]
+=================================== FAILURES ===================================
+_____ test_save_command_keeps_an_entry_whose_snapshot_left_the_repository ______
+.dev/eval-workspaces/exp-subtract-first/tests/test_cases.py:279: in test_save_command_keeps_an_entry_whose_snapshot_left_the_repository
+    assert (frozen / "snapshots.json").read_text() == before
+E   assert '{\n  "PKG-01...  }\n  }\n}\n' == '{\n  "PKG-00...  }\n  }\n}\n'
+E     
+E       {
+E     -   "PKG-00/T1": {
+E     ?         ^
+E     +   "PKG-01/T1": {
+E     ?         ^
+E           "accepted": {...
+E     
+E     ...Full output truncated, use '-vv' to show
+----------------------------- Captured stdout call -----------------------------
+2 cases saved, 2 cases in snapshots.json, 6 archive files, 504 bytes in total
+not saved: PKG-00/T1: case PKG-00/T1: the start snapshot ede7b04873d1f897e909e499ef8f6b5b19386a48 is not a tree in /tmp/pytest-of-coder/pytest-1371/test_save_command_keeps_an_ent0/repo (missing); nothing written for this case
+1 cases saved, 1 cases in snapshots.json, 3 archive files, 252 bytes in total
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-subtract-first/tests/test_cases.py::test_save_command_keeps_an_entry_whose_snapshot_left_the_repository
+1 failed, 15 passed in 3.70s

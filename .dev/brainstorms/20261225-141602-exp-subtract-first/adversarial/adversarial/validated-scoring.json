@@ -1,0 +1,617 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-opus-architect",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 27,
+      "denominator": 30,
+      "qual_score": 0.9,
+      "quant_score": 0.9700000000000001,
+      "variant_score": 0.935,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the seed brief: met",
+          "evidence": "Section 3 '3. Decisions on the ten open questions' answers each open question; NFR-1 'Only .dev/eval-workspaces/exp-subtract-first/ and .dev/tasks/ change'; section 9 gives needs, acceptance and failing-first tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios: met",
+          "evidence": "Section 8 stop rules: 'A void or service-failed run is repeated once' and 'Fewer than 12 valid main cases: stop and report'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites: met",
+          "evidence": "Section 9 gives a 'Needs' line per deliverable, e.g. 'D2. Cases and exports: cases.py. Needs: D1' and 'D7. Pilot ... Needs: D4, D5, D6a, D6b'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success and completion criteria: met",
+          "evidence": "Section 6 'All three lines must hold' and D8 acceptance 'every pass line has a number; the last word is PASS or FAIL'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is out of scope: met",
+          "evidence": "Section '11. Out of scope': 'Any change to an installed command, skill, agent or hook; a change to the number of attempts; document-only tasks'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in Variant 1",
+          "evidence": "Decision 5 counts ('21 cases, in 14 plan packages', 20 after the cap) match the orchestrator's own recount of case-census.json, and section 2's 'rebuild from the start snapshot' matches retry.md lines 11-13. Leaving out the repair is a stated scope choice, judged under feasibility, not a false statement of fact.",
+          "verdict": "MET",
+          "pass_1_evidence": "Decision 5 '21 cases, in 14 plan packages' and 'At most two per package leaves 20' match a recount of case-census.json; section 2 'Attempts 3, 4 and 5 each rebuild from the start snapshot' matches retry.md lines 11-13.",
+          "pass_2_evidence": "Fault at line 67: 'side A is today's procedure and not today's exact models'. Side A also drops the in-place repair after attempt 3 that retry.md allows (line 37), so it is not today's procedure."
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in Variant 1",
+          "evidence": "Line counting runs 'without .dev/' while the selection rule admits pool cases whose source code lives under .dev/, so their size would be measured on test files only. Pass 2's evidence (archives in private/, coordinator runs the refused command) is true but does not remove this fault.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Line counting runs 'without .dev/', yet the selection rule admits 3 of 21 pool cases whose source code lives under .dev/ (e.g. .dev/issues/1104/research/run.py), so their size would be measured on test files only.",
+          "pass_2_evidence": "Decision 9: archives in private/, 'No refs are written', and 'the owner or the coordinator's session' runs the refused command; .gitignore:171 confirmed to cover private/."
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately: met",
+          "evidence": "Section 1 'Words used' fixes 'Start snapshot', 'Failed snapshot', 'Accepted snapshot', 'Pair' and 'Export', and the text keeps 'side A' and 'side B' throughout.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions: met",
+          "evidence": "Call counts agree across section 8: 'One pair needs 9 calls', pilot 18 calls for 2 pairs, round 1 108 calls for 12; decision 5 pool of 20 matches 12 main, 2 pilot, 6 reserve.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale: met",
+          "evidence": "Each decision carries 'Reason:' and 'Rejected:' lines, and section 6 'Why these numbers' gives luck rates of 3.9% and 3.2%.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering: met",
+          "evidence": "Order runs '2. Facts the design rests on', '3. Decisions', '5. Requirements', '7. Freeze', '8. Run plan', '9. Deliverables'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth, no orphaned subsections: met",
+          "evidence": "All twelve sections are level-2 headings; section 5 groups use bold labels such as 'Cases and exports' and 'The two sides', with no stray deeper headings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections: met",
+          "evidence": "Separate sections '4. Structure', '5. Requirements', '6. Measures and pass rule', '7. Freeze', '10. Risks', '11. Out of scope'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present: met",
+          "evidence": "Cross-references such as 'nine, in section 9', 'See section 6' and 'FR-6 to FR-11 hold'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of a specification: met",
+          "evidence": "Numbered sections with 'FR-1' to 'FR-17', 'NFR-1' to 'NFR-6', acceptance checks, a risk table and an out-of-scope section.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language: met",
+          "evidence": "Rules are stated firmly, e.g. NFR-4 'A run in which another model served any call is void'; no 'should consider', 'might' or 'as appropriate' seen on reading.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract: met",
+          "evidence": "Section 4 lists files 'run.py ... cases.py ... counter.py ... sides.py ... score.py', and section 5 gives commands and checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose: met",
+          "evidence": "Headings state purpose, e.g. '2. Facts the design rests on' and '12. Not verified', and each section keeps to it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use: not met",
+          "evidence": "The 'Words used' paragraph skips key terms: 'brief' (decision 1, 'block of the brief'), 'ledger' and 'refs' are used but never explained; 'FR' and 'NFR' are never expanded.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points identified: met",
+          "evidence": "Decision 9 'When: first, before any other deliverable' and the section 6 table that decides whether round 2 runs.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "At least 3 risks with probability and impact: not met",
+          "evidence": "The section 10 table has columns 'Risk', 'What it would do to the result' and 'Guard'; no row gives a probability or likelihood.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Mitigation for each identified risk: met",
+          "evidence": "Every row of the section 10 table has a 'Guard' entry, e.g. 'D1 first; missing ones named' and 'Reviewer trial before the freeze'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery procedures: met",
+          "evidence": "FR-17 'run can be started again after a crash' and section 8 stop rule 3 'A void or service-failed run is repeated once'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and their failures considered: met",
+          "evidence": "Section 12 'the exact model ids can be started through the gateway' and decision 9 on automatic cleanup removing snapshots from 2026-12-26.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Monitoring or validation to detect risks: met",
+          "evidence": "NFR-2 'its transcript is searched for paths outside its export' and section 8 'Reviewer trial'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Boundary conditions for collections: met",
+          "evidence": "Section 6 'With fewer than 6 such pairs per 12, this line is not met'; decision 5 'If the reserves run out, the seven larger cases follow' and 'at most 1,000 added lines'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State interactions across component boundaries: met",
+          "evidence": "FR-14 side codes are 'read only by score, after all runs of a round are finished'; NFR-3 warns an installed copy 'may already contain the accepted solution'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps: met",
+          "evidence": "FR-9 'refuses a helper answer that misses a block, rules twice on one, or uses another word'; FR-3 refuses a case whose tree id differs.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence and inclusive or exclusive limits: met",
+          "evidence": "D5 tests '10, 9, 8 and 7 smaller pairs of 12; 17 and 16 of 24' and 'a ratio of 1.00 passes and 1.01 fails'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when parts combine: met",
+          "evidence": "Decision 1 'B always pays for one extra call, so it meets the token line only if the rest of its work gets cheaper'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-sonnet-refactorer",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.895495,
+      "variant_score": 0.8810808333333333,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the seed brief: met",
+          "evidence": "Section '2. Decisions on the ten open questions' covers 2.1 to 2.10; NFR-1 limits the diff; section 7 gives acceptance, failing tests and parallel marking per piece.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios: met",
+          "evidence": "FR-15 'A second invalid run excludes the pair' and section 5 'Stop rules' 1 to 5.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites: met",
+          "evidence": "Section 7 'Needs:' lines, e.g. D3 'Needs: D1, and D2's ruling format agreed' and D5 'Needs: D1, D3, D4'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success and completion criteria: met",
+          "evidence": "2.6 'B's change is smaller in at least 17 of 24 pairs, with a median of at least 20% fewer added lines' and per-deliverable 'Acceptance:' lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is out of scope: met",
+          "evidence": "NFR-2 'No installed command, skill, agent or hook changes. A PASS adopts nothing' and 2.3 'No repair, no fourth or fifth attempt'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in Variant 2",
+          "evidence": "Section 2.5 '26 eligible before the per-folder cap and 22 after it' matches the orchestrator's recount of the census. The worker-written refs in 2.9 are a feasibility fault under CORR-2, not a false statement of fact.",
+          "verdict": "MET",
+          "pass_1_evidence": "2.5 '26 eligible before the per-folder cap and 22 after it' matches a recount of the census; 2.4 'four yes/no fault questions in refs/qa.md' and the quoted owner words in 2.7 check out.",
+          "pass_2_evidence": "Fault: 2.9 says 'The worker implementing this issue runs it once' to create refs, which a worker may not write. 2.3 says later attempts need a 'second brief layout', but retry.md uses one layout for every attempt."
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints: not met",
+          "evidence": "2.9 says the script creates 'local refs refs/superclaude/exp-subtract-first/...' and 'The worker implementing this issue runs it once'; a worker session may not write version-control refs, and D1 depends on it.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately: met",
+          "evidence": "Section 1 'Words used below' defines snapshot, start, failed and accepted snapshot, brief and AC, and 'side A' and 'side B' are used throughout.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions: met",
+          "evidence": "Section 5 session counts agree (7 per pair, 210 at most, 126 if stopping early), and the simplified side A is disclosed in 2.7 'one adviser instead of two'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale: met",
+          "evidence": "Decisions carry 'Reason:' and 'Rejected:' lines, e.g. 2.2 'cheaper, and no noise from two extra attempts that neither side changes'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering: met",
+          "evidence": "Order runs '1. Summary', '2. Decisions', '3. Requirements', '4. Frozen items', '5. Run plan', '6. Risks', '7. Deliverables'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth, no orphaned subsections: met",
+          "evidence": "Level-3 headings sit in sets under their parent: '2.1' to '2.10', '3.1' to '3.4', and 'D1' to 'D7'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections: met",
+          "evidence": "Decisions, requirements, freeze ('4. Frozen items and freeze checks'), run plan, risks and deliverables each have their own section.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present: met",
+          "evidence": "Cross-references such as 'See section 7: seven pieces', 'computed as in 2.6' and 'the refs of 2.9'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of a specification: met",
+          "evidence": "Summary, decisions, 'FR-1' to 'FR-17', 'NFR-1' to 'NFR-6', freeze checks and deliverables with acceptance checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language: met",
+          "evidence": "Firm rules, e.g. FR-4 'A person may edit a goal before the freeze; no agent may change one'; no 'should consider', 'might' or 'as appropriate' seen on reading.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract: met",
+          "evidence": "2.6 'the added-line column of git diff --no-renames --numstat' and 2.9 names the exact ref pattern.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose: met",
+          "evidence": "Section 1 'The experiment answers one question', and headings such as 'Frozen items and freeze checks' match their content.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in Variant 2",
+          "evidence": "Section 1 defines snapshot, brief and AC, but line 9 uses 'snapshots' before the definition on line 11, and 'adviser', 'repair' and 'fault family' are used without a definition.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Section 1: 'A snapshot is a saved copy of all files (a git tree)', 'The brief is the instruction file the executor ... follows. AC means the task's acceptance criteria'.",
+          "pass_2_evidence": "Word list is partial: line 9 uses 'snapshots' before line 11 defines it, and 'adviser', 'repair', 'ledger' and 'fault family' are never defined."
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points identified: met",
+          "evidence": "Section 1 'Do first: keep the past snapshots from being cleaned up' and D1 'Runs first and alone'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "At least 3 risks with probability and impact: not met",
+          "evidence": "The section 6 table has only 'Risk' and 'Effect' columns; no probability or likelihood is given for any row.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Mitigation for each identified risk: not met",
+          "evidence": "The section 6 table has no mitigation column; rows such as 'sonnet helper judges poorly' and 'Past failures are the hard cases' give only the effect.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery procedures: met",
+          "evidence": "FR-15 'It is rerun once' and stop rule 5 'stop, fix, freeze again and rerun every scored run'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and their failures considered: met",
+          "evidence": "FR-15 covers 'the model service failed'; risk row 'Old snapshots need old dependencies ... It is dropped before the freeze'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Monitoring or validation to detect risks: met",
+          "evidence": "Section 4 'After the last scored run: verify passes again, every record carries the same hash' and FR-15 invalid-run checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Boundary conditions for collections: met",
+          "evidence": "FR-1 'exits non-zero when fewer than 12 cases can be scored' and 2.5 'At most 2 cases per plan folder'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State interactions across component boundaries: met",
+          "evidence": "FR-12 copies final files and 'only then adds the accepted test files'; section 4 'Each run record carries that hash'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps: met",
+          "evidence": "D2 'the parser rejects an unknown verdict and a row with no place in the diff'; D5 'the goal check rejects a line that is not at its cited place'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence and inclusive or exclusive limits: met",
+          "evidence": "D2 '\"due\" on the third fix to one place; not on the second'; stop rule 4 'if fewer than 5 of the 12 pairs are \"B smaller\", 17 of 24 is out of reach'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when parts combine: met",
+          "evidence": "Risk row 'Accepted tests depend on names or layout of the historical solution ... may hit B harder, giving a false FAIL'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-3-haiku-qa",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 3,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.860495,
+      "variant_score": 0.8302475,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the seed brief: met",
+          "evidence": "'Decisions on the ten open questions' 1 to 10; NFR-1 limits size and folders; FR-7 and FR-10 cover the result numbers; each deliverable has acceptance, failing-first tests and 'Parallel work'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios: met",
+          "evidence": "FR-4 'Reject an incomplete helper response as an unsuccessful run'; FR-8 'Zero versus zero is a tie'; FR-9 'No jointly accepted pairs means FAIL'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites: met",
+          "evidence": "Deliverable 5 'This needs all local tests, safe exports, validated hidden checks and verified model routes'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success and completion criteria: met",
+          "evidence": "FR-9 'PASS requires all 24 pairs complete with usable measurements ... at least 17 size wins, median improvement at least 20%'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is out of scope: met",
+          "evidence": "Background: 'No installed command, skill, agent or hook changes. A PASS adopts nothing'; decision 10 'Reject installed changes and a general evaluation framework'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims: met",
+          "evidence": "Background '55 usable tasks and 42 usable code tasks' matches the context file; decision 7 'These aliases appear in the retry source' matches retry.md; unverified items are labelled.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints: met",
+          "evidence": "Decision 9 copies trees into self-contained exports and says 'Do not write shared repository refs'; decision 3 keeps 'today's permitted local repair'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately: not met",
+          "evidence": "The same thing is called 'side' and 'arm' ('arm inputs', 'arm labels', 'arm prompts') with no definition, and the step is 'removal review', 'removal-first' and 'removal helper'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions: not met",
+          "evidence": "NFR-6 says 'An infrastructure interruption stops the scored batch with FAIL' and in the same sentence that 'resume is allowed' for untouched runs; deliverable 6 also continues in another execution block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale: met",
+          "evidence": "Decision 8 'Same file alone conflates faults; exact line alone breaks when lines move'; decision 4 'Accepted tests alone can miss omitted requirements'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering: met",
+          "evidence": "Background, decisions, functional requirements, quality and safety, freeze and run plan, risks, then deliverables.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth, no orphaned subsections: met",
+          "evidence": "All seven sections under the title are level-2 headings, e.g. 'Functional requirements' and 'Quality and safety requirements'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections: met",
+          "evidence": "Distinct sections 'Functional requirements', 'Quality and safety requirements', 'Freeze and sized run plan', 'Risks and effects on the result', 'Deliverables and acceptance checks'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present: not met",
+          "evidence": "Searched for a table of contents, section numbers and references to requirement labels: only 'listed below' appears, and the trailing '(FR-n)' labels are never cited elsewhere.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of a specification: met",
+          "evidence": "Background, numbered functional and quality requirements labelled FR and NFR, a risks section and deliverables with acceptance checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language: met",
+          "evidence": "Firm rules such as FR-7 'Missing usage is missing evidence, never zero'; no 'should consider', 'might' or 'as appropriate' seen on reading.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract: met",
+          "evidence": "FR-8 gives the exact reduction formula and NFR-3 the exact test command; deliverable 3 lists cases such as '16 versus 17 wins'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose: met",
+          "evidence": "Headings name their purpose, e.g. 'Freeze and sized run plan' and 'Risks and effects on the result', and content matches.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use: not met",
+          "evidence": "No glossary or inline definitions for 'arm', 'census', 'tree', 'checkpoint' or the FR and NFR labels.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points identified: met",
+          "evidence": "Six numbered deliverables and 'Stop before scoring if fewer than 12 cases survive, a goal is unconfirmed'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "At least 3 risks with probability and impact: not met",
+          "evidence": "The risk bullets describe effects only; searched the section for probability or likelihood ratings and found none.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in Variant 3",
+          "evidence": "Line 65 'Added-line measurement is a size proxy, not proof of maintainability' gives only a limit, and line 60 on helper token cost offers no mitigation, so not every listed risk has one.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Risk bullets carry responses, e.g. 'Stop rather than fill gaps', 'Require a criterion-to-check mapping', 'Use distinct packages, fresh sessions'; the last bullet is a scope limit.",
+          "pass_2_evidence": "Fault: not every risk has one. Line 65, 'Added-line measurement is a size proxy, not proof of maintainability', gives only a limit; line 60 on helper token cost offers no mitigation."
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure modes and recovery procedures: met",
+          "evidence": "NFR-6 'Preserve completed outputs and failure records across interruption' and freeze section 'create a newly identified freeze and rerun the full scheduled set'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External dependencies and their failures considered: met",
+          "evidence": "Risks: 'service interruptions can prevent a complete comparison' and 'unsupported dependencies exclude the case before freeze'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Monitoring or validation to detect risks: met",
+          "evidence": "Freeze section 'Verify again before each scheduled pair and after the final scored call'; NFR-4 'Stop if model identity cannot be verified or changes'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Boundary conditions for collections: met",
+          "evidence": "FR-9 'No jointly accepted pairs means FAIL' and freeze section 'Stop before scoring if fewer than 12 cases survive'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "State interactions across component boundaries: met",
+          "evidence": "Decision 3 'accounting for any repair already spent in the saved history'; FR-11 'Reset the active counter on rebuild; retain earlier events'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps: met",
+          "evidence": "Deliverable 1 tests 'reject a missing start, a checked-out-commit substitute, incomplete repair history ... and an escaping link'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence and inclusive or exclusive limits: met",
+          "evidence": "Deliverable 3 tests '16 versus 17 wins, a median below versus at 20%, equal versus higher token medians'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when parts combine: met",
+          "evidence": "Risk: 'Added tokens from the helper may make the token condition fail even if changes shrink'.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-opus-architect"
+}

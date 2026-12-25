@@ -1,0 +1,60 @@
+# Copied from adversarial/merged-output.md and adversarial/adversarial/return-contract.yaml. No value is invented here.
+merge_method: adversarial
+verdict: FAIL                      # merged-output.md line 19: 2 blocking findings (M1, M2)
+convergence_score: 0.875
+base_variant: variant-1-original
+unresolved_conflicts: 1            # debate point X-002
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output_path: adversarial/merged-output.md
+artifacts_dir: adversarial/adversarial/
+findings:
+  - id: M1
+    grade: "Blocking (Safety)"
+    severity: MAJOR
+    blocking: true
+    title: "The archive completeness proof cannot catch a missing file"
+    sources: ["reviewer-1:F1", "INV-009", "INV-010", "debate X-003"]
+  - id: M2
+    grade: "Blocking (Decision)"
+    severity: MAJOR
+    blocking: true
+    title: "The selection function adds eligibility conditions the specification does not have"
+    sources: ["reviewer-2:F2", "debate X-002 (disputed grade)"]
+  - id: M3
+    grade: "Medium"
+    severity: MAJOR
+    blocking: false
+    title: "The starting list is never compared with the drawn cases"
+    sources: ["reviewer-1:F2", "reviewer-2:F1", "INV-011", "debate X-001", "debate A-001"]
+  - id: M4
+    grade: "Medium"
+    severity: MAJOR
+    blocking: false
+    title: "The census test is too weak"
+    sources: ["reviewer-1:F3"]
+  - id: M5
+    grade: "Medium"
+    severity: MAJOR
+    blocking: false
+    title: "The ruling text match also catches other tasks and no-ruling lines"
+    sources: ["reviewer-1:F4", "INV-004"]
+  - id: M6
+    grade: "Medium"
+    severity: MAJOR
+    blocking: false
+    title: "The record of archive hashes is rewritten on each run"
+    sources: ["INV-002"]
+  - id: M7
+    grade: "Medium"
+    severity: MAJOR
+    blocking: false
+    title: "The second copy of the archives is never compared"
+    sources: ["INV-012"]
+  - id: M8
+    grade: "Note"
+    severity: MINOR
+    blocking: false
+    title: "No step checks that the specification files are added to the change"
+    sources: ["reviewer-1:F5"]

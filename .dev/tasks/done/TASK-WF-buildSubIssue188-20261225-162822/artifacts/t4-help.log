@@ -1,0 +1,14 @@
+usage: run.py [-h] {prepare,save} ...
+
+Commands of the "remove first" experiment (issue 1670). No command here calls
+a model.
+
+positional arguments:
+  {prepare,save}
+    prepare       count the eligible cases, draw the order, write
+                  frozen/cases.json
+    save          save the snapshot archives, write frozen/snapshots.json
+
+options:
+  -h, --help      show this help message and exit
+exit=0
