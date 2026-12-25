@@ -5078,7 +5078,7 @@ def test_a_lower_level_record_never_gets_off_branch_pushes_allowed(tmp_path, wor
 # --- the second program name orca-ide (issue 1853) ------------------------------
 # Every refused row above whose command calls ``orca`` is run again with the
 # program word written as ``orca-ide``, bare and at the end of a path. The guard
-# must refuse it the same way. One launch level only.
+# must refuse it the same way. Every launch level.
 
 
 def test_the_name_helper_rewrites_only_the_program_word():
@@ -5115,6 +5115,7 @@ _REFUSED_ORCA_ROWS = list(
 )
 
 
+@pytest.mark.parametrize("level", LEVEL_ORDER)
 @pytest.mark.parametrize("command", _second_name_rows(_REFUSED_ORCA_ROWS))
-def test_second_name_escape_rows_are_refused(tmp_path, command):
-    _git_case(tmp_path, command, "W", TAMPER_ESCAPE_ORACLE["ESCAPE"]["W"])
+def test_second_name_escape_rows_are_refused(tmp_path, command, level):
+    _git_case(tmp_path, command, level, TAMPER_ESCAPE_ORACLE["ESCAPE"][level])
