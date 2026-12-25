@@ -12,6 +12,7 @@ All notable changes to IronClaude are documented in this file.
 - A `settings.json` that is not valid UTF-8 is reported (`refusing to write`, `left untouched`) instead of ending in a traceback.
 - The rules step prints the path of the settings backup it made.
 - A hook script in `~/.claude/hooks/` that is a symbolic link has its differing file saved next to the link before `superclaude update` or `superclaude install --force` updates it. A dangling link is reported as failed and nothing is written through it.
+- A copy saved before an overwrite (`<name>.bak.<time>`, for a command, rule, output-style, core, agent or template file and for a linked hook script) is created only when its name is free. When another installer run took the name in the same instant, the file is reported as `left untouched` instead of that run's copy being replaced.
 - Earlier installs may have left `settings.json` and its backups readable by other users of the machine. The installer does not repair this; `chmod 600 ~/.claude/settings.json ~/.claude/settings.json.bak.*` does.
 - Running the installer with `sudo` in the user's home is unsupported.
 - The same backup change in the retention script of the ccsession skill reaches an existing installation with `superclaude update` or `superclaude install --force`, not with a plain `superclaude install`.
