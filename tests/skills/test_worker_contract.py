@@ -3696,8 +3696,11 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "| **PR** | `<PR-num>` or `<PR-URL>` | `gh pr view <id> --json number,headRefName,baseRefName,headRepository,headRepositoryOwner,title,body,files` |",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "| **PR** | `<PR-num>` or `<PR-URL>` | `gh pr view <N> --repo <owner>/<repo> --json number,headRefName,baseRefName,title,body,url,headRepositoryOwner,headRepository,headRefOid,baseRefOid,state,mergeCommit,changedFiles,isCrossRepository` |",
+    ): (
+        "read-only",
+        "gh pr view/diff reads the PR; no write",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
@@ -3709,22 +3712,31 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- PR: fetch `gh pr view <id> --json number,headRefName,baseRefName,title,body,files,url,headRepositoryOwner,headRepository` and the merge-base diff range",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "- PR: fetch `gh pr view <N> --repo <owner>/<repo> --json number,headRefName,baseRefName,title,body,url,headRepositoryOwner,headRepository,headRefOid,baseRefOid,state,mergeCommit,changedFiles,isCrossRepository`, then pin the pair of commits. A commit id is used in a command only when it is 40 hexadecimal characters.",
+    ): (
+        "read-only",
+        "gh pr view/diff reads the PR; no write",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- PR: `gh pr diff <id>` → `<output-dir>/diff.patch`",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "- Compare the head first, before both post commands: read `headRefOid` again with `gh pr view <PR> --repo <owner>/<repo> --json headRefOid` and compare it with the reviewed head commit.",
+    ): (
+        "read-only",
+        "gh pr view reads the head commit again before posting; no write",
+    ),
+    (
+        "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
+        "git add",
+        "- Diff: validate that `<base>` exists (`git rev-parse <base>`). A right-hand side other than `HEAD` in `--diff <base>...HEAD` → STOP: `--diff reviews <base>...HEAD only; the right-hand side must be HEAD.` Untracked files are out of scope: list them in the audit log (from `git status --porcelain`), and the `**Not reviewed**` header line states `Untracked files: excluded; use --snapshot to review them.` Never run `git add -N`, because the review stages nothing. A symbolic link that leaves the repository is not followed.",
+    ): (
+        "read-only",
+        "prose that forbids the verb: the review stages nothing",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- PR: from the `files` field of `gh pr view`",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
-    (
-        "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
-        "gh pr",
-        "- Summary comment: `gh pr review <PR> --comment --body-file <output-dir>/REVIEW.md`",
+        "- Summary comment: `gh pr review <PR> --repo <owner>/<repo> --comment --body-file <output-dir>/REVIEW.md`",
     ): (
         "deferred:P2",
         "auggie-review PR posting (gh pr review --comment, inline gh api comments) is off under --unattended (WC-9); the deferral is in force",
@@ -3732,16 +3744,27 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh api",
-        "gh api repos/<owner>/<repo>/pulls/<PR>/comments \\",
+        "gh api repos/<owner>/<repo>/pulls/<PR>/comments --input <output-dir>/inline-<n>.json",
     ): (
         "deferred:P2",
         "auggie-review PR posting (gh pr review --comment, inline gh api comments) is off under --unattended (WC-9); the deferral is in force",
     ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
+        "gh pr+gh api",
+        "allowed-tools: Read, Grep, Glob, Write, Edit, TodoWrite, Task, Skill, Bash(git rev-parse *), Bash(git remote get-url origin), Bash(git fetch --no-tags origin *), Bash(git cat-file -e *), Bash(git merge-base *), Bash(git diff *), Bash(git show *), Bash(git grep *), Bash(git status --porcelain*), Bash(git hash-object --stdin-paths*), Bash(git ls-files *), Bash(gh auth status), Bash(gh pr view *), Bash(gh pr review * --comment --body-file *), Bash(gh api repos/*/pulls/*/comments --input *), Bash(mkdir *), Bash(find *), Bash(wc *), Bash(date *), Bash(jq *), Bash(printf *), mcp__litellm__augment_code-augment_code_search, mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers",
+    ): (
+        "deferred:P2",
+        "the allowed-tools line lists every command the review skill may run; its posting entries (gh pr review --comment, gh api comments) are off under --unattended (WC-9); the deferral is in force",
+    ),
+    (
+        "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",
-        "- Capture the review URL from `gh pr view <PR> --json reviews -q '.reviews[-1].url'` and record it.",
-    ): ("read-only", "gh pr view/diff reads the PR; no write"),
+        "- Capture the review URL from `gh pr view <PR> --repo <owner>/<repo> --json reviews -q '.reviews[-1].url'` and record it.",
+    ): (
+        "read-only",
+        "gh pr view/diff reads the PR; no write",
+    ),
     (
         "src/superclaude/skills/sc-auggie-review-protocol/SKILL.md",
         "gh pr",

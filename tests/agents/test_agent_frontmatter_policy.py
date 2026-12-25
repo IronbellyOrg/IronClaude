@@ -248,7 +248,10 @@ _BODY_SHA256 = {
     "audit-consolidator": "a6ea78d5b5ede90a642cfcd8ea6c7871f3677ae1cda13e7253f8c750b3c310c2",
     "audit-scanner": "a5cc7a0ae15128d78b4b56082b6a04c4dbdef4eea68f6c3445e1891ee319d0b9",
     "audit-validator": "5b0f1a7d6fac8c54dceae5cc74dda770fff6551e360d30fcf6f0d7b0d35ea07c",
-    "auggie-reviewer": "7c8640e4f2213dddde74817f08dd281da0d089db4866eed593eb0d4094304e64",
+    # Issue 1793: the agent is now the blind second reviewer of /sc:auggie-review, with no
+    # shell and no write tool. Owner's yes to the new text and to refreshing this pin:
+    # "1793 - yes.", chat, 2026-12-25, relayed by the coordinator.
+    "auggie-reviewer": "b0b9c7c65dfd4163be6b9ecb6e7481f8f4b17604fb360de1ffbd12c6e2c744ba",
     "backend-architect": "b3ea59305ca332d9d8d2d0326e09ce997de885167051e2bf52fae8e52496d961",
     "confidence-calibrator": "6ae391699c53c6ab9fa3d4db6d663b62f7f10056628256df974a7e975514abfc",
     # Issue 1689: the "Model Preference" text now says the session's model. Owner's yes to

@@ -121,7 +121,7 @@
       "stop": "local findings and report",
       "authority": "report-only",
       "side_effects": "tool-owned review report; no PR posting, no remediation offer, no shipping",
-      "guide_phrases": ["resolved target", "supported controls", "--no-post-pr --no-remediation-offer", "internal reviewer only", "default prism-b"],
+      "guide_phrases": ["resolved target", "supported controls", "--no-post-pr --no-remediation-offer", "internal reviewer only"],
       "negative": {"competitors": ["sc:pr-submit"], "must_not": "public review or a shipping workflow"},
       "activation": {"sc:auggie-review": "sc:auggie-review-protocol"},
       "repeats": [],
