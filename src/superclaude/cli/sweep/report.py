@@ -709,6 +709,9 @@ REQUEST_LOOP_LIMITS = (
     "A loop whose newest request is dated after the scan (a wrong clock) is not marked.",
     f"A session whose helper folders hold more than {HELPER_LIST_MAX} entries in all gets the "
     "note that the listing failed, and none of its helper logs is read.",
+    f"When the helper folder itself holds more than {HELPER_LIST_MAX} entries, the session's "
+    "helper activity is also not counted as a reply and an ended turn is not confirmed, so "
+    "the row can read live but silent after 45 minutes while its helpers still work.",
     "A settled worker that was resumed and hangs is never marked.",
     "A helper's mark can clear and return when its parent writes any record, and that can give "
     "extra wakes.",

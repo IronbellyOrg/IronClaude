@@ -1450,11 +1450,31 @@ def _read_backward(
     return b"".join(reversed(wholes)), False
 
 
+def _entry_cap() -> Callable[[Iterable[os.DirEntry]], Iterator[os.DirEntry]]:
+    """A pass-through for folder entries that fails past ``HELPER_LIST_MAX`` in all (issue 1264).
+
+    One count per call of this function: a bound on the work of one listing. It is not a
+    time limit, so the result is the same at every scan.
+    """
+    seen = 0
+
+    def counted(scan: Iterable[os.DirEntry]) -> Iterator[os.DirEntry]:
+        nonlocal seen
+        for e in scan:
+            seen += 1
+            if seen > HELPER_LIST_MAX:
+                raise ReadFailed("too many folder entries")
+            yield e
+
+    return counted
+
+
 def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
     """Newest modification time of the session's helper logs, or None (issue 1599).
 
     A session waiting on its helpers writes nothing to its own transcript. The logs are only
-    ``stat``ed, not opened here, and no symlink is followed.
+    ``stat``ed, not opened here, and no symlink is followed. None also when the folder holds
+    more than ``HELPER_LIST_MAX`` entries: the session's own last reply then stands alone.
     """
     session = path.parent / path.stem
     folder = session / "subagents"
@@ -1465,7 +1485,7 @@ def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
         with os.scandir(folder) as scan:
             times = [
                 e.stat(follow_symlinks=False).st_mtime
-                for e in scan
+                for e in _entry_cap()(scan)
                 if e.name.endswith(".jsonl") and e.is_file(follow_symlinks=False)
             ]
         return datetime.fromtimestamp(max(times), timezone.utc) if times else None
@@ -1476,7 +1496,8 @@ def _helper_mtime(path: Path, root: Path | None) -> datetime | None:
 def _helper_logs(path: Path, root: Path | None) -> tuple[Path, ...] | None:
     """The session's helper logs (``agent-<id>.jsonl``), listed and not opened here.
 
-    None when the folder is there but cannot be listed safely (issue 1699).
+    None when the folder is there but cannot be listed safely, or holds more than
+    ``HELPER_LIST_MAX`` entries (issue 1699).
     """
     session = path.parent / path.stem
     folder = session / "subagents"
@@ -1487,7 +1508,7 @@ def _helper_logs(path: Path, root: Path | None) -> tuple[Path, ...] | None:
         with os.scandir(folder) as scan:
             return tuple(
                 folder / e.name
-                for e in scan
+                for e in _entry_cap()(scan)
                 if e.name.startswith("agent-") and e.name.endswith(".jsonl")
             )
     except FileNotFoundError:
@@ -1510,15 +1531,7 @@ def _helper_run_logs(
     session = path.parent / path.stem
     folder = session / "subagents"
     found: list[tuple[float, Path]] = []
-    seen = 0
-
-    def counted(scan):
-        nonlocal seen
-        for e in scan:
-            seen += 1
-            if seen > HELPER_LIST_MAX:
-                raise ReadFailed("too many folder entries")
-            yield e
+    counted = _entry_cap()  # one count for all the folders of this listing
 
     def scan_into(where: Path) -> None:
         with os.scandir(where) as scan:
