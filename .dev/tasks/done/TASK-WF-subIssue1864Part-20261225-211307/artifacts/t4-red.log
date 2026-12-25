@@ -1,0 +1,31 @@
+$ uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q   (new tests, before the code)
+...................FFFF................................................. [ 87%]
+..........                                                               [100%]
+=================================== FAILURES ===================================
+____________ test_known_match_passes_for_five_paraphrased_findings _____________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:195: in test_known_match_passes_for_five_paraphrased_findings
+    assert issues.known_match(GOOD, POOL) == {"checked": 5, "missing": [], "passed": True}
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'known_match'
+______ test_known_match_reports_an_issue_that_is_present_but_not_reached _______
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:201: in test_known_match_reports_an_issue_that_is_present_but_not_reached
+    assert 12345 not in issues.index_hits(lost, POOL)
+                        ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'index_hits'
+______________________ test_four_found_pairs_do_not_pass _______________________
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:209: in test_four_found_pairs_do_not_pass
+    assert issues.known_match(GOOD[:4], POOL) == {"checked": 4, "missing": [], "passed": False}
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'known_match'
+_____ test_a_pair_is_found_through_the_index_alone_or_the_shortlist_alone ______
+.dev/eval-workspaces/exp-finding-followups/test_issues.py:215: in test_a_pair_is_found_through_the_index_alone_or_the_shortlist_alone
+    assert issues.index_hits(by_index, POOL) == [400]
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'issues' has no attribute 'index_hits'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_known_match_passes_for_five_paraphrased_findings
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_known_match_reports_an_issue_that_is_present_but_not_reached
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_four_found_pairs_do_not_pass
+FAILED .dev/eval-workspaces/exp-finding-followups/test_issues.py::test_a_pair_is_found_through_the_index_alone_or_the_shortlist_alone
+4 failed, 78 passed in 9.91s
+rc=1

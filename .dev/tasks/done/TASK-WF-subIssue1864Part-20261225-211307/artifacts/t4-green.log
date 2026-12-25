@@ -1,0 +1,8 @@
+$ uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q
+........................................................................ [ 87%]
+..........                                                               [100%]
+82 passed in 14.61s
+rc=0
+$ uv run ruff check .dev/eval-workspaces/exp-finding-followups/
+All checks passed!
+rc=0
