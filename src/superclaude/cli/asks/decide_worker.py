@@ -71,7 +71,10 @@ def read_records(transcript: Path) -> list[dict]:
     """Every line of a saved conversation. ValueError on a line that is not a JSON object: a line
     that cannot be read may be the person's."""
     with open(transcript, encoding="utf-8", errors="replace") as handle:
-        records = [json.loads(line) for line in handle if line.strip()]
+        try:
+            records = [json.loads(line) for line in handle if line.strip()]
+        except RecursionError as exc:  # a deeply nested line
+            raise ValueError("a line nested too deep") from exc
     if not all(isinstance(r, dict) for r in records):
         raise ValueError("a line that is not a JSON object")
     return records

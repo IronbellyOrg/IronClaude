@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -1398,6 +1399,25 @@ def test_type_answer_types_nothing_unless_the_prompt_is_idle_and_empty(
     code, out = screen_ask.type()
     assert (code, out["reason"]) == (2, "not_idle")
     assert screen_ask.terminal.sends() == []
+    assert not (screen_ask.run_dir / "typed.json").exists()
+
+
+@pytest.mark.parametrize(
+    "error", [subprocess.TimeoutExpired(["orca"], 30), FileNotFoundError("orca")]
+)
+def test_type_answer_types_nothing_when_the_screen_read_raises(
+    screen_ask, monkeypatch, error
+):
+    calls = []
+
+    def failing(argv):
+        calls.append(argv)
+        raise error
+
+    monkeypatch.setattr(dcm, "orca_runner", failing)
+    code, out = screen_ask.type()
+    assert (code, out["reason"]) == (2, "not_idle")
+    assert [argv[1] for argv in calls] == ["read"]
     assert not (screen_ask.run_dir / "typed.json").exists()
 
 

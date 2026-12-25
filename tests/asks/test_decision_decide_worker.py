@@ -229,7 +229,10 @@ def test_an_unavailable_service_is_not_reported_as_no_run_bound(world):
 
 
 @pytest.mark.parametrize(
-    "line", ['{"type": "user", "mess', "[1]"], ids=["cut-off", "not-an-object"]
+    "line",
+    # nested objects, not lists: a list that parsed would be refused as not-an-object anyway
+    ['{"type": "user", "mess', "[1]", '{"a":' * 100_000 + "1" + "}" * 100_000],
+    ids=["cut-off", "not-an-object", "nested-too-deep"],
 )
 def test_a_conversation_with_a_damaged_line_is_refused(world, line):
     path = world.transcript(user(PREAMBLE))
