@@ -481,7 +481,11 @@ claude plugin marketplace remove understand-anything
 
 This removes the `understand-anything` marketplace, uninstalls
 `understand-anything@understand-anything`, removes its `enabledPlugins` entry and
-deletes its saved options and data. Later installs do not add it back. Run it
+deletes the options and data Claude Code saved for it, where it can. It does not
+touch what the plugin wrote elsewhere: the update-check file
+`~/.understand-anything/update-check.json`, which the pinned copy goes on using,
+and any `.understand-anything` folder in your projects. Later installs do not add
+the old copy back. Run it
 only after the installer has printed that line, so that the pinned copy is in
 place first.
 

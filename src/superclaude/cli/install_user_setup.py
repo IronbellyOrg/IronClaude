@@ -499,7 +499,8 @@ def install_plugins(
             f"\n{old_ua} (not pinned) is still on beside the pinned copy. To keep "
             "only the pinned one: claude plugin marketplace remove "
             + old_ua.split("@", 1)[1]
-            + " (this also uninstalls the unpinned copy and deletes its saved data)"
+            + " (this also uninstalls the unpinned copy and deletes the options "
+            "and data Claude Code saved for it)"
         )
 
     # (name in the report, marketplace it depends on, arguments)

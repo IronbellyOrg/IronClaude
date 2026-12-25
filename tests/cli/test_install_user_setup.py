@@ -912,7 +912,7 @@ def test_both_copies_on_prints_how_to_remove_the_unpinned_one(
         "understand-anything@understand-anything (not pinned) is still on beside "
         "the pinned copy. To keep only the pinned one: claude plugin marketplace "
         "remove understand-anything (this also uninstalls the unpinned copy and "
-        "deletes its saved data)"
+        "deletes the options and data Claude Code saved for it)"
     )
     home = _plugin_home(tmp_path / "both", {old: True, new: True})
     calls = []
