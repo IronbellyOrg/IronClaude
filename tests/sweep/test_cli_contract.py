@@ -983,6 +983,8 @@ _ROW = {
             "freshness": str,
             # Issue 1599, additive: advancing, quiet or unknown (null on a pull request or inbox row).
             "progress": (str, type(None)),
+            # Issue 1264, additive: none, hung or helper_hung.
+            "retry": str,
         },
         "summary": (str, type(None)),
         # Issue 706, stage 2, additive: the report's own "Next inspection" sentence.

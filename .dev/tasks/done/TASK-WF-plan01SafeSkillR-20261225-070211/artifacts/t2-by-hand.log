@@ -1,0 +1,39 @@
+throwaway home: /tmp/tmp.XHpdxWyULn
+scratch folder with a SKILL.md: /tmp/tmp.GvSlaQJ5KA
+
+$ HOME="$T" uv run superclaude install-skill '..' --force; echo "exit $?"
+📦 Installing skill '..' to /tmp/tmp.XHpdxWyULn/.claude/skills...
+❌ Skill '..' not found
+exit 1
+
+$ HOME="$T" uv run superclaude install-skill '.' --force; echo "exit $?"
+📦 Installing skill '.' to /tmp/tmp.XHpdxWyULn/.claude/skills...
+❌ Skill '.' not found
+exit 1
+
+$ HOME="$T" uv run superclaude install-skill '' --force; echo "exit $?"
+📦 Installing skill '' to /tmp/tmp.XHpdxWyULn/.claude/skills...
+❌ Skill '' not found
+exit 1
+
+$ HOME="$T" uv run superclaude install-skill '../hooks' --force; echo "exit $?"
+📦 Installing skill '../hooks' to /tmp/tmp.XHpdxWyULn/.claude/skills...
+❌ Skill '../hooks' not found
+exit 1
+
+$ HOME="$T" uv run superclaude install-skill '/tmp/tmp.GvSlaQJ5KA' --force; echo "exit $?"
+📦 Installing skill '/tmp/tmp.GvSlaQJ5KA' to /tmp/tmp.XHpdxWyULn/.claude/skills...
+❌ Skill '/tmp/tmp.GvSlaQJ5KA' not found
+exit 1
+
+$ find "$T/.claude" | sort
+/tmp/tmp.XHpdxWyULn/.claude
+/tmp/tmp.XHpdxWyULn/.claude/hooks
+/tmp/tmp.XHpdxWyULn/.claude/hooks/mine.sh
+/tmp/tmp.XHpdxWyULn/.claude/settings.json
+/tmp/tmp.XHpdxWyULn/.claude/skills
+
+$ cat settings.json hooks/mine.sh "$S/SKILL.md"
+{"keep": 1}
+mine
+scratch

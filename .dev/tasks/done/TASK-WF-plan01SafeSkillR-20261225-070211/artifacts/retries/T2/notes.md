@@ -1,0 +1,2 @@
+cd1b43bdc01272599dce52efc0317e7f36fc1bd5
+A1 r1-1 F1.1 note ./artifacts/t2-by-hand.log:36 ac=T2.AC3 n,n,n,n The log records the five install commands and their output in full, but the commands that built the throwaway home are not shown (lines 1-2 give only the two paths) and the `cat` line at line 36 is shortened and would not run as written; form only, every outcome the criterion requires is present.
