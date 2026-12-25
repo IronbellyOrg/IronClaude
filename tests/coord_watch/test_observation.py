@@ -630,6 +630,24 @@ def test_an_unscanned_git_status_source_alone_leaves_the_scan_complete(tmp_path)
     assert obs.complete is True
 
 
+@pytest.mark.parametrize(
+    "reason", [probes.HELPER_RUN_UNREAD, probes.HELPER_RUN_UNLISTED]
+)
+def test_skipped_helper_logs_leave_a_marked_row_read_and_the_scan_complete(
+    tmp_path, reason
+):
+    """The row for skipped helper logs names no session: a mark rests only on logs that were read."""
+    rows = [row("orca:d1", retry="helper_hung")]
+    sources = [source(probes.HELPER_RUN_SOURCE, reason)]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert not obs.rows["orca:d1"].unread
+    assert obs.rows["orca:d1"].retry == "helper_hung"
+    assert obs.complete is True
+    assert obs.gaps == (probes.HELPER_RUN_SOURCE,)
+
+
 def test_the_local_gone_reason_equals_the_sweeps_constant():
     """``observation`` does not import ``probes``; this pin keeps its copy of the text equal."""
     assert observation.WORKTREE_GONE_REASON == probes.WORKTREE_GONE_REASON == GONE

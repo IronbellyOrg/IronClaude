@@ -3618,6 +3618,8 @@ def _read_transcripts(
     if helpers_unread or helpers_unlisted:
         # One row for the whole scan: the count is in ``coverage`` and the reason holds no
         # number, so the watcher's fingerprint (name and reason) does not change with the count.
+        # It names no session and makes no row unread: a mark rests only on logs that were read,
+        # so a skipped log can hide a mark but never make one false (``REQUEST_LOOP_LIMITS``).
         sources.append(
             SourceCoverage(
                 HELPER_RUN_SOURCE,

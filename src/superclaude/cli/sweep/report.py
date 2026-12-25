@@ -707,8 +707,18 @@ REQUEST_LOOP_LIMITS = (
     f"A client that retries more than {REQUEST_GAP_MAX_S} seconds apart is never marked.",
     "A session with an open ask is never marked, however old the ask is.",
     "A loop whose newest request is dated after the scan (a wrong clock) is not marked.",
-    f"A session whose helper folders hold more than {HELPER_LIST_MAX} entries in all gets the "
-    "note that the listing failed, and none of its helper logs is read.",
+    f"A session whose helper folders hold more than {HELPER_LIST_MAX} entries in all has none "
+    "of its helper logs read; the scan, not the row, then gets one source row helper logs with "
+    "the reason listing failed.",
+    # 20 is HELPER_RUN_LOGS in probes.py, which this module may not import; a test pins it.
+    "At most the 20 newest helper logs of a session in the window are read. The rest, a helper "
+    "log that cannot be opened, the helper logs left when the scan's time is spent and every "
+    "helper log of a session whose own log was not read are counted in one source row helper "
+    "logs for the whole scan; that row names no session and puts no note on any row.",
+    "A mark rests only on logs that were read: a skipped helper log never causes a mark and "
+    "never stops the wake for one. A hung helper whose log is skipped is not marked, and when "
+    "its log stops being read after the watcher confirmed the mark, the watcher reports the "
+    "mark as cleared at the second scan, and the mark can return later.",
     f"When the helper folder itself holds more than {HELPER_LIST_MAX} entries, the session's "
     "helper activity is also not counted as a reply and an ended turn is not confirmed, so "
     "the row can read live but silent after 45 minutes while its helpers still work.",

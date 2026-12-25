@@ -572,6 +572,8 @@ def test_two_hung_helpers_are_both_listed_in_the_report_section(path_b):  # noqa
     assert report.REQUEST_LOOP_LINE in text
     for limit in report.REQUEST_LOOP_LIMITS:
         assert f"- {limit}" in text
+    # the report cannot import the cap, so its limit writes the number: keep the two equal
+    assert f"{probes.HELPER_RUN_LOGS} newest helper logs" in text
     data = report.to_json(result, ctx, "")
     assert [r["detail"]["dimensions"]["retry"] for r in data["rows"]] == ["helper_hung"]
     assert "agent-a.jsonl" not in json.dumps(data)  # the runs are report text only
