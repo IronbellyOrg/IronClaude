@@ -191,9 +191,16 @@ _FOLDER_STEP = (
 def _unusable_out_root(root: Path) -> str | None:
     """Why ``build`` may not open the out-root or its lock file ``build.lock``, else None.
 
-    A check followed by an open (``locked``), not atomic. A link is never followed, dangling or not.
+    A check followed by an open (``locked``), not atomic. A link is never followed, dangling or not:
+    not the out-root, not its lock file and not a folder above the out-root. A folder directly
+    under ``/`` is not checked (a system alias such as ``/tmp`` or ``/var`` on macOS).
     """
     lock = root / "build.lock"
+    if ".." in root.parts:  # abspath would drop it as text while the open follows it
+        return f"{root} has a '..' part, so the folders above it cannot be checked."
+    for folder in reversed(list(Path(os.path.abspath(root)).parents)[:-2]):
+        if folder.is_symlink():
+            return f"{folder} is a symbolic link."
     if os.path.islink(root):
         return f"{root} is a symbolic link."
     if os.path.lexists(root) and not root.is_dir():
@@ -347,8 +354,9 @@ def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None
     built as ``v0``, whatever the ask's category).
     ``run_dir_exists`` covers a run folder that cannot be reused (a link, a missing or unreadable
     request, a request of another question, a run that started and recorded no result, a damaged
-    result, more than one folder) and an out-root or lock file that is a link or of the wrong kind;
-    ``detail`` names the path and what to do next.
+    result, more than one folder), an out-root or lock file that is a link or of the wrong kind, and
+    an out-root below a linked folder or with a ``..`` part; ``detail`` names the path and what to
+    do next.
     The request names the worker's checkout (``origin.worktree``, also printed as ``worktree``): Decide
     reads the files of the question there, and its absolute ``output_dir`` is in this checkout.
     """

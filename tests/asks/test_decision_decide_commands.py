@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.asks import decision_store as ds
 from superclaude.cli.asks.commands import asks_group
 from superclaude.cli.asks.decision_store import append
+from superclaude.cli.engine.state import locked
 from superclaude.cli.review.decide import contract
 from superclaude.cli.sweep import probes
 from tests.asks import test_decision_consumers as consumers
@@ -616,6 +618,49 @@ def test_build_refuses_a_lock_file_that_is_a_folder(world, tmp_path):
     lock.mkdir(parents=True)
     refused_path(world, tmp_path, lock)
     assert list(lock.iterdir()) == []
+
+
+def test_build_never_follows_a_linked_folder_above_the_out_root(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "linked").symlink_to(tmp_path / "elsewhere")
+    code, out = run_json(
+        "build", ask_id(1), "--out-root", str(tmp_path / "linked" / "runs")
+    )
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(tmp_path / "linked") in out["detail"]
+    assert out["detail"].endswith(PATH_STEP)
+    assert (
+        list((tmp_path / "elsewhere").iterdir()) == []
+    )  # nothing made behind the link
+
+
+def test_build_refuses_an_out_root_with_a_parent_step(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    root = tmp_path / "a" / ".." / "runs"
+    code, out = run_json("build", ask_id(1), "--out-root", str(root))
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(root) in out["detail"]
+    assert not (tmp_path / "a").exists() and not (tmp_path / "runs").exists()
+
+
+def test_a_build_waits_for_the_lock_and_then_makes_one_folder(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    got = []
+    worker = threading.Thread(target=lambda: got.append(build(world, tmp_path)))
+    with locked(runs / "build.lock", "build.lock"):
+        worker.start()
+        worker.join(0.5)
+        assert worker.is_alive() and question_folders(runs) == []  # it waits
+    worker.join(15)
+    assert not worker.is_alive()
+    code, first = got[0]
+    assert code == 0 and question_folders(runs) == [Path(first["run_dir"]).name]
+    code, second = build(world, tmp_path)
+    assert (code, second["run_dir"], second["reused"]) == (0, first["run_dir"], True)
+    assert len(question_folders(runs)) == 1
 
 
 def test_a_folder_with_an_unrouted_result_is_returned_and_routed_once(
