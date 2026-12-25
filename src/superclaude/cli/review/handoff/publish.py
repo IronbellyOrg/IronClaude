@@ -14,6 +14,7 @@ redacted in full first and cut second (``_fit``). Run state changes only through
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import os
 from collections.abc import Iterable, Mapping
@@ -673,11 +674,18 @@ def publish(run: Run) -> Result:
     tmp = out.with_name(f"{out.name}.tmp-{os.getpid()}")
     state.publishing_sha256 = _write_tmp(tmp, text)
     save(run_dir, state)
-    if _sha256_of(out) != _prepared_sha(state):
-        tmp.unlink(missing_ok=True)
-        return _failure(run, EXIT_OUT, "out_changed")
-    os.replace(tmp, out)
-    _fsync_dir(out.parent)
+    # two runs can publish to one OUT: the lock on OUT's folder makes the second
+    # one compare after the first one's rename, so it ends out_changed
+    lock = os.open(out.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if _sha256_of(out) != _prepared_sha(state):
+            tmp.unlink(missing_ok=True)
+            return _failure(run, EXIT_OUT, "out_changed")
+        os.replace(tmp, out)
+        _fsync_dir(out.parent)
+    finally:
+        os.close(lock)  # closing the descriptor releases the lock
     return _commit(run, state.publishing_sha256)
 
 

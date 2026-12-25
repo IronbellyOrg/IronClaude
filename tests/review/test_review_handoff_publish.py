@@ -16,6 +16,8 @@ import stat
 import string
 import subprocess
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -291,6 +293,33 @@ def test_out_modified_after_prepare_is_exit_7_and_the_edit_is_kept(tmp_path, old
     assert out_of(run).read_bytes() == b"written by hand after prepare\n"
     assert no_tmp(run)  # the temporary file does not stay behind
     assert stored(run).state == "failed"
+
+
+def test_two_publishers_of_one_out_do_not_both_succeed(tmp_path, monkeypatch):
+    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
+    first, second = make_world(tmp_path / "a"), make_world(tmp_path / "b")
+    second.state.out = first.state.out  # same OUT, same bytes at prepare
+    save(Path(second.run_dir), second.state)
+    # threads stand in for two processes: give each its own temporary file name
+    monkeypatch.setattr(publish_module.os, "getpid", threading.get_native_id)
+    hash_of = publish_module._sha256_of
+    both_compared = threading.Barrier(2)
+
+    def hash_then_wait(path):
+        found = hash_of(path)
+        try:  # hold each publisher between its comparison and its rename
+            both_compared.wait(timeout=1)
+        except threading.BrokenBarrierError:
+            pass  # the other one is locked out: go on alone
+        return found
+
+    monkeypatch.setattr(publish_module, "_sha256_of", hash_then_wait)
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(publish, [first, second]))
+    assert sorted((r.code, r.reason) for r in results) == [(0, ""), (7, "out_changed")]
+    winner = first if results[0].code == 0 else second
+    assert sha(out_of(first).read_bytes()) == stored(winner).output_sha256
+    assert no_tmp(first)
 
 
 # ---- crash recovery -----------------------------------------------------------
