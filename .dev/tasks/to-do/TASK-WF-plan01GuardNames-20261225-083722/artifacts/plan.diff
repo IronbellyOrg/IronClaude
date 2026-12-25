@@ -1,0 +1,33 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan01GuardNames-20261225-082253
++slug: TASK-WF-plan01GuardNames-20261225-083722
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -50,9 +50,9 @@
+ 
+ Second pass of the existing lists, at one launch level only, each row built with the helper and asserting the verdict the row has today:
+ 
+-- in `tests/hooks/test_launch_level_guard.py`: every row of `ESCAPE_BASH` (line 3267, expected refused) and of `NONE_BASH` (line 3306, expected allowed) that the helper changes, through the same oracle the lists use at lines 3367 to 3368;
+-- in `tests/hooks/test_launch_level_guard_worker.py`: the allowed send and ask list (lines 61 to 75), the refused address list (lines 109 to 188), the list of every other blocked word (lines 283 to 307) and the read-only allowed list (lines 315 to 329). An inline list may be lifted to a module-level name so it can be reused; its rows and expectations stay as they are;
+-- in `tests/hooks/test_require_orca_worktree_agent.py`: `BLOCKED` (line 57) and `ALLOWED` (line 101).
++- in `tests/hooks/test_launch_level_guard.py`: every row of `ESCAPE_BASH` (line 3267, expected refused) and of `NONE_BASH` (line 3306, expected allowed) that the helper changes, through the same oracle the lists use at lines 3367 to 3368; also the `orca` rows at lines 3453, 3484 to 3486, 3699 to 3700 and 4609 (M6);
++- in `tests/hooks/test_launch_level_guard_worker.py`: the allowed send and ask list (lines 61 to 75), the refused address list (lines 109 to 188), the refused completion-message list (lines 216 to 231) (M6), the list of every other blocked word (lines 283 to 307) and the read-only allowed list (lines 315 to 329). An inline list may be lifted to a module-level name so it can be reused; its rows and expectations stay as they are;
++- in `tests/hooks/test_require_orca_worktree_agent.py`: `BLOCKED` (line 57) and `ALLOWED` (line 101); each second-pass `BLOCKED` row also compares the refusal text with `BLOCK_MESSAGE`, as the existing test at line 133 does (M7).
+ 
+ Further tests in `tests/hooks/test_launch_level_guard_worker.py`:
+ 
+@@ -79,7 +79,7 @@
+ Then run `uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_require_orca_worktree_agent.py tests/skills/test_issue_orca_worktree.py -q` once, before any script change, and save the output to `./artifacts/t1-red.log`.
+ 
+ Acceptance criteria:
+-- `./artifacts/t1-red.log` shows as failing: the second-pass refused rows of `ESCAPE_BASH`, of the two refused lists of the worker test file and of `BLOCKED`; the three named refused `orca-ide` forms; the body-word test for the second name; the combined two-guard test; the two new blocked worktree cases; the exact refusal text test; the version 7 expectations; the new stale case for version 6; and the test of the newly allowed class (M5).
++- `./artifacts/t1-red.log` shows as failing: the second-pass refused rows of `ESCAPE_BASH`, of the two refused lists of the worker test file and of `BLOCKED`; the second-pass rows `backtick`, `dollar`, `line-break` and `over-8192-bytes` of the completion-message list and those of lines 3484, 3699 to 3700 and 4609 of the guard test file (M6); the three named refused `orca-ide` forms; the body-word test for the second name; the combined two-guard test; the two new blocked worktree cases; the exact refusal text test; the version 7 expectations; the new stale case for version 6; and the test of the newly allowed class (M5).
+ - `./artifacts/t1-red.md` lists every failing test of that run and says for each which Task 1 change makes it fail. No test fails for another reason; if one does, stop and ask.
+ - The second-pass allowed rows, the allowed `orca-ide` forms (all but the test of the newly allowed class) (M5) and the not-Orca cases pass in that run (they must pass before and after).
+ - `git diff --stat` shows changes only in the four test files; no existing row was removed and no expected verdict of an existing row was changed. The only edited expectations are the version number and `BLOCK_MESSAGE`.
