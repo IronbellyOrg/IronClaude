@@ -18,6 +18,7 @@ import superclaude
 from superclaude.cli.main import main
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import preflight as pf
+from superclaude.cli.review.decide.pipeline import quick
 from superclaude.cli.review.decide.pipeline import resolve as rs
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -726,6 +727,34 @@ def test_a_text_that_is_no_agent_id_exits_2(tmp_path, monkeypatch):
     )
     out = command(path, "--smoke-results", str(smoke))
     assert out.exit_code == 2 and not (tmp_path / "run").exists()
+
+
+@pytest.mark.parametrize("fault", ["transcript", "log"])
+def test_a_transcript_or_log_that_cannot_be_read_exits_2(tmp_path, monkeypatch, fault):
+    monkeypatch.setattr(contract, "NOT_READY", ())
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
+    monkeypatch.setenv("GW_PROXY_LOGFILE", str(tmp_path / "proxy.log"))
+    if fault == "transcript":  # a time stamp that is no time
+        folder = tmp_path / "home/projects/p/s/subagents"
+        folder.mkdir(parents=True)
+        line = {"type": "user", "timestamp": "not a time"}
+        (folder / "agent-a1.jsonl").write_text(json.dumps(line) + "\n")
+    else:
+
+        def unreadable(agent_id):
+            raise PermissionError("proxy.log")
+
+        monkeypatch.setattr(quick, "_proxy_slice", unreadable)
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps(make_request(tmp_path)), encoding="utf-8")
+    smoke = tmp_path / "smoke.json"
+    smoke.write_text(
+        json.dumps({"calls": [{"picker_id": "haiku", "agent_id": "a1"}]}),
+        encoding="utf-8",
+    )
+    out = command(path, "--smoke-results", str(smoke))
+    assert out.exit_code == 2 and "bad smoke results" in out.output
+    assert out.exception.code == 2 and not (tmp_path / "run").exists()
 
 
 def test_help_documents_both_modes():

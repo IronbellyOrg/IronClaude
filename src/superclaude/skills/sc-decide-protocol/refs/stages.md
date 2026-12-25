@@ -52,7 +52,9 @@ stage's files before the next stage starts. All files sit in the request's `outp
   Past the limit `models-ledger` refuses every new call ("stage timed out"): finish then, and the
   cards that have not passed are BLOCKED. Calls already running are not stopped.
 - The `debate` and `judge` stages: `debate brief --dir <dir> --round advocates` reads `request.json`,
-  `classification.json` (only its `OPEN` items are debated), `evidence.json` and
+  `classification.json` (only its `OPEN` items are debated; an item with no class or with a class
+  that is not one of the four, and a decision that is neither an item nor an alias of one, are bad
+  input, exit 2), `evidence.json` and
   `panel-resolution.json`, writes one brief file per advocate seat and batch of five questions under
   `<dir>/debate/`, and prints each call (`slot`, `agent`, `requested_model`, `brief_path`,
   `reply_path`). Make each call (Agent with `subagent_type` = its `agent`, no `model`; the prompt is
@@ -65,7 +67,8 @@ stage's files before the next stage starts. All files sit in the request's `outp
   The command reserves no call: reserve and close each call with `models-ledger`, as
   above. An empty `calls` list means no question is open: mark `debate` and `judge` `skipped`.
 - The `sensitivity` stage: `sensitivity brief --dir <dir>` builds one draft card for each open
-  question (its options and pick from the checked judge reply, its premises from the evidence
+  question (its options with their names and descriptions, the comparison and the pick from the
+  checked judge reply, its premises from the evidence
   entries that name the question, its uncertain dependencies from the `edges.json` rows that lead to
   a question still open), writes `<dir>/sensitivity/judge.md` and prints the one call, in the form
   `debate brief` prints. A premise with one of the first three labels is marked `"vary": false`.
@@ -191,6 +194,26 @@ Example. A draft card as `sensitivity brief` shows it to the judge:
 {
   "card": "d1",
   "options": ["opt-1a2b3c4d", "opt-5e6f7a8b"],
+  "option_details": [
+    {"id": "opt-1a2b3c4d", "name": "Paint the door", "description": "One green coat."},
+    {"id": "opt-5e6f7a8b", "name": "Leave it bare", "description": "Do nothing now."}
+  ],
+  "comparison": [
+    {
+      "option": "opt-1a2b3c4d",
+      "cost": "an afternoon",
+      "reversibility": "it can be painted again",
+      "evidence": "the shed notes name a green door",
+      "owner_fit": "no premise of this kind"
+    },
+    {
+      "option": "opt-5e6f7a8b",
+      "cost": "nothing now",
+      "reversibility": "full",
+      "evidence": "none",
+      "owner_fit": "no premise of this kind"
+    }
+  ],
   "pick": "opt-1a2b3c4d",
   "premises": [
     {

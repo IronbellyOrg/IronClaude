@@ -426,10 +426,30 @@ def open_questions(run_dir: Path) -> list[dict[str, Any]]:
     items = classes.get("items") if isinstance(classes, dict) else None
     if not (isinstance(items, list) and all(isinstance(i, dict) for i in items)):
         raise lg.BadInput(f"{INPUTS[1]} has no `items` list of objects")
+    # A class that is missing or mistyped, or a decision with no item, is bad input: read as
+    # "not open" it would drop the question, and the round would report no call as a success.
+    wrong = [i.get("id") for i in items if i.get("class") not in contract.CLASSES]
+    if wrong:
+        raise lg.BadInput(
+            f"{INPUTS[1]}: no class, or a class that is none of "
+            f"{', '.join(contract.CLASSES)}, for {wrong}"
+        )
     still = {i.get("id") for i in items if i.get("class") == "OPEN"}
     known = {d["id"] for d in request["decisions"]}
-    if not still <= known:
+    named = {i.get("id") for i in items}
+    for item in items:
+        aliases = item.get("aliases")
+        named |= (
+            {a for a in aliases if isinstance(a, str)}
+            if isinstance(aliases, list)
+            else set()
+        )
+    if not {i.get("id") for i in items} <= known:
         raise lg.BadInput(f"{INPUTS[1]} names an id the request does not have")
+    if known - named:
+        raise lg.BadInput(
+            f"{INPUTS[1]} has no item and no alias for {sorted(known - named)}"
+        )
     return [d for d in request["decisions"] if d["id"] in still]
 
 

@@ -536,7 +536,8 @@ def preflight_main(args: list[str]) -> None:
     """`preflight --request <file> [--smoke-results F] [--frozen F] [--session-group G] ...`.
 
     `F` holds `{"calls": [{"picker_id", "agent_id"}]}`: the agent id the Agent tool returned
-    for each test call. A text that is no agent id exits 2."""
+    for each test call. A text that is no agent id, a proxy log that cannot be read and a
+    transcript with a time stamp that is no time exit 2."""
     ns = _parser().parse_args(args)
     try:
         # `contract._load` refuses a repeated key, which could hide an `unknown`.
@@ -557,7 +558,8 @@ def preflight_main(args: list[str]) -> None:
 
         try:
             smoke = _served_rows(smoke)
-        except models.LedgerError as exc:  # the text is no agent id
+        # the text is no agent id; the log cannot be read; a transcript holds a bad time stamp
+        except (models.LedgerError, OSError, ValueError) as exc:
             print(f"bad smoke results: {exc}", file=sys.stderr)
             sys.exit(EXIT_USAGE)
     outcome = run_preflight(

@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from superclaude.cli.review.decide.pipeline import cards, evidence, sensitivity
+from superclaude.cli.review.decide.pipeline import cards, claims, evidence, sensitivity
 from superclaude.cli.review.decide.pipeline import legend as lg
 
 SKILL = Path(__file__).parents[3] / "src/superclaude/skills/sc-decide-protocol"
@@ -66,6 +66,11 @@ def test_the_card_rules_name_the_kinds_the_none_fields_and_every_barred_word():
         assert f"`{field}`" in CARD_RULES, field
     assert "begins with: " + ", ".join(cards.WORDS) + " (" in CARD_RULES
     assert "`none: <reason>`" in CARD_RULES
+    # the values the check never reads as card text are named, so no writer drops them
+    for field in (*claims.LABEL_FIELDS, *cards.FIXED):
+        assert f"`{field}`" in CARD_RULES, field
+    for label in lg.OWNER_LABELS:
+        assert f"`{label}`" in CARD_RULES, label
     # the two points where the text and the gate used to disagree
     assert "with the dependency's id, its text and the label `Inference`" in CARD_RULES
     assert (

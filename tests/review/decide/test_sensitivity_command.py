@@ -115,6 +115,12 @@ def test_the_brief_holds_the_draft_cards_and_the_reply_is_checked(tmp_path):
     row = judge["cards"][0]
     assert first["options"] == [o["id"] for o in row["options"]]
     assert first["pick"] == row["pick"]
+    # the judge sees what each id stands for and how the options compared
+    assert first["option_details"] == [
+        {k: o[k] for k in ("id", "name", "description")} for o in row["options"]
+    ]
+    assert first["comparison"] == row["comparison"]
+    assert "advchg way" in Path(call["brief_path"]).read_text()
     assert [p["id"] for p in first["premises"]] == ["e1", "e2"]
     assert first["premises"][1]["text"] == "The invented e2 line."
     # only the edge to a question that is still open is an uncertain dependency

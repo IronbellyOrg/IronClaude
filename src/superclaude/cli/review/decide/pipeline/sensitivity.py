@@ -3,7 +3,9 @@
 The `judge` seat runs it on the draft cards. A card here is
 `{"card", "options": [ids], "pick", "premises": [{"id", "text", "label"}],
 "uncertain_dependencies": [{"id", "text"}]}`. A premise the owner said is not varied unless the
-owner asks; every other premise and every uncertain dependency is.
+owner asks; every other premise and every uncertain dependency is. A card the command builds
+also holds `option_details` (`[{"id", "name", "description"}]`) and the judge's `comparison`,
+which the brief shows and the reply check does not read.
 
 `review decide sensitivity brief|check --dir <run folder>` builds those cards from the run's
 files (`draft_cards`), writes the judge's brief and checks its reply.
@@ -112,7 +114,8 @@ def validate_sensitivity(
 def draft_cards(run_dir: Path) -> list[dict[str, Any]]:
     """One card for each open question, from the run's files alone.
 
-    Options and pick: the judge's checked reply. Premises: the evidence entries that name the
+    Options, their names and descriptions, the comparison and the pick: the judge's checked
+    reply. Premises: the evidence entries that name the
     question, each with its own label. Uncertain dependencies: the `edges.json` rows that lead
     from the question to another question that is still open."""
     questions, rows = debate.judged(run_dir)
@@ -150,6 +153,13 @@ def draft_cards(run_dir: Path) -> list[dict[str, Any]]:
             {
                 "card": card,
                 "options": [o["id"] for o in row["options"]],
+                # what each id stands for and how the options compared: without these the
+                # judge could not tell what an alternative does
+                "option_details": [
+                    {k: o.get(k) for k in ("id", "name", "description")}
+                    for o in row["options"]
+                ],
+                "comparison": row["comparison"],
                 "pick": row["pick"],
                 "premises": premises,
                 "uncertain_dependencies": [

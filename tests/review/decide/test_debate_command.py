@@ -311,6 +311,31 @@ def test_a_class_for_an_id_the_request_lacks_exits_2(tmp_path):
     assert cli(run_dir, "brief", "advocates").exit_code == 2
 
 
+@pytest.mark.parametrize(
+    "items",
+    [
+        [{"id": "d1", "class": "OPNE"}, {"id": "d2", "class": "OPEN"}],  # mistyped
+        [{"id": "d1"}, {"id": "d2", "class": "OPEN"}],  # no class
+        [{"id": "d2", "class": "OPEN"}],  # d1 has no item and is no alias
+        [{"class": "OPEN"}, {"id": "d2", "class": "OPEN"}],  # no id
+    ],
+)
+def test_a_question_never_vanishes_through_a_bad_classification(tmp_path, items):
+    run_dir = make_run(tmp_path, count=2)
+    (run_dir / "classification.json").write_text(json.dumps({"items": items}))
+    for action in ("brief", "check"):
+        out = cli(run_dir, action, "advocates")
+        assert out.exit_code == 2 and "classification.json" in out.output
+    assert not (run_dir / "debate").exists()
+
+
+def test_a_question_named_as_an_alias_of_another_item_is_not_debated_twice(tmp_path):
+    run_dir = make_run(tmp_path, count=2)
+    items = [{"id": "d1", "class": "OPEN", "aliases": ["d2"]}]
+    (run_dir / "classification.json").write_text(json.dumps({"items": items}))
+    assert {tuple(cards_of(c)) for c in calls_of(run_dir, "advocates")} == {("d1",)}
+
+
 def test_a_symbolic_link_among_the_files_is_refused(tmp_path):
     run_dir = make_run(tmp_path)
     outside = tmp_path / "outside"
