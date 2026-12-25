@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan02WriteGuard-20261225-070429
++slug: TASK-WF-plan02WriteGuard-20261225-070922
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -65,7 +65,7 @@
+ - `./artifacts/t2-red.log` holds the output of `uv run pytest tests/cli/eval/test_scratch_root_allowlist.py tests/cli/eval/test_symlink_attacks.py -q` taken before the change to `_resolve_prefix`; it shows `test_symlinked_root_does_not_allow_its_target` and `test_allowlisted_symlink_root_is_refused_before_any_write` failing and `test_root_below_a_symlinked_parent_is_accepted` passing.
+ - `./artifacts/t2-green.log` holds the output of `uv run pytest tests/cli/eval/test_scratch_root_allowlist.py tests/cli/eval/test_symlink_attacks.py tests/cli/eval/test_hard_guard_real_home.py tests/cli/eval/test_path_containment.py tests/cli/eval/test_containment.py tests/cli/eval/test_defense_in_depth.py tests/cli/eval/test_scratch_root_policy.py tests/cli/eval/test_home_isolation_extend.py -q` after the change, with every test passing.
+ - The three callers of the helper keep working without an edit: `resolve_scratch_root` (`src/superclaude/cli/eval/config.py`), `containment_guard` and `HomeIsolation.setup` (`src/superclaude/cli/eval/isolation.py`). `git diff --stat` shows no change to `isolation.py` or `commands.py`.
+-- The refusal is a `ScratchRootViolation`, which `eval run` already turns into exit code 2 in `src/superclaude/cli/eval/commands.py` (the `except ScratchRootViolation` block after the output-folder check); `test_scratch_root_violation_exit_code_is_two` still passes.
++- The refusal is a `ScratchRootViolation`, which `eval run` already turns into exit code 2 in `src/superclaude/cli/eval/commands.py` (the `except ScratchRootViolation` block after the output-folder check); `test_scratch_root_violation_exit_code_is_two` still passes. For a linked allowed folder, exit code 2 rests on reading that code, not on a command test (F3).
+ - `_resolve_prefix(Path("/tmp/eval-runs"))` equals `Path("/tmp").resolve() / "eval-runs"`, and a relative root is anchored at the current folder.
+ 
+ ## Phase 3: The names `.` and `..` are refused as evaluation folders
+@@ -76,7 +76,7 @@
+ 
+ Audit finding C-0511. `_EVAL_ID_PATH_SAFETY_PATTERN` is `^[A-Za-z0-9_.-]{1,64}$`, so `compose_per_eval_dir(run_dir, "..")` returns `<run_dir>/per-eval/..`, which is the run folder itself, and `"."` returns `<run_dir>/per-eval/.`, which is the folder shared by all evaluations.
+ 
+-First add `test_compose_per_eval_dir_rejects_dot_names` to `tests/cli/eval/test_artifact_layout.py`: `compose_per_eval_dir(run_dir, ".")` and `compose_per_eval_dir(run_dir, "..")` each raise `ValueError`. Run the file and save the failing output. Then change the pattern so that exactly those two names are refused and every other name it accepts today stays accepted (for example a negative lookahead `(?!\.{1,2}$)` at the start). Update the pattern's docstring in one line.
++First add `test_compose_per_eval_dir_rejects_dot_names` to `tests/cli/eval/test_artifact_layout.py`: `compose_per_eval_dir(run_dir, ".")` and `compose_per_eval_dir(run_dir, "..")` each raise `ValueError`. The same test asserts that `compose_per_eval_dir` accepts `.hidden` and `a..b` (F4). Run the file and save the failing output. Then change the pattern so that exactly those two names are refused and every other name it accepts today stays accepted (for example a negative lookahead `(?!\.{1,2}$)` at the start). Update the pattern's docstring in one line.
+ 
+ Acceptance criteria:
+ - `./artifacts/t3-red.log` holds the output of `uv run pytest tests/cli/eval/test_artifact_layout.py -q` taken before the change, showing `test_compose_per_eval_dir_rejects_dot_names` failing.
