@@ -554,7 +554,7 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
     ] = {}  # reply id -> asks waiting when it was first seen
     answered: dict[str, str] = {}
     out_at: dict[str, set[str]] = {}  # command -> asks out when it was invoked
-    started: dict[str, set[str]] = {}  # background command -> asks out when it started
+    started: dict[str, set[str]] = {}  # background command -> its ``out_at`` set
     outputs: dict[str, str] = {}  # output file -> the background command writing it
     reading: dict[str, tuple[str, bool]] = {}  # whole read -> (command, numbered)
     sent_as: dict[str, str] = {}  # message id -> the ask that reported it

@@ -2941,6 +2941,42 @@ def test_a_doubtful_late_result_in_the_overlapping_order_keeps_both_asks_open(
     assert _open(tmp_path, records) == ["toolu_1", "toolu_2"]
 
 
+REPLY_2 = "msg_2 status from run:run_1\n  Re: Question\n  Use B."
+REPLY_3 = REPLY_2.replace("msg_2", "msg_3")
+
+
+def _overlapping(*late: str) -> list[dict]:
+    """Ask 1, a check started, ask 2, the check's background result, its late text."""
+    records = [*_sent("toolu_1"), _bash("toolu_C", CHECK), *_sent("toolu_2")]
+    records += [_says("toolu_C", BACKGROUND), _notice_of("toolu_C")]
+    return records + _reads("toolu_R", _finished(*late))
+
+
+def test_a_late_reply_meant_for_the_newer_ask_still_settles_the_older_one(tmp_path):
+    # known limit: a reply does not name its ask, so the text of this reply ("Use B.",
+    # written for ask 2) changes nothing; the older ask is settled, the newer stays open
+    assert _open(tmp_path, _overlapping(REPLY_2)) == ["toolu_2"]
+
+
+@pytest.mark.parametrize(
+    "late", [(REPLY, REPLY_2), (REPLY_2, REPLY)], ids=["1-2", "2-1"]
+)
+def test_two_late_replies_in_the_overlapping_order_settle_only_the_older_ask(
+    tmp_path, late
+):
+    # known limit: only ask 1 was out when the check started, so the second reply settles nothing
+    assert _open(tmp_path, _overlapping(*late)) == ["toolu_2"]
+
+
+@pytest.mark.parametrize("again, still_open", [(REPLY_2, ["toolu_2"]), (REPLY_3, [])])
+def test_after_two_late_replies_only_a_new_reply_settles_the_newer_ask(
+    tmp_path, again, still_open
+):
+    # known limit: the second late reply's id is used up, so printing it again settles nothing
+    records = _overlapping(REPLY, REPLY_2) + _checked("toolu_D", again)
+    assert _open(tmp_path, records) == still_open
+
+
 def test_an_old_reply_above_the_receipt_in_late_text_leaves_the_own_ask_open(tmp_path):
     records = [*_job("toolu_X", f"{CHECK} && {ORCA_ASK}"), _notice_of("toolu_X")]
     records += _reads("toolu_R", _finished(REPLY, RECEIPT))
