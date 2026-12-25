@@ -755,6 +755,24 @@ def test_the_default_start_check_passes_after_a_harmless_update(repos, setup):
     )
 
 
+def test_relative_checkout_and_interpreter_paths_are_read_from_the_callers_folder(
+    repos, setup, tmp_path, monkeypatch
+):
+    install_stand_in(repos)
+    repos.advance({"superclaude/cli/mod.py": "VALUE = 2\n"})
+    monkeypatch.chdir(tmp_path)
+    answer = setup.update(
+        Path(os.path.relpath(repos.clone)),
+        start_check=None,
+        python=os.path.relpath(sys.executable),
+    )
+    assert (answer["updated"], answer["reason"], answer["starts"]) == (
+        True,
+        "updated",
+        True,
+    )
+
+
 def test_an_update_that_runs_past_its_time_limit_is_reported(repos, setup, monkeypatch):
     repos.advance({"c.txt": "new\n"})
     before = git(repos.clone, "rev-parse", "HEAD")

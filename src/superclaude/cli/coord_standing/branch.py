@@ -339,9 +339,11 @@ def fast_forward(
     if answer["state"] != "fast-forward-possible":
         return answer
     checkout = Path(worktree_path).resolve()
+    # both checks run with the checkout as working folder, so a relative path is fixed to the
+    # caller's folder here; absolute(), not resolve(): a venv interpreter is a symlink that must stay
     interpreter = (
         Path(python) if python else Path(worktree_path) / ".venv" / "bin" / "python"
-    )
+    ).absolute()
     if start_check is None and not _finds_the_checkouts_package(interpreter, checkout):
         answer.update(
             reason="start-check-unavailable",
