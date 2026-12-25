@@ -840,7 +840,7 @@ def report_text(records: list[dict], config: dict) -> str:
         f"- Dates: {_date(min(r['started'] for r in records))} to "
         f"{_date(max(r['started'] for r in records))}",
         f"- Settings: model {config.get('model', UNKNOWN)}, score limit "
-        f"{config.get('limit', UNKNOWN)}, {config.get('target', UNKNOWN)} filings",
+        f"{saved}, {config.get('target', UNKNOWN)} filings",
         f"- Usable filings (Jev ran): {len(usable)} of {len(records)}",
         "- Not run, by reason: "
         + (", ".join(f"{k} {n}" for k, n in sorted(reasons.items())) or "none"),

@@ -851,9 +851,12 @@ def test_the_report_uses_the_saved_score_limit(tmp_path):
     assert "| 1 | ok | 2 | 2 | 5 | 2 of 2 |" in low
     assert "| 1 | ok | 2 | 2 | 5 | 1 of 2 |" in high
     assert "| 0.5 | 1 of 1 | 0 of 1 | 1 of 2 |" in high and "| 0.5 |" not in low
+    assert "score limit 0.23," in low and "score limit 0.5," in high
     figures = low.split("## Coverage")[1]
     for unusable in ({}, {"limit": "text"}, {"limit": 1.5}, {"limit": True}):
-        assert jev.report_text(records, unusable).split("## Coverage")[1] == figures
+        text = jev.report_text(records, unusable)
+        assert text.split("## Coverage")[1] == figures
+        assert f"score limit {jev.LIMIT}," in text  # the limit the figures used
 
 
 def test_partial_token_and_cost_figures_are_named_apart(tmp_path):
