@@ -571,6 +571,19 @@ def test_a_run_folder_that_is_not_intact_is_reported_and_not_reused(
     assert kept(tmp_path) == files  # no file changed, no request written
 
 
+def test_a_stray_file_with_a_run_folder_name_does_not_block_the_folder(
+    world, tmp_path, monkeypatch
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build(world, tmp_path)
+    stray = tmp_path / "runs" / OTHER_STAMP
+    stray.write_bytes(b"keep")
+    later(monkeypatch)
+    code, out = build(world, tmp_path)
+    assert (code, out.get("run_dir"), out.get("reused")) == (0, first["run_dir"], True)
+    assert stray.read_bytes() == b"keep"  # a plain file is no run folder: left alone
+
+
 def refused_path(world, tmp_path, path: Path) -> None:
     """``build`` refuses, names ``path`` and says what to do; no run folder is made."""
     code, out = build(world, tmp_path)

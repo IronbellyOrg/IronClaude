@@ -186,6 +186,7 @@ _FOLDER_STEP = (
     "Check whether a Decide run is still working in the folder; when none is and nothing "
     "in it is needed, move the folder out of the out-root and run build again."
 )
+_BUILD_LOCK = "build.lock"  # one name for the link check and the lock call
 
 
 def _unusable_out_root(root: Path) -> str | None:
@@ -195,7 +196,7 @@ def _unusable_out_root(root: Path) -> str | None:
     not the out-root, not its lock file and not a folder above the out-root. A folder directly
     under ``/`` is not checked (a system alias such as ``/tmp`` or ``/var`` on macOS).
     """
-    lock = root / "build.lock"
+    lock = root / _BUILD_LOCK
     if ".." in root.parts:  # abspath would drop it as text while the open follows it
         return f"{root} has a '..' part, so the folders above it cannot be checked."
     for folder in reversed(list(Path(os.path.abspath(root)).parents)[:-2]):
@@ -219,8 +220,10 @@ def _result_present(run_dir: Path, request: dict | None) -> bool:
     link) and that holds nothing else, or a readable ``result.json``. Nothing in it is changed.
     """
     result = run_dir / "result.json"
-    if request is None or not run_dir.is_dir():
-        why = "it is a symbolic link or not a folder"
+    if request is None:
+        why = "it is a symbolic link"
+    elif not run_dir.is_dir():
+        why = "it is not a folder"
     elif (stored := _read_json(run_dir / "request.json")) is None:
         why = "its request.json is missing, a link or not readable JSON"
     elif stored != request:
@@ -312,7 +315,8 @@ def decide_group() -> None:
     ``shadow-status``, ``shadow-pair``, ``shadow-map`` and ``shadow-record`` run the trial beside
     the person and keep its results (issue 917).
 
-    Subcommands: ``build`` (a request, or a refusal and no draft), ``route`` (record the result and
+    Subcommands: ``build`` (a request in a new run folder, the run folder it already made, or a
+    refusal and no draft), ``route`` (record the result and
     say answer or escalate; ``answer`` needs ``--live``), ``reply-text`` (the text to send a worker),
     ``type-answer`` (type the answer to a screen question into the worker's idle terminal),
     ``delivered`` (record that the send succeeded) and ``sent`` (the answers the owner has not yet
@@ -355,8 +359,8 @@ def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None
     ``run_dir_exists`` covers a run folder that cannot be reused (a link, a missing or unreadable
     request, a request of another question, a run that started and recorded no result, a damaged
     result, more than one folder), an out-root or lock file that is a link or of the wrong kind, and
-    an out-root below a linked folder or with a ``..`` part; ``detail`` names the path and what to
-    do next.
+    an out-root below a linked folder (a folder directly under ``/`` is not checked) or with a
+    ``..`` part; ``detail`` names the path and what to do next.
     The request names the worker's checkout (``origin.worktree``, also printed as ``worktree``): Decide
     reads the files of the question there, and its absolute ``output_dir`` is in this checkout.
     """
@@ -400,14 +404,17 @@ def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None
             }
 
         # One lock for the search, the new folder and its request: two builds never make one each.
-        with locked(Path(root) / "build.lock", "build.lock"):
+        with locked(Path(root) / _BUILD_LOCK, _BUILD_LOCK):
             code = row.get("code")
             # Without a ledger code the folders are named ``ask`` for every question: none is reused.
             named = re.compile(
                 rf"\d{{8}}T\d{{6}}Z-{re.escape(code or '')}-{re.escape(wanted)}"
             )
+            # A link of that name stays in the search and is refused; a plain file is no run folder.
             found = sorted(
-                p for p in Path(root).iterdir() if code and named.fullmatch(p.name)
+                p
+                for p in Path(root).iterdir()
+                if code and named.fullmatch(p.name) and (p.is_symlink() or p.is_dir())
             )
             if len(found) > 1:
                 paths = ", ".join(str(p) for p in found)
