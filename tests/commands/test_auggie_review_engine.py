@@ -120,6 +120,9 @@ def test_prompts_focus_blocks_and_fields():
     for field in ('"not_covered"', '"notes_for_orchestrator"', '"agent"'):
         assert field in shape, field
     assert "the line number in the reviewed version" in shape
+    for field in ("line", "line_range_end", "in_diff"):
+        # unquoted placeholder: a number, true/false or null, never a JSON string
+        assert re.search(rf'^\s*"{field}": <', shape, re.M), field
 
 
 def test_prompts_data_rule_and_masking():
