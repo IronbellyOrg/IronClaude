@@ -261,6 +261,106 @@ def test_write_to_the_output_through_dotdot_is_allowed(box):
     _allowed(box.run_hook("Write", {"file_path": spelled, "content": "x"}))
 
 
+def test_read_of_the_run_output_is_allowed(box):
+    # issue 1796: the read-before-overwrite check refuses a second Write of output.md
+    # until the agent has Read it, so the guard must let the Read tool open that file
+    box.output.write_text("placeholder\n")
+    _allowed(box.run_hook("Read", {"file_path": str(box.output)}))
+    (box.run / "sub").mkdir()
+    spelled = str(box.run / "sub" / ".." / "output.md")
+    _allowed(box.run_hook("Read", {"file_path": spelled}))
+    lines = (box.run / "guard.log").read_text().splitlines()
+    assert lines[0].split(" ")[1:] == ["Read", "allow", str(box.output), "ok"]
+
+
+def test_read_of_the_run_output_opens_nothing_else(box):
+    # the exception is the Read tool on the output path only
+    box.output.write_text("placeholder\n")
+    other = box.run / "other.md"
+    other.write_text("another file of the run\n")
+    for path in (
+        other,
+        box.repo / ".dev" / "policy.json",
+        box.repo / ".dev" / "estimate-active-run.json",
+    ):
+        _refused(box.run_hook("Read", {"file_path": str(path)}), "outside-allowlist")
+    output = str(box.output)
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": output}), "outside-allowlist"
+    )
+    _refused(
+        box.run_hook("Glob", {"pattern": "*", "path": output}), "outside-allowlist"
+    )
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": str(box.run)}),
+        "outside-allowlist",
+    )
+
+
+READ_OUTPUT_EXCEPTION = """\
+if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ]; then
+    allow
+fi
+"""
+
+
+def test_a_placeholder_written_first_can_be_replaced_by_the_finished_pieces(
+    box, tmp_path
+):
+    # issue 1796, replayed against the three source scripts with one fake HOME and one
+    # session: the guard, the read-before-overwrite check and the read recorder. Without
+    # the guard's Read exception for output.md the sequence stops at the Read step with
+    # `outside-allowlist` (shown at the end with a scratch copy of the guard, never
+    # committed), and the placeholder can never be replaced.
+    scripts = HOOK.parent
+    home = box.base / "home"
+    env = {**os.environ, "HOME": str(home)}
+
+    def hook(script, tool):
+        payload = {
+            "session_id": "estimate-1796",
+            "tool_name": tool,
+            "tool_input": {"file_path": str(box.output)},
+            "cwd": str(box.repo),
+        }
+        return subprocess.run(
+            [BASH, str(script)],
+            input=json.dumps(payload).encode(),
+            capture_output=True,
+            env=env,
+            timeout=10,
+        )
+
+    check = scripts / "freshness-pre-edit.sh"
+    # 1. first Write: the file does not exist, so both hooks allow it
+    _allowed(hook(HOOK, "Write"))
+    assert hook(check, "Write").returncode == 0
+    box.output.write_text("placeholder\n")
+    # 2. second Write: the guard allows it, the check refuses an unread existing file
+    _allowed(hook(HOOK, "Write"))
+    blocked = hook(check, "Write")
+    assert blocked.returncode == 2
+    assert b"You have not Read" in blocked.stderr
+    # 3. the Read of output.md is allowed by the guard and recorded
+    _allowed(hook(HOOK, "Read"))
+    assert hook(scripts / "freshness-post-read.sh", "Read").returncode == 0
+    # 4. the second Write now passes both, and the finished pieces replace the stub
+    _allowed(hook(HOOK, "Write"))
+    assert hook(check, "Write").returncode == 0
+    pieces = (
+        "- p1 | code | 1.5 hours | src/mod.py | Change the module\n- Total: 1.5 hours\n"
+    )
+    box.output.write_text(pieces)
+    assert box.output.read_text() == pieces
+
+    # the same Read against the guard without the exception is refused
+    source = HOOK.read_text()
+    assert source.count(READ_OUTPUT_EXCEPTION) == 1
+    scratch = tmp_path / "guard-without-the-exception.sh"
+    scratch.write_text(source.replace(READ_OUTPUT_EXCEPTION, ""))
+    _refused(hook(scratch, "Read"), "outside-allowlist")
+
+
 @pytest.mark.parametrize("tool", ["Bash", "Edit", "WebFetch", "mcp__x__y"])
 def test_other_tools_are_allowed(box, tool):
     _allowed(box.run_hook(tool, {"file_path": "/etc/passwd", "command": "ls"}))
