@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan03PinnedPlug-20261225-195735
+plan_path: ./TASK-WF-plan03PinnedPlug-20261225-195735.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/sub-issues/03-pinned-plugin-and-browser.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review, scoped to the lines changed by the Medium pass: PASS with one Medium follow-up and one note; first review verdict FAIL with 2 blocking findings, re-review 2 of 4 PASS)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Follow-up candidate (Medium, final review F1, not repaired): the plan leaves the executor's full test run before the commit outside the temporary-home command prefix, while the source asks for a temporary HOME on every run. Only the three affected test files were tried with the prefix (268 passed on the unchanged code)."
+  - "Note (final review F2, not repaired): 'Name the sub-issue only with a Refs line' means link it with Refs and never with a closing keyword."
+  - "Acceptance check 4 of the source (fresh install on a throwaway workspace) cannot be run on this machine; the plan has the pull request say so and says the sub-issue is not ready to close until it has passed elsewhere."
+  - "Notes N1 to N5 of the first review were not repaired (notes are never repaired)."
+  - "The plan's pointer to ./artifacts/codegraph-grounding.md had no file in the placed packages; the file was carried over unchanged from the first package of this chain."
+  - "The Wave 3 format gate on each repaired copy was checked by hand (frontmatter, slug, 8 tasks, 8 acceptance sections, no checkbox or numbered lines), not by a script."
+supersedes: TASK-WF-plan03PinnedPlug-20261225-195407
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 420e5fd777124e836f59d42efd5f5acbe0136b364f24e824196fa0fe2b4ee6b9

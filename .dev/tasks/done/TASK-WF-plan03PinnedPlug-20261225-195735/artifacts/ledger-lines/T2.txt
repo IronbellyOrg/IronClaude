@@ -1,0 +1,1 @@
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/cli/test_install_user_setup.py:176,T2.AC2@./artifacts/t2-failing.log:90,T2.AC3@tests/cli/test_install_user_setup.py:171 extras=lint:pass,typecheck:skip,test:skip files=tests/cli/test_install_user_setup.py

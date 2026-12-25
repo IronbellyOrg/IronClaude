@@ -1,0 +1,226 @@
+# Provenance: This document was produced by /sc:adversarial
+# Base: reviewer-1-card (persona analyzer)
+# Merge date: 2026-12-25
+merge_method: "adversarial"
+verdict: "FAIL"
+convergence_score: 1.0
+base_variant: "reviewer-1-card"
+source_cards:
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+merged_findings:
+  # Source: reviewer-1-card F1 (base) and reviewer-2-card F3, merged per Change 1
+  - id: "B1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F1", "reviewer-2-card F3"]
+    severity: "blocking"
+    blocking: true
+    claim: "Task 3 misses a test (test_install_user_setup.py:304-323) that switches off only two pinned plugins and asserts no catalogue folder exists. Understand-Anything stays on, the folder is written, and the Task 3 run and Task 6 full run fail."
+    citations:
+      # reviewer-1-card F1
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 96, line_end: 105}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 65, line_end: 65}
+      # reviewer-2-card F3
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 89, line_end: 100}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 105, line_end: 106}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 172, line_end: 172}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 65, line_end: 65}
+    disposition:
+      status: "kept"
+      reason: "reviewer-2-card F3 is the same defect; counted once. A-001 was accepted by all four advocate statements (95%); the filter selects the test (run output O1); INV-001 and INV-012 show the fix is enough and leaves the test's other assertions true. The Task 3 acceptance run and source acceptance check 3 cannot pass."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: "reviewer-2-card F3"
+      recommended_fix: "In Task 3, in the list under \"update what this change makes untrue\", add: \"`:304-323`, in `test_settings_defaults_carry_old_ponytail_opt_out`: the test also sets `off[\"enabledPlugins\"][\"understand-anything@ironclaude\"] = False` beside the TypeSafe line (`:310`), and the comment at `:307` says that every catalogue plugin is switched off.\" In the third acceptance criterion of Task 3, cite the Ponytail and TypeSafe tests at `:122-176` and `:282-323` instead of `:282-303`."
+  # Source: reviewer-1-card F2 (base) and reviewer-2-card F2, merged per Change 2
+  - id: "B2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F2", "reviewer-2-card F2"]
+    severity: "blocking"
+    blocking: true
+    claim: "Task 3's test filter word 'pin' also selects test_playwright_installer_is_version_pinned, added in Task 2 and failing until Task 5. The criterion excepts only the both-copies test, so it cannot pass."
+    citations:
+      # reviewer-1-card F2
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 105, line_end: 105}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 73, line_end: 73}
+      # reviewer-2-card F2
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 71, line_end: 73}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 105, line_end: 105}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 133, line_end: 145}
+    disposition:
+      status: "kept"
+      reason: "reviewer-2-card F2 is the same defect; counted once. The part of reviewer-2-card F2 about the notice test is dropped: plan line 105 already allows that test to fail (X-002, 95%). Both Round 1 advocates and the calibrator: in a -k expression 'and' binds tighter than 'or', so the existing terms need parentheses; INV-011 enumerates the six new tests against the corrected filter. The Task 3 acceptance check cannot pass."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      merged_with: "reviewer-2-card F2"
+      recommended_fix: "In the third acceptance criterion of Task 3 replace the filter by `-k \"(defaults or opt_out or pin or plugins or skill_creator) and not playwright\"`."
+  # Source: reviewer-1-card F3 (base) and reviewer-2-card F1, merged per Change 3
+  - id: "M1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F3", "reviewer-2-card F1", "invariant-probe INV-003", "invariant-probe INV-004"]
+    severity: "medium"
+    blocking: false
+    claim: "No one is assigned source check 4 (fresh install on a throwaway workspace); the plan's by-hand run only tests the settings merge. Every plan check can pass while Claude Code never installs the subfolder plugin entry."
+    citations:
+      # reviewer-1-card F3
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 66, line_end: 66}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 90, line_end: 90}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 34, line_end: 34}
+      # reviewer-2-card F1
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 66, line_end: 66}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 34, line_end: 34}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 168, line_end: 175}
+    disposition:
+      status: "kept"
+      reason: "reviewer-2-card F1 is the same defect; its blocking flag is withdrawn (blocking_flag_correct false for that card's flag; X-001, 85%). The blocking_flag_correct value below is for the base card's flag. Both Round 2 advocates: the check is named, disclosed as not run on the approver's instruction, cannot be run by this work, and merging cannot close the sub-issue. What is missing is a runner, the build to run, and a closing condition that requires a pass. INV-003 and INV-004 are folded into the fix."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: "reviewer-2-card F1"
+      recommended_fix: "Append to the Constraints line for whoever opens the pull request: \"Under the same heading, also say that the by-hand result is a run of the settings merge only and is not acceptance check 4, and that sub-issue 1801 is not ready to close until check 4 has been run with a build of this branch (or of a branch that contains this change) on a throwaway workspace other than this machine, has passed, and its result is posted on the sub-issue. Name the sub-issue only with a `Refs` line. Ask the coordinator who runs check 4.\" In Task 6 replace \"Then save the evidence for closing the issue:\" with \"Then save this build's evidence (closing the sub-issue also needs acceptance check 4, see Constraints):\"."
+  # Source: reviewer-1-card F4 (base), per Change 4
+  - id: "M2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F4"]
+    severity: "medium"
+    blocking: false
+    claim: "'Already installed' needs the recorded commit to equal the pin (install_user_setup.py:462-469). Unverified for a subfolder plugin; if it differs, every run updates over the network again. The workspace check should run the installer twice."
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 34, line_end: 34}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 72, line_end: 72}
+    disposition:
+      status: "kept"
+      reason: "A real unknown that decides whether every later install updates over the network; nothing named in this plan rests on it."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      recommended_fix: "Append to the same Constraints line: \"Whoever runs check 4 also records the `gitCommitSha` held for `understand-anything@ironclaude` in that workspace's `~/.claude/plugins/installed_plugins.json`, runs `superclaude install` a second time and records the plugin step's whole message. Expected: the pinned commit and \"already installed\"; anything else is reported on the sub-issue before it is closed.\""
+  # Source: reviewer-2-card F4, per Change 5
+  - id: "M3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+    sources: ["reviewer-2-card F4", "invariant-probe INV-007", "invariant-probe INV-008"]
+    severity: "medium"
+    blocking: false
+    claim: "Medium (the reviewer's own label was Blocking (Missing); withdrawn in the debate): No task sets temporary HOME and all relevant path overrides before importing the tested code. Explicit home arguments and mocked program calls do not deliver the source's required pre-import isolation for tests and the by-hand run."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 83, line_end: 83}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 23, line_end: 24}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 63, line_end: 79}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 169, line_end: 169}
+    disposition:
+      status: "downgraded"
+      reason: "The blocking flag was withdrawn by the card's own Round 2 advocate (C-002, 90%). The plan drops the second half of source line 83, but no planned test or run behaves differently (installer lines 243-307, 533, 563-566, 599; tests lines 1122-1123). INV-007 and INV-008 are folded into the fix."
+      blocking_flag_correct: false
+      blocking_after_debate: false
+      grade_after_debate: "Medium"
+      recommended_fix: "Append to the Constraints line that bans runs against the real home: \"Each pytest command a task of this plan names, and the Task 6 by-hand command, is started with a temporary home and no folder overrides, so that this holds before the code is loaded: `uv run env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME=\"$(mktemp -d)\" pytest ...` (`python ...` for the by-hand command). The acceptance criteria below write these commands without that prefix for short. The executor's full run before the commit is not changed by this line.\" In Task 6, in the by-hand run, replace \"one `uv run python` command calls\" with \"one command, started as the Constraints section says with `HOME` set to that folder, calls\"."
+  # Source: reviewer-1-card F5 (base), per Change 6
+  - id: "M4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-1-original.md"
+    sources: ["reviewer-1-card F5"]
+    severity: "medium"
+    blocking: false
+    claim: "After Task 6, SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:2075 and issue-watcher.md:106 still say the Orca check raises on odd output; no task updates or mentions them."
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 19, line_end: 19}
+    disposition:
+      status: "kept"
+      reason: "The Round 2 advocates found more lines of the reference document that say the same, so the fix names the documents and does not edit them (plan lines 19 and 199 keep documentation edits to docs/getting-started/installation.md)."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      recommended_fix: "Append to the Constraints line for whoever opens the pull request: \"Say that `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` (in several sections, including its open question C3) and `docs/designs/issue-watcher.md` (lines 106 and 640) still say the installer's Orca check raises on some odd replies, that this work does not change them, and that it makes the change question C3 asks about.\""
+  # Source: extra point E2, per Change 7
+  - id: "M5"
+    source_card: null
+    sources: ["extra point E2 (blind calibration of the first-pass card)"]
+    severity: "medium"
+    blocking: false
+    claim: "The safety tests are not named in the pull request text."
+    citations: []
+    disposition:
+      status: "added"
+      reason: "From the blind calibration of the first-pass card; both Round 1 advocates grade it Medium. Neither source card has a finding for it."
+      blocking_flag_correct: null
+      grade_after_debate: "Medium"
+      recommended_fix: "Append to the same Constraints line: \"Name `tests/cli/test_install_skill_safety.py` and `tests/cli/test_settings_write_safety.py` as the earlier safety tests that were run again.\""
+  # Source: invariant-probe.md INV-013, per Change 8
+  - id: "M6"
+    source_card: null
+    sources: ["invariant-probe INV-013"]
+    severity: "medium"
+    blocking: false
+    claim: "The by-hand run says 'a settings file' in the temporary folder; the settings step reads <folder>/.claude/settings.json (installer line 251). A file at the folder root is not read, the new key is added as true, and the Task 6 criterion on t6-by-hand.log fails."
+    citations: []
+    disposition:
+      status: "added"
+      reason: "From the fault-finder. Neither source card has a finding for it."
+      blocking_flag_correct: null
+      grade_after_debate: "Medium"
+      recommended_fix: "In Task 6, in the by-hand run, replace \"a settings file that holds only\" with \"a file `.claude/settings.json` in that folder that holds only\"."
+  # Source: reviewer-2-card F5, per Change 9 item 1
+  - id: "N1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/variant-2-original.md"
+    sources: ["reviewer-2-card F5"]
+    severity: "note"
+    blocking: false
+    claim: "The review's own requirement table omits three ordering rules; it is a review input, and plan line 30 states the two later-work rules."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 94, line_end: 94}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/source.md", line_start: 108, line_end: 112}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/artifacts/inferred-requirements.md", line_start: 37, line_end: 44}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/TASK-WF-plan03PinnedPlug-20261225-190230.md", line_start: 30, line_end: 30}
+    disposition:
+      status: "kept"
+      reason: "A Note: it concerns a review input, not the plan."
+      blocking_flag_correct: true
+      grade_after_debate: "Note"
+      recommended_fix: null
+  # Source: invariant-probe.md INV-002, per Change 9 item 2
+  - id: "N2"
+    source_card: null
+    sources: ["invariant-probe INV-002"]
+    severity: "note"
+    blocking: false
+    claim: "The 'everything installed' state of the both-copies test must also register the official marketplace, or keep only the two Understand-Anything ids on."
+    citations: []
+    disposition:
+      status: "added"
+      reason: "From the fault-finder; incorporated as a Note."
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      recommended_fix: null
+  # Source: invariant-probe.md INV-005, per Change 9 item 3
+  - id: "N3"
+    source_card: null
+    sources: ["invariant-probe INV-005"]
+    severity: "note"
+    blocking: false
+    claim: "The notice is also printed on the failure return, when the pinned copy may not be installed; source line 39 asks for it whenever both ids are on."
+    citations: []
+    disposition:
+      status: "added"
+      reason: "From the fault-finder; incorporated as a Note."
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      recommended_fix: null
+  # Source: invariant-probe.md INV-009, per Change 9 item 4
+  - id: "N4"
+    source_card: null
+    sources: ["invariant-probe INV-009"]
+    severity: "note"
+    blocking: false
+    claim: "The existing-user test at tests lines 183-186 pre-seeds the new pinned id only if Task 3 adds it there; the test passes either way."
+    citations: []
+    disposition:
+      status: "added"
+      reason: "From the fault-finder; incorporated as a Note."
+      blocking_flag_correct: null
+      grade_after_debate: "Note"
+      recommended_fix: null
+# Empty by plan: the probe items are findings M6 and N2 to N4 or are folded into the fixes of M1 and M3.
+probe_followups: []
+rejected_changes:
+  - change: "reviewer-2-card F1 as blocking (X-001)"
+    reason: "Both Round 2 advocates grade it Medium once the instructed deferral and the Refs-only rule are known."
+  - change: "reviewer-2-card F4 as blocking (C-002)"
+    reason: "No planned test or run behaves differently."
+  - change: "The unparenthesised filter fix of the base card ('add `and not playwright`')"
+    reason: "It leaves 'pin' selecting the browser test."

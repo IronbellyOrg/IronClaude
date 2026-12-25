@@ -1,0 +1,91 @@
+$ uv run env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME="$(mktemp -d)" pytest tests/cli/test_install_user_setup.py -q -p no:cacheprovider -k "test_defaults_ship_understand_anything_pinned or test_understand_anything_opt_out_survives_the_move or test_both_copies_on_prints_how_to_remove_the_unpinned_one or test_plugins_move_understand_anything_to_its_pin or test_playwright_installer_is_version_pinned or test_odd_orca_output_is_not_a_crash"
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+________________ test_defaults_ship_understand_anything_pinned _________________
+tests/cli/test_install_user_setup.py:179: in test_defaults_ship_understand_anything_pinned
+    assert defaults["enabledPlugins"].get("understand-anything@ironclaude") is True
+E   AssertionError: assert None is True
+E    +  where None = <built-in method get of dict object at 0x7d1cf1e90e00>('understand-anything@ironclaude')
+E    +    where <built-in method get of dict object at 0x7d1cf1e90e00> = {'frontend-design@claude-plugins-official': True, 'playwright@claude-plugins-official': False, 'notion@claude-plugins-official': True, 'dropbox@claude-plugins-official': True, ...}.get
+______________ test_understand_anything_opt_out_survives_the_move ______________
+tests/cli/test_install_user_setup.py:370: in test_understand_anything_opt_out_survives_the_move
+    assert {k: plugins[k] for k in (old, new) if k in plugins} == after, before
+E   AssertionError: {'understand-anything@understand-anything': False}
+E   assert {'understand-...thing': False} == {'understand-...laude': False}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Right contains 1 more item:
+E     {'understand-anything@ironclaude': False}
+E     Use -v to get more diff
+__________________ test_odd_orca_output_is_not_a_crash[None] ___________________
+tests/cli/test_install_user_setup.py:524: in test_odd_orca_output_is_not_a_crash
+    assert setup.install_orca_skills(home=tmp_path) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:352: in install_orca_skills
+    orca = _find_orca()
+           ^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:331: in _find_orca
+    if probe.returncode == 0 and any(t.get("name") == "orca-cli" for t in topics):
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+____________________ test_odd_orca_output_is_not_a_crash[7] ____________________
+tests/cli/test_install_user_setup.py:524: in test_odd_orca_output_is_not_a_crash
+    assert setup.install_orca_skills(home=tmp_path) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:352: in install_orca_skills
+    orca = _find_orca()
+           ^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:331: in _find_orca
+    if probe.returncode == 0 and any(t.get("name") == "orca-cli" for t in topics):
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'int' object is not iterable
+_________________ test_odd_orca_output_is_not_a_crash[topics2] _________________
+tests/cli/test_install_user_setup.py:524: in test_odd_orca_output_is_not_a_crash
+    assert setup.install_orca_skills(home=tmp_path) == (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:352: in install_orca_skills
+    orca = _find_orca()
+           ^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:331: in _find_orca
+    if probe.returncode == 0 and any(t.get("name") == "orca-cli" for t in topics):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:331: in <genexpr>
+    if probe.returncode == 0 and any(t.get("name") == "orca-cli" for t in topics):
+                                     ^^^^^
+E   AttributeError: 'str' object has no attribute 'get'
+_______________ test_plugins_move_understand_anything_to_its_pin _______________
+tests/cli/test_install_user_setup.py:877: in test_plugins_move_understand_anything_to_its_pin
+    assert calls == [
+E   AssertionError: assert [] == [['plugin', '...ope', 'user']]
+E     
+E     Right contains 2 more items, first extra item: ['plugin', 'marketplace', 'update', 'ironclaude']
+E     Use -v to get more diff
+__________ test_both_copies_on_prints_how_to_remove_the_unpinned_one ___________
+tests/cli/test_install_user_setup.py:907: in test_both_copies_on_prints_how_to_remove_the_unpinned_one
+    assert ok and sentence in message, message
+E   AssertionError: ✅ Plugins: installed understand-anything@understand-anything
+E   assert (True and 'understand-anything@understand-anything (not pinned) is still on beside the pinned copy. To keep only the pinned one: claude plugin marketplace remove understand-anything' in '✅ Plugins: installed understand-anything@understand-anything')
+_________________ test_playwright_installer_is_version_pinned __________________
+tests/cli/test_install_user_setup.py:1393: in test_playwright_installer_is_version_pinned
+    assert re.fullmatch(r"playwright@\d+\.\d+\.\d+", package), package
+E   AssertionError: playwright
+E   assert None
+E    +  where None = <function fullmatch at 0x7d1cf40c0ea0>('playwright@\\d+\\.\\d+\\.\\d+', 'playwright')
+E    +    where <function fullmatch at 0x7d1cf40c0ea0> = re.fullmatch
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1766
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/test_install_user_setup.py::test_defaults_ship_understand_anything_pinned
+FAILED tests/cli/test_install_user_setup.py::test_understand_anything_opt_out_survives_the_move
+FAILED tests/cli/test_install_user_setup.py::test_odd_orca_output_is_not_a_crash[None]
+FAILED tests/cli/test_install_user_setup.py::test_odd_orca_output_is_not_a_crash[7]
+FAILED tests/cli/test_install_user_setup.py::test_odd_orca_output_is_not_a_crash[topics2]
+FAILED tests/cli/test_install_user_setup.py::test_plugins_move_understand_anything_to_its_pin
+FAILED tests/cli/test_install_user_setup.py::test_both_copies_on_prints_how_to_remove_the_unpinned_one
+FAILED tests/cli/test_install_user_setup.py::test_playwright_installer_is_version_pinned
+8 failed, 72 deselected, 1 warning in 2.29s
+rc=1

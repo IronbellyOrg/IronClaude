@@ -1,0 +1,18 @@
+# Return contract written by sc:adversarial-protocol (Mode A), 2026-12-25.
+# Judge and orchestrator: the calling session (claude-fable-5-2). Advocates, fault-finder and merge executor: alias sonnet.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-190230/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"  # 8 of 8 diff points agreed, no HIGH unaddressed invariant, merge done and the scoring validator passed
+  base_variant: "reviewer-1-card"  # reviewer-1-card.yaml, persona analyzer; both cards 23 of 30 on the rubric, combined 0.8479 against 0.8229, chosen by the tiebreaker (3 debate points against 1)
+  unresolved_conflicts: 0
+  fallback_mode: true  # a follow-up message to the Round 1 advocates is refused by the launch-level guard; Round 2 used a fresh sonnet advocate per side
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  # Context for the caller (not part of the schema):
+  # merged verdict: FAIL. Blocking after the debate: B1 (reviewer-1-card F1 = reviewer-2-card F3, the opt-out test Task 3 breaks)
+  # and B2 (reviewer-1-card F2 = reviewer-2-card F2, the test filter). reviewer-2-card F1 and F4 lowered to Medium.
+  # Medium: M1 to M6. Notes: N1 to N4. The merge executor did not run a YAML parser; the caller parsed the file afterwards.
+  # MEDIUM warnings from the invariant probe (non-blocking): INV-003, INV-004, INV-007 (see invariant-probe.md).
