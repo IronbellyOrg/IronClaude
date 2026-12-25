@@ -1,0 +1,8 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261225-140932.md — created: 2026-12-25T14:21:30Z
+PLAN: sha256=62d8782336d7b22baf1383de3d5d63277249fd059258f32baa7921896f04b3e7 source_sha256=b4c556b1637fc52c0c0e2a727fe533fd9a7e83c53b7347eccd9d3a39cb1ed8db
+T1: start sha=74431bbe772f2685c161db46c004ddf6d72743cb
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2 evidence=T1.AC1@tests/hooks/test_estimate_agent_guard.py:264,T1.AC1@tests/hooks/test_estimate_agent_guard.py:276,T1.AC2@./artifacts/t1-red.log:10,T1.AC2@./artifacts/t1-red.log:22,./artifacts/t1-format.log:2,./artifacts/t1-format.log:5 extras=lint:pass,typecheck:skip,test:fail files=tests/hooks/test_estimate_agent_guard.py
+T2: start sha=e456b8df01a67fe8b3051e2a0b89d94b590d5262
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@src/superclaude/hooks/scripts/estimate-agent-guard.sh:423,T2.AC1@./artifacts/t2-green.log:4,T2.AC2@tests/hooks/test_estimate_agent_guard.py:273,T2.AC3@./artifacts/t2-green.log:8,T2.AC3@./artifacts/t2-green.log:12,T2.AC4@src/superclaude/hooks/scripts/estimate-agent-guard.sh:421,T2.AC5@src/superclaude/agents/issue-estimator.md:12,notes@./artifacts/retries/T2/notes.md:1-2 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/hooks/scripts/estimate-agent-guard.sh
+T3: start sha=60c14036f37424ddd2a0fca4621baed9b1518153
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@tests/hooks/test_estimate_agent_guard.py:307,T3.AC2@tests/hooks/test_estimate_agent_guard.py:361,T3.AC3@./artifacts/t3-sync.log:6,T3.AC4@./artifacts/t3-note.md:16,./artifacts/t3-green.log:1,notes@./artifacts/retries/T3/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=tests/hooks/test_estimate_agent_guard.py

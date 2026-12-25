@@ -1,0 +1,25 @@
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1793/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1793
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 10 items
+
+tests/commands/test_auggie_review_engine.py::test_prompts_two_scans PASSED [ 10%]
+tests/commands/test_auggie_review_engine.py::test_prompts_five_sections_in_order PASSED [ 20%]
+tests/commands/test_auggie_review_engine.py::test_prompts_focus_blocks_and_fields PASSED [ 30%]
+tests/commands/test_auggie_review_engine.py::test_prompts_data_rule_and_masking PASSED [ 40%]
+tests/commands/test_auggie_review_engine.py::test_prompts_deleted_and_renamed_file_rules PASSED [ 50%]
+tests/commands/test_auggie_review_engine.py::test_prompts_no_program_wording[--instruction-file] PASSED [ 60%]
+tests/commands/test_auggie_review_engine.py::test_prompts_no_program_wording[--max-turns] PASSED [ 70%]
+tests/commands/test_auggie_review_engine.py::test_prompts_no_program_wording[--workspace-root] PASSED [ 80%]
+tests/commands/test_auggie_review_engine.py::test_prompts_no_program_wording[{FOCUS_AREA_BLOCK}] PASSED [ 90%]
+tests/commands/test_auggie_review_engine.py::test_prompts_snapshot_rule PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1793/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1793/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1793
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 10 passed, 1 warning in 0.04s =========================
