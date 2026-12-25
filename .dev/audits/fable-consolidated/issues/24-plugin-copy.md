@@ -11,7 +11,7 @@ What each answer does:
 
 Risks: if nothing is done, this stays true: the documented Makefile target `build-plugin` fails because its manifest folder is missing, and the plugin copy that ships in every package is stale and partly broken. If the work is done carelessly, a file that is removed or moved while something still names it breaks tests or an install, so every removal starts with a reference search.
 
-Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md).
+Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md).
 
 ---
 
@@ -209,8 +209,8 @@ Repo `IronbellyOrg/IronClaude`. Root of the checkout the audits read: the Orca w
 
 ### C. Files to read, not change
 
-- The area file of the consolidated report: [areas/24-plugin-copy.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/24-plugin-copy.md), every statement in full.
-- The consolidated report: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md).
+- The area file of the consolidated report: [areas/24-plugin-copy.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/24-plugin-copy.md), every statement in full.
+- The consolidated report: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md).
 
 ### D. Runtime state (outside the repo; read only, never write)
 
@@ -344,7 +344,7 @@ Plain English, no em dashes, every code or label explained where it first appear
 
 ## Findings
 
-158 statements about 119 files or subjects (audit 1, the cleanup audit of 2026-12-23: 106; audit 2, the code review of 2026-12-25: 13; audit 3, the three-pass cleanup audit of 2026-12-25: 39). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/24-plugin-copy.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/24-plugin-copy.md); find a statement there by its C-number.
+158 statements about 119 files or subjects (audit 1, the cleanup audit of 2026-12-23: 106; audit 2, the code review of 2026-12-25: 13; audit 3, the three-pass cleanup audit of 2026-12-25: 39). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/24-plugin-copy.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/24-plugin-copy.md); find a statement there by its C-number.
 
 Tags: VERIFIED = re-read in the real file for the consolidated report on 2026-12-25. UNVERIFIED = a high finding or a delete, move or merge recommendation that could not be confirmed. NOT RE-READ = taken from the audit as written; read the line before you rely on it.
 

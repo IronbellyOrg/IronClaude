@@ -151,36 +151,36 @@ Tier scores are the seven factors of `~/.claude/ISSUE-TIERS.md` (size, breadth, 
 
 | No. | Work area | Statements | Entries | Priority | Type | Tier scores (sum) | Template | Sub-issue | Area file |
 |---|---|---|---|---|---|---|---|---|---|
-| 01 | Evaluation harness (`superclaude eval`) | 56 | 28 | High | bug | 3 1 2 1 2 1 2 (12) | Standard | not created yet | `areas/01-eval-harness.md` |
-| 02 | Reflect command line (`superclaude reflect`) and its replay scripts | 21 | 10 | High | bug | 3 2 2 2 2 1 1 (13) | Standard | not created yet | `areas/02-reflect-cli.md` |
-| 03 | Swarm command line, the bare-review lens and the swarm scripts | 52 | 28 | High | bug | 3 2 2 2 1 0 1 (11) | Standard | not created yet | `areas/03-swarm.md` |
-| 04 | Installer, doctor, gateway install and default user settings | 38 | 17 | High | bug | 3 1 1 2 2 2 2 (13) | Standard | not created yet | `areas/04-installer-gateway.md` |
-| 05 | Code package `src/superclaude/cli/audit` and its tests: keep or retire, then fix | 115 | 65 | Medium | feature | 3 1 2 1 2 2 2 (13) | Standard | not created yet | `areas/05-cli-audit-package.md` |
-| 06 | Code package `src/superclaude/cli/pipeline` and its tests: keep or retire, then fix | 86 | 34 | Medium | feature | 3 2 2 1 2 2 2 (14) | Standard | not created yet | `areas/06-cli-pipeline-package.md` |
-| 07 | Review engine (`src/superclaude/cli/review`, without Decide) | 24 | 18 | Medium | bug | 2 1 2 1 2 1 1 (10) | Standard | not created yet | `areas/07-review-engine.md` |
-| 08 | Decide module (`src/superclaude/cli/review/decide`) and the decide skill | 41 | 24 | Medium | bug | 3 1 2 2 2 2 2 (14) | Standard | not created yet | `areas/08-decide-module.md` |
-| 09 | Issue pipeline, issue watcher, estimate and coordinator packages | 39 | 28 | Medium | bug | 2 2 2 2 2 0 1 (11) | Standard | not created yet | `areas/09-issue-flow-packages.md` |
-| 10 | Small command line packages: asks, observe, engine, evidence, recommend, sweep | 62 | 37 | Medium | bug | 3 2 2 1 2 0 1 (11) | Standard | not created yet | `areas/10-small-cli-packages.md` |
-| 11 | The same small helper written many times (safe file writer, timestamps, hashes, git runners) | 9 | 6 | Medium | feature | 2 2 1 2 2 0 1 (10) | Standard | not created yet | `areas/11-shared-helpers.md` |
-| 12 | Pull request submit package and its skill scripts | 39 | 25 | Medium | bug | 2 2 2 2 1 0 1 (10) | Standard | not created yet | `areas/12-pr-submit.md` |
-| 13 | Hook scripts and the hook settings file | 39 | 19 | High | bug | 2 2 2 2 2 0 1 (11) | Standard | not created yet | `areas/13-hooks.md` |
-| 14 | Small Python packages: pm_agent, execution, contracts, tools and the package root | 27 | 14 | Medium | bug | 2 2 2 1 1 0 1 (9) | Standard | not created yet | `areas/14-small-python-packages.md` |
-| 15 | Skill `sc-issue-protocol` (scripts and text) | 31 | 11 | Medium | bug | 2 1 2 2 2 0 1 (10) | Standard | not created yet | `areas/15-skill-issue.md` |
-| 16 | Skills for iteration planning and ClickUp | 24 | 12 | Medium | bug | 2 1 2 2 1 0 1 (9) | Standard | not created yet | `areas/16-skills-iteration.md` |
-| 17 | Skills `ccsession-tag` and `sc-crash-recovery` | 18 | 8 | High | bug | 2 1 1 2 1 0 1 (8) | Standard | not created yet | `areas/17-skills-session.md` |
-| 18 | Skills reflect, adversarial, auggie-review and troubleshoot | 56 | 25 | Medium | bug | 2 2 2 1 2 0 1 (10) | Standard | not created yet | `areas/18-skills-review-family.md` |
-| 19 | Skills brainstorm, validate-tests, workflow, implement, task, pm, recommend, confidence-check, cli-eval | 23 | 15 | Medium | bug | 2 2 2 1 2 2 2 (13) | Standard | not created yet | `areas/19-skills-planning-family.md` |
-| 20 | Skills cleanup-audit, release, release-testing, release-split, post-release, git, closeout | 33 | 18 | Medium | bug | 2 2 1 1 1 0 1 (8) | Standard | not created yet | `areas/20-skills-release-family.md` |
-| 21 | Agent files and command files | 38 | 22 | High | bug | 2 2 2 2 2 2 2 (14) | Standard | not created yet | `areas/21-agents-commands.md` |
-| 22 | Core files, rules, modes, MCP documents and output styles | 52 | 27 | High | bug | 2 2 2 2 2 2 2 (14) | Standard | not created yet | `areas/22-core-rules-modes-mcp.md` |
-| 23 | Templates and examples | 128 | 55 | Medium | feature | 2 2 1 1 2 2 2 (12) | Standard | not created yet | `areas/23-templates-examples.md` |
-| 24 | The plugin copy `plugins/superclaude` and its build: retire or regenerate | 158 | 119 | High | feature | 3 3 1 2 2 2 2 (15) | Full | not created yet | `areas/24-plugin-copy.md` |
-| 25 | The old top-level `agents/`, `commands/` and `skills/` folders | 89 | 45 | Medium | feature | 2 3 1 1 2 2 1 (12) | Standard | not created yet | `areas/25-root-copies.md` |
-| 26 | Files at the top of the repository, build setup and CI workflows | 53 | 16 | High | bug | 2 1 1 2 1 2 2 (11) | Standard | not created yet | `areas/26-root-build-ci.md` |
-| 27 | The `scripts/` folder | 21 | 9 | Medium | feature | 1 1 1 1 0 2 1 (7) | Standard | not created yet | `areas/27-scripts-folder.md` |
-| 28 | Release test records under `docs/testing` | 25 | 18 | Medium | feature | 2 2 1 2 2 2 2 (13) | Standard | not created yet | `areas/28-docs-release-records.md` |
-| 29 | Documents outside `docs/testing` | 95 | 72 | Low | feature | 2 1 2 0 1 2 2 (10) | Standard | not created yet | `areas/29-docs.md` |
-| 30 | Tests: unused test data, shared helpers, misplaced and weak tests | 20 | 16 | Low | feature | 2 0 1 0 2 0 1 (6) | Standard | not created yet | `areas/30-tests.md` |
+| 01 | Evaluation harness (`superclaude eval`) | 56 | 28 | High | bug | 3 1 2 1 2 1 2 (12) | Standard | #1763 | `areas/01-eval-harness.md` |
+| 02 | Reflect command line (`superclaude reflect`) and its replay scripts | 21 | 10 | High | bug | 3 2 2 2 2 1 1 (13) | Standard | #1764 | `areas/02-reflect-cli.md` |
+| 03 | Swarm command line, the bare-review lens and the swarm scripts | 52 | 28 | High | bug | 3 2 2 2 1 0 1 (11) | Standard | #1765 | `areas/03-swarm.md` |
+| 04 | Installer, doctor, gateway install and default user settings | 38 | 17 | High | bug | 3 1 1 2 2 2 2 (13) | Standard | #1766 | `areas/04-installer-gateway.md` |
+| 05 | Code package `src/superclaude/cli/audit` and its tests: keep or retire, then fix | 115 | 65 | Medium | feature | 3 1 2 1 2 2 2 (13) | Standard | #1767 | `areas/05-cli-audit-package.md` |
+| 06 | Code package `src/superclaude/cli/pipeline` and its tests: keep or retire, then fix | 86 | 34 | Medium | feature | 3 2 2 1 2 2 2 (14) | Standard | #1768 | `areas/06-cli-pipeline-package.md` |
+| 07 | Review engine (`src/superclaude/cli/review`, without Decide) | 24 | 18 | Medium | bug | 2 1 2 1 2 1 1 (10) | Standard | #1769 | `areas/07-review-engine.md` |
+| 08 | Decide module (`src/superclaude/cli/review/decide`) and the decide skill | 41 | 24 | Medium | bug | 3 1 2 2 2 2 2 (14) | Standard | #1770 | `areas/08-decide-module.md` |
+| 09 | Issue pipeline, issue watcher, estimate and coordinator packages | 39 | 28 | Medium | bug | 2 2 2 2 2 0 1 (11) | Standard | #1771 | `areas/09-issue-flow-packages.md` |
+| 10 | Small command line packages: asks, observe, engine, evidence, recommend, sweep | 62 | 37 | Medium | bug | 3 2 2 1 2 0 1 (11) | Standard | #1772 | `areas/10-small-cli-packages.md` |
+| 11 | The same small helper written many times (safe file writer, timestamps, hashes, git runners) | 9 | 6 | Medium | feature | 2 2 1 2 2 0 1 (10) | Standard | #1773 | `areas/11-shared-helpers.md` |
+| 12 | Pull request submit package and its skill scripts | 39 | 25 | Medium | bug | 2 2 2 2 1 0 1 (10) | Standard | #1774 | `areas/12-pr-submit.md` |
+| 13 | Hook scripts and the hook settings file | 39 | 19 | High | bug | 2 2 2 2 2 0 1 (11) | Standard | #1775 | `areas/13-hooks.md` |
+| 14 | Small Python packages: pm_agent, execution, contracts, tools and the package root | 27 | 14 | Medium | bug | 2 2 2 1 1 0 1 (9) | Standard | #1776 | `areas/14-small-python-packages.md` |
+| 15 | Skill `sc-issue-protocol` (scripts and text) | 31 | 11 | Medium | bug | 2 1 2 2 2 0 1 (10) | Standard | #1777 | `areas/15-skill-issue.md` |
+| 16 | Skills for iteration planning and ClickUp | 24 | 12 | Medium | bug | 2 1 2 2 1 0 1 (9) | Standard | #1778 | `areas/16-skills-iteration.md` |
+| 17 | Skills `ccsession-tag` and `sc-crash-recovery` | 18 | 8 | High | bug | 2 1 1 2 1 0 1 (8) | Standard | #1779 | `areas/17-skills-session.md` |
+| 18 | Skills reflect, adversarial, auggie-review and troubleshoot | 56 | 25 | Medium | bug | 2 2 2 1 2 0 1 (10) | Standard | #1780 | `areas/18-skills-review-family.md` |
+| 19 | Skills brainstorm, validate-tests, workflow, implement, task, pm, recommend, confidence-check, cli-eval | 23 | 15 | Medium | bug | 2 2 2 1 2 2 2 (13) | Standard | #1781 | `areas/19-skills-planning-family.md` |
+| 20 | Skills cleanup-audit, release, release-testing, release-split, post-release, git, closeout | 33 | 18 | Medium | bug | 2 2 1 1 1 0 1 (8) | Standard | #1782 | `areas/20-skills-release-family.md` |
+| 21 | Agent files and command files | 38 | 22 | High | bug | 2 2 2 2 2 2 2 (14) | Standard | #1783 | `areas/21-agents-commands.md` |
+| 22 | Core files, rules, modes, MCP documents and output styles | 52 | 27 | High | bug | 2 2 2 2 2 2 2 (14) | Standard | #1784 | `areas/22-core-rules-modes-mcp.md` |
+| 23 | Templates and examples | 128 | 55 | Medium | feature | 2 2 1 1 2 2 2 (12) | Standard | #1785 | `areas/23-templates-examples.md` |
+| 24 | The plugin copy `plugins/superclaude` and its build: retire or regenerate | 158 | 119 | High | feature | 3 3 1 2 2 2 2 (15) | Full | #1786 | `areas/24-plugin-copy.md` |
+| 25 | The old top-level `agents/`, `commands/` and `skills/` folders | 89 | 45 | Medium | feature | 2 3 1 1 2 2 1 (12) | Standard | #1787 | `areas/25-root-copies.md` |
+| 26 | Files at the top of the repository, build setup and CI workflows | 53 | 16 | High | bug | 2 1 1 2 1 2 2 (11) | Standard | #1788 | `areas/26-root-build-ci.md` |
+| 27 | The `scripts/` folder | 21 | 9 | Medium | feature | 1 1 1 1 0 2 1 (7) | Standard | #1789 | `areas/27-scripts-folder.md` |
+| 28 | Release test records under `docs/testing` | 25 | 18 | Medium | feature | 2 2 1 2 2 2 2 (13) | Standard | #1790 | `areas/28-docs-release-records.md` |
+| 29 | Documents outside `docs/testing` | 95 | 72 | Low | feature | 2 1 2 0 1 2 2 (10) | Standard | #1791 | `areas/29-docs.md` |
+| 30 | Tests: unused test data, shared helpers, misplaced and weak tests | 20 | 16 | Low | feature | 2 0 1 0 2 0 1 (6) | Standard | #1792 | `areas/30-tests.md` |
 
 Size of each area, one line:
 

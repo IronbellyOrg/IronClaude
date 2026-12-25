@@ -8,7 +8,7 @@ What each answer does: No answer needed. A worker can plan and do this work from
 
 Risks: if nothing is done, this stays true: eight medium defects in the iteration planning and ClickUp skills (the ClickUp skill cannot read the list the planning skill writes) with workarounds. If the work is done carelessly, a file that is removed or moved while something still names it breaks tests or an install, so every removal starts with a reference search.
 
-Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md).
+Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md).
 
 ## [HUMAN]
 
@@ -59,8 +59,8 @@ Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the cons
 ## Relevant files and links
 
 - Repo: IronbellyOrg/IronClaude. Base branch: integration. Allowed files: `src/superclaude/skills/sc-iteration-plan-protocol/**`, `src/superclaude/skills/sc-iteration-clickup-protocol/**`, `tests/skills/iteration_plan/**`, `tests/skills/**` that load these scripts; keep the diff under 1,500 changed lines (deleted files not counted), or split it and say so in the pull request.
-- [areas/16-skills-iteration.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/16-skills-iteration.md): every statement of this area in full, with evidence. Read only; do not edit the report.
-- [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md): the consolidated report, with what was re-read and where the audits disagree.
+- [areas/16-skills-iteration.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/16-skills-iteration.md): every statement of this area in full, with evidence. Read only; do not edit the report.
+- [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md): the consolidated report, with what was re-read and where the audits disagree.
 - Related issues and pull requests: #1703 (the cleanup audit this follows up). #1383 open (both skills were built under invented size limits).
 
 ## Done when
@@ -91,7 +91,7 @@ You are coming in blind. Nothing is built: three audits listed these findings an
 
 ## Findings
 
-24 statements about 12 files or subjects (audit 1, the cleanup audit of 2026-12-23: 0; audit 2, the code review of 2026-12-25: 24; audit 3, the three-pass cleanup audit of 2026-12-25: 0). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/16-skills-iteration.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/16-skills-iteration.md); find a statement there by its C-number.
+24 statements about 12 files or subjects (audit 1, the cleanup audit of 2026-12-23: 0; audit 2, the code review of 2026-12-25: 24; audit 3, the three-pass cleanup audit of 2026-12-25: 0). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/16-skills-iteration.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/16-skills-iteration.md); find a statement there by its C-number.
 
 Tags: VERIFIED = re-read in the real file for the consolidated report on 2026-12-25. UNVERIFIED = a high finding or a delete, move or merge recommendation that could not be confirmed. NOT RE-READ = taken from the audit as written; read the line before you rely on it.
 

@@ -1,6 +1,6 @@
 """Render the consolidated report from catalog.json (parse.py), areas.py, verified.py and areadata.py.
 
-Run from the repository root:  uv run python .dev/audits/fable-consolidated/tools/build.py [<commit of the report>]
+Run from the repository root:  uv run python .dev/audits/fable-consolidated/tools/build.py [<commit the issue bodies link>] [<commit the comments link>]
 Writes CONSOLIDATED.md, areas/*.md, issues/*.md and raw-records.md beside the tools folder. Reads the issue numbers
 from issues/numbers.json when that file exists ({"<area key>": <number>}).
 """
@@ -21,6 +21,8 @@ from verified import FILES, HIGH_A2  # noqa: E402
 SHA = sys.argv[1] if len(sys.argv) > 1 else "ironbelly/cleanupaudit-fable"
 REPO = "IronbellyOrg/IronClaude"
 BASE = f"https://github.com/{REPO}/blob/{SHA}/.dev/audits/fable-consolidated"
+# the comments are posted after the issues exist, so they may link a later commit than the issue bodies do
+BASE2 = f"https://github.com/{REPO}/blob/{sys.argv[2] if len(sys.argv) > 2 else SHA}/.dev/audits/fable-consolidated"
 DATE = "2026-12-25"
 NUMF = OUT / "issues" / "numbers.json"
 NUMS = json.loads(NUMF.read_text()) if NUMF.exists() else {}
@@ -636,9 +638,9 @@ def comment_md(k):
     num = k[1:]
     a1, a2, a3 = counts(ents)
     L = [f"## Findings of three audits that this issue already covers", "",
-         f"Added from the consolidated report of the three code base audits (follow-up of issue 1703, the cleanup audit): [CONSOLIDATED.md]({BASE}/CONSOLIDATED.md). "
+         f"Added from the consolidated report of the three code base audits (follow-up of issue 1703, the cleanup audit): [CONSOLIDATED.md]({BASE2}/CONSOLIDATED.md). "
          f"The report found that issue {num} already covers the fault below, so no new issue was created for it. {a1 + a2 + a3} statements (audit 1: {a1}, the code review: {a2}, the three-pass cleanup audit: {a3}); "
-         f"full text in [{afile(k)}]({BASE}/{afile(k)}). Nothing here changes the scope of this issue: use the statements as extra evidence, and close them with it.", "",
+         f"full text in [{afile(k)}]({BASE2}/{afile(k)}). Nothing here changes the scope of this issue: use the statements as extra evidence, and close them with it.", "",
          "Tags: VERIFIED = re-read in the real file for the report on 2026-12-25. NOT RE-READ = taken from the audit as written.", ""]
     for x in ents:
         L.append(f"- `{x['pf']}` (strongest grade: {x['top']})")
@@ -814,7 +816,7 @@ def main():
 
     if NUMS:
         L = ["## Consolidated report of the three audits, and its sub-issues", "",
-             f"The three audits of the code base (the cleanup audit of 2026-12-23, the manual code review and the three-pass cleanup audit of 2026-12-25) are merged in one report: [CONSOLIDATED.md]({BASE}/CONSOLIDATED.md). "
+             f"The three audits of the code base (the cleanup audit of 2026-12-23, the manual code review and the three-pass cleanup audit of 2026-12-25) are merged in one report: [CONSOLIDATED.md]({BASE2}/CONSOLIDATED.md). "
              f"It lists each of the {len(CAT)} statements once, says what was re-read in the real files, and splits the work into {len(NEW)} areas. Each area is a sub-issue of this issue:", "",
              "| Sub-issue | Work area | Priority | Type |", "|---|---|---|---|"]
         L += [f"| #{NUMS[a[0]]} | {cell(TITLE[a[0]])} | {INFO[a[0]]['prio']} | {INFO[a[0]]['type']} |" for a in NEW if a[0] in NUMS]

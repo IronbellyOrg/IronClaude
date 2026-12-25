@@ -11,7 +11,7 @@ What each answer does:
 
 Risks: if nothing is done, this stays true: most of a 28-file package has no caller in the product and is loaded on every import; a planned feature decision, nothing is broken for users. If the work is done carelessly, a file that is removed or moved while something still names it breaks tests or an install, so every removal starts with a reference search.
 
-Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md).
+Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md).
 
 ## [HUMAN]
 
@@ -69,8 +69,8 @@ Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the cons
 ## Relevant files and links
 
 - Repo: IronbellyOrg/IronClaude. Base branch: integration. Allowed files: `src/superclaude/cli/pipeline/**`, `src/superclaude/cli/vocabulary.py`, `tests/pipeline/**`, `repro/**`, `tests/ci_support/timings.json`, `tests/ci_support/lanes.yaml`, `PROJECT_INDEX.json` (the one line that names `vocabulary.py`); keep the diff under 1,500 changed lines (deleted files not counted), or split it and say so in the pull request.
-- [areas/06-cli-pipeline-package.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/06-cli-pipeline-package.md): every statement of this area in full, with evidence. Read only; do not edit the report.
-- [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md): the consolidated report, with what was re-read and where the audits disagree.
+- [areas/06-cli-pipeline-package.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/06-cli-pipeline-package.md): every statement of this area in full, with evidence. Read only; do not edit the report.
+- [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md): the consolidated report, with what was re-read and where the audits disagree.
 - Related issues and pull requests: #1703 (the cleanup audit this follows up). The audit sub-issue (imports `pipeline/models.py`); the reflect, eval and Decide sub-issues import `pipeline/process.py`.
 
 ## Done when
@@ -104,7 +104,7 @@ You are coming in blind. Nothing is built: three audits listed these findings an
 
 ## Findings
 
-86 statements about 34 files or subjects (audit 1, the cleanup audit of 2026-12-23: 25; audit 2, the code review of 2026-12-25: 42; audit 3, the three-pass cleanup audit of 2026-12-25: 19). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/06-cli-pipeline-package.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/06-cli-pipeline-package.md); find a statement there by its C-number.
+86 statements about 34 files or subjects (audit 1, the cleanup audit of 2026-12-23: 25; audit 2, the code review of 2026-12-25: 42; audit 3, the three-pass cleanup audit of 2026-12-25: 19). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/06-cli-pipeline-package.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/06-cli-pipeline-package.md); find a statement there by its C-number.
 
 Tags: VERIFIED = re-read in the real file for the consolidated report on 2026-12-25. UNVERIFIED = a high finding or a delete, move or merge recommendation that could not be confirmed. NOT RE-READ = taken from the audit as written; read the line before you rely on it.
 

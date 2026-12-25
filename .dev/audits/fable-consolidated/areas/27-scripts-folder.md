@@ -2,7 +2,7 @@
 
 Part of the consolidated report `.dev/audits/fable-consolidated/CONSOLIDATED.md` (written 2026-12-25). This file holds 21 statements of the three audits about 9 files or subjects: audit 1 (cleanup audit of 2026-12-23) 4, audit 2 (code review of 2026-12-25) 9, audit 3 (three-pass cleanup audit of 2026-12-25) 8. Each statement appears here and nowhere else in the report.
 
-Sub-issue: see CONSOLIDATED.md (Medium, feature). Issue text: `.dev/audits/fable-consolidated/issues/27-scripts-folder.md`.
+Sub-issue: #1789 (Medium, feature). Issue text: `.dev/audits/fable-consolidated/issues/27-scripts-folder.md`.
 
 Tags: VERIFIED = this report read the file and line again on 2026-12-25 and the claim holds. UNVERIFIED = the claim is a high finding or a delete, move or merge recommendation that this report could not confirm. NOT RE-READ = taken from the audit as written. Statements are sorted by grade inside each file.
 

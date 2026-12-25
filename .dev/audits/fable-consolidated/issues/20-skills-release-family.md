@@ -8,7 +8,7 @@ What each answer does: No answer needed. A worker can plan and do this work from
 
 Risks: if nothing is done, this stays true: the inventory script of `/sc:cleanup-audit` numbers its batches wrongly (seen live on 2026-12-25) and every release-testing command refuses once the repository has 500 open issues; there are workarounds. If the work is done carelessly, a file that is removed or moved while something still names it breaks tests or an install, so every removal starts with a reference search.
 
-Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md).
+Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the consolidated report of the three audits: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md).
 
 ## [HUMAN]
 
@@ -60,8 +60,8 @@ Follow-up of issue 1703 (cleanup audit). It is one of the work areas of the cons
 ## Relevant files and links
 
 - Repo: IronbellyOrg/IronClaude. Base branch: integration. Allowed files: `src/superclaude/skills/sc-cleanup-audit-protocol/**`, `sc-release-protocol/**`, `sc-release-testing-protocol/**`, `sc-release-split-protocol/**`, `sc-post-release-protocol/**`, `sc-git-protocol/**`, `sc-closeout-protocol/**`, `sc-release-prep-protocol/**` (all under `src/superclaude/skills/`), the tests that load these scripts; keep the diff under 1,500 changed lines (deleted files not counted), or split it and say so in the pull request.
-- [areas/20-skills-release-family.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/20-skills-release-family.md): every statement of this area in full, with evidence. Read only; do not edit the report.
-- [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md): the consolidated report, with what was re-read and where the audits disagree.
+- [areas/20-skills-release-family.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/20-skills-release-family.md): every statement of this area in full, with evidence. Read only; do not edit the report.
+- [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md): the consolidated report, with what was re-read and where the audits disagree.
 - Related issues and pull requests: #1703 (the cleanup audit this follows up). #1468 and #1476 open (release pipeline); #429 open (post-release suite).
 
 ## Done when
@@ -93,7 +93,7 @@ You are coming in blind. Nothing is built: three audits listed these findings an
 
 ## Findings
 
-33 statements about 18 files or subjects (audit 1, the cleanup audit of 2026-12-23: 0; audit 2, the code review of 2026-12-25: 29; audit 3, the three-pass cleanup audit of 2026-12-25: 4). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/20-skills-release-family.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/20-skills-release-family.md); find a statement there by its C-number.
+33 statements about 18 files or subjects (audit 1, the cleanup audit of 2026-12-23: 0; audit 2, the code review of 2026-12-25: 29; audit 3, the three-pass cleanup audit of 2026-12-25: 4). The lines below are shortened. The full text of each statement, with the quoted evidence, the cause and the proposed fix, is in [areas/20-skills-release-family.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/areas/20-skills-release-family.md); find a statement there by its C-number.
 
 Tags: VERIFIED = re-read in the real file for the consolidated report on 2026-12-25. UNVERIFIED = a high finding or a delete, move or merge recommendation that could not be confirmed. NOT RE-READ = taken from the audit as written; read the line before you rely on it.
 
