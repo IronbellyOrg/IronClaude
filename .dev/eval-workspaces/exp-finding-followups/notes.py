@@ -21,6 +21,7 @@ STAGE_SIZE = 15
 PILOT_SIZE = 3
 
 GRADES = ("medium", "minor", "note", "low")
+_GRADE = re.compile(rf"({'|'.join(GRADES)})\d*:?", re.IGNORECASE)
 _TAG_A = re.compile(r"A\d+")
 _TAG_R = re.compile(r"r\d+-\d+")
 _CITE = re.compile(r"(?P<path>[^\s:]+):(?P<first>\d+(?:-\d+)?)(?:,\d+(?:-\d+)?)*")
@@ -28,9 +29,9 @@ _NOTES = re.compile(r"\.dev/tasks/done/([^/]+)/artifacts/retries/([^/]+)/notes\.
 
 
 def _grade(word):
-    """Return the lower-case grade if the word is a grade (a trailing colon is allowed)."""
-    bare = word[:-1] if word.endswith(":") else word
-    return bare.lower() if bare.lower() in GRADES else ""
+    """Return the lower-case grade if the word is a grade (a glued counter, as note1, and a trailing colon are allowed)."""
+    match = _GRADE.fullmatch(word)
+    return match[1].lower() if match else ""
 
 
 def _cite(text):
@@ -60,8 +61,11 @@ def parse_notes(text, package, task, notes_path):
             skipped.append((notes_path, number, "dispute"))
             continue
         at = 0
-        if len(words) > 1 and _TAG_A.fullmatch(words[0]) and _TAG_R.fullmatch(words[1]):
-            at = 2
+        if _TAG_A.fullmatch(words[0]):
+            at = 2 if len(words) > 1 and _TAG_R.fullmatch(words[1]) else 1
+            # After a tag, one plain word (letters and hyphens only, as gate or impl-note) may come first.
+            if at < len(words) and not _grade(words[at]) and words[at].replace("-", "").isalpha():
+                at += 1
         # A finding id is one word with a digit; a word without one is never an id.
         if at < len(words) and not _grade(words[at]) and any(c.isdigit() for c in words[at]):
             at += 1
@@ -133,7 +137,11 @@ def landing_files(repo, landing):
 
 
 def resolve_path(repo, commit, package, path_raw, landing):
-    """Return (path at the commit, rule name) for a path cited in a finding."""
+    """Return (path at the commit, rule name) for a path cited in a finding.
+
+    After a rewrite (./x or to-do) that does not exist, the ending rules see the whole
+    rewritten path, never the part after the rewrite prefix.
+    """
     if not path_raw or path_raw.startswith("/") or ".." in path_raw:
         return "", "unresolved"
     path, rule = path_raw, "exact"
@@ -205,7 +213,7 @@ def build_pool(repo, commit):
         entry = packages.setdefault(
             package, {"findings": [], "landings": [], "unparsed": [], "skipped": {"superseded": 0, "dispute": 0}}
         )
-        entry["findings"] += [(row["id"], notes_path, row["line"]) for row in findings]
+        entry["findings"] += [(row["id"], notes_path, row["line"], row["grade"]) for row in findings]
         entry["landings"].append(landing_commit(repo, commit, notes_path))
         entry["unparsed"] += [list(pair) for pair in unparsed]
         for _, _, reason in skipped:
@@ -233,6 +241,9 @@ def build_pool(repo, commit):
 
 def build_cases(repo, commit):
     """Check the line counts, build the pool, draw 33 packages and cap their findings."""
+    # A shallow clone reports its boundary commit as the one that added every older file.
+    if _git(repo, "rev-parse", "--is-shallow-repository").strip() != "false":
+        raise ValueError("shallow clone: fetch the full history first")
     check = line_check(repo, commit)
     if check["mismatches"]:
         raise ValueError(f"line count mismatch in {check['mismatches'][0]}")
@@ -241,6 +252,8 @@ def build_cases(repo, commit):
     if len(pool) < len(roles):
         raise ValueError(f"the pool holds {len(pool)} packages, {len(roles)} are needed")
     age_groups = {"7-13": 0, "14-20": 0, "21+": 0}
+    # Per grade, over the 30 stage packages only (the pilot is never scored).
+    stage_grades = {"kept": dict.fromkeys(GRADES, 0), "not_assessed": dict.fromkeys(GRADES, 0)}
     entries = []
     drawn = sorted(pool, key=lambda name: _sha(f"{SEED}:{name}"))[: len(roles)]
     for order, (package, role) in enumerate(zip(drawn, roles), 1):
@@ -248,6 +261,8 @@ def build_cases(repo, commit):
         ranked = sorted(entry["findings"], key=lambda item: _sha(f"{SEED}:{item[1]}:{item[2]}"))
         keep = {item[0] for item in ranked[:CAP]}
         kept = [item[0] for item in entry["findings"] if item[0] in keep]
+        for item in entry["findings"] if role != "pilot" else ():
+            stage_grades["kept" if item[0] in keep else "not_assessed"][item[3]] += 1
         age = entry["age_days"]
         age_groups["7-13" if age < 14 else "14-20" if age < 21 else "21+"] += len(kept)
         entries.append({
@@ -263,7 +278,8 @@ def build_cases(repo, commit):
             "unparsed": check["unparsed"], "mismatches": len(check["mismatches"]),
         },
         "no_landing_commit": no_landing, "packages": entries, "pool_commit": commit, "pool_size": len(pool),
-        "removed_by_floor": removed, "seed": SEED, "unparsed_all": sorted(check["unparsed_all"]),
+        "removed_by_floor": removed, "seed": SEED, "stage_grade_counts": stage_grades,
+        "unparsed_all": sorted(check["unparsed_all"]),
     }
 
 

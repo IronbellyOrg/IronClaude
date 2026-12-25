@@ -66,10 +66,29 @@ def test_other_finding_forms():
     assert one("Note: the plan cites a moved line")["grade"] == "note"
 
 
-def test_word_without_digit_is_not_a_finding_id():
-    for word in ("advisory", "impl-note", "caveat"):
-        findings, skipped, unparsed = parse(f"A1 r1-1 {word} note some text")
-        assert (findings, skipped, unparsed) == ([], [], [(NPATH, 2)])
+def test_one_plain_word_after_the_tag_and_a_grade_with_a_counter():
+    """Real lines of drawn packages at the pool commit (second review of pull request 1898, M2)."""
+    row = one("A1 r1-1 note1 tests/skills/iteration_clickup/test_inputs_contract.py:496-500 ac=scope n,n,n,n the check")
+    assert (row["grade"], row["lines"]) == ("note", "496-500")
+    assert row["text"].startswith("tests/skills/iteration_clickup/test_inputs_contract.py:496-500 ac=scope")
+    row = one("A1 gate note tests/unit/test_ccsession_tiers.py:2545 ac=scope n,n,n,n the Task 4 whole-suite run")
+    assert (row["grade"], row["path_raw"]) == ("note", "tests/unit/test_ccsession_tiers.py")
+    row = one("A1 r1-1 impl-note note src/superclaude/cli/coord_standing/decide.py:288 ac=scope n,n,n,n the plan")
+    assert (row["grade"], row["lines"]) == ("note", "288")
+    for word in ("advisory", "caveat"):
+        assert one(f"A1 r1-1 {word} note some text")["text"] == "some text"
+
+
+def test_lines_that_stay_unparsed():
+    for line in (
+        "advisory note some text",  # a plain word counts only after a tag
+        "A1 r1-1 gap advisory scripts/release_prep.py:564 A propose with no version",  # no grade word
+        "A1 r1-1 gap extra note some text",  # two plain words
+        "A1 r1-1 F1.1 blocking resolved: a tag still not local after the fetch",  # a fixed blocker
+        "A3 r3-1 F3.1 blocking-fixed-after-cap refs/return-contract.md:7 ac=T14.AC2 n,y,n,n",
+        "A3 r3-1 none: no new finding",
+    ):
+        assert parse(line) == ([], [], [(NPATH, 2)])
 
 
 def test_superseded_line_is_skipped():
@@ -104,7 +123,7 @@ def test_counts_add_up_for_a_mixed_file():
         "A2 dispute (advice-2-a.md): F1.2 minor some reason",
         "",
         "   \t",
-        "A1 r1-1 advisory note some text",
+        "A1 r1-1 gap advisory some text",
         "UNVERIFIED (as decided by the owner)",
         "N1 low some text",
     ]
@@ -193,6 +212,7 @@ ROOT_FILES = {
     ".dev/tasks/done/pA/moved.md": "moved\n",
     "src/exact.py": "x = 1\n",
     "lib/only/unique.py": "x = 1\n",
+    "copy/.dev/tasks/done/pA/gone.md": "a copy of a package file that is gone\n",
     "m/dup.py": "x = 1\n",
     "n/dup.py": "x = 1\n",
 }
@@ -253,6 +273,9 @@ def test_landing_files_of_a_merge_and_of_the_first_commit(merged):
         ("missing/nothing.py", "root", ("", "unresolved")),
         ("./artifacts/none.log", "root", ("", "unresolved")),
         ("./only/unique.py", "root", ("", "unresolved")),
+        # The rewritten path does not exist: the ending rule sees the whole rewritten path.
+        ("./gone.md", "root", ("copy/.dev/tasks/done/pA/gone.md", "unique-ending")),
+        (".dev/tasks/to-do/pA/gone.md", "root", ("copy/.dev/tasks/done/pA/gone.md", "unique-ending")),
         ("", "root", ("", "unresolved")),
         ("/src/exact.py", "root", ("", "unresolved")),
         ("src/../src/exact.py", "root", ("", "unresolved")),
@@ -394,6 +417,26 @@ def test_package_without_landing_commit_is_listed_apart(drawn, monkeypatch):
     assert "q00" not in pool
 
 
+def test_shallow_clone_is_refused(drawn, tmp_path):
+    repo, commit = drawn
+    git(tmp_path, "clone", "-q", "--depth", "2", f"file://{repo}", "shallow")
+    with pytest.raises(ValueError, match="shallow clone: fetch the full history first"):
+        notes.build_cases(tmp_path / "shallow", commit)
+
+
+def test_stage_grade_counts_leave_the_pilot_out(drawn):
+    repo, commit = drawn
+    data = notes.build_cases(repo, commit)
+    grades = {"a14": ["note", "minor"], "a21": ["note", "low", "medium"]}
+    kept = dict.fromkeys(notes.GRADES, 0)
+    for entry in data["packages"][:30]:
+        for grade in grades.get(entry["package"], ["note"] * len(entry["kept"])):
+            kept[grade] += 1
+    lost = 0 if "c25" in [entry["package"] for entry in data["packages"][30:]] else 5
+    assert data["stage_grade_counts"] == {"kept": kept, "not_assessed": dict(dict.fromkeys(notes.GRADES, 0), note=lost)}
+    assert list(data["stage_grade_counts"]["kept"]) == ["medium", "minor", "note", "low"]
+
+
 def test_cap_keeps_the_same_twenty(drawn):
     repo, commit = drawn
     by_name = {entry["package"]: entry for entry in notes.build_cases(repo, commit)["packages"]}
@@ -429,7 +472,7 @@ def test_age_groups_order_roles_and_entries(drawn):
     assert (data["pool_commit"], data["seed"], data["cap"], data["age_floor_days"]) == (commit, "1674", 20, 7)
     assert sorted(data) == [
         "age_floor_days", "age_groups", "cap", "line_check", "no_landing_commit", "packages", "pool_commit",
-        "pool_size", "removed_by_floor", "seed", "unparsed_all",
+        "pool_size", "removed_by_floor", "seed", "stage_grade_counts", "unparsed_all",
     ]
 
 
@@ -458,7 +501,7 @@ def test_write_cases_is_byte_identical_and_one_package_per_line(drawn, tmp_path)
     lines = text.split("\n")
     assert (lines[0], lines[-2], lines[-1]) == ("{", "}", "")
     assert sum(1 for line in lines if line.startswith('{"age_days"')) == 33
-    assert len(lines) == 11 + 33 + 1 + 3
+    assert len(lines) == 12 + 33 + 1 + 3
     assert [line.split(":")[0] for line in lines if line.startswith('"')] == [
         f'"{key}"' for key in sorted(json.loads(text))
     ]

@@ -166,6 +166,7 @@ All proposed numbers are kept. Each line now has an exact meaning:
 | P5 | 0 | Drafts with a serious mark from both readers, plus drafts with a single serious mark that its one check did not clear (2.6). |
 
 - **Why keep 10:** the 7-day pool holds 59 `medium` and 208 `minor` findings among 878. If the cap cuts evenly, 30 packages keep roughly 19 and 66 of them. Ten is reachable without being automatic.
+- **Measured on 2026-12-25 (second review of pull request 1898, coordinator decision: the hash-only cap of section 2.1 stays):** the cap does not cut evenly. The 30 stage packages keep 12 `medium`, 58 `minor` and 260 `note` findings (330), and 37 `medium`, 59 `minor` and 157 `note` findings are listed as not assessed; six capped packages hold 48 of the 49 `medium` findings of the 30. So about a quarter of the `medium` findings are assessed, and P1 rests mostly on `minor` and `note` lines. `cases.json` carries both counts per grade (`stage_grade_counts`) and the result prints them (FR-16).
 - **Why keep 60% and 10%:** no local data supports another number, and the pilot must not be used to tune them.
 - **Short history:** handled by the age floor and a printed limit, not by lowering a number.
 
@@ -232,7 +233,7 @@ During the scored run every output stays in `local/`. The helpers read and searc
 **Reading and drawing**
 
 - **FR-1** List the notes files from the git tree of the pool commit, not from the working folder.
-- **FR-2** Parse a line as a finding when, after an optional `A<k> r<k>-<j>` tag and an optional finding id, the next word is `medium`, `minor`, `note` or `low`. Skip and count `superseded ` and dispute lines. Store every other non-empty line after line 1 as unparsed, with file and line number.
+- **FR-2** Parse a line as a finding when, after an optional `A<k> r<k>-<j>` tag and an optional finding id, the next word is `medium`, `minor`, `note` or `low`. Two more shapes count since 2026-12-25 (second review of pull request 1898): a grade with a counter glued to it (`note1`), and, after a tag (`A<k>` alone also counts as one), one plain word of letters and hyphens before the id or the grade (`A1 gate note`, `A1 r1-1 impl-note note`). A line whose id is followed by a status word (`blocking resolved:`, `blocking-fixed-after-cap`) is a fixed blocking finding and stays unparsed. Skip and count `superseded ` and dispute lines. Store every other non-empty line after line 1 as unparsed, with file and line number.
 - **FR-3** Give each finding a stable id made of package, task and line number, and find its landing commit.
 - **FR-4** Resolve paths with the six rules of 2.3 and record which rule matched.
 - **FR-5** Draw packages and findings exactly as in 2.1. Two runs give a byte-identical `cases.json`. `cases.json` lists the packages the 7-day floor removed, the number of findings per age group, and every finding outside the cap as "not assessed".
@@ -256,7 +257,7 @@ During the scored run every output stays in `local/`. The helpers read and searc
 - **FR-14** Reject a reply when the served model is not the one in `pass-rule.json`, the JSON does not parse, an item is missing, or the leak check of 2.7 fails (a search with no path, or a read or search outside the export and the helper's own packet). Send the same packet once more. After a second rejection, record the packet as failed with its reason.
 - **FR-15** The scorer computes P1 to P5, arm A, arm B, the controls, the outcome of the serious-mark checks, the "incomplete" limits and the stop rule from `answers.csv`, `ratings.csv`, `cases.json` and `pass-rule.json` alone, and never calls a model.
 - **FR-16** `result.md` gives every number per package and per arm; the lowest, middle and highest value per package; tokens and wall time per call and in total; all counts of lines not parsed, paths not resolved, answers whose proof failed, failed packets and packages left out, with reasons; and the limits. It also prints:
-  - the packages the 7-day floor removed, the findings per age group and the findings "not assessed";
+  - the packages the 7-day floor removed, the findings per age group, the findings "not assessed", and the number of findings kept and not assessed per grade in the 30 stage packages (`stage_grade_counts` of `cases.json`);
   - each pass line per original grade (`medium`, `minor`, `note`, `low`) as information, while the verdict uses the totals only;
   - the three counts of `fixed`: kind (a), kind (b) and "code removed";
   - how many of the confirmed problems of P1 are drafts and how many are `needs a decision` items;
