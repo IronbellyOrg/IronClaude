@@ -5640,6 +5640,26 @@ def test_two_backups_in_one_second_are_both_kept(
     assert settings.with_name(backups[1]).read_bytes() == after_first
 
 
+def test_backup_is_not_written_through_a_dangling_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A link to a missing file at the backup name is a taken name: the copy must
+    # not follow it out of the settings folder.
+    module = _retention_module()
+    monkeypatch.setattr(module.time, "strftime", lambda *_: "20260101T000000Z")
+    settings = _user_settings(tmp_path, {"theme": "dark"})
+    raw = settings.read_bytes()
+    outside = tmp_path / "outside-victim.txt"
+    link = settings.with_name("settings.json.bak.20260101T000000Z")
+    link.symlink_to(outside)
+    backup = module.write_settings(settings, {"theme": "dark", "step": 1})
+    assert backup.name == "settings.json.bak.20260101T000000Z-2"
+    assert backup.is_file() and not backup.is_symlink()
+    assert backup.read_bytes() == raw
+    assert link.is_symlink()
+    assert not outside.exists()
+
+
 def test_install_sh_stops_when_the_backup_cannot_be_written(tmp_path: Path) -> None:
     # The real settings file has a name so long that a stamped backup name beside
     # it is longer than the file system allows.

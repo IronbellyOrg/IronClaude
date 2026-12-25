@@ -170,7 +170,7 @@ def write_settings(target: Path, data: dict):
         # backup in the same second gets -2, -3, so no earlier backup is overwritten.
         backup = target.with_name(target.name + ".bak." + stamp)
         n = 1
-        while backup.exists():
+        while os.path.lexists(backup):  # a dangling link at the name is taken too
             n += 1
             backup = target.with_name("%s.bak.%s-%d" % (target.name, stamp, n))
         shutil.copy2(target, backup)
