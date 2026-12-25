@@ -1,0 +1,20 @@
+temporary home: /tmp/tmp.2nfD2WOe6B
+settings file before the run (/tmp/tmp.2nfD2WOe6B/.claude/settings.json):
+{"enabledPlugins": {"understand-anything@understand-anything": false}}
+$ uv run env -u CLAUDE_CONFIG_DIR -u XDG_CACHE_HOME -u PLAYWRIGHT_BROWSERS_PATH HOME="/tmp/tmp.2nfD2WOe6B" python .dev/tasks/to-do/TASK-WF-plan03PinnedPlug-20261225-195735/artifacts/t6_by_hand.py "/tmp/tmp.2nfD2WOe6B"
+enabledPlugins before: {'understand-anything@understand-anything': False}
+step ok: True
+step message: ✅ Settings defaults: added 28 (outputStyle, model, effortLevel, alwaysThinkingEnabled, verbose, teammateMode, agentPushNotifEnabled, skipDangerousModePermissionPrompt, skillListingBudgetFraction, enableArtifact, env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION, env.PONYTAIL_DEFAULT_MODE, modelSettings.gpt-6.3-astra, modelSettings.gpt-6-astra, modelSettings.gpt-6.1-sol, modelSettings.gpt-6-sol, modelSettings.gpt-5.6-sol, enabledPlugins.frontend-design@claude-plugins-official, enabledPlugins.playwright@claude-plugins-official, enabledPlugins.notion@claude-plugins-official, enabledPlugins.dropbox@claude-plugins-official, enabledPlugins.google-cloud-storage@claude-plugins-official, enabledPlugins.skill-creator@claude-plugins-official, enabledPlugins.understand-anything@ironclaude, enabledPlugins.ponytail@ironclaude, enabledPlugins.typesafe@ironclaude, extraKnownMarketplaces.claude-plugins-official)
+💾 Backup: /tmp/tmp.2nfD2WOe6B/.claude/settings.json.bak.20261225T204521Z
+enabledPlugins after:
+  dropbox@claude-plugins-official: true
+  frontend-design@claude-plugins-official: true
+  google-cloud-storage@claude-plugins-official: true
+  notion@claude-plugins-official: true
+  playwright@claude-plugins-official: false
+  ponytail@ironclaude: true
+  skill-creator@claude-plugins-official: true
+  typesafe@ironclaude: true
+  understand-anything@ironclaude: false
+  understand-anything@understand-anything: false
+rc=0

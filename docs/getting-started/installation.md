@@ -444,9 +444,39 @@ server cannot start a browser. So `superclaude install` sets
 newest complete Chromium in Playwright's browser folder) under `env` in
 `~/.claude/settings.json`, even while the plugin is off, so turning it on works
 at once. When no Chromium is installed it first runs
-`npx -y playwright install chromium --no-shell` within the same 30-second
+`npx -y playwright@1.66.1 install chromium --no-shell` within the same 30-second
 budget. A browser you set yourself in settings `env` is kept. macOS and other
 systems are left alone.
+
+**Understand-Anything.** `understand-anything@ironclaude` is Understand-Anything
+v2.10.6 from `Lum1104/Understand-Anything`, pinned to commit
+`526d0b2a29bb4d63855e4f11e1bb2d9f6d219370` and installed through the same
+`ironclaude` marketplace as Ponytail (below). At that commit the plugin registers
+three hooks. Two of them act only in a project whose own
+`.understand-anything/config.json` (or `.ua/config.json`) has `autoUpdate` set to
+`true`: they then tell Claude to refresh that project's knowledge graph without
+asking. The third asks GitHub, normally once a day, whether a newer release
+exists; it sends no project data, keeps the answer in
+`~/.understand-anything/update-check.json`, and does nothing when
+`UA_NO_UPDATE_CHECK`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or `CI` is set
+to a true value. Its notice about a newer release is written for the unpinned
+copy: the pinned copy moves only when an IronClaude release moves the pin. To opt
+out, set `"understand-anything@ironclaude": false` under `enabledPlugins` in
+`~/.claude/settings.json`.
+
+**Moving from the unpinned `understand-anything@understand-anything`.** Earlier
+versions of IronClaude installed the unpinned
+`understand-anything@understand-anything` from the `Lum1104/Understand-Anything`
+marketplace. On such a workspace the next `superclaude install` or
+`superclaude update` adds the pinned `understand-anything@ironclaude` beside it,
+so both are enabled. If you had set the old key to `false`, the new key is added
+as `false` too. The installer leaves the old copy alone, because it cannot tell
+whether it or you added it, and, while both are on, prints a line on every run
+that finds the `claude` program. To keep only the pinned copy, run:
+
+```bash
+claude plugin marketplace remove understand-anything
+```
 
 **TypeSafe.** `typesafe@ironclaude` is the TypeSafe Jev agent skill v0.6.2 from
 `typesafe-ai/skills`, pinned to commit `302eea662c54bca6730873fe245bec1d69ebc23d`
@@ -622,7 +652,7 @@ reported by name and installed on a later run.
 
 ## Settings the installer fills in
 
-`superclaude install` and `superclaude update` merge the defaults below into `~/.claude/settings.json`. A key is added only when it is absent: a value you already set is never changed. Inside `env`, `enabledPlugins`, `extraKnownMarketplaces` and `modelSettings`, each name is checked on its own. A run that changes the file first copies it to `settings.json.bak.<UTC time>`. On a clean home folder the installer adds 29 entries (the 10 top-level keys, 3 `env` names, 5 `modelSettings` models, 9 plugins and 2 marketplaces below). The source of this list is `src/superclaude/cli/user_settings_defaults.json`. This page does not explain what each Claude Code setting does; Claude Code's own documentation does.
+`superclaude install` and `superclaude update` merge the defaults below into `~/.claude/settings.json`. A key is added only when it is absent: a value you already set is never changed. Inside `env`, `enabledPlugins`, `extraKnownMarketplaces` and `modelSettings`, each name is checked on its own. A run that changes the file first copies it to `settings.json.bak.<UTC time>`. On a clean home folder the installer adds 28 entries (the 10 top-level keys, 3 `env` names, 5 `modelSettings` models, 9 plugins and 1 marketplace below). The source of this list is `src/superclaude/cli/user_settings_defaults.json`. This page does not explain what each Claude Code setting does; Claude Code's own documentation does.
 
 | Key | Value the installer adds | Notes |
 |---|---|---|
@@ -646,13 +676,12 @@ reported by name and installed on a later run.
 | `enabledPlugins.dropbox@claude-plugins-official` | `true` | |
 | `enabledPlugins.google-cloud-storage@claude-plugins-official` | `true` | |
 | `enabledPlugins.skill-creator@claude-plugins-official` | `true` | See the skill-creator paragraph above |
-| `enabledPlugins.understand-anything@understand-anything` | `true` | |
+| `enabledPlugins.understand-anything@ironclaude` | `true` | Pinned; see the Understand-Anything paragraph above |
 | `enabledPlugins.ponytail@ironclaude` | `true` | Pinned; see the Ponytail paragraph above |
 | `enabledPlugins.typesafe@ironclaude` | `true` | Pinned; see the TypeSafe paragraph above |
 | `extraKnownMarketplaces.claude-plugins-official` | GitHub repository `anthropics/claude-plugins-official` | |
-| `extraKnownMarketplaces.understand-anything` | GitHub repository `Lum1104/Understand-Anything` | |
 
-Two things work differently. The `ironclaude` marketplace (the pins for Ponytail and TypeSafe) is not copied into your settings: the installer writes it to `~/.claude/ironclaude-marketplace/` and registers it with `claude plugin marketplace add`. And on a machine whose settings already had the Playwright plugin turned on, the installer turns it off once and records that in `~/.claude/.superclaude-playwright-off`; it does not touch it again.
+Two things work differently. The `ironclaude` marketplace (the pins for Ponytail, TypeSafe and Understand-Anything) is not copied into your settings: the installer writes it to `~/.claude/ironclaude-marketplace/` and registers it with `claude plugin marketplace add`. And on a machine whose settings already had the Playwright plugin turned on, the installer turns it off once and records that in `~/.claude/.superclaude-playwright-off`; it does not touch it again.
 
 To keep your own value for any key above, set it in `~/.claude/settings.json`: the installer never changes a key that is present, but it adds a key you deleted back on the next run. `skillListingBudgetFraction` and `enableArtifact` are new in 6.4.0, as is `typesafe@ironclaude`; on a home folder that held a genuine `v6.1.0` install, the 6.4.0 install added exactly those three entries and turned Playwright off (`docs/testing/v6.4.0/c-e2e-transcript.txt`, line 1565).
 

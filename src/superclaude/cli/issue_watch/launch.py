@@ -316,10 +316,10 @@ def _lists_orca_cli(result: CommandResult) -> bool:
 
     Accepted only for exit 0, a JSON object, ``topics`` a list of ``dict``
     elements and one element named ``orca-cli``. Every other shape is False,
-    never an exception (DF-36, C19: with exit 0 the original ``_find_orca`` raises
-    on a ``topics`` that is null, an int, a bool, a non-empty str or dict, or a
-    list with a non-dict element before any ``orca-cli`` dict; an empty str, an
-    empty dict and a list with the ``orca-cli`` dict first do not raise).
+    never an exception (DF-36, C19). The original ``_find_orca`` does not raise
+    on a malformed ``topics`` either and gives the same answer, with one
+    difference left: for a list with a non-dict element beside an ``orca-cli``
+    dict it skips that element and accepts, while this function rejects.
     """
     if result.timed_out or result.spawn_error is not None or result.returncode != 0:
         return False

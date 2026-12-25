@@ -1,0 +1,14 @@
+== ls-remote tag
+526d0b2a29bb4d63855e4f11e1bb2d9f6d219370	refs/tags/v2.10.6
+== newest tags
+526d0b2a29bb4d63855e4f11e1bb2d9f6d219370	refs/tags/v2.10.6
+8a7c81be75d4a25b39c5c403f8de51a62f77c9a2	refs/tags/v2.10.1
+912b66b82b3958a297df22a6f6d88546ee4a5f89	refs/tags/v2.10.0
+b861852dda79273bd9d2e01c3160d42e2df510d2	refs/tags/v2.9.8
+f08763d11d0202a8a8f52b5dedda6d1b2e2ebac8	refs/tags/v2.9.0
+9d1318a0e700cb8242be5046b8ca90f95167e4d7	refs/tags/v2.7.3
+2320ac91037b3abfb0d04e3e76623440b18079ec	refs/tags/v2.5.0
+ca5e3b8e21d611a129b27c6a0c24f15bab460ba0	refs/tags/v2.3.1
+== fetched
+526d0b2a29bb4d63855e4f11e1bb2d9f6d219370
+folder: /tmp/ua-review.Mex4E41u

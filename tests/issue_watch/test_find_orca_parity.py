@@ -4,18 +4,18 @@ The original is driven by monkeypatching ``shutil.which`` and ``subprocess.run``
 inside ``install_user_setup``; ``launch.find_orca`` is driven through a
 ``FakeRunner`` and a dict-based ``which``. Both see the same probe replies.
 
-Where the original returns, both must return the same candidate. Where the
-original raises (with exit 0, a probe reply whose ``topics`` is null, an int, a
-bool, a non-empty str, a non-empty dict, or a list with a non-dict element before
-any ``orca-cli`` dict), ``launch.find_orca`` is only required to reject without
-raising (DF-36, C19). An empty str or dict has no elements, so the original
-returns there and the two functions agree (``_SAME_RESULT``). The difference is
-on purpose: the original reads ``topics`` outside its ``try`` at
-``install_user_setup.py:219``, so it raises ``AttributeError`` or ``TypeError``
-there, while ``launch.find_orca`` is meant to give None. A top-level JSON list (or any non-object top level) is not a
-difference: the original's ``AttributeError`` from ``.get`` is caught inside its
-``try`` at ``install_user_setup.py:216-217``, so it skips the candidate, and both
-functions return the same result.
+Both must return the same candidate, and neither raises on a malformed reply
+(DF-36, C19). With exit 0 and a probe reply whose ``topics`` is null, an int, a
+bool, a non-empty str, a non-empty dict, or a list whose elements are all
+non-dicts, both reject the candidate (``_MALFORMED_TOPICS``): the original reads
+``topics`` inside its ``try`` and counts only a dict named ``orca-cli``. An empty
+str or dict has no elements, so the two functions agree there too
+(``_SAME_RESULT``). One difference is left and pinned: for a list that holds a
+non-dict element beside an ``orca-cli`` dict, before it or after it, the original
+skips that element and accepts the candidate, while ``launch.find_orca`` rejects
+any list that holds a non-dict element. A top-level JSON list (or any non-object top level) is not a difference:
+the original's ``AttributeError`` from ``.get`` is caught inside its ``try``, so
+it skips the candidate, and both functions return the same result.
 """
 
 from __future__ import annotations
@@ -67,8 +67,8 @@ _SAME_RESULT: dict[str, tuple[str, int]] = {
 
 _FOUND = {"orca_cli_topic", "orca_cli_topic_after_others", "orca_cli_topic_extra_keys"}
 
-# The original raises on each of these (exit 0 so that it reads ``topics``).
-_ORIGINAL_RAISES: dict[str, str] = {
+# Malformed ``topics`` (exit 0 so that both read it); neither function raises.
+_MALFORMED_TOPICS: dict[str, str] = {
     "topics_null": json.dumps({"topics": None}),
     "topics_int": json.dumps({"topics": 5}),
     "topics_bool": json.dumps({"topics": True}),
@@ -82,6 +82,11 @@ _ORIGINAL_RAISES: dict[str, str] = {
         {"topics": [1, {"name": "orca-cli"}]},
     ),
 }
+
+# The one reply of the table the two functions answer differently.
+_ORIGINAL_ACCEPTS = "non_dict_before_orca_cli"
+# The same difference with the non-dict element after the ``orca-cli`` dict.
+_NON_DICT_AFTER_ORCA_CLI = json.dumps({"topics": [{"name": "orca-cli"}, 1]})
 
 
 def _original(monkeypatch, replies: dict[str, tuple[str, int]]):
@@ -145,7 +150,7 @@ def _launched(fake_runner, replies: dict[str, tuple[str, int]]):
 def test_ac25_find_orca_same_answer_as_the_original__fr013_nfr014(
     case, monkeypatch, fake_runner
 ) -> None:
-    """AC-25 FR-013 NFR-014: both give the same candidate where the original returns."""
+    """AC-25 FR-013 NFR-014: both give the same candidate for every ``_SAME_RESULT`` reply."""
     replies = {FIRST: _SAME_RESULT[case]}
     original, _, run_calls = _original(monkeypatch, replies)
     answer, runner, _ = _launched(fake_runner, replies)
@@ -170,30 +175,47 @@ def test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014(
     assert len(runner.calls) == 2
 
 
-@pytest.mark.parametrize("case", sorted(_ORIGINAL_RAISES))
-def test_ac25_find_orca_rejects_where_the_original_raises__fr013_nfr014(
+@pytest.mark.parametrize("case", sorted(set(_MALFORMED_TOPICS) - {_ORIGINAL_ACCEPTS}))
+def test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014(
     case, monkeypatch, fake_runner
 ) -> None:
-    """AC-25 FR-013 NFR-014 C19: the original raises; launch.find_orca returns None.
-
-    This is the one pinned difference. The original reads ``topics`` outside its
-    ``try`` (``install_user_setup.py:219``), so the two functions are compared only
-    on "launch.find_orca rejects without raising", not on equal behaviour.
-    """
-    replies = {FIRST: (_ORIGINAL_RAISES[case], 0)}
-    with pytest.raises((AttributeError, TypeError)):
-        _original(monkeypatch, replies)
+    """AC-25 FR-013 NFR-014 C19: neither raises on a malformed ``topics``; both give None."""
+    replies = {FIRST: (_MALFORMED_TOPICS[case], 0)}
+    original, _, run_calls = _original(monkeypatch, replies)
     answer, runner, _ = _launched(fake_runner, replies)
+    assert original is None and answer is None
+    assert len(run_calls) == len(runner.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [_MALFORMED_TOPICS[_ORIGINAL_ACCEPTS], _NON_DICT_AFTER_ORCA_CLI],
+    ids=["non_dict_before", "non_dict_after"],
+)
+def test_ac25_non_dict_beside_orca_cli_is_the_one_difference__fr013_nfr014(
+    reply, monkeypatch, fake_runner
+) -> None:
+    """AC-25 FR-013 NFR-014 C19: the one pinned difference between the two.
+
+    The original skips an entry of ``topics`` that is not an object and counts
+    the ``orca-cli`` object beside it, before or after, so it accepts the
+    candidate. ``launch.find_orca`` rejects any list that holds a non-object
+    entry. Neither raises.
+    """
+    replies = {FIRST: (reply, 0)}
+    original, _, run_calls = _original(monkeypatch, replies)
+    answer, runner, _ = _launched(fake_runner, replies)
+    assert original == f"/bin/{FIRST}"
     assert answer is None
-    assert len(runner.calls) == 1
+    assert len(run_calls) == len(runner.calls) == 1
 
 
-@pytest.mark.parametrize("case", sorted(_ORIGINAL_RAISES))
+@pytest.mark.parametrize("case", sorted(_MALFORMED_TOPICS))
 def test_ac25_find_orca_moves_on_after_a_malformed_reply__fr013_nfr014(
     case, fake_runner
 ) -> None:
     """AC-25 FR-013 NFR-014 C19: a malformed first reply does not hide a good second."""
-    replies = {FIRST: (_ORIGINAL_RAISES[case], 0), SECOND: (ORCA_TOPICS, 0)}
+    replies = {FIRST: (_MALFORMED_TOPICS[case], 0), SECOND: (ORCA_TOPICS, 0)}
     answer, _, _ = _launched(fake_runner, replies)
     assert answer == f"/bin/{SECOND}"
 
@@ -206,10 +228,26 @@ def test_ac25_non_object_top_level_is_skipped_by_both__fr013_nfr014(
 ) -> None:
     """AC-25 FR-013 NFR-014: a non-object top level is caught in the original's try.
 
-    ``.get`` raises ``AttributeError`` inside ``install_user_setup.py:216-217``, so
-    the original skips the candidate and goes on; both give the second candidate.
+    ``.get`` raises ``AttributeError`` inside the original's ``try``, so the
+    original skips the candidate and goes on; both give the second candidate.
     """
     replies = {FIRST: (shape, 0), SECOND: (ORCA_TOPICS, 0)}
+    original, _, run_calls = _original(monkeypatch, replies)
+    answer, runner, _ = _launched(fake_runner, replies)
+    assert original == answer == f"/bin/{SECOND}"
+    assert len(run_calls) == len(runner.calls) == 2
+
+
+def test_ac25_too_deeply_nested_reply_is_skipped_by_both__fr013_nfr014(
+    monkeypatch, fake_runner
+) -> None:
+    """AC-25 FR-013 NFR-014 C19: a reply the JSON reader cannot nest into is skipped.
+
+    ``json.loads`` raises ``RecursionError`` on it; both functions catch that
+    and give the second candidate.
+    """
+    deep = '{"topics": ' + "[" * 100_000 + "]" * 100_000 + "}"
+    replies = {FIRST: (deep, 0), SECOND: (ORCA_TOPICS, 0)}
     original, _, run_calls = _original(monkeypatch, replies)
     answer, runner, _ = _launched(fake_runner, replies)
     assert original == answer == f"/bin/{SECOND}"

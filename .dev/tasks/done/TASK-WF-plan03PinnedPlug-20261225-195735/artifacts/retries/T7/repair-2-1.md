@@ -1,0 +1,4 @@
+b497197735c723616128f5854fab256b590f66b6
+reviewed=b3e46bf1d39415d3e63ec018f42e2c48091c59dd ref=r2-1
+F2.1 sev=blocking trigger=B2 ac=scope at=docs/getting-started/installation.md:474 anchor=src/superclaude/cli/install_user_setup.py:452 chk=n,y,n,n family=both-on-line-every-run fix=change "prints a line on every run while both are on" to "while both are on, prints a line on every run that finds the `claude` program" first=A1 origin=late: The note promises the reminder on every run, but the plugin step returns at `src/superclaude/cli/install_user_setup.py:451-452`, before the reminder is built at `:465-471`, when the `claude` program is not found. That run prints only "claude CLI not found; skipped". The effect is narrow, and the guide's wording is copied from the plan's Task 7 text.
+applied tree=f189f2b69be466bfa5b2cf82bdbf580822b6f84f

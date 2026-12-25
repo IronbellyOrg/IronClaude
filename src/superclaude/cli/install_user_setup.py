@@ -48,7 +48,10 @@ _NETWORK_BUDGET = 30
 _NESTED_KEYS = ("env", "enabledPlugins", "extraKnownMarketplaces", "modelSettings")
 # Default plugins whose id changed: a user's `false` under the old id carries
 # over to the new one, so an opt-out survives the rename.
-_RENAMED_PLUGINS = {"ponytail@ironclaude": "ponytail@ponytail"}
+_RENAMED_PLUGINS = {
+    "ponytail@ironclaude": "ponytail@ponytail",
+    "understand-anything@ironclaude": "understand-anything@understand-anything",
+}
 # The pinned catalog is read by install_plugins and never copied into settings.
 _CATALOG_KEY = "ironclaudeMarketplace"
 _CATALOG_DIR = Path(".claude") / "ironclaude-marketplace"
@@ -72,6 +75,8 @@ _PLAYWRIGHT_ON_HINT = (
 _GOOGLE_CHROME = Path("/opt/google/chrome/chrome")
 _PW_BROWSER = "PLAYWRIGHT_MCP_BROWSER"
 _PW_PATH = "PLAYWRIGHT_MCP_EXECUTABLE_PATH"
+# The version of the `playwright` package the browser download runs.
+_PLAYWRIGHT_VERSION = "1.66.1"
 
 
 def _package_dir(name: str) -> Path:
@@ -326,9 +331,20 @@ def _find_orca() -> str | None:
                 stdin=subprocess.DEVNULL,
             )
             topics = json.loads(probe.stdout).get("topics", [])
-        except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+            # Only an object named orca-cli counts; any other entry is skipped.
+            found = any(
+                isinstance(t, dict) and t.get("name") == "orca-cli" for t in topics
+            )
+        except (
+            OSError,
+            subprocess.SubprocessError,
+            ValueError,
+            AttributeError,
+            TypeError,
+            RecursionError,  # a reply nested too deeply for the JSON reader
+        ):
             continue
-        if probe.returncode == 0 and any(t.get("name") == "orca-cli" for t in topics):
+        if probe.returncode == 0 and found:
             return path
     return None
 
@@ -442,6 +458,17 @@ def install_plugins(
     enabled = settings.get("enabledPlugins", {})
     enabled = enabled if isinstance(enabled, dict) else {}
     wanted = [p for p in defaults.get("enabledPlugins", {}) if enabled.get(p) is True]
+    # The unpinned Understand-Anything copy is the user's to remove: every run
+    # says so while it is on beside the pinned one, and never acts on it.
+    pinned_ua = "understand-anything@ironclaude"
+    old_ua = _RENAMED_PLUGINS[pinned_ua]
+    both_on = ""
+    if enabled.get(pinned_ua) is True and enabled.get(old_ua) is True:
+        both_on = (
+            f"\n{old_ua} (not pinned) is still on beside the pinned copy. To keep "
+            "only the pinned one: claude plugin marketplace remove "
+            + old_ua.split("@", 1)[1]
+        )
     plugins_dir = home / ".claude" / "plugins"
     known = _read_json(plugins_dir / "known_marketplaces.json")
     records = _read_json(plugins_dir / "installed_plugins.json").get("plugins", {})
@@ -517,7 +544,7 @@ def install_plugins(
         for p in stale
     ]
     if not commands and not failed:
-        return True, "✅ Plugins: already installed"
+        return True, "✅ Plugins: already installed" + both_on
 
     broken = set()  # marketplaces whose add or update failed in this run
     for name, market, args in commands:
@@ -553,9 +580,9 @@ def install_plugins(
     if failed:
         return True, (
             f"⚠️  Plugins: not installed: {', '.join(failed)}; "
-            "rerun `superclaude install` to retry"
+            "rerun `superclaude install` to retry" + both_on
         )
-    return True, f"✅ Plugins: installed {', '.join(wanted)}"
+    return True, f"✅ Plugins: installed {', '.join(wanted)}" + both_on
 
 
 def _browsers_folder(home: Path) -> Path:
@@ -591,7 +618,14 @@ def _install_chromium(home: Path, deadline: float | None) -> str:
         return "time limit"
     try:
         result = subprocess.run(
-            [npx, "-y", "playwright", "install", "chromium", "--no-shell"],
+            [
+                npx,
+                "-y",
+                f"playwright@{_PLAYWRIGHT_VERSION}",
+                "install",
+                "chromium",
+                "--no-shell",
+            ],
             capture_output=True,
             text=True,
             timeout=remaining,
