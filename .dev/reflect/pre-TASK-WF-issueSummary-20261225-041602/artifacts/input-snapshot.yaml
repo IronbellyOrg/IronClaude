@@ -1,0 +1,88 @@
+input_tree_sha256: 1d0c7122a833312c9d0aa14fc376ad552060cfa647cacc2d80e1d7e61ae531eb
+serialization: sha256 of json.dumps(sorted [path, sha256] pairs, separators=(',', ':'))
+file_list:
+  - path: .dev/issues/1442/analysis/analyze-dev.md
+    sha256: 1b73da523fd64ed43334095767153186051bbfa74ffcd9ec9fbd6d8d8d4f5af2
+  - path: .dev/issues/1442/owner-answers-comment.md
+    sha256: fc88ff8fd027b7b9b3a92c4b92d24712f443bd9da2da1d3d87d22978c0db0dcb
+  - path: .dev/tasks/done-archive/INDEX.tsv
+    sha256: 9ee1f791d1994c90ff323394e845211b86d5cd2b8bbfa8a66cdbe4f2247bd7df
+  - path: .dev/tasks/done-archive/README.md
+    sha256: b3bd34ec6af9ab08a45bd411f13aa17a0ae10228d8e418a29de4210ec7098507
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/TASK-WF-issueSummary-20261225-041602.md
+    sha256: c7fcfd5ebfb54acfabfef7a7709cab39725d065b3fb2ba349aa6a1258c9ca537
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/artifacts/owner-answers.md
+    sha256: 3f339466feb7e89915f4fc23e5a95cab2fbf1118692f7257d73f16539034e82d
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261225-041602/source.md
+    sha256: 00ce608abdfe44148c309ca61ebd4fb317b3a3c3f7700cd8c34f343148d69aae
+  - path: .pre-commit-config.yaml
+    sha256: 892e766b31b73cdfaacc18ade5d283de10d61d2da01687de76a1db54ed510465
+  - path: CLAUDE.md
+    sha256: 9cb99d253ac92dbce7f36b7db6e08d04f120b97d081b28440662e20052fb976d
+  - path: docs/developer-guide/documentation-index.md
+    sha256: d957f66876544e8f91f7e9b645fe7d57eabf4ec9aa37349b55974c2ad4294aec
+  - path: plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+    sha256: 15b82c04ca82ab0cfa1ef810f61f517fd9e2e95ae3ff1a768c54994709e06e5e
+  - path: pyproject.toml
+    sha256: d89e398413abdaf41459db2d1600490f97508b479dd52ab54a9a73dc4c168781
+  - path: scripts/worktree_cleanup.py
+    sha256: b4d64c27a1de66e4accfc82230decda6520e6f08568a68f7168c718b6d2ad49d
+  - path: scripts/worktree_cleanup_PROVENANCE.md
+    sha256: 99033f851f0e566507af293180df04bd13dd6ff96d497762ca19d4e5c91d4463
+  - path: src/superclaude/cli/evidence/cli.py
+    sha256: 5544d9c9c7aab6524dc6a0d200a7b87e31bed99ef39ccf3c36ca6a6dbb683a8d
+  - path: src/superclaude/cli/main.py
+    sha256: 8e55459bd4706b1169bb675a483ce2ee475498d96fd86b0fa774eaac525a47fd
+  - path: src/superclaude/cli/sweep/probes.py
+    sha256: 90fdd41370dc99d79f88b1c57ea3a97bff29ad1035df0327b87f1bba9eecc70f
+  - path: src/superclaude/core/CLAUDE.md
+    sha256: 848939f220b70dbe196b856ab19b40d94dfb39f834ec522be2dbe2285fe4789a
+  - path: src/superclaude/hooks/scripts/launch-level-pre-push.sh
+    sha256: b7660113716ab322111639d8c44a44e1bbb80fe50c5d3b6c01c5df1679600985
+  - path: src/superclaude/skills/sc-git-protocol/scripts/vcs_evidence.py
+    sha256: bbbfe1ff96b56fe2e4858e6f19ca4dac577201591c3642a2af2b16dcd6ac61dd
+  - path: src/superclaude/skills/sc-implement-protocol/SKILL.md
+    sha256: 125f4381406de40b4b2a5dcfbe6ca6ee37a3aaf44db507ad6bb480673a60bc32
+  - path: src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+    sha256: c80dc28c822f08937879c14a637eb58cfd8a8b50ff3773ee85caad3bed3b2c42
+  - path: src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+    sha256: 3e5d3b5f21bbb6c35de2bd3573af74e37796f55aa780618bb17dd9a7929d2162
+  - path: src/superclaude/skills/sc-reflect-protocol/SKILL.md
+    sha256: a492911999df3e1d6e630c1dfd6cff6c977a7d25a794f62694933806350b1990
+  - path: src/superclaude/skills/sc-reflect-protocol/refs/promotion-adapters.md
+    sha256: 7ee8e6de04186aaf42ed1b2984a3acc8fe4a33282116487188580a290d7e4064
+  - path: src/superclaude/skills/sc-workflow-protocol/SKILL.md
+    sha256: 8f7814508295b72fbeed41399be04f7989ffa88c213ddb67ac856468681a4b8d
+  - path: src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+    sha256: 15b82c04ca82ab0cfa1ef810f61f517fd9e2e95ae3ff1a768c54994709e06e5e
+  - path: tests/cli/reflect/fixtures/panel_lint_legacy/adversarial/merged-verdict.yaml
+    sha256: 2ed4ef6b9e469b5d87d48de171cbc7e2186cc2a9cecd92c756409fc09717d870
+  - path: tests/conftest.py
+    sha256: 53130e26c055745c0c6b043c55b27c017e7b890a49a8660076b8aba814c3a963
+  - path: tests/core/test_project_claude_md_absolute_rules.py
+    sha256: 27519cef9df0b629aa5ccce2a9c93bd73e81cd9dda8239c82e577c2391764209
+  - path: tests/evidence/test_gitignore_evidence.py
+    sha256: 47d7d8ace2bd9ee60e75a8b7c4285ead83cccfc72cb878d9df1c557fe7b9c1dd
+  - path: tests/release_prep/test_propose.py
+    sha256: 3389b11e84b6ee9fcde44e6ff329a74832d338754ee8db1c12ca0423ed146245
+  - path: tests/skills/test_implement_unattended.py
+    sha256: 4e0001ddb28cd9405c617543220649d06e1a3536460e1a26ea5bee4bfa079fe8
+  - path: tests/skills/test_plan_gate.py
+    sha256: 64f88aaac78f549f6326bc30f11d72ab00bed56bd14102f96b863e374da98a30
+  - path: tests/skills/test_worker_contract.py
+    sha256: 2c4636cfd24060201c760f6a879ac37e91f5e1df8f011786e5a1deb5f2d00eb8
+  - path: tests/test_precommit_evidence_exclusions.py
+    sha256: 0a098cb78c19e88aa404e53cd16586246b6e8e8581135a5b1e2e64d5f8d9789d
+  - path: tests/unit/test_shadow_results_rules.py
+    sha256: deb1425c6fbeba65b7f94c47cf83ae63323782b0052bb8ec2e3b03aed15a643c
+  - path: tests/vcs/test_stage_plan_bulky_evidence.py
+    sha256: d2985b878f791f1069f449fe4f24c0579b40d3c3a636269afcd9bf29e97ce5e2
+  - path: tests/worktree_cleanup/test_archive.py
+    sha256: 1c0e15d61d794d76c1040da234c76bf2f768365ed9db295bbe331ebd7e3f60a9
+  - path: tests/worktree_cleanup/test_removal.py
+    sha256: 4d392ec9087ceda775f4f342166710c4da52e4484b5fee43e21fa68e66f72652
+  - path: tests/worktree_cleanup/test_rules.py
+    sha256: 514b2281b75dd4efece3e0d60c98fce363aacdb3273852e1f30cffad46799e9c
+  - path: tests/worktree_cleanup/test_shadow_rule.py
+    sha256: 21495d7be00f0e11ee6847b5be40ff79c17aacf78712fc235ccec623b95509c7
+file_count: 42

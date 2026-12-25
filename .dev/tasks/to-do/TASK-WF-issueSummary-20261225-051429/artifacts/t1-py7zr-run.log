@@ -1,0 +1,8 @@
+source archive: /tmp/r1442/tiny.FD3N/in/small.tgz (3 files)
+member read: c.md (2 bytes); search string: b'Acceptance criteria'
+zip (deflate)  size=       304 bytes  read_one=0.0005s  list_names=0.0001s (3 names)  search=0.0002s (1 hits)  VERIFIED: python zipfile, ZIP_DEFLATED
+tgz            size=       239 bytes  read_one=0.0003s  list_names=0.0003s (3 names)  search=0.0003s (1 hits)  VERIFIED: python tarfile, w:gz
+7z non-solid   size=       197 bytes  read_one=0.0108s  list_names=0.0004s (3 names)  search=0.0027s (1 hits)  VERIFIED: written by py7zr, one append per file; read by py7zr
+7z solid       size=       183 bytes  read_one=0.0008s  list_names=0.0002s (3 names)  search=0.0007s (1 hits)  VERIFIED: written and read by py7zr (SevenZipFile)
+tools: on PATH: zip=no, unzip=no, 7z=no, 7zz=no, 7za=no, 7zr=no; python imports: zipfile=yes, py7zr=yes
+The archive workflow can rely on the standard library alone: zipfile writes, lists, reads one member and searches a .zip with no extra program or package.
