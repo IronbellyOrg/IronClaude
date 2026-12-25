@@ -238,6 +238,19 @@ def test_name_lookup_prefers_a_valid_suite_over_a_broken_one(tmp_path: Path) -> 
     assert resolve_suite_manifest("reference", tmp_path) == valid
 
 
+def test_a_suite_file_that_is_not_utf8_is_a_load_error(tmp_path: Path) -> None:
+    """Skipped as a neighbour; exit 2 without a traceback when asked for by path."""
+    bad = tmp_path / "a_bytes.yaml"
+    bad.write_bytes(b"name: reference\n\xff\n")
+    valid = _seed_reference_suite(tmp_path, filename="b_valid.yaml")
+    assert resolve_suite_manifest("reference", tmp_path) == valid
+
+    result = CliRunner().invoke(eval_group, ["describe", "--suite", str(bad)])
+    assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
+    assert "SchemaError" in result.stderr
+    assert not isinstance(result.exception, UnicodeDecodeError)
+
+
 def test_resolve_suite_manifest_raises_when_missing(tmp_path: Path) -> None:
     _seed_reference_suite(tmp_path)
     try:
