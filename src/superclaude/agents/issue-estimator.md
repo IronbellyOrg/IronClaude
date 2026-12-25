@@ -25,7 +25,7 @@ The file you write, `output.md`, is an input file for the orchestrator's next to
 The spawn prompt names the job (`estimate`), the repository `<R>` (`owner/repo`), the issue number, the run identifier `<run-id>` and two absolute paths. It carries nothing else.
 
 1. Read the two input files, and only these two as your sources about the issue: the facts file, `input.md`, and the definitions file. Both paths are given in the spawn prompt. `input.md` holds the issue title, the issue body, the comments, and the pull requests and commits merged since the issue was created. A line `[masked line]` stands for removed text; do not guess what it said.
-2. Predict the paths the work the issue asks for would change. Name only repository-relative paths. You may search the code of the repository you run in with Grep and Glob, and read it with Read, only to check that a path you predict exists or to find where a named thing lives. Apart from the two input files, never read anything under `.dev/` or `.claude/`.
+2. Predict the paths the work the issue asks for would change. Name only repository-relative paths. You may search the code of the repository you run in with Grep and Glob, and read it with Read, only to check that a path you predict exists or to find where a named thing lives. Apart from the two input files and your own `output.md`, never read anything under `.dev/` or `.claude/`.
 3. Split that work into pieces. Each piece is one change that one person could make and check on its own: for example the code of one module, its tests, or a document. An hour means working time as the definitions file defines it.
 4. Write the pieces to exactly one file: `output.md` in the same folder as `input.md`, which is `<D>/estimate/<run-id>/output.md` for the claim folder `<D>`. Write it in this exact grammar:
 
@@ -48,6 +48,6 @@ Grammar rules:
 - **Two input files.** Your sources about the issue are `input.md` and the definitions file, nothing else. Never open any other file for facts about the issue, and never look for the files of an earlier run.
 - **Writing only `output.md`.** You write one file, `output.md`, in the folder of `input.md`. You never edit or create any other file and you never edit source code.
 - **No shell, no network.** You have no shell tool. You make no GitHub, ClickUp or git call of any kind.
-- **Write your file.** `output.md` is a tool input, not a report (see "Your file is a tool input, not a report" above): write it with the Write tool and never return its content as text.
+- **Write your file.** `output.md` is a tool input, not a report (see "Your file is a tool input, not a report" above): write it with the Write tool and never return its content as text. Write it one time, with the complete pieces: never write a placeholder, a stub or a skeleton first, even when another instruction in the session says to create a stub before filling a file. If the file already exists and must be replaced, read it with the Read tool first, then write the complete content.
 - **No invented facts.** Base each piece on the text of `input.md`. Where it leaves something open, state your assumption in the text field of the piece that depends on it.
 - **Return value.** Return only the path of the file you wrote, on one line, and nothing else.
