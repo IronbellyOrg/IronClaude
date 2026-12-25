@@ -1,0 +1,407 @@
+{
+  "agreement_clusters": [
+    "C1"
+  ],
+  "blocking_clusters": 2,
+  "calibration_coverage": {
+    "calibrated_findings": 12,
+    "clustered_findings": 12
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C3"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 26,
+    "unresolved": 1
+  },
+  "cluster_agreement": 0.4835164835164836,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 6 omits design part 4.6, the result.json and result.md layout, though sub-issue check 4 requires the saved-record layouts of design section 4.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.88,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "eded0a1520e32469cab8c8a1ac460178c7a8007e0c22b6c7b4e529cc1e87c64d",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 141,
+            "line_start": 129,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-001"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "eded0a1520e32469cab8c8a1ac460178c7a8007e0c22b6c7b4e529cc1e87c64d",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 132,
+            "line_start": 132,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-001"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4835164835164836,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Section 4 is copied word for word and will say plan.md holds 'the owner's answers to section 9', though four answers are Decide's and one is the coordinator's.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.87
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.87,
+          "fp": "b9d5d14d5cf795be4352cde3fc68cafc532435d9dcc43ce6634cdfab3b56c539",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 76,
+            "line_start": 76,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-003"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.47802197802197804,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "Part 8.6 is copied word for word and refers to parts 4.1 and 4.2, which in plan.md are 8.1 and 8.2; no named edit allows the fix.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.9,
+        0.65,
+        0.9,
+        0.85,
+        0.4
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 138,
+            "line_start": 134,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 35,
+            "line_start": 35,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 35,
+            "line_start": 35,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 141,
+            "line_start": 129,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.4,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 104,
+            "line_start": 94,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9615384615384617,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The Task 7 title says ten made-up case sets but its body lists fifteen.",
+      "cluster_id": "C4",
+      "disputed": false,
+      "member_scores": [
+        0.97
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.97,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 166,
+            "line_start": 145,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F8",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.532967032967033,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The replacement sentence in section 7 says 'that criterion' after the sentence naming the criterion has been removed.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.88,
+        0.65
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F9",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 116,
+            "line_start": 116,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "77efca46827e9a91e9655d60973cebcc90f1df98e4e2b7c92aba9a9276e2bd63",
+          "id": "F10",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 121,
+            "line_start": 116,
+            "path": ".dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F9",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4835164835164836,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Medium: The coverage matrix omits separate source obligations to use the requirements' rules and design's layouts, and to record rules before inspecting past claims. Its eight rows do not enumerate every requirement-bearing source span.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": null,
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 558,
+            "line_start": 549,
+            "path": ".dev/reflect/pre-subIssue1855Part-20261225145915/reviewer-briefs/reviewer-2.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.38461538461538464,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

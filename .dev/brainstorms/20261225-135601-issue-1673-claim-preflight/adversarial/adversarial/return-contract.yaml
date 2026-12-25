@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261225-135601-issue-1673-claim-preflight/adversarial/merged-output.md"
+  convergence_score: 1.0            # 29 of 29 debated points agreed (17 unanimous, 12 by majority); see point-tally.md
+  artifacts_dir: ".dev/brainstorms/20261225-135601-issue-1673-claim-preflight/adversarial/adversarial"
+  status: "success"
+  base_variant: "sonnet:refactorer"
+  unresolved_conflicts: 0           # no split point; 16 kept dissents are listed in point-tally.md under "Still disputed"
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []        # 27 findings, all handled in the merged text (invariant-recheck.md); 14 later findings fixed (merge-log.md)

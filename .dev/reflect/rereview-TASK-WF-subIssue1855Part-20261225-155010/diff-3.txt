@@ -1,0 +1,8 @@
+6c6
+< slug: TASK-WF-subIssue1855Part-20261225-154400
+---
+> slug: TASK-WF-subIssue1855Part-20261225-155010
+36c36
+< - `## Status of this plan`: says that the first fingerprint is the single line of `artifacts/plan.sha256` in the task package `TASK-WF-subIssue1855Part-20261225-145401` under `.dev/tasks/`, cited by the last task record of that package's `progress.md`; says why it is not a raw line of `progress.md` (the ledger accepts only its own record kinds); and holds an empty list headed `Plan changes` with one line saying that every change after the first fingerprint is added there with its date and reason.
+---
+> - `## Status of this plan`: says that the first fingerprint is the single line of `artifacts/plan.sha256` in the task package under `.dev/tasks/` that this task plan is run from (name it by its id, the value of the `slug` line of this task plan), cited by the last task record of that package's `progress.md`; says why it is not a raw line of `progress.md` (the ledger accepts only its own record kinds); and holds an empty list headed `Plan changes` with one line saying that every change after the first fingerprint is added there with its date and reason.
