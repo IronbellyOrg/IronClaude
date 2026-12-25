@@ -1617,6 +1617,8 @@ def _emit_preflight_failures(
         "CLI overrides applied) is staged to "
         "``<output_dir>/.swarm-detached-spec.json`` and the child "
         "tmux process re-invokes ``swarm run`` against that snapshot. "
+        "A job the first checks refuse is refused here with exit 1 "
+        "and nothing is launched. "
         "Requires tmux on PATH and a resolvable output.dir; mutually "
         "exclusive with --resume. Use ``swarm attach <job_id>`` to "
         "re-attach and ``swarm kill <job_id>`` to terminate."

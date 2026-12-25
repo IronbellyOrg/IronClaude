@@ -760,6 +760,28 @@ def test_detached_staged_job_never_holds_the_server_key(tmp_path, monkeypatch):
     assert marker not in staged_text
 
 
+def test_detached_missing_server_settings_are_seen_only_by_the_child(
+    tmp_path, monkeypatch
+):
+    """Pins today's limit: the parent check does not build the transport."""
+    env, requests = _patch_launch(monkeypatch, tmp_path)
+    for name in ("T2ProxyUrl", "T2ProxyKey"):
+        monkeypatch.delenv(name, raising=False)
+    spec, path = _completion_spec(tmp_path)
+    spec["transport"]["kind"] = "openai_compat"
+    path.write_text(json.dumps(spec))
+    parent = _invoke_run([str(path), "--detached"])
+    assert parent.exit_code == 0, parent.output
+    argv, cwd = requests[0]
+    # The child gets no server settings, so it stops before any request is made.
+    child = subprocess.run(
+        argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=30
+    )
+    assert child.returncode == 1, child.stdout + child.stderr
+    assert "T2 proxy env contract incomplete" in child.stdout + child.stderr
+    assert not (Path(spec["output"]["dir"]) / "done.json").exists()
+
+
 @requires_tmux
 @pytest.mark.skipif(
     not NOT_NESTED, reason="nested tmux does not support detached launch"

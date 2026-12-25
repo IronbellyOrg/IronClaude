@@ -467,10 +467,11 @@ def test_detached_relative_prompt_dir_is_staged_absolute_and_found(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import json
-    import os
     import subprocess
 
     from superclaude.cli.swarm.commands import run_cmd
+
+    from .test_tmux_detached import _child_env
 
     requests = _record_detached_launch(monkeypatch)
     prompt_dir = tmp_path / "prompts"
@@ -488,14 +489,7 @@ def test_detached_relative_prompt_dir_is_staged_absolute_and_found(
     staged = json.loads((out / ".swarm-detached-spec.json").read_text())
     assert staged["custom_prompt_dir"] == str(prompt_dir)
     argv, cwd = requests[0]
-    home = tmp_path / "child home"
-    home.mkdir()
-    env = {
-        "HOME": str(home),
-        "PATH": os.environ.get("PATH", os.defpath),
-        "PYTHONPATH": str(Path(__file__).resolve().parents[2] / "src"),
-        "PYTHONDONTWRITEBYTECODE": "1",
-    }
+    env = _child_env(tmp_path)
     # The child starts in the output folder, where "prompts" does not exist.
     child = subprocess.run(
         argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=30
