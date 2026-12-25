@@ -11,6 +11,7 @@ import fcntl
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1393,6 +1394,8 @@ def test_a_folder_linked_after_the_plan_stops_the_delete(
     assert stale.is_file()
     assert result.deleted == 0
     assert result.removed_stale == 0
+    # the reason names the folder and says it is a link
+    assert any("linked" in line and "late-link" in line for line in result.skipped)
 
 
 def test_a_dangling_project_link_makes_the_inventory_incomplete(
@@ -1401,6 +1404,7 @@ def test_a_dangling_project_link_makes_the_inventory_incomplete(
     (projects / "dangling").symlink_to(tmp_path / "nowhere")
     assert not keep.transcripts(projects).complete
     assert not keep.copies_of(projects, sid(1)).complete
+    assert keep.copies_of(projects, sid(1)).linked == ["dangling"]
     assert keep.has_conversation(projects, sid(1))
 
 
@@ -1497,3 +1501,22 @@ def test_the_hook_quotes_the_session_id(tmp_path: Path) -> None:
     risky = "x$(touch MARK)"
     assert hook_session_id(tmp_path, risky) == risky
     assert list(tmp_path.rglob("MARK")) == []
+
+
+# The line shape Claude Code 2.1.358 accepts when it copies the env file into the
+# environment of a PowerShell command without running it (pattern read out of the
+# installed program). One other line switches that copying off for the whole file.
+PLAIN_ASSIGNMENT = re.compile(
+    r"""^(?:[ \t]*(?:#.*)?|(?:export +|declare -x +)?([A-Za-z_]\w*)="""
+    r"""((?:[\w@%+=:,./-]|'[^'\0]*'|"(?:[^"\\$`\0]|\\[^\0])*")*))$"""
+)
+
+
+@pytest.mark.parametrize(
+    "session", [sid(7), "a b", "it's", "x$(touch MARK)", "caf\u00e9", 'say "hi"']
+)
+def test_the_hook_writes_a_plain_assignment(tmp_path: Path, session: str) -> None:
+    assert hook_session_id(tmp_path, session) == session
+    lines = (tmp_path / "env").read_text().splitlines()
+    assert len(lines) == 1
+    assert PLAIN_ASSIGNMENT.match(lines[0]), lines[0]

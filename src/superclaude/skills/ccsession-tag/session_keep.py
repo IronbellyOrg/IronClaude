@@ -460,6 +460,7 @@ def copies_of(projects_dir: Path, session: str) -> Transcripts:
                 continue
             if folder.is_symlink():
                 found.complete = False  # not followed: a copy may be behind it
+                found.linked.append(folder.name)
                 continue
             target = os.path.join(folder.path, session + ".jsonl")
             info = os.lstat(target)
@@ -782,7 +783,12 @@ def prune_one(
     # are listed again, not taken from the plan; an unreadable folder keeps it too.
     now_copies = copies_of(projects_dir, cand.session)
     if not now_copies.complete:
-        result.skipped.append("%s: a folder could not be read; kept" % label)
+        why = "a folder could not be read"
+        if now_copies.linked:
+            why = "a linked project folder is not read (%s)" % ", ".join(
+                sorted(now_copies.linked)
+            )
+        result.skipped.append("%s: %s; kept" % (label, why))
         return False
     seen = now_copies.get(cand.session, [])
     if {c.path for c in seen} != set(cand.transcripts) or any(
