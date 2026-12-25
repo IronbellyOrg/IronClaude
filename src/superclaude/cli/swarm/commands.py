@@ -1070,6 +1070,11 @@ def _assemble_inline_prompt(job: "JobSpec", target_text: str) -> str:
     """
     system_fragment = job.prompt.system or ""
     user_template = job.prompt.user_template or ""
+    # Guard on every run path, whatever ``injection_guard.enabled`` says:
+    # the target text must not be able to end its own data block.
+    from superclaude.cli.swarm.preflight import neutralize_target_markers
+
+    target_text = neutralize_target_markers(target_text, job.target.delimiters)
     user_prompt = user_template.replace("{target_content}", target_text)
     if system_fragment and user_prompt:
         return f"{system_fragment}\n\n{user_prompt}"
@@ -2639,6 +2644,7 @@ def _run_resume_branch(
         PreflightResult as _PreflightResult,
     )
     from superclaude.cli.swarm.preflight import (
+        ResumeDelimitersError,
         resume_mode,
     )
     from superclaude.cli.swarm.reduce import reduce_wave3
@@ -2694,6 +2700,10 @@ def _run_resume_branch(
             err=True,
         )
         raise click.exceptions.Exit(EXIT_USAGE)
+    except ResumeDelimitersError as exc:
+        # Refused here, before the previous done.json is retired below.
+        click.echo(f"swarm run --resume: {exc}", err=True)
+        raise click.exceptions.Exit(EXIT_INVALID) from exc
 
     # T06.07 / FR-025 -- when --force-relens is set, the synthetic
     # manifest fed into dispatch must carry the freshly-resolved lens

@@ -1,0 +1,39 @@
+$ uv run pytest tests/swarm/test_prompt_injection_neutralization.py -k neutralize_bypass (before the code change)
+FFF...                                                                   [100%]
+=================================== FAILURES ===================================
+_ test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[>>-a >>> b] _
+tests/swarm/test_prompt_injection_neutralization.py:654: in test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker
+    assert marker not in out
+E   AssertionError: assert '>>' not in 'a \u200b>>> b'
+E     
+E     '>>' is contained here:
+E       a ​>>> b
+E     ?     ++
+_ test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[====-x ======= y] _
+tests/swarm/test_prompt_injection_neutralization.py:654: in test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker
+    assert marker not in out
+E   AssertionError: assert '====' not in 'x ===\u200b==== y'
+E     
+E     '====' is contained here:
+E       x ===​==== y
+E     ?       ++++
+_ test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[abcab-abcabcab] _
+tests/swarm/test_prompt_injection_neutralization.py:654: in test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker
+    assert marker not in out
+E   AssertionError: assert 'abcab' not in 'abc\u200babcab'
+E     
+E     'abcab' is contained here:
+E       abc​abcab
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[>>-a >>> b]
+FAILED tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[====-x ======= y]
+FAILED tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[abcab-abcabcab]
+3 failed, 3 passed, 9 deselected, 1 warning in 69.08s (0:01:09)
+
+Note: the >>, ==== and abcab cases fail because the exact marker is still present. The marker-free, braces and default-marker cases already pass before the change.
