@@ -1,0 +1,4 @@
+30d3cae4d27d45b2842d49127387a12039f8760c
+A2 r2-1 F2.1 note /home/coder/workspaces/worktrees/IronClaude/issue-1264/src/superclaude/cli/sweep/report.py:711 ac=scope n,n,n,n The printed limit names only the 4 MiB cut of a session log; a helper log is read from its last 64 KiB (probes.py:143). True as written, but it leaves out the smaller cut.
+A1 r1-1 F1.3 note /home/coder/workspaces/worktrees/IronClaude/issue-1264/src/superclaude/cli/coord_watch/changes.py:84 ac=scope n,n,n,n When a marked loop ends, the mark going from hung back to none also wakes the coordinator once the change is confirmed. The plan states this for the guide text of Task 4; the report section does not print it.
+superseded A1 r1-1 F1.2 note /home/coder/workspaces/worktrees/IronClaude/issue-1264/src/superclaude/cli/sweep/report.py:711 ac=scope n,n,n,n Same point as F2.1.

@@ -32,6 +32,18 @@ from superclaude.cli.coord_watch.observation import (
     fold,
     observe,
 )
+from superclaude.cli.sweep import report as sweep_report
+from superclaude.cli.sweep.classify import classify_all
+from superclaude.cli.sweep.models import RequestRun
+from tests.sweep.test_classify import at as clock
+from tests.sweep.test_classify import (  # noqa: F401  (path_b is a fixture)
+    entry,
+    make_ctx,
+    pane_row,
+    path_b,
+    sweep_input,
+    tail,
+)
 
 T0 = datetime(2026, 12, 14, 10, 0, 0, tzinfo=timezone.utc)
 RUN = "run_aaaaaaaaaaaa"
@@ -51,6 +63,7 @@ def row(
     result=None,
     progress="advancing",
     settled=False,
+    retry="none",
 ):
     return Row(
         row_id=row_id,
@@ -64,6 +77,7 @@ def row(
         unread=unread,
         progress=progress,
         settled=settled,
+        retry=retry,
     )
 
 
@@ -140,6 +154,7 @@ def test_a_new_row_that_is_a_decision_is_only_a_new_row_check_p():
             "person_started": False,
             "result": None,
             "progress": "advancing",
+            "retry": "none",
         },
     }
     assert result.snapshot["orca:d2"]["waiting_kind"] == "a"
@@ -1776,3 +1791,103 @@ def test_observe_reads_the_settled_flag_from_the_lifecycle(
     }
 
     assert observe(payload, tmp_path).rows["orca:d1"].settled is settled
+
+
+# --- the request-loop mark of the sweep (issue 1264) --------------------------------------------
+
+
+def test_a_row_that_becomes_hung_sends_one_wake_and_then_nothing_while_it_stays_hung():
+    state = seeded(row("orca:d1"))
+    hung = row("orca:d1", retry="hung")
+
+    first = detect(obs(300, hung), state, at(300))
+    assert first.quiet  # the first observation only creates a candidate
+
+    woke = detect(obs(300 + HYSTERESIS_S, hung), first.state(), at(300 + HYSTERESIS_S))
+    assert kinds(woke) == [("class_changed", "orca:d1")]
+    assert (woke.changes[0]["from"], woke.changes[0]["to"]) == (
+        {"retry": "none"},
+        {"retry": "hung"},
+    )
+
+    state = adopted(woke)
+    for n in (2, 3, 10):
+        later = detect(
+            obs(300 + n * HYSTERESIS_S, hung), state, at(300 + n * HYSTERESIS_S)
+        )
+        assert not later.changes and not later.candidates
+        state = later.state()
+
+
+def test_a_mark_that_clears_before_the_second_scan_wakes_nobody():
+    state = seeded(row("orca:d1"))
+
+    first = detect(obs(300, row("orca:d1", retry="hung")), state, at(300))
+    second = detect(
+        obs(300 + HYSTERESIS_S, row("orca:d1")), first.state(), at(300 + HYSTERESIS_S)
+    )
+
+    assert not second.changes and not second.candidates
+
+
+def _sweep_scan(minute: int, second: int, hung: bool, worker: bool):
+    """One real scan of one session: a worker row (D1), or a session with no Orca row (P)."""
+    now = clock(12, minute, second)
+    ctx = make_ctx(now)
+    name = "S" if worker else "P"
+    log = tail(
+        name, now - timedelta(seconds=30), first=clock(10, 5), reply=clock(11, 40)
+    )
+    if hung:
+        loop = RequestRun(
+            f"{name}.jsonl",
+            clock(12, 5) - timedelta(seconds=1000),
+            now - timedelta(seconds=30),
+            4,
+        )
+        log = replace(log, request_run=loop)
+    d1 = pane_row("D1", clock(10), None, "dispatched", outcome="in_progress")
+    inp = sweep_input(
+        now,
+        orca_rows=[d1] if worker else [],
+        transcripts=[log],
+        tab_map=(entry("S"),) if worker else (),
+    )
+    result = classify_all(inp, ctx)
+    scan = observe(sweep_report.to_json(result, ctx, ""), ctx.root)
+    assert isinstance(scan, Observation)
+    return result, ctx, scan
+
+
+def _three_scans(worker: bool):
+    """Unmarked, then hung in two scans ``HYSTERESIS_S`` apart; the detection of the last one."""
+    _, _, before = _sweep_scan(0, 0, False, worker)
+    result, ctx, one = _sweep_scan(5, 0, True, worker)
+    late = 300 + HYSTERESIS_S
+    _, _, two = _sweep_scan(late // 60, late % 60, True, worker)
+    first = detect(one, seeded(*before.rows.values()), one.observed_at)
+    assert not first.changes
+    return result, ctx, one, detect(two, first.state(), two.observed_at)
+
+
+def test_a_worker_row_of_a_real_scan_that_becomes_hung_wakes_once_and_a_person_started_row_does_not(
+    path_b,  # noqa: F811
+):
+    result, ctx, one, woke = _three_scans(worker=True)
+    assert result.rows[0].row.retry == "hung"
+    assert (one.rows["orca:D1"].retry, one.rows["orca:D1"].unread) == ("hung", False)
+    assert "| orca:D1 | hung |" in sweep_report.render(result, ctx)
+    assert kinds(woke) == [("class_changed", "orca:D1")]
+    assert woke.changes[0]["to"] == {"retry": "hung"}
+
+    result, ctx, one, silent = _three_scans(worker=False)
+    row_p = result.rows[0].row
+    assert (row_p.person_started, row_p.retry) == (True, "hung")
+    assert (one.rows["transcript:P"].retry, one.rows["transcript:P"].unread) == (
+        "hung",
+        True,
+    )
+    text = sweep_report.render(result, ctx)
+    assert "| transcript:P | hung |" in text
+    assert sweep_report.REQUEST_LOOP_UNREAD.format(n=1) in text
+    assert not silent.changes

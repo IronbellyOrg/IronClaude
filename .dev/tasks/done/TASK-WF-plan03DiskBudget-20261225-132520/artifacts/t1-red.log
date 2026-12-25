@@ -1,0 +1,60 @@
+$ uv run pytest tests/cli/eval/test_disk_budget.py -q   (two new tests added, _compute_usage unchanged)
+........................FF.........                                      [100%]
+=================================== FAILURES ===================================
+__________________ test_usage_skips_only_the_vanished_folder ___________________
+tests/cli/eval/test_disk_budget.py:348: in test_usage_skips_only_the_vanished_folder
+    assert DiskBudgetPoller(run, max_disk_mb=1)._compute_usage() == 2500
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/eval/disk_budget.py:435: in _compute_usage
+    for entry in root.rglob("*"):
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:968: in rglob
+    for p in selector.select_from(self):
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:408: in _select_from
+    for p in successor_select(starting_point, is_dir, exists, scandir):
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:355: in _select_from
+    with scandir(parent_path) as scandir_it:
+         ^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:938: in _scandir
+    return os.scandir(self)
+           ^^^^^^^^^^^^^^^^
+tests/cli/eval/test_disk_budget.py:343: in fake_scandir
+    raise FileNotFoundError(path)
+E   FileNotFoundError: /tmp/pytest-of-coder/pytest-1124/test_usage_skips_only_the_vani0/run/gone
+___ test_poller_survives_a_vanished_folder_and_still_reports_a_later_breach ____
+tests/cli/eval/test_disk_budget.py:383: in test_poller_survives_a_vanished_folder_and_still_reports_a_later_breach
+    assert _wait_for_breach(poller)
+E   assert False
+E    +  where False = _wait_for_breach(<superclaude.cli.eval.disk_budget.DiskBudgetPoller object at 0x74f7f2485250>)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1763
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+tests/cli/eval/test_disk_budget.py::test_poller_survives_a_vanished_folder_and_still_reports_a_later_breach
+  /home/coder/workspaces/worktrees/IronClaude/issue-1763/.venv/lib/python3.11/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread cliEval-disk-budget-1MB
+  
+  Traceback (most recent call last):
+    File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/threading.py", line 1045, in _bootstrap_inner
+      self.run()
+    File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/threading.py", line 982, in run
+      self._target(*self._args, **self._kwargs)
+    File "/home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/disk_budget.py", line 413, in _poll_loop
+      usage_bytes = self._compute_usage()
+                    ^^^^^^^^^^^^^^^^^^^^^
+    File "/home/coder/workspaces/worktrees/IronClaude/issue-1763/src/superclaude/cli/eval/disk_budget.py", line 435, in _compute_usage
+      for entry in root.rglob("*"):
+                   ^^^^^^^^^^^^^^^
+    File "/home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/cli/eval/test_disk_budget.py", line 373, in fake_rglob
+      raise FileNotFoundError(self)
+  FileNotFoundError: /tmp/pytest-of-coder/pytest-1124/test_poller_survives_a_vanishe0/run
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_disk_budget.py::test_usage_skips_only_the_vanished_folder
+FAILED tests/cli/eval/test_disk_budget.py::test_poller_survives_a_vanished_folder_and_still_reports_a_later_breach
+2 failed, 33 passed, 2 warnings in 4.91s
+rc=1

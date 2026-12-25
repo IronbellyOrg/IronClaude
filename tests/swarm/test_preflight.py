@@ -218,6 +218,7 @@ def test_public_surface() -> None:
         "RULE_CUSTOM_PROMPT_DIR_META_INVALID",
         "RULE_CUSTOM_PROMPT_DIR_MISSING",
         "RULE_EMPTY_POOL",
+        "RULE_ENV_NAME_INVALID",
         "RULE_INJECTION_GUARD",
         "RULE_TARGET_TOO_SMALL",
         "RULE_TARGET_UNREADABLE",
