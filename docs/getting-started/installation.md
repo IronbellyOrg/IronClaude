@@ -471,12 +471,19 @@ marketplace. On such a workspace the next `superclaude install` or
 `superclaude update` adds the pinned `understand-anything@ironclaude` beside it,
 so both are enabled. If you had set the old key to `false`, the new key is added
 as `false` too. The installer leaves the old copy alone, because it cannot tell
-whether it or you added it, and, while both are on, prints a line on every run
-that finds the `claude` program. To keep only the pinned copy, run:
+whether it or you added it. While both are on and the pinned copy is installed
+at its pinned commit, every run that finds the `claude` program prints a line
+that names the command below. To keep only the pinned copy, run:
 
 ```bash
 claude plugin marketplace remove understand-anything
 ```
+
+This removes the `understand-anything` marketplace, uninstalls
+`understand-anything@understand-anything`, removes its `enabledPlugins` entry and
+deletes its saved options and data. Later installs do not add it back. Run it
+only after the installer has printed that line, so that the pinned copy is in
+place first.
 
 **TypeSafe.** `typesafe@ironclaude` is the TypeSafe Jev agent skill v0.6.2 from
 `typesafe-ai/skills`, pinned to commit `302eea662c54bca6730873fe245bec1d69ebc23d`

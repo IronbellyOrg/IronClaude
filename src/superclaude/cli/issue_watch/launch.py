@@ -314,20 +314,18 @@ def _json_object(text: str) -> dict | None:
 def _lists_orca_cli(result: CommandResult) -> bool:
     """Return True when a probe reply proves the binary is the Orca CLI.
 
-    Accepted only for exit 0, a JSON object, ``topics`` a list of ``dict``
-    elements and one element named ``orca-cli``. Every other shape is False,
-    never an exception (DF-36, C19). The original ``_find_orca`` does not raise
-    on a malformed ``topics`` either and gives the same answer, with one
-    difference left: for a list with a non-dict element beside an ``orca-cli``
-    dict it skips that element and accepts, while this function rejects.
+    Accepted only for exit 0, a JSON object, ``topics`` a list and one element
+    that is a ``dict`` named ``orca-cli``; an element that is not a ``dict`` is
+    skipped. Every other shape is False, never an exception (DF-36, C19). The
+    original ``_find_orca`` follows the same rule and gives the same answer.
     """
     if result.timed_out or result.spawn_error is not None or result.returncode != 0:
         return False
     reply = _json_object(result.stdout)
     topics = None if reply is None else reply.get("topics")
-    if not isinstance(topics, list) or not all(isinstance(t, dict) for t in topics):
+    if not isinstance(topics, list):
         return False
-    return any(t.get("name") == "orca-cli" for t in topics)
+    return any(isinstance(t, dict) and t.get("name") == "orca-cli" for t in topics)
 
 
 def find_orca(

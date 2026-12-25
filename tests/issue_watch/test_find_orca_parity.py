@@ -10,10 +10,9 @@ bool, a non-empty str, a non-empty dict, or a list whose elements are all
 non-dicts, both reject the candidate (``_MALFORMED_TOPICS``): the original reads
 ``topics`` inside its ``try`` and counts only a dict named ``orca-cli``. An empty
 str or dict has no elements, so the two functions agree there too
-(``_SAME_RESULT``). One difference is left and pinned: for a list that holds a
-non-dict element beside an ``orca-cli`` dict, before it or after it, the original
-skips that element and accepts the candidate, while ``launch.find_orca`` rejects
-any list that holds a non-dict element. A top-level JSON list (or any non-object top level) is not a difference:
+(``_SAME_RESULT``). Both follow one rule for a list that holds a non-dict element
+beside an ``orca-cli`` dict, before it or after it: the element is skipped and
+the candidate is accepted. A top-level JSON list (or any non-object top level) is not a difference:
 the original's ``AttributeError`` from ``.get`` is caught inside its ``try``, so
 it skips the candidate, and both functions return the same result.
 """
@@ -78,15 +77,13 @@ _MALFORMED_TOPICS: dict[str, str] = {
     "element_str": json.dumps({"topics": ["orca-cli"]}),
     "element_null": json.dumps({"topics": [None]}),
     "element_list": json.dumps({"topics": [[{"name": "orca-cli"}]]}),
-    "non_dict_before_orca_cli": json.dumps(
-        {"topics": [1, {"name": "orca-cli"}]},
-    ),
 }
 
-# The one reply of the table the two functions answer differently.
-_ORIGINAL_ACCEPTS = "non_dict_before_orca_cli"
-# The same difference with the non-dict element after the ``orca-cli`` dict.
-_NON_DICT_AFTER_ORCA_CLI = json.dumps({"topics": [{"name": "orca-cli"}, 1]})
+# A non-dict element beside the ``orca-cli`` dict, before it and after it.
+_NON_DICT_BESIDE_ORCA_CLI = [
+    json.dumps({"topics": [1, {"name": "orca-cli"}]}),
+    json.dumps({"topics": [{"name": "orca-cli"}, 1]}),
+]
 
 
 def _original(monkeypatch, replies: dict[str, tuple[str, int]]):
@@ -175,7 +172,7 @@ def test_ac25_find_orca_same_answer_for_the_second_candidate__fr013_nfr014(
     assert len(runner.calls) == 2
 
 
-@pytest.mark.parametrize("case", sorted(set(_MALFORMED_TOPICS) - {_ORIGINAL_ACCEPTS}))
+@pytest.mark.parametrize("case", sorted(_MALFORMED_TOPICS))
 def test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014(
     case, monkeypatch, fake_runner
 ) -> None:
@@ -188,25 +185,21 @@ def test_ac25_find_orca_both_reject_malformed_topics__fr013_nfr014(
 
 
 @pytest.mark.parametrize(
-    "reply",
-    [_MALFORMED_TOPICS[_ORIGINAL_ACCEPTS], _NON_DICT_AFTER_ORCA_CLI],
-    ids=["non_dict_before", "non_dict_after"],
+    "reply", _NON_DICT_BESIDE_ORCA_CLI, ids=["non_dict_before", "non_dict_after"]
 )
-def test_ac25_non_dict_beside_orca_cli_is_the_one_difference__fr013_nfr014(
+def test_ac25_non_dict_beside_orca_cli_is_skipped_by_both__fr013_nfr014(
     reply, monkeypatch, fake_runner
 ) -> None:
-    """AC-25 FR-013 NFR-014 C19: the one pinned difference between the two.
+    """AC-25 FR-013 NFR-014 C19: one rule for an entry that is not an object.
 
-    The original skips an entry of ``topics`` that is not an object and counts
-    the ``orca-cli`` object beside it, before or after, so it accepts the
-    candidate. ``launch.find_orca`` rejects any list that holds a non-object
-    entry. Neither raises.
+    Both skip an entry of ``topics`` that is not an object and count the
+    ``orca-cli`` object beside it, before or after, so both accept the
+    candidate. Neither raises.
     """
     replies = {FIRST: (reply, 0)}
     original, _, run_calls = _original(monkeypatch, replies)
     answer, runner, _ = _launched(fake_runner, replies)
-    assert original == f"/bin/{FIRST}"
-    assert answer is None
+    assert original == answer == f"/bin/{FIRST}"
     assert len(run_calls) == len(runner.calls) == 1
 
 

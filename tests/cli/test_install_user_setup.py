@@ -905,38 +905,60 @@ def test_plugins_move_understand_anything_to_its_pin(
 def test_both_copies_on_prints_how_to_remove_the_unpinned_one(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """While the unpinned copy is on beside the pinned one, every run says so."""
+    """Both copies on and the pinned one installed at its pin: every run says so."""
     old = "understand-anything@understand-anything"
     new = "understand-anything@ironclaude"
     sentence = (
         "understand-anything@understand-anything (not pinned) is still on beside "
         "the pinned copy. To keep only the pinned one: claude plugin marketplace "
-        "remove understand-anything"
+        "remove understand-anything (this also uninstalls the unpinned copy and "
+        "deletes its saved data)"
     )
     home = _plugin_home(tmp_path / "both", {old: True, new: True})
     calls = []
     monkeypatch.setattr(setup.shutil, "which", lambda _name: "/bin/claude")
     monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    # The pinned copy is not installed yet: removing the old one now would
+    # leave no copy, so the advice is not given on this run.
     ok, message = setup.install_plugins(home=home)
-    assert ok and sentence in message, message
+    assert ok and "remove understand-anything" not in message, message
     # The installer never acts on the unpinned copy or its marketplace.
     for text in (old, "Lum1104", "marketplace remove"):
         assert not any(text in " ".join(c) for c in calls), text
-    # Everything installed: nothing runs, and the line is printed again.
     plugins = home / ".claude" / "plugins"
     plugins.mkdir()
     ours = {"source": "directory", "path": str(home / setup._CATALOG_DIR)}
     (plugins / "known_marketplaces.json").write_text(
         json.dumps({"ironclaude": {"source": ours}})
     )
-    record = {"scope": "user", "gitCommitSha": UNDERSTAND_ANYTHING_SHA}
-    (plugins / "installed_plugins.json").write_text(
-        json.dumps({"plugins": {new: [record]}})
-    )
-    calls.clear()
+
+    def record_at(sha: str) -> None:
+        record = {"scope": "user", "gitCommitSha": sha}
+        (plugins / "installed_plugins.json").write_text(
+            json.dumps({"plugins": {new: [record]}})
+        )
+
+    # Installed at another commit: still no advice, whether the update works...
+    record_at("0" * 40)
     ok, message = setup.install_plugins(home=home)
-    assert ok and calls == [], calls
-    assert "already installed" in message and sentence in message, message
+    assert ok and "remove understand-anything" not in message, message
+
+    # ...or fails.
+    def failing_run(argv, **_kwargs):
+        return subprocess.CompletedProcess(argv, 1, stdout="", stderr="")
+
+    monkeypatch.setattr(setup.subprocess, "run", failing_run)
+    ok, message = setup.install_plugins(home=home)
+    assert ok and "not installed" in message, message
+    assert "remove understand-anything" not in message, message
+    monkeypatch.setattr(setup.subprocess, "run", _recording_run(calls))
+    # Installed at the pin: nothing runs, and the line is printed on every run.
+    record_at(UNDERSTAND_ANYTHING_SHA)
+    for _ in range(2):
+        calls.clear()
+        ok, message = setup.install_plugins(home=home)
+        assert ok and calls == [], calls
+        assert "already installed" in message and sentence in message, message
     # Only one copy on: no line.
     for name, enabled in (("old-only", {old: True, new: False}), ("new", {new: True})):
         other = _plugin_home(tmp_path / name, enabled)

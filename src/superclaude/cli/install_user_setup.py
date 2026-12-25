@@ -458,17 +458,6 @@ def install_plugins(
     enabled = settings.get("enabledPlugins", {})
     enabled = enabled if isinstance(enabled, dict) else {}
     wanted = [p for p in defaults.get("enabledPlugins", {}) if enabled.get(p) is True]
-    # The unpinned Understand-Anything copy is the user's to remove: every run
-    # says so while it is on beside the pinned one, and never acts on it.
-    pinned_ua = "understand-anything@ironclaude"
-    old_ua = _RENAMED_PLUGINS[pinned_ua]
-    both_on = ""
-    if enabled.get(pinned_ua) is True and enabled.get(old_ua) is True:
-        both_on = (
-            f"\n{old_ua} (not pinned) is still on beside the pinned copy. To keep "
-            "only the pinned one: claude plugin marketplace remove "
-            + old_ua.split("@", 1)[1]
-        )
     plugins_dir = home / ".claude" / "plugins"
     known = _read_json(plugins_dir / "known_marketplaces.json")
     records = _read_json(plugins_dir / "installed_plugins.json").get("plugins", {})
@@ -494,6 +483,24 @@ def install_plugins(
         and pinned[p]
         not in {e.get("gitCommitSha") for e in installed[p] if isinstance(e, dict)}
     ]
+    # The unpinned Understand-Anything copy is the user's to remove, and this
+    # never acts on it. The advice is given only once the pinned copy is installed
+    # at its pin: the removal also uninstalls the unpinned copy.
+    pinned_ua = "understand-anything@ironclaude"
+    old_ua = _RENAMED_PLUGINS[pinned_ua]
+    both_on = ""
+    if (
+        enabled.get(pinned_ua) is True
+        and enabled.get(old_ua) is True
+        and pinned_ua in installed
+        and pinned_ua not in stale
+    ):
+        both_on = (
+            f"\n{old_ua} (not pinned) is still on beside the pinned copy. To keep "
+            "only the pinned one: claude plugin marketplace remove "
+            + old_ua.split("@", 1)[1]
+            + " (this also uninstalls the unpinned copy and deletes its saved data)"
+        )
 
     # (name in the report, marketplace it depends on, arguments)
     commands: List[Tuple[str, str, List[str]]] = []
@@ -680,7 +687,8 @@ def configure_playwright_browser(
         why = f"install failed: {reason}" if reason else f"none found in {folder}"
         return True, (
             f"⚠️  Playwright browser: no Chromium ({why}); rerun "
-            "`superclaude install` or run `npx playwright install chromium`"
+            "`superclaude install` or run "
+            f"`npx -y playwright@{_PLAYWRIGHT_VERSION} install chromium --no-shell`"
         )
     env.update({_PW_BROWSER: "chromium", _PW_PATH: str(exe)})
     settings["env"] = env
