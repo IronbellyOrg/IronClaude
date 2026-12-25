@@ -80,23 +80,27 @@ def install_skill_command(
             os.rename(skill_target, old)
         os.rename(new, skill_target)
     except BaseException as e:
+        err = e
         # Decide by what is on disk: the old copy goes back when the swap did not finish.
         if old.exists() and not skill_target.exists():
             try:
                 os.rename(old, skill_target)
             except OSError:
                 pass
+            except BaseException as again:
+                # A second Ctrl-C while the old copy goes back: still report it below.
+                err = again
         kept = ""
         if old.exists():
             kept = f"The previous copy is at {old}"
         else:
             shutil.rmtree(temp, ignore_errors=True)
         # Ctrl-C and the like: report, then let it through
-        if not isinstance(e, Exception):
+        if not isinstance(err, Exception):
             if kept:
                 print(kept, file=sys.stderr)
-            raise
-        return False, f"Failed to install skill: {e}" + (f". {kept}" if kept else "")
+            raise err
+        return False, f"Failed to install skill: {err}" + (f". {kept}" if kept else "")
 
     shutil.rmtree(temp, ignore_errors=True)
     return True, f"Skill '{skill_name}' installed successfully to {skill_target}"

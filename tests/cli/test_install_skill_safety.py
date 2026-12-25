@@ -182,7 +182,16 @@ def test_failed_put_back_keeps_and_names_the_old_copy(home, skill_mod, monkeypat
     assert (kept / "SKILL.md").read_text() == "old copy"
 
 
-@pytest.mark.parametrize("case", ["first", "second", "second-and-put-back"])
+@pytest.mark.parametrize(
+    "case",
+    [
+        "first",
+        "second",
+        "second-and-put-back",
+        "second-and-interrupted-put-back",
+        "failed-second-and-interrupted-put-back",
+    ],
+)
 def test_interrupted_swap_keeps_the_old_skill(
     home, skill_mod, monkeypatch, capsys, case
 ):
@@ -197,9 +206,13 @@ def test_interrupted_swap_keeps_the_old_skill(
                 raise KeyboardInterrupt
             return None
         if step == "second":
+            if case == "failed-second-and-interrupted-put-back":
+                raise OSError("rename refused")
             raise KeyboardInterrupt
         if case == "second-and-put-back":
             raise OSError("rename refused")
+        if case.endswith("interrupted-put-back"):
+            raise KeyboardInterrupt  # a second Ctrl-C while the old copy goes back
         return real(src, dst)
 
     _patch_rename(monkeypatch, behaviour)
@@ -207,7 +220,7 @@ def test_interrupted_swap_keeps_the_old_skill(
     with pytest.raises(KeyboardInterrupt):
         skill_mod.install_skill_command(SKILL, target, force=True)
 
-    if case == "second-and-put-back":
+    if case not in ("first", "second"):
         kept = [p / "old" for p in target.iterdir() if p.name.startswith(".install-")]
         assert len(kept) == 1
         assert (kept[0] / "SKILL.md").read_text() == "old copy"
