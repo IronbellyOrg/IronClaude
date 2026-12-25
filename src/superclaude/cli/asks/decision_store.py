@@ -298,27 +298,51 @@ def created_marker(ledger: Path, state_home: str | os.PathLike | None = None) ->
 
 
 def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> None:
-    """Record that ``ledger`` was created; nothing when its marker exists. May raise ``OSError``."""
+    """Record that ``ledger`` was created. May raise ``OSError``.
+
+    Nothing when its marker exists and no earlier call left a folder sync owed. The folders a
+    call has to sync are listed in a note beside the marker (``.unsynced``) until every sync
+    succeeded, so a call after a failed folder sync repeats them all (issue 1641).
+    """
     marker = created_marker(ledger, state_home)
-    if os.path.lexists(marker):
+    note = marker.with_suffix(".unsynced")
+    noted = os.path.lexists(note)
+    if os.path.lexists(marker) and not noted:
         return
-    record = {
-        "v": 1,
-        "ledger": str(Path(ledger).resolve()),
-        "created_at": iso_utc(utc_now()),
-    }
-    made = []  # the folders write_atomic is about to make, deepest first
-    folder = marker.parent
-    while not folder.exists():
-        made.append(folder)
-        folder = folder.parent
+    # write_atomic syncs the file, not the rename or the folders it makes: the marker folder is
+    # owed a sync, and so is the parent of every folder about to be made (the last one is the
+    # first folder that already exists), so power loss cannot erase a marker whose ledger line
+    # is durable
+    owed = [marker.parent]
+    while not owed[-1].exists():
+        owed.append(owed[-1].parent)
     with private_umask():
-        write_atomic(marker, record)
-        # write_atomic syncs the file, not the rename or the folders it made: sync the marker
-        # folder, and the parent of every folder made (the last one is the first folder that
-        # already existed), so power loss cannot erase a marker whose ledger line is durable
-        for synced in dict.fromkeys([marker.parent, *(m.parent for m in made)]):
-            _fsync_dir(synced)
+        if not noted:
+            # shortcut: when this write fails after it made the folders, the list of made
+            # folders is lost and the next call syncs only the marker folder; upgrade when a
+            # marker lost that way is seen.
+            write_atomic(note, {"folders": [str(folder) for folder in owed]})
+        if not os.path.lexists(marker):
+            record = {
+                "v": 1,
+                "ledger": str(Path(ledger).resolve()),
+                "created_at": iso_utc(utc_now()),
+            }
+            write_atomic(marker, record)
+        if noted:
+            # an earlier call left this note: an OSError from reading it leaves it for the next
+            # call, and bad content means every folder above the marker may be owed
+            above = [marker.parent, *marker.parent.parents]
+            try:
+                listed = json.loads(note.read_bytes())["folders"]
+                owed = [Path(folder) for folder in listed]
+            except (FileNotFoundError, ValueError, RecursionError, TypeError, KeyError):
+                owed = []
+            if not owed or any(folder not in above for folder in owed):
+                owed = above
+        for folder in owed:
+            _fsync_dir(folder)
+        note.unlink(missing_ok=True)
 
 
 def was_created(ledger: Path, state_home: str | os.PathLike | None = None) -> bool:
