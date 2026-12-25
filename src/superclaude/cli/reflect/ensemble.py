@@ -47,6 +47,7 @@ from superclaude.cli.swarm.lenses.reflect_review import (
 from superclaude.cli.swarm.models import (
     CallerInfo,
     CallerMetadata,
+    Delimiters,
     Manifest,
     PreflightSummary,
     SwarmState,
@@ -54,7 +55,7 @@ from superclaude.cli.swarm.models import (
     WorkerSpec,
 )
 from superclaude.cli.swarm.normalize import normalize_wave2
-from superclaude.cli.swarm.preflight import PreflightResult
+from superclaude.cli.swarm.preflight import PreflightResult, neutralize_target_markers
 from superclaude.cli.swarm.reduce import emit_done_sentinel, reduce_wave3
 from superclaude.cli.swarm.transports import Transport
 from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
@@ -608,7 +609,10 @@ def build_worker_prompt(config: ReflectConfig) -> str:
     materialization is a rollout refinement (logged follow-up).
     """
     lens = _REFLECT_REVIEW_LENS_ENTRY
-    target_content = _load_review_target(config)
+    # Same guard as the swarm run path: the tasklist cannot end its data block.
+    target_content = neutralize_target_markers(
+        _load_review_target(config), Delimiters()
+    )
     user_prompt = (lens.user_template or "").replace("{target_content}", target_content)
     fragment = lens.system_prompt_fragment or ""
     if fragment and user_prompt:

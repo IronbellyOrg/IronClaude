@@ -247,7 +247,14 @@ _DELIMITERS_SCHEMA: dict[str, Any] = {
     "required": ["open", "close"],
     "properties": {
         "open": {"type": "string", "minLength": 1},
-        "close": {"type": "string", "minLength": 1},
+        # The run-path guard breaks a close marker by inserting a zero-width
+        # space inside it, so a marker under 2 characters, or one that holds
+        # that character or a line break, is refused.
+        "close": {
+            "type": "string",
+            "minLength": 2,
+            "not": {"pattern": "[\u200b\r\n]"},
+        },
     },
 }
 

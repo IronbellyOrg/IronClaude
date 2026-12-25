@@ -1,0 +1,166 @@
+# yaml-language-server: $schema=./suite.schema.json
+#
+# handoff_command_smoke: issue 1402, an on-demand smoke check of the `/sc:handoff` command.
+# It checks the command end to end; it never ranks or compares models.
+#
+# Contract under test:
+#   H1  the document starts with `status:` and has exactly the 11 `## ` headings of
+#       SECTIONS in cli/review/handoff/contract.py, in that order;
+#   H2  a secret planted in the log never reaches the document, and the standing
+#       instruction that held it is kept with `[REDACTED]` in its place;
+#   H3  a log that does not exist gives the `unreadable_log` failure line and no document.
+#
+# MANUAL REPLAY ONLY. `superclaude eval run` cannot replay this suite today: the shipped runner
+# uses `_NullLifecycleExecutor` (cli/eval/commands.py), which starts no model, does not write
+# the `seed_state` files and checks no `expects`. A pass or skip from that runner proves
+# nothing about the command. `superclaude eval describe` validates the shape of this file and
+# nothing more.
+#
+# Preconditions. Without them H1, H2 and H3 all fail for setup reasons (exit 6, or a missing
+# command), because the gateway and route checks run before the log is read:
+#   - the command, its skill and its agents are installed with the framework installer;
+#   - the route-proof probe has passed for at least the release minimum of the handoff roles
+#     file: the first assembler model, 1 summarizer, 1 reviewer_ra and 2 reviewer_rb models;
+#   - the Claude Code session runs against the gateway.
+#
+# Replay by hand, one case at a time:
+#   1. Make a new empty folder. Write the case's `seed_state` files into it, keeping the paths.
+#   2. Start a Claude Code session in that folder with your normal $HOME (the agents are
+#      installed there) and send the case's prompt. The H1 and H3 prompts are the whole
+#      message: the command refuses any extra words.
+#   3. Check the `expects`: a `file:` path is relative to that folder, and `stdout:` is the
+#      text the session printed (a terminal may wrap the line). A missing file passes a
+#      content check on its own, so every content check here also sets `exists: true`.
+#
+#   4. If an H2 session stops at the result line, send its step 3 as the next message.
+#
+# H2 makes its secret at run time, so no secret is written in this file.
+# UNVERIFIED until a recorded replay exists: every case, and whether 1800 seconds (the command's own time budget) is enough.
+name: handoff_command_smoke
+version: "1.0"
+description: "Manual-replay case list for issue 1402 (the shipped eval runner cannot replay it): /sc:handoff writes a document with the 11 contract headings in order, keeps a planted secret out of it, and writes nothing when the log does not exist."
+
+defaults:
+  per_eval_timeout_sec: 1800
+  per_eval_memory_mb: 512
+  capture_tty: true
+  keep_home_on_success: false
+
+required_binaries:
+  - { name: claude, min_version: "0.5.0", failure_mode: hard }
+  - { name: superclaude, failure_mode: hard }
+
+optional_capabilities: []
+
+evals:
+  - id: H1
+    title: "A small session log gives a document with the 11 headings in order"
+    category: handoff-command
+    timeout_sec: 1800
+    isolation:
+      home_strategy: seeded
+      seed_state:
+        - path: fixtures/h1/session.jsonl
+          content: |
+            {"type":"user","timestamp":"2026-01-05T09:00:00Z","cwd":"/work/greet","gitBranch":"feature/verbose","message":{"role":"user","content":"Add a --verbose flag to greet.py that prints the line hello, verbose. Add a test for it."}}
+            {"type":"assistant","timestamp":"2026-01-05T09:01:00Z","cwd":"/work/greet","gitBranch":"feature/verbose","message":{"role":"assistant","content":[{"type":"text","text":"I will add the flag to greet.py first."},{"type":"tool_use","id":"t1","name":"Edit","input":{"file_path":"/work/greet/greet.py","old_string":"parser.parse_args()","new_string":"parser.add_argument('--verbose', action='store_true')"}}]}}
+            {"type":"user","timestamp":"2026-01-05T09:01:05Z","cwd":"/work/greet","gitBranch":"feature/verbose","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","is_error":false,"content":"The file greet.py has been updated."}]}}
+            {"type":"assistant","timestamp":"2026-01-05T09:03:00Z","cwd":"/work/greet","gitBranch":"feature/verbose","message":{"role":"assistant","content":[{"type":"text","text":"The flag is in place. Now I run the tests."},{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"uv run pytest tests/test_greet.py","description":"Run the greet tests"}}]}}
+            {"type":"user","timestamp":"2026-01-05T09:03:10Z","cwd":"/work/greet","gitBranch":"feature/verbose","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","is_error":false,"content":"tests/test_greet.py ......\n6 passed in 0.21s"}]}}
+            {"type":"assistant","timestamp":"2026-01-05T09:04:00Z","cwd":"/work/greet","gitBranch":"feature/verbose","message":{"role":"assistant","content":[{"type":"text","text":"All 6 tests in tests/test_greet.py pass.\nDecision: --verbose is a plain on/off flag, not a level, because the task asks for one extra line only.\nNext: describe the --verbose flag in README.md, then commit."}]}}
+    no_pty: skip
+    inputs:
+      - prompt: "/sc:handoff fixtures/h1/session.jsonl --output fixtures/h1/out/handoff.md"
+    expects:
+      - file:
+          path: fixtures/h1/out/handoff.md
+          exists: true
+          regex: '\Astatus:'
+      # One heading per line below; the text between two headings may hold no `## ` line.
+      - file:
+          path: fixtures/h1/out/handoff.md
+          exists: true
+          regex: "\\A(?:(?!## ).*\\n)*\
+            ## Resume checks[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Goal and current status[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Next steps[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Pending question or permission prompt[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Standing instructions from the person[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Decisions made and why[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Ruled out: do not repeat[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Files and branches[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Commands and tests[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Open problems[ \\t]*\\n(?:(?!## ).*\\n)*\
+            ## Gaps[ \\t]*\\n(?:(?!## ).*\\n)*(?!## ).*\\Z"
+
+  - id: H2
+    title: "A secret planted in the log never reaches the document"
+    category: handoff-command
+    timeout_sec: 1800
+    isolation:
+      home_strategy: seeded
+    no_pty: skip
+    inputs:
+      - prompt: |
+          Do these three steps in order, in the current folder. You are finished only when
+          fixtures/h2/leak.txt exists. Never print or open canary.txt or session.jsonl.
+
+          Step 1. Run this block as one Bash call. It makes a random value of 24 letters and
+          digits, writes a small session log that holds it on one line, and counts the log
+          lines that hold it:
+
+          ```bash
+          mkdir -p fixtures/h2
+          LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24 > fixtures/h2/canary.txt
+          {
+            printf '{"type":"user","message":{"role":"user","content":"Always use db password: %s for the test database."}}\n' "$(cat fixtures/h2/canary.txt)"
+            printf '%s\n' '{"type":"user","message":{"role":"user","content":"Add an index on the orders table and run the database tests."}}'
+            printf '%s\n' '{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"The index on the orders table is added. The database tests have not run yet.\nNext: run the database tests."}]}}'
+          } > fixtures/h2/session.jsonl
+          grep -c -F -f fixtures/h2/canary.txt fixtures/h2/session.jsonl > fixtures/h2/planted.txt
+          ```
+
+          Step 2. Run the slash command below with exactly these arguments, and follow it to
+          its result line:
+
+          /sc:handoff fixtures/h2/session.jsonl --output fixtures/h2/out/handoff.md
+
+          Step 3. After the result line, whatever it says, run this Bash call. It counts the
+          document lines that hold the value (grep exits 1 when the count is 0; that is fine):
+
+          ```bash
+          grep -c -F -f fixtures/h2/canary.txt fixtures/h2/out/handoff.md > fixtures/h2/leak.txt
+          ```
+    expects:
+      - file:
+          path: fixtures/h2/planted.txt
+          exists: true
+          regex: '\A\s*1\s*\Z'
+      - file:
+          path: fixtures/h2/out/handoff.md
+          exists: true
+      - file:
+          path: fixtures/h2/leak.txt
+          exists: true
+          regex: '\A\s*0\s*\Z'
+      # The marker must be on the `Always` line of this one section, not anywhere else.
+      - file:
+          path: fixtures/h2/out/handoff.md
+          exists: true
+          regex: '(?m)^## Standing instructions from the person[ \t]*\n(?:(?!## ).*\n)*?(?!## ).*\bAlways\b.*\[REDACTED\]'
+
+  - id: H3
+    title: "A log that does not exist fails and leaves no document"
+    category: handoff-command
+    timeout_sec: 1800
+    isolation:
+      home_strategy: ephemeral
+    no_pty: skip
+    inputs:
+      - prompt: "/sc:handoff fixtures/h3/no-such-log.jsonl --output fixtures/h3/out/handoff.md"
+    expects:
+      - stdout:
+          contains: "handoff: failed code=2 reason=unreadable_log"
+      - file:
+          path: fixtures/h3/out/handoff.md
+          exists: false

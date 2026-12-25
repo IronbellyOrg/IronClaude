@@ -1,0 +1,46 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-plan01SafeSkillR-20261225-061906/TASK-WF-plan01SafeSkillR-20261225-061906.md
+verdict: PASS-with-notes
+self_reported_confidence: 0.80
+coverage:
+  parsed_requirements: 0        # ID_REGEX (R-, REQ-, SPEC-, T-) finds no id in source.md; the C-0440 style ids do not match it
+  coverage_pct: null
+  inferred_requirements: 44     # INF-001..044, each cut verbatim from one source.md line (artifacts/inferred-requirements.md)
+  inferred_mapped: 32           # containment rule, 0.6 of the quote's content words inside one task
+  coverage_pct_union: 0.7273
+  S_dev_density: 0.2727
+  coverage_degraded: parsed-sparse   # 44 inferred rows against 0 parsed: Tier 1 may not stop (Step 1B.2b)
+  unmapped_requirements_union: [INF-030, INF-033, INF-034, INF-036, INF-037, INF-038, INF-039, INF-040, INF-041, INF-042, INF-043, INF-044]
+  unmapped_reading:             # the orchestrator's reading of the 12 unmapped rows; the matcher itself stays string arithmetic
+    - "INF-030 (source.md:112) and INF-033 (source.md:115) score 0.59 and 0.58, just under the threshold; the plan names both tests at tasklist lines 46 and 49."
+    - "INF-034, INF-036, INF-038, INF-043, INF-044 (source.md:118, 119, 121, 150, 152) are stated in the plan's Constraints section (tasklist lines 19-24), which is not a task item."
+    - "INF-037 and INF-042 (source.md:120, 125) ask for the failing lines, the passing run and the by-hand result in the pull request and at issue close; the plan saves the three as artifacts (tasklist lines 53, 69, 98, 117) but names no pull-request step."
+    - "INF-039 (source.md:122) speaks about later deliverables of issue 1766, not this one."
+    - "INF-040 and INF-041 (source.md:123, 124) ask to merge origin/integration before each commit and to write the changelog entry after taking in the newest development branch; no task and no constraint says so."
+findings:
+  - id: F1
+    severity: medium
+    claim: "The source asks to merge origin/integration before each commit and to write the changelog entry after taking in the newest development branch; the plan has no line for either, and Task 5 does not say the entry is written after that merge."
+    citation: "source.md:123-124; tasklist:25 (the only line about the final run) and tasklist:124-132 (Task 5)"
+  - id: F2
+    severity: note
+    claim: "The source asks to paste the failing lines into the pull request and to close the issue with three pieces of evidence; the plan produces the evidence files but names no pull-request step. The submit steps are outside a plan's tasks."
+    citation: "source.md:120, 125; tasklist:53, 69, 98, 117"
+  - id: F3
+    severity: note
+    claim: "Acceptance check 3 of the source runs tests/unit/test_ccsession_tag.py together with the new test file; the plan runs that file only in Task 2, before Tasks 3 and 4 change the installer."
+    citation: "source.md:96; tasklist:68, 97, 118"
+  - id: F4
+    severity: note
+    claim: "The source's input table lists sc-recommend/../.. as a refused name; the plan's parametrized test does not list it. The source's own test table does not list it either."
+    citation: "source.md:42, 104; tasklist:38"
+risks:
+  - "Task 2 puts the allow-list in _get_skill_source by calling list_available_skills(); if list_available_skills ever called _get_skill_source this would loop. Read at install_skill.py:120-155: it does not."
+  - "Task 3 keeps the temporary folder only when the put-back failed; a process killed between the two renames leaves the old copy in an .install-* folder (accepted in source.md:8 and stated in Task 5)."
+  - "Task 4 changes two success results to failures (empty shipped list, every skill failed); callers main.py:217 and :413 already turn a false result into a failed step, and the four existing tests install real shipped skills into an empty folder, so they still expect success."
+  - "A dangling link without --force now reaches install_skill_command from install_all_skills and fails the step, where today it is skipped as installed; this is the source's rule (source.md:45)."
+recommendations:
+  - "Add to the plan's Constraints one line: merge origin/integration before the commit, and write the changelog entry after that merge (source.md:123-124)."
+  - "Add tests/unit/test_ccsession_tag.py to Task 4's second acceptance command so acceptance check 3 of the source is run on the finished code."

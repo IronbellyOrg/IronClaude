@@ -527,7 +527,8 @@ only** — no scoring, deduping, or reordering (AC-011).
 | Symptom | Cause | Fix |
 |---|---|---|
 | `preflight FAILED (1 rule(s))` / `imm4.target_too_small` (exit 1) | Target has <50 non-whitespace bytes after truncation. | Point at a real target. The output dir is **not** created on preflight failure. |
-| `validate` passes but `run` fails preflight | `validate` is schema-only; IMM-4 / INV-005 / INV-007 are preflight rules. | Run `swarm run` to exercise preflight; don't treat `validate` as a full gate. |
+| `validate` passes but `run` fails preflight | `validate` is schema-only; IMM-4 / INV-005 / INV-007 and `injection_guard.template_close_marker` are preflight rules. | Run `swarm run` to exercise preflight; don't treat `validate` as a full gate. |
+| `injection_guard.template_close_marker` (exit 1) | The prompt template has `{target_content}` but no close marker after it (checked while the guard is on). | End the target block with `<<<END TARGET>>>` or the close marker the job declares in `target.delimiters.close`. |
 | Unknown lens (exit 2) | Typo, or `--lens custom` to `scaffold` (no defaults to expand). | Use a registry name (`validate-lenses` lists them); for custom prompts, write a spec file with `"lens": "custom"` and a `custom_prompt_dir` field (§9). |
 | `run` exits 0 but no files on disk | Spec-file mode without the `--output` **flag**. | Always pass `--output <dir>`; the flag (not `spec.output.dir`) wires artifacts. |
 | `cannot construct 'openai_compat' transport … incomplete; missing: …` (exit 1) | `openai_compat` with `T2ProxyUrl` / `T2ProxyKey` / `T2Model0*` slots unset. | Export the [env contract](#6a-set-the-env-contract); the `missing:` list names exactly what's absent. |

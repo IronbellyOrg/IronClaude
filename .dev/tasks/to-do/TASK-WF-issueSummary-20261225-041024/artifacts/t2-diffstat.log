@@ -1,0 +1,5 @@
+ .github/ISSUE_TEMPLATE/bug_report.yml      | 2 ++
+ .github/ISSUE_TEMPLATE/feature_request.yml | 2 ++
+ .github/ISSUE_TEMPLATE/other.yml           | 2 ++
+ docs/designs/issue-watcher-setup.md        | 8 +++++---
+ 4 files changed, 11 insertions(+), 3 deletions(-)

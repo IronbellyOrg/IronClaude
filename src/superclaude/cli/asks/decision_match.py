@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from superclaude.cli.sweep.asks import MACHINE_PREFIXES as _DETECTOR_PREFIXES
-from superclaude.cli.sweep.asks import NUDGES
+from superclaude.cli.sweep.asks import NUDGES, is_typed_by_coordinator
 
 # One constant of machine markers: the detector's seven injected prefixes, the three texts this
 # system sends itself and the host's background-task notice (issue 1628: the host records it as a
@@ -110,14 +110,17 @@ def refuse_machine_record(text: str, ask: dict[str, Any] | None = None) -> str |
     """``machine_record`` when ``text`` is automated text, else None.
 
     Refused: a stripped text starting with a member of ``MACHINE_PREFIXES`` or an Orca notice
-    header; a text containing ``[ASK-RELAY]`` or ``[SWEEP-CHANGE]`` anywhere; and, when ``ask``
+    header; a text containing ``[ASK-RELAY]`` or ``[SWEEP-CHANGE]`` anywhere; a line the
+    coordinator typed that was stored as a paste or merged with half-typed words; and, when ``ask``
     is given, a text holding the ask's stored question or full ask id outside a bound span (the
     part before the first bound code). A bound span may quote them.
     """
     stripped = text.strip()
     if stripped.startswith(MACHINE_PREFIXES) or NOTICE_HEADER.match(stripped):
         return MACHINE_RECORD
-    if any(marker in text for marker in ANYWHERE_MARKERS):
+    if any(marker in text for marker in ANYWHERE_MARKERS) or is_typed_by_coordinator(
+        text
+    ):
         return MACHINE_RECORD
     if ask:
         tokens = _bound_tokens(text)

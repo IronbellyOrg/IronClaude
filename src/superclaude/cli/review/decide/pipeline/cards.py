@@ -156,7 +156,9 @@ def _shape(
     if value is None or value in ("", [], {}) or str(value).strip() == "":
         out.append((f"{claims.name(where)}: missing or empty", ""))
     elif (
-        field in NONE_FIELDS or (field in NOT_OPEN_NONE and not known["open"])
+        field in NONE_FIELDS
+        or (field in NOT_OPEN_NONE and not known["open"])
+        or (field == "flips" and known["nothing_to_vary"])
     ) and _is_none(value):
         return
     elif isinstance(shape, (dict, list)) and not isinstance(value, type(shape)):
@@ -283,6 +285,18 @@ def _labels(card: dict[str, Any], entries: dict[str, dict[str, Any]]) -> list[tu
     return out
 
 
+def nothing_to_vary(card: dict[str, Any], entries: dict[str, dict[str, Any]]) -> bool:
+    """Every premise of the card carries one of the first three labels, with its evidence. The
+    sensitivity stage varies no such premise, so only then may an open card's `flips` be
+    `none: <reason>`. An uncertain dependency, which that stage does vary, stands on a card as
+    an `Inference` premise (`refs/roles/judge.md`), so a card that has one is not such a card."""
+    rows = _list(card, "premises")
+    return bool(rows) and len(owner_rows(card, entries)) == len(rows)
+
+
+NO_FLIPS = "flips: an open card names at least one tested change"
+
+
 def _coverage(card: dict[str, Any]) -> list[tuple]:
     """What an OPEN card must cover: both fixed options, every rival and one tested change."""
     out: list[tuple] = []
@@ -303,7 +317,7 @@ def _coverage(card: dict[str, Any]) -> list[tuple]:
             said = f"nothing says why the pick beats options[{i}]"
             out.append((f"pick.beats_each_rival: {said}", str(option.get("id"))))
     if not _rows(card, "flips"):
-        out.append(("flips: an open card names at least one tested change", ""))
+        out.append((NO_FLIPS, ""))
     return out
 
 
@@ -372,6 +386,7 @@ def gate(
         "<premise id>": {str(p.get("id")) for p in _rows(card, "premises")},
         "<evidence id>": set(entries),
         "<schema>": (contract.SCHEMAS["card"],),
+        "nothing_to_vary": nothing_to_vary(card, entries),
     }
     out: list[tuple] = []
     for key, shape in template().items():
@@ -382,7 +397,9 @@ def gate(
     out += _owner_wording(card)
     out += _confidence(card)
     if known["open"]:
-        out += _coverage(card)
+        # only owner premises, and `flips` says so: no tested change is asked for
+        said_none = known["nothing_to_vary"] and _is_none(card.get("flips"))
+        out += [c for c in _coverage(card) if not (said_none and c[0] == NO_FLIPS)]
         # the claim check's mark is not the author's words
         words = sum(
             len(text.removeprefix(claims.MARK).split()) for _, text in _prose(card)

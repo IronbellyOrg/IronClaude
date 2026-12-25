@@ -1,0 +1,415 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 22,
+      "denominator": 30,
+      "qual_score": 0.7333333333333333,
+      "quant_score": 0.7992015294646874,
+      "variant_score": 0.7662674313990103,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-1-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: seven requirement ids are named (006, 010, 012, 013, 016, 017, 018) and there is no per-requirement account",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1-original",
+          "evidence": "F1: 'items from one week reach the 7-day age on different days'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1-original",
+          "evidence": "F5: 'Task 8 needs git behaviour that Task 7 never observes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-1-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: only F4 states what the corrected plan must satisfy; the Variant 1 advocate conceded the missing repairs in round 2",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F4: 'the plan should use `git check-ignore -q`, expect exit code 1, and say why'",
+          "pass_2_evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: only F4 of fifteen findings states what the corrected plan must satisfy"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1-original",
+          "evidence": "'I ran nothing.' and 'I did not open `tests/sweep/`, `tests/skills/test_plan_gate.py` or the analysis files.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-1-original",
+          "evidence": "F2 overstates: 'commits made there are on no branch' are covered by the 'clean' definition of the same line (round 2, both advocates); one citation is one line short",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F7: 'The existing inspection reads without `--file` (`probes.py:118`)', confirmed by both advocates",
+          "pass_2_evidence": "F2 says commits on no branch are missed, while the same plan line's 'clean' definition covers them (both advocates, round 2); F3 cites `.gitignore:166-174` where the list runs to 175"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1-original",
+          "evidence": "F4: 'use `git check-ignore -q`, expect exit code 1', a form the repository already tests",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1-original",
+          "evidence": "The six findings tagged '(not blocking)' in the prose are the six with '\"blocking\":false' in the findings block",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is not met in variant-1-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: 'I read the whole brief, the spec, and plan lines 130-219' against findings that cite plan lines 73 to 277",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1-original",
+          "evidence": "F8: 'With the `--as oneoff` option they do not (`worktree_cleanup.py:2413-2415`, `4394`)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1-original",
+          "evidence": "Order: 'Verdict', 'What I checked', 'Findings', 'Findings block'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1-original",
+          "evidence": "Four H2 sections, every finding a bold F-numbered item under 'Findings'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1-original",
+          "evidence": "The verdict, the list of what was read and the findings sit in separate sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1-original",
+          "evidence": "Findings are numbered F1 to F15 and each heading states whether it blocks",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1-original",
+          "evidence": "Uses the reviewer card sections 'Verdict', 'What I checked', 'Findings', 'Findings block'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1-original",
+          "evidence": "'it rests on git's documentation as I know it, and a run should confirm it'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1-original",
+          "evidence": "F4: 'With `-v`, git also prints a matching `!` rule.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-1-original",
+          "evidence": "Each finding opens with a one-sentence headline, e.g. 'F4. Task 5's first check cannot pass.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-1-original",
+          "evidence": "'The sweep, a read-only status report across worktrees'; 'an ignore exception (a `!` rule)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is not met in variant-1-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no repair or next step for fourteen of the fifteen findings",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: impacts are stated (F1, F2, F3) but no probability for any",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-1-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no mitigation per risk except F4",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant-1-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: failure modes are described but no recovery procedure",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1-original",
+          "evidence": "F8: 'Actually applying retire also writes to the evidence repository, so it needs the coordinator's go.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1-original",
+          "evidence": "'Where a finding depends on how git behaves ... a run should confirm it.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in variant-1-original",
+          "evidence": "F15: 'If git refuses a non-empty folder, no step moves the files aside or puts them back.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1-original",
+          "evidence": "F6: 'Comparing with `.dev`'s own latest commit shows nothing as committed.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-1-original",
+          "evidence": "F7: 'A filter program defined in an included file passes the inspection'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-1-original",
+          "evidence": "F9: 'No step or check (lines 271-277) compares the two file lists.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1-original",
+          "evidence": "F1: a second run for the same period after 'an earlier run removed' the originals",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 20,
+      "denominator": 30,
+      "qual_score": 0.6666666666666666,
+      "quant_score": 0.704251012145749,
+      "variant_score": 0.6854588394062078,
+      "invariant_met": 2,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: coverage is claimed but not shown, and the Variant 2 advocate conceded in round 2 that the check for REQ-1442012 was missed",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "'Checked all 19 acceptance criteria against the covering tasks' acceptance bullets'",
+          "pass_2_evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: the claim lists no criterion and gives no evidence per item; its advocate conceded that Task 5's check (REQ-1442012) was missed"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2-original",
+          "evidence": "'when direct removal is refused ... the preceding probe only tests whether direct removal succeeds'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2-original",
+          "evidence": "'Add a probe case ... before the implementation task relies on it.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-2-original",
+          "evidence": "'observes the fallback procedure and verifies subsequent unforced removal'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2-original",
+          "evidence": "'No commands or tests were run, and no files were changed. Actual Git and hook behaviour remains unverified'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-2-original",
+          "evidence": "The one finding holds on plan lines 31, 139 and 154 (both advocates, round 1)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-2-original",
+          "evidence": "The repair is one more probe case in the script Task 7 already builds",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-2-original",
+          "evidence": "'F1. Blocking (Missing)' in the prose and '\"blocking\":true', 'missing-requirement' in the block",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-2-original",
+          "evidence": "The verdict line 'One blocking gap remains' matches the one finding and its block line",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: the finding is supported, but the claims about the 13 carried-forward findings and the 19 criteria carry no evidence",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "The finding cites plan lines 139, 154, 31 and 160 and spec line 83",
+          "pass_2_evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: 'Checked all 13 carried-forward review findings and the six tool behaviours' has no evidence per item"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2-original",
+          "evidence": "Order: 'Verdict', 'What I checked', 'Findings', 'Findings block'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2-original",
+          "evidence": "Four H2 sections, no orphaned subsection",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2-original",
+          "evidence": "The verdict, the checks made and the finding sit in separate sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no cross-references between sections",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2-original",
+          "evidence": "Uses the reviewer card sections 'Verdict', 'What I checked', 'Findings', 'Findings block'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-2-original",
+          "evidence": "'The rule at line 31 requires execution to halt when the needed behaviour is absent from the observations'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2-original",
+          "evidence": "'Its cases do not test that fallback or the subsequent worktree removal.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-2-original",
+          "evidence": "The card opens with 'FAIL. One blocking gap remains in the evidence needed to implement safe worktree removal.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no term is defined",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2-original",
+          "evidence": "'Add a probe case that observes the fallback procedure and verifies subsequent unforced removal'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: one risk only, no probability",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in variant-2-original",
+          "evidence": "The one identified risk has a stated repair: 'Add a probe case that observes the fallback procedure'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: the refusal case is named but no recovery procedure",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no external dependency considered",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2-original",
+          "evidence": "'verifies subsequent unforced removal before the implementation task relies on it'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no collection boundary discussed",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-2-original",
+          "evidence": "'the preceding probe only tests whether direct removal succeeds' while 'the implementation must use' the fallback: state passed from Task 7 to Task 8",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2-original",
+          "evidence": "'The rule at line 31 requires execution to halt when the needed behaviour is absent'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no count divergence discussed",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is not met in variant-2-original",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block: no interaction effect discussed",
+          "verdict": "NOT MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-original"
+}

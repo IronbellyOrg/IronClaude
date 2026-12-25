@@ -1,0 +1,4 @@
+e0d6124cc31eb464b1be3bc7b1f7cae6a876337c
+A3 r3-1 F16.4 note src/superclaude/cli/review/handoff_cmd.py:127 ac=scope n,n,n,n a run also writes a fixmap-v1 block to fixmap-2.md but SCHEMA_IDS names findings-v1 only; no acceptance criterion depends on it
+A3 r3-1 F16.5 note tests/review/test_review_handoff_template.py:44 ac=scope n,n,n,n FOR TASK 31: the roles fixture of the Task 10 test has the same weakness (unproven models keep what the committed roles file says) and its committed-tiers test expects empty tiers; both break once the route probe records passes (advisers of Task 16)
+A3 r3-1 F16.6 note src/superclaude/cli/review/handoff_cmd.py:394 ac=scope n,n,n,n as designed, exit 7 protects a hand-edited OUT only on an unchanged rerun; if the log or the policy changed, a new run overwrites the edit

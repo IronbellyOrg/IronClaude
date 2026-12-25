@@ -34,6 +34,11 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 **Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the record and the checks before the merge, tag, GitHub release and the docs update that release prep runs before its pull request\
 **Target Audience**: Maintainers cutting a release; go here for every release or tagging question
 
+### 🗜️ [Archive Format for Packed `.dev` Data](dev-archive-format.md)
+
+**Purpose**: The measured answer to "can one file be read from a `.zip` without unpacking the rest" (yes), the format the `.dev` archive workflow will produce (`.zip`), what agent tools can and cannot do with an archive, and the commands to repeat the measurement (issue 1442)  
+**Target Audience**: Maintainers working on `.dev` storage and anyone who needs to read a packed task package
+
 ### 🔒 [Branch Protection](branch-protection.md)
 
 **Purpose**: The three rulesets that make `master` and `integration` pull-request-only (with one approving review, and code-owner review for the approvers lists) and protect `v*` release tags: what they do, how to apply and check them, how to break glass (a fourth, `protect-staging`, is applied when the staging branch is created)  

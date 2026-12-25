@@ -384,8 +384,10 @@ def test_an_unusable_worktree_stops_the_run(tmp_path, monkeypatch):
 def test_smoke_status_and_report_path_wording():
     preflight = bullet("review decide preflight")
     assert "When the printed `state` is `smoke-needed`" in preflight
-    assert "`status` is `served` when exactly one such line pair was found" in preflight
-    assert "`served_model` and `status` are both `unknown`" in preflight
+    assert '`{"calls": [{"picker_id", "agent_id"}]}`' in preflight
+    assert "is `unknown` and fails the check" in preflight
+    assert "never write a served model into the file" in preflight
+    assert "wc -l" not in text() and "proxy.log" not in text()
     assert (
         "the path of `<output_dir>/result.json`, or null when none was written"
         in text()

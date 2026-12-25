@@ -1,0 +1,2 @@
+22c2d0ee173b1251af08fe3ef929770a4be119ed
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-decide-protocol/refs/roles/judge.md:14 ac=scope n,n,n,n The barred-word rule lists three complete-value exceptions but not the fixed values the check also exempts (the option kind that asks for an answer, the class names, the flip reason, the labels). It copies the check own help text, so it is incomplete for a reader, not false.

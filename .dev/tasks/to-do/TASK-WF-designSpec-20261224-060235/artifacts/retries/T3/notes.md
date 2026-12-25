@@ -1,0 +1,3 @@
+a11e44d4a7ce5dbc57d0241c9938603fb5bf98f1
+A1 r1-1 F1.1 minor src/superclaude/cli/review/decide/pipeline/preflight.py:558 ac=scope n,n,n,n preflight catches only the bad-agent-id error around the served-model lookup, so a transcript with a malformed time stamp or an unreadable proxy log would end the command with a traceback instead of a stated exit code. Read from the code, not reproduced.
+A1 r1-1 F1.2 minor src/superclaude/cli/review/decide/pipeline/models.py:471 ac=scope n,n,n,n The finish docstring still names read_served as the source of the evidence; the command now passes the result of served.

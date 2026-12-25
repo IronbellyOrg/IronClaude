@@ -262,7 +262,13 @@ _BODY_SHA256 = {
     # "Go with glm5.4 over Grok, add the agent files"
     # (`.dev/issues/917/owner-direction-20261217-addendum-3.md`, decision 3). The ten seat
     # files share one body, so they share one pin.
-    "decide-collector": "4caf340b4d643ba0829dd75288c76428f9b88bcf4a113dd3d8607f202a0bac4c",
+    # decide-collector was refreshed for issue 1720 (the Write tool and its new rules, so it
+    # can write `evidence.json`, `legend-map.json` and the snapshots). The question put to
+    # the owner in chat on 2026-12-25 at 02:10 UTC: "May the Decide evidence collector get
+    # the Write tool and the proposed new rules, limited to three places in its run
+    # folder?" The owner's answer, typed in chat on 2026-12-25 at 02:12 UTC, relayed by the
+    # coordinator: "yes".
+    "decide-collector": "ca490a7cf69b93ca5d2a11a5b0d7e0ffa6fee6948aa24adde24a19283f4a8451",
     "decide-grader": "47de37a16aaf2eb8320e78a47b327e4e05328e21b1f53b10553577db6ce7eacd",
     "decide-reader": "0c8f5709d37b437c82d4e4bda21766c3a048b703a93185650687026fd70cef61",
     "decide-seat-claude-sonnet-5-6": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",
@@ -283,6 +289,18 @@ _BODY_SHA256 = {
     "eval-suite-author": "e2d33832f8d257bb6a869c3c687c0ca83177cfe8c8286035c6c9a547250f6ff5",
     "evidence-validator": "474b3471081c4d5170b990b4ca9bb380239e4abeb3528cde8b531b2eb49bc69b",
     "finding-grader": "33baca0c1d0163e4285326ca6a9d84e88af8f6dd7b7a4ad77f322da56dc66166",
+    # The eight handoff agents are new with issue 1402: owner 2026-12-23, relayed by the
+    # coordinator in chat, "yes worker updates all four and 3 tests should pass".
+    "handoff-claude-haiku": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-gpt-6-1-sol": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-gpt-6-1-terra": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-gpt-6-luna": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-grok-4-7": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-muse-ember-1-1": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-muse-spark-1-3": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    "handoff-muse-wonder-1-0": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
+    # the ninth, for the route proof the coordinator ordered on 2026-12-24
+    "handoff-qwen4-max": "1b92e9b7bbe84e929680194e2c43b5c36a64557c8702af8eaa8b9b7f1cf123b9",
     "implement-retry-adviser": "1970b4128e255056ce1dbd23e51273f7c40dbc7736245dcd87927ff7c7b008a5",
     "issue-allowed-files": "42fc55683abbac6da8234a1ebf5a3f81996bcc3c009285b97cea5e7d83c8aa72",
     "issue-estimator": "718e479688419a6c12ee85c9070857d6f3e4f5ffd4b6de3e378d848c667e40ab",

@@ -1694,7 +1694,7 @@ def test_the_shipped_ledger_holds_one_keep_row_per_double_collected_swarm_id(cli
     rows = cli.load_ledger()
     keep = [r for r in rows if r["action"] == "keep"]
     dropped = [r for r in rows if r["action"] == "drop"]
-    assert len(keep) == 191 and len(dropped) == 23 and len(rows) == 214
+    assert len(keep) == 212 and len(dropped) == 23 and len(rows) == 235
     assert cli.validate_rows(rows) == []
     assert {tuple(r["destination"]) for r in keep} == {
         ("big", "swarm-imm"),

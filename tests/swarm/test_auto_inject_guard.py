@@ -371,3 +371,127 @@ def test_auto_inject_guard_option_help_documents_migration() -> None:
     assert "FR-024" in result.output
     # Documents the §11.5 anchor.
     assert "§11.5" in result.output
+
+
+# ---------------------------------------------------------------------------
+# ``--detached`` passes the flag on to the background job (issue 1811)
+# ---------------------------------------------------------------------------
+
+
+def _detached_custom_job(tmp_path: Path, prompt_dir: str) -> Path:
+    """Write a ``custom`` lens job file; its job_id has no dot (tmux refuses one)."""
+    import json
+
+    from superclaude.cli.swarm.commands import _build_spec_from_lens
+
+    spec = _build_spec_from_lens("bare-review")
+    spec["job_id"] = "guard-detached-job"
+    spec["lens"] = "custom"
+    spec["custom_prompt_dir"] = prompt_dir
+    spec["prompt"]["system"] = ""
+    spec["prompt"]["user_template"] = ""
+    target = tmp_path / "target.txt"
+    target.write_text("Review this isolated guard flag target.\n" * 10)
+    spec["target"]["path"] = str(target)
+    spec["transport"]["kind"] = "stub"
+    path = tmp_path / "job.json"
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    return path
+
+
+def _record_detached_launch(monkeypatch: pytest.MonkeyPatch) -> list:
+    from superclaude.cli.swarm import tmux as swarm_tmux
+
+    requests: list = []
+    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
+
+    def launch(job_id, argv, **kwargs):
+        requests.append((argv, kwargs["cwd"]))
+        return swarm_tmux.session_name(job_id)
+
+    monkeypatch.setattr(swarm_tmux, "launch_detached", launch)
+    return requests
+
+
+def test_detached_passes_auto_inject_guard_to_the_child(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    from superclaude.cli.swarm.commands import run_cmd
+
+    requests = _record_detached_launch(monkeypatch)
+    prompt_dir = tmp_path / "prompts"
+    prompt_dir.mkdir()
+    _write_three_files(prompt_dir)
+    job = _detached_custom_job(tmp_path, str(prompt_dir))
+    out = tmp_path / "out"
+
+    result = CliRunner().invoke(
+        run_cmd, [str(job), "--detached", "--auto-inject-guard", "--output", str(out)]
+    )
+
+    assert result.exit_code == 0, result.output
+    argv, _ = requests[0]
+    assert argv.count("--auto-inject-guard") == 1
+    assert argv[-2] == "--auto-inject-guard"
+    assert argv[5:7] == ["--output", str(out.resolve())]
+    assert argv[-1] == str((out / ".swarm-detached-spec.json").resolve())
+    staged = json.loads((out / ".swarm-detached-spec.json").read_text())
+    assert "auto_inject_guard" not in staged
+
+
+def test_detached_without_the_option_passes_no_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from superclaude.cli.swarm.commands import run_cmd
+
+    requests = _record_detached_launch(monkeypatch)
+    prompt_dir = tmp_path / "prompts"
+    prompt_dir.mkdir()
+    _write_three_files(
+        prompt_dir, system="Reviewer. " + CANONICAL_INJECTION_GUARD_SENTENCE
+    )
+    job = _detached_custom_job(tmp_path, str(prompt_dir))
+    out = tmp_path / "out"
+
+    result = CliRunner().invoke(run_cmd, [str(job), "--detached", "--output", str(out)])
+
+    assert result.exit_code == 0, result.output
+    argv, _ = requests[0]
+    assert "--auto-inject-guard" not in argv
+    assert argv[-1] == str((out / ".swarm-detached-spec.json").resolve())
+
+
+def test_detached_relative_prompt_dir_is_staged_absolute_and_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import subprocess
+
+    from superclaude.cli.swarm.commands import run_cmd
+
+    from .test_tmux_detached import _child_env
+
+    requests = _record_detached_launch(monkeypatch)
+    prompt_dir = tmp_path / "prompts"
+    prompt_dir.mkdir()
+    _write_three_files(prompt_dir)
+    job = _detached_custom_job(tmp_path, "prompts")
+    out = tmp_path / "out"
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(
+        run_cmd, [str(job), "--detached", "--auto-inject-guard", "--output", str(out)]
+    )
+
+    assert result.exit_code == 0, result.output
+    staged = json.loads((out / ".swarm-detached-spec.json").read_text())
+    assert staged["custom_prompt_dir"] == str(prompt_dir)
+    argv, cwd = requests[0]
+    env = _child_env(tmp_path)
+    # The child starts in the output folder, where "prompts" does not exist.
+    child = subprocess.run(
+        argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=30
+    )
+    assert child.returncode == 0, child.stdout + child.stderr

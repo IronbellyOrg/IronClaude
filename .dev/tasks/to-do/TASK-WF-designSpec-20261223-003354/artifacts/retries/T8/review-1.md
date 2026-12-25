@@ -1,0 +1,8 @@
+start=d9cbaac8c62c23549489259bb5f7c3a023ddd901 tree=60194e289facee7763f84e77ea9b2732123918e6
+T8.AC1 met tests/review/test_review_handoff_contract.py:93-158
+T8.AC2 met tests/review/test_review_handoff_contract.py:69,101
+T8.AC3 met with finding F8.1 tests/review/test_review_handoff_contract.py:282,323
+T8.AC4 met tests/review/test_review_handoff_contract.py:77
+F8.1 sev=blocking trigger=B2 ac=T8.AC3 at=tests/review/test_review_handoff_contract.py:288 anchor=tests/review/test_review_handoff_contract.py:288 chk=n,y,n,n family=vacuous-test fix=add more standing bullets so the document stays over 120 lines after the four trimmable sections are emptied, put bullet lines in the gaps fixture, and assert the standing-instructions and gaps blocks are unchanged covers="a test shows `trim` never touches `## Standing instructions from the person` or `## Gaps`" first=A1 origin=new: the comment "the cap cannot be met" is false; the fixture has 101 non-blank lines, under the 120 cap, so trim's loop never runs and trim(text) == text passes whatever trim does; the gaps fixture has no bullet lines, so nothing catches a trim that cuts the gaps section
+F8.1 resolved
+F8.2 sev=minor trigger=none ac=scope at=src/superclaude/cli/review/handoff/contract.py:98 anchor=src/superclaude/cli/review/handoff/contract.py:172-178 chk=n,n,n,n family=narrow-gate first=A1 origin=new: the "no removed [REDACTED] marker" gate is enforced only inside critical-fact matching (a marker in the first 200 characters of a critical fact) and shows up as critical_missing, not as its own failure; a removed marker in a non-critical quote is not detected

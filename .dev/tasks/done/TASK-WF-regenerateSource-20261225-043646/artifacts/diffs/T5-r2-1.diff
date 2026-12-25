@@ -1,0 +1,329 @@
+diff --git a/src/superclaude/cli/coord_standing/commands.py b/src/superclaude/cli/coord_standing/commands.py
+index afa506dda..e162cd0fe 100644
+--- a/src/superclaude/cli/coord_standing/commands.py
++++ b/src/superclaude/cli/coord_standing/commands.py
+@@ -6,10 +6,13 @@ never resumes a session by id and never closes a tab.
+ 
+ ``branch-status`` (issue 1368) reports whether a Coordinator checkout holds everything on a target branch
+ (schema ``coordinator-branch/1``); it takes no lock and writes no state file.
++``branch-update`` moves that branch forward to the target when git can do so without a merge commit, and
++reports every other outcome; nothing calls it yet, because two owner questions are open.
+ 
+ Exit codes (interface version 1): 0 an answer was printed, 2 usage error or refused argument, 3 internal
+ error or state directory not writable (no answer is printed), 4 ``begin-create`` found the marker already
+-spent, 5 a person-run command found the lock busy.
++spent, 5 a person-run command found the lock busy, 6 the update command printed its answer and the checkout
++needs a person (the branch was updated but superclaude no longer loads, or the update was interrupted).
+ """
+ 
+ from __future__ import annotations
+@@ -35,6 +38,7 @@ EXIT_USAGE = 2
+ EXIT_INTERNAL = 3
+ EXIT_SPENT = 4
+ EXIT_BUSY = 5
++EXIT_BROKEN = 6
+ 
+ # The person-run commands take the lock the cron and boot runs hold. The wait is short: a busy lock
+ # means a run is in progress, and the person retries.
+@@ -356,3 +360,76 @@ def branch_status_command(worktree_path: str, target: str, no_fetch: bool) -> No
+         _fail(EXIT_INTERNAL, f"internal error: {type(exc).__name__}")
+     click.echo(json.dumps(answer))
+     sys.exit(0)
++
++
++@coordinator_standing_group.command("branch-update")
++@click.option(
++    "--worktree-path", required=True, help="Path of the Coordinator checkout."
++)
++@click.option(
++    "--target",
++    required=True,
++    help="Target branch, a plain name such as master. There is no default.",
++)
++@click.option(
++    "--no-fetch",
++    is_flag=True,
++    help="Skip the fetch of the target from origin; use the reference the clone already has.",
++)
++@click.option(
++    "--engine-root",
++    required=True,
++    type=click.Path(exists=True, file_okay=False),
++    help="The folder the scheduled engine job scans; its tick lock is held during the update. No default.",
++)
++@click.option(
++    "--python",
++    "python_path",
++    default=None,
++    help="Interpreter for the start check (default <worktree-path>/.venv/bin/python).",
++)
++@click.option(
++    "--state-home",
++    default=None,
++    help="Engine state folder, where the tick lock lives (default: the engine's own).",
++)
++@click.option(
++    "--ledger",
++    default=None,
++    help="Run-ledger file whose lock is held during the update (default: the sweep's own).",
++)
++def branch_update_command(
++    worktree_path: str,
++    target: str,
++    no_fetch: bool,
++    engine_root: str,
++    python_path: str | None,
++    state_home: str | None,
++    ledger: str | None,
++) -> None:
++    """Move the Coordinator branch forward to the target when git can do so without a merge commit.
++
++    Prints one JSON object (schema coordinator-branch/1) with `updated` and `reason`. Exit 0 for every
++    result except two, which exit 6 after the line is printed: the branch was updated but superclaude
++    no longer loads (`"starts": false`), or the update was interrupted (`merge-interrupted`). Nothing
++    calls this command yet.
++    """
++    try:
++        answer = branch_mod.fast_forward(
++            worktree_path,
++            target,
++            engine_root,
++            fetch=not no_fetch,
++            state_home=state_home,
++            ledger=ledger,
++            python=python_path,
++        )
++    except branch_mod.TargetRefused as exc:
++        raise click.UsageError(str(exc)) from exc
++    except Exception as exc:  # noqa: BLE001 - no answer may be printed after an internal error
++        _fail(EXIT_INTERNAL, f"internal error: {type(exc).__name__}")
++    click.echo(json.dumps(answer))
++    broken = (answer["updated"] and answer["starts"] is False) or answer[
++        "reason"
++    ] == "merge-interrupted"
++    sys.exit(EXIT_BROKEN if broken else 0)
+diff --git a/tests/cli/test_coordinator_standing_branch.py b/tests/cli/test_coordinator_standing_branch.py
+index becdd53a6..737ac2d24 100644
+--- a/tests/cli/test_coordinator_standing_branch.py
++++ b/tests/cli/test_coordinator_standing_branch.py
+@@ -667,3 +667,188 @@ def test_every_git_call_is_allowed_and_every_update_call_is_forward_only(repos,
+ 
+ def test_the_reasons_are_exactly_twelve():
+     assert len(branch.REASONS) == len(set(branch.REASONS)) == 12
++
++
++# --- the branch-update command -----------------------------------------------------------------
++
++
++def update_command(repos, setup, *extra: str):
++    """Run ``branch-update`` with every lock location under ``tmp_path``; returns the result and its one answer."""
++    result = run_command(
++        "branch-update",
++        "--worktree-path",
++        str(repos.clone),
++        "--target",
++        "master",
++        "--engine-root",
++        str(setup.engine_root),
++        "--state-home",
++        str(setup.state_home),
++        "--ledger",
++        str(setup.ledger),
++        *extra,
++    )
++    lines = result.output.splitlines()
++    answer = (
++        json.loads(lines[0]) if len(lines) == 1 and lines[0].startswith("{") else None
++    )
++    return result, answer
++
++
++def test_branch_update_moves_the_branch_and_exits_0(repos, setup):
++    install_stand_in(repos)
++    target = repos.advance({"superclaude/cli/mod.py": "VALUE = 2\n"})
++    result, answer = update_command(repos, setup, "--python", sys.executable)
++    assert result.exit_code == 0, result.output
++    assert answer["schema"] == "coordinator-branch/1"
++    assert (answer["updated"], answer["reason"], answer["starts"]) == (
++        True,
++        "updated",
++        True,
++    )
++    assert git(repos.clone, "rev-parse", "HEAD") == target
++
++
++def test_branch_update_reports_a_diverged_checkout_and_exits_0(repos, setup):
++    repos.advance({"c.txt": "new\n"})
++    commit(repos.clone, {"local.txt": "mine\n"})
++    before = snapshot(repos.clone)
++    result, answer = update_command(repos, setup)
++    assert result.exit_code == 0, result.output
++    assert (answer["updated"], answer["reason"]) == (False, "diverged")
++    assert snapshot(repos.clone) == before
++
++
++def test_branch_update_keeps_local_work_and_reports_a_blocked_update(repos, setup):
++    install_stand_in(repos)
++    (repos.clone / "a.txt").write_text("edited here\n", encoding="utf-8")
++    repos.advance({"a.txt": "two\n"})
++    before = snapshot(repos.clone)
++    result, answer = update_command(repos, setup, "--python", sys.executable)
++    assert result.exit_code == 0, result.output
++    assert (answer["updated"], answer["reason"]) == (False, "git-refused")
++    assert snapshot(repos.clone)[:3] == before[:3]
++
++
++def test_branch_update_needs_a_target_and_an_existing_engine_root(
++    repos, setup, tmp_path
++):
++    base = ["branch-update", "--worktree-path", str(repos.clone)]
++    base += ["--state-home", str(setup.state_home), "--ledger", str(setup.ledger)]
++    no_target = run_command(*base, "--engine-root", str(setup.engine_root))
++    assert no_target.exit_code == 2 and "--target" in no_target.output
++    no_root = run_command(*base, "--target", "master")
++    assert no_root.exit_code == 2 and "--engine-root" in no_root.output
++    missing_root = run_command(
++        *base, "--target", "master", "--engine-root", str(tmp_path / "nowhere")
++    )
++    assert missing_root.exit_code == 2
++    refused_target = run_command(
++        *base, "--target", "a b", "--engine-root", str(setup.engine_root)
++    )
++    assert refused_target.exit_code == 2
++    for result in (no_target, no_root, missing_root, refused_target):
++        assert "coordinator-branch/1" not in result.output
++
++
++def test_branch_update_exits_6_when_superclaude_no_longer_loads(
++    repos, setup, monkeypatch
++):
++    install_stand_in(repos)
++    target = repos.advance({"superclaude/cli/mod.py": "VALUE = 2\n"})
++    monkeypatch.setattr(
++        branch,
++        "_start_argv",
++        lambda python: [sys.executable, "-c", "raise SystemExit(1)"],
++    )
++    result, answer = update_command(repos, setup, "--python", sys.executable)
++    assert result.exit_code == commands.EXIT_BROKEN == 6
++    assert '"starts": false' in result.output
++    assert (answer["updated"], answer["starts"]) == (True, False)
++    assert git(repos.clone, "rev-parse", "HEAD") == target
++
++
++def test_branch_update_exits_6_when_the_update_is_interrupted(
++    repos, setup, monkeypatch
++):
++    install_stand_in(repos)
++    repos.advance({"superclaude/cli/mod.py": "VALUE = 2\n"})
++    real = branch._git
++
++    def slow_update(worktree_path, *args):
++        if args[0] == "merge":
++            raise subprocess.TimeoutExpired(["git", "merge"], 300)
++        return real(worktree_path, *args)
++
++    monkeypatch.setattr(branch, "_git", slow_update)
++    result, answer = update_command(repos, setup, "--python", sys.executable)
++    assert result.exit_code == 6
++    assert answer["reason"] == "merge-interrupted"
++
++
++def test_branch_update_prints_no_answer_after_an_internal_error(
++    repos, setup, monkeypatch
++):
++    repos.advance({"c.txt": "new\n"})
++    real = branch._git
++
++    def slow_status(worktree_path, *args):
++        if args[0] == "status":
++            raise subprocess.TimeoutExpired(["git", "status"], 10)
++        return real(worktree_path, *args)
++
++    monkeypatch.setattr(branch, "_git", slow_status)
++    result, answer = update_command(repos, setup)
++    assert result.exit_code == 3 and answer is None
++    assert "coordinator-branch/1" not in result.output
++
++
++def test_nothing_in_this_repository_calls_the_update():
++    """Not switched on: no script, job, hook or other command of this repository runs the update."""
++    root = Path(__file__).resolve().parents[2]
++    places = [
++        root / "src",
++        root / "scripts",
++        root / "plugins",
++        root / ".github",
++        root / "Makefile",
++        root / ".claude" / "settings.json",
++    ]
++    hits: dict[str, list[str]] = {}
++    files_read = 0
++    for place in places:
++        assert place.exists(), place
++        files = (
++            [place]
++            if place.is_file()
++            else [
++                path
++                for path in place.rglob("*")
++                if path.is_file() and "__pycache__" not in path.parts
++            ]
++        )
++        assert files, place
++        for path in files:
++            text = path.read_text(encoding="utf-8", errors="ignore")
++            files_read += 1
++            lines = [
++                line.strip()
++                for line in text.splitlines()
++                if "branch-update" in line or "fast_forward(" in line
++            ]
++            if lines:
++                hits[path.relative_to(root).as_posix()] = lines
++    assert files_read > 100
++    own = "src/superclaude/cli/coord_standing/"
++    assert set(hits) == {own + "branch.py", own + "commands.py"}
++    assert hits[own + "branch.py"] == ["def fast_forward("]
++    in_commands = hits[own + "commands.py"]
++    assert sum(line.count("fast_forward(") for line in in_commands) == 1
++    assert (
++        in_commands.count('@coordinator_standing_group.command("branch-update")') == 1
++    )
++    module_text = [line.strip() for line in commands.__doc__.splitlines()]
++    for line in in_commands:
++        if "fast_forward(" in line or line.startswith("@coordinator_standing_group"):
++            continue
++        assert line in module_text, line
+diff --git a/tests/cli/test_coordinator_standing_interface_doc.py b/tests/cli/test_coordinator_standing_interface_doc.py
+index d223d31e6..fdd034433 100644
+--- a/tests/cli/test_coordinator_standing_interface_doc.py
++++ b/tests/cli/test_coordinator_standing_interface_doc.py
+@@ -39,6 +39,7 @@ def test_every_command_and_option_of_the_verb_is_quoted(doc):
+         "clear",
+         "owned",
+         "branch-status",
++        "branch-update",
+     }
+     for name, command in group.commands.items():
+         assert f"`{name}`" in doc, name
+@@ -64,6 +65,11 @@ def test_every_branch_state_and_the_branch_schema_are_quoted(doc):
+         assert f"`{state}`" in doc, state
+ 
+ 
++def test_every_branch_update_reason_is_quoted(doc):
++    for reason in branch.REASONS:
++        assert f"`{reason}`" in doc, reason
++
++
+ def test_every_exit_code_is_in_the_table(doc):
+     for code in (
+         0,
+@@ -71,6 +77,7 @@ def test_every_exit_code_is_in_the_table(doc):
+         commands.EXIT_INTERNAL,
+         commands.EXIT_SPENT,
+         commands.EXIT_BUSY,
++        commands.EXIT_BROKEN,
+     ):
+         assert re.search(rf"^\| {code} \|", doc, re.M), code
+ 

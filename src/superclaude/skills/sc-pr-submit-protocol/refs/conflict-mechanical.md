@@ -131,7 +131,7 @@ Steps 10 to 12 are section 7 (Publish); step 13 is section 8 (After the push).
 
 ## 6. VAL for a conflict cycle
 
-- **Trust limit:** conflict resolution and VAL run the project's build and test code on the merged tree (`uv lock`, `uv run pytest`, `make test`, the commit hooks); the step 5 lock trust gate covers only the `pyproject.toml` fields it names. Run sc:pr-submit only on PRs from collaborators you trust with your credentials.
+- **Trust limit:** conflict resolution and VAL run the project's build and test code on the merged tree (`uv lock`, `uv run pytest`, `make test`, the commit hooks, or the repository's declared commands); the step 5 lock trust gate covers only the `pyproject.toml` fields it names. Run sc:pr-submit only on PRs from collaborators you trust with your credentials.
 - **Tier 1:** `VG-1` is the rule's check command (`uv lock --check`; the changed area is the lock file, which has no tests), plus `VG-3`, `VG-4`, and `VG-5` only when a resolved path is under a synced component. The report adds the line "no tests ran for the regenerated lock file; CI on the merge head is the test signal".
 - **Tier 2:** `VG-1` is targeted tests over the resolved paths (plus the rule check when a `regen:*` path is in the cycle), `VG-2` `make test` is mandatory, plus `VG-3`, `VG-4`, `VG-5` when applicable.
 
@@ -142,6 +142,12 @@ make test
 ```
 
 - `validation_status := conflict_validation_status(tier, results)` (Tier 2 without a green `VG-2` is `failed`).
+- **Mode:** the validation mode is chosen once per conflict cycle, as in the VAL section of `SKILL.md` (the same base-branch reads, the same `superclaude.pr_submit.fsm.validation_mode` call, the same `declaration_unreadable` and `declaration_invalid` failures). The Tier 1 and Tier 2 lines above and the `conflict_validation_status` line are mode `python_default` and are unchanged; a `failed` status in that mode also prints the interim-rule sentences of the VAL section.
+- **Every mode, both tiers:** VG-5, when it applies to the merged paths, runs and is judged. In `declared` and `none` modes its command joins `selected` for `declared_validation_status`; in `python_default` a failed or missing VG-5 result makes the status `failed` (record a missing result as `"VG-5": False` before the `conflict_validation_status` call).
+- **Mode `declared`, Tier 1:** the selected commands are those whose rule matches the resolved paths (`superclaude.pr_submit.fsm.select_declared_checks`), plus the regeneration rule's own check command when the cycle has one; `validation_status := superclaude.pr_submit.fsm.declared_validation_status(selected, results)`.
+- **Mode `declared`, Tier 2:** every command of the declaration is selected, whatever its glob (a merge is a wide change; this stands where the mandatory full test run stands in the Python default), plus the regeneration rule's check when a `regen:*` path is in the cycle; the status comes from the same function.
+- **Mode `none`:** `selected` holds only the VG-5 command, and only when it applies; the status comes from the same function, and the report adds the interim-rule sentences of the VAL section.
+- **Nothing selected** in mode `none` or `declared`, VG-5 included: no command runs, the status is `validated`, `no_applicable_command: true` is recorded on `validation_completed`, and the report line is "No check command applies to the changed paths; no tests ran. CI on the merge head is the test signal." A cycle in which VG-5 or any other command ran never prints that line.
 - One retry, which must not introduce changes unrelated to the failure (R-169) and does not tick `round_counter`.
 - Red after the retry: abort, `sync_validation_failed` (Tier 2: `transition(S7_VALIDATING, "validation_failed")` to `VALIDATION_FAIL`). The message notes that a red base can cause this and names the command that shows the checks of `origin/<base>` (OQ-26):
 

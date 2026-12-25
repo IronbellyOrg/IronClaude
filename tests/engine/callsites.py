@@ -34,6 +34,7 @@ RUNNERS = {
     "read_runner",  # the checked ask runners of ``relay`` and ``commands`` (Task 17)
     "send_runner",
     "control_runner",
+    "type_runner",
     "runner",
     "_call",
 }  # ``_call(runner, argv)`` takes its argv second

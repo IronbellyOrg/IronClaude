@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 129 items / 118 deselected / 11 selected
+
+tests/skills/test_issue_jev_trial.py::test_a_finished_record_and_a_reported_trial_are_never_written PASSED [  9%]
+tests/skills/test_issue_jev_trial.py::test_the_report_names_its_rules_and_its_figures_match PASSED [ 18%]
+tests/skills/test_issue_jev_trial.py::test_the_report_uses_the_saved_score_limit PASSED [ 27%]
+tests/skills/test_issue_jev_trial.py::test_partial_token_and_cost_figures_are_named_apart PASSED [ 36%]
+tests/skills/test_issue_jev_trial.py::test_the_report_waits_for_twenty_finished_records_and_is_written_once PASSED [ 45%]
+tests/skills/test_issue_jev_trial.py::test_a_write_killed_midway_leaves_no_partial_report PASSED [ 54%]
+tests/skills/test_issue_jev_trial.py::test_the_sender_that_finishes_the_twentieth_record_reports PASSED [ 63%]
+tests/skills/test_issue_jev_trial.py::test_the_report_command_prints_the_count_then_the_path PASSED [ 72%]
+tests/skills/test_issue_jev_trial.py::test_a_twentieth_filing_that_sends_nothing_still_reports PASSED [ 81%]
+tests/skills/test_issue_jev_trial.py::test_a_failing_report_command_prints_only_the_error_class PASSED [ 90%]
+tests/skills/test_issue_jev_trial.py::test_the_retest_limits_are_the_ones_the_report_shows PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 11 passed, 118 deselected, 1 warning in 1.46s =================
+rc=0

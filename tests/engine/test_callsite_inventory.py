@@ -23,6 +23,7 @@ from click.testing import CliRunner
 
 from superclaude.cli.asks import module as ask_module
 from superclaude.cli.asks import net, relay
+from superclaude.cli.asks import policy as ask_policy
 from superclaude.cli.coord_watch import policy as watch_policy
 from superclaude.cli.coord_watch import send as watch_send
 from superclaude.cli.engine import orca as engine_orca
@@ -37,6 +38,7 @@ from .callsites import CLI, ROOT, Site, shape_ok, sites_in
 RUN = "run_0123456789ab"
 READ, GIT = ask_module.ASK_READ_ORCA, ask_module.ASK_READ_GIT
 CONTROL, SEND = ask_module.ASK_CONTROL, ask_module.ASK_SEND
+TYPE = ask_policy.ASK_TYPE
 RUN_LEDGER = sweep_module.RUN_LEDGER_ORCA
 WATCH = watch_policy.WATCH_SEND
 WATCH_READ = watch_policy.WATCH_READ_ORCA
@@ -46,6 +48,7 @@ POLICIES = {
     "git": GIT,
     "control": CONTROL,
     "send": SEND,
+    "type": TYPE,  # ``asks decide type-answer`` (issue 1685)
     "ledger": RUN_LEDGER,
     "watch_send": WATCH,
     "watch_read": WATCH_READ,
@@ -57,11 +60,18 @@ POLICIES = {
 FILES = [*sorted((CLI / "asks").glob("*.py")), CLI / "sweep" / "ledger.py"]
 FILES.append(CLI / "engine" / "orca.py")
 FILES += sorted((CLI / "coord_watch").glob("*.py"))
-# The only two functions that may send: the ask relay and the change watcher's wake.
-SEND_SITES = {("asks/relay.py", "orca_send"), ("coord_watch/send.py", "send_wake")}
+# The only functions that may send: the ask relay, the change watcher's wake and the one line that
+# ``asks decide type-answer`` types into a worker's terminal.
+SEND_SITES = {
+    ("asks/relay.py", "orca_send"),
+    ("coord_watch/send.py", "send_wake"),
+    ("asks/decide_commands.py", "_send_line"),
+}
 
 # (file, function, callee, number of sites): the policy that function's argv must fit
 CALLS = {
+    ("asks/decide_commands.py", "_read_screen", "type_runner", 1): "type",
+    ("asks/decide_commands.py", "_send_line", "type_runner", 1): "type",
     ("asks/net.py", "list_automations", "runner", 1): "control",
     ("asks/net.py", "retire_net", "runner", 1): "control",  # the removal by id
     ("asks/relay.py", "orca_send", "send_runner", 1): "send",

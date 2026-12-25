@@ -17,6 +17,7 @@ from tests.asks.test_decision_decide_commands import (
     build_at,
     classified,
     dispatch_ask,
+    proof,  # noqa: F401 - autouse: every asker is a proven worker
     result_at,
     route_at,
     run,

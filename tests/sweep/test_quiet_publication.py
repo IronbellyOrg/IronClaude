@@ -10,13 +10,14 @@ pair. ``superclaude sweep run`` is unchanged: it publishes a pair on every run.
 from __future__ import annotations
 
 import json
+import os
 from datetime import timedelta, timezone
 from pathlib import Path
 
 import pytest
 
 from superclaude.cli.engine.contract import ModuleContext
-from superclaude.cli.sweep import commands, contract
+from superclaude.cli.sweep import commands, contract, probes
 from superclaude.cli.sweep import module as sweep_module
 
 from .test_module_stages import (  # noqa: F401  (world is a fixture)
@@ -498,3 +499,52 @@ def test_scans_that_differ_only_in_one_rows_progress_are_not_a_quiet_tick():
         scan("quiet")
     )
     assert contract.fingerprint(scan("quiet")) == contract.fingerprint(scan("quiet"))
+
+
+def test_an_unchanged_request_loop_with_a_different_count_of_unread_helper_logs_is_a_quiet_tick(
+    world,  # noqa: F811
+    state_dir,
+    monkeypatch,
+):
+    """Issue 1264: the count of helper logs left unread is report text, never a compared value."""
+    clock = {"now": world.now}
+    monkeypatch.setattr(probes, "_utcnow", lambda: clock["now"])
+    stamps = [world.now - timedelta(seconds=s) for s in (1000, 700, 400, 100)]
+    records = [
+        {
+            "type": "api-request",
+            "sessionId": SID_A,
+            "timestamp": s.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        }
+        for s in stamps
+    ]
+    records.insert(0, {**records[0], "type": "user", "uuid": "u1"})
+    raw = ("\n".join(json.dumps(r) for r in records) + "\n").encode("utf-8")
+    log = world.sweep_root.transcript(session_id=SID_A, raw=raw)
+    helpers = log.parent / log.stem / "subagents"
+    helpers.mkdir(parents=True)
+    old = (world.now - timedelta(minutes=30)).timestamp()
+
+    def add_helpers(count: int) -> None:
+        for i in range(count):
+            path = helpers / f"agent-{len(list(helpers.iterdir())):02d}.jsonl"
+            path.write_text(json.dumps(records[0]) + "\n", encoding="utf-8")
+            os.utime(path, (old, old))
+
+    def unread(scan: dict) -> list:
+        return [s["coverage"] for s in scan["sources"] if s["name"] == "helper logs"]
+
+    add_helpers(21)
+    one = tick(world, state_dir, world.now).payload["sweep"]
+    add_helpers(2)
+    clock["now"] = world.now + timedelta(seconds=120)
+    two = tick(world, state_dir, clock["now"]).payload["sweep"]
+
+    assert (unread(one), unread(two)) == (["1 not read"], ["3 not read"])
+    for scan in (one, two):
+        assert [r["detail"]["dimensions"]["retry"] for r in scan["rows"]] == ["hung"]
+    assert contract.fingerprint(one) == contract.fingerprint(two)
+    assert two["report_path"] == one["report_path"]
+    assert (
+        len(pairs(world)) == 2
+    )  # one report and its json: the second tick wrote no pair

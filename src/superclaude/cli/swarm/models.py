@@ -1456,6 +1456,8 @@ class Manifest:
     accepted_workers: Optional["WorkerSpec"] = None
     accepted_prompt: Optional["PromptSpec"] = None
     accepted_recipe_args: Optional[dict[str, Any]] = None
+    # The job's target marker pair, so resume guards the same close marker.
+    accepted_delimiters: Optional["Delimiters"] = None
 
 
 @dataclass(frozen=True)

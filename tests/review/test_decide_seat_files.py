@@ -24,7 +24,8 @@ GOLDEN = (
     ROOT / "src/superclaude/skills/sc-decide-protocol/panels/golden-resolution.json"
 )
 CONSTANTS = {
-    "decide-collector": ("haiku", "Read, Grep, Bash"),
+    # Write since issue 1720: it writes the evidence file, the legend map and the snapshots
+    "decide-collector": ("haiku", "Read, Grep, Bash, Write"),
     "decide-reader": ("haiku", "none"),
     "decide-grader": ("claude-gw-tier1b", "Read"),
 }

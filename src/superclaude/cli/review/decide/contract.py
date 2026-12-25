@@ -759,6 +759,16 @@ def intake_main(args: list[str]) -> None:
     sys.exit(EXIT_READY)
 
 
+def _cut_long_rationales(rows: list[Any] | None) -> None:
+    """Cut a reply rationale over the word limit, marked ``[cut]``, so a long one does not fail
+    an otherwise good answer (issue 1685). ``validate_row`` still refuses it elsewhere."""
+    for row in rows or []:
+        text = row.get("rationale") if isinstance(row, dict) else None
+        if isinstance(text, str) and len(text.split()) > MAX_RATIONALE_WORDS:
+            kept = text.split()[: MAX_RATIONALE_WORDS - 1]
+            row["rationale"] = " ".join([*kept, "[cut]"])
+
+
 def finalize_main(args: list[str]) -> None:
     """`finalize --request --rows --models [--dry-run] [--started T] [--finished T]`."""
     parser = _parser("finalize")
@@ -782,6 +792,7 @@ def finalize_main(args: list[str]) -> None:
             rows = _reply_rows(_load(raw.decode("utf-8")))
         except ValueError:
             rows = None
+        _cut_long_rationales(rows)
     now = datetime.now(timezone.utc).strftime(_TIME_FORMAT)
     out = "result.json"
     if isinstance(request, dict) and isinstance(request.get("output_dir"), str):

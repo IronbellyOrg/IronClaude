@@ -29,7 +29,10 @@ from pathlib import Path
 from typing import Any
 
 MAX_SLOTS = 3  # `proxy_slots` (FR-A-052)
-BASE_PORT = 41100  # slot n listens on BASE_PORT + n
+# slot n listens on BASE_PORT + n. Below 32768, where the ports of outgoing connections
+# start: a port inside that range can be handed to the start check itself, which then
+# connects to itself and keeps the proxy from binding
+BASE_PORT = 31100
 _SKILL_DIR = Path(__file__).resolve().parents[4] / "skills" / "ccsession-tag"
 PACKAGED_SUPPORT_DIR = _SKILL_DIR
 PACKAGED_PROXY = _SKILL_DIR / "local-gateway-alias-proxy.py"

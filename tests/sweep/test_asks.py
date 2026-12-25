@@ -2916,6 +2916,67 @@ def test_a_late_reply_never_closes_an_ask_sent_after_the_job_started(tmp_path, n
     assert _open(tmp_path, records) == ["toolu_2"]
 
 
+@pytest.mark.parametrize("result", [BACKGROUND, MOVED], ids=["background", "moved"])
+def test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background(
+    tmp_path, result
+):
+    # issue 1758: the newer ask goes out after the check started, before its background result
+    records = [*_sent("toolu_1"), _bash("toolu_C", CHECK), *_sent("toolu_2")]
+    records += [_says("toolu_C", result), _notice_of("toolu_C")]
+    records += _reads("toolu_R", _finished(REPLY))
+    assert _open(tmp_path, records) == ["toolu_2"]
+
+
+@pytest.mark.parametrize(
+    "late",
+    [_finished(RECEIPT), _finished(REPLY, code=1), '{"_keepalive":true}\n' + REPLY],
+    ids=["receipt-only", "exit-1", "still-running"],
+)
+def test_a_doubtful_late_result_in_the_overlapping_order_keeps_both_asks_open(
+    tmp_path, late
+):
+    records = [*_sent("toolu_1"), _bash("toolu_C", CHECK), *_sent("toolu_2")]
+    records += [_says("toolu_C", BACKGROUND), _notice_of("toolu_C")]
+    records += _reads("toolu_R", late)
+    assert _open(tmp_path, records) == ["toolu_1", "toolu_2"]
+
+
+REPLY_2 = "msg_2 status from run:run_1\n  Re: Question\n  Use B."
+REPLY_3 = REPLY_2.replace("msg_2", "msg_3")
+
+
+def _overlapping(*late: str) -> list[dict]:
+    """Ask 1, a check started, ask 2, the check's background result, its late text."""
+    records = [*_sent("toolu_1"), _bash("toolu_C", CHECK), *_sent("toolu_2")]
+    records += [_says("toolu_C", BACKGROUND), _notice_of("toolu_C")]
+    return records + _reads("toolu_R", _finished(*late))
+
+
+def test_a_late_reply_meant_for_the_newer_ask_still_settles_the_older_one(tmp_path):
+    # known limit: a reply does not name its ask, so the text of this reply ("Use B.",
+    # written for ask 2) changes nothing; the older ask is settled, the newer stays open
+    assert _open(tmp_path, _overlapping(REPLY_2)) == ["toolu_2"]
+
+
+@pytest.mark.parametrize(
+    "late", [(REPLY, REPLY_2), (REPLY_2, REPLY)], ids=["1-2", "2-1"]
+)
+def test_two_late_replies_in_the_overlapping_order_settle_only_the_older_ask(
+    tmp_path, late
+):
+    # known limit: only ask 1 was out when the check started, so the second reply settles nothing
+    assert _open(tmp_path, _overlapping(*late)) == ["toolu_2"]
+
+
+@pytest.mark.parametrize("again, still_open", [(REPLY_2, ["toolu_2"]), (REPLY_3, [])])
+def test_after_two_late_replies_only_a_new_reply_settles_the_newer_ask(
+    tmp_path, again, still_open
+):
+    # known limit: the second late reply's id is used up, so printing it again settles nothing
+    records = _overlapping(REPLY, REPLY_2) + _checked("toolu_D", again)
+    assert _open(tmp_path, records) == still_open
+
+
 def test_an_old_reply_above_the_receipt_in_late_text_leaves_the_own_ask_open(tmp_path):
     records = [*_job("toolu_X", f"{CHECK} && {ORCA_ASK}"), _notice_of("toolu_X")]
     records += _reads("toolu_R", _finished(REPLY, RECEIPT))
@@ -3075,3 +3136,27 @@ def test_an_answer_that_starts_with_a_message_id_is_still_an_answer(tmp_path, ab
         result = f"{above}\n{result}"
     records = [_bash("toolu_X", command), _says("toolu_X", result)]
     assert _open(tmp_path, records) == []
+
+
+def _pasted(body: str) -> str:
+    """The shape Claude Code stores a long typed message in: the closing tag repeats the id."""
+    return f'\n\n<pasted_content id="9618">\n{body}\n</pasted_content id="9618">\n'
+
+
+def test_a_coordinator_line_stored_as_a_paste_or_merged_is_not_a_persons_reply():
+    line = '[coordinator] For your question q-ab12cd ("Ship it?"): Pick: yes'
+    quoted_opening = f"you sent `{line}` but I want the other one"
+    own_words_then_paste = "my half typed words " + _pasted(line)
+    for text in (
+        _pasted("[coordinator] go on with task 2"),
+        _pasted(line),
+        "half typed words " + line,
+        quoted_opening,
+        own_words_then_paste,
+    ):
+        assert not asks_module._is_human_reply(_text("user", text)), text
+    for text in (
+        _pasted("Yes, ship it."),
+        _pasted("[coordinator] go on") + "and my own words",
+    ):
+        assert asks_module._is_human_reply(_text("user", text)), text

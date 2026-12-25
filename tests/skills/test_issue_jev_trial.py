@@ -273,6 +273,18 @@ def test_the_same_filing_is_counted_once(tmp_path):
     assert len(jev.read_records(store)) == 1
 
 
+def test_a_removed_record_never_gives_two_filings_one_position(tmp_path):
+    store = tmp_path / "store"
+    assert jev.create_record(store, "a" * 16) == ("counted", 1)
+    assert jev.create_record(store, "b" * 16) == ("counted", 2)
+    jev.record_path(store, "a" * 16).unlink()  # another project's filing is removed
+    assert jev.create_record(store, "c" * 16) == ("counted", 1)
+    assert [(r["id"], r["position"]) for r in jev.read_records(store)] == [
+        ("c" * 16, 1),
+        ("b" * 16, 2),
+    ]
+
+
 def test_a_held_lock_gives_up_in_about_two_seconds(tmp_path):
     store = tmp_path / "store"
     jev.create_record(store, "a" * 16)
@@ -433,6 +445,24 @@ def test_a_good_reply_stores_scores_list_and_figures(tmp_path, fake):
     assert got["seconds"] >= 0
 
 
+def test_the_stored_list_is_cut_at_the_saved_limit(tmp_path, fake):
+    def answer(_n, request):
+        status, body, headers = _good(request)
+        data = json.loads(body)
+        data["answers"]["i1_same_code"]["noul"] = 0.3
+        data["answers"]["i2_same_code"]["noul"] = 0.6
+        return status, json.dumps(data).encode(), headers
+
+    fake.answer = answer
+    case = _job(tmp_path, issues=3)
+    jev.run_job(case.job)
+    assert case.read()["list"] == [1, 2]  # no settings file: the code's 0.23
+    jev.write_json(case.store / "config.json", {"limit": 0.5})
+    other = _job(tmp_path, issues=3, filing="b" * 16)
+    jev.run_job(other.job)
+    assert other.read()["list"] == [2]
+
+
 @pytest.mark.parametrize(
     ("url", "key", "reason"),
     [
@@ -572,6 +602,31 @@ def test_a_reply_cut_off_partway_is_a_network_error(tmp_path, fake):
     case = _job(tmp_path, issues=3)
     jev.run_job(case.job)
     assert (case.read()["reason"], case.read()["requests_sent"]) == ("network", 1)
+
+
+UNDECLARED = b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n"  # no length, not chunked
+
+
+def test_a_cut_off_reply_of_undeclared_length_is_a_network_error(tmp_path, fake):
+    def cut(out):  # ends inside a two-byte character when the connection closes
+        out.write(UNDECLARED + b'{"model": "Reply-mark \xc3')
+
+    fake.answer = lambda _n, _request: cut
+    case = _job(tmp_path, issues=3)
+    jev.run_job(case.job)
+    assert (case.read()["reason"], case.read()["requests_sent"]) == ("network", 1)
+    stored = b"".join(p.read_bytes() for p in case.store.rglob("*") if p.is_file())
+    assert b"Reply-mark" not in stored
+
+
+def test_a_complete_reply_of_undeclared_length_is_still_read(tmp_path, fake):
+    def whole(request):
+        return lambda out: out.write(UNDECLARED + _good(request)[1])
+
+    fake.answer = lambda _n, request: whole(request)
+    case = _job(tmp_path, issues=3)
+    jev.run_job(case.job)
+    assert (case.read()["status"], case.read()["requests_sent"]) == ("ok", 1)
 
 
 def test_a_network_error_is_not_run(tmp_path, fake, monkeypatch):
@@ -757,14 +812,16 @@ def test_the_report_names_its_rules_and_its_figures_match(tmp_path):
         "| 1 | ok | 2 | 3 | 5 | 1 of 2 | 10.0 | 30 | 70 | 1000 | 100 | 0.0000 |",
         "Jev, was to score every issue sent to it",
         "- Jev output tokens, all filings: 400 (known for 2 of 20)",
-        "- Jev cost USD (list price), all filings: 0.0002 (known for 3 of 20)",
+        "- Jev cost USD (list price), all filings: at least 0.0002 "
+        "(complete for 2 of 20, partial for 1)",
         "| 3 | not run: http_402 | unavailable | 1 | unavailable | not counted |",
         "- Jev list length: median 1.5, smallest 1, largest 2",
         "- Today's shortlist length: median 2.5, smallest 2, largest 3",
         "- Jev seconds: median 15.0",
         "- Today's screen seconds: median 40.0",
         "- Today's judges seconds: median 80.0",
-        "- Jev input tokens, all filings: 4500 (known for 3 of 20)",
+        "- Jev input tokens, all filings: at least 4500 "
+        "(complete for 2 of 20, partial for 1)",
         "- Today's tokens and cost: unavailable",
         "looked at afterwards, not a test",
         "| 0.1 | 1 of 1 | 2 of 2 | 3 of 3 | median 2, smallest 1, largest 3 |",
@@ -779,6 +836,43 @@ def test_the_report_names_its_rules_and_its_figures_match(tmp_path):
         assert line in text, line
     rows = [x.split("|")[1].strip() for x in text.splitlines() if x.startswith("| ")]
     assert [x for x in rows if x.isdigit()] == [str(n) for n in range(1, 21)]
+
+
+def test_the_report_uses_the_saved_score_limit(tmp_path):
+    store = tmp_path / "store"
+    scores = {"2": _four(0.6), "3": _four(0.3)}
+    _fill(store, 1, "ok", None, _scored(scores, 10.0, 1000),
+          {"duplicate": [2], "overlap": [3], "shortlist": [2, 3], "issues": 5})  # fmt: skip
+    records = jev.read_records(store)
+    low, high = (jev.report_text(records, {"limit": at}) for at in (0.23, 0.5))
+    assert "- Total: 2 of 2" in low and "- Total: 1 of 2" in high
+    assert "Every miss:\n- none" in low
+    assert "- filing 1: #3 (Overlap), highest score 0.3, rank 2 of 2" in high
+    assert "| 1 | ok | 2 | 2 | 5 | 2 of 2 |" in low
+    assert "| 1 | ok | 2 | 2 | 5 | 1 of 2 |" in high
+    assert "| 0.5 | 1 of 1 | 0 of 1 | 1 of 2 |" in high and "| 0.5 |" not in low
+    assert "score limit 0.23," in low and "score limit 0.5," in high
+    figures = low.split("## Coverage")[1]
+    for unusable in ({}, {"limit": "text"}, {"limit": 1.5}, {"limit": True}):
+        text = jev.report_text(records, unusable)
+        assert text.split("## Coverage")[1] == figures
+        assert f"score limit {jev.LIMIT}," in text  # the limit the figures used
+
+
+def test_partial_token_and_cost_figures_are_named_apart(tmp_path):
+    store = tmp_path / "store"
+    for position in range(1, 20):
+        _fill(store, position, "ok", None, _scored({"2": _four(0.5)}, 10.0, 1000))
+    failed = {"input_tokens": 500, "output_tokens": 50, "cost_usd": 0.0005}
+    _fill(store, 20, "not_run", "http_500", failed)  # its first request succeeded
+    text = jev.report_text(jev.read_records(store), {})
+    tail = "(complete for 19 of 20, partial for 1)"
+    for line in (
+        f"- Jev input tokens, all filings: at least 19500 {tail}",
+        f"- Jev output tokens, all filings: at least 1950 {tail}",
+        f"- Jev cost USD (list price), all filings: at least 0.0013 {tail}",
+    ):
+        assert line in text, line
 
 
 def test_no_usable_filing_cannot_be_judged(tmp_path):
@@ -856,6 +950,9 @@ def test_the_report_command_prints_the_count_then_the_path(capsys):
 LINE = re.compile(
     r"jev trial: off|skipped|already counted|full(; report: \S+)?"
     r"|filing \d+ of 20, \d+ not run(; this one not run: \w+)?(; report: \S+)?"
+    r"|filing \d+ of 20(, \d+ not run)?(; this one not run: \w+)?"
+    r"; count unavailable: error_\w+"
+    r"|filing \d+ of 20; this one not run: \w+; not recorded"
 )
 
 
@@ -929,6 +1026,44 @@ def test_a_filing_is_recorded_with_todays_figures(repo, armed, fake, capsys):
     assert got["estimated_tokens"] == jev.estimate(len(bodies[0]))
     assert fake.requests == [json.loads(bodies[0])]
     assert got["withheld"] == []
+
+
+def test_figures_that_could_not_be_saved_send_nothing(
+    repo, armed, fake, capsys, monkeypatch
+):
+    real, sent = jev.update_record, []
+
+    def busy(store, filing, fields, today=None):  # the lock is busy for one save
+        if today and "status" not in fields:
+            return False
+        return real(store, filing, fields, today)
+
+    monkeypatch.setattr(jev, "update_record", busy)
+    monkeypatch.setattr(jev, "launch", sent.append)  # the sender is another process
+    draft = _filing(repo)
+    expected = jev.today(draft)
+    line = _start(draft, capsys)
+    assert [job["filing"] for job in sent] == [] and fake.requests == []
+    assert line == "filing 1 of 20, 1 not run; this one not run: not_saved"
+    record = _wait(armed)
+    got = record["jev"]
+    assert (got["status"], got["reason"]) == ("not_run", "not_saved")
+    assert (got["requests_planned"], got["requests_sent"]) == (1, 0)
+    assert record["today"] == expected
+
+
+@pytest.mark.parametrize("reason", ["no_key", "not_saved"])
+def test_a_reason_that_could_not_be_saved_is_not_counted(
+    repo, armed, fake, capsys, monkeypatch, reason
+):
+    if reason == "no_key":
+        monkeypatch.delenv("JEV_API_KEY")
+    monkeypatch.setattr(jev, "update_record", lambda *_: False)  # the lock stays busy
+    monkeypatch.setattr(jev, "launch", lambda _job: pytest.fail("nothing is sent"))
+    line = _start(_filing(repo), capsys)
+    assert line == f"filing 1 of 20; this one not run: {reason}; not recorded"
+    record = json.loads(_records_of(armed)[0].read_text())
+    assert record["jev"]["status"] == "started" and fake.requests == []
 
 
 def _every_field(record):
@@ -1053,13 +1188,33 @@ def test_an_oversize_later_request_sends_nothing(
 def test_an_error_after_the_record_leaves_it_not_run(repo, armed, fake, capsys):
     draft = _filing(repo)
     (draft / "shortlist.json").write_text("not json")
-    assert _start(draft, capsys) == "skipped"
+    line = _start(draft, capsys)  # it took a place, so it is never "skipped"
+    assert line == "filing 1 of 20, 1 not run; this one not run: error_JSONDecodeError"
     record = _wait(armed)
     _every_field(record)
     assert record["jev"]["reason"] == "error_JSONDecodeError"
     assert set(record["today"].values()) == {"unavailable"}
     _unknown(record, "requests_planned", "estimated_tokens", "list", "withheld")
     assert record["jev"]["requests_sent"] == 0 and fake.requests == []
+
+
+def test_an_error_after_the_requests_went_out_still_prints_the_place(
+    repo, armed, fake, capsys, monkeypatch
+):
+    real = jev._fill_and_send
+
+    def fail(_store):
+        raise ValueError("text of a stored file")
+
+    def send_then_break(*args):
+        reason = real(*args)
+        monkeypatch.setattr(jev, "read_records", fail)  # the count breaks
+        return reason
+
+    monkeypatch.setattr(jev, "_fill_and_send", send_then_break)
+    line = _start(_filing(repo), capsys)
+    assert line == "filing 1 of 20; count unavailable: error_ValueError"
+    assert _wait(armed)["jev"]["status"] == "ok" and len(fake.requests) == 1
 
 
 def test_any_error_before_a_record_still_exits_zero(repo, capsys, monkeypatch):
@@ -1203,6 +1358,19 @@ def _answered(store):
     pytest.fail("the check was never answered")
 
 
+def test_an_empty_draft_value_is_a_refused_first_call(repo, capsys, monkeypatch):
+    store = jev.store_dir()
+    store.mkdir(parents=True)
+    jev.write_json(store / "check.json", {"status": "passed", "started": time.time()})
+    monkeypatch.setattr(jev, "launch", lambda job: pytest.fail("sent"))
+    before = _snapshot(store)
+    for value in ("", "  "):
+        capsys.readouterr()
+        assert jev.main(["arm", "--draft", value]) == 1
+        assert capsys.readouterr().out == "refused: no_draft\n"
+    assert _snapshot(store) == before  # the passed check switched nothing on
+
+
 @pytest.mark.parametrize(
     ("break_it", "reason"),
     [
@@ -1277,6 +1445,63 @@ def test_a_passed_check_switches_the_trial_on_and_takes_no_place(repo, fake, cap
     assert len(fake.requests) == 1
     assert len(fake.requests[0]["questions"]) == 128
     assert _arm(capsys) == (0, "trial on")
+
+
+def test_a_second_switch_on_while_paused_is_refused(repo, fake, capsys):
+    store = jev.store_dir()
+    _arm(capsys, _many(repo))
+    _answered(store)
+    assert _arm(capsys) == (0, "trial on")
+    settings, paused = store / "config.json", store / "config.json.paused"
+    before = settings.read_bytes()
+    settings.rename(paused)  # how the trial is paused
+    assert _arm(capsys) == (1, "refused: trial_paused")
+    assert not settings.exists() and paused.read_bytes() == before
+    paused.rename(settings)
+    assert _arm(capsys) == (0, "trial on")
+    assert settings.read_bytes() == before
+
+
+def test_a_switch_on_cut_short_is_refused_afterwards(repo, fake, capsys, monkeypatch):
+    store = jev.store_dir()
+    _arm(capsys, _many(repo))
+    _answered(store)
+    real, written = jev.write_json, []
+
+    def dies(path, data):  # the process stops between the two writes
+        written.append(path.name)
+        if len(written) == 2:
+            raise OSError("killed")
+        real(path, data)
+
+    monkeypatch.setattr(jev, "write_json", dies)
+    assert _arm(capsys) == (1, "refused: error_OSError")
+    monkeypatch.setattr(jev, "write_json", real)
+    assert written == ["check.json", "config.json"]  # the mark leads
+    assert _arm(capsys) == (1, "refused: trial_paused")
+    assert not (store / "config.json").exists()
+
+
+@pytest.mark.parametrize("sign", ["settings moved aside", "a record", "the report"])
+def test_a_check_the_previous_version_left_passed_is_refused(repo, fake, capsys, sign):
+    store = jev.store_dir()
+    _arm(capsys, _many(repo))
+    check = _answered(store)
+    assert _arm(capsys) == (0, "trial on")
+    check["status"] = "passed"  # what the previous version left behind
+    jev.write_json(store / "check.json", check)
+    settings = store / "config.json"
+    if sign == "a record":
+        assert jev.create_record(store, "f" * 16)[0] == "counted"
+        settings.rename(store / "off.json")
+    elif sign == "the report":  # the only sign left: no settings name, no record
+        (store / jev.REPORT_NAME).write_text("# report\n")
+        settings.rename(store / "off.json")
+    else:
+        settings.rename(store / "config.json.paused")
+    assert _arm(capsys) == (1, "refused: trial_paused")
+    assert not settings.exists()
+    assert json.loads((store / "check.json").read_text())["status"] == "used"
 
 
 def test_a_secret_beyond_the_index_line_keeps_that_issue_out(repo, fake, capsys):

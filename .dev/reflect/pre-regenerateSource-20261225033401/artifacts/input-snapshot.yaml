@@ -1,0 +1,7 @@
+input_tree_sha256: 688c286ef56b5c6fd1345f274ff3b2cddb3949d0cf417b025ad743fd7835a72c
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/TASK-WF-regenerateSource-20261225-032917.md
+    sha256: 4731e87e36b4594dfc39d1c1ad49e289445f2a2788006821649c2eeae2c7bcb9
+  - path: .dev/tasks/to-do/TASK-WF-regenerateSource-20261225-032917/source.md
+    sha256: 95edaa76857bb80a0e7f492dc957c35123b3e4de382dc0e6399c52a4ddaebdc7
+file_count: 2

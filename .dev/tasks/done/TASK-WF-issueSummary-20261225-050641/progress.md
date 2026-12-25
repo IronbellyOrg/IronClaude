@@ -1,0 +1,13 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261225-050641.md — created: 2026-12-25T05:15:43Z
+PLAN: sha256=ef2403c65e5f31b441f17676a16022921e54cd6a2234a5b6f1fd14a72202d2df source_sha256=33daaa7b758d6d71504412ccd87f5d302486d025fac3241a45a16bcb558ef84b
+T1: start sha=e67fb5ae41ebff255527863fdb161c2afdf93308
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@tests/asks/test_decision_store.py:1398,T1.AC2@tests/asks/test_decision_store.py:1403,T1.AC3@tests/asks/test_decision_store.py:1406,T1.AC4@./artifacts/t1-red.log:18 extras=lint:pass,typecheck:skip,test:skip files=tests/asks/test_decision_store.py
+T2: start sha=83346764800a0adc252f028cc481486bc06b535b
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5,T2.AC6,T2.AC7 evidence=T2.AC1@src/superclaude/cli/asks/decision_store.py:332-345,T2.AC2@tests/asks/test_decision_store.py:1405,T2.AC3@tests/asks/test_decision_store.py:1410-1443,T2.AC4@tests/asks/test_decision_store.py:1446-1475,T2.AC5@tests/asks/test_decision_store.py:1385,T2.AC6@src/superclaude/cli/asks/decision_store.py:300-345,T2.AC7@./artifacts/t2-store-view.log:11,notes@./artifacts/retries/T2/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/asks/decision_store.py,tests/asks/test_decision_store.py
+T3: start sha=0bb4140220a4200434fcdfd9d502da086a4bcee2
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4,T3.AC5 evidence=T3.AC1@tests/asks/test_decision_store.py:1554,T3.AC2@tests/asks/test_decision_store.py:1560,T3.AC3@tests/asks/test_decision_store.py:1563,T3.AC4@tests/asks/test_decision_store.py:1543,T3.AC5@./artifacts/t3-store.log:9 extras=lint:pass,typecheck:skip,test:pass files=tests/asks/test_decision_store.py
+T4: start sha=da012a37b617277a87efbfa273ec15d24ca9f5d3
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/t4-asks.log:31,T4.AC2@./artifacts/t4-review-thread-reply.md:3,T4.AC2@./artifacts/t4-review-thread-reply.md:16,T4.AC3@src/superclaude/cli/asks/decision_store.py:300 extras=lint:skip,typecheck:skip,test:pass files=.dev/tasks/to-do/TASK-WF-issueSummary-20261225-050641/artifacts/t4-review-thread-reply.md
+FINAL: issues evidence=./TASK-WF-issueSummary-20261225-050641.md:25 state=9b16eabbf60e1452e2bc8a8b3656ac4f08a04e618d711813cde8aa044edbe015
+FINAL: pass evidence=src/superclaude/cli/asks/decision_store.py:300-345,tests/asks/test_decision_store.py:1383-1563,./artifacts/t4-asks.log:31,./artifacts/t4-review-thread-reply.md:16 state=9b16eabbf60e1452e2bc8a8b3656ac4f08a04e618d711813cde8aa044edbe015
+ARCHIVE: start id=TASK-WF-issueSummary-20261225-050641 token=d5b4a497088766d1

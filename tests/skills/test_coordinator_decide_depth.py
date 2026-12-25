@@ -37,10 +37,7 @@ PINNED = {
         "run through Decide"
     ),
     "once per pipeline": "Never run Decide twice for one ask id and pipeline",
-    "live only on the owner's recorded words": (
-        "Add `--live` only when the owner's own chat words that allow live answering are "
-        "recorded word for word in your run notes."
-    ),
+    "live since the owner's words": "Live answers are on (owner, chat, 2026-12-24:",
 }
 
 
@@ -69,8 +66,10 @@ def test_removing_one_rule_fails_the_check(name):
         check(text.replace(PINNED[name], "", 1))
 
 
-def test_no_example_command_passes_live():
+def test_only_the_normal_route_command_passes_live():
+    """Issue 1685 turned live answers on; the shadow trial's runs stay without ``--live``."""
     text = WATCH.read_text(encoding="utf-8")
-    assert commands_with_live(text) == []
+    normal = "superclaude asks decide route <ask id> --run-dir <folder> --live"
+    assert commands_with_live(text) == [normal]
     mutated = text + "\n`superclaude asks decide route <ask id> --live`\n"
-    assert commands_with_live(mutated)
+    assert len(commands_with_live(mutated)) == 2

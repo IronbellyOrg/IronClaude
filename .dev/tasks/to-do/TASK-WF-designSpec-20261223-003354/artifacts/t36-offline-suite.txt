@@ -1,0 +1,6 @@
+# Task 36 offline checks (2026-12-23)
+test_handoff_command.py: ============================== 8 passed in 0.43s ===============================
+standing interface and docs tests: ======================== 243 passed, 3 skipped in 1.55s ========================
+make lint: exit 0
+make verify-sync: exit 0
+make test: not run locally; full suite in CI, authorized by the coordinator 2026-12-23

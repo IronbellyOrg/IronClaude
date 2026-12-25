@@ -221,8 +221,10 @@ def test_public_surface() -> None:
         "RULE_INJECTION_GUARD",
         "RULE_TARGET_TOO_SMALL",
         "RULE_TARGET_UNREADABLE",
+        "RULE_TEMPLATE_CLOSE_MARKER",
         "RULE_UNKNOWN_LENS",
         "RULE_WORKERS_EXCEED_POOL",
+        "ResumeDelimitersError",
         "auto_inject_guard",
         "check_empty_pool",
         "check_pool_size",
@@ -232,6 +234,7 @@ def test_public_surface() -> None:
         "expand_lens_defaults",
         "guard_empty_target",
         "materialize_lens_defaults",
+        "neutralize_target_markers",
         "read_custom_prompt_dir",
         "resolve_caller_metadata",
         "resolve_lens",
@@ -339,6 +342,78 @@ def test_schema_missing_injection_substring_is_reported(
     with pytest.raises(PreflightError) as excinfo:
         run_preflight(spec, target_loader=target_loader)
     assert any(f.rule == RULE_INJECTION_SUBSTRING for f in excinfo.value.failures)
+
+
+def test_one_char_close_marker_is_refused(lens_resolver_stub, target_loader) -> None:
+    spec = _minimal_valid_spec()
+    spec["target"]["delimiters"]["close"] = ">"
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(spec, target_loader=target_loader)
+    assert any(
+        f.reason == "schema-invalid" and f.path == "target.delimiters.close"
+        for f in excinfo.value.failures
+    ), [(f.rule, f.reason, f.path) for f in excinfo.value.failures]
+
+
+# Issue 1810 -- a guarded template must close its target block.
+
+_TEMPLATE_CLOSE_MARKER_RULE = "injection_guard.template_close_marker"
+
+
+def _spec_with_template(
+    template: str, *, guard: bool = True, close: str | None = None
+) -> dict[str, Any]:
+    spec = _minimal_valid_spec()
+    spec["prompt"]["user_template"] = template
+    spec["target"]["injection_guard"]["enabled"] = guard
+    if close is not None:
+        spec["target"]["delimiters"]["close"] = close
+    return spec
+
+
+def test_guarded_template_without_close_marker_is_refused(
+    lens_resolver_stub, target_loader
+) -> None:
+    spec = _spec_with_template("Review:\n<<<TARGET>>>\n{target_content}\n")
+    with pytest.raises(PreflightError) as excinfo:
+        run_preflight(spec, target_loader=target_loader)
+    assert preflight.RULE_TEMPLATE_CLOSE_MARKER == _TEMPLATE_CLOSE_MARKER_RULE
+    assert [
+        f.path for f in excinfo.value.failures if f.rule == _TEMPLATE_CLOSE_MARKER_RULE
+    ] == ["prompt.user_template"]
+
+
+def test_template_close_marker_not_checked_when_guard_is_off(
+    lens_resolver_stub, target_loader
+) -> None:
+    spec = _spec_with_template("Review:\n<<<TARGET>>>\n{target_content}\n", guard=False)
+    result = run_preflight(spec, target_loader=target_loader)
+    assert result.state.state == "preflight_ok"
+
+
+def test_template_with_declared_custom_close_marker_is_accepted(
+    lens_resolver_stub, target_loader
+) -> None:
+    spec = _spec_with_template(
+        "Review:\n[[T]]\n{target_content}\n[[END T]]\n", close="[[END T]]"
+    )
+    result = run_preflight(spec, target_loader=target_loader)
+    assert result.state.state == "preflight_ok"
+
+
+def test_every_bundled_lens_passes_the_template_close_marker_check(
+    target_loader,
+) -> None:
+    from superclaude.cli.swarm.commands import _build_spec_from_lens
+    from superclaude.cli.swarm.lenses import LENSES
+
+    names = sorted(n for n in LENSES if n != "custom")
+    assert names
+    for name in names:
+        spec = _build_spec_from_lens(name)
+        assert "{target_content}" in spec["prompt"]["user_template"], name
+        result = run_preflight(spec, target_loader=target_loader)
+        assert result.state.state == "preflight_ok", name
 
 
 def test_unknown_lens_raises_lens_unknown(target_loader) -> None:

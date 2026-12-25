@@ -1,0 +1,32 @@
+   Hooks:     22 files
+   Templates: 51 files
+   Output styles: 2 files
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+116 passed, 1104 deselected, 1 warning in 6.79s
+0
+1
+ M docs/user-guide/commands.md
+ M scripts/worktree_cleanup.py
+ M src/superclaude/commands/worktrees.md
+ M tests/worktree_cleanup/test_runner.py
+ M tests/worktree_cleanup/test_safety.py
+ M tests/worktree_cleanup/test_verbs.py
+?? .dev/decisions/
+?? .dev/issues/1740/
+?? .dev/reflect/pre-issue-1740-20261225041456/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/codegraph.md
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/retries/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/t1-test.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/t2-test.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/t3-test.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/t4-test.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/t5-test.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/t6-test.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/progress.md
+?? tests/worktree_cleanup/test_record_names.py

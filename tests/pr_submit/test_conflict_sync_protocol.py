@@ -787,3 +787,23 @@ def test_spec_byte_identical_fragments_survive():
     machine = _prose(STATE_MACHINE_REF)
     assert "the commit to push must have exactly one parent, that same SHA" in machine
     assert "The parent check applies only when the cycle applied edits" in machine
+
+
+def test_section_6_val_chooses_the_mode_and_keeps_the_python_checks():
+    """Issue 1247: a conflict cycle's VAL runs the repository's declared commands in
+    declared mode and keeps the Python checks as the default."""
+    section = _section(
+        _read(MECHANICAL_REF), "## 6. VAL for a conflict cycle", "## 7. Publish"
+    )
+    for token in (
+        "validation_mode",
+        "declared_validation_status",
+        "conflict_validation_status",
+        "no_applicable_command",
+        "Every mode, both tiers",
+        "every command of the declaration",
+        "or the repository's declared commands",
+        "uv lock --check",
+        "make test",
+    ):
+        assert token in section, token

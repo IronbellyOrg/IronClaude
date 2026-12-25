@@ -1,0 +1,21 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_a_second_build_before_route_returns_the_first_run_folder _________
+/home/coder/workspaces/worktrees/IronClaude/issue-1646/tests/asks/test_decision_decide_commands.py:473: in test_a_second_build_before_route_returns_the_first_run_folder
+    assert again["run_dir"] == first["run_dir"]
+E   AssertionError: assert '/tmp/pytest-...0001-standard' == '/tmp/pytest-...0001-standard'
+E     
+E     Skipping 73 identical leading characters in diff, use -v to show
+E     - 1218T100000Z-q-000001-standard
+E     ?           ^
+E     + 1218T100002Z-q-000001-standard
+E     ?           ^
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1646/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1646/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1646
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/asks/test_decision_decide_commands.py::test_a_second_build_before_route_returns_the_first_run_folder
+1 failed, 99 deselected, 1 warning in 2.21s

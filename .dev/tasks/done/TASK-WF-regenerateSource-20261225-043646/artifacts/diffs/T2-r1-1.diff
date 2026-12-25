@@ -1,0 +1,383 @@
+diff --git a/src/superclaude/cli/coord_standing/branch.py b/src/superclaude/cli/coord_standing/branch.py
+new file mode 100644
+index 000000000..1f5158f51
+--- /dev/null
++++ b/src/superclaude/cli/coord_standing/branch.py
+@@ -0,0 +1,149 @@
++"""Does a Coordinator checkout hold everything on a target branch (issue 1368)?
++
++``branch_state`` answers that question and changes nothing in the checkout: the only thing written is
++what one ``git fetch`` of the target writes. Every git call of this module goes through ``_git``,
++which refuses any git command outside ``ALLOWED_GIT_COMMANDS``, so the module cannot reset, rebase,
++stash, clean, commit, push or check out another branch.
++"""
++
++from __future__ import annotations
++
++import os
++import re
++import subprocess
++from pathlib import Path
++
++from superclaude.cli.asks.decision_store import COORDINATOR_BRANCH
++
++SCHEMA = "coordinator-branch/1"
++STATES = (
++    "contains-target",
++    "fast-forward-possible",
++    "diverged",
++    "wrong-branch",
++    "fetch-failed",
++    "not-a-checkout",
++)
++ALLOWED_GIT_COMMANDS = frozenset(
++    {"rev-parse", "symbolic-ref", "fetch", "rev-list", "status", "merge"}
++)
++GIT_TIMEOUT_SECONDS = 10
++MERGE_TIMEOUT_SECONDS = 300  # the update call writes files and must not be cut short
++_TARGET_RE = re.compile(r"[A-Za-z0-9._/][A-Za-z0-9._/-]*")
++
++
++def _git(worktree_path: str | os.PathLike, *args: str) -> subprocess.CompletedProcess:
++    """Run one allowed git command in ``worktree_path``; the caller reads the exit code.
++
++    Modelled on ``_git`` of ``cli/sweep/probes.py``: an argument list (never a shell string), optional
++    index writes off, fsmonitor off, no terminal prompt. ``ValueError`` before anything runs when the
++    git command is not allowed. A call that runs past its time limit raises
++    ``subprocess.TimeoutExpired``.
++    """
++    if not args or args[0] not in ALLOWED_GIT_COMMANDS:
++        raise ValueError(f"git command not allowed here: {args[0] if args else ''!r}")
++    argv = [
++        "git",
++        "--no-optional-locks",
++        "-C",
++        str(worktree_path),
++        "-c",
++        "core.fsmonitor=false",
++        *args,
++    ]
++    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
++    timeout = MERGE_TIMEOUT_SECONDS if args[0] == "merge" else GIT_TIMEOUT_SECONDS
++    return subprocess.run(
++        argv, capture_output=True, text=True, timeout=timeout, check=False, env=env
++    )
++
++
++def _first_line(proc: subprocess.CompletedProcess) -> str:
++    lines = (proc.stderr or proc.stdout).strip().splitlines()
++    return lines[0] if lines else f"git exited {proc.returncode}"
++
++
++def _current_branch(worktree_path: str | os.PathLike) -> str | None:
++    """The branch name, or None for a detached head."""
++    proc = _git(worktree_path, "symbolic-ref", "--quiet", "--short", "HEAD")
++    return proc.stdout.strip() if proc.returncode == 0 else None
++
++
++def _status_lines(worktree_path: str | os.PathLike) -> list[str]:
++    proc = _git(worktree_path, "status", "--porcelain", "--untracked-files=no")
++    if proc.returncode != 0:
++        raise RuntimeError(f"git status failed: {_first_line(proc)}")
++    return proc.stdout.splitlines()
++
++
++def branch_state(
++    worktree_path: str | os.PathLike, target: str, fetch: bool = True
++) -> dict:
++    """One ``coordinator-branch/1`` answer for ``worktree_path`` against ``origin/<target>``.
++
++    ``ValueError`` for a target that is not a plain branch name. Writes nothing except what the fetch
++    writes (``FETCH_HEAD``, downloaded objects and, when the clone's fetch setting covers the target,
++    the remote-tracking reference).
++    """
++    if _TARGET_RE.fullmatch(target) is None:
++        raise ValueError(f"not a plain branch name: {target!r}")
++    answer: dict = {
++        "schema": SCHEMA,
++        "worktree_path": str(worktree_path),
++        "branch": None,
++        "target": target,
++        "state": "not-a-checkout",
++        "behind": None,
++        "ahead": None,
++        "dirty": False,
++        "detail": "",
++    }
++    inside = (
++        _git(worktree_path, "rev-parse", "--is-inside-work-tree")
++        if Path(worktree_path).is_dir()
++        else None
++    )
++    if inside is None or inside.returncode != 0 or inside.stdout.strip() != "true":
++        return answer
++    answer["dirty"] = bool(_status_lines(worktree_path))
++    answer["branch"] = _current_branch(worktree_path)
++    if answer["branch"] != COORDINATOR_BRANCH:
++        answer["state"] = "wrong-branch"
++        answer["detail"] = (
++            "detached head"
++            if answer["branch"] is None
++            else f"the checkout is on {answer['branch']}, not {COORDINATOR_BRANCH}"
++        )
++        return answer
++    if fetch:
++        try:
++            fetched = _git(worktree_path, "fetch", "origin", target)
++        except subprocess.TimeoutExpired:
++            answer["state"] = "fetch-failed"
++            answer["detail"] = (
++                f"fetch ran past its time limit of {GIT_TIMEOUT_SECONDS} s"
++            )
++            return answer
++        if fetched.returncode != 0:
++            answer["state"] = "fetch-failed"
++            answer["detail"] = _first_line(fetched)
++            return answer
++    ref = f"refs/remotes/origin/{target}"
++    if _git(worktree_path, "rev-parse", "--verify", "--quiet", ref).returncode != 0:
++        answer["state"] = "fetch-failed"
++        answer["detail"] = f"the reference origin/{target} is missing"
++        return answer
++    counted = _git(
++        worktree_path, "rev-list", "--left-right", "--count", f"origin/{target}...HEAD"
++    )
++    if counted.returncode != 0:
++        raise RuntimeError(f"git rev-list failed: {_first_line(counted)}")
++    behind, ahead = (int(part) for part in counted.stdout.split())
++    answer["behind"], answer["ahead"] = behind, ahead
++    if behind == 0:
++        answer["state"] = "contains-target"
++    elif ahead == 0:
++        answer["state"] = "fast-forward-possible"
++    else:
++        answer["state"] = "diverged"
++    return answer
+diff --git a/tests/cli/test_coordinator_standing_branch.py b/tests/cli/test_coordinator_standing_branch.py
+new file mode 100644
+index 000000000..3d8a3111c
+--- /dev/null
++++ b/tests/cli/test_coordinator_standing_branch.py
+@@ -0,0 +1,222 @@
++"""Issue 1368: branch status and forward-only update of a Coordinator checkout.
++
++Every test builds its own bare "origin" repository and a clone under ``tmp_path``; every remote is a
++local path, so no test needs the network or touches a repository outside ``tmp_path``.
++"""
++
++from __future__ import annotations
++
++import os
++import shutil
++import subprocess
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++from superclaude.cli.coord_standing import branch
++
++
++@pytest.fixture(autouse=True)
++def _own_git_settings(monkeypatch):
++    """No user or system git setting reaches a test repository."""
++    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
++    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
++    for who in ("AUTHOR", "COMMITTER"):
++        monkeypatch.setenv(f"GIT_{who}_NAME", "Test")
++        monkeypatch.setenv(f"GIT_{who}_EMAIL", "test@example.invalid")
++
++
++def git(cwd: Path, *args: str) -> str:
++    return subprocess.run(
++        ["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True
++    ).stdout.strip()
++
++
++def commit(cwd: Path, files: dict[str, str], message: str = "change") -> str:
++    for name, text in files.items():
++        (cwd / name).parent.mkdir(parents=True, exist_ok=True)
++        (cwd / name).write_text(text, encoding="utf-8")
++    git(cwd, "add", "-A")
++    git(cwd, "commit", "-q", "-m", message)
++    return git(cwd, "rev-parse", "HEAD")
++
++
++@pytest.fixture
++def repos(tmp_path):
++    """``seed`` (where the target branch grows), a bare ``origin`` and ``clone`` on ``Coordinator``."""
++    seed, origin, clone = tmp_path / "seed", tmp_path / "origin.git", tmp_path / "clone"
++    seed.mkdir()
++    git(seed, "init", "-q", "-b", "master")
++    commit(seed, {"a.txt": "one\n", "b.txt": "one\n"}, "first")
++    git(tmp_path, "clone", "-q", "--bare", str(seed), str(origin))
++    git(seed, "remote", "add", "origin", str(origin))
++    git(tmp_path, "clone", "-q", str(origin), str(clone))
++    git(clone, "checkout", "-q", "-b", "Coordinator")
++
++    def advance(files: dict[str, str]) -> str:
++        """One more commit on the target branch of the origin."""
++        sha = commit(seed, files, "target moves")
++        git(seed, "push", "-q", "origin", "master")
++        return sha
++
++    return SimpleNamespace(seed=seed, origin=origin, clone=clone, advance=advance)
++
++
++def snapshot(clone: Path) -> tuple:
++    """Head commit, branch name, the bytes of ``a.txt`` and the bytes of the git index file."""
++    index = Path(
++        git(clone, "rev-parse", "--path-format=absolute", "--git-path", "index")
++    )
++    tracked = clone / "a.txt"
++    return (
++        git(clone, "rev-parse", "HEAD"),
++        git(clone, "rev-parse", "--abbrev-ref", "HEAD"),
++        tracked.read_bytes() if tracked.exists() else None,
++        index.read_bytes(),
++    )
++
++
++def state_of(clone: Path, target: str = "master", **kwargs) -> dict:
++    """``branch_state`` plus the check that the call changed nothing in the checkout."""
++    before = snapshot(clone)
++    answer = branch.branch_state(clone, target, **kwargs)
++    assert snapshot(clone) == before
++    assert answer["schema"] == branch.SCHEMA and answer["state"] in branch.STATES
++    return answer
++
++
++# --- branch_state ------------------------------------------------------------------------------
++
++
++def test_state_contains_target_when_the_branch_is_only_ahead(repos):
++    commit(repos.clone, {"local.txt": "mine\n"})
++    answer = state_of(repos.clone)
++    assert (answer["state"], answer["behind"], answer["ahead"]) == (
++        "contains-target",
++        0,
++        1,
++    )
++    assert answer["branch"] == "Coordinator" and answer["dirty"] is False
++    assert list(answer) == [
++        "schema",
++        "worktree_path",
++        "branch",
++        "target",
++        "state",
++        "behind",
++        "ahead",
++        "dirty",
++        "detail",
++    ]
++
++
++def test_state_fast_forward_possible_when_the_branch_is_only_behind(repos):
++    repos.advance({"c.txt": "new\n"})
++    answer = state_of(repos.clone)
++    assert (answer["state"], answer["behind"], answer["ahead"]) == (
++        "fast-forward-possible",
++        1,
++        0,
++    )
++
++
++def test_state_diverged_when_ahead_and_behind(repos):
++    repos.advance({"c.txt": "new\n"})
++    commit(repos.clone, {"local.txt": "mine\n"})
++    answer = state_of(repos.clone)
++    assert (answer["state"], answer["behind"], answer["ahead"]) == ("diverged", 1, 1)
++
++
++def test_a_modified_tracked_file_sets_dirty_and_leaves_the_state(repos):
++    (repos.clone / "a.txt").write_text("edited here\n", encoding="utf-8")
++    answer = state_of(repos.clone)
++    assert answer["dirty"] is True and answer["state"] == "contains-target"
++    assert (repos.clone / "a.txt").read_text(encoding="utf-8") == "edited here\n"
++
++
++def test_state_fetch_failed_when_the_origin_is_gone(repos):
++    shutil.rmtree(repos.origin)
++    answer = state_of(repos.clone)
++    assert answer["state"] == "fetch-failed" and answer["detail"]
++
++
++def test_state_fetch_failed_when_the_fetch_runs_past_its_time_limit(repos, monkeypatch):
++    real = branch._git
++
++    def slow_fetch(worktree_path, *args):
++        if args[0] == "fetch":
++            raise subprocess.TimeoutExpired(["git", "fetch"], 10)
++        return real(worktree_path, *args)
++
++    monkeypatch.setattr(branch, "_git", slow_fetch)
++    answer = state_of(repos.clone)
++    assert answer["state"] == "fetch-failed" and "time limit" in answer["detail"]
++
++
++def test_state_fetch_failed_without_fetch_when_the_reference_is_missing(repos):
++    answer = state_of(repos.clone, target="release", fetch=False)
++    assert answer["state"] == "fetch-failed" and "missing" in answer["detail"]
++
++
++def test_state_wrong_branch_on_another_branch(repos):
++    git(repos.clone, "checkout", "-q", "-b", "other")
++    answer = state_of(repos.clone)
++    assert answer["state"] == "wrong-branch" and answer["branch"] == "other"
++
++
++def test_state_wrong_branch_on_a_detached_head(repos):
++    git(repos.clone, "checkout", "-q", "--detach")
++    answer = state_of(repos.clone)
++    assert answer["state"] == "wrong-branch" and answer["branch"] is None
++
++
++def test_state_not_a_checkout(tmp_path):
++    plain = tmp_path / "plain"
++    plain.mkdir()
++    for path in (plain, tmp_path / "missing"):
++        answer = branch.branch_state(path, "master")
++        assert answer["state"] == "not-a-checkout" and answer["branch"] is None
++    assert list(plain.iterdir()) == []
++
++
++@pytest.mark.parametrize("target", ["-x", "--upload-pack=x", "a b", "", "a;b", "a\nb"])
++def test_a_target_that_is_not_a_plain_branch_name_is_refused(repos, target):
++    with pytest.raises(ValueError):
++        branch.branch_state(repos.clone, target)
++
++
++def test_the_git_gate_refuses_a_command_outside_the_list_and_runs_nothing(
++    repos, monkeypatch
++):
++    def never(*args, **kwargs):
++        raise AssertionError("git was started")
++
++    monkeypatch.setattr(branch.subprocess, "run", never)
++    for command in ("commit", "reset", "stash", "push", "checkout", "-c"):
++        with pytest.raises(ValueError):
++            branch._git(repos.clone, command, "--help")
++    with pytest.raises(ValueError):
++        branch._git(repos.clone)
++
++
++def test_the_allowed_git_commands_are_exactly_six():
++    assert branch.ALLOWED_GIT_COMMANDS == frozenset(
++        {"rev-parse", "symbolic-ref", "fetch", "rev-list", "status", "merge"}
++    )
++
++
++def test_status_leaves_the_index_bytes_unchanged(repos):
++    tracked = repos.clone / "b.txt"
++    index = Path(
++        git(repos.clone, "rev-parse", "--path-format=absolute", "--git-path", "index")
++    )
++    old = tracked.stat().st_mtime - 1000
++    os.utime(tracked, (old, old))  # same content, new modification time
++    before = index.read_bytes()
++    answer = branch.branch_state(repos.clone, "master")
++    assert answer["state"] == "contains-target" and answer["dirty"] is False
++    assert index.read_bytes() == before
++    # control: a plain status does rewrite the index for that file
++    git(repos.clone, "status")
++    assert index.read_bytes() != before

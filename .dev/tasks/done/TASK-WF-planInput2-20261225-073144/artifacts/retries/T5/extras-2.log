@@ -1,0 +1,6 @@
+$ uv run ruff check src/superclaude/cli/sweep src/superclaude/cli/coord_watch tests/sweep tests/coord_watch
+All checks passed!
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider tests/sweep/test_api_retry.py -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+56 passed, 1 warning in 1.08s
+Task 5 changes one text file under artifacts/, so no check covers it directly.

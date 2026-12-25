@@ -1,0 +1,3 @@
+072620dffcf00b30d4cd4d64602038c62202f251
+A1 r1-1 F1.3 minor tests/unit/test_archive_format_bench.py:61 ac=T1.AC4 chk=n,n,n,n The byte-equality test reads a zip the test builds itself, not the one the script builds; the script checks its own zip and the first test asserts exit code 0, so the AC outcome is covered indirectly.
+superseded A1 r1-1 F1.2 minor scripts/archive_format_bench.py:194 ac=T1.AC2 chk=n,n,n,n The branch that builds the non-solid archive with an external 7z program could not be run by the reviewer, so whether the member names written by `7z a ... .` match the name looked up in `factory.products[member]` is unverified.

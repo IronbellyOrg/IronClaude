@@ -1,7 +1,7 @@
 """``superclaude asks decide``: build a Decide request, route its result, reply, list, and keep the side-by-side results.
 
-Nine subcommands. The coordinator runs them on each newly relayed Dispatch question
-(``refs/watch.md``): five for the Decide step (issue 1623) and four ``shadow-`` ones for the trial
+Ten subcommands. The coordinator runs them on each newly relayed question
+(``refs/watch.md``): six for the Decide step (issues 1623 and 1685) and four ``shadow-`` ones for the trial
 beside the person (issue 917). Each prints one JSON object (``sent`` and ``shadow-status`` print
 plain lines) and uses the exit codes
 of ``asks decided``: 0 applied, 2 refused with a token, 3 failed. The rule itself lives in
@@ -19,6 +19,7 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,10 +27,11 @@ from typing import Any
 import click
 
 from superclaude.cli.engine.clock import iso_utc, parse_time, utc_now
-from superclaude.cli.engine.state import LockTimeout, write_atomic
+from superclaude.cli.engine.orca import orca_runner
+from superclaude.cli.engine.state import LockTimeout, locked, write_atomic
 
+from . import decide_worker, decision_record, decision_shadow, decision_store
 from . import decision_decide as dd
-from . import decision_record, decision_shadow, decision_store
 from . import decision_view as view_mod
 from .decision_commands import (
     _decided,
@@ -41,7 +43,15 @@ from .decision_commands import (
 )
 from .decision_fold import Fold, fold
 from .decision_store import Failure, coordinator_checkout
+from .policy import ASK_TYPE, checked_runner
 
+# The only runner here that types into a terminal; the policy checks each argv first.
+type_runner = checked_runner(ASK_TYPE, lambda: orca_runner)
+
+TYPED_FILE = (
+    "typed.json"  # written in the run folder by ``type-answer`` before it types
+)
+TYPED_SCHEMA = "decide-typed/1"
 DEFAULT_OUT_ROOT = Path(".dev") / "decide"
 SENT_QUESTION_CHARS = 60
 NO_SENT_LINE = "No Decide answers are waiting for the owner."
@@ -171,6 +181,67 @@ def _read_json(path: Path) -> Any:
             os.close(fd)
 
 
+_PATH_STEP = "Remove or rename that path, then run build again."
+_FOLDER_STEP = (
+    "Check whether a Decide run is still working in the folder; when none is and nothing "
+    "in it is needed, move the folder out of the out-root and run build again."
+)
+_BUILD_LOCK = "build.lock"  # one name for the link check and the lock call
+
+
+def _unusable_out_root(root: Path) -> str | None:
+    """Why ``build`` may not open the out-root or its lock file ``build.lock``, else None.
+
+    A check followed by an open (``locked``), not atomic. A link is never followed, dangling or not:
+    not the out-root, not its lock file and not a folder above the out-root. A folder directly
+    under ``/`` is not checked (a system alias such as ``/tmp`` or ``/var`` on macOS).
+    """
+    lock = root / _BUILD_LOCK
+    if ".." in root.parts:  # abspath would drop it as text while the open follows it
+        return f"{root} has a '..' part, so the folders above it cannot be checked."
+    for folder in reversed(list(Path(os.path.abspath(root)).parents)[:-2]):
+        if folder.is_symlink():
+            return f"{folder} is a symbolic link."
+    if os.path.islink(root):
+        return f"{root} is a symbolic link."
+    if os.path.lexists(root) and not root.is_dir():
+        return f"{root} is not a folder."
+    if os.path.islink(lock):
+        return f"{lock} is a symbolic link."
+    if os.path.lexists(lock) and not lock.is_file():
+        return f"{lock} is not a regular file."
+    return None
+
+
+def _result_present(run_dir: Path, request: dict | None) -> bool:
+    """Whether the intact run folder ``run_dir`` holds a result; exit 2 for one that is not intact.
+
+    Intact: a real folder whose ``request.json`` equals ``request`` (None when ``run_dir`` is a
+    link) and that holds nothing else, or a readable ``result.json``. Nothing in it is changed.
+    """
+    result = run_dir / "result.json"
+    if request is None:
+        why = "it is a symbolic link"
+    elif not run_dir.is_dir():
+        why = "it is not a folder"
+    elif (stored := _read_json(run_dir / "request.json")) is None:
+        why = "its request.json is missing, a link or not readable JSON"
+    elif stored != request:
+        why = "its request.json is not the request this question gives now"
+    elif os.path.lexists(result):  # lexists: a link is seen, never followed
+        if isinstance(_read_json(result), dict):
+            return True
+        why = "its result.json is a link or not a JSON object"
+    elif os.listdir(run_dir) == ["request.json"]:
+        return False
+    else:
+        why = (
+            "a Decide run started there and recorded no result, or something else wrote "
+            "into it"
+        )
+    raise _Stop(2, "run_dir_exists", f"{run_dir}: {why}. {_FOLDER_STEP}")
+
+
 def _models_totals(path: Path) -> tuple[int | None, float | None]:
     """``(tokens, seconds)`` summed over the rows of ``models.jsonl``; None for a value no row has."""
     try:
@@ -239,13 +310,15 @@ def _finish(run) -> None:
 
 @click.group("decide")
 def decide_group() -> None:
-    """Run Decide on a relayed Dispatch question and apply the written escalation rule (issue 1623).
+    """Run Decide on a relayed question and apply the written escalation rule (issue 1623).
 
     ``shadow-status``, ``shadow-pair``, ``shadow-map`` and ``shadow-record`` run the trial beside
     the person and keep its results (issue 917).
 
-    Subcommands: ``build`` (a request, or a refusal and no draft), ``route`` (record the result and
+    Subcommands: ``build`` (a request in a new run folder, the run folder it already made, or a
+    refusal and no draft), ``route`` (record the result and
     say answer or escalate; ``answer`` needs ``--live``), ``reply-text`` (the text to send a worker),
+    ``type-answer`` (type the answer to a screen question into the worker's idle terminal),
     ``delivered`` (record that the send succeeded) and ``sent`` (the answers the owner has not yet
     seen). Exit 0 applied, 2 refused, 3 failed.
     """
@@ -269,13 +342,25 @@ def decide_group() -> None:
     help="Switched off for now (depth_not_ready): every run is built as v0.",
 )
 def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None:
-    """Write ``request.json`` for ASK_ID in a new run folder, or refuse with a token and no draft.
+    """Write ``request.json`` for ASK_ID in a new run folder, or return the one it already has.
 
-    Refusals (exit 2, nothing written): unmatched, not_open, already_decided, no_category,
+    When the out-root already holds one run folder of this question and depth and no result is
+    recorded, that folder is returned with ``reused`` true and no run folder and no request is
+    written: ``result_present`` is false when it holds only its request and true when it holds a
+    readable result (go to ``route``, start no run). A build takes the lock file ``build.lock`` in
+    the out-root.
+
+    Refusals (exit 2, no run folder and no request is written): unmatched, not_open,
+    already_decided, no_category,
     bad_quality, multi_question, fewer_than_two_options, no_worktree (the ledger row names no
     worker checkout), worktree_gone (that checkout is not listed by git or not on disk), run_dir_exists,
     depth_not_ready (``--depth`` was given: the deeper paths are switched off and every request is
     built as ``v0``, whatever the ask's category).
+    ``run_dir_exists`` covers a run folder that cannot be reused (a link, a missing or unreadable
+    request, a request of another question, a run that started and recorded no result, a damaged
+    result, more than one folder), an out-root or lock file that is a link or of the wrong kind, and
+    an out-root below a linked folder (a folder directly under ``/`` is not checked) or with a
+    ``..`` part; ``detail`` names the path and what to do next.
     The request names the worker's checkout (``origin.worktree``, also printed as ``worktree``): Decide
     reads the files of the question there, and its absolute ``output_dir`` is in this checkout.
     """
@@ -295,31 +380,65 @@ def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None
             row
         )  # before any folder is made: a refusal writes nothing
         root = out_root if out_root is not None else state.root / DEFAULT_OUT_ROOT
-        run_id = dd.make_run_id(utc_now(), row.get("code") or "ask", wanted)
-        run_dir = Path(root) / run_id
-        try:
-            run_dir.parent.mkdir(parents=True, exist_ok=True)
-            run_dir.mkdir()  # new directory only: an existing folder or a planted link is refused
-        except FileExistsError as exc:
-            raise _Stop(2, "run_dir_exists") from exc
-        request = dd.build_request(
-            row,
-            state.classified[ask_id],
-            run_id=run_id,
-            output_dir=str(run_dir.resolve()),
-            worktree=str(worktree),
-            depth=wanted,
-        )
-        fd = os.open(run_dir / "request.json", _FILE_FLAGS, 0o644)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(request, handle, indent=2)
-            handle.write("\n")
-        return {
-            "status": "built",
-            "run_dir": str(run_dir.resolve()),
-            "worktree": str(worktree),
-            "request": request,
-        }
+        unusable = _unusable_out_root(Path(root))
+        if unusable:
+            raise _Stop(2, "run_dir_exists", f"{unusable} {_PATH_STEP}")
+
+        def request_for(run_dir: Path) -> dict:
+            return dd.build_request(
+                row,
+                state.classified[ask_id],
+                run_id=run_dir.name,
+                output_dir=str(run_dir.resolve()),
+                worktree=str(worktree),
+                depth=wanted,
+            )
+
+        def built(run_dir: Path, request: dict, **more) -> dict:
+            return {
+                "status": "built",
+                "run_dir": str(run_dir.resolve()),
+                "worktree": str(worktree),
+                "request": request,
+                **more,
+            }
+
+        # One lock for the search, the new folder and its request: two builds never make one each.
+        with locked(Path(root) / _BUILD_LOCK, _BUILD_LOCK):
+            code = row.get("code")
+            # Without a ledger code the folders are named ``ask`` for every question: none is reused.
+            named = re.compile(
+                rf"\d{{8}}T\d{{6}}Z-{re.escape(code or '')}-{re.escape(wanted)}"
+            )
+            # A link of that name stays in the search and is refused; a plain file is no run folder.
+            found = sorted(
+                p
+                for p in Path(root).iterdir()
+                if code and named.fullmatch(p.name) and (p.is_symlink() or p.is_dir())
+            )
+            if len(found) > 1:
+                paths = ", ".join(str(p) for p in found)
+                raise _Stop(
+                    2,
+                    "run_dir_exists",
+                    f"{paths}: more than one run folder of this question and depth. {_FOLDER_STEP}",
+                )
+            if found:
+                run_dir = found[0]
+                request = None if run_dir.is_symlink() else request_for(run_dir)
+                present = _result_present(run_dir, request)
+                return built(run_dir, request, reused=True, result_present=present)
+            run_dir = Path(root) / dd.make_run_id(utc_now(), code or "ask", wanted)
+            try:
+                run_dir.mkdir()  # new directory only: an existing folder or a planted link is refused
+            except FileExistsError as exc:
+                raise _Stop(2, "run_dir_exists") from exc
+            request = request_for(run_dir)
+            fd = os.open(run_dir / "request.json", _FILE_FLAGS, 0o644)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(request, handle, indent=2)
+                handle.write("\n")
+            return built(run_dir, request)
 
     _finish(run)
 
@@ -383,7 +502,9 @@ def route_command(
 
     Prints ``route`` (answer or escalate), the ``reason`` token, ``would_route`` (the route with the
     live gate ignored), the matched reserved entry and, only for the route ``answer``, the
-    ``reply_text`` to send. The line is written before anything is printed; the same call again
+    ``delivery``: ``reply`` for a Dispatch ask, with the ``reply_text`` to send, or ``type`` for a
+    screen question. Only an asker proven to be a worker of this coordinator can get ``answer``.
+    The line is written before anything is printed; the same call again
     adds nothing. An ask that is no longer open gets a draft with the reason ask_closed, when the
     folder holds a result or --timed-out is given. Exit 2 (nothing recorded): unmatched, not_open
     (a closed ask with neither), no_request, request_mismatch (the folder was built for another
@@ -422,10 +543,16 @@ def route_command(
             pipeline=pipeline,
             config=config,
         )
+        # who asked is read from the session and Orca, never from the row's stored Dispatch
+        proof = decide_worker.Proof()
+        if not closed and row.get("kind") in ("dispatch", "marker"):
+            proof = decide_worker.prove(row)
         facts = {
             "closed": closed,
             "kind": row.get("kind"),
-            "dispatch": row.get("dispatch"),
+            "dispatch": proof.dispatch,
+            "person_typed": proof.person_typed,
+            "released": proof.released,
             "category": classified.get("category"),
             "quality": fields.get("quality") or [],
             "question": fields.get("question") or row.get("question"),
@@ -489,8 +616,10 @@ def route_command(
                 if done["status"] in ("applied", "duplicate")
                 else done["status"]
             )
-        reply = None
+        reply = delivery = None
         if outcome["route"] == "answer":
+            delivery = "reply" if row.get("kind") == "dispatch" else "type"
+        if delivery == "reply":
             reply = dd.reply_text(
                 "decide",
                 pick=label,
@@ -506,6 +635,7 @@ def route_command(
             "matched": outcome["matched"],
             "pick": label,
             "confidence": outcome["confidence"],
+            "delivery": delivery,
             "reply_text": reply,
         }
 
@@ -543,8 +673,9 @@ def reply_text_command(
     ``decide`` needs ``--run-dir`` and the route ``answer`` recorded for that run (so a draft is
     never sent). ``fact`` needs ``--fact`` and at least one ``--source``. ``owner`` quotes the
     answer the ledger applies. Exit 2 (refused): unmatched, not_routed_answer, no_request,
-    request_mismatch, record_changed (the folder no longer gives the recorded answer), or a
-    token of the reply text (no_source, no_fact, not_answered, confidence_not_high, no_pick).
+    request_mismatch, record_changed (the folder no longer gives the recorded answer), screen_row
+    (a screen question is answered by ``type-answer``), ask_closed, not_dispatch, person_typed, or
+    a token of the reply text (no_source, no_fact, not_answered, confidence_not_high, no_pick).
     """
 
     def run() -> dict:
@@ -554,7 +685,13 @@ def reply_text_command(
             raise _Stop(2, "unmatched")
         try:
             if kind == "decide":
-                text = dd.reply_text("decide", **_decide_parts(state, ask_id, run_dir))
+                if row.get("kind") == "marker":
+                    raise _Stop(2, "screen_row")
+                if row.get("status") != "open":
+                    raise _Stop(2, "ask_closed")
+                parts = _decide_parts(state, ask_id, run_dir)
+                _proof_or_stop(row)  # still a worker, and nobody typed meanwhile
+                text = dd.reply_text("decide", **parts)
             elif kind == "fact":
                 text = dd.reply_text("fact", fact=fact, sources=list(sources))
             else:
@@ -589,7 +726,128 @@ def _decide_parts(state: _State, ask_id: str, run_dir: Path | None) -> dict:
     return {"pick": label, "confidence": confidence, "rationale": rationale}
 
 
+# ------------------------------------------------------------------------------ type-answer
+
+
+def _proof_or_stop(row: dict) -> decide_worker.Proof:
+    proof = decide_worker.prove(row)
+    if not proof.dispatch:
+        raise _Stop(2, "not_dispatch", proof.why)
+    if proof.person_typed:
+        raise _Stop(2, "person_typed")
+    return proof
+
+
+def _read_screen(handle: str) -> dict | None:
+    """``result.terminal`` of a screen read, None when it cannot be read."""
+    try:
+        code, out = type_runner(
+            ["terminal", "read", "--terminal", handle, "--screen", "--json"]
+        )
+        reply = json.loads(out) if code == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    result = reply.get("result") if isinstance(reply, dict) else None
+    terminal = result.get("terminal") if isinstance(result, dict) else None
+    return terminal if isinstance(terminal, dict) else None
+
+
+def _send_line(handle: str, line: str) -> bool:
+    """Type ``line`` and Enter into the terminal; True when Orca reports success."""
+    try:
+        code, _ = type_runner(
+            ["terminal", "send", "--terminal", handle, "--text", line, "--enter"]
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return code == 0
+
+
+@decide_group.command("type-answer")
+@click.argument("ask_id")
+@click.option(
+    "--run-dir",
+    "run_dir",
+    required=True,
+    type=click.Path(path_type=Path),
+    help="The run folder whose recorded route is answer.",
+)
+def type_answer_command(ask_id: str, run_dir: Path) -> None:
+    """Type the recorded Decide answer of a screen question into the worker's terminal, once.
+
+    Then run ``delivered --read-back``. Exit 2 (nothing typed): unmatched, not_screen_row,
+    ask_closed, not_routed_answer, no_request, request_mismatch, record_changed, already_typed,
+    not_dispatch, person_typed, no_terminal, session_moved, moved_on (the worker went on after it
+    asked) and not_idle (the screen does not show an empty, idle prompt). Exit 3 send_failed: the
+    line may or may not have arrived, and it is never typed again.
+    """
+
+    def run() -> dict:
+        state = _load()
+        row = state.row(ask_id)
+        if row is None:
+            raise _Stop(2, "unmatched")
+        if row.get("kind") != "marker":
+            raise _Stop(2, "not_screen_row")
+        if row.get("status") != "open":
+            raise _Stop(2, "ask_closed")
+        parts = _decide_parts(state, ask_id, run_dir)
+        folder = Path(run_dir)
+        if any(os.path.lexists(folder / n) for n in (TYPED_FILE, DELIVERED_FILE)):
+            raise _Stop(2, "already_typed")
+        proof = _proof_or_stop(row)
+        if proof.released:
+            raise _Stop(2, "no_terminal")
+        if decide_worker.session_moved(proof.transcript):
+            raise _Stop(2, "session_moved")
+        records = decide_worker.read_records(proof.transcript)
+        if decide_worker.moved_on(records, ask_id):
+            raise _Stop(2, "moved_on")
+        try:
+            line = dd.typed_line(
+                str(row.get("code")), str(row.get("question") or ""), **parts
+            )
+        except dd.ReplyRefused as refusal:
+            raise _Stop(2, refusal.reason) from refusal
+        # the last check: nothing runs between this read and the send but the note
+        screen = _read_screen(proof.terminal)
+        if screen is None or not decide_worker.idle_prompt(screen):
+            raise _Stop(2, "not_idle")
+        note = {
+            "schema": TYPED_SCHEMA,
+            "ask_id": ask_id,
+            "attempt": folder.name,
+            "line": line,
+            "at": iso_utc(utc_now()),
+        }
+        try:  # written first, so a send that fails or is cut off is never repeated
+            fd = os.open(folder / TYPED_FILE, _FILE_FLAGS, 0o644)
+        except FileExistsError as exc:
+            raise _Stop(2, "already_typed") from exc
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(note, handle)
+        if not _send_line(proof.terminal, line):
+            raise _Stop(3, "send_failed")
+        return {"status": "typed", "ask_id": ask_id, "line": line}
+
+    _finish(run)
+
+
 # ------------------------------------------------------------------------------ delivered
+
+
+def _read_back(row: dict, run_dir: Path) -> str:
+    """``readback:<record id>`` of the typed line in the worker's own saved conversation."""
+    typed = _read_json(Path(run_dir) / TYPED_FILE)
+    if isinstance(typed, dict) and typed.get("ask_id") == row.get("ask_id"):
+        proof = decide_worker.prove(row)
+        line = typed.get("line")
+        if proof.transcript and isinstance(line, str):
+            records = decide_worker.read_records(proof.transcript)
+            found = decide_worker.typed_record(records, line, typed.get("at"))
+            if found:
+                return f"readback:{found}"
+    raise _Stop(2, "not_read_back")
 
 
 def _run_dir_of(state: _State, line: dict) -> Path | None:
@@ -632,24 +890,37 @@ def _is_delivered(state: _State, line: dict) -> bool:
 @click.option(
     "--message-id",
     "message_id",
-    required=True,
-    help="The id of the worker message that the reply answered.",
+    default=None,
+    help="The id of the worker message that the reply answered (a Dispatch ask).",
 )
-def delivered_command(ask_id: str, run_dir: Path, message_id: str) -> None:
+@click.option(
+    "--read-back",
+    "read_back",
+    is_flag=True,
+    help="Find the typed line in the worker's saved conversation (a screen question).",
+)
+def delivered_command(
+    ask_id: str, run_dir: Path, message_id: str | None, read_back: bool
+) -> None:
     """Record that the recorded Decide answer for ASK_ID was sent to the worker.
 
-    Run it only after the send succeeded (``orca orchestration reply`` exited 0). It writes
+    Give exactly one of ``--message-id`` and ``--read-back``. With ``--message-id``, run it only
+    after the send succeeded (``orca orchestration reply`` exited 0). With ``--read-back`` it
+    records only a line that the worker's session shows it received. It writes
     ``delivered.json`` in the run folder (a temporary file renamed into place, so an interrupted
     write leaves no half note: a missing, empty or cut note is simply written again); the same call
     again adds nothing. ``sent`` lists an
     answer as sent only when this note exists. Exit 2 (nothing written): unmatched, no_request,
-    request_mismatch, not_routed_answer (no recorded route ``answer`` for this run), bad_message_id,
-    delivered_conflict (a note of another ask or attempt is in the way).
+    request_mismatch, not_routed_answer (no recorded route ``answer`` for this run), bad_flags,
+    bad_message_id (also ``--message-id`` for a screen question), not_screen_row (``--read-back``
+    for another kind), not_read_back and delivered_conflict (a note of another ask or attempt is in
+    the way).
     """
 
     def run() -> dict:
         state = _load()
-        if state.row(ask_id) is None:
+        row = state.row(ask_id)
+        if row is None:
             raise _Stop(2, "unmatched")
         _request_of(ask_id, run_dir)
         attempt = Path(run_dir).name
@@ -658,9 +929,17 @@ def delivered_command(ask_id: str, run_dir: Path, message_id: str) -> None:
         ]
         if not lines or lines[-1].get("route") != "answer":
             raise _Stop(2, "not_routed_answer")
-        message = message_id.strip()
-        if not message or len(message) > MAX_MESSAGE_ID_CHARS:
-            raise _Stop(2, "bad_message_id")
+        if (message_id is None) != read_back:
+            raise _Stop(2, "bad_flags", "give one of --message-id and --read-back")
+        screen = row.get("kind") == "marker"
+        if read_back:
+            if not screen:
+                raise _Stop(2, "not_screen_row")
+            message = _read_back(row, run_dir)
+        else:
+            message = message_id.strip()
+            if screen or not message or len(message) > MAX_MESSAGE_ID_CHARS:
+                raise _Stop(2, "bad_message_id")
         note = {
             "schema": DELIVERED_SCHEMA,
             "ask_id": ask_id,
@@ -708,10 +987,15 @@ def delivered_command(ask_id: str, run_dir: Path, message_id: str) -> None:
 def _unsent_line(row: dict, line: dict) -> str:
     question = " ".join(str(row.get("question") or "").split())[:SENT_QUESTION_CHARS]
     date = str(line.get("at") or "")[:10]
+    todo = (
+        "Check the worker's terminal, type nothing again, and ask the person."
+        if row.get("kind") == "marker"
+        else "Send it or relay the question, then record the send with "
+        "`superclaude asks decide delivered`."
+    )
     return (
         f'Decide answered {row.get("code")} ({question}) with "{line.get("pick")}" on {date}, '
-        "but no send is recorded, so the worker may still be waiting. Send it or relay the "
-        "question, then record the send with `superclaude asks decide delivered`."
+        f"but no send is recorded, so the worker may still be waiting. {todo}"
     )
 
 

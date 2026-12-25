@@ -7,19 +7,25 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+import subprocess
+import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.asks import decide_commands as dcm
+from superclaude.cli.asks import decide_worker as dw
 from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.asks import decision_store as ds
 from superclaude.cli.asks.commands import asks_group
 from superclaude.cli.asks.decision_store import append
+from superclaude.cli.engine.state import locked
 from superclaude.cli.review.decide import contract
+from superclaude.cli.sweep import probes
 from tests.asks import test_decision_consumers as consumers
+from tests.asks import test_decision_decide_worker as workers
 from tests.asks.test_decision_matching import ask_id, real_ask
 from tests.asks.test_decision_rollup import FakeGit, porcelain
 from tests.asks.test_decision_store import write_source
@@ -31,6 +37,7 @@ world = consumers.world
 decided_lines = consumers.decided_lines
 
 NOW = datetime(2026, 12, 18, 10, 0, 0, tzinfo=timezone.utc)
+REAL_PROVE = dw.prove  # the ``proof`` fixture stubs it
 QUESTION = "Which store should hold the cache?"
 OPTIONS = [
     {"label": "memory", "description": "fast, lost on restart"},
@@ -42,6 +49,14 @@ OPTIONS = [
 @pytest.fixture(autouse=True)
 def pinned_clock(monkeypatch):
     monkeypatch.setattr(dcm, "utc_now", lambda: NOW)
+
+
+@pytest.fixture(autouse=True)
+def proof(monkeypatch):
+    """Every asker is a proven worker; a test changes the returned dict to say otherwise."""
+    held = {"dispatch": "ctx_proven", "terminal": "term_proven"}
+    monkeypatch.setattr(dcm.decide_worker, "prove", lambda row: dw.Proof(**held))
+    return held
 
 
 def run(*args: str):
@@ -137,7 +152,7 @@ def decided_of(world) -> list[dict]:
 # ------------------------------------------------------------------------------- help
 
 
-def test_the_group_lists_its_nine_subcommands_and_asks_lists_decide_once():
+def test_the_group_lists_its_ten_subcommands_and_asks_lists_decide_once():
     from superclaude.cli.main import main
 
     code, out = run("--help")
@@ -154,6 +169,7 @@ def test_the_group_lists_its_nine_subcommands_and_asks_lists_decide_once():
         "shadow-pair",
         "shadow-record",
         "shadow-status",
+        "type-answer",
     ]
 
     top = CliRunner().invoke(main, ["asks", "--help"])
@@ -292,30 +308,85 @@ def test_dry_run_records_nothing(world, tmp_path):
 # ---------------------------------------------------------------- the escalate cases
 
 
-def test_a_screen_ask_still_escalates_with_live_and_is_recorded_as_a_draft(
-    world, tmp_path
-):
-    seeded(world, real_ask(1, question=QUESTION, options=OPTIONS), classified(1))
-    run_dir = tmp_path / "runs" / "manual-run"
-    run_dir.mkdir(parents=True)
-    from superclaude.cli.asks import decision_decide as dd
+def routed_live(world, tmp_path, ask: dict) -> dict:
+    """Build and route ``ask`` with ``--live``; the printed object."""
+    seeded(world, ask, classified(1))
+    _, built = build(world, tmp_path)
+    write_result(built["run_dir"], result_json())
+    code, out = run_json("route", ask_id(1), "--run-dir", built["run_dir"], "--live")
+    assert code == 0
+    return out
 
-    request = dd.build_request(
-        {"ask_id": ask_id(1), "question": QUESTION},
-        classified(1),
-        run_id="manual-run",
-        output_dir=str(run_dir),
+
+def test_a_screen_ask_of_a_proven_worker_is_answered_by_typing(world, tmp_path):
+    out = routed_live(world, tmp_path, real_ask(1, question=QUESTION, options=OPTIONS))
+    assert (out["route"], out["delivery"], out["reply_text"]) == (
+        "answer",
+        "type",
+        None,
     )
-    (run_dir / "request.json").write_text(json.dumps(request))
-    write_result(str(run_dir), result_json())
-    code, out = run_json("route", ask_id(1), "--run-dir", str(run_dir), "--live")
-    assert (code, out["route"], out["reason"]) == (0, "escalate", "not_dispatch")
+
+
+def test_a_dispatch_ask_is_answered_by_reply_without_a_stored_dispatch(world, tmp_path):
+    out = routed_live(world, tmp_path, dispatch_ask(1, dispatch=None))
+    assert (out["route"], out["delivery"]) == ("answer", "reply")
+    assert out["reply_text"]
+
+
+def test_a_stored_dispatch_without_a_proof_is_not_enough(world, tmp_path, proof):
+    proof.clear()
+    out = routed_live(world, tmp_path, dispatch_ask(1))
+    assert (out["reason"], out["delivery"]) == ("not_dispatch", None)
+
+
+@pytest.mark.parametrize(
+    "who", ["owner-session", "other-project", "unknown-session", "no-run"]
+)
+def test_an_asker_the_real_proof_refuses_is_not_dispatch(
+    world, tmp_path, monkeypatch, who
+):
+    seen = workers.World(tmp_path)
+    rows = [workers.worker()]
+
+    def resolve():
+        if who == "no-run":
+            raise probes.BindingError("no Run bound: pass --run <id>")
+        return workers.RUN
+
+    if who == "owner-session":
+        seen.transcript(workers.user("please look at this"))
+    elif who == "other-project":
+        rows = [workers.worker(path="/home/u/worktrees/Other/issue-1220")]
+    elif who == "unknown-session":
+        seen.projects = tmp_path / "none"
+    proofs = []
+
+    def prove(row):
+        fake = {**row, "ask_id": workers.ASK_ID, "worktree": "issue-1220"}
+        proofs.append(
+            REAL_PROVE(
+                fake,
+                resolve_run=resolve,
+                runner=workers.Orca(rows),
+                projects=seen.projects,
+                tab_dir=seen.tabs,
+            )
+        )
+        return proofs[-1]
+
+    monkeypatch.setattr(dcm.decide_worker, "prove", prove)
+    out = routed_live(world, tmp_path, real_ask(1, question=QUESTION, options=OPTIONS))
+    assert (out["route"], out["reason"]) == ("escalate", "not_dispatch")
+    assert proofs[0].why.startswith(
+        {
+            "owner-session": "no dispatch preamble",
+            "other-project": "the conversation belongs to another checkout",
+            "unknown-session": "no single saved conversation",
+            "no-run": "no Run bound",
+        }[who]
+    )
     (line,) = decided_of(world)
-    assert (line["route"], line["reason"], line["pick"]) == (
-        "escalate",
-        "not_dispatch",
-        "disk",
-    )
+    assert (line["reason"], line["pick"]) == ("not_dispatch", "disk")
 
 
 def test_a_missing_confidence_or_result_escalates(world, tmp_path):
@@ -377,6 +448,282 @@ def test_build_never_follows_an_existing_run_folder(world, tmp_path):
     code, out = run_json("build", ask_id(1), "--out-root", str(tmp_path / "runs"))
     assert (code, out["reason"]) == (2, "run_dir_exists")
     assert list((tmp_path / "elsewhere").iterdir()) == []
+
+
+def question_folders(out_root: Path) -> list[str]:
+    """The run folders of question 1 at the standard depth under ``out_root`` (issue 1646)."""
+    return sorted(
+        p.name for p in out_root.iterdir() if p.name.endswith("-q-000001-standard")
+    )
+
+
+def test_a_second_build_before_route_returns_the_first_run_folder(
+    world, tmp_path, monkeypatch
+):
+    # issue 1646: a build in a later second made a second run folder for the same question
+    seeded(world, dispatch_ask(1), classified(1))
+    code, first = build(world, tmp_path)
+    assert code == 0
+    request_file = Path(first["run_dir"]) / "request.json"
+    request_bytes = request_file.read_bytes()
+
+    # a later second, then the same second as the first build again
+    for now in (NOW + timedelta(seconds=2), NOW):
+        monkeypatch.setattr(dcm, "utc_now", lambda now=now: now)
+        code, again = build(world, tmp_path)
+        assert code == 0
+        assert again["run_dir"] == first["run_dir"]
+        assert again["request"] == first["request"]
+        assert request_file.read_bytes() == request_bytes
+        assert len(question_folders(tmp_path / "runs")) == 1
+        assert again["reused"] is True
+        assert again["result_present"] is False
+
+
+PATH_STEP = "Remove or rename that path, then run build again."
+OTHER_STAMP = "20261218T095900Z-q-000001-standard"
+
+
+def later(monkeypatch, seconds: int = 2):
+    monkeypatch.setattr(dcm, "utc_now", lambda: NOW + timedelta(seconds=seconds))
+
+
+def kept(root: Path) -> dict[str, object]:
+    """Every file (its bytes) and link (its target) under ``root``, the lock file left out."""
+    out: dict[str, object] = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            out[str(path)] = os.readlink(path)
+        elif path.is_file() and path.name != "build.lock":
+            out[str(path)] = path.read_bytes()
+    return out
+
+
+def rewrite_request(run_dir: Path, change) -> None:
+    path = run_dir / "request.json"
+    request = json.loads(path.read_text(encoding="utf-8"))
+    change(request)
+    path.write_text(json.dumps(request), encoding="utf-8")
+
+
+def halve(path: Path) -> None:
+    data = path.read_bytes()
+    path.write_bytes(data[: len(data) // 2])
+
+
+def as_link(run_dir: Path) -> None:
+    moved = run_dir.parent.parent / "moved"
+    run_dir.rename(moved)
+    run_dir.symlink_to(moved)
+
+
+def second_folder(run_dir: Path) -> None:
+    """A second intact folder of the same question and depth under another stamp."""
+    copy = run_dir.with_name(OTHER_STAMP)
+    copy.mkdir()
+    text = (run_dir / "request.json").read_text(encoding="utf-8")
+    (copy / "request.json").write_text(
+        text.replace(run_dir.name, OTHER_STAMP), encoding="utf-8"
+    )
+
+
+def half_result(run_dir: Path) -> None:
+    write_result(str(run_dir), result_json())
+    halve(run_dir / "result.json")
+
+
+NOT_REUSABLE = {
+    "request removed": lambda d: (d / "request.json").unlink(),
+    "request half written": lambda d: halve(d / "request.json"),
+    "request of another ask": lambda d: rewrite_request(
+        d, lambda r: r["origin"].update(ask_id=ask_id(2))
+    ),
+    "request of another folder": lambda d: rewrite_request(
+        d, lambda r: r.update(output_dir=str(d.parent / "another"))
+    ),
+    "folder is a link": as_link,
+    "two folders": second_folder,
+    "result half written": half_result,
+    "result is a list": lambda d: (d / "result.json").write_text("[]"),
+    "result is a dangling link": lambda d: (d / "result.json").symlink_to(
+        d.parent.parent / "no-such-result.json"
+    ),
+    "run started, no result": lambda d: (d / "run-clock.json").write_text("{}"),
+    "models written, no result": lambda d: (d / "models.jsonl").write_text("{}\n"),
+}
+
+
+@pytest.mark.parametrize("case", list(NOT_REUSABLE))
+def test_a_run_folder_that_is_not_intact_is_reported_and_not_reused(
+    world, tmp_path, monkeypatch, case
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build(world, tmp_path)
+    run_dir = Path(first["run_dir"])
+    NOT_REUSABLE[case](run_dir)
+    folders, files = question_folders(tmp_path / "runs"), kept(tmp_path)
+    later(monkeypatch)
+    code, out = build(world, tmp_path)
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert all(str(run_dir.with_name(name)) in out["detail"] for name in folders)
+    assert "run build again" in out["detail"]
+    assert question_folders(tmp_path / "runs") == folders  # no new run folder
+    assert kept(tmp_path) == files  # no file changed, no request written
+
+
+def test_a_stray_file_with_a_run_folder_name_does_not_block_the_folder(
+    world, tmp_path, monkeypatch
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build(world, tmp_path)
+    stray = tmp_path / "runs" / OTHER_STAMP
+    stray.write_bytes(b"keep")
+    later(monkeypatch)
+    code, out = build(world, tmp_path)
+    assert (code, out.get("run_dir"), out.get("reused")) == (0, first["run_dir"], True)
+    assert stray.read_bytes() == b"keep"  # a plain file is no run folder: left alone
+
+
+def refused_path(world, tmp_path, path: Path) -> None:
+    """``build`` refuses, names ``path`` and says what to do; no run folder is made."""
+    code, out = build(world, tmp_path)
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(path) in out["detail"]
+    assert out["detail"].endswith(PATH_STEP)
+    runs = tmp_path / "runs"
+    assert not runs.is_dir() or question_folders(runs) == []
+
+
+def test_build_never_opens_a_linked_lock_file(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "runs").mkdir()
+    lock = tmp_path / "runs" / "build.lock"
+    lock.symlink_to(tmp_path / "outside.lock")
+    refused_path(world, tmp_path, lock)
+    assert not (tmp_path / "outside.lock").exists()
+
+
+def test_build_never_follows_a_linked_out_root(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "runs").symlink_to(tmp_path / "elsewhere")
+    refused_path(world, tmp_path, tmp_path / "runs")
+    assert list((tmp_path / "elsewhere").iterdir()) == []
+
+
+def test_build_never_makes_the_target_of_a_dangling_out_root(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "runs").symlink_to(tmp_path / "gone")
+    refused_path(world, tmp_path, tmp_path / "runs")
+    assert not (tmp_path / "gone").exists()
+
+
+def test_build_refuses_an_out_root_that_is_a_file(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "runs").write_bytes(b"keep")
+    refused_path(world, tmp_path, tmp_path / "runs")
+    assert (tmp_path / "runs").read_bytes() == b"keep"
+
+
+def test_build_refuses_a_lock_file_that_is_a_folder(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    lock = tmp_path / "runs" / "build.lock"
+    lock.mkdir(parents=True)
+    refused_path(world, tmp_path, lock)
+    assert list(lock.iterdir()) == []
+
+
+def test_build_never_follows_a_linked_folder_above_the_out_root(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "linked").symlink_to(tmp_path / "elsewhere")
+    code, out = run_json(
+        "build", ask_id(1), "--out-root", str(tmp_path / "linked" / "runs")
+    )
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(tmp_path / "linked") in out["detail"]
+    assert out["detail"].endswith(PATH_STEP)
+    assert (
+        list((tmp_path / "elsewhere").iterdir()) == []
+    )  # nothing made behind the link
+
+
+def test_build_refuses_an_out_root_with_a_parent_step(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    root = tmp_path / "a" / ".." / "runs"
+    code, out = run_json("build", ask_id(1), "--out-root", str(root))
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(root) in out["detail"]
+    assert not (tmp_path / "a").exists() and not (tmp_path / "runs").exists()
+
+
+def test_a_build_waits_for_the_lock_and_then_makes_one_folder(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    got = []
+    worker = threading.Thread(target=lambda: got.append(build(world, tmp_path)))
+    with locked(runs / "build.lock", "build.lock"):
+        worker.start()
+        worker.join(0.5)
+        assert worker.is_alive() and question_folders(runs) == []  # it waits
+    worker.join(15)
+    assert not worker.is_alive()
+    code, first = got[0]
+    assert code == 0 and question_folders(runs) == [Path(first["run_dir"]).name]
+    code, second = build(world, tmp_path)
+    assert (code, second["run_dir"], second["reused"]) == (0, first["run_dir"], True)
+    assert len(question_folders(runs)) == 1
+
+
+def test_a_folder_with_an_unrouted_result_is_returned_and_routed_once(
+    world, tmp_path, monkeypatch
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build(world, tmp_path)
+    write_result(first["run_dir"], result_json())
+    later(monkeypatch)
+    code, again = build(world, tmp_path)
+    assert (code, again["run_dir"]) == (0, first["run_dir"])
+    assert (again["reused"], again["result_present"]) == (True, True)
+    assert route_at(again["run_dir"])[0] == 0
+    assert len(decided_of(world)) == 1
+
+
+def test_folders_of_another_question_and_depth_do_not_stop_a_fresh_build(
+    world, tmp_path, monkeypatch
+):
+    seeded(
+        world,
+        dispatch_ask(1),
+        classified(1),
+        dispatch_ask(2, question="Other question?"),
+        classified(2, question="Other question?"),
+    )
+    assert build(world, tmp_path, 2)[0] == 0
+    assert build_at(tmp_path, "--depth", "deep")[0] == 0
+    later(monkeypatch)
+    code, out = build(world, tmp_path)
+    assert (code, out["status"]) == (0, "built")
+    assert "reused" not in out
+    assert question_folders(tmp_path / "runs") == [Path(out["run_dir"]).name]
+
+
+def test_as_shipped_a_repeated_build_reuses_and_a_build_after_route_is_refused(
+    world, tmp_path, monkeypatch
+):
+    as_shipped(monkeypatch)
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build_at(tmp_path)
+    later(monkeypatch)
+    code, again = build_at(tmp_path)
+    assert (code, again["run_dir"]) == (0, first["run_dir"])
+    assert (again["reused"], again["request"]["config"]) == (True, "v0")
+    write_result(again["run_dir"], result_at("standard", config="v0"))
+    assert route_at(again["run_dir"])[0] == 0
+    later(monkeypatch, 4)
+    code, out = build_at(tmp_path)
+    assert (code, out["reason"]) == (2, "already_decided")
 
 
 # ------------------------------------------------------------- the worker's checkout
@@ -707,10 +1054,10 @@ def test_a_bad_since_is_refused(world):
 
 # ------------------------------------------------------------ delivery of a routed answer
 
-UNSENT_LINE = (
+UNSENT_LINE = (  # a screen row: ``real_ask`` makes a marker ask
     'Decide answered q-{n:06x} (Question {n}?) with "disk" on {date}, but no send is recorded, '
-    "so the worker may still be waiting. Send it or relay the question, then record the send "
-    "with `superclaude asks decide delivered`."
+    "so the worker may still be waiting. Check the worker's terminal, type nothing again, and "
+    "ask the person."
 )
 
 
@@ -1210,3 +1557,252 @@ def test_as_shipped_build_takes_no_depth(world, tmp_path, monkeypatch, depth):
 
 def test_as_shipped_both_switches_are_off():
     assert SHIPPED[0] is False and SHIPPED[1] == tuple(contract.CONFIG_DEPTH)
+
+
+# ------------------------------------------------- typing a screen answer (issue 1685)
+
+HANDLE = "term_21a6c802-fac2-4e38-bb22-7de2847ca2ec"
+ASKED_UUID = ask_id(1).split(":rec:")[1].split("#")[0]
+SCREENS = Path(__file__).parent / "fixtures" / "decide_screen"
+
+
+class Terminal:
+    """A fake Orca CLI for one worker: it answers the screen read and records the sends."""
+
+    def __init__(self, screen="idle-empty", send_code=0):
+        self.screen, self.send_code = screen, send_code
+        self.calls: list[list[str]] = []
+
+    def __call__(self, argv):
+        self.calls.append(argv)
+        if argv[1] == "send":
+            return self.send_code, "sent"
+        if isinstance(self.screen, dict):
+            return 0, json.dumps(self.screen)
+        return 0, (SCREENS / f"{self.screen}.json").read_text(encoding="utf-8")
+
+    def sends(self):
+        return [argv for argv in self.calls if argv[1] == "send"]
+
+
+def assistant(uuid: str) -> dict:
+    return {
+        "type": "assistant",
+        "uuid": uuid,
+        "timestamp": "2026-12-18T09:00:00Z",
+        "message": {"content": [{"type": "text", "text": "DECISION NEEDED: x"}]},
+    }
+
+
+class Screen:
+    """A routed screen question of a proven worker, its saved conversation and its terminal."""
+
+    def __init__(self, run_dir: str, transcript: Path, terminal: Terminal, proof: dict):
+        self.run_dir, self.transcript = Path(run_dir), transcript
+        self.terminal, self.proof = terminal, proof
+        self.said()
+
+    def said(self, *records):
+        lines = (assistant(ASKED_UUID), *records)
+        self.transcript.write_text("".join(json.dumps(r) + "\n" for r in lines))
+
+    def type(self):
+        return run_json("type-answer", ask_id(1), "--run-dir", str(self.run_dir))
+
+    def read_back(self):
+        args = ["delivered", ask_id(1), "--run-dir", str(self.run_dir), "--read-back"]
+        return run_json(*args)
+
+
+@pytest.fixture
+def screen_ask(world, tmp_path, monkeypatch, proof):
+    seeded(world, real_ask(1, question=QUESTION, options=OPTIONS), classified(1))
+    built = routed(world, tmp_path)
+    (tmp_path / "project").mkdir()
+    transcript = tmp_path / "project" / "session.jsonl"
+    terminal = Terminal()
+    monkeypatch.setattr(dcm, "orca_runner", terminal)
+    proof.update(terminal=HANDLE, transcript=transcript)
+    return Screen(built["run_dir"], transcript, terminal, proof)
+
+
+def test_type_answer_types_one_line_once_with_an_argument_list(screen_ask):
+    code, out = screen_ask.type()
+    assert (code, out["status"]) == (0, "typed")
+    (send,) = screen_ask.terminal.sends()
+    assert send == [
+        "terminal",
+        "send",
+        "--terminal",
+        HANDLE,
+        "--text",
+        out["line"],
+        "--enter",
+    ]
+    assert out["line"].startswith("[coordinator] For your question q-000001 (")
+    assert [argv[1] for argv in screen_ask.terminal.calls] == ["read", "send"]
+    note = json.loads((screen_ask.run_dir / "typed.json").read_text())
+    assert (note["ask_id"], note["line"]) == (ask_id(1), out["line"])
+    assert screen_ask.type()[1]["reason"] == "already_typed"
+    assert len(screen_ask.terminal.sends()) == 1
+
+
+@pytest.mark.parametrize(
+    "screen",
+    [
+        "typed-unsent-text",
+        "grey-suggestion",
+        "busy-working",
+        "permission-prompt",
+        "bare-shell",
+        "bare-shell-with-arrow-prompt",
+        "shell-after-agent-exit",
+        "box-left-above-a-shell",
+        "empty",
+        "no-terminal",
+    ],
+)
+def test_type_answer_types_nothing_unless_the_prompt_is_idle_and_empty(
+    screen_ask, screen
+):
+    if screen == "box-left-above-a-shell":  # hand-built: the idle box, then a shell
+        held = json.loads((SCREENS / "idle-empty.json").read_text(encoding="utf-8"))
+        held["result"]["terminal"]["tail"].append("user@host:~$")
+        screen = held
+    elif screen == "empty":
+        screen = {"ok": True, "result": {"terminal": {"tail": []}}}
+    elif screen == "no-terminal":
+        screen = {"ok": False}
+    screen_ask.terminal.screen = screen
+    code, out = screen_ask.type()
+    assert (code, out["reason"]) == (2, "not_idle")
+    assert screen_ask.terminal.sends() == []
+    assert not (screen_ask.run_dir / "typed.json").exists()
+
+
+@pytest.mark.parametrize(
+    "error", [subprocess.TimeoutExpired(["orca"], 30), FileNotFoundError("orca")]
+)
+def test_type_answer_types_nothing_when_the_screen_read_raises(
+    screen_ask, monkeypatch, error
+):
+    calls = []
+
+    def failing(argv):
+        calls.append(argv)
+        raise error
+
+    monkeypatch.setattr(dcm, "orca_runner", failing)
+    code, out = screen_ask.type()
+    assert (code, out["reason"]) == (2, "not_idle")
+    assert [argv[1] for argv in calls] == ["read"]
+    assert not (screen_ask.run_dir / "typed.json").exists()
+
+
+@pytest.mark.parametrize(
+    "change, token",
+    [
+        ({"dispatch": None}, "not_dispatch"),
+        ({"person_typed": True}, "person_typed"),
+        ({"released": True}, "no_terminal"),
+    ],
+)
+def test_type_answer_runs_the_proof_again(screen_ask, change, token):
+    screen_ask.proof.update(change)
+    assert screen_ask.type()[1]["reason"] == token
+    assert screen_ask.terminal.calls == []
+
+
+def test_type_answer_refuses_when_the_session_or_the_folder_moved_on(screen_ask):
+    screen_ask.said(assistant("later"))
+    assert screen_ask.type()[1]["reason"] == "moved_on"
+    screen_ask.said(workers.user("and another thing"))
+    assert screen_ask.type()[1]["reason"] == "moved_on"
+    screen_ask.said()
+    other = screen_ask.transcript.parent / "newer.jsonl"
+    other.write_text("{}\n")
+    os.utime(other, (4_000_000_000, 4_000_000_000))
+    assert screen_ask.type()[1]["reason"] == "session_moved"
+    assert screen_ask.terminal.calls == []
+
+
+def test_type_answer_refuses_an_unrouted_a_closed_and_a_dispatch_ask(world, tmp_path):
+    other = "Another question?"
+    seeded(
+        world,
+        real_ask(1, question=QUESTION, options=OPTIONS),
+        classified(1),
+        dispatch_ask(2, question=other),
+        classified(2, question=other),
+    )
+    draft = routed(world, tmp_path, 1, live=False)
+    args = ("type-answer", ask_id(1), "--run-dir", draft["run_dir"])
+    assert run_json(*args)[1]["reason"] == "not_routed_answer"
+    dispatch = routed(world, tmp_path, 2)
+    out = run_json("type-answer", ask_id(2), "--run-dir", dispatch["run_dir"])[1]
+    assert out["reason"] == "not_screen_row"
+    assert world.say("q-000001", "q-000001: memory")[0] == 0
+    assert run_json(*args)[1]["reason"] == "ask_closed"
+
+
+def test_a_failed_send_is_reported_and_never_typed_again(screen_ask):
+    screen_ask.terminal.send_code = 1
+    code, out = screen_ask.type()
+    assert (code, out["reason"]) == (3, "send_failed")
+    assert screen_ask.type()[1]["reason"] == "already_typed"
+    assert len(screen_ask.terminal.sends()) == 1
+
+
+@pytest.mark.parametrize("stored", ["plain", "pasted"])
+def test_read_back_records_the_typed_line_and_sent_then_lists_it(screen_ask, stored):
+    line = screen_ask.type()[1]["line"]
+    assert screen_ask.read_back()[1]["reason"] == "not_read_back"
+    text = line if stored == "plain" else workers.pasted(line)
+    screen_ask.said(workers.user(text, "2026-12-18T10:00:01Z", uuid="typed-1"))
+    code, out = screen_ask.read_back()
+    assert (code, out["message_id"]) == (0, "readback:typed-1")
+    (listed,) = sent()
+    assert listed.startswith("Decide answered q-000001")
+
+
+def test_a_line_from_before_the_send_is_not_read_back(screen_ask):
+    line = screen_ask.type()[1]["line"]
+    screen_ask.said(workers.user(line, "2026-12-18T09:59:00Z"))
+    assert screen_ask.read_back()[1]["reason"] == "not_read_back"
+    assert not (screen_ask.run_dir / "delivered.json").exists()
+
+
+def test_delivered_takes_exactly_one_flag_and_a_screen_row_no_message_id(screen_ask):
+    args = ("delivered", ask_id(1), "--run-dir", str(screen_ask.run_dir))
+    assert run_json(*args)[1]["reason"] == "bad_flags"
+    both = run_json(*args, "--read-back", "--message-id", "m")[1]
+    assert both["reason"] == "bad_flags"
+    assert run_json(*args, "--message-id", "m")[1]["reason"] == "bad_message_id"
+
+
+def test_an_unsent_screen_answer_is_checked_by_a_person_not_typed_again(screen_ask):
+    heading, line = sent()
+    assert heading == dcm.UNSENT_HEADING
+    assert line.endswith("terminal, type nothing again, and ask the person.")
+
+
+def test_reply_text_decide_refuses_a_screen_row_and_reproves_a_dispatch_row(
+    world, tmp_path, proof
+):
+    other = "Another question?"
+    seeded(
+        world,
+        real_ask(1, question=QUESTION, options=OPTIONS),
+        classified(1),
+        dispatch_ask(2, question=other),
+        classified(2, question=other),
+    )
+    screen = routed(world, tmp_path, 1)
+    dispatch = routed(world, tmp_path, 2)
+    args = ["reply-text", ask_id(1), "--kind", "decide", "--run-dir", screen["run_dir"]]
+    assert run_json(*args)[1]["reason"] == "screen_row"
+    args[1], args[-1] = ask_id(2), dispatch["run_dir"]
+    proof.update(person_typed=True)
+    assert run_json(*args)[1]["reason"] == "person_typed"
+    proof.update(person_typed=False, dispatch=None)
+    assert run_json(*args)[1]["reason"] == "not_dispatch"

@@ -1106,6 +1106,39 @@ def test_the_worktree_flag_still_tells_a_person_to_type_it_again_with_resume():
     )
 
 
+# --- Repository-declared checks in the VAL section (issue 1247)
+
+
+def test_val_section_chooses_the_mode_and_keeps_the_python_gate_list():
+    skill = _SKILL_MD.read_text(encoding="utf-8")
+    val = skill[skill.index("## VAL — the §10 validation gate list") :]
+    val = val[: val.index("\n## Will Do")]
+    for token in (
+        ".github/pr-submit-checks.conf",
+        "git show origin/<base>:.github/pr-submit-checks.conf",
+        "git fetch origin +refs/heads/<base>:refs/remotes/origin/<base>",
+        "validation_mode",
+        "parse_declared_checks",
+        "select_declared_checks",
+        "declared_validation_status",
+        "run_validation_gates",
+        "no_applicable_command",
+        "declaration_invalid",
+        "declaration_unreadable",
+        "No check command applies to the changed paths; no tests ran.",
+        "This repository declares no checks",
+        "A list with no rule counts as no list",
+        "one rule replaces the Python gate list for every path",
+        *(f"**VG-{n}**" for n in range(1, 7)),
+    ):
+        assert token in val, token
+    # The mode choice comes before the gate list.
+    assert val.index("validation_mode") < val.index("**VG-1**")
+    binding = skill[skill.index("## Worktree binding (--worktree <path>)") :]
+    binding = binding[: binding.index("\n## Output Contract")]
+    assert '(cd "$WT" && <command>)' in binding
+
+
 # --- Open check before every remediation push (issue 1153)
 
 

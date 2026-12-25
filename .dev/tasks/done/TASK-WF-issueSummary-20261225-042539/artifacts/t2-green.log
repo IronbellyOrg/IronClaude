@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 121 items / 97 deselected / 24 selected
+
+tests/skills/test_issue_jev_trial.py::test_every_worktree_shares_the_main_checkout_folder PASSED [  4%]
+tests/skills/test_issue_jev_trial.py::test_no_folder_without_a_main_checkout PASSED [  8%]
+tests/skills/test_issue_jev_trial.py::test_only_a_check_with_joined_rulings_counts PASSED [ 12%]
+tests/skills/test_issue_jev_trial.py::test_the_switch_on_check_result_goes_to_check_json PASSED [ 16%]
+tests/skills/test_issue_jev_trial.py::test_today_reads_the_figures_of_a_checked_draft PASSED [ 20%]
+tests/skills/test_issue_jev_trial.py::test_an_empty_draft_value_is_a_refused_first_call PASSED [ 25%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[config-already_set_up] PASSED [ 29%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[check-already_set_up] PASSED [ 33%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[record-already_set_up] PASSED [ 37%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[url-no_key] PASSED [ 41%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[key-no_key] PASSED [ 45%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[main-no_main_checkout] PASSED [ 50%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[foreign-wrong_repository] PASSED [ 54%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[limit-over_token_limit] PASSED [ 58%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_refuses_and_sends_nothing[few-too_few_issues] PASSED [ 62%]
+tests/skills/test_issue_jev_trial.py::test_the_first_arm_returns_while_the_service_holds_its_reply PASSED [ 66%]
+tests/skills/test_issue_jev_trial.py::test_a_passed_check_switches_the_trial_on_and_takes_no_place PASSED [ 70%]
+tests/skills/test_issue_jev_trial.py::test_a_second_switch_on_while_paused_is_refused PASSED [ 75%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-wrong_ranking] PASSED [ 79%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply0] PASSED [ 83%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply1] PASSED [ 87%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[reply-bad_reply2] PASSED [ 91%]
+tests/skills/test_issue_jev_trial.py::test_a_failed_check_writes_no_settings_and_is_not_rerun[<lambda>-http_500] PASSED [ 95%]
+tests/skills/test_issue_jev_trial.py::test_an_old_pending_check_fails_as_unfinished PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 24 passed, 97 deselected, 1 warning in 2.18s =================
+rc=0
