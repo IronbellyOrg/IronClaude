@@ -67,16 +67,20 @@ import dataclasses
 import hashlib
 import logging
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Literal, Optional
+
+from jsonschema import Draft7Validator
 
 from superclaude.cli.swarm import schema
 from superclaude.cli.swarm.models import (
     CallerInfo,
     CallerMetadata,
     ContractTarget,
+    Delimiters,
     JobSpec,
     LensEntry,
     Manifest,
@@ -128,6 +132,9 @@ RULE_EMPTY_POOL: str = "inv007.env_missing"
 
 RULE_INJECTION_GUARD: str = "injection_guard.required_substring"
 """§11.5 -- required substring missing on a prompt-input path."""
+
+RULE_TEMPLATE_CLOSE_MARKER: str = "injection_guard.template_close_marker"
+"""Guard on, but the template has no close marker after ``{target_content}``."""
 
 RULE_UNKNOWN_LENS: str = "lens.unknown"
 """Lens name not registered in LENSES."""
@@ -1311,29 +1318,40 @@ DEFAULT_CLOSE_DELIM: str = "<<<END TARGET>>>"
 def _neutralize_bypass(target: str, close_delim: str) -> str:
     """Escape bare ``close_delim`` occurrences inside ``target``.
 
-    Inserts :data:`_BYPASS_NEUTRALIZER` after the third character of the
-    close delimiter wherever the literal sequence appears, breaking the
-    exact-match boundary a malicious target would rely on while leaving
-    the surrounding bytes intact. When the close delimiter does not
-    appear, returns ``target`` verbatim (no allocation).
+    Inserts :data:`_BYPASS_NEUTRALIZER` inside every occurrence of the
+    close delimiter, overlapping ones included, breaking the exact-match
+    boundary a malicious target would rely on while leaving the
+    surrounding bytes intact. When the close delimiter does not appear,
+    returns ``target`` verbatim.
 
-    The choice of "after character 3" is arbitrary but deterministic
-    and matches the standard §11.5 canonical close (``<<<`` prefix);
-    callers that override delimiters get the ZWSP inserted at the same
-    offset regardless of delimiter content because the goal is just to
-    break the exact match, not to be semantically pretty.
+    The split point is ``k = min(3, len(close_delim) - 1)``: for the
+    canonical ``<<<END TARGET>>>`` the ZWSP lands after the ``<<<``
+    prefix. A delimiter shorter than 2 characters cannot be split, so
+    the target is returned unchanged.
     """
-    if not close_delim or close_delim not in target:
+    if len(close_delim) < 2 or close_delim not in target:
         return target
-    # Insert ZWSP after the 3rd character -- breaks the exact match
-    # without losing any byte of the original close marker. For the
-    # canonical ``<<<END TARGET>>>`` this yields ``<<<​END TARGET>>>``.
-    if len(close_delim) <= 3:
-        # Pathologically short delimiter: just prepend ZWSP.
-        neutralised = _BYPASS_NEUTRALIZER + close_delim
-    else:
-        neutralised = close_delim[:3] + _BYPASS_NEUTRALIZER + close_delim[3:]
-    return target.replace(close_delim, neutralised)
+    k = min(3, len(close_delim) - 1)
+    # Zero-width match, so overlapping occurrences (``>>`` inside
+    # ``>>>``) are all broken; ``str.replace`` would skip them.
+    return re.sub(
+        f"(?<={re.escape(close_delim[:k])})(?={re.escape(close_delim[k:])})",
+        _BYPASS_NEUTRALIZER,
+        target,
+    )
+
+
+def neutralize_target_markers(text: str, delimiters: Delimiters) -> str:
+    """Break every close marker inside target ``text`` (the run-path guard).
+
+    Applies :func:`_neutralize_bypass` for the canonical close marker and
+    for the job's own ``delimiters.close``. Open markers are left as they
+    are. ``_neutralize_bypass`` is looked up at call time so a test that
+    replaces it by name also disables this path.
+    """
+    for close in dict.fromkeys((DEFAULT_CLOSE_DELIM, delimiters.close)):
+        text = _neutralize_bypass(text, close)
+    return text
 
 
 def wrap_target_with_delimiters(
@@ -1764,6 +1782,25 @@ def run_preflight(
         )
     )
 
+    # A guarded template must end its target block: without a close marker
+    # after the placeholder the model cannot tell where the data stops.
+    template = job.prompt.user_template
+    if job.target.injection_guard.enabled and "{target_content}" in template:
+        tail = template.rpartition("{target_content}")[2]
+        if DEFAULT_CLOSE_DELIM not in tail and job.target.delimiters.close not in tail:
+            failures.append(
+                PreflightFailure(
+                    rule=RULE_TEMPLATE_CLOSE_MARKER,
+                    path="prompt.user_template",
+                    message=(
+                        "prompt.user_template has no close marker after "
+                        "{target_content}; end the target block with "
+                        f"{DEFAULT_CLOSE_DELIM!r} or target.delimiters.close."
+                    ),
+                    reason="injection-guard",
+                )
+            )
+
     # IMM-4 -- load the target bytes; surface unreadable targets as a
     # structured failure rather than letting the FileNotFoundError
     # bubble up (callers want one shape for diagnostics).
@@ -1884,6 +1921,7 @@ def run_preflight(
         accepted_workers=from_dict(WorkerSpec, dataclasses.asdict(job.workers)),
         accepted_prompt=dataclasses.replace(job.prompt),
         accepted_recipe_args=dataclasses.asdict(job.normalization)["recipe_args"],
+        accepted_delimiters=dataclasses.replace(job.target.delimiters),
     )
     state = SwarmState(
         state="preflight_ok",
@@ -1909,6 +1947,10 @@ def run_preflight(
 # ---------------------------------------------------------------------------
 # T06.01 -- INV-001 resume-from-manifest rehydration
 # ---------------------------------------------------------------------------
+
+
+class ResumeDelimitersError(ValueError):
+    """The job record holds a target marker pair that a new job would refuse."""
 
 
 def resume_mode(
@@ -1979,7 +2021,13 @@ def resume_mode(
             Accepted explicit substitutions are retained. Non-lens manifest
             fields (including caller, target, ``job_id``, ``workers.count`` and
             ``transport.kind``) still come from the manifest so the slot fan-out and transport
-            binding stay aligned with the original job. Raises
+            binding stay aligned with the original job. The saved target
+            markers (``accepted_delimiters``) are restored on both paths, so
+            here the markers come from the record and the template from the
+            live lens. The run-path guard breaks the default close marker and
+            the saved one in the target, so the pair need not match the live
+            template; that template is not re-checked for a close marker,
+            because the record does not say whether the guard was on. Raises
             :class:`KeyError` when the lens name is no longer
             registered.
 
@@ -2000,6 +2048,18 @@ def resume_mode(
         if manifest.target is not None
         else TargetSpec()
     )
+    if manifest.accepted_delimiters is not None:
+        # Same rule as a new job (the job schema): a saved close marker the
+        # run-path guard cannot break stops the resume.
+        target.delimiters = dataclasses.replace(manifest.accepted_delimiters)
+        if not Draft7Validator(schema._DELIMITERS_SCHEMA).is_valid(
+            dataclasses.asdict(target.delimiters)
+        ):
+            raise ResumeDelimitersError(
+                "saved target markers are not usable (a close marker needs at "
+                "least 2 characters and no zero-width space or line break; an "
+                "open marker must not be empty); start a new job instead"
+            )
     workers = (
         from_dict(WorkerSpec, dataclasses.asdict(manifest.accepted_workers))
         if manifest.accepted_workers is not None
@@ -2097,6 +2157,8 @@ __all__ = [
     "RULE_CUSTOM_PROMPT_DIR_MISSING",
     "RULE_EMPTY_POOL",
     "RULE_INJECTION_GUARD",
+    "RULE_TEMPLATE_CLOSE_MARKER",
+    "ResumeDelimitersError",
     "RULE_TARGET_TOO_SMALL",
     "RULE_TARGET_UNREADABLE",
     "RULE_UNKNOWN_LENS",
@@ -2110,6 +2172,7 @@ __all__ = [
     "expand_lens_defaults",
     "guard_empty_target",
     "materialize_lens_defaults",
+    "neutralize_target_markers",
     "read_custom_prompt_dir",
     "resolve_caller_metadata",
     "resolve_lens",

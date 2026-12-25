@@ -316,6 +316,32 @@ def test_unknown_top_level_field_is_rejected() -> None:
 
 
 # ---------------------------------------------------------------------------
+# target.delimiters.close: markers the run-path guard cannot break
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "close",
+    ["", ">", "<<<END\u200bTARGET>>>", "<<<END TARGET>>>\n", "<<<END TARGET>>>\r"],
+    ids=["empty", "one-char", "zero-width-space", "line-feed", "carriage-return"],
+)
+def test_bad_close_marker_is_rejected(close: str) -> None:
+    spec = _minimal_valid_spec()
+    spec["target"]["delimiters"]["close"] = close
+    failures = [f for f in validate(spec) if f.rule == RULE_SCHEMA]
+    assert any(f.path == "target.delimiters.close" for f in failures), [
+        (f.rule, f.path) for f in validate(spec)
+    ]
+
+
+@pytest.mark.parametrize("close", ["<<<END TARGET>>>", ">>"])
+def test_good_close_marker_is_accepted(close: str) -> None:
+    spec = _minimal_valid_spec()
+    spec["target"]["delimiters"]["close"] = close
+    assert validate(spec) == []
+
+
+# ---------------------------------------------------------------------------
 # validate_or_raise / SchemaValidationError contract
 # ---------------------------------------------------------------------------
 

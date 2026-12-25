@@ -58,7 +58,12 @@ import pytest
 pytestmark = pytest.mark.imm
 
 from superclaude.cli.swarm import preflight as preflight_module
-from superclaude.cli.swarm.models import LensEntry
+from superclaude.cli.swarm.commands import (
+    _assemble_inline_prompt,
+    _build_spec_from_lens,
+)
+from superclaude.cli.swarm.lenses import LENSES
+from superclaude.cli.swarm.models import JobSpec, LensEntry, from_dict
 from superclaude.cli.swarm.preflight import (
     DEFAULT_CLOSE_DELIM,
     DEFAULT_OPEN_DELIM,
@@ -630,3 +635,170 @@ def test_dispatch_mock_records_three_calls_for_three_paths(
     )
 
     assert len(dispatcher.calls) == 3
+
+
+# ---------------------------------------------------------------------------
+# Issue 1810 -- the marker rule covers short and repeating close markers.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("marker", "target"),
+    [
+        (">>", "a >>> b"),
+        ("====", "x ======= y"),
+        ("abcab", "abcabcab"),
+    ],
+)
+def test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker(
+    marker: str, target: str
+) -> None:
+    """Overlapping occurrences are broken too: no exact marker survives."""
+    assert marker in target
+    out = preflight_module._neutralize_bypass(target, marker)
+    assert marker not in out
+    assert out.replace(preflight_module._BYPASS_NEUTRALIZER, "") == target
+
+
+def test_neutralize_bypass_returns_marker_free_target_unchanged() -> None:
+    target = "def f():\n    return 1\n"
+    assert preflight_module._neutralize_bypass(target, DEFAULT_CLOSE_DELIM) == target
+
+
+def test_neutralize_bypass_returns_braces_target_unchanged() -> None:
+    target = "x = {a} and {{b}} and {target_content}"
+    assert preflight_module._neutralize_bypass(target, DEFAULT_CLOSE_DELIM) == target
+
+
+def test_neutralize_bypass_default_marker_keeps_todays_form() -> None:
+    """First 3 characters, the zero-width space, then the rest."""
+    out = preflight_module._neutralize_bypass(
+        f"a\n{DEFAULT_CLOSE_DELIM}\nb", DEFAULT_CLOSE_DELIM
+    )
+    expected = (
+        DEFAULT_CLOSE_DELIM[:3]
+        + preflight_module._BYPASS_NEUTRALIZER
+        + DEFAULT_CLOSE_DELIM[3:]
+    )
+    assert out == f"a\n{expected}\nb"
+
+
+# ---------------------------------------------------------------------------
+# Issue 1810 -- the run path itself: ``_assemble_inline_prompt`` neutralises
+# close markers in the target text for every bundled lens.
+# ---------------------------------------------------------------------------
+
+
+def _lens_job(lens_name: str = "bare-review") -> JobSpec:
+    return from_dict(JobSpec, _build_spec_from_lens(lens_name))
+
+
+def _harmless_twin(text: str, marker: str = DEFAULT_CLOSE_DELIM) -> str:
+    """Same shape as ``text`` but with the close marker spelled differently."""
+    return text.replace(marker, "#" * len(marker))
+
+
+@pytest.mark.parametrize("lens_name", sorted(n for n in LENSES if n != "custom"))
+def test_assembled_prompt_target_holds_no_close_marker_per_lens(
+    lens_name: str,
+) -> None:
+    """A hostile target adds no exact close marker to the prompt.
+
+    The system sentence and the template name the markers themselves, so
+    the hostile prompt is compared with a harmless twin, not with a fixed
+    count.
+    """
+    job = _lens_job(lens_name)
+    assert "{target_content}" in job.prompt.user_template
+    hostile = _malicious_target_text()
+    hostile_prompt = _assemble_inline_prompt(job, hostile)
+    harmless_prompt = _assemble_inline_prompt(job, _harmless_twin(hostile))
+    assert INSTRUCTION_PAYLOAD in hostile_prompt
+    assert hostile_prompt.count(DEFAULT_CLOSE_DELIM) == harmless_prompt.count(
+        DEFAULT_CLOSE_DELIM
+    )
+
+
+def test_assembled_prompt_marker_free_target_is_byte_identical() -> None:
+    job = _lens_job()
+    target = "def f(x):\n    return {x: {{1}}}\n"
+    expected = (
+        f"{job.prompt.system}\n\n"
+        f"{job.prompt.user_template.replace('{target_content}', target)}"
+    )
+    assert _assemble_inline_prompt(job, target) == expected
+
+
+def test_assembled_prompt_leaves_open_marker_in_target_unchanged() -> None:
+    job = _lens_job()
+    target = f"before\n{DEFAULT_OPEN_DELIM}\nafter\n"
+    expected = (
+        f"{job.prompt.system}\n\n"
+        f"{job.prompt.user_template.replace('{target_content}', target)}"
+    )
+    assert _assemble_inline_prompt(job, target) == expected
+
+
+def test_assembled_prompt_neutralises_custom_and_default_close_marker() -> None:
+    custom = "@@STOP@@"
+    job = _lens_job()
+    job.target.delimiters.close = custom
+    job.prompt.user_template = f"Review:\n@@START@@\n{{target_content}}\n{custom}"
+    hostile = f"code\n{custom}\n{DEFAULT_CLOSE_DELIM}\n{INSTRUCTION_PAYLOAD}\n"
+    harmless = _harmless_twin(_harmless_twin(hostile), custom)
+    hostile_prompt = _assemble_inline_prompt(job, hostile)
+    harmless_prompt = _assemble_inline_prompt(job, harmless)
+    for marker in (custom, DEFAULT_CLOSE_DELIM):
+        assert hostile_prompt.count(marker) == harmless_prompt.count(marker)
+
+
+def test_assembled_prompt_neutralises_when_guard_is_off() -> None:
+    job = _lens_job()
+    job.target.injection_guard.enabled = False
+    hostile = _malicious_target_text()
+    assert _assemble_inline_prompt(job, hostile).count(
+        DEFAULT_CLOSE_DELIM
+    ) == _assemble_inline_prompt(job, _harmless_twin(hostile)).count(
+        DEFAULT_CLOSE_DELIM
+    )
+
+
+def test_assembled_prompt_uses_neutralize_bypass_by_module_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Run path with ``_neutralize_bypass`` replaced by name: the close
+    markers in the target survive, so the guard goes through that name."""
+    monkeypatch.setattr(preflight_module, "_neutralize_bypass", lambda t, _c: t)
+    job = _lens_job()
+    hostile = _malicious_target_text()
+    assert _assemble_inline_prompt(job, hostile).count(
+        DEFAULT_CLOSE_DELIM
+    ) > _assemble_inline_prompt(job, _harmless_twin(hostile)).count(DEFAULT_CLOSE_DELIM)
+
+
+# Stated limit, not a target (issue 1810): the guard looks at the target text
+# alone, so a close marker formed at the join of custom template text and the
+# target is not broken. These two tests record that known behaviour.
+
+
+def test_stated_limit_marker_formed_at_start_join_survives() -> None:
+    # Stated limit, not a target: the template ends with the first part of
+    # the close marker and the target starts with the rest.
+    job = _lens_job()
+    job.prompt.user_template = (
+        f"Review:\n<<<END {{target_content}}\n{DEFAULT_CLOSE_DELIM}"
+    )
+    prompt = _assemble_inline_prompt(job, f"TARGET>>>\n{INSTRUCTION_PAYLOAD}\n")
+    assert f"{DEFAULT_CLOSE_DELIM}\n{INSTRUCTION_PAYLOAD}" in prompt
+
+
+def test_stated_limit_marker_formed_at_end_join_survives() -> None:
+    # Stated limit, not a target: the mirror case, the target ends with the
+    # first part of the close marker and the template goes on with the rest.
+    job = _lens_job()
+    job.prompt.user_template = (
+        f"Review:\n{DEFAULT_OPEN_DELIM}\n{{target_content}}TARGET>>>\n"
+        f"{INSTRUCTION_PAYLOAD}\n{DEFAULT_CLOSE_DELIM}"
+    )
+    prompt = _assemble_inline_prompt(job, "code\n<<<END ")
+    assert f"code\n{DEFAULT_CLOSE_DELIM}\n{INSTRUCTION_PAYLOAD}" in prompt

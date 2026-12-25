@@ -80,6 +80,7 @@ EXPECTED_TOP_LEVEL_FIELDS: tuple[str, ...] = (
     "accepted_workers",
     "accepted_prompt",
     "accepted_recipe_args",
+    "accepted_delimiters",
 )
 
 
@@ -426,3 +427,22 @@ def test_manifest_round_trips_accepted_nonsecret_request_settings() -> None:
     # No transport/environment credentials or raw target body are added.
     assert set(to_dict(manifest)) - set(to_dict(historical)) == set()
     assert to_json(restored) == to_json(manifest)
+
+
+def test_manifest_round_trips_accepted_delimiters() -> None:
+    from superclaude.cli.swarm.models import Delimiters
+
+    manifest = Manifest(accepted_delimiters=Delimiters(open="[[T]]", close="[[END T]]"))
+    restored = from_json(Manifest, to_json(manifest))
+    assert restored == manifest
+    assert isinstance(restored.accepted_delimiters, Delimiters)
+    assert restored.accepted_delimiters.close == "[[END T]]"
+
+
+def test_manifest_without_accepted_delimiters_key_loads_none() -> None:
+    import json
+
+    payload = json.loads(to_json(Manifest()))
+    payload.pop("accepted_delimiters", None)
+    assert "accepted_recipe_args" in payload
+    assert from_json(Manifest, json.dumps(payload)).accepted_delimiters is None

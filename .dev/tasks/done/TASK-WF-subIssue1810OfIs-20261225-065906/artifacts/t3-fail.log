@@ -1,0 +1,61 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 55 items / 47 deselected / 8 selected
+
+tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[empty] PASSED [ 12%]
+tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[one-char] FAILED [ 25%]
+tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[zero-width-space] FAILED [ 37%]
+tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[line-feed] FAILED [ 50%]
+tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[carriage-return] FAILED [ 62%]
+tests/swarm/test_schema.py::test_good_close_marker_is_accepted[<<<END TARGET>>>] PASSED [ 75%]
+tests/swarm/test_schema.py::test_good_close_marker_is_accepted[>>] PASSED [ 87%]
+tests/swarm/test_preflight.py::test_one_char_close_marker_is_refused FAILED [100%]
+
+=================================== FAILURES ===================================
+_________________ test_bad_close_marker_is_rejected[one-char] __________________
+tests/swarm/test_schema.py:332: in test_bad_close_marker_is_rejected
+    assert any(f.path == "target.delimiters.close" for f in failures), [
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_bad_close_marker_is_rejected.<locals>.<genexpr> at 0x77e0139de4d0>)
+_____________ test_bad_close_marker_is_rejected[zero-width-space] ______________
+tests/swarm/test_schema.py:332: in test_bad_close_marker_is_rejected
+    assert any(f.path == "target.delimiters.close" for f in failures), [
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_bad_close_marker_is_rejected.<locals>.<genexpr> at 0x77e013a1c860>)
+_________________ test_bad_close_marker_is_rejected[line-feed] _________________
+tests/swarm/test_schema.py:332: in test_bad_close_marker_is_rejected
+    assert any(f.path == "target.delimiters.close" for f in failures), [
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_bad_close_marker_is_rejected.<locals>.<genexpr> at 0x77e0139decf0>)
+______________ test_bad_close_marker_is_rejected[carriage-return] ______________
+tests/swarm/test_schema.py:332: in test_bad_close_marker_is_rejected
+    assert any(f.path == "target.delimiters.close" for f in failures), [
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_bad_close_marker_is_rejected.<locals>.<genexpr> at 0x77e0139dfac0>)
+____________________ test_one_char_close_marker_is_refused _____________________
+tests/swarm/test_preflight.py:348: in test_one_char_close_marker_is_refused
+    with pytest.raises(PreflightError) as excinfo:
+E   Failed: DID NOT RAISE PreflightError
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[one-char]
+FAILED tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[zero-width-space]
+FAILED tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[line-feed]
+FAILED tests/swarm/test_schema.py::test_bad_close_marker_is_rejected[carriage-return]
+FAILED tests/swarm/test_preflight.py::test_one_char_close_marker_is_refused
+============ 5 failed, 3 passed, 47 deselected, 1 warning in 1.10s =============
+NOTE (before the schema change): the 1-character, zero-width-space, line-feed and carriage-return close markers are accepted today, so those four schema tests and the run_preflight test fail. The empty-string case already passes (minLength 1), as do the default-pair and 2-character acceptance cases.
+NOTE 2: in this run test_one_char_close_marker_is_refused failed with DID NOT RAISE. Its final assertion was afterwards changed to read the failure path field instead of the message; the test still fails before the schema change for the same reason (no error is raised).
