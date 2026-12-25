@@ -282,6 +282,13 @@ def test_unknown_ownership_needs_the_proxys_own_listening_line(tmp_path, monkeyp
         squatter.close()
 
 
+def test_no_slot_port_can_be_handed_to_an_outgoing_connection():
+    """A connect to a free port in the outgoing range can connect to itself, and then the
+    proxy cannot bind. Linux hands out 32768 and up unless set otherwise."""
+    slots = range(1, proxy.MAX_SLOTS + 1)
+    assert all(1024 < proxy.port_for(slot) < 32768 for slot in slots)
+
+
 def test_a_missing_script_is_refused(tmp_path):
     with pytest.raises(proxy.ProxyError, match="not found"):
         start(1, tmp_path / "nope.py", tmp_path, free_base())

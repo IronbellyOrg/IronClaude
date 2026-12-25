@@ -1,0 +1,5 @@
+f6ae4baba94b29b41638989b41d1aa44835f94fb tree=aa15b213495936e0dc2c14701cd85e19eaae5143
+T30.AC1 met src/superclaude/cli/eval/suites/handoff_command_smoke.yaml:55 (also :95 :151, tests/cli/eval/test_handoff_suite.py:41-45)
+T30.AC2 met src/superclaude/cli/eval/suites/handoff_command_smoke.yaml:113-115 (also tests/review/test_review_handoff_no_secret_files.py:22, tests/cli/eval/test_handoff_suite.py:82-86)
+F30.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/cli/eval/suites/handoff_command_smoke.yaml:22 anchor=src/superclaude/cli/review/handoff/roles.py:213 chk=n,y,n,n family=precondition-overstated fix=say the probe has passed for at least the release minimum of the handoff roles file (first assembler model, 1 summarizer, 1 reviewer_ra, 2 reviewer_rb) first=A1 origin=new: The header says every case fails unless the probe has passed for the models in the roles file. The gate needs only the release minimum, and one listed model is never probed, so read literally the precondition can never be met.
+F30.1 resolved

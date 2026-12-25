@@ -1,0 +1,960 @@
+diff --git a/src/superclaude/cli/review/handoff/facts.py b/src/superclaude/cli/review/handoff/facts.py
+new file mode 100644
+index 000000000..c42c652ea
+--- /dev/null
++++ b/src/superclaude/cli/review/handoff/facts.py
+@@ -0,0 +1,442 @@
++"""Deterministic facts for /sc:handoff (design section 5.4 C5, section 6.2, MR
++sections 2.3 stage 2 and 5.4).
++
++``extract`` reads the full decoded records that ``Reduced.records`` yields (before
++any cut) in one pass and writes ``facts.json`` beside ``frozen.jsonl``. It makes no
++model call and no network call. Every string that reaches the file passes
++``safety.redact_text``; the hit counts by pattern name are on ``Facts.redactions``
++(the design's ``facts.json`` table has no key for them), never in the file.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import re
++from collections import Counter
++from collections.abc import Callable, Iterable, Iterator
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Any
++
++from superclaude.cli.review.handoff.intake import Reduced, _text_of, is_human_prompt
++from superclaude.cli.review.handoff.runstate import atomic_write
++from superclaude.cli.review.handoff.safety import redact_text
++
++SCHEMA = "handoff-facts/1"
++FACTS_FILE = "facts.json"
++LABEL = "facts"
++PROMPT_CAP = 2000
++LAST_PROMPT_CAP = 8000
++LAST_PROMPTS = 5
++COMMAND_CAP = 800
++LINE_CAP = 300
++CRITICAL_CAP = 500
++MAX_LISTED = 10  # newest standing instructions and uncertain outward actions kept
++RESULT_TAIL = 2000  # a test summary sits at the end of the output
++EDIT_TOOLS = ("Edit", "Write", "NotebookEdit")
++NO_PROMPT_TEXT = "the log holds no human prompt"
++
++TEST_COMMAND = re.compile(r"pytest|make test|ruff|npm test|cargo test")
++RESULT_FAILED = re.compile(
++    r"\b[1-9]\d* (?:failed|errors?)\b|\bFAILED\b|Found \d+ errors?|test result: FAILED"
++)
++RESULT_PASSED = re.compile(r"\b\d+ passed\b|All checks passed|test result: ok")
++URL = re.compile(r"https://github\.com/[\w.\-]+/[\w.\-]+/(?:pull|issues)/\d+")
++STANDING = re.compile(
++    r"^\W*(?:standing instruction|important|rule|always|never|do not|must)\b"
++    r"|\bfrom now on\b",
++    re.IGNORECASE,
++)
++OUTWARD = re.compile(
++    r"\bgit push\b|\bgh (?:pr|issue|release) (?:create|merge|comment|close|edit)\b"
++    r"|\bgh api\b|\bgit reset --hard\b|\brm -rf?\b|\bnpm publish\b|\bdocker push\b"
++    r"|\bcurl\b.*-X\s*(?:POST|PUT|PATCH|DELETE)",
++)
++NEXT_ACTION = re.compile(r"^\W*next(?: steps?)?\b\s*[:\-]", re.IGNORECASE)
++
++
++@dataclass
++class _Command:
++    cmd: str
++    ln: int
++    test_command: bool
++    outward: bool
++    is_error: bool | None = None
++    test: bool = False
++    outcome: str = "none"
++
++
++@dataclass
++class Acc:
++    """What the extractors collect in one pass over the records."""
++
++    hits: Counter[str] = field(default_factory=Counter)
++    prompts: list[tuple[int, str | None, str]] = field(default_factory=list)
++    branches: dict[str, list[int]] = field(default_factory=dict)
++    cwds: dict[str, list[int]] = field(default_factory=dict)
++    files: dict[str, int] = field(default_factory=dict)
++    commands: list[_Command] = field(default_factory=list)
++    open_commands: dict[str, _Command] = field(default_factory=dict)
++    urls: set[str] = field(default_factory=set)
++    first_ts: str | None = None
++    last_ts: str | None = None
++    tools: Counter[str] = field(default_factory=Counter)
++    pending: tuple[int, str] | None = None
++    open_tools: dict[str, tuple[int, str, str]] = field(default_factory=dict)
++    standing: dict[str, int] = field(default_factory=dict)
++    status: tuple[int, str] | None = None
++    next_action: tuple[int, str] | None = None
++    last_is_prompt: bool = False
++
++    def clean(self, text: str) -> str:
++        result = redact_text(text, source_label=LABEL)
++        self.hits.update(result.hits)
++        return result.text
++
++
++Extractor = Callable[[Acc, int, dict[str, Any]], None]
++
++
++def _blocks(record: dict[str, Any]) -> list[dict[str, Any]]:
++    message = record.get("message")
++    content = message.get("content") if isinstance(message, dict) else None
++    if not isinstance(content, list):
++        return []
++    return [b for b in content if isinstance(b, dict)]
++
++
++def _tool_uses(record: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any], Any]]:
++    """``(name, input, id)`` of every tool call of an assistant record."""
++    if record.get("type") != "assistant":
++        return
++    for block in _blocks(record):
++        if block.get("type") == "tool_use":
++            given = block.get("input")
++            yield (
++                str(block.get("name")),
++                given if isinstance(given, dict) else {},
++                block.get("id"),
++            )
++
++
++def _tool_results(record: dict[str, Any]) -> Iterator[tuple[Any, bool, str]]:
++    """``(tool_use_id, is_error, text)`` of every tool result of a user record."""
++    if record.get("type") != "user":
++        return
++    for block in _blocks(record):
++        if block.get("type") == "tool_result":
++            yield (
++                block.get("tool_use_id"),
++                bool(block.get("is_error")),
++                _text_of(block.get("content")),
++            )
++
++
++def _assistant_texts(record: dict[str, Any]) -> list[str]:
++    if record.get("type") != "assistant":
++        return []
++    return [
++        b["text"]
++        for b in _blocks(record)
++        if b.get("type") == "text" and isinstance(b.get("text"), str)
++    ]
++
++
++def _prompt_text(record: dict[str, Any]) -> str:
++    return _text_of(record["message"]["content"])
++
++
++def _span(seen: dict[str, list[int]], key: Any, ln: int) -> None:
++    if isinstance(key, str) and key:
++        seen.setdefault(key, [ln, ln])[1] = ln
++
++
++# ---- extractors: each reads one full record and updates ``acc`` -------------
++
++
++def x_prompts(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    if is_human_prompt(record):
++        ts = record.get("timestamp")
++        text = acc.clean(_prompt_text(record))[:LAST_PROMPT_CAP]
++        acc.prompts.append((ln, ts if isinstance(ts, str) else None, text))
++
++
++def x_branches(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    _span(acc.branches, record.get("gitBranch"), ln)
++
++
++def x_cwds(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    _span(acc.cwds, record.get("cwd"), ln)
++
++
++def x_files(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    for name, given, _ in _tool_uses(record):
++        path = given.get("file_path") or given.get("notebook_path")
++        if name in EDIT_TOOLS and isinstance(path, str):
++            acc.files[path] = ln
++
++
++def x_commands(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    for name, given, use_id in _tool_uses(record):
++        command = given.get("command")
++        if name == "Bash" and isinstance(command, str):
++            entry = _Command(
++                cmd=acc.clean(command)[:COMMAND_CAP],
++                ln=ln,
++                test_command=bool(TEST_COMMAND.search(command)),
++                outward=bool(OUTWARD.search(command)),
++            )
++            acc.commands.append(entry)
++            if isinstance(use_id, str):
++                acc.open_commands[use_id] = entry
++    for use_id, is_error, text in _tool_results(record):
++        entry = acc.open_commands.pop(use_id, None) if isinstance(use_id, str) else None
++        if entry is None:
++            continue
++        entry.is_error = is_error
++        entry.outcome = "error" if is_error else "ok"
++        tail = text[-RESULT_TAIL:]
++        if entry.test_command and (
++            RESULT_FAILED.search(tail) or RESULT_PASSED.search(tail)
++        ):
++            entry.test = True
++            entry.outcome = "failed" if RESULT_FAILED.search(tail) else "passed"
++
++
++def x_urls(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    acc.urls.update(URL.findall(json.dumps(record, ensure_ascii=False)))
++
++
++def x_timestamps(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    ts = record.get("timestamp")
++    if isinstance(ts, str) and ts:
++        acc.first_ts = acc.first_ts or ts
++        acc.last_ts = ts
++
++
++def x_tools(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    for name, _, _ in _tool_uses(record):
++        acc.tools[name[:80]] += 1
++
++
++def _question(record: dict[str, Any]) -> str | None:
++    """The last question the assistant asks in ``record``, if any."""
++    found = None
++    for block in _blocks(record) if record.get("type") == "assistant" else []:
++        if block.get("type") == "text" and isinstance(block.get("text"), str):
++            lines = block["text"].strip().splitlines()
++            if lines and lines[-1].rstrip().endswith("?"):
++                found = lines[-1].strip()
++        elif block.get("type") == "tool_use" and block.get("name") == "AskUserQuestion":
++            given = block.get("input") if isinstance(block.get("input"), dict) else {}
++            asked = given.get("questions")
++            if isinstance(asked, list) and asked and isinstance(asked[0], dict):
++                given = asked[0]
++            if isinstance(given.get("question"), str):
++                found = given["question"]
++    return found
++
++
++def x_pending(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    """A question stays unanswered until the next human prompt.
++
++    A tool call with no result by the end of the log is a permission prompt
++    that was never answered; ``extract`` turns the last one into the pending item.
++    """
++    if is_human_prompt(record):
++        acc.pending = None
++        acc.open_tools.clear()
++        return
++    for name, given, use_id in _tool_uses(record):
++        if isinstance(use_id, str):
++            keys = ("file_path", "notebook_path", "command", "pattern", "description")
++            detail = next((str(given[k]) for k in keys if given.get(k)), "")
++            acc.open_tools[use_id] = (ln, name, detail[:LINE_CAP])
++    for use_id, _, _ in _tool_results(record):
++        if isinstance(use_id, str):
++            acc.open_tools.pop(use_id, None)
++    if (asked := _question(record)) is not None:
++        acc.pending = (ln, asked)
++
++
++def x_standing(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    """Instruction-like lines of human prompts and tool results (full text)."""
++    texts = [t for _, _, t in _tool_results(record)]
++    if is_human_prompt(record):
++        texts.append(_prompt_text(record))
++    for text in texts:
++        for line in text.splitlines():
++            if STANDING.search(line):
++                clean = acc.clean(line.strip())[:LINE_CAP]
++                acc.standing.pop(clean, None)  # a repeat moves to the newest place
++                acc.standing[clean] = ln
++
++
++def x_status(acc: Acc, ln: int, record: dict[str, Any]) -> None:
++    """Latest assistant text, a ``Next:`` line, and whether a prompt came last."""
++    if is_human_prompt(record):
++        acc.next_action = None
++        acc.last_is_prompt = True
++    elif record.get("type") == "assistant":
++        acc.last_is_prompt = False
++        for text in _assistant_texts(record):
++            acc.status = (ln, text)
++            for line in text.splitlines():
++                if NEXT_ACTION.search(line):
++                    acc.next_action = (ln, line.strip())
++
++
++# Extension point E2: add a function here to collect one more kind of fact.
++EXTRACTORS: tuple[Extractor, ...] = (
++    x_prompts,
++    x_branches,
++    x_cwds,
++    x_files,
++    x_commands,
++    x_urls,
++    x_timestamps,
++    x_tools,
++    x_pending,
++    x_standing,
++    x_status,
++)
++
++
++@dataclass
++class Facts:
++    """The content of ``facts.json`` (with its ``sha256``) and the hit counts."""
++
++    data: dict[str, Any]
++    path: Path
++    redactions: dict[str, int]
++
++    @property
++    def sha256(self) -> str:
++        return self.data["sha256"]
++
++
++def facts_sha256(content: dict[str, Any]) -> str:
++    """Hash of the content without its ``sha256`` key: sorted keys, compact."""
++    body = {k: v for k, v in content.items() if k != "sha256"}
++    raw = json.dumps(body, sort_keys=True, separators=(",", ":"))
++    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
++
++
++def _spans(seen: dict[str, list[int]], first: str, last: str) -> list[dict[str, Any]]:
++    ordered = sorted(seen.items(), key=lambda kv: (kv[1][0], kv[0]))
++    return [{"name": k, first: v[0], last: v[1]} for k, v in ordered]
++
++
++def _critical(acc: Acc, prompts: list[dict[str, Any]]) -> list[dict[str, Any]]:
++    """Fixed order of kinds, so the list is stable."""
++
++    def item(kind: str, ln: int, text: str) -> dict[str, Any]:
++        return {"kind": kind, "ln": ln, "text": acc.clean(text)[:CRITICAL_CAP]}
++
++    out = [
++        item("standing_instruction", n, t)
++        for t, n in list(acc.standing.items())[-MAX_LISTED:]
++    ]
++    if acc.pending:
++        out.append(item("pending_question", *acc.pending))
++    uncertain = [c for c in acc.commands if c.outward and c.is_error is not False]
++    for c in uncertain[-MAX_LISTED:]:
++        why = "no result" if c.is_error is None else "error"
++        out.append(
++            item("uncertain_outward_action", c.ln, f"{c.cmd[:LINE_CAP]} ({why})")
++        )
++    if prompts:
++        last = prompts[-1]
++        out.append(item("latest_goal", last["ln"], last["text"]))
++    else:
++        out.append({"kind": "no_human_prompt", "ln": 0, "text": NO_PROMPT_TEXT})
++    if acc.status:
++        ln, text = acc.status
++        # redact the whole text first, then keep its tail: a cut first could split a token
++        tail = acc.clean(text.strip())[-CRITICAL_CAP:]
++        out.append({"kind": "latest_status", "ln": ln, "text": tail})
++    if prompts and acc.last_is_prompt:
++        out.append(
++            item("next_requested_action", prompts[-1]["ln"], prompts[-1]["text"])
++        )
++    elif acc.next_action:
++        out.append(item("next_requested_action", *acc.next_action))
++    return out
++
++
++def _scrub(obj: Any, acc: Acc) -> Any:
++    """Every string, key or value, passes ``redact_text`` before it is written."""
++    if isinstance(obj, str):
++        return acc.clean(obj)
++    if isinstance(obj, list):
++        return [_scrub(item, acc) for item in obj]
++    if isinstance(obj, dict):
++        return {_scrub(k, acc): _scrub(v, acc) for k, v in obj.items()}
++    return obj
++
++
++def extract(
++    reduced: Reduced, full_records: Iterable[tuple[int, dict[str, Any]]]
++) -> Facts:
++    """Collect the facts of one log and write ``facts.json`` next to ``frozen.jsonl``."""
++    acc = Acc()
++    for ln, record in full_records:
++        for extractor in EXTRACTORS:
++            extractor(acc, ln, record)
++
++    if (
++        acc.open_tools
++    ):  # the newest unanswered tool call, unless a later question exists
++        use_ln, name, detail = list(acc.open_tools.values())[-1]
++        if acc.pending is None or use_ln > acc.pending[0]:
++            waiting = f"unanswered tool call or permission prompt: {name} {detail}"
++            acc.pending = (use_ln, waiting.strip())
++
++    last_from = max(0, len(acc.prompts) - LAST_PROMPTS)
++    prompts = [
++        {"ln": ln, "ts": ts, "text": text if i >= last_from else text[:PROMPT_CAP]}
++        for i, (ln, ts, text) in enumerate(acc.prompts)
++    ]
++    content: dict[str, Any] = {
++        "schema": SCHEMA,
++        "human_prompts": prompts,
++        "branches": _spans(acc.branches, "first_ln", "last_ln"),
++        "cwds": _spans(acc.cwds, "first_ln", "last_ln"),
++        "files_edited": [
++            {"path": p, "last_ln": n} for p, n in sorted(acc.files.items())
++        ],
++        "commands": [
++            {
++                "cmd": c.cmd,
++                "ln": c.ln,
++                "is_error": c.is_error,
++                "test": c.test,
++                "outcome": c.outcome,
++            }
++            for c in acc.commands
++        ],
++        "urls": sorted(acc.urls),
++        "first_ts": acc.first_ts,
++        "last_ts": acc.last_ts,
++        "tool_histogram": dict(sorted(acc.tools.items())),
++        "unknown_type_histogram": dict(sorted(reduced.type_histogram.items())),
++        "pending_question": (
++            {"ln": acc.pending[0], "text": acc.clean(acc.pending[1])[:CRITICAL_CAP]}
++            if acc.pending
++            else None
++        ),
++        "critical": _critical(acc, prompts),
++    }
++    content = _scrub(content, acc)
++    digest = facts_sha256(content)
++    body = json.loads(json.dumps(content, sort_keys=True))  # nested keys sorted
++    document = {"schema": body.pop("schema"), **body, "sha256": digest}
++    path = Path(reduced.frozen_path).parent / FACTS_FILE
++    atomic_write(path, json.dumps(document, indent=2, ensure_ascii=False) + "\n")
++    return Facts(data=document, path=path, redactions=dict(sorted(acc.hits.items())))
++
++
++def critical_facts(facts: Facts) -> list[dict[str, Any]]:
++    """The ``critical`` list: ``{kind, ln, text}`` items."""
++    return list(facts.data["critical"])
+diff --git a/tests/review/test_review_handoff_facts.py b/tests/review/test_review_handoff_facts.py
+new file mode 100644
+index 000000000..f844a1dc9
+--- /dev/null
++++ b/tests/review/test_review_handoff_facts.py
+@@ -0,0 +1,506 @@
++"""Tests for the /sc:handoff deterministic facts (facts.json, critical facts).
++
++Every log is synthetic and lives under tmp_path. No complete secret literal lives
++in this file: the canary token is built at run time from a prefix and a random
++suffix. Nothing here calls a model or the network.
++"""
++
++from __future__ import annotations
++
++import ast
++import json
++import secrets
++import string
++import subprocess
++import sys
++
++from superclaude.cli.review.handoff import facts as facts_module
++from superclaude.cli.review.handoff.facts import (
++    EXTRACTORS,
++    SCHEMA,
++    critical_facts,
++    extract,
++    facts_sha256,
++)
++from superclaude.cli.review.handoff.intake import capture, reduce
++from superclaude.cli.review.handoff.runstate import read_json
++
++ALNUM = string.ascii_letters + string.digits
++
++
++def canary() -> str:
++    return "ghs_" + "".join(secrets.choice(ALNUM) for _ in range(40))
++
++
++def jl(*records: dict) -> str:
++    return "".join(json.dumps(r) + "\n" for r in records)
++
++
++def user(text, ln: int = 0, **extra) -> dict:
++    stamp = f"2026-01-01T00:00:{ln % 60:02d}Z"
++    return {
++        "type": "user",
++        "timestamp": stamp,
++        "message": {"role": "user", "content": text},
++        **extra,
++    }
++
++
++def assistant(*blocks: dict, **extra) -> dict:
++    return {
++        "type": "assistant",
++        "message": {"role": "assistant", "content": list(blocks)},
++        **extra,
++    }
++
++
++def text_block(text: str) -> dict:
++    return {"type": "text", "text": text}
++
++
++def tool_use(name: str, use_id: str = "t1", **given) -> dict:
++    return {"type": "tool_use", "id": use_id, "name": name, "input": given}
++
++
++def tool_result(content, use_id: str = "t1", **extra) -> dict:
++    block = {"type": "tool_result", "tool_use_id": use_id, "content": content}
++    return {"type": "user", "message": {"role": "user", "content": [block | extra]}}
++
++
++def facts_of(tmp_path, *records: dict, name: str = "session.jsonl", raw: str = ""):
++    log = tmp_path / name
++    log.write_bytes((raw or jl(*records)).encode("utf-8"))
++    reduced = reduce(capture(log), tmp_path / "run")
++    return reduced, extract(reduced, reduced.records())
++
++
++def kinds(facts) -> list[str]:
++    return [c["kind"] for c in critical_facts(facts)]
++
++
++def critical_of(facts, kind: str) -> list[dict]:
++    return [c for c in critical_facts(facts) if c["kind"] == kind]
++
++
++# ---- one test per extractor -------------------------------------------------
++
++
++def test_human_prompts_keep_ln_ts_and_the_caps(tmp_path):
++    prompts = [user(f"{i}" + "p" * 9000, i) for i in range(7)]
++    tool = tool_result("ignored: a tool result is not a human prompt")
++    _, facts = facts_of(tmp_path, prompts[0], tool, *prompts[1:])
++    got = facts.data["human_prompts"]
++    assert [p["ln"] for p in got] == [1, 3, 4, 5, 6, 7, 8]
++    assert got[0]["ts"] == "2026-01-01T00:00:00Z"
++    assert [len(p["text"]) for p in got] == [2000, 2000, 8000, 8000, 8000, 8000, 8000]
++    assert got[-1]["text"].startswith("6p")
++
++
++def test_branches_and_cwds_have_first_and_last_line(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("a", gitBranch="main", cwd="/w/one"),
++        assistant(text_block("b"), gitBranch="main", cwd="/w/one"),
++        user("c", gitBranch="feature/x", cwd="/w/two"),
++        user("d", gitBranch="main", cwd="/w/one"),
++    )
++    assert facts.data["branches"] == [
++        {"name": "main", "first_ln": 1, "last_ln": 4},
++        {"name": "feature/x", "first_ln": 3, "last_ln": 3},
++    ]
++    assert facts.data["cwds"] == [
++        {"name": "/w/one", "first_ln": 1, "last_ln": 4},
++        {"name": "/w/two", "first_ln": 3, "last_ln": 3},
++    ]
++
++
++def test_files_edited_come_from_edit_write_and_notebook_edit_only(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("go"),
++        assistant(tool_use("Edit", "a", file_path="/r/b.py")),
++        assistant(tool_use("Write", "b", file_path="/r/a.py")),
++        assistant(tool_use("NotebookEdit", "c", notebook_path="/r/n.ipynb")),
++        assistant(tool_use("Read", "d", file_path="/r/read-only.py")),
++        assistant(tool_use("Edit", "e", file_path="/r/b.py")),
++    )
++    assert facts.data["files_edited"] == [
++        {"path": "/r/a.py", "last_ln": 3},
++        {"path": "/r/b.py", "last_ln": 6},
++        {"path": "/r/n.ipynb", "last_ln": 4},
++    ]
++
++
++def test_commands_pair_with_results_and_flag_tests(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("go"),
++        assistant(tool_use("Bash", "a", command="uv run pytest -q")),
++        tool_result("filler\n12 passed in 1.2s", "a"),
++        assistant(tool_use("Bash", "b", command="make test")),
++        tool_result("1 failed, 3 passed", "b", is_error=True),
++        assistant(tool_use("Bash", "c", command="ls -la")),
++        tool_result("12 passed is only text here", "c"),
++        assistant(tool_use("Bash", "d", command="uv run pytest -q")),
++        tool_result("collected nothing useful", "d"),
++        assistant(tool_use("Bash", "e", command="false")),
++        tool_result("boom", "e", is_error=True),
++        assistant(tool_use("Bash", "f", command="sleep 1")),
++    )
++    by_ln = {c["ln"]: c for c in facts.data["commands"]}
++    assert by_ln[2]["test"] is True and by_ln[2]["outcome"] == "passed"
++    assert by_ln[4]["test"] is True and by_ln[4]["outcome"] == "failed"
++    assert by_ln[4]["is_error"] is True
++    assert by_ln[6]["test"] is False and by_ln[6]["outcome"] == "ok"
++    assert by_ln[8]["test"] is False and by_ln[8]["outcome"] == "ok"
++    assert by_ln[10]["is_error"] is True and by_ln[10]["outcome"] == "error"
++    assert by_ln[12]["is_error"] is None and by_ln[12]["outcome"] == "none"
++
++
++def test_pr_and_issue_urls_are_found_and_sorted(tmp_path):
++    pr = "https://github.com/acme/repo/pull/12"
++    issue = "https://github.com/acme/repo/issues/7"
++    _, facts = facts_of(
++        tmp_path,
++        user(f"see {issue}"),
++        assistant(text_block(f"opened {pr} and again {pr}")),
++        tool_result("https://example.com/not/github/pull/1"),
++    )
++    assert facts.data["urls"] == [issue, pr]
++
++
++def test_first_and_last_timestamp(tmp_path):
++    _, facts = facts_of(
++        tmp_path, user("a", 5), assistant(text_block("b")), user("c", 9)
++    )
++    assert facts.data["first_ts"] == "2026-01-01T00:00:05Z"
++    assert facts.data["last_ts"] == "2026-01-01T00:00:09Z"
++
++
++def test_tool_histogram_counts_every_tool_call(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("go"),
++        assistant(tool_use("Bash", "a", command="ls"), tool_use("Read", "b")),
++        assistant(tool_use("Bash", "c", command="pwd")),
++    )
++    assert facts.data["tool_histogram"] == {"Bash": 2, "Read": 1}
++
++
++def test_unknown_type_histogram_counts_unlisted_record_types(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("go"),
++        {"type": "file-history-snapshot", "snapshot": {}},
++        {"type": "file-history-snapshot"},
++        {"type": "progress"},
++    )
++    assert facts.data["unknown_type_histogram"] == {
++        "file-history-snapshot": 2,
++        "progress": 1,
++    }
++
++
++def test_last_unanswered_question_is_found(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("start"),
++        assistant(text_block("Shall I use option A?")),
++        user("yes, A"),
++        assistant(text_block("Done.\nMay I push the branch now?")),
++        tool_result("unrelated tool output"),
++    )
++    assert facts.data["pending_question"] == {
++        "ln": 4,
++        "text": "May I push the branch now?",
++    }
++    pending = critical_of(facts, "pending_question")
++    assert pending == [
++        {"kind": "pending_question", "ln": 4, "text": "May I push the branch now?"}
++    ]
++
++
++def test_an_answered_question_is_not_pending(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("start"),
++        assistant(text_block("Shall I use option A?")),
++        user("yes"),
++        assistant(text_block("Using A.")),
++    )
++    assert facts.data["pending_question"] is None
++    assert "pending_question" not in kinds(facts)
++
++
++def test_an_ask_user_question_tool_call_is_a_pending_question(tmp_path):
++    ask = tool_use("AskUserQuestion", "q", questions=[{"question": "Which branch?"}])
++    _, facts = facts_of(tmp_path, user("start"), assistant(ask))
++    assert facts.data["pending_question"] == {"ln": 2, "text": "Which branch?"}
++
++
++def test_an_unanswered_tool_call_is_a_pending_permission_prompt(tmp_path):
++    edit = tool_use("Edit", "e1", file_path="/work/a.py")
++    _, facts = facts_of(tmp_path, user("start"), assistant(edit))
++    waiting = "unanswered tool call or permission prompt: Edit /work/a.py"
++    assert facts.data["pending_question"] == {"ln": 2, "text": waiting}
++    assert critical_of(facts, "pending_question")[0]["text"] == waiting
++
++
++def test_an_answered_tool_call_is_not_pending(tmp_path):
++    edit = tool_use("Edit", "e1", file_path="/work/a.py")
++    _, facts = facts_of(
++        tmp_path, user("start"), assistant(edit), tool_result("ok", "e1")
++    )
++    assert facts.data["pending_question"] is None
++
++
++def test_a_human_prompt_answers_an_unanswered_tool_call(tmp_path):
++    edit = tool_use("Edit", "e1", file_path="/work/a.py")
++    _, facts = facts_of(tmp_path, user("start"), assistant(edit), user("stop"))
++    assert facts.data["pending_question"] is None
++
++
++def test_a_token_crossing_the_status_cut_is_redacted_before_the_cut(tmp_path):
++    token = canary()
++    text = (
++        "x" * 300 + token + "y" * 490
++    )  # the 500-character tail starts inside the token
++    _, facts = facts_of(tmp_path, user("start"), assistant(text_block(text)))
++    written = facts.path.read_text()
++    assert token not in written
++    assert token[-10:] not in written
++    assert facts.redactions == {"github_token": 1}
++
++
++def test_standing_instruction_in_a_cut_tool_result_is_still_extracted(tmp_path):
++    body = (
++        "A" * 3000
++        + "\nIMPORTANT: always run make sync-dev before commit\n"
++        + "B" * 3000
++    )
++    reduced, facts = facts_of(tmp_path, user("read the rules"), tool_result(body))
++    assert "make sync-dev" not in reduced.lines[1]  # reduction cut it
++    standing = critical_of(facts, "standing_instruction")
++    assert standing == [
++        {
++            "kind": "standing_instruction",
++            "ln": 2,
++            "text": "IMPORTANT: always run make sync-dev before commit",
++        }
++    ]
++
++
++def test_standing_instruction_in_a_human_prompt(tmp_path):
++    _, facts = facts_of(tmp_path, user("hello\nFrom now on answer in French."))
++    texts = [c["text"] for c in critical_of(facts, "standing_instruction")]
++    assert texts == ["From now on answer in French."]
++
++
++def test_uncertain_outward_actions_are_failed_or_unanswered_ones(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("ship it"),
++        assistant(tool_use("Bash", "a", command="git push origin main")),
++        tool_result("ok", "a"),
++        assistant(tool_use("Bash", "b", command="gh pr create --title x")),
++        tool_result("rejected", "b", is_error=True),
++        assistant(tool_use("Bash", "c", command="gh pr merge 3")),
++    )
++    got = critical_of(facts, "uncertain_outward_action")
++    assert [(c["ln"], c["text"]) for c in got] == [
++        (4, "gh pr create --title x (error)"),
++        (6, "gh pr merge 3 (no result)"),
++    ]
++
++
++def test_latest_goal_status_and_next_action_after_an_answered_prompt(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("first goal"),
++        assistant(text_block("old status")),
++        user("make the facts module"),
++        assistant(text_block("Wrote facts.py.\nNext: add the tests")),
++    )
++    assert critical_of(facts, "latest_goal") == [
++        {"kind": "latest_goal", "ln": 3, "text": "make the facts module"}
++    ]
++    assert critical_of(facts, "latest_status")[0]["ln"] == 4
++    assert "Wrote facts.py." in critical_of(facts, "latest_status")[0]["text"]
++    assert critical_of(facts, "next_requested_action") == [
++        {"kind": "next_requested_action", "ln": 4, "text": "Next: add the tests"}
++    ]
++
++
++def test_an_unanswered_last_prompt_is_the_next_requested_action(tmp_path):
++    _, facts = facts_of(
++        tmp_path,
++        user("goal"),
++        assistant(text_block("Next: something old")),
++        user("now fix the lint"),
++    )
++    assert critical_of(facts, "next_requested_action") == [
++        {"kind": "next_requested_action", "ln": 3, "text": "now fix the lint"}
++    ]
++
++
++def test_a_text_log_gives_urls_and_no_prompts(tmp_path):
++    url = "https://github.com/acme/repo/pull/5"
++    log = f"plain line\nsee {url}\n"
++    _, facts = facts_of(tmp_path, name="session.log", raw=log)
++    assert facts.data["urls"] == [url]
++    assert facts.data["human_prompts"] == []
++    assert facts.data["unknown_type_histogram"] == {}
++
++
++# ---- file, hash, determinism ------------------------------------------------
++
++
++def test_the_file_has_the_schema_first_and_its_own_sha256(tmp_path):
++    reduced, facts = facts_of(tmp_path, user("hi", gitBranch="main"))
++    assert facts.path == reduced.frozen_path.parent / "facts.json"
++    on_disk = read_json(facts.path, SCHEMA)
++    assert next(iter(on_disk)) == "schema" and SCHEMA == "handoff-facts/1"
++    assert list(on_disk)[-1] == "sha256"
++    assert on_disk["sha256"] == facts.sha256 == facts_sha256(on_disk)
++    assert on_disk == facts.data
++    assert list(on_disk) == [
++        "schema",
++        *sorted(set(on_disk) - {"schema", "sha256"}),
++        "sha256",
++    ]
++
++
++def test_two_runs_on_the_same_input_give_the_same_sha256(tmp_path):
++    records = (
++        user("go", gitBranch="main", cwd="/w"),
++        assistant(tool_use("Bash", "a", command="uv run pytest"), text_block("ok?")),
++        tool_result("2 passed", "a"),
++    )
++    (tmp_path / "one").mkdir()
++    (tmp_path / "two").mkdir()
++    _, one = facts_of(tmp_path / "one", *records)
++    _, two = facts_of(tmp_path / "two", *records)
++    assert one.sha256 == two.sha256
++    assert one.path.read_bytes() == two.path.read_bytes()
++
++
++def test_a_change_in_the_input_changes_the_sha256(tmp_path):
++    (tmp_path / "one").mkdir()
++    (tmp_path / "two").mkdir()
++    _, one = facts_of(tmp_path / "one", user("go"))
++    _, two = facts_of(tmp_path / "two", user("go!"))
++    assert one.sha256 != two.sha256
++
++
++# ---- redaction --------------------------------------------------------------
++
++
++def test_a_canary_in_a_tool_result_a_command_and_a_prompt_never_reaches_facts(tmp_path):
++    in_result, in_command, in_prompt = canary(), canary(), canary()
++    reduced, facts = facts_of(
++        tmp_path,
++        user(f"my key is {in_prompt}"),
++        assistant(tool_use("Bash", "a", command=f"curl -H {in_command} localhost")),
++        tool_result(f"x\nIMPORTANT: never print {in_result}\ny", "a"),
++    )
++    written = facts.path.read_text()
++    assert in_result not in written
++    assert in_command not in written
++    assert in_prompt not in written
++    # the tool result line did reach the facts, redacted, so the first assertion means something
++    assert "never print" in written
++    assert facts.redactions == {"github_token": 3}
++
++
++def test_every_string_written_passes_redact_text(tmp_path):
++    token = canary()
++    _, facts = facts_of(
++        tmp_path,
++        user("go", gitBranch=f"feat/{token}", cwd=f"/w/{token}"),
++        assistant(tool_use("Write", "a", file_path=f"/w/{token}.txt")),
++    )
++    assert token not in facts.path.read_text()
++    assert facts.redactions["github_token"] >= 3
++
++
++# ---- no model, offline ------------------------------------------------------
++
++CLIENT_MODULES = {
++    "anthropic",
++    "openai",
++    "httpx",
++    "requests",
++    "aiohttp",
++    "litellm",
++    "urllib3",
++}
++ALLOWED_IMPORTS = {
++    "__future__",
++    "hashlib",
++    "json",
++    "re",
++    "collections",
++    "dataclasses",
++    "pathlib",
++    "typing",
++    "superclaude",
++}
++
++
++def test_the_facts_module_imports_no_client_or_network_code():
++    tree = ast.parse(open(facts_module.__file__, encoding="utf-8").read())
++    imported: set[str] = set()
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Import):
++            imported.update(a.name.split(".")[0] for a in node.names)
++        elif isinstance(node, ast.ImportFrom) and node.module:
++            imported.add(node.module.split(".")[0])
++    assert imported <= ALLOWED_IMPORTS
++
++
++def test_importing_the_facts_module_loads_no_client_library():
++    # a fresh interpreter, so modules other tests imported do not count
++    probe = (
++        "import sys, superclaude.cli.review.handoff.facts\n"
++        f"clients = {sorted(CLIENT_MODULES)!r}\n"
++        "print([m for m in sys.modules if m.split('.')[0] in clients])"
++    )
++    done = subprocess.run(
++        [sys.executable, "-c", probe], capture_output=True, text=True, check=True
++    )
++    assert done.stdout.strip() == "[]"
++
++
++def test_the_last_five_prompts_and_critical_facts_need_no_model(tmp_path):
++    _, facts = facts_of(tmp_path, *(user(f"prompt {i}", i) for i in range(8)))
++    assert [p["text"] for p in facts.data["human_prompts"][-5:]] == [
++        f"prompt {i}" for i in range(3, 8)
++    ]
++    assert "latest_goal" in kinds(facts)
++
++
++def test_source_does_not_name_the_run_state_file():
++    source = open(facts_module.__file__, encoding="utf-8").read()
++    assert "run" + ".json" not in source
++
++
++# ---- no human prompt, extension point ---------------------------------------
++
++
++def test_a_log_with_no_human_prompt_says_so_and_does_not_raise(tmp_path):
++    _, facts = facts_of(tmp_path, assistant(text_block("talking to myself")))
++    assert facts.data["human_prompts"] == []
++    assert critical_of(facts, "no_human_prompt") == [
++        {"kind": "no_human_prompt", "ln": 0, "text": "the log holds no human prompt"}
++    ]
++    assert "latest_goal" not in kinds(facts)
++
++
++def test_extractors_are_a_tuple_and_one_more_can_be_added(tmp_path, monkeypatch):
++    assert isinstance(EXTRACTORS, tuple) and all(callable(e) for e in EXTRACTORS)
++    seen: list[int] = []
++    monkeypatch.setattr(
++        facts_module, "EXTRACTORS", (*EXTRACTORS, lambda acc, ln, rec: seen.append(ln))
++    )
++    facts_of(tmp_path, user("a"), user("b"))
++    assert seen == [1, 2]

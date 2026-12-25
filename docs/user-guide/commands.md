@@ -44,7 +44,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
 | [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief and, after the approval, the board write (new in 6.5.0) | `iteration-plan.md` | Writes its run folder; after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
 | [`/sc:iteration-clickup`](#sciteration-clickup---build-the-clickup-items-of-an-iteration) | Person or coordinator only: read an approved iteration plan, live ClickUp and live GitHub and write a preview of the ClickUp items to create and the old items to settle (new in 6.5.0) | `iteration-clickup.md` | Writes its run folder under `state_root`; writes to ClickUp only on the approver's exact line (create items, comment on and close old ones); nothing is written to GitHub |
-| [`/sc:handoff`](#schandoff---session-log-to-handoff-document-temporary-v0) | Turn one session log into a handoff document for the agent that resumes the work (temporary v0, new in 6.4.1) | `handoff.md` | Writes one handoff document |
+| [`/sc:handoff`](#schandoff---session-log-to-handoff-document) | Turn one session log into a handoff document for the agent that resumes the work (new in 6.4.1) | `handoff.md` | Writes one handoff document |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new in 6.4.0) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
 
 ### 2. DISCOVERY
@@ -253,9 +253,9 @@ It never rebuilds an existing index, never runs `init` while another init or ind
 
 ---
 
-### `/sc:handoff` - Session Log to Handoff Document (temporary v0)
+### `/sc:handoff` - Session Log to Handoff Document
 
-**When to use:** The coordinator restarts an agent in a worktree and gives the new agent a handoff document made from the prior agent's session log. This command is the small first version of that step; the full command (several logs, scoring, an unattended mode) is a separate issue and is not part of this file. New in 6.4.1, so a machine installed from the `v6.4.0` tag does not have it. Source: `src/superclaude/commands/handoff.md` at tag `v6.4.1`.
+**When to use:** The coordinator restarts an agent in a worktree and gives the new agent a handoff document made from the prior agent's session log. Merging several logs, scoring and an unattended mode are a separate issue and are not part of this command. The command first shipped in 6.4.1.
 
 **Syntax:**
 
@@ -263,12 +263,28 @@ It never rebuilds an existing index, never runs `init` while another init or ind
 /sc:handoff <session-log-path> [--output <file>]
 ```
 
-- `<session-log-path>` is one session log: a Claude transcript (`.jsonl`) or any text log. The command reads the whole log, not a summary of it.
+- `<session-log-path>` is one session log: a Claude transcript (`.jsonl`) or any text log.
 - `--output <file>` is where the document is written. Without it the document goes to `.dev/handoffs/<log file name>.md` under the current directory. The command prints the path it wrote, as an absolute path.
 
-**What it writes:** one document for the agent that resumes the work, in order of importance: the goal and current status, the decisions made and why, the files and branches touched, the commands and tests run with their results, the open problems and the exact next steps. It states only what the log shows and never copies a token, password, key or credential into the document.
+**How it works:** your session never reads the log. A helper program (`superclaude review handoff`) reads it, removes the secrets it recognizes, cuts the result into chunks and decides each next step. Your session starts the agents the program names and hands their replies back to it: first agents that summarize the chunks, up to three at a time, then an agent that writes a draft, then a review panel that checks the draft against the redacted log. The redacted log text is therefore sent to several models through the gateway. The run's working files go to the hidden folder `.handoff-runs/` beside the output.
 
-**It does not:** change the log, the code, git or any file other than the handoff document; merge several logs, score a log or pick the most relevant one (the caller picks one log first); or write a document when the log cannot be read or holds nothing about the work (it says so and writes nothing).
+**Requirements:** a session that runs against the gateway, and enough models that have passed the live route check recorded in the handoff roles file, with their agent files installed. The Haiku agent asks for its model by family name (`claude-gw-current-claude-haiku`), so the session's local gateway proxy must be the one installed with this version: an older proxy does not know family names, and the command does not check this before it starts.
+
+**What it writes:** one document for the agent that resumes the work: the goal and current status, the next steps, a pending question, the person's standing instructions, the decisions made and why, what was ruled out, the files and branches touched, the commands and tests run with their results, and the open problems. Each bullet in these parts carries a mark (observed, reported or unknown) and cites log lines. The secret removal covers known formats only; a secret in an unfamiliar format can get through.
+
+**Result line:** the command ends by printing a line that starts `handoff:`. On success it says `status=COMPLETE` or `status=PARTIAL` (part of the log was not summarized by a model, which the document's Gaps section lists, or a reviewer failed once), and the next line is the document's absolute path. On failure it gives an exit code and a reason. If the `superclaude` command is not installed, you see the shell's error instead.
+
+| Code | Meaning |
+|---|---|
+| 0 | The document was written, or the document of an earlier run was still current and was kept |
+| 2 | Wrong arguments; the log cannot be read, is empty or is a transcript with no conversation; the output folder cannot be written; or a step of the helper program itself failed (`reason=internal_usage`, which wrong arguments also give) |
+| 3 | The covered part of the log changed, or the log disappeared during the run |
+| 4 | The final scan still found a secret, so the document was not written |
+| 5 | The result is not good enough to publish: too little was summarized or reviewed, a serious review finding stayed open, the draft could not be completed or fitted to the size limits, the document failed its final check, or the run reached its time or token limit first; nothing is written to the output path and the line names a diagnostic file |
+| 6 | The session is not on the gateway, a model the run needs has not passed the route check, or its agent file is not installed |
+| 7 | The output file was changed while the run was working, or edited since the last run |
+
+**It does not:** change the log, the code or git, or write anything at the output path other than the handoff document; merge several logs, score a log or pick the most relevant one (the caller picks one log first); or write a document when the log cannot be read, is empty or is a transcript with no conversation (the result line gives the reason).
 
 **MCP servers:** none
 

@@ -1,0 +1,15 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261223-003354/retry/T36/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/developer-guide/coordinator-standing-interface.md
+RESTORED docs/testing/v6.4.1/post-release-manifest.json
+RESTORED docs/testing/v6.4.1/post-release-report.md
+RESTORED docs/user-guide/commands.md
+RESIDUE .dev/decisions/issue-1402.jsonl
+--- second run ---
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261223-003354/retry/T36/sweep-2-2
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/developer-guide/coordinator-standing-interface.md
+RESTORED docs/testing/v6.4.1/post-release-manifest.json
+RESTORED docs/testing/v6.4.1/post-release-report.md
+RESTORED docs/user-guide/commands.md
+DONE
