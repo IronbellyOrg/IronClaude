@@ -77,15 +77,20 @@ def words(text):
     return set(re.findall(r"\w{3,}", text.lower()))
 
 
+def _named(part, text):
+    """Does text hold part as a whole path or file name, not inside a longer name?"""
+    return bool(part) and re.search(rf"(?<![\w.-]){re.escape(part)}(?![\w-]|\.\w)", text) is not None
+
+
 def shortlist(finding, issues):
-    """The same 5 issues on every call: path-naming issues first, then shared words, then number."""
+    """The same 5 issues on every call: full path first, then file name, shared words, number."""
     path = (finding["path"] or finding["path_raw"]).removeprefix("./")
-    parts = [part for part in (path, path.rsplit("/", 1)[-1]) if part]
+    name = path.rsplit("/", 1)[-1]
     mine = words(finding["text"])
 
     def key(issue):
         text = _text(issue)
-        return (not any(part in text for part in parts), -len(mine & words(text)), issue["number"])
+        return (-max(2 * _named(path, text), _named(name, text)), -len(mine & words(text)), issue["number"])
 
     return [
         {"number": issue["number"], "title": issue["title"], "state": issue["state"], "body": issue["body"][:500]}

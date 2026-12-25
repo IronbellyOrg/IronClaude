@@ -1,8 +1,10 @@
 """Tests for the issue snapshot, shortlist and quote check: made-up issues, no network."""
 
+import ast
 import inspect
 import json
 import pathlib
+import re
 import types
 
 import issues
@@ -58,16 +60,23 @@ def test_fetch_accepts_an_empty_list_and_refuses_a_full_page():
         issues.fetch(runner([issue(n) for n in range(1, 5001)]))
 
 
+def gh_strings(source):
+    """Every string of the parsed source that holds gh as a word, wherever it sits."""
+    return [node.value for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and re.search(r"\bgh\b", node.value)]
+
+
 def test_the_code_holds_one_read_only_gh_argument_list():
     for path in HERE.glob("*.py"):
         if path.name.startswith("test_"):
             continue
-        source = path.read_text(encoding="utf-8")
-        assert source.count('"gh"') + source.count("'gh'") == (path.name == "issues.py"), path.name
+        assert gh_strings(path.read_text(encoding="utf-8")) == ["gh"] * (path.name == "issues.py"), path.name
     source = (HERE / "issues.py").read_text(encoding="utf-8")
     assert "shell=True" not in source
     for word in ("create", "edit", "comment", "close", "delete"):
         assert f'"{word}"' not in source and f"'{word}'" not in source
+    written = 'import os\nos.system("gh issue create --repo IronbellyOrg/IronClaude --title x")\n'
+    assert gh_strings(source + written) == ["gh", "gh issue create --repo IronbellyOrg/IronClaude --title x"]
 
 
 THREE = [issue(3, "third"), issue(1, "first", body="line one\nline two"), issue(2, "second", state="CLOSED")]
@@ -166,6 +175,14 @@ def test_an_issue_that_names_only_the_file_ranks_first():
     assert numbers(issues.shortlist(found, pool)) == [2, 1]
     raw = finding("retry budget overflow halts ladder early", path_raw="src/pkg/ladder_rules.py")
     assert numbers(issues.shortlist(raw, pool)) == [2, 1]
+
+
+def test_a_name_inside_another_name_does_not_count_and_the_full_path_ranks_first():
+    found = finding("picker drops the chosen row", path="refs/select.md")
+    pool = [issue(n, "unrelated", "see reader-select.md and test_select.md.bak") for n in range(1, 7)]
+    pool += [issue(7, "picker drops the chosen row"), issue(8, "other", "it is in select.md."),
+             issue(9, "other", "see refs/select.md, please")]
+    assert numbers(issues.shortlist(found, pool)) == [9, 8, 7, 1, 2]
 
 
 def test_without_a_path_the_order_is_shared_words_then_number():
