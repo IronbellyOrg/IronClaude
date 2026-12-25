@@ -6,7 +6,8 @@ version's copy is stale or customized and should be named in the report.
 output-styles, core, agent and template installers first save a differing file
 next to itself (``<name>.bak.<UTC stamp>``, which Claude Code does not load) and
 skip the overwrite when that save fails. Skill folders and hook scripts do not
-use this helper: they are overwritten with no copy.
+use this helper: they are overwritten with no copy. The one exception is a hook
+script that is a link: the differing file behind the link is saved first.
 """
 
 from __future__ import annotations
@@ -48,5 +49,15 @@ def backup_if_differs(shipped: Path, target: Path) -> Path | None:
     if same_content(shipped, target):
         return None
     backup = _backup_target(target)
-    shutil.copy2(target, backup)
+    # Another installer can take the name after the check above, so the copy is
+    # created only if new: a taken name raises and that file is left as it is.
+    backup.touch(mode=0o600, exist_ok=False)
+    try:
+        shutil.copy2(target, backup)
+    except BaseException:
+        try:
+            backup.unlink()
+        except OSError:
+            pass
+        raise
     return backup

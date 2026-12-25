@@ -76,6 +76,7 @@ from typing import Any, Callable, Iterable, Literal, Optional
 from jsonschema import Draft7Validator
 
 from superclaude.cli.swarm import schema
+from superclaude.cli.swarm.config import T2_PROXY_KEY_ENV, T2_PROXY_URL_ENV
 from superclaude.cli.swarm.models import (
     CallerInfo,
     CallerMetadata,
@@ -144,6 +145,11 @@ RULE_CUSTOM_PROMPT_DIR_MISSING: str = "custom_prompt_dir.missing"
 
 RULE_CUSTOM_PROMPT_DIR_META_INVALID: str = "custom_prompt_dir.meta_invalid"
 """FR-021 -- ``meta.yaml`` cannot be parsed or is not a top-level mapping."""
+
+RULE_ENV_NAME_INVALID: str = "transport.env_name_invalid"
+"""``transport.base_url_env`` / ``api_key_env`` is not shaped like a variable name."""
+
+_ENV_NAME_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 MIN_TARGET_NON_WHITESPACE_BYTES: int = 50
@@ -1684,7 +1690,9 @@ def run_preflight(
             raw target bytes. Defaults to a file read. Tests pass a
             closure to inject deterministic byte payloads.
         pool: optional iterable of model identifiers representing the
-            configured T2 pool. Defaults to ``job_spec.workers.models``.
+            configured T2 pool. Defaults to ``job_spec.workers.models``;
+            for an ``openai_compat`` job that names at least one real model
+            the default is only the usable names (real names, GLM left out).
             T02.10 will refine this to read the proxy env contract
             (AC-017) directly.
         output_dir: optional directory where ``manifest.json`` is
@@ -1731,6 +1739,55 @@ def run_preflight(
         raise PreflightError(_failures_from_schema_error(err)) from err
 
     job: JobSpec = _coerce_jobspec(spec_dict)
+
+    # The two transport fields hold NAMES of environment variables. A value
+    # (for example a key) typed there would be saved in the job record, so two
+    # checks run here, before any file is written. Each message names the
+    # field and never holds the text of the field.
+    # 1. Anything not shaped like a name is refused.
+    # 2. Shape cannot tell a key made of letters, digits and underscores from
+    #    a name. So for the transport that reads these variables, a name other
+    #    than the default one must be set in the environment. A job for
+    #    another transport (``stub``) is not checked this way: its text is
+    #    saved as given.
+    bad_names = [
+        PreflightFailure(
+            rule=RULE_ENV_NAME_INVALID,
+            path=f"transport.{field_name}",
+            message=(
+                f"transport.{field_name} must be the name of an environment "
+                "variable (letters, digits and underscores, not starting "
+                "with a digit); its value is not shown."
+            ),
+            reason="schema-invalid",
+        )
+        for field_name in ("base_url_env", "api_key_env")
+        if not _ENV_NAME_PATTERN.fullmatch(getattr(job.transport, field_name))
+    ]
+    if bad_names:
+        raise PreflightError(bad_names)
+    if job.transport.kind == "openai_compat":
+        unset_names = [
+            PreflightFailure(
+                rule=RULE_ENV_NAME_INVALID,
+                path=f"transport.{field_name}",
+                message=(
+                    f"transport.{field_name} must name an environment variable "
+                    "that is set; no variable of that name is set. The field "
+                    "holds a name, never a key or an address; its text is "
+                    "not shown."
+                ),
+                reason="schema-invalid",
+            )
+            for field_name, default_name in (
+                ("base_url_env", T2_PROXY_URL_ENV),
+                ("api_key_env", T2_PROXY_KEY_ENV),
+            )
+            if getattr(job.transport, field_name) != default_name
+            and not (os.environ.get(getattr(job.transport, field_name)) or "").strip()
+        ]
+        if unset_names:
+            raise PreflightError(unset_names)
 
     failures: list[PreflightFailure] = []
 
@@ -1849,6 +1906,19 @@ def run_preflight(
     # INV-005 / INV-007 -- pool-size guards. INV-007 reports first so the
     # empty-pool case does not also surface as workers_exceed_pool.
     pool_seq = list(pool) if pool is not None else list(job.workers.models)
+    if pool is None and job.transport.kind == "openai_compat":
+        # Real names in the job form the proxy pool (the transport builder
+        # applies the same two functions), so count only the usable ones. A
+        # list with no real name is left as given: the environment slots
+        # supply the models later.
+        from superclaude.cli.swarm.transports.openai_compat import (
+            real_model_names,
+            without_skipped_models,
+        )
+
+        real_names = real_model_names(pool_seq)
+        if real_names:
+            pool_seq = without_skipped_models(real_names)
     empty_pool_failures = check_empty_pool(pool_seq)
     failures.extend(empty_pool_failures)
     if not empty_pool_failures and workers_exceed_pool(job.workers.count, pool_seq):
@@ -1922,6 +1992,13 @@ def run_preflight(
         accepted_prompt=dataclasses.replace(job.prompt),
         accepted_recipe_args=dataclasses.asdict(job.normalization)["recipe_args"],
         accepted_delimiters=dataclasses.replace(job.target.delimiters),
+        accepted_amalgamation_mode=job.amalgamation_mode,
+        accepted_status_policy=dataclasses.replace(job.status_policy),
+        accepted_recipe=job.normalization.recipe,
+        accepted_schema_version=job.normalization.schema_version,
+        accepted_salvage=job.normalization.on_parse_error.salvage,
+        accepted_base_url_env=job.transport.base_url_env,
+        accepted_api_key_env=job.transport.api_key_env,
     )
     state = SwarmState(
         state="preflight_ok",
@@ -1976,7 +2053,17 @@ def resume_mode(
         * ``transport.kind`` -- :attr:`PreflightSummary.transport_kind`.
         * ``prompt.system`` -- :attr:`ResolvedLensEntry.system_prompt_fragment`.
         * ``prompt.user_template`` -- :attr:`ResolvedLensEntry.user_template`.
-        * ``normalization.recipe`` -- :attr:`ResolvedLensEntry.recipe_name`.
+        * ``normalization.recipe`` -- the job's saved recipe
+          (:attr:`Manifest.accepted_recipe`); a missing or empty saved value
+          falls back to :attr:`ResolvedLensEntry.recipe_name`.
+        * ``amalgamation_mode``, ``status_policy``,
+          ``normalization.schema_version``,
+          ``normalization.on_parse_error.salvage``, ``transport.base_url_env``
+          and ``transport.api_key_env`` -- the job's saved values (the
+          ``accepted_*`` fields). A record written before these fields existed
+          holds none of them and resumes with the :class:`JobSpec` defaults,
+          as it always did. The last two are names of environment variables,
+          never their values.
         * ``caller`` and ``target.path`` / truncation cap -- accepted manifest
           context when present; otherwise their dataclass defaults.
         * ``recommended_next_command_template`` -- the accepted effective
@@ -1988,9 +2075,9 @@ def resume_mode(
     This function reads only the manifest and never rewrites it, preserving
     exact bytes even for historical files with missing optional keys. New
     preflight manifests persist the above context before dispatch, so an
-    interrupted job needs no return contract. Other unavailable fields such
-    as ``output.dir``, ``transport.base_url_env`` and custom prompts retain
-    defaults; this is not a complete job-spec restoration.
+    interrupted job needs no return contract. Fields the record does not hold,
+    such as ``output.dir`` and the ``runtime`` settings, retain defaults; this
+    is not a complete job-spec restoration.
 
     The ``run_cmd --resume`` reduction caller separately restores contract-only
     context (lens source, caller metadata and target checksum/truncation state).
@@ -2080,60 +2167,67 @@ def resume_mode(
         ),
     )
 
+    # The four values that differ between an ordinary resume and --force-relens.
     if force_relens:
         live_entry: LensEntry = resolve_lens(snapshot.name)
         live_snapshot: ResolvedLensEntry = ResolvedLensEntry.from_lens(live_entry)
-        return JobSpec(
-            job_id=manifest.job_id,
-            lens=live_snapshot.name,
-            caller=caller,
-            target=target,
-            recommended_next_command_substitutions=substitutions,
-            workers=workers,
-            transport=TransportSpec(kind=manifest.preflight.transport_kind),
-            prompt=PromptSpec(
-                system=live_snapshot.system_prompt_fragment,
-                user_template=live_snapshot.user_template,
-            ),
-            normalization=NormalizationSpec(
-                recipe=live_snapshot.recipe_name,
-                recipe_args=dict(manifest.accepted_recipe_args or {}),
-                on_parse_error=OnParseError(retain_raw=manifest.retain_raw),
-            ),
-            output=output,
-            recommended_next_command_template=(
-                live_snapshot.recommended_next_command_template
-            ),
+        lens_name = live_snapshot.name
+        prompt = PromptSpec(
+            system=live_snapshot.system_prompt_fragment,
+            user_template=live_snapshot.user_template,
         )
-
-    return JobSpec(
-        job_id=manifest.job_id,
-        lens=snapshot.name,
-        caller=caller,
-        target=target,
-        recommended_next_command_substitutions=substitutions,
-        workers=workers,
-        transport=TransportSpec(kind=manifest.preflight.transport_kind),
-        prompt=(
+        recipe = live_snapshot.recipe_name
+        next_command_template = live_snapshot.recommended_next_command_template
+    else:
+        lens_name = snapshot.name
+        prompt = (
             dataclasses.replace(manifest.accepted_prompt)
             if manifest.accepted_prompt is not None
             else PromptSpec(
                 system=snapshot.system_prompt_fragment,
                 user_template=snapshot.user_template,
             )
-        ),
+        )
+        # An empty or missing saved recipe falls back to the lens snapshot.
+        recipe = manifest.accepted_recipe or snapshot.recipe_name
+        next_command_template = (
+            manifest.recommended_next_command_template
+            if manifest.recommended_next_command_template is not None
+            else snapshot.recommended_next_command_template
+        )
+
+    job = JobSpec(
+        job_id=manifest.job_id,
+        lens=lens_name,
+        caller=caller,
+        target=target,
+        recommended_next_command_substitutions=substitutions,
+        workers=workers,
+        transport=TransportSpec(kind=manifest.preflight.transport_kind),
+        prompt=prompt,
         normalization=NormalizationSpec(
-            recipe=snapshot.recipe_name,
+            recipe=recipe,
             recipe_args=dict(manifest.accepted_recipe_args or {}),
             on_parse_error=OnParseError(retain_raw=manifest.retain_raw),
         ),
         output=output,
-        recommended_next_command_template=(
-            manifest.recommended_next_command_template
-            if manifest.recommended_next_command_template is not None
-            else snapshot.recommended_next_command_template
-        ),
+        recommended_next_command_template=next_command_template,
     )
+    # The job's own saved settings. None means the record was written before
+    # the field existed, and the default above stays (a saved False is kept).
+    if manifest.accepted_amalgamation_mode is not None:
+        job.amalgamation_mode = manifest.accepted_amalgamation_mode
+    if manifest.accepted_status_policy is not None:
+        job.status_policy = dataclasses.replace(manifest.accepted_status_policy)
+    if manifest.accepted_schema_version is not None:
+        job.normalization.schema_version = manifest.accepted_schema_version
+    if manifest.accepted_salvage is not None:
+        job.normalization.on_parse_error.salvage = manifest.accepted_salvage
+    if manifest.accepted_base_url_env is not None:
+        job.transport.base_url_env = manifest.accepted_base_url_env
+    if manifest.accepted_api_key_env is not None:
+        job.transport.api_key_env = manifest.accepted_api_key_env
+    return job
 
 
 # ---------------------------------------------------------------------------
@@ -2156,6 +2250,7 @@ __all__ = [
     "RULE_CUSTOM_PROMPT_DIR_META_INVALID",
     "RULE_CUSTOM_PROMPT_DIR_MISSING",
     "RULE_EMPTY_POOL",
+    "RULE_ENV_NAME_INVALID",
     "RULE_INJECTION_GUARD",
     "RULE_TEMPLATE_CLOSE_MARKER",
     "ResumeDelimitersError",

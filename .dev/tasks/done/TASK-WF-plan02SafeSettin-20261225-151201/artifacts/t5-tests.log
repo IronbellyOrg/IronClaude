@@ -1,0 +1,8 @@
+$ uv run pytest tests/cli/test_settings_write_safety.py -q -p no:cacheprovider -rA -k "utf8 or malformed" (short summary only)
+PASSED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[hook-malformed]
+PASSED tests/cli/test_settings_write_safety.py::test_hook_merge_reports_a_file_that_is_not_utf8
+PASSED tests/cli/test_settings_write_safety.py::test_user_setup_reports_a_file_that_is_not_utf8
+3 passed, 28 deselected, 1 warning in 1.83s
+
+$ uv run pytest @./artifacts/pytest-t5.args (the two test files of acceptance criterion 2, listed in that file)
+129 passed, 1 warning in 3.77s

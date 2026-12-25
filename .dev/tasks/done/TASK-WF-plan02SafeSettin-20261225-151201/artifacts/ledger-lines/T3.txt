@@ -1,0 +1,1 @@
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@./artifacts/t3-tests.log:6,T3.AC2@./artifacts/t3-tests.log:9,T3.AC3@./artifacts/t3-tests.log:18,T3.AC4@src/superclaude/cli/main.py:222 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/skills/ccsession-tag/retention.py
