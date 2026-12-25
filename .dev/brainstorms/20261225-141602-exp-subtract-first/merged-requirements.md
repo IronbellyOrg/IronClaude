@@ -111,8 +111,8 @@ Open for the owner: whether the repair fixer counts as the executor's seat, and 
 - Attempts 3, 4 and 5 each rebuild from the start snapshot (`refs/retry.md:11-13`), so code does not pile up across them. It can pile up across attempt 1, the fix pass and the repair.
 - `q0-head` is only the checked-out commit, not the start of a task (`refs/retry.md:28`).
 - 42 past code cases are usable. In 36 of 39 comparable cases the accepted change has more added lines than the failed one (median growth about 15%).
-- Measured today with the selection rule of section 5.5: 26 cases are eligible, and 22 remain after the cap of two per plan package. The case script recomputes both numbers.
-- Counted for the base draft, over 28 cases chosen by its slightly different rule: `review-2.md` has at least one `family=` field, and `review-1.md` exists. This was not recounted for the 26.
+- Measured with the selection rule of section 5.5, as recorded in `frozen/cases.json`: 28 cases are eligible before the cap. Two of them (`TASK-WF-planInput2-20261225-073144/T1` and `/T2`) are left out because they are not on the protected snapshot list, and 22 remain after the cap of two per plan package. The case script recomputes these numbers.
+- Counted for the base draft, over 28 cases chosen by its slightly different rule: `review-2.md` has at least one `family=` field, and `review-1.md` exists. This was not recounted for the cases of section 5.5.
 - The alias `opus` resolves here to a gateway pool name (`claude-gw-tier1a`), and `haiku` to another pool (`claude-gw-tier2`). An alias therefore does not say which model answers. The tests must name exact models.
 - The guard on the worker session refused `git archive` and `git pack-objects` when typed in the shell, although both only read. A session under that guard cannot save the snapshots with them.
 - The coordinator protected the snapshots on 2026-12-25 at 14:42Z: one local ref per snapshot id under `refs/keep/exp-1670/<id>`, 115 refs for the 115 different ids of the 42 listed cases (`.dev/issues/1670/worker-spec/snapshot-list.tsv`). Before that nothing held them. The oldest usable case is from 2026-12-12, so automatic cleanup could have removed it from 2026-12-26.
@@ -184,7 +184,7 @@ Selection rule. A case is eligible when:
 
 At most two cases come from one plan package. There is no line limit. The rule reads nothing about how many attempts history needed, because filtering on that would favour side A.
 
-Measured today: 26 eligible, 22 after the cap.
+Measured, as recorded in `frozen/cases.json`: 28 eligible before the cap, two of them left out because they are not on the protected snapshot list, 22 after the cap.
 
 Order: `seeded("exp-subtract-first", ids)` from `runner_env.py`, where id = `<package>/T<task>`. The draw orders the 22. Positions 1 to 12 are scored, 13 and 14 are the pilot, 15 to 22 are the reserves. An invalid case is replaced by the next reserve, with the reason recorded. With fewer than 12 valid cases after the reserves, the work stops and reports. No case is ever invented.
 
@@ -521,7 +521,7 @@ The issue's acceptance criteria carry the ids REQ-1670001 to REQ-1670005 (`.dev/
 - That the exact model ids can be started through the gateway, and that the served id and all token kinds appear in the output (the probe calls of deliverable 4 settle this).
 - That old exports can build their test environment (deliverable 6), and that every archive restores to the same tree id (deliverable 1). No archive was made for this specification.
 - That 12 of the 22 cases pass the validity gate (deliverable 6). A case whose attempt 2 failed only on wording now depends on the hidden judge rejecting that fault.
-- The counts 26 and 22, which the plan reports as measured today and which deliverable 1 recomputes. The 115 refs were reported by the coordinator and were not rechecked for this specification.
+- The counts of section 5.5 were not verified when this specification was written (it then gave 26 and 22); deliverable 1 has since recomputed them, and `frozen/cases.json` records 28 before the cap, two left out and 22 after it. The 115 refs were reported by the coordinator and were not rechecked for this specification.
 - The chance that the whole pass rule passes a truly better or a truly equal B. Deliverable 3 computes it.
 - Whether the hidden check packs fit inside the line budget of NFR-1.
 - What the second seed of a case changes beyond the run order. The plan does not say, and `PLAN.md` must say before the freeze.
