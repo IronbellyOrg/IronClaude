@@ -1738,8 +1738,11 @@ def eval_run(
                 output_dir,
                 config=base_config,
             )
-            resolved_run_dir = compose_run_dir(
-                resolved_output_root, started_iso, suite_name
+            # The composed run-dir is checked too: a link below the
+            # operator's root would otherwise be followed at mkdir.
+            resolved_run_dir = resolve_scratch_root(
+                compose_run_dir(resolved_output_root, started_iso, suite_name),
+                config=base_config,
             )
         else:
             # Default flow: ``_default_output_dir`` already returns the

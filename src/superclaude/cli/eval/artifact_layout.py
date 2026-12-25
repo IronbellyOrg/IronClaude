@@ -94,7 +94,8 @@ _DATE_SEGMENT_FMT: str = "%Y-%m-%d"
 
 
 # Eval-id path-safety regex — permissive 64-char alphanumeric+underscore+dash+dot
-# guard. NOT the FR-SCH2 schema contract (see EVAL_ID_PATTERN below for that).
+# guard that also refuses the names "." and "..". NOT the FR-SCH2 schema
+# contract (see EVAL_ID_PATTERN below for that).
 # The two patterns are deliberately separate defense-in-depth layers: this one
 # rejects path-traversal candidates at the layout boundary; EVAL_ID_PATTERN
 # enforces the strict schema form at the manifest loader boundary.
@@ -241,6 +242,7 @@ def compose_per_eval_dir(run_dir: Path | str, eval_id: str) -> Path:
     if not isinstance(eval_id, str) or not _EVAL_ID_PATH_SAFETY_PATTERN.match(eval_id):
         raise ValueError(
             f"eval_id {eval_id!r} fails the path-safety [A-Za-z0-9_.-]{{1,64}} guard"
+            ' (the names "." and ".." are not allowed)'
         )
     return Path(run_dir) / PER_EVAL_DIRNAME / eval_id
 

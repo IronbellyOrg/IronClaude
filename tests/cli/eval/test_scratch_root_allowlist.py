@@ -236,8 +236,32 @@ def test_symlinked_root_does_not_allow_its_target(tmp_path: Path) -> None:
         resolve_scratch_root(link / "x", config=config)
 
 
+def test_symlinked_root_refusal_says_the_root_is_a_link(tmp_path: Path) -> None:
+    """The refusal for a linked root names the link as the cause; others do not."""
+
+    target = tmp_path / "target"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    real_root = tmp_path / "real-root"
+    real_root.mkdir()
+
+    with pytest.raises(ScratchRootViolation) as linked:
+        resolve_scratch_root(
+            link / "x", config=EvalConfig(allowed_scratch_roots=(link,))
+        )
+    assert f"allowed folder {link} is a symbolic link" in str(linked.value)
+
+    with pytest.raises(ScratchRootViolation) as plain:
+        resolve_scratch_root(
+            tmp_path / "elsewhere",
+            config=EvalConfig(allowed_scratch_roots=(real_root,)),
+        )
+    assert "symbolic link" not in str(plain.value)
+
+
 def test_root_below_a_symlinked_parent_is_accepted(tmp_path: Path) -> None:
-    """A link in a *parent* of the root is still resolved (e.g. macOS ``/tmp``)."""
+    """A link in a *parent* of the root is still resolved (e.g. a linked ``/tmp``)."""
 
     real = tmp_path / "real"
     (real / "root").mkdir(parents=True)
