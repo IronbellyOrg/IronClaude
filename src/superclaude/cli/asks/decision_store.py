@@ -338,7 +338,8 @@ def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> N
                 owed = [Path(folder) for folder in listed]
             except (FileNotFoundError, ValueError, RecursionError, TypeError, KeyError):
                 owed = []
-            if not owed or any(folder not in above for folder in owed):
+            # the writer always lists the marker folder, so a note without it is bad content
+            if marker.parent not in owed or any(folder not in above for folder in owed):
                 owed = above
         for folder in owed:
             _fsync_dir(folder)

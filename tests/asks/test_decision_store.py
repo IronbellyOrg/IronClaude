@@ -1452,8 +1452,10 @@ def test_an_unreadable_note_is_kept_until_a_later_mark_syncs_every_folder(
         b'{"folders": []}',
         b'{"folders": [7]}',
         b'{"folders": ["/somewhere/else"]}',
+        b'{"folders": "/"}',
+        b'{"folders": ["/"]}',
     ],
-    ids=["bytes", "deep", "list", "empty", "number", "outside"],
+    ids=["bytes", "deep", "list", "empty", "number", "outside", "string", "root-only"],
 )
 def test_a_junk_note_never_fails_the_append(tmp_path, monkeypatch, junk):
     ledger = coordinator_ledger(tmp_path)
