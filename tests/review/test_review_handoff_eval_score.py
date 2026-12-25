@@ -178,7 +178,14 @@ def test_a_fact_counts_only_in_its_section_and_with_its_result(case, key):
 def test_a_negated_command_result_does_not_count(case, key):
     command = _fact(key, "COMMAND_RESULT")
     result = command["result"]
-    for negated in (f"did not {result[:4]}", f"never {result}", f"didn't {result[:4]}"):
+    for negated in (
+        f"did not {result[:4]}",
+        f"never {result}",
+        f"didn't {result[:4]}",
+        f"did not  {result[:4]}",
+        f"never \t {result}",
+        f"didn't   {result[:4]}",
+    ):
         line = _bullet(command).replace(result, negated)
         text = _gold(key).replace(_bullet(command), line)
         assert _score(text, case.key_path).found == 51 - 1, negated

@@ -115,7 +115,8 @@ def _stated(fact: Mapping[str, Any], line: str) -> bool:
         return False
     if fact["class"] != "COMMAND_RESULT":
         return True
-    rest = line.replace(fact["marker"], "")
+    # one space per gap: the look-behinds below are one character wide
+    rest = re.sub(r"\s+", " ", line.replace(fact["marker"], ""))
     # shortcut: only these three direct negations, other wordings ("failed to
     # pass") still count; upgrade if a study shows them in model output.
     negated = r"(?<!\bnot\s)(?<!\bnever\s)(?<!n't\s)"
