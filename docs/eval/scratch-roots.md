@@ -35,7 +35,8 @@ A misconfigured scratch root that resolves under `~/.claude/`,
 `/etc/`, `/var/lib/`, or any other location with non-eval state would let
 a buggy or malicious suite mutate the operator's real environment. The
 allowlist closes that surface by **defaulting to refusal**: only the
-three named roots above (resolved symlink-free via `Path.resolve()`) are
+three named roots above (the parent of each root is resolved, the root's
+own name is not, so a root that is itself a symbolic link is refused) are
 ever accepted.
 
 The same allowlist powers four layered defenses:

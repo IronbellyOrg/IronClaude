@@ -28,7 +28,7 @@ import click
 
 from superclaude.cli.engine.clock import iso_utc, parse_time, utc_now
 from superclaude.cli.engine.orca import orca_runner
-from superclaude.cli.engine.state import LockTimeout, write_atomic
+from superclaude.cli.engine.state import LockTimeout, locked, write_atomic
 
 from . import decide_worker, decision_record, decision_shadow, decision_store
 from . import decision_decide as dd
@@ -181,6 +181,67 @@ def _read_json(path: Path) -> Any:
             os.close(fd)
 
 
+_PATH_STEP = "Remove or rename that path, then run build again."
+_FOLDER_STEP = (
+    "Check whether a Decide run is still working in the folder; when none is and nothing "
+    "in it is needed, move the folder out of the out-root and run build again."
+)
+_BUILD_LOCK = "build.lock"  # one name for the link check and the lock call
+
+
+def _unusable_out_root(root: Path) -> str | None:
+    """Why ``build`` may not open the out-root or its lock file ``build.lock``, else None.
+
+    A check followed by an open (``locked``), not atomic. A link is never followed, dangling or not:
+    not the out-root, not its lock file and not a folder above the out-root. A folder directly
+    under ``/`` is not checked (a system alias such as ``/tmp`` or ``/var`` on macOS).
+    """
+    lock = root / _BUILD_LOCK
+    if ".." in root.parts:  # abspath would drop it as text while the open follows it
+        return f"{root} has a '..' part, so the folders above it cannot be checked."
+    for folder in reversed(list(Path(os.path.abspath(root)).parents)[:-2]):
+        if folder.is_symlink():
+            return f"{folder} is a symbolic link."
+    if os.path.islink(root):
+        return f"{root} is a symbolic link."
+    if os.path.lexists(root) and not root.is_dir():
+        return f"{root} is not a folder."
+    if os.path.islink(lock):
+        return f"{lock} is a symbolic link."
+    if os.path.lexists(lock) and not lock.is_file():
+        return f"{lock} is not a regular file."
+    return None
+
+
+def _result_present(run_dir: Path, request: dict | None) -> bool:
+    """Whether the intact run folder ``run_dir`` holds a result; exit 2 for one that is not intact.
+
+    Intact: a real folder whose ``request.json`` equals ``request`` (None when ``run_dir`` is a
+    link) and that holds nothing else, or a readable ``result.json``. Nothing in it is changed.
+    """
+    result = run_dir / "result.json"
+    if request is None:
+        why = "it is a symbolic link"
+    elif not run_dir.is_dir():
+        why = "it is not a folder"
+    elif (stored := _read_json(run_dir / "request.json")) is None:
+        why = "its request.json is missing, a link or not readable JSON"
+    elif stored != request:
+        why = "its request.json is not the request this question gives now"
+    elif os.path.lexists(result):  # lexists: a link is seen, never followed
+        if isinstance(_read_json(result), dict):
+            return True
+        why = "its result.json is a link or not a JSON object"
+    elif os.listdir(run_dir) == ["request.json"]:
+        return False
+    else:
+        why = (
+            "a Decide run started there and recorded no result, or something else wrote "
+            "into it"
+        )
+    raise _Stop(2, "run_dir_exists", f"{run_dir}: {why}. {_FOLDER_STEP}")
+
+
 def _models_totals(path: Path) -> tuple[int | None, float | None]:
     """``(tokens, seconds)`` summed over the rows of ``models.jsonl``; None for a value no row has."""
     try:
@@ -254,7 +315,8 @@ def decide_group() -> None:
     ``shadow-status``, ``shadow-pair``, ``shadow-map`` and ``shadow-record`` run the trial beside
     the person and keep its results (issue 917).
 
-    Subcommands: ``build`` (a request, or a refusal and no draft), ``route`` (record the result and
+    Subcommands: ``build`` (a request in a new run folder, the run folder it already made, or a
+    refusal and no draft), ``route`` (record the result and
     say answer or escalate; ``answer`` needs ``--live``), ``reply-text`` (the text to send a worker),
     ``type-answer`` (type the answer to a screen question into the worker's idle terminal),
     ``delivered`` (record that the send succeeded) and ``sent`` (the answers the owner has not yet
@@ -280,13 +342,25 @@ def decide_group() -> None:
     help="Switched off for now (depth_not_ready): every run is built as v0.",
 )
 def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None:
-    """Write ``request.json`` for ASK_ID in a new run folder, or refuse with a token and no draft.
+    """Write ``request.json`` for ASK_ID in a new run folder, or return the one it already has.
 
-    Refusals (exit 2, nothing written): unmatched, not_open, already_decided, no_category,
+    When the out-root already holds one run folder of this question and depth and no result is
+    recorded, that folder is returned with ``reused`` true and no run folder and no request is
+    written: ``result_present`` is false when it holds only its request and true when it holds a
+    readable result (go to ``route``, start no run). A build takes the lock file ``build.lock`` in
+    the out-root.
+
+    Refusals (exit 2, no run folder and no request is written): unmatched, not_open,
+    already_decided, no_category,
     bad_quality, multi_question, fewer_than_two_options, no_worktree (the ledger row names no
     worker checkout), worktree_gone (that checkout is not listed by git or not on disk), run_dir_exists,
     depth_not_ready (``--depth`` was given: the deeper paths are switched off and every request is
     built as ``v0``, whatever the ask's category).
+    ``run_dir_exists`` covers a run folder that cannot be reused (a link, a missing or unreadable
+    request, a request of another question, a run that started and recorded no result, a damaged
+    result, more than one folder), an out-root or lock file that is a link or of the wrong kind, and
+    an out-root below a linked folder (a folder directly under ``/`` is not checked) or with a
+    ``..`` part; ``detail`` names the path and what to do next.
     The request names the worker's checkout (``origin.worktree``, also printed as ``worktree``): Decide
     reads the files of the question there, and its absolute ``output_dir`` is in this checkout.
     """
@@ -306,31 +380,65 @@ def build_command(ask_id: str, out_root: Path | None, depth: str | None) -> None
             row
         )  # before any folder is made: a refusal writes nothing
         root = out_root if out_root is not None else state.root / DEFAULT_OUT_ROOT
-        run_id = dd.make_run_id(utc_now(), row.get("code") or "ask", wanted)
-        run_dir = Path(root) / run_id
-        try:
-            run_dir.parent.mkdir(parents=True, exist_ok=True)
-            run_dir.mkdir()  # new directory only: an existing folder or a planted link is refused
-        except FileExistsError as exc:
-            raise _Stop(2, "run_dir_exists") from exc
-        request = dd.build_request(
-            row,
-            state.classified[ask_id],
-            run_id=run_id,
-            output_dir=str(run_dir.resolve()),
-            worktree=str(worktree),
-            depth=wanted,
-        )
-        fd = os.open(run_dir / "request.json", _FILE_FLAGS, 0o644)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(request, handle, indent=2)
-            handle.write("\n")
-        return {
-            "status": "built",
-            "run_dir": str(run_dir.resolve()),
-            "worktree": str(worktree),
-            "request": request,
-        }
+        unusable = _unusable_out_root(Path(root))
+        if unusable:
+            raise _Stop(2, "run_dir_exists", f"{unusable} {_PATH_STEP}")
+
+        def request_for(run_dir: Path) -> dict:
+            return dd.build_request(
+                row,
+                state.classified[ask_id],
+                run_id=run_dir.name,
+                output_dir=str(run_dir.resolve()),
+                worktree=str(worktree),
+                depth=wanted,
+            )
+
+        def built(run_dir: Path, request: dict, **more) -> dict:
+            return {
+                "status": "built",
+                "run_dir": str(run_dir.resolve()),
+                "worktree": str(worktree),
+                "request": request,
+                **more,
+            }
+
+        # One lock for the search, the new folder and its request: two builds never make one each.
+        with locked(Path(root) / _BUILD_LOCK, _BUILD_LOCK):
+            code = row.get("code")
+            # Without a ledger code the folders are named ``ask`` for every question: none is reused.
+            named = re.compile(
+                rf"\d{{8}}T\d{{6}}Z-{re.escape(code or '')}-{re.escape(wanted)}"
+            )
+            # A link of that name stays in the search and is refused; a plain file is no run folder.
+            found = sorted(
+                p
+                for p in Path(root).iterdir()
+                if code and named.fullmatch(p.name) and (p.is_symlink() or p.is_dir())
+            )
+            if len(found) > 1:
+                paths = ", ".join(str(p) for p in found)
+                raise _Stop(
+                    2,
+                    "run_dir_exists",
+                    f"{paths}: more than one run folder of this question and depth. {_FOLDER_STEP}",
+                )
+            if found:
+                run_dir = found[0]
+                request = None if run_dir.is_symlink() else request_for(run_dir)
+                present = _result_present(run_dir, request)
+                return built(run_dir, request, reused=True, result_present=present)
+            run_dir = Path(root) / dd.make_run_id(utc_now(), code or "ask", wanted)
+            try:
+                run_dir.mkdir()  # new directory only: an existing folder or a planted link is refused
+            except FileExistsError as exc:
+                raise _Stop(2, "run_dir_exists") from exc
+            request = request_for(run_dir)
+            fd = os.open(run_dir / "request.json", _FILE_FLAGS, 0o644)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(request, handle, indent=2)
+                handle.write("\n")
+            return built(run_dir, request)
 
     _finish(run)
 

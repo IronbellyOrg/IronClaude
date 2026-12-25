@@ -1,0 +1,9 @@
+# Panel notes
+
+- Valid findings blocks after the first parse: 2 of 2 reviewers (no re-ask needed).
+- Identity: `requested-pinned`, `identity_mismatch_suspected: true`. Reviewer 1 was asked for claude-sonnet-5-6 and reported the gateway label `claude-gw-tier1b[1m]`, adding that its system prompt calls it Claude Fable 5.2. Reviewer 2 was asked for claude-haiku-5-5 and reported `claude-fable-5-2 (session alias: claude-gw-tier2[1m])`. The gateway labels differ (tier1b and tier2), and the Fable wording may come from a system prompt both helpers share, so which model served each reviewer is not known. No claim of verified independence is made.
+- Judge: the adversarial return contract names no judge. `judge_identity: unknown`, `judge_class_collision: unknown`. The orchestrator (claude-fable-5-2) scored the variants and the scoring validator checked the arithmetic; the advocates, fault-finder, merge executor and evidence validator ran as helpers whose model ids were not read.
+- Debate: 9 of 10 points agreed (0.90), recorded as BLOCKED_BY_INVARIANTS because of INV-001, INV-003 and INV-005; all three are carried into the merged card (the repair of M3, the scope of M2, and the new finding M8).
+- Evidence validator: 99 citations re-read, 0 dropped, 7 imprecise, 13 inferred; all 16 reviewer findings kept (`kept-ids.txt`). Findings M8, M17 and M18 come from the fault-finding pass and have no reviewer id.
+- Two grading calls differ from the debate: M6 is kept blocking although one advocate graded it Medium, and M2 is not narrowed to stashes although both advocates narrowed it. The reasons are in the merged card. The validator then found that M2's point about a commit on another local branch goes further than the plan line supports; the report's evidence check says what remains of M2.
+- No git behaviour was observed: the orchestrator's one attempt (an ignore check in a throwaway folder) was refused by the session's launch guard.

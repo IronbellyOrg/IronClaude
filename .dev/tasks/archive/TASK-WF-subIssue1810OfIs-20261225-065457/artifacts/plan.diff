@@ -1,0 +1,38 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1810OfIs-20261225-062023
++slug: TASK-WF-subIssue1810OfIs-20261225-065457
+ version: "1"
+ priority: High
+ created_date: "2026-12-25"
+@@ -57,7 +57,7 @@
+ - In `tests/swarm/test_injection_guard_all_paths.py`: run `swarm run --transport stub` with the hostile target on the job-file path, the stdin path and the custom-prompt path, with `dispatch_wave1` patched to record its `prompt` argument. The recorded prompt holds no exact close marker in the target text.
+ 
+ Acceptance criteria:
+-- `./artifacts/t2-fail.log` holds the run of the new tests before the code change: they fail because the target is pasted unchanged (the per-lens and the three run-path tests) or because `neutralize_target_markers` does not exist.
++- `./artifacts/t2-fail.log` holds the run of the new tests before the code change: the per-lens, the three run-path, the custom-close-marker and the guard-off tests fail because the target is pasted unchanged; the marker-free and open-marker tests may already pass and the log says so (F1).
+ - `./artifacts/t2-pass.log` holds the run of `uv run pytest tests/swarm/test_prompt_injection_neutralization.py tests/swarm/test_injection_guard_all_paths.py` after the change, with every test passing.
+ - A hostile target adds no exact close marker to the prompt for every bundled lens; a marker-free target gives a prompt identical to the one before the change; an open marker in the target is unchanged.
+ - The target checksum is unchanged: `neutralize_target_markers` is called only inside `_assemble_inline_prompt`, after the checksum is taken, and no checksum code is edited.
+@@ -75,7 +75,7 @@
+ Write the tests first, in `tests/swarm/test_schema.py` (the source leaves the file to the implementer): each of the three bad markers gives a schema failure whose path names `target.delimiters.close`; the default pair and a 2-character close marker are accepted. Add one test in `tests/swarm/test_preflight.py` that `run_preflight` raises `PreflightError` for a job with a 1-character close marker.
+ 
+ Acceptance criteria:
+-- `./artifacts/t3-fail.log` holds the run of the new tests before the change: the 1-character, zero-width-space and line-break markers are accepted today, so those tests fail; the empty-string case already passes (`minLength` 1) and the log says so.
++- `./artifacts/t3-fail.log` holds the run of the new tests before the change: the 1-character, zero-width-space and line-break markers are accepted today, so those tests fail; the empty-string case already passes (`minLength` 1), as do the default-pair and 2-character acceptance cases (F9), and the log says so.
+ - `./artifacts/t3-pass.log` holds the run of `uv run pytest tests/swarm/test_schema.py tests/swarm/test_schema_forward_compat.py tests/swarm/test_schema_injection_substring.py tests/swarm/test_preflight.py` after the change, with every test passing.
+ - A new run whose job declares one of the three bad close markers is refused in the first checks, before any model is called; the scaffold's default pair (`src/superclaude/cli/swarm/commands.py` lines 922 to 925) and every bundled lens still pass the schema.
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/swarm/schema.py:244
+@@ -122,7 +122,7 @@
+ Write the tests first, in `tests/swarm/test_resume_context.py`, with a patched `dispatch_wave1` or transport factory and no model call: a partial resume of a job whose target holds the hostile line sends a prompt equal to the fresh prompt for the same job (neutralised); the same holds for a job with a custom close marker; a manifest with the `accepted_delimiters` key removed still resumes and guards the default marker only; a manifest edited to hold a 1-character close marker stops the resume, and `done.json` is still on disk with unchanged bytes afterwards.
+ 
+ Acceptance criteria:
+-- `./artifacts/t6-fail.log` holds the run of the new tests before the change: the custom-marker resume test fails because the restored job has the default pair, and the bad-marker test fails because the resume goes on; the default-marker resume test may already pass after Task 2 and the log says so.
++- `./artifacts/t6-fail.log` holds the run of the new tests before the change: the custom-marker resume test fails because the restored job has the default pair, and the bad-marker test fails because the resume goes on; the default-marker resume test and the test of a record without the `accepted_delimiters` key (F10) may already pass after Task 2 and the log says so.
+ - `./artifacts/t6-pass.log` holds the run of `uv run pytest tests/swarm/test_resume_context.py tests/swarm/test_resume_uses_manifest_lens.py tests/swarm/test_force_relens.py tests/swarm/test_manifest_durable.py tests/swarm/test_raw_retention.py tests/swarm/test_resume_crash_recovery.py tests/swarm/test_battle_resume_20261120.py` after the change, with every test passing: these files hold the test callers of `resume_mode`.
+ - Fresh and resumed prompts for the same job are identical, for the default and for a custom close marker.
+ - An old job record without the new field still resumes, with the default markers.

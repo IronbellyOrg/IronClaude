@@ -1,0 +1,39 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261225-035512
++slug: TASK-WF-issueSummary-20261225-042539
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -112,14 +112,14 @@
+ 
+ Covers: REQ-1742001, REQ-1742002
+ 
+-In `src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py`, function `post` (line 440): a reply with no `Content-Length` header and not sent in chunks is read until the connection closes, and Python's `http.client` raises nothing when it is cut off on the way, so the partial text fails to parse in `check_reply` (line 474) and the filing reads `bad_reply`. Inside `exchange`, after the body is read: when the reply declares no length and is not chunked, and the body is not valid JSON, raise `http.client.IncompleteRead(b"")`, which `_reason` (line 495) already turns into `network`. The exception carries no reply text. State the limit in a one-line comment there: for such a reply a cut-off and a complete but malformed body cannot be told apart, so both read as `network`; a reply that declares its length or is chunked keeps `bad_reply` for a malformed body.
++In `src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py`, function `post` (line 440): a reply with no `Content-Length` header and not sent in chunks is read until the connection closes, and Python's `http.client` raises nothing when it is cut off on the way, so the partial text fails to parse in `check_reply` (line 474) and the filing reads `bad_reply`. Inside `exchange`, after the body is read: when the reply declares no length and is not chunked, and the body is not valid JSON (catch `ValueError`, so a cut inside a multi-byte character counts too, review finding F2), raise `http.client.IncompleteRead(b"")`, which `_reason` (line 495) already turns into `network`. The exception carries no reply text. State the limit in a one-line comment there: for such a reply a cut-off and a complete but malformed body cannot be told apart, so both read as `network`; a reply that declares its length or is chunked keeps `bad_reply` for a malformed body.
+ 
+-Add a test in `tests/skills/test_issue_jev_trial.py` next to `test_a_reply_cut_off_partway_is_a_network_error` (line 567), built the same way with the stand-in server's raw-reply hook: send a status line and headers without `Content-Length` and without chunking, half of a JSON body, then close the connection.
++Add a test in `tests/skills/test_issue_jev_trial.py` next to `test_a_reply_cut_off_partway_is_a_network_error` (line 567), built the same way with the stand-in server's raw-reply hook: send a status line and headers without `Content-Length` and without chunking, half of a JSON body, then close the connection. Add a second new test through the same hook (review finding F2): the same kind of reply, but with the whole valid body that `_good(request)` builds.
+ 
+ Acceptance criteria:
+ - A reply of undeclared length that is cut off partway is recorded as `not_run` with reason `network`, and its text reaches no file.
+-- A complete, valid reply of undeclared length is still read as `ok`, and a malformed reply with a declared length still reads `bad_reply`: the parametrized `test_the_first_failure_ends_the_filing` (line 523) and `test_a_good_reply_stores_scores_list_and_figures` (line 412) pass unchanged.
+-- The new test fails before the change (reason `bad_reply`) and passes after; runs saved as `./artifacts/t6-red.log` and `./artifacts/t6-green.log`. This is the first reproduction of a fault confirmed by reading only.
++- A complete, valid reply of undeclared length is still read as `ok` (checked by the second new test, review finding F2), and a malformed reply with a declared length still reads `bad_reply`: the parametrized `test_the_first_failure_ends_the_filing` (line 523) and `test_a_good_reply_stores_scores_list_and_figures` (line 412) pass unchanged.
++- The cut-off test fails before the change (reason `bad_reply`) and passes after, and the complete-reply test passes both before and after (review finding F2); runs saved as `./artifacts/t6-red.log` and `./artifacts/t6-green.log`. This is the first reproduction of a fault confirmed by reading only.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:1110
+ 
+ ## Phase 4: The report's figures follow the saved settings and say what is partial
+@@ -152,7 +152,7 @@
+ 
+ Acceptance criteria:
+ - With one partly failed filing that holds numbers, the input token, output token and cost lines each start with `at least`, give the sum over all filings holding a number, and say `complete for 19 of 20, partial for 1`.
+-- With no partly failed filing holding a number the three lines are unchanged: `test_the_report_names_its_rules_and_its_figures_match` passes unchanged.
++- With no partly failed filing holding a number a line is unchanged. The shared records of `test_the_report_names_its_rules_and_its_figures_match` hold one filing that was not run with input tokens and a cost, so this task changes two of its expected strings (review finding F1): the input token line to `at least 4500 (complete for 2 of 20, partial for 1)` and the cost line to `at least 0.0002 (complete for 2 of 20, partial for 1)`. Its output token line keeps `400 (known for 2 of 20)`, and its other assertions pass unchanged.
+ - The new test fails before the change (the line says `known for 20 of 20`) and passes after; runs saved as `./artifacts/t8-red.log` and `./artifacts/t8-green.log`.
+ - The whole file passes: `uv run pytest tests/skills/test_issue_jev_trial.py` ends with no failure, and that run is saved as `./artifacts/t8-file.log`.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:1110

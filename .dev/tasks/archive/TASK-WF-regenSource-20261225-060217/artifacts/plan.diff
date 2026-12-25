@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-regenSource-20261225-051525
++slug: TASK-WF-regenSource-20261225-060217
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -32,7 +32,7 @@
+ 
+ Add one test function, `test_a_second_build_before_route_returns_the_first_run_folder`, to `tests/asks/test_decision_decide_commands.py`, placed after `test_build_never_follows_an_existing_run_folder` (line 440). It uses the module's helpers (`seeded`, `dispatch_ask`, `classified`, `build`) and overrides the pinned clock with `monkeypatch.setattr(dcm, "utc_now", ...)`.
+ 
+-The test seeds one ask and builds it once. It then moves the pinned clock forward by two seconds and builds again with the same out-root. It asserts that the second call exits 0, that its `run_dir` and `request` equal the first call's, that `request.json` holds the same bytes as before, and that the out-root holds exactly one entry whose name ends in `-q-000001-standard`. It then builds a third time without moving the clock (the same-second case) and asserts the same folder and exit 0 again. The test does not count all entries of the out-root.
++The test seeds one ask and builds it once. It then moves the pinned clock forward by two seconds and builds again with the same out-root. It asserts that the second call exits 0, that its `run_dir` and `request` equal the first call's, that `request.json` holds the same bytes as before, and that the out-root holds exactly one entry whose name ends in `-q-000001-standard`. It then sets the pinned clock back to the first build's time (the same-second case, review finding M1) and builds a third time, asserting the same folder and exit 0 again. After the folder assertions, the second and third calls also assert `reused` true and `result_present` false (review finding M1). The test does not count all entries of the out-root.
+ 
+ Change no product code in this task. Run only this test and save the output to `./artifacts/t1-red.log`.
+ 

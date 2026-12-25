@@ -106,7 +106,7 @@
     },
     {
       "id": "sc-handoff",
-      "name": "`/sc:handoff <session-log-path> [--output <file>]`: one session log to one handoff document (temporary v0)",
+      "name": "`/sc:handoff <session-log-path> [--output <file>]`: one session log to one handoff document (first version)",
       "audience": [
         "user",
         "sysop"

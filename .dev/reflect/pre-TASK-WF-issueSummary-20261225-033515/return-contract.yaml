@@ -1,0 +1,77 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/audit.log
+confidence_calibrated: 0.75
+escalation_rule_matched: 4
+onboarding_ran: false
+verdict: FAIL
+coverage_pct: 1.0
+coverage_pct_union: 0.913
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-004]
+best_practice_grade: 2
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+input_sha256:
+  tasklist: 16be07e367c5a56cb311dbd5aad8a4f8f1cab1780a85bd444216eb68a5e5c906
+  spec: 0f652012adc6ec43b7017399af94854c445d891c4a3d2008ee6acadb59bada45
+input_tree_sha256: 9a2e35deee9da8b06590c4f4d09b2fc73ed1930d1356c40dbc6531fa94b7c7a6
+input_tree_file_count: 33
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 90
+citations_revalidated: 90
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 13
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1442/.dev/reflect/pre-TASK-WF-issueSummary-20261225-033515/adversarial/adversarial
+adversarial_convergence_score: 0.875
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 10, label_high: 3, medium: 3, note: 1}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+telemetry:
+  t2_engine: panel
+  reviewers: [{id: t5a-1, requested: claude-sonnet-5-6, self_report: "claude-gw-tier1b[1m]"}, {id: t5b-1, requested: claude-haiku-5-5, self_report: "claude-gw-tier2[1m]"}]
+  identity_source: requested-pinned
+  identity_mismatch_suspected: false
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: 0.5697
+  findings_block_compliance_rate: 1.0
+  adversarial_convergence_status: BLOCKED_BY_INVARIANTS
+  unaddressed_invariants: [INV-001, INV-002]
+  status_reason: "partial because the debate is recorded as blocked by two serious fault-finding points (both carried into the merged findings); no citation was dropped"

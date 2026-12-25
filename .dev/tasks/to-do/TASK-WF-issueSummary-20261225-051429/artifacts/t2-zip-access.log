@@ -1,0 +1,8 @@
+small: path=/tmp/r1442/t2zip/small.zip size=2352245 bytes members=798 member=.dev/tasks/done/TASK-WF-tiers488-20261112-131345/source.md (5529 bytes)
+small: list_names median=0.0033s
+small: read_one median=0.0035s bytes_equal=yes
+small: search_one median=0.0035s hit_lines=0
+large: path=/tmp/r1442/t2zip/large.zip size=31591976 bytes members=3547 member=.dev/tasks/done/TASK-WF-writeTheP2Static-20261107-011441/source.md (6024 bytes)
+large: list_names median=0.0112s
+large: read_one median=0.0105s bytes_equal=yes
+large: search_one median=0.0112s hit_lines=0

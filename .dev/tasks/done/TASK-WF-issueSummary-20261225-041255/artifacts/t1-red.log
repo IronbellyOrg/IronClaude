@@ -1,0 +1,29 @@
+........................................................................ [ 29%]
+........................................................................ [ 59%]
+...................................................................FF... [ 89%]
+..........................                                               [100%]
+=================================== FAILURES ===================================
+_ test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background[background] _
+tests/sweep/test_asks.py:2927: in test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background
+    assert _open(tmp_path, records) == ["toolu_2"]
+E   AssertionError: assert ['toolu_1'] == ['toolu_2']
+E     
+E     At index 0 diff: 'toolu_1' != 'toolu_2'
+E     Use -v to get more diff
+_ test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background[moved] _
+tests/sweep/test_asks.py:2927: in test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background
+    assert _open(tmp_path, records) == ["toolu_2"]
+E   AssertionError: assert ['toolu_1'] == ['toolu_2']
+E     
+E     At index 0 diff: 'toolu_1' != 'toolu_2'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1758
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background[background]
+FAILED tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background[moved]
+2 failed, 240 passed, 1 warning in 8.28s

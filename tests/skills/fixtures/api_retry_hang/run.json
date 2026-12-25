@@ -1,0 +1,472 @@
+{
+  "cli_version": "2.1.358 (Claude Code)",
+  "date": "2026-12-25T06:21:57Z",
+  "results": [
+    {
+      "scenario": "error",
+      "session_id": "69dca187-1522-47df-a748-84d6dfb020e9",
+      "flags": [
+        "--bare",
+        "--ax-screen-reader",
+        "--session-id",
+        "69dca187-1522-47df-a748-84d6dfb020e9"
+      ],
+      "hang": {
+        "record_kinds_gained": [
+          "api-request",
+          "api-request-shape",
+          "assistant",
+          "attachment",
+          "user"
+        ],
+        "retry_records": 0,
+        "newest_retry": null,
+        "first_retry_after_prompt_seconds": null,
+        "attempts": [
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.0,
+            "ended_by": "api-request-shape",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.6,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.1,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 1.1,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 2.3,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 2.2,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 4.4,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 4.2,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 9.7,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 9.5,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 18.8,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 18.8,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.0,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 32.5,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.6,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.0,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 35.4,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 35.2,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.4,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.0,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 3.8,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": 0.0,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "error",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          }
+        ],
+        "client_ended_run": "assistant",
+        "client_ended_run_after_prompt_seconds": 180.2,
+        "client_ended_run_after_first_retry_seconds": null,
+        "current_run_retry_records_at_capture": 0,
+        "current_run_age_seconds_at_capture": null,
+        "reaches_mark_run_age_900": false,
+        "capture_seconds_after_prompt": 2400.2
+      },
+      "escapes": [
+        {
+          "sent_at": "2026-12-25T06:21:40.954+00:00",
+          "settled": true,
+          "settle_seconds": 0.0,
+          "record_kinds_gained": [],
+          "user_record_gained": false
+        }
+      ],
+      "answered_resume_prompt": true,
+      "requests": [
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "error",
+        "answer",
+        "answer"
+      ]
+    },
+    {
+      "scenario": "silent",
+      "session_id": "7aa2a810-e540-49f8-9896-4a5301a77aa8",
+      "flags": [
+        "--bare",
+        "--ax-screen-reader",
+        "--session-id",
+        "7aa2a810-e540-49f8-9896-4a5301a77aa8"
+      ],
+      "hang": {
+        "record_kinds_gained": [
+          "api-request",
+          "api-request-shape",
+          "attachment",
+          "user"
+        ],
+        "retry_records": 0,
+        "newest_retry": null,
+        "first_retry_after_prompt_seconds": null,
+        "attempts": [
+          {
+            "behaviour": "silent",
+            "silent_seconds": 0.0,
+            "ended_by": "api-request-shape",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 304.9,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 305.5,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 305.5,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 0.2,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 306.5,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 0.2,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 308.8,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 0.5,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 313.1,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 1.1,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 319.8,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 340.8,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": 339.6,
+            "ended_by": "api-request",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          },
+          {
+            "behaviour": "silent",
+            "silent_seconds": null,
+            "ended_by": "no record before the capture ended",
+            "request_timeout": false
+          }
+        ],
+        "client_ended_run": null,
+        "client_ended_run_after_prompt_seconds": null,
+        "client_ended_run_after_first_retry_seconds": null,
+        "current_run_retry_records_at_capture": 0,
+        "current_run_age_seconds_at_capture": null,
+        "reaches_mark_run_age_900": false,
+        "capture_seconds_after_prompt": 2400.1
+      },
+      "escapes": [
+        {
+          "sent_at": "2026-12-25T06:21:40.850+00:00",
+          "settled": true,
+          "settle_seconds": 0.2,
+          "record_kinds_gained": [],
+          "user_record_gained": false
+        },
+        {
+          "sent_at": "2026-12-25T06:21:46.057+00:00",
+          "settled": true,
+          "settle_seconds": 0.9,
+          "record_kinds_gained": [],
+          "user_record_gained": false
+        }
+      ],
+      "answered_resume_prompt": true,
+      "requests": [
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "silent",
+        "answer"
+      ]
+    },
+    {
+      "scenario": "slow",
+      "session_id": "bd8451a0-6c70-4432-b1b1-a85f0429be6f",
+      "flags": [
+        "--bare",
+        "--ax-screen-reader",
+        "--session-id",
+        "bd8451a0-6c70-4432-b1b1-a85f0429be6f"
+      ],
+      "reply_seen": true,
+      "reply_after_prompt_seconds": 1201.2,
+      "retry_records": 0,
+      "record_kinds_gained": [
+        "api-request",
+        "api-request-shape",
+        "assistant",
+        "attachment",
+        "system/turn_duration",
+        "user"
+      ],
+      "longest_seconds_without_assistant_or_user_record": 1200.2,
+      "requests": [
+        "error",
+        "slow",
+        "slow",
+        "slow"
+      ]
+    }
+  ]
+}

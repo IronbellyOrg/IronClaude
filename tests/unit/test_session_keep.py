@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import fcntl
 import importlib.util
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1325,3 +1327,196 @@ def test_the_preview_names_every_stale_entry_the_confirmation_covers(
     assert "  tab record: pane-9" in out
     assert "Type 3 to delete them" in out
     assert name.is_file() and tab.is_file()
+
+
+# --- linked project folders (sub-issue 1839) -------------------------------------
+# A linked entry of the projects folder is never followed, so a conversation behind
+# it cannot be told from one that is gone: the inventory is incomplete.
+
+
+def test_a_conversation_in_a_linked_project_folder_keeps_its_name(
+    projects: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    conversation = elsewhere / f"{sid(5)}.jsonl"
+    conversation.write_text("a conversation behind a link")
+    (projects / "linked-proj").symlink_to(elsewhere)
+    make(projects, 1, "mine", age_days=1, origin=None)  # the store is not empty
+    name = save(projects, REPO, "linked-name", sid(5))
+    os.utime(name, (NOW - 10 * DAY,) * 2)
+    result = run(projects)
+    assert result.scan_incomplete
+    assert result.stale_names == []
+    keep.print_prune(result, apply=False)
+    out = capsys.readouterr().out
+    assert "could not be read" in out
+    assert "linked-proj" in out
+    before = conversation.read_bytes()
+    run(projects, apply=True)
+    assert name.is_file()
+    assert conversation.read_bytes() == before
+
+
+def test_a_store_holding_only_a_linked_folder_is_not_called_empty(
+    projects: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / f"{sid(5)}.jsonl").write_text("a conversation behind a link")
+    (projects / "linked-proj").symlink_to(elsewhere)
+    result = run(projects)
+    # the flag still protects names; only the report sentence is held back
+    assert result.scan_incomplete and result.store_empty
+    assert result.stale_names == []
+    keep.print_prune(result, apply=False)
+    out = capsys.readouterr().out
+    assert "could not be read" in out
+    assert "linked-proj" in out
+    assert "No saved conversation found anywhere" not in out
+
+
+def test_a_folder_linked_after_the_plan_stops_the_delete(
+    projects: Path, tmp_path: Path
+) -> None:
+    old = make(projects, 1, "agent-old", age_days=40)
+    make(projects, 2, "mine", age_days=1, origin=None)
+    stale = save(projects, REPO, "gone-name", sid(9))
+    os.utime(stale, (NOW - 10 * DAY,) * 2)
+    result = run(projects)
+    assert len(result.candidates) == 1 and len(result.stale_names) == 1
+    empty = tmp_path / "empty-elsewhere"
+    empty.mkdir()
+    (projects / "late-link").symlink_to(empty)
+    keep.apply_plan(result, projects, projects.parent.parent, orca_dir(projects))
+    assert (projects / "-work-a" / f"{old}.jsonl").is_file()
+    assert (projects / REPO / "topics" / "agent-old.txt").is_file()
+    assert stale.is_file()
+    assert result.deleted == 0
+    assert result.removed_stale == 0
+    # the reason names the folder and says it is a link
+    assert any("linked" in line and "late-link" in line for line in result.skipped)
+
+
+def test_a_dangling_project_link_makes_the_inventory_incomplete(
+    projects: Path, tmp_path: Path
+) -> None:
+    (projects / "dangling").symlink_to(tmp_path / "nowhere")
+    assert not keep.transcripts(projects).complete
+    assert not keep.copies_of(projects, sid(1)).complete
+    assert keep.copies_of(projects, sid(1)).linked == ["dangling"]
+    assert keep.has_conversation(projects, sid(1))
+
+
+def test_a_hidden_project_link_changes_nothing(projects: Path, tmp_path: Path) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (projects / ".hidden-link").symlink_to(elsewhere)
+    assert keep.transcripts(projects).complete
+    assert not keep.has_conversation(projects, sid(1))
+
+
+def test_the_size_after_apply_counts_only_deleted_sessions(
+    projects: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home = projects.parent.parent
+    make(projects, 1, "auto-one", folder="-work-a")
+    second = make(projects, 2, "auto-two", folder="-work-b")
+    held = projects / "-work-b" / f"{second}.jsonl"
+    held.write_text("x" * 5000)
+    os.utime(held, (NOW - 40 * DAY,) * 2)
+    result = run(projects)
+    first, other = result.candidates
+    assert first.size != other.size
+    os.utime(held, (NOW, NOW))  # the second one changed after the plan: it stays
+    keep.apply_plan(result, projects, home, orca_dir(projects))
+    assert result.deleted == 1
+    assert result.deleted_size == first.size
+    keep.print_prune(result, apply=True)
+    after_apply = capsys.readouterr().out
+    keep.print_done(result)
+    done = capsys.readouterr().out
+    for text in (after_apply, done):
+        assert keep.human_size(first.size) in text
+        assert keep.human_size(result.total_size) not in text
+    # A fresh plan in which every candidate is held back: nothing deleted, 0 B.
+    os.utime(held, (NOW - 40 * DAY,) * 2)
+    result = run(projects)
+    assert len(result.candidates) == 1
+    os.utime(held, (NOW, NOW))
+    keep.apply_plan(result, projects, home, orca_dir(projects))
+    assert result.deleted == 0 and result.deleted_size == 0
+    keep.print_prune(result, apply=True)
+    after_apply = capsys.readouterr().out
+    keep.print_done(result)
+    done = capsys.readouterr().out
+    for text in (after_apply, done):
+        assert "Deleted 0 agent sessions (0 B)" in text
+
+
+# --- the session start hook writes the session id ---------------------------------
+
+
+def hook_session_id(tmp_path: Path, session: str) -> str:
+    """Run the hook with this session id, then read its env file in a new shell and
+    return what a child program of that shell sees. Fixed environment, never ours."""
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(home),
+        "CLAUDE_ENV_FILE": str(tmp_path / "env"),
+    }
+    subprocess.run(
+        ["bash", str(SKILL_DIR / "hooks" / "session-start.sh")],
+        input=json.dumps({"session_id": session}),
+        text=True,
+        cwd=tmp_path,
+        env=env,
+        timeout=30,
+        check=True,
+    )
+    read = subprocess.run(
+        [
+            "bash",
+            "-c",
+            '. "$CLAUDE_ENV_FILE"; python3 -c '
+            '"import os; print(os.environ.get(\\"CLAUDE_SESSION_ID\\", \\"\\"))"',
+        ],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env=env,
+        timeout=30,
+        check=True,
+    )
+    return read.stdout.rstrip("\n")
+
+
+def test_the_hook_exports_the_session_id(tmp_path: Path) -> None:
+    assert hook_session_id(tmp_path, sid(7)) == sid(7)
+
+
+def test_the_hook_quotes_the_session_id(tmp_path: Path) -> None:
+    risky = "x$(touch MARK)"
+    assert hook_session_id(tmp_path, risky) == risky
+    assert list(tmp_path.rglob("MARK")) == []
+
+
+# The line shape Claude Code 2.1.358 accepts when it copies the env file into the
+# environment of a PowerShell command without running it (pattern read out of the
+# installed program). One other line switches that copying off for the whole file.
+PLAIN_ASSIGNMENT = re.compile(
+    r"""^(?:[ \t]*(?:#.*)?|(?:export +|declare -x +)?([A-Za-z_]\w*)="""
+    r"""((?:[\w@%+=:,./-]|'[^'\0]*'|"(?:[^"\\$`\0]|\\[^\0])*")*))$"""
+)
+
+
+@pytest.mark.parametrize(
+    "session", [sid(7), "a b", "it's", "x$(touch MARK)", "caf\u00e9", 'say "hi"']
+)
+def test_the_hook_writes_a_plain_assignment(tmp_path: Path, session: str) -> None:
+    assert hook_session_id(tmp_path, session) == session
+    lines = (tmp_path / "env").read_text().splitlines()
+    assert len(lines) == 1
+    assert PLAIN_ASSIGNMENT.match(lines[0]), lines[0]

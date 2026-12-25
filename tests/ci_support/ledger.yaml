@@ -769,6 +769,195 @@
   revert_path: "not applicable (keep)"
   strategy: S-05
   approver: "COORD-IronClaude, 2026-12-23"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[>>-a >>> b]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[====-x ======= y]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_leaves_no_exact_short_or_repeating_marker[abcab-abcabcab]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_returns_marker_free_target_unchanged"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_returns_braces_target_unchanged"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_neutralize_bypass_default_marker_keeps_todays_form"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[bare-review]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[doc-completeness]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[edge-case-hunt]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[feasibility-probe]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[refactor-find]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[reflect-review]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[spec-completeness]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_target_holds_no_close_marker_per_lens[troubleshoot-hypothesis]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_marker_free_target_is_byte_identical"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_leaves_open_marker_in_target_unchanged"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_neutralises_custom_and_default_close_marker"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_neutralises_when_guard_is_off"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_assembled_prompt_uses_neutralize_bypass_by_module_name"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_stated_limit_marker_formed_at_start_join_survives"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_stated_limit_marker_formed_at_end_join_survives"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "COORD-IronClaude, 2026-12-25"
 - node_ids: ["tests/swarm/test_concurrency_python_only.py::test_swarm_package_exists"]
   action: keep
   destination: [big, swarm-inv]

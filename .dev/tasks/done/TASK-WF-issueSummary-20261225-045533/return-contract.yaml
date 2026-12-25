@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261225-045533
+plan_path: ./TASK-WF-issueSummary-20261225-045533.md
+source_path: ./source.md
+source_origin: .dev/issues/1740/issue-summary.md
+strategy: systematic
+depth: standard
+report_path: ./TASK-WF-issueSummary-20261225-045533.md
+reflect_status: "success; first review FAIL with 3 blocking findings, re-review 2 of 4 PASS (scoped: changed lines + prior blockers), final review after the Medium pass PASS"
+reflect_report_path: .dev/reflect/pre-issue-1740-20261225041456/REPORT.md
+handoff_action: none
+unresolved:
+  - "Follow-up candidate (Medium, final review F1, not repaired, Medium pass used): a checksum a record writes in mixed upper and lower case is not matched; stated in the plan and the user guide task. Report: .dev/reflect/pre-issue-1740-20261225041456/re-reviews/review-final.md"
+  - "Follow-up candidate (final review): no acceptance criterion tests the rule that unparsed search output counts as a failed check; the implementer adds one test."
+  - "Notes not repaired by design: M5, M6, M8 of the first review and F2 of review 2 (a failed second check reports kept, not failed)."
+  - "Owner's confirmation pending: the skip option keeps protecting a named file (coordinator answer msg_eaadbe34157c, msg_b7f0ad548544)."
+supersedes: TASK-WF-issueSummary-20261225-044251
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: cba03adba4079a84e9acfefedab522c38177e02bb1ac176efa0892cedfe3e705

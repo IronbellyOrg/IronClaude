@@ -1,0 +1,70 @@
+{
+  "schema": "handoff-scores/1",
+  "freeze_root": "e24a2847d64a7f673acad1f6a9cd7a69f73a79cb5a0bb9affe28e92ee0ac900a",
+  "case_ids": [
+    "m01",
+    "m02",
+    "m03",
+    "m04"
+  ],
+  "noise_range": null,
+  "served_as": [
+    [
+      "grok-4.7",
+      "grok-4.7-build"
+    ]
+  ],
+  "unservable_models": [],
+  "arms": {
+    "A-claude-haiku-5-5": {
+      "label": "adoptable",
+      "failed": [],
+      "runs": 8,
+      "invalid_runs": 0,
+      "calls": 105,
+      "invalid_calls": 0,
+      "kfr_mean": 0.9191176470588235,
+      "kfr_ci": [
+        0.821078431372549,
+        0.9754901960784313
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.6755924316585924,
+        1.0
+      ],
+      "p90_seconds": {
+        "reader": 35.764
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    },
+    "A-qwen4-max": {
+      "label": "adoptable",
+      "failed": [],
+      "runs": 8,
+      "invalid_runs": 0,
+      "calls": 98,
+      "invalid_calls": 0,
+      "kfr_mean": 0.9852941176470588,
+      "kfr_ci": [
+        0.9803921568627451,
+        0.9926470588235294
+      ],
+      "gate_failures": {},
+      "gate_free_ci": [
+        0.6755924316585924,
+        1.0
+      ],
+      "p90_seconds": {
+        "reader": 38.71
+      },
+      "support": {
+        "not_rated": "not rated: no item of its valid runs was put to the judges"
+      },
+      "against_c0": null
+    }
+  }
+}

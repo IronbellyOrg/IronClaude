@@ -1,0 +1,30 @@
+persona: qa
+model_class: haiku
+model: claude-haiku-5-5
+
+## Findings block
+
+```findings-v2
+{"id":"F1","severity":"MAJOR","blocking":true,"category":"missing-requirement","lens":"reflect-pre","claim":"Blocking (Decision): The plan claims existing- and new-workspace coverage, but adds no automatic caller. Mark delivery partial and identify the separate caller dependency; do not claim the full issue is delivered.","refs":["REQ-1368001","REQ-1368002"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":41,"line_end":41},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":76,"line_end":76},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":108,"line_end":108},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":133,"line_end":133},{"role":"spec","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/source.md","line_start":42,"line_end":43}]}
+{"id":"F2","severity":"MAJOR","blocking":true,"category":"contradiction","lens":"reflect-pre","claim":"Blocking (Decision): Task 5 halts before building the update command, contrary to the supplied direction to build and test now without switching it on. Separate implementation from activation and retain the unanswered policy gates.","refs":[],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":23,"line_end":25},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":100,"line_end":111}]}
+{"id":"F3","severity":"MAJOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"Medium: The forbidden-command grep has no defined pattern. Searching source words would match the required not-a-checkout state. Check executed Git arguments instead; an unavoidable failing test is not established.","refs":[],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":56,"line_end":56},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":113,"line_end":113}]}
+{"id":"F4","severity":"MAJOR","blocking":true,"category":"missing-requirement","lens":"reflect-pre","claim":"Blocking (Missing): Untracked-file collisions can make the merge fail after the update path is selected. The plan neither defines the blocked JSON result for that failure nor tests it, despite requiring blocked updates to be reported.","refs":["REQ-1368001","REQ-1368002","REQ-1368003"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":56,"line_end":58},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":106,"line_end":112},{"role":"spec","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/source.md","line_start":21,"line_end":21}]}
+{"id":"F5","severity":"MAJOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"Medium: The guide-test selector matches no existing tests, and the plan allows reporting no matches. It supplies no automated verification of the guide edit; explicitly perform the manual checks or name a real test.","refs":[],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":94,"line_end":96}]}
+{"id":"F6","severity":"MAJOR","blocking":true,"category":"contradiction","lens":"reflect-pre","claim":"Blocking (Decision): The two-file test restriction forbids three files required by Task 3's acceptance command. Resolve the restriction so the executor can run the mandatory regression check without violating the plan.","refs":[],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":27,"line_end":27},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":81,"line_end":82}]}
+{"id":"F7","severity":"MINOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"Note: Coverage omits the conditional requirement that scheduled jobs need their own installed copy if the owner refuses updating their checkout. Record it as deferred or external; Task 5 describes refusal but not that prerequisite.","refs":[],"citations":[{"role":"spec","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/source.md","line_start":12,"line_end":12},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":106,"line_end":106}]}
+{"id":"F8","severity":"MAJOR","blocking":true,"category":"contradiction","lens":"reflect-pre","claim":"Blocking (Decision): The prescribed status call can refresh and write index metadata, contradicting the no-index-change promise. Disable optional index writes and verify index preservation; current before-and-after checks miss it.","refs":[],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":36,"line_end":36},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":56,"line_end":58},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-issueSummary-20261225-025614/TASK-WF-issueSummary-20261225-025614.md","line_start":63,"line_end":64}]}
+```
+
+```yaml
+calibration:
+  card_confidence: 0.30
+  per_finding:
+    F1: 0.72
+    F2: 0.80
+    F3: 0.70
+    F4: 0.66
+    F5: 0.80
+    F6: 0.68
+    F7: 0.60
+    F8: 0.74
+```

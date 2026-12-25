@@ -8,7 +8,8 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-from datetime import datetime, timezone
+import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,7 @@ from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.asks import decision_store as ds
 from superclaude.cli.asks.commands import asks_group
 from superclaude.cli.asks.decision_store import append
+from superclaude.cli.engine.state import locked
 from superclaude.cli.review.decide import contract
 from superclaude.cli.sweep import probes
 from tests.asks import test_decision_consumers as consumers
@@ -446,6 +448,282 @@ def test_build_never_follows_an_existing_run_folder(world, tmp_path):
     code, out = run_json("build", ask_id(1), "--out-root", str(tmp_path / "runs"))
     assert (code, out["reason"]) == (2, "run_dir_exists")
     assert list((tmp_path / "elsewhere").iterdir()) == []
+
+
+def question_folders(out_root: Path) -> list[str]:
+    """The run folders of question 1 at the standard depth under ``out_root`` (issue 1646)."""
+    return sorted(
+        p.name for p in out_root.iterdir() if p.name.endswith("-q-000001-standard")
+    )
+
+
+def test_a_second_build_before_route_returns_the_first_run_folder(
+    world, tmp_path, monkeypatch
+):
+    # issue 1646: a build in a later second made a second run folder for the same question
+    seeded(world, dispatch_ask(1), classified(1))
+    code, first = build(world, tmp_path)
+    assert code == 0
+    request_file = Path(first["run_dir"]) / "request.json"
+    request_bytes = request_file.read_bytes()
+
+    # a later second, then the same second as the first build again
+    for now in (NOW + timedelta(seconds=2), NOW):
+        monkeypatch.setattr(dcm, "utc_now", lambda now=now: now)
+        code, again = build(world, tmp_path)
+        assert code == 0
+        assert again["run_dir"] == first["run_dir"]
+        assert again["request"] == first["request"]
+        assert request_file.read_bytes() == request_bytes
+        assert len(question_folders(tmp_path / "runs")) == 1
+        assert again["reused"] is True
+        assert again["result_present"] is False
+
+
+PATH_STEP = "Remove or rename that path, then run build again."
+OTHER_STAMP = "20261218T095900Z-q-000001-standard"
+
+
+def later(monkeypatch, seconds: int = 2):
+    monkeypatch.setattr(dcm, "utc_now", lambda: NOW + timedelta(seconds=seconds))
+
+
+def kept(root: Path) -> dict[str, object]:
+    """Every file (its bytes) and link (its target) under ``root``, the lock file left out."""
+    out: dict[str, object] = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            out[str(path)] = os.readlink(path)
+        elif path.is_file() and path.name != "build.lock":
+            out[str(path)] = path.read_bytes()
+    return out
+
+
+def rewrite_request(run_dir: Path, change) -> None:
+    path = run_dir / "request.json"
+    request = json.loads(path.read_text(encoding="utf-8"))
+    change(request)
+    path.write_text(json.dumps(request), encoding="utf-8")
+
+
+def halve(path: Path) -> None:
+    data = path.read_bytes()
+    path.write_bytes(data[: len(data) // 2])
+
+
+def as_link(run_dir: Path) -> None:
+    moved = run_dir.parent.parent / "moved"
+    run_dir.rename(moved)
+    run_dir.symlink_to(moved)
+
+
+def second_folder(run_dir: Path) -> None:
+    """A second intact folder of the same question and depth under another stamp."""
+    copy = run_dir.with_name(OTHER_STAMP)
+    copy.mkdir()
+    text = (run_dir / "request.json").read_text(encoding="utf-8")
+    (copy / "request.json").write_text(
+        text.replace(run_dir.name, OTHER_STAMP), encoding="utf-8"
+    )
+
+
+def half_result(run_dir: Path) -> None:
+    write_result(str(run_dir), result_json())
+    halve(run_dir / "result.json")
+
+
+NOT_REUSABLE = {
+    "request removed": lambda d: (d / "request.json").unlink(),
+    "request half written": lambda d: halve(d / "request.json"),
+    "request of another ask": lambda d: rewrite_request(
+        d, lambda r: r["origin"].update(ask_id=ask_id(2))
+    ),
+    "request of another folder": lambda d: rewrite_request(
+        d, lambda r: r.update(output_dir=str(d.parent / "another"))
+    ),
+    "folder is a link": as_link,
+    "two folders": second_folder,
+    "result half written": half_result,
+    "result is a list": lambda d: (d / "result.json").write_text("[]"),
+    "result is a dangling link": lambda d: (d / "result.json").symlink_to(
+        d.parent.parent / "no-such-result.json"
+    ),
+    "run started, no result": lambda d: (d / "run-clock.json").write_text("{}"),
+    "models written, no result": lambda d: (d / "models.jsonl").write_text("{}\n"),
+}
+
+
+@pytest.mark.parametrize("case", list(NOT_REUSABLE))
+def test_a_run_folder_that_is_not_intact_is_reported_and_not_reused(
+    world, tmp_path, monkeypatch, case
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build(world, tmp_path)
+    run_dir = Path(first["run_dir"])
+    NOT_REUSABLE[case](run_dir)
+    folders, files = question_folders(tmp_path / "runs"), kept(tmp_path)
+    later(monkeypatch)
+    code, out = build(world, tmp_path)
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert all(str(run_dir.with_name(name)) in out["detail"] for name in folders)
+    assert "run build again" in out["detail"]
+    assert question_folders(tmp_path / "runs") == folders  # no new run folder
+    assert kept(tmp_path) == files  # no file changed, no request written
+
+
+def test_a_stray_file_with_a_run_folder_name_does_not_block_the_folder(
+    world, tmp_path, monkeypatch
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build(world, tmp_path)
+    stray = tmp_path / "runs" / OTHER_STAMP
+    stray.write_bytes(b"keep")
+    later(monkeypatch)
+    code, out = build(world, tmp_path)
+    assert (code, out.get("run_dir"), out.get("reused")) == (0, first["run_dir"], True)
+    assert stray.read_bytes() == b"keep"  # a plain file is no run folder: left alone
+
+
+def refused_path(world, tmp_path, path: Path) -> None:
+    """``build`` refuses, names ``path`` and says what to do; no run folder is made."""
+    code, out = build(world, tmp_path)
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(path) in out["detail"]
+    assert out["detail"].endswith(PATH_STEP)
+    runs = tmp_path / "runs"
+    assert not runs.is_dir() or question_folders(runs) == []
+
+
+def test_build_never_opens_a_linked_lock_file(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "runs").mkdir()
+    lock = tmp_path / "runs" / "build.lock"
+    lock.symlink_to(tmp_path / "outside.lock")
+    refused_path(world, tmp_path, lock)
+    assert not (tmp_path / "outside.lock").exists()
+
+
+def test_build_never_follows_a_linked_out_root(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "runs").symlink_to(tmp_path / "elsewhere")
+    refused_path(world, tmp_path, tmp_path / "runs")
+    assert list((tmp_path / "elsewhere").iterdir()) == []
+
+
+def test_build_never_makes_the_target_of_a_dangling_out_root(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "runs").symlink_to(tmp_path / "gone")
+    refused_path(world, tmp_path, tmp_path / "runs")
+    assert not (tmp_path / "gone").exists()
+
+
+def test_build_refuses_an_out_root_that_is_a_file(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "runs").write_bytes(b"keep")
+    refused_path(world, tmp_path, tmp_path / "runs")
+    assert (tmp_path / "runs").read_bytes() == b"keep"
+
+
+def test_build_refuses_a_lock_file_that_is_a_folder(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    lock = tmp_path / "runs" / "build.lock"
+    lock.mkdir(parents=True)
+    refused_path(world, tmp_path, lock)
+    assert list(lock.iterdir()) == []
+
+
+def test_build_never_follows_a_linked_folder_above_the_out_root(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "linked").symlink_to(tmp_path / "elsewhere")
+    code, out = run_json(
+        "build", ask_id(1), "--out-root", str(tmp_path / "linked" / "runs")
+    )
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(tmp_path / "linked") in out["detail"]
+    assert out["detail"].endswith(PATH_STEP)
+    assert (
+        list((tmp_path / "elsewhere").iterdir()) == []
+    )  # nothing made behind the link
+
+
+def test_build_refuses_an_out_root_with_a_parent_step(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    root = tmp_path / "a" / ".." / "runs"
+    code, out = run_json("build", ask_id(1), "--out-root", str(root))
+    assert (code, out["reason"]) == (2, "run_dir_exists")
+    assert str(root) in out["detail"]
+    assert not (tmp_path / "a").exists() and not (tmp_path / "runs").exists()
+
+
+def test_a_build_waits_for_the_lock_and_then_makes_one_folder(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    got = []
+    worker = threading.Thread(target=lambda: got.append(build(world, tmp_path)))
+    with locked(runs / "build.lock", "build.lock"):
+        worker.start()
+        worker.join(0.5)
+        assert worker.is_alive() and question_folders(runs) == []  # it waits
+    worker.join(15)
+    assert not worker.is_alive()
+    code, first = got[0]
+    assert code == 0 and question_folders(runs) == [Path(first["run_dir"]).name]
+    code, second = build(world, tmp_path)
+    assert (code, second["run_dir"], second["reused"]) == (0, first["run_dir"], True)
+    assert len(question_folders(runs)) == 1
+
+
+def test_a_folder_with_an_unrouted_result_is_returned_and_routed_once(
+    world, tmp_path, monkeypatch
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build(world, tmp_path)
+    write_result(first["run_dir"], result_json())
+    later(monkeypatch)
+    code, again = build(world, tmp_path)
+    assert (code, again["run_dir"]) == (0, first["run_dir"])
+    assert (again["reused"], again["result_present"]) == (True, True)
+    assert route_at(again["run_dir"])[0] == 0
+    assert len(decided_of(world)) == 1
+
+
+def test_folders_of_another_question_and_depth_do_not_stop_a_fresh_build(
+    world, tmp_path, monkeypatch
+):
+    seeded(
+        world,
+        dispatch_ask(1),
+        classified(1),
+        dispatch_ask(2, question="Other question?"),
+        classified(2, question="Other question?"),
+    )
+    assert build(world, tmp_path, 2)[0] == 0
+    assert build_at(tmp_path, "--depth", "deep")[0] == 0
+    later(monkeypatch)
+    code, out = build(world, tmp_path)
+    assert (code, out["status"]) == (0, "built")
+    assert "reused" not in out
+    assert question_folders(tmp_path / "runs") == [Path(out["run_dir"]).name]
+
+
+def test_as_shipped_a_repeated_build_reuses_and_a_build_after_route_is_refused(
+    world, tmp_path, monkeypatch
+):
+    as_shipped(monkeypatch)
+    seeded(world, dispatch_ask(1), classified(1))
+    _, first = build_at(tmp_path)
+    later(monkeypatch)
+    code, again = build_at(tmp_path)
+    assert (code, again["run_dir"]) == (0, first["run_dir"])
+    assert (again["reused"], again["request"]["config"]) == (True, "v0")
+    write_result(again["run_dir"], result_at("standard", config="v0"))
+    assert route_at(again["run_dir"])[0] == 0
+    later(monkeypatch, 4)
+    code, out = build_at(tmp_path)
+    assert (code, out["reason"]) == (2, "already_decided")
 
 
 # ------------------------------------------------------------- the worker's checkout

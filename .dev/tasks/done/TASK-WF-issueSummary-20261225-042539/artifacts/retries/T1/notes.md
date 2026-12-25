@@ -1,0 +1,2 @@
+174d288f80accfcd842eece04b8f9d85dfb0f0a1
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:1102 ac=scope n,n,n,n The new comment says truthfully that a crash between the two writes leaves the check reading passed, so one later pause could switch the trial on a second time; this remainder comes from the write order the task brief prescribes. The words "mark it used here" do not say which line is meant (wording only).

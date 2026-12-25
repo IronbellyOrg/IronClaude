@@ -22,6 +22,7 @@ from typing import Any, Callable
 import synthetic_study as syn
 
 from superclaude.cli.review.decide.eval import cases, freeze, probes
+from superclaude.cli.review.decide.eval.proxy import port_for
 from superclaude.cli.review.decide.eval.runner_env import Deps
 
 ROOT = "fake-freeze-root-0001"
@@ -236,7 +237,7 @@ class Fakes:
         script: Path | None = None,
         **_: Any,
     ):
-        url = f"http://127.0.0.1:{41100 + slot}"
+        url = f"http://127.0.0.1:{port_for(slot)}"
         Path(logfile).write_text("", encoding="utf-8")  # the real proxy creates its log
         with self.lock:
             self.logs[url] = Path(logfile)

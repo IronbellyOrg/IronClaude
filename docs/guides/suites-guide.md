@@ -52,10 +52,11 @@ each suite below; see also §"Troubleshooting".
 | 12 | `eval_cli_doc_parity` | 3 | On-PR + nightly | Documented `eval run` flags stay in sync with `--help` |
 | 13 | `cli_eval_skill_contract` | 2 | On-PR + nightly | `/sc:cli-eval` command + skill + agents stay wired |
 | 14 | `suite_schema_guard` | 2 | On-PR + nightly | Every `suites/*.yaml` still loads + schema-validates |
+| 15 | `handoff_command_smoke` | 3 | On-demand, manual replay | `/sc:handoff` output shape, secret handling and missing-log failure |
 
-**Current discovery: 59 expanded evals across 15 suites**, including
+**Current discovery: 72 expanded evals across 18 suites**, including
 `real` (17) and `post_release_command_contract` (4), which are not listed
-in this historical table. All 15 suites ship as YAML files in
+in this historical table. All 18 suites ship as YAML files in
 `src/superclaude/cli/eval/suites/`. Verified with `uv run superclaude eval list`.
 (Suites #12–#14 ship with the `/sc:cli-eval` skill.)
 

@@ -514,6 +514,274 @@ def test_detached_parent_defers_completion_to_actual_child(
         _assert_completion_bundle(control_root, out, spec, bundle_root=copied)
 
 
+def _patch_launch(monkeypatch, tmp_path):
+    """Patch tmux so the parent records its launch request and starts nothing."""
+    env = _child_env(tmp_path)
+    monkeypatch.setenv("HOME", env["HOME"])
+    requests = []
+    monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
+
+    def launch(job_id, argv, **kwargs):
+        requests.append((argv, kwargs["cwd"]))
+        return swarm_tmux.session_name(job_id)
+
+    monkeypatch.setattr(swarm_tmux, "launch_detached", launch)
+    return env, requests
+
+
+def _invoke_run(args):
+    from click.testing import CliRunner
+
+    from superclaude.cli.swarm.commands import run_cmd
+
+    return CliRunner().invoke(run_cmd, args)
+
+
+def _lens_target(tmp_path):
+    target = tmp_path / "lens-target.txt"
+    target.write_text("Review this isolated detached option target.\n" * 10)
+    return target
+
+
+def test_detached_lens_run_carries_the_four_job_options(tmp_path, monkeypatch):
+    env, requests = _patch_launch(monkeypatch, tmp_path)
+    out = tmp_path / "out"
+    parent = _invoke_run(
+        [
+            "--lens",
+            "bare-review",
+            "--detached",
+            "--transport",
+            "stub",
+            "--target",
+            str(_lens_target(tmp_path)),
+            "--output",
+            str(out),
+            "--reviewers",
+            "4",
+            "--target-line-cap",
+            "100",
+            "--timeout-sec",
+            "30",
+            "--label",
+            "L",
+        ]
+    )
+    assert parent.exit_code == 0, parent.output
+    staged = json.loads((out / ".swarm-detached-spec.json").read_text())
+    assert staged["workers"]["count"] == 4
+    assert len(staged["workers"]["models"]) == 4
+    assert staged["target"]["truncation"]["line_cap"] == 100
+    assert staged["workers"]["timeout_sec"] == 30
+    assert staged["caller"]["invocation_label"] == "L"
+    assert staged["normalization"]["recipe_args"]["caller_label"] == "L"
+    assert len(requests) == 1
+    argv, cwd = requests[0]
+    # Run the recorded request as it is: the child must see the same job.
+    child = subprocess.run(
+        argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=30
+    )
+    assert child.returncode == 0, child.stdout + child.stderr
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["preflight"]["workers_requested"] == 4
+
+
+def test_detached_job_file_without_options_keeps_job_values(tmp_path, monkeypatch):
+    _, requests = _patch_launch(monkeypatch, tmp_path)
+    spec, path = _completion_spec(tmp_path)
+    parent = _invoke_run([str(path), "--detached"])
+    assert parent.exit_code == 0, parent.output
+    assert len(requests) == 1
+    staged = json.loads(
+        (Path(spec["output"]["dir"]) / ".swarm-detached-spec.json").read_text()
+    )
+    assert staged["workers"] == spec["workers"]
+    assert staged["target"]["truncation"] == spec["target"]["truncation"]
+    assert staged["caller"] == spec["caller"]
+    assert staged["normalization"] == spec["normalization"]
+
+
+def test_detached_reviewers_out_of_range_is_refused_before_launch(
+    tmp_path, monkeypatch
+):
+    _, requests = _patch_launch(monkeypatch, tmp_path)
+    out = tmp_path / "out"
+    parent = _invoke_run(
+        [
+            "--lens",
+            "bare-review",
+            "--detached",
+            "--transport",
+            "stub",
+            "--target",
+            str(_lens_target(tmp_path)),
+            "--output",
+            str(out),
+            "--reviewers",
+            "9",
+        ]
+    )
+    assert parent.exit_code == 2, parent.output
+    assert requests == []
+    assert not (out / ".swarm-detached-spec.json").exists()
+
+
+def test_detached_relative_target_is_staged_absolute_and_found(tmp_path, monkeypatch):
+    env, requests = _patch_launch(monkeypatch, tmp_path)
+    spec, path = _completion_spec(tmp_path)
+    out = tmp_path / "out"
+    monkeypatch.chdir(tmp_path)
+    parent = _invoke_run(
+        [str(path), "--detached", "--target", "target with spaces.txt"]
+        + ["--output", str(out)]
+    )
+    assert parent.exit_code == 0, parent.output
+    absolute = str(tmp_path / "target with spaces.txt")
+    staged = json.loads((out / ".swarm-detached-spec.json").read_text())
+    assert staged["target"]["path"] == absolute
+    argv, cwd = requests[0]
+    # The child starts in the output folder, where the relative name is absent.
+    child = subprocess.run(
+        argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=30
+    )
+    assert child.returncode == 0, child.stdout + child.stderr
+    contract = yaml.safe_load((out / "return-contract.yaml").read_text())
+    assert contract["status"] == "success"
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["target"]["path"] == absolute
+
+
+def test_detached_absolute_target_is_staged_as_given(tmp_path, monkeypatch):
+    _, requests = _patch_launch(monkeypatch, tmp_path)
+    spec, path = _completion_spec(tmp_path)
+    out = tmp_path / "out"
+    monkeypatch.chdir(tmp_path)
+    given = str(tmp_path / "target with spaces.txt")
+    parent = _invoke_run(
+        [str(path), "--detached", "--target", given, "--output", str(out)]
+    )
+    assert parent.exit_code == 0, parent.output
+    assert len(requests) == 1
+    staged = json.loads((out / ".swarm-detached-spec.json").read_text())
+    assert staged["target"]["path"] == given
+
+
+def _tree(root):
+    return sorted(str(p) for p in root.rglob("*"))
+
+
+def _refused_before_launch(tmp_path, monkeypatch, change):
+    """Run a changed job with --detached; return the result after the no-trace checks."""
+    _, requests = _patch_launch(monkeypatch, tmp_path)
+    spec, path = _completion_spec(tmp_path)
+    change(spec)
+    path.write_text(json.dumps(spec))
+    assert not Path(spec["output"]["dir"]).exists()
+    before = _tree(tmp_path)
+    parent = _invoke_run([str(path), "--detached"])
+    assert parent.exit_code == 1, parent.output
+    assert requests == []
+    assert _tree(tmp_path) == before
+    return parent
+
+
+def test_detached_parent_refuses_a_too_small_target(tmp_path, monkeypatch):
+    def change(spec):
+        Path(spec["target"]["path"]).write_text("tiny\n")
+
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+    assert "imm4.target_too_small" in parent.output
+
+
+def test_detached_parent_refuses_a_job_the_schema_refuses(tmp_path, monkeypatch):
+    def change(spec):
+        spec["not_a_job_field"] = 1
+
+    _refused_before_launch(tmp_path, monkeypatch, change)
+
+
+def test_detached_parent_refuses_an_empty_model_list(tmp_path, monkeypatch):
+    def change(spec):
+        spec["transport"]["kind"] = "openai_compat"
+        spec["workers"]["models"] = []
+
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+    assert "inv007.env_missing" in parent.output
+    assert list(tmp_path.rglob("return-contract.yaml")) == []
+
+
+def test_detached_parent_check_does_not_write_into_the_staged_job(
+    tmp_path, monkeypatch
+):
+    from superclaude.cli.swarm.schema import CANONICAL_INJECTION_GUARD_SENTENCE
+
+    _, requests = _patch_launch(monkeypatch, tmp_path)
+    spec, path = _completion_spec(tmp_path)
+    prompts = tmp_path / "prompts"
+    prompts.mkdir()
+    (prompts / "system.txt").write_text(
+        "Reviewer. " + CANONICAL_INJECTION_GUARD_SENTENCE
+    )
+    (prompts / "user.txt").write_text("Review: {{target}}")
+    (prompts / "meta.yaml").write_text("variables: {}\n")
+    spec["lens"] = "custom"
+    spec["custom_prompt_dir"] = str(prompts)
+    spec["prompt"]["system"] = ""
+    spec["prompt"]["user_template"] = ""
+    path.write_text(json.dumps(spec))
+    parent = _invoke_run([str(path), "--detached"])
+    assert parent.exit_code == 0, parent.output
+    assert len(requests) == 1
+    staged = json.loads(
+        (Path(spec["output"]["dir"]) / ".swarm-detached-spec.json").read_text()
+    )
+    # The folder's text differs from the job's empty fields, so a check that
+    # wrote into the staged job would show here.
+    assert staged["prompt"]["system"] == ""
+    assert staged["prompt"]["user_template"] == ""
+
+
+def test_detached_staged_job_never_holds_the_server_key(tmp_path, monkeypatch):
+    _, requests = _patch_launch(monkeypatch, tmp_path)
+    marker = "marker-value-that-must-not-be-staged"
+    monkeypatch.setenv("T2ProxyKey", marker)
+    monkeypatch.setenv("T2ProxyUrl", "http://127.0.0.1:9")
+    for index in (1, 2, 3):
+        monkeypatch.setenv(f"T2Model0{index}", f"practice-model-{index}")
+    spec, path = _completion_spec(tmp_path)
+    spec["transport"]["kind"] = "openai_compat"
+    path.write_text(json.dumps(spec))
+    parent = _invoke_run([str(path), "--detached"])
+    assert parent.exit_code == 0, parent.output
+    assert len(requests) == 1
+    staged_text = (
+        Path(spec["output"]["dir"]) / ".swarm-detached-spec.json"
+    ).read_text()
+    assert marker not in staged_text
+
+
+def test_detached_missing_server_settings_are_seen_only_by_the_child(
+    tmp_path, monkeypatch
+):
+    """Pins today's limit: the parent check does not build the transport."""
+    env, requests = _patch_launch(monkeypatch, tmp_path)
+    for name in ("T2ProxyUrl", "T2ProxyKey"):
+        monkeypatch.delenv(name, raising=False)
+    spec, path = _completion_spec(tmp_path)
+    spec["transport"]["kind"] = "openai_compat"
+    path.write_text(json.dumps(spec))
+    parent = _invoke_run([str(path), "--detached"])
+    assert parent.exit_code == 0, parent.output
+    argv, cwd = requests[0]
+    # The child gets no server settings, so it stops before any request is made.
+    child = subprocess.run(
+        argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=30
+    )
+    assert child.returncode == 1, child.stdout + child.stderr
+    assert "T2 proxy env contract incomplete" in child.stdout + child.stderr
+    assert not (Path(spec["output"]["dir"]) / "done.json").exists()
+
+
 @requires_tmux
 @pytest.mark.skipif(
     not NOT_NESTED, reason="nested tmux does not support detached launch"
