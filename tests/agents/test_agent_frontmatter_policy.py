@@ -250,8 +250,9 @@ _BODY_SHA256 = {
     "audit-validator": "5b0f1a7d6fac8c54dceae5cc74dda770fff6551e360d30fcf6f0d7b0d35ea07c",
     # Issue 1793: the agent is now the blind second reviewer of /sc:auggie-review, with no
     # shell and no write tool. Owner's yes to the new text and to refreshing this pin:
-    # "1793 - yes.", chat, 2026-12-25, relayed by the coordinator.
-    "auggie-reviewer": "b0b9c7c65dfd4163be6b9ecb6e7481f8f4b17604fb360de1ffbd12c6e2c744ba",
+    # "1793 - yes.", chat, 2026-12-25, relayed by the coordinator. Refreshed once more for
+    # the rule that lets the agent ask for a copy of a file outside the diff.
+    "auggie-reviewer": "6bf9b512ef1bb99b30780b060db3e8c3f97f60d0837dda5b4147fbe022849171",
     "backend-architect": "b3ea59305ca332d9d8d2d0326e09ce997de885167051e2bf52fae8e52496d961",
     "confidence-calibrator": "6ae391699c53c6ab9fa3d4db6d663b62f7f10056628256df974a7e975514abfc",
     # Issue 1689: the "Model Preference" text now says the session's model. Owner's yes to

@@ -59,7 +59,7 @@ threads; `sc:pr-submit` owns the one clamped remediation cycle and any PR follow
 
 ### Review status (what may be reported)
 
-The fallback review returns a status, and the status decides what `sc:pr-submit` reports:
+The fallback review returns a status. It decides what the summary of `sc:pr-submit` says, not the stored end state (until the state machine reads the status, `terminal_clean` can still be stored when the review was `partial`):
 
 - Only a review with status `success` may be reported as clean.
 - `partial` with verified findings: repair as usual, still say that the review was incomplete, and name what was not reviewed.

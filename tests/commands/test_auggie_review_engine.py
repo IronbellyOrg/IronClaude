@@ -220,6 +220,10 @@ def test_skill_pinned_commits():
         "`git rev-parse <merge commit>^1`",
         "for any other pull request, `baseRefOid`",
         "Never a branch name and never today's branch tip.",
+        # the base of an open pull request is fetched too, or the merge-base command fails
+        "`git fetch --no-tags origin <baseRefOid>`",
+        "`git cat-file -e <baseRefOid>^{commit}`",
+        "if that fetch fails, stop with status `failed`",
         "`git merge-base <base side> <head>`",
         "No checkout, branch or worktree is made.",
     ):
@@ -288,7 +292,9 @@ def test_skill_required_input_and_output_contract():
 # --- Task 3: SKILL Wave 1 ---------------------------------------------------
 
 WAVE1 = section(SKILL, "### Wave 1: Collect Inputs")
-NAME_SEARCH = "`git grep -n -w -F -C 10 -f <evidence>/names.txt <head>`"
+NAME_SEARCH = (
+    "`git grep -n -w -F -C 10 -f <evidence>/names.txt <head> -- . ':(exclude).dev'`"
+)
 
 
 def test_wave1_one_diff_command_per_mode():
@@ -403,6 +409,9 @@ def test_wave1_name_search():
         "This step runs before the first pass of Wave 2.",
         "at most 40 names, each at least 4 characters long",
         "No name from the change is typed into a command.",
+        "A common word (for example `line`, `HEAD` or `PASS`)",
+        "leave `.dev/` out",
+        "Only when every reviewed file is under `.dev/`",
         "over 256 KiB",
         "`-C 0` in place of `-C 10`",
         "first 2000 lines only",
@@ -556,6 +565,43 @@ def test_copy_block_writes_flat_numbered_copies(tmp_path):
         odd: "odd new\n",
     }
     assert revs["deleted.txt"] == base and revs["changed.txt"] == head
+
+
+def test_copy_block_run_again_appends_and_never_reuses_a_number(tmp_path):
+    repo = _repo(tmp_path)
+    for name in ("a.txt", "b.txt", "c.txt"):
+        (repo / name).write_text(f"{name}\n")
+    head = _commit_all(repo, "head")
+    ev = tmp_path / "evidence"
+    ev.mkdir()
+    block = (
+        _copy_block()
+        .replace("<evidence>", str(ev))
+        .replace("<head>", head)
+        .replace("<merge base>", head)
+    )
+
+    def run(paths: list[str]) -> None:
+        (ev / "paths.tsv").write_text("".join(f"A\t{p}\n" for p in paths))
+        subprocess.run(
+            ["bash", "-c", block], cwd=repo, check=True, env={**os.environ, **_GIT_ENV}
+        )
+
+    # A path git cannot show uses up its number and gets no row in the manifest.
+    run(["a.txt", "missing.txt", "b.txt"])
+    first = {p.name: p.read_bytes() for p in ev.glob("0*.txt")}
+    assert first["0001.txt"] == b"a.txt\n" and first["0003.txt"] == b"b.txt\n"
+    run(["c.txt"])  # the same block, unchanged: it goes on after the last number
+    assert {p.name: p.read_bytes() for p in ev.glob("0*.txt")} == {
+        **first,
+        "0004.txt": b"c.txt\n",
+    }
+    rows = [ln.split("\t") for ln in (ev / "manifest.tsv").read_text().splitlines()]
+    assert [(r[0], r[2]) for r in rows] == [
+        ("0001.txt", "a.txt"),
+        ("0003.txt", "b.txt"),
+        ("0004.txt", "c.txt"),
+    ]
 
 
 def _changed_files(repo: Path, landed: str, head: str) -> list[str]:
@@ -1039,6 +1085,17 @@ def test_every_command_of_the_skill_is_covered_by_allowed_tools():
     assert any(c.startswith("git show ") for c in commands), "the copy block is read"
     for command in commands:
         assert any(fnmatch.fnmatchcase(command, p) for p in patterns), command
+    # The other direction: no pattern allows a command the skill never shows.
+    # A bare program name (`mkdir`) counts here, so the trailing space is added.
+    shown = [c for c in _commands(SKILL) if c not in NOT_RUN]
+    for pattern in patterns:
+        assert any(
+            fnmatch.fnmatchcase(c, pattern) or fnmatch.fnmatchcase(c + " ", pattern)
+            for c in shown
+        ), pattern
+    assert not any(
+        fnmatch.fnmatchcase("git diff --no-index /etc/a /etc/b", p) for p in patterns
+    )
     for banned in NOT_RUN[:3]:
         assert not any(fnmatch.fnmatchcase(banned, p) for p in patterns), banned
     assert not any(fnmatch.fnmatchcase("gh pr review 12", p) for p in patterns)
@@ -1298,6 +1355,10 @@ def test_agent_data_rule_and_reading_rule_for_numbered_copies():
         in reading
     )
     assert "When `checkout_is_reviewed` is `no`" in reading
+    # A caller outside the diff: the agent asks, the lead adds the copy and runs it again.
+    ask = "`not_covered` as `needs a copy of <path>`"
+    assert ask in reading and ask in _bullet(WAVE2, "**Copies asked for.**")
+    assert "never gets more than two agent runs" in WAVE2
 
 
 def test_agent_has_no_skip_list_and_no_copy_of_the_finding_shape():

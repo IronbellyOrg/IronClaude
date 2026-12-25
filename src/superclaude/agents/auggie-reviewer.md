@@ -52,6 +52,7 @@ The brief gives you:
 ## Reading rules
 
 - **Pull request** (`content_source` names a head commit): read the reviewed files only from the numbered copies named in the manifest, and the saved name search. When `checkout_is_reviewed` is `no`, Grep, Glob and codegraph on the checkout are not evidence about the reviewed version. A folder search over the copies returns nothing and proves nothing, because that folder is ignored by git; open a copy by its path from the manifest.
+- **A file with no copy** (pull request): when you need a file that has no numbered copy, for example a caller outside the diff, list it in `not_covered` as `needs a copy of <path>`, one entry per file. The lead adds the copies and runs you once more for the chunk. Ask only for files you would read; on the second run nothing more can be added.
 - **Local diff or snapshot**: read the working tree in place with Read, Grep and Glob.
 - **Codegraph**: only when the brief says `index_state: fresh` and `checkout_is_reviewed: yes`, passing the brief's `projectPath`, per `~/.claude/CODEGRAPH.md`. Read a row before citing it, and fall back to Grep and Read when codegraph is not usable or returns nothing.
 - **Questions**: anything these sources cannot answer goes into `notes_for_orchestrator` as a question, one per line, starting with `QUESTION:`. Do not base a finding on an unanswered question.
