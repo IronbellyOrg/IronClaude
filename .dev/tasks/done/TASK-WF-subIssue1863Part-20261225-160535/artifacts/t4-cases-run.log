@@ -1,0 +1,19 @@
+$ uv run python .dev/eval-workspaces/exp-finding-followups/notes.py   (run 1)
+pool_size=63 removed_by_floor=85 files=784 findings=1607 skipped=198 unparsed=30 mismatches=0
+rc=0
+$ sha256sum .dev/eval-workspaces/exp-finding-followups/cases.json
+47d1a1dd4129dd9059cf417abae0550865550a7a233b3aa95b1b6971099d772f  .dev/eval-workspaces/exp-finding-followups/cases.json
+$ uv run python .dev/eval-workspaces/exp-finding-followups/notes.py   (run 2)
+pool_size=63 removed_by_floor=85 files=784 findings=1607 skipped=198 unparsed=30 mismatches=0
+rc=0
+$ sha256sum .dev/eval-workspaces/exp-finding-followups/cases.json
+47d1a1dd4129dd9059cf417abae0550865550a7a233b3aa95b1b6971099d772f  .dev/eval-workspaces/exp-finding-followups/cases.json
+$ uv run python ./artifacts/t4-check.py .dev/eval-workspaces/exp-finding-followups <repository>
+line_check files=784 list_notes paths=784 expected=784 mismatches=0: ok
+roles stage1=15 stage2=15 pilot=3 (30 with a stage role, 3 pilot): ok
+kept plus not_assessed equals the number of findings for each of the 33 packages (kept=349 not_assessed=247): ok
+age_groups {'14-20': 18, '21+': 8, '7-13': 323} sum=349: ok
+cases.json lines=47 bytes=44648 (limits 1000 lines, 200000 bytes): ok
+pool_size=63 removed_by_floor=85 no_landing_commit=0 packages_with_a_finding=148 packages_with_notes=149
+pool plus removed plus no-landing equals the packages with a finding (a package with no finding is in no list): ok
+rc=0
