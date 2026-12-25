@@ -92,11 +92,12 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional, Sequence
 
 import httpx
 
 from superclaude.cli.swarm.config import (
+    LENS_PLACEHOLDER_MODEL_PREFIX,
     T2_MODEL_ENV_PREFIX,
     T2_MODEL_MAX_SLOTS,
     T2_PROXY_KEY_ENV,
@@ -110,6 +111,8 @@ __all__ = [
     "TransportEnvError",
     "read_env",
     "read_env_for_pool",
+    "real_model_names",
+    "without_skipped_models",
 ]
 
 
@@ -181,6 +184,25 @@ class TransportConfig:
     models: tuple[str, ...]
 
 
+def real_model_names(models: Iterable[str]) -> list[str]:
+    """Return the real names of a job's model list, in the given order.
+
+    Each name is stripped first; an empty name and a ``--lens`` placeholder
+    name (one that starts with ``LENS_PLACEHOLDER_MODEL_PREFIX``) are dropped.
+    """
+    stripped = [(name or "").strip() for name in models]
+    return [
+        name
+        for name in stripped
+        if name and not name.startswith(LENS_PLACEHOLDER_MODEL_PREFIX)
+    ]
+
+
+def without_skipped_models(models: Iterable[str]) -> list[str]:
+    """Drop every name that holds ``glm`` in any letter case (never handed out)."""
+    return [name for name in models if "glm" not in name.lower()]
+
+
 def read_env_for_pool(
     *,
     model_prefix: str,
@@ -188,6 +210,7 @@ def read_env_for_pool(
     proxy_url_env: str,
     proxy_key_env: str,
     env: Optional[Mapping[str, str]] = None,
+    pool_models: Optional[Sequence[str]] = None,
 ) -> TransportConfig:
     """Read an OpenAI-compatible proxy env contract for a named model pool.
 
@@ -202,22 +225,33 @@ def read_env_for_pool(
         proxy_url_env: env-var NAME carrying the base URL.
         proxy_key_env: env-var NAME carrying the API key.
         env: optional mapping (defaults to ``os.environ``).
+        pool_models: optional model names. When given, they form the pool in
+            the given order (stripped, empty names dropped) and the numbered
+            slots are not read. ``None`` reads the slots.
 
-    A slot holding a GLM model is skipped, so this reader never hands out GLM.
+    A slot or a given name holding a GLM model is skipped, so this reader
+    never hands out GLM.
 
     Raises:
         TransportEnvError: when the url/key is unset/empty, or when no
-            ``f"{model_prefix}{index}"`` slot holds a non-empty, non-GLM value.
+            ``f"{model_prefix}{index}"`` slot holds a non-empty, non-GLM value
+            (with ``pool_models``: when no given name is usable; the error then
+            names ``workers.models``).
     """
     env_map: Mapping[str, str] = env if env is not None else os.environ
     base_url = (env_map.get(proxy_url_env) or "").strip()
     api_key = (env_map.get(proxy_key_env) or "").strip()
 
-    models: list[str] = []
-    for index in range(1, max_slots + 1):
-        value = (env_map.get(f"{model_prefix}{index}") or "").strip()
-        if value and "glm" not in value.lower():
-            models.append(value)
+    if pool_models is None:
+        candidates = [
+            (env_map.get(f"{model_prefix}{index}") or "").strip()
+            for index in range(1, max_slots + 1)
+        ]
+        models_source = f"{model_prefix}1..{max_slots}"
+    else:
+        candidates = [(name or "").strip() for name in pool_models]
+        models_source = "workers.models"
+    models = without_skipped_models(name for name in candidates if name)
 
     missing: list[str] = []
     if not base_url:
@@ -225,7 +259,7 @@ def read_env_for_pool(
     if not api_key:
         missing.append(proxy_key_env)
     if not models:
-        missing.append(f"{model_prefix}1..{max_slots}")
+        missing.append(models_source)
 
     if missing:
         raise TransportEnvError(tuple(missing))
@@ -423,12 +457,16 @@ class OpenAICompatTransport:
             # None because no HTTP response was received. ``httpx.TimeoutException``
             # is a ``RequestError`` subclass but is handled above, so this
             # branch is the "other network/transport" bucket only.
+            # The saved answer is the error's class name, never its text: the
+            # text of a key with an inner line break holds the whole key, and
+            # the text of an address with an unsupported scheme holds part of
+            # the address. The run writes this answer to a ``.raw.md`` file.
             elapsed_ms = int((time.monotonic() - start) * 1000)
             return self._build_result(
                 status="proxy_error",
                 http_code=None,
                 elapsed_ms=elapsed_ms,
-                body=str(exc),
+                body=type(exc).__name__,
             )
 
         elapsed_ms = int((time.monotonic() - start) * 1000)

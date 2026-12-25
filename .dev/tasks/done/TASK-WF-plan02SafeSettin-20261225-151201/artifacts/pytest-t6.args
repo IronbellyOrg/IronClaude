@@ -1,0 +1,7 @@
+tests/cli/test_settings_write_safety.py
+tests/cli/test_install_hooks.py
+tests/cli/test_install_user_setup.py
+tests/cli/test_install_keep.py
+-q
+-p
+no:cacheprovider

@@ -4,6 +4,20 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `settings.json` is rewritten and backed up safely, and a linked hook script is saved first (sub-issue 1800 of issue 1766)
+
+- A rewritten `~/.claude/settings.json` keeps its permission bits, whatever the system's default is; a `settings.json` the installer creates is private (mode 600).
+- A `settings.json` that is a symbolic link stays a link and the file it points to is rewritten. A link that points to a read-only place now makes the step fail with a message instead of being replaced by a plain file.
+- Settings backups (`settings.json.bak.<time>`) are private while they are written. A second backup in the same second gets `-2`, `-3` added to its name instead of replacing the first. A backup that cannot be made stops the write and is reported.
+- A `settings.json` that is not valid UTF-8 is reported (`refusing to write`, `left untouched`) instead of ending in a traceback.
+- The rules step prints the path of the settings backup it made.
+- A hook script in `~/.claude/hooks/` that is a symbolic link has its differing file saved next to the link before `superclaude update` or `superclaude install --force` updates it. A dangling link is reported as failed and nothing is written through it.
+- A copy saved before an overwrite (`<name>.bak.<time>`, for a command, rule, output-style, core, agent or template file and for a linked hook script) is created only when its name is free. When another installer run took the name in the same instant, the file is left as it is and reported as failed (for a linked hook script, with the file name and the error) instead of that run's copy being replaced. A saved copy is created private (mode 600) and ends with the mode of the file it was copied from.
+- Earlier installs may have left `settings.json` and its backups readable by other users of the machine. The installer does not repair this; `chmod 600 ~/.claude/settings.json ~/.claude/settings.json.bak.*` does.
+- Running the installer with `sudo` in the user's home is unsupported.
+- The same backup change in the retention script of the ccsession skill reaches an existing installation with `superclaude update` or `superclaude install --force`, not with a plain `superclaude install`.
+- Accepted limits: settings backups are never deleted, and two installers started in the same instant can pick the same backup name, in which case the second fails and can be run again.
+
 ### Changed: reinstalling a skill no longer deletes first (sub-issue 1799 of issue 1766)
 
 - `superclaude install-skill` accepts only the name of a skill the package ships. A name such as `..`, `.`, an empty name, a name with a slash or a full path is answered with `Skill '<name>' not found` and nothing is changed.

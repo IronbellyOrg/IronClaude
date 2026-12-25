@@ -26,7 +26,8 @@ directory.
         written when managed settings already set the key (they win), when the
         file is not valid JSON, or when the value is not a whole number. A copy
         of an existing file is saved first as settings.json.bak.<UTC stamp>
-        (with -2, -3 added when that name is taken).
+        (with -2, -3 added while that name is taken); when the copy cannot be
+        made, the settings file is not written.
     retention.py check [<settings.json>]
         Print one line, and only when the value Claude Code will use is below
         MIN_DAYS, saying what it is, who set it and what to do. Prints nothing
@@ -173,7 +174,17 @@ def write_settings(target: Path, data: dict):
         while os.path.lexists(backup):  # a dangling link at the name is taken too
             n += 1
             backup = target.with_name("%s.bak.%s-%d" % (target.name, stamp, n))
-        shutil.copy2(target, backup)
+        # copy2 sets the mode last, so the backup is created first, private and
+        # only if new: a taken name raises and is left alone.
+        backup.touch(mode=0o600, exist_ok=False)
+        try:
+            shutil.copy2(target, backup)
+        except BaseException:
+            try:
+                backup.unlink()  # only the file this call created
+            except OSError:
+                pass
+            raise
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, staged = tempfile.mkstemp(dir=str(target.parent), prefix=".settings-")
     try:

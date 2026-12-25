@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from click.testing import CliRunner
 
 from superclaude.cli.eval import commands as commands_module
@@ -525,6 +526,33 @@ def test_suite_load_error_exits_2_and_creates_no_folders(
     assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
     assert "SchemaError" in result.stderr
     assert not (allowlisted_output_dir / "le").exists()
+
+
+def test_repeated_eval_id_exits_2_and_creates_no_folders(
+    clean_claude_home: Path, allowlisted_output_dir: Path, tmp_path: Path
+) -> None:
+    """A suite with one eval id written twice is refused before any folder exists."""
+
+    fixture = Path(__file__).parent / "fixtures" / "valid_suite.yaml"
+    data = yaml.safe_load(fixture.read_text(encoding="utf-8"))
+    data["evals"].append(dict(data["evals"][0]))
+    repeated = tmp_path / "repeated-suite.yaml"
+    repeated.write_text(yaml.safe_dump(data), encoding="utf-8")
+    result = CliRunner().invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            str(repeated),
+            "--no-pty",
+            "--output-dir",
+            str(allowlisted_output_dir / "dup"),
+        ],
+    )
+    assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
+    assert "SchemaError" in result.stderr
+    assert repr(data["evals"][0]["id"]) in result.stderr
+    assert not (allowlisted_output_dir / "dup").exists()
 
 
 # ---------------------------------------------------------------------------

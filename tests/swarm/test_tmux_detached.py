@@ -710,6 +710,32 @@ def test_detached_parent_refuses_an_empty_model_list(tmp_path, monkeypatch):
     assert list(tmp_path.rglob("return-contract.yaml")) == []
 
 
+def test_detached_parent_refuses_a_model_list_with_no_usable_name(
+    tmp_path, monkeypatch
+):
+    """Issue 1812: only skipped names means no model can be handed out."""
+
+    def change(spec):
+        spec["transport"]["kind"] = "openai_compat"
+        spec["workers"]["models"] = ["GLM-5", "glm-6"]
+
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+    assert "inv007.env_missing" in parent.output
+
+
+@pytest.mark.parametrize("field", ["base_url_env", "api_key_env"])
+def test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name(
+    tmp_path, monkeypatch, field
+):
+    """Issue 1812: a key typed into a name field is refused and never printed."""
+
+    def change(spec):
+        spec["transport"][field] = "sk-marker-value"
+
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+    assert "sk-marker-value" not in parent.output
+
+
 def test_detached_parent_check_does_not_write_into_the_staged_job(
     tmp_path, monkeypatch
 ):

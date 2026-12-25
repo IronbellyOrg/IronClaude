@@ -1,0 +1,261 @@
+{
+  "by_flag": {
+    "missing-file": 1,
+    "out-of-range": 0,
+    "quote-not-found": 0
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "checked": 19,
+  "citations": [
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 88,
+      "line_start": 88,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 169,
+      "line_start": 169,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 148,
+      "line_start": 148,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 84,
+      "line_start": 84,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 30,
+      "line_start": 30,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 94,
+      "line_start": 94,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 158,
+      "line_start": 158,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 204,
+      "line_start": 198,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 30,
+      "line_start": 17,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 96,
+      "line_start": 94,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 63,
+      "line_start": 62,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 170,
+      "line_start": 158,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 8,
+      "line_start": 8,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 27,
+      "line_start": 26,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 39,
+      "line_start": 35,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 96,
+      "line_start": 96,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 5,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 175,
+      "line_start": 175,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 6,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 212,
+      "line_start": 208,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 7,
+      "finding_id": "F3",
+      "flag": "missing-file",
+      "line_end": 68,
+      "line_start": 1,
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/artifacts/inferred-requirements.md",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    }
+  ],
+  "flagged": 1,
+  "reread_set": [
+    {
+      "citation": 7,
+      "finding_id": "F3",
+      "flag": "missing-file",
+      "path": ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/artifacts/inferred-requirements.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "schema": "review-precheck/1"
+}

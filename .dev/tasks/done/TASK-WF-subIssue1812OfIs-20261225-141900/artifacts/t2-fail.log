@@ -1,0 +1,55 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q tests/swarm/test_manifest.py
+........F..........................FFFF                                  [100%]
+=================================== FAILURES ===================================
+___________________ test_manifest_declares_every_dm016_field ___________________
+tests/swarm/test_manifest.py:132: in test_manifest_declares_every_dm016_field
+    assert declared == EXPECTED_TOP_LEVEL_FIELDS, (
+E   AssertionError: Manifest field set diverged from DM-016 row.
+E       declared: ('contract_version', 'job_id', 'resolved_lens_entry', 'preflight', 'caller_metadata', 'caller', 'target', 'lens_source', 'recommended_next_command_template', 'recommended_next_command_substitutions', 'retain_raw', 'output_filename_template', 'output_lens_name', 'accepted_workers', 'accepted_prompt', 'accepted_recipe_args', 'accepted_delimiters')
+E       expected: ('contract_version', 'job_id', 'resolved_lens_entry', 'preflight', 'caller_metadata', 'caller', 'target', 'lens_source', 'recommended_next_command_template', 'recommended_next_command_substitutions', 'retain_raw', 'output_filename_template', 'output_lens_name', 'accepted_workers', 'accepted_prompt', 'accepted_recipe_args', 'accepted_delimiters', 'accepted_amalgamation_mode', 'accepted_status_policy', 'accepted_recipe', 'accepted_schema_version', 'accepted_salvage', 'accepted_base_url_env', 'accepted_api_key_env')
+E   assert ('contract_ve...'caller', ...) == ('contract_ve...'caller', ...)
+E     
+E     Right contains 7 more items, first extra item: 'accepted_amalgamation_mode'
+E     Use -v to get more diff
+_________________ test_manifest_round_trips_saved_job_settings _________________
+tests/swarm/test_manifest.py:473: in test_manifest_round_trips_saved_job_settings
+    manifest = Manifest(
+E   TypeError: Manifest.__init__() got an unexpected keyword argument 'accepted_amalgamation_mode'
+_____________ test_manifest_without_saved_job_settings_loads_none ______________
+tests/swarm/test_manifest.py:499: in test_manifest_without_saved_job_settings_loads_none
+    assert [getattr(restored, key) for key in _SAVED_SETTING_KEYS] == [None] * 7
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_manifest.py:499: in <listcomp>
+    assert [getattr(restored, key) for key in _SAVED_SETTING_KEYS] == [None] * 7
+            ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Manifest' object has no attribute 'accepted_amalgamation_mode'
+____________ test_preflight_writes_the_job_settings_into_the_record ____________
+tests/swarm/test_manifest.py:530: in test_preflight_writes_the_job_settings_into_the_record
+    assert [record[key] for key in _SAVED_SETTING_KEYS] == [
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_manifest.py:530: in <listcomp>
+    assert [record[key] for key in _SAVED_SETTING_KEYS] == [
+            ^^^^^^^^^^^
+E   KeyError: 'accepted_amalgamation_mode'
+______ test_preflight_record_of_a_default_job_holds_the_default_settings _______
+tests/swarm/test_manifest.py:545: in test_preflight_record_of_a_default_job_holds_the_default_settings
+    assert [record[key] for key in _SAVED_SETTING_KEYS] == [
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_manifest.py:545: in <listcomp>
+    assert [record[key] for key in _SAVED_SETTING_KEYS] == [
+            ^^^^^^^^^^^
+E   KeyError: 'accepted_amalgamation_mode'
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_manifest.py::test_manifest_declares_every_dm016_field
+FAILED tests/swarm/test_manifest.py::test_manifest_round_trips_saved_job_settings
+FAILED tests/swarm/test_manifest.py::test_manifest_without_saved_job_settings_loads_none
+FAILED tests/swarm/test_manifest.py::test_preflight_writes_the_job_settings_into_the_record
+FAILED tests/swarm/test_manifest.py::test_preflight_record_of_a_default_job_holds_the_default_settings
+5 failed, 34 passed, 1 warning in 1.42s
+rc=1

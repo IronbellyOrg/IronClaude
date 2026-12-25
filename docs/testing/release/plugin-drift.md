@@ -4,7 +4,7 @@ The plugin copy in `plugins/superclaude/` is a second install path and it is alr
 
 ## How the lists were made
 
-A twin is a file of `plugins/superclaude/` whose same relative path also exists as a file under `src/superclaude/`. Every plugin file was compared byte for byte with its twin (`cmp`). A plugin file with no twin is never listed (today only `skills/sc-recommend/refs/HOW-WE-WORK.md`, a copy kept by hand). `__pycache__` folders are ignored. Package markers (`__init__.py`) count as twins, so the totals are 143 twins of which 48 differ; a count that leaves the markers out gives 131 twins.
+A twin is a file of `plugins/superclaude/` whose same relative path also exists as a file under `src/superclaude/`. Every plugin file was compared byte for byte with its twin (`cmp`). A plugin file with no twin is never listed (today only `skills/sc-recommend/refs/HOW-WE-WORK.md`, a copy kept by hand). `__pycache__` folders are ignored. Package markers (`__init__.py`) count as twins, so the totals are 143 twins of which 50 differ; a count that leaves the markers out gives 131 twins.
 
 The test fails on a plugin file that differs from its twin and is not in the list below, on a listed file that now matches its twin or is gone (shrink the list), and on a changed count.
 
@@ -45,11 +45,13 @@ plugins/superclaude/core/BUSINESS_SYMBOLS.md
 plugins/superclaude/core/RESEARCH_CONFIG.md
 plugins/superclaude/examples/deep_research_workflows.md
 plugins/superclaude/hooks/hooks.json
+plugins/superclaude/hooks/scripts/auggie-flag-clear.sh
 plugins/superclaude/hooks/scripts/freshness-file-changed.sh
 plugins/superclaude/hooks/scripts/freshness-post-read.sh
 plugins/superclaude/hooks/scripts/freshness-pre-edit.sh
 plugins/superclaude/hooks/scripts/freshness-session-start.sh
 plugins/superclaude/hooks/scripts/freshness-subagent-start.sh
+plugins/superclaude/hooks/scripts/freshness-subagent-stop.sh
 plugins/superclaude/hooks/scripts/freshness-user-prompt.sh
 plugins/superclaude/mcp/MCP_Context7.md
 plugins/superclaude/mcp/MCP_Morphllm.md

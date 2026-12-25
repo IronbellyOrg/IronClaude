@@ -357,3 +357,105 @@ def test_recipe_exception_records_no_recipe_signal_reason(tmp_path, install_reci
     assert meta["salvaged"] is False
     assert meta["salvage_reason"] == SALVAGE_REJECTED_NO_RECIPE_SIGNAL
     assert "synthetic parse failure" in meta["error"]
+
+
+# ---------------------------------------------------------------------------
+# 6 -- Issue 1812: the run and the resume pass the job's own salvage switch
+#      and schema version to the normalize step
+# ---------------------------------------------------------------------------
+
+
+def _run_job_with_one_parse_error(tmp_path, monkeypatch, install_recipe, *, salvage):
+    """Run a stub job whose slot 0 answers ``parse_error`` with a body."""
+    from click.testing import CliRunner
+
+    from superclaude.cli.swarm.commands import _build_spec_from_lens, run_cmd
+
+    install_recipe("findings_table_v1", _SalvagingRecipe())
+
+    def dispatch(preflight_result, **kwargs):
+        del kwargs
+        workers = []
+        for index in range(preflight_result.manifest.preflight.workers_requested):
+            worker = WorkerResult(
+                index=index,
+                model_id=f"model-{index}",
+                status="parse_error" if index == 0 else "success",
+            )
+            worker.body = "messy body"
+            workers.append(worker)
+        return workers
+
+    monkeypatch.setattr("superclaude.cli.swarm.dispatch.dispatch_wave1", dispatch)
+    target = tmp_path / "target.py"
+    target.write_text("# accepted target with sufficient non-whitespace content\n" * 5)
+    output = tmp_path / "out"
+    spec = _build_spec_from_lens("bare-review")
+    spec["job_id"] = "salvage-job"
+    spec["target"]["path"] = str(target)
+    spec["output"]["dir"] = str(output)
+    spec["normalization"]["recipe"] = "findings_table_v1"
+    spec["normalization"]["schema_version"] = "2.0"
+    spec["normalization"]["on_parse_error"]["salvage"] = salvage
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec))
+    result = CliRunner().invoke(run_cmd, [str(path), "--output", str(output)])
+    assert result.exit_code == 0, result.output
+    return output
+
+
+def _slot_zero_meta(output: Path) -> dict:
+    """The three side-file values these tests compare, for worker slot 0."""
+    (path,) = [p for p in output.glob("*.meta.json") if "-00-" in p.name]
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    return {key: meta[key] for key in ("status", "salvage_reason", "schema_version")}
+
+
+_KEPT_PARSE_ERROR = {
+    "status": "parse_error",
+    "salvage_reason": SALVAGE_REJECTED_DISABLED,
+    "schema_version": "2.0",
+}
+
+
+def test_run_with_salvage_off_keeps_the_parse_error(
+    tmp_path, monkeypatch, install_recipe
+):
+    output = _run_job_with_one_parse_error(
+        tmp_path, monkeypatch, install_recipe, salvage=False
+    )
+    assert _slot_zero_meta(output) == _KEPT_PARSE_ERROR
+
+
+def test_run_with_salvage_on_promotes_the_same_worker(
+    tmp_path, monkeypatch, install_recipe
+):
+    """Proves the body is salvageable, so the test above tests the switch."""
+    output = _run_job_with_one_parse_error(
+        tmp_path, monkeypatch, install_recipe, salvage=True
+    )
+    assert _slot_zero_meta(output) == {
+        "status": "success",
+        "salvage_reason": SALVAGE_PROMOTED,
+        "schema_version": "2.0",
+    }
+
+
+def test_resume_with_salvage_off_keeps_the_parse_error(
+    tmp_path, monkeypatch, install_recipe
+):
+    from click.testing import CliRunner
+
+    from superclaude.cli.swarm.commands import run_cmd
+
+    output = _run_job_with_one_parse_error(
+        tmp_path, monkeypatch, install_recipe, salvage=False
+    )
+    for path in [p for p in output.iterdir() if "-00-" in p.name]:
+        path.unlink()
+    result = CliRunner().invoke(
+        run_cmd, ["--resume", "salvage-job", "--output", str(output)]
+    )
+    assert result.exit_code == 0, result.output
+    assert "redispatched=1" in result.output
+    assert _slot_zero_meta(output) == _KEPT_PARSE_ERROR

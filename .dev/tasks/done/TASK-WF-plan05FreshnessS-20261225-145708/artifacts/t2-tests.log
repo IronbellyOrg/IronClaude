@@ -1,0 +1,332 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 54 items
+
+tests/hooks/test_freshness_state.py::test_litellm_only_prompt_prints_the_reminder PASSED [  1%]
+tests/hooks/test_freshness_state.py::test_litellm_only_resume_creates_the_pending_file PASSED [  3%]
+tests/hooks/test_freshness_state.py::test_neither_server_registered_gives_no_reminder PASSED [  5%]
+tests/hooks/test_freshness_state.py::test_warning_with_long_paths_names_both_tools PASSED [  7%]
+tests/hooks/test_freshness_state.py::test_warning_with_short_paths_names_both_tools PASSED [  9%]
+tests/hooks/test_freshness_state.py::test_count_ignores_an_m_inside_a_file_name PASSED [ 11%]
+tests/hooks/test_freshness_state.py::test_count_reports_one_modified_file PASSED [ 12%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[description] PASSED [ 14%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[description-over-lines] PASSED [ 16%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[no-description] PASSED [ 18%]
+tests/hooks/test_freshness_state.py::test_memory_index_never_shows_the_header_line[header-not-closed] PASSED [ 20%]
+tests/hooks/test_freshness_state.py::test_memory_index_without_header_shows_first_line PASSED [ 22%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[slash] PASSED [ 24%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[dotdot] FAILED [ 25%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[space] FAILED [ 27%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[empty] FAILED [ 29%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-user-prompt.sh] FAILED [ 31%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-session-start.sh] FAILED [ 33%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-pre-edit.sh] FAILED [ 35%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-post-read.sh] FAILED [ 37%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-subagent-stop.sh] FAILED [ 38%]
+tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[auggie-flag-clear.sh] FAILED [ 40%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-slash] FAILED [ 42%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-space] FAILED [ 44%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-slash] FAILED [ 46%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-space] FAILED [ 48%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-slash] FAILED [ 50%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-space] FAILED [ 51%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-post-read.sh-slash] PASSED [ 53%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-post-read.sh-space] FAILED [ 55%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-slash] FAILED [ 57%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-space] FAILED [ 59%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[auggie-flag-clear.sh-slash] PASSED [ 61%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[auggie-flag-clear.sh-space] PASSED [ 62%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_prompt_prints_no_reminder[slash] FAILED [ 64%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_prompt_prints_no_reminder[space] FAILED [ 66%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_resume_writes_no_pending_file[slash] PASSED [ 68%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_resume_writes_no_pending_file[space] FAILED [ 70%]
+tests/hooks/test_freshness_state.py::test_unsafe_id_resume_writes_no_pending_file[empty] PASSED [ 72%]
+tests/hooks/test_freshness_state.py::test_safe_id_verdicts_are_unchanged[dot] PASSED [ 74%]
+tests/hooks/test_freshness_state.py::test_safe_id_verdicts_are_unchanged[normal] PASSED [ 75%]
+tests/hooks/test_freshness_state.py::test_missing_id_uses_unknown_and_gets_no_reminder PASSED [ 77%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[slash] PASSED [ 79%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[dotdot] PASSED [ 81%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[space] PASSED [ 83%]
+tests/hooks/test_freshness_state.py::test_read_stored_under_unknown_never_serves_an_unsafe_id[empty] PASSED [ 85%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[slash] PASSED [ 87%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[dotdot] PASSED [ 88%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[space] PASSED [ 90%]
+tests/hooks/test_freshness_state.py::test_unsafe_read_is_never_stored_under_unknown[empty] PASSED [ 92%]
+tests/hooks/test_freshness_state.py::test_trim_and_append_overlap_keeps_both_lines FAILED [ 94%]
+tests/hooks/test_freshness_state.py::test_trim_without_the_lock_never_rewrites FAILED [ 96%]
+tests/hooks/test_freshness_state.py::test_writer_appends_while_the_lock_is_held PASSED [ 98%]
+tests/hooks/test_freshness_state.py::test_without_flock_trim_shortens_and_writer_appends PASSED [100%]
+
+=================================== FAILURES ===================================
+_______________ test_unsafe_id_read_then_edit_is_refused[dotdot] _______________
+tests/hooks/test_freshness_state.py:370: in test_unsafe_id_read_then_edit_is_refused
+    assert _edit(home, sid, target).returncode == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/freshness-pre-edit.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+E    +    where CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/freshness-pre-edit.sh'], returncode=0, stdout=b'', stderr=b'') = _edit(PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_read_then_edit_1/home'), '../../x', PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_read_then_edit_1/existing.md'))
+_______________ test_unsafe_id_read_then_edit_is_refused[space] ________________
+tests/hooks/test_freshness_state.py:370: in test_unsafe_id_read_then_edit_is_refused
+    assert _edit(home, sid, target).returncode == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/freshness-pre-edit.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+E    +    where CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/freshness-pre-edit.sh'], returncode=0, stdout=b'', stderr=b'') = _edit(PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_read_then_edit_2/home'), 'a b', PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_read_then_edit_2/existing.md'))
+_______________ test_unsafe_id_read_then_edit_is_refused[empty] ________________
+tests/hooks/test_freshness_state.py:370: in test_unsafe_id_read_then_edit_is_refused
+    assert _edit(home, sid, target).returncode == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/freshness-pre-edit.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+E    +    where CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1775/src/superclaude/hooks/scripts/freshness-pre-edit.sh'], returncode=0, stdout=b'', stderr=b'') = _edit(PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_read_then_edit_3/home'), '', PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_read_then_edit_3/existing.md'))
+_ test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-user-prompt.sh] _
+tests/hooks/test_freshness_state.py:392: in test_dotdot_id_leaves_the_marker_and_the_home_alone
+    assert marker.exists() and marker.read_bytes() == b"marker bytes\n"
+E   AssertionError: assert (True and b'2026-12-25T15:18:44+00:00\n' == b'marker bytes\n'
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1229/test_dotdot_id_leaves_the_mark0/home/.claude/x.txt').exists
+E     
+E     At index 0 diff: b'2' != b'm'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - (b'marker bytes\n')
+E     + (b'2026-12-25T15:18:44+00:00\n'))
+_ test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-session-start.sh] _
+tests/hooks/test_freshness_state.py:392: in test_dotdot_id_leaves_the_marker_and_the_home_alone
+    assert marker.exists() and marker.read_bytes() == b"marker bytes\n"
+E   AssertionError: assert (True and b'' == b'marker bytes\n'
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1229/test_dotdot_id_leaves_the_mark1/home/.claude/x.txt').exists
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - (b'marker bytes\n')
+E     + b'')
+__ test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-pre-edit.sh] __
+tests/hooks/test_freshness_state.py:392: in test_dotdot_id_leaves_the_marker_and_the_home_alone
+    assert marker.exists() and marker.read_bytes() == b"marker bytes\n"
+E   AssertionError: assert (True and b'1\n' == b'marker bytes\n'
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1229/test_dotdot_id_leaves_the_mark2/home/.claude/x.txt').exists
+E     
+E     At index 0 diff: b'1' != b'm'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - (b'marker bytes\n')
+E     + b'1\n')
+_ test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-post-read.sh] __
+tests/hooks/test_freshness_state.py:392: in test_dotdot_id_leaves_the_marker_and_the_home_alone
+    assert marker.exists() and marker.read_bytes() == b"marker bytes\n"
+E   AssertionError: assert (True and b'1\n' == b'marker bytes\n'
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1229/test_dotdot_id_leaves_the_mark3/home/.claude/x.txt').exists
+E     
+E     At index 0 diff: b'1' != b'm'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - (b'marker bytes\n')
+E     + b'1\n')
+_ test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-subagent-stop.sh] _
+tests/hooks/test_freshness_state.py:392: in test_dotdot_id_leaves_the_marker_and_the_home_alone
+    assert marker.exists() and marker.read_bytes() == b"marker bytes\n"
+E   AssertionError: assert (True and b'0\n' == b'marker bytes\n'
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1229/test_dotdot_id_leaves_the_mark4/home/.claude/x.txt').exists
+E     
+E     At index 0 diff: b'0' != b'm'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - (b'marker bytes\n')
+E     + b'0\n')
+__ test_dotdot_id_leaves_the_marker_and_the_home_alone[auggie-flag-clear.sh] ___
+tests/hooks/test_freshness_state.py:392: in test_dotdot_id_leaves_the_marker_and_the_home_alone
+    assert marker.exists() and marker.read_bytes() == b"marker bytes\n"
+E   AssertionError: assert (False)
+E    +  where False = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-1229/test_dotdot_id_leaves_the_mark5/home/.claude/x.txt').exists
+_ test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-slash] _
+tests/hooks/test_freshness_state.py:412: in test_unsafe_id_counters_use_the_unknown_files
+    assert (state / folder / "unknown.txt").is_file(), folder
+E   AssertionError: turns
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = ((PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th0/home/.claude/state') / 'turns') / 'unknown.txt').is_file
+_ test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-space] _
+tests/hooks/test_freshness_state.py:410: in test_unsafe_id_counters_use_the_unknown_files
+    assert _named_from_id(state.rglob("*"), sid) == []
+E   AssertionError: assert ['/tmp/pytest...a b.txt.lock'] == []
+E     
+E     Left contains 3 more items, first extra item: '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th1/home/.claude/state/last-prompt-ts/a b.txt'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th1/home/.claude/state/last-prompt-ts/a '...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-slash] _
+tests/hooks/test_freshness_state.py:412: in test_unsafe_id_counters_use_the_unknown_files
+    assert (state / folder / "unknown.txt").is_file(), folder
+E   AssertionError: turns
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = ((PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th2/home/.claude/state') / 'turns') / 'unknown.txt').is_file
+_ test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-space] _
+tests/hooks/test_freshness_state.py:410: in test_unsafe_id_counters_use_the_unknown_files
+    assert _named_from_id(state.rglob("*"), sid) == []
+E   AssertionError: assert ['/tmp/pytest...urns/a b.txt'] == []
+E     
+E     Left contains 3 more items, first extra item: '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th3/home/.claude/state/bg-agents/a b.txt'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th3/home/.claude/state/bg-agents/a '...
+E     
+E     ...Full output truncated, use '-vv' to show
+__ test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-slash] __
+tests/hooks/test_freshness_state.py:412: in test_unsafe_id_counters_use_the_unknown_files
+    assert (state / folder / "unknown.txt").is_file(), folder
+E   AssertionError: tool-call-counter
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = ((PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th4/home/.claude/state') / 'tool-call-counter') / 'unknown.txt').is_file
+__ test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-space] __
+tests/hooks/test_freshness_state.py:410: in test_unsafe_id_counters_use_the_unknown_files
+    assert _named_from_id(state.rglob("*"), sid) == []
+E   AssertionError: assert ['/tmp/pytest...a b.txt.lock'] == []
+E     
+E     Left contains 2 more items, first extra item: '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th5/home/.claude/state/tool-call-counter/a b.txt'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th5/home/.claude/state/tool-call-counter/a '...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_unsafe_id_counters_use_the_unknown_files[freshness-post-read.sh-space] __
+tests/hooks/test_freshness_state.py:410: in test_unsafe_id_counters_use_the_unknown_files
+    assert _named_from_id(state.rglob("*"), sid) == []
+E   AssertionError: assert ['/tmp/pytest...a b.txt.lock'] == []
+E     
+E     Left contains 2 more items, first extra item: '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th7/home/.claude/state/tool-call-counter/a b.txt'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th7/home/.claude/state/tool-call-counter/a '...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-slash] _
+tests/hooks/test_freshness_state.py:412: in test_unsafe_id_counters_use_the_unknown_files
+    assert (state / folder / "unknown.txt").is_file(), folder
+E   AssertionError: bg-agents
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = ((PosixPath('/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th8/home/.claude/state') / 'bg-agents') / 'unknown.txt').is_file
+_ test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-space] _
+tests/hooks/test_freshness_state.py:410: in test_unsafe_id_counters_use_the_unknown_files
+    assert _named_from_id(state.rglob("*"), sid) == []
+E   AssertionError: assert ['/tmp/pytest...a b.txt.lock'] == []
+E     
+E     Left contains 2 more items, first extra item: '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th9/home/.claude/state/bg-agents/a b.txt'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_counters_use_th9/home/.claude/state/bg-agents/a '...
+E     
+E     ...Full output truncated, use '-vv' to show
+_______________ test_unsafe_id_prompt_prints_no_reminder[slash] ________________
+tests/hooks/test_freshness_state.py:428: in test_unsafe_id_prompt_prints_no_reminder
+    assert "auggie_first_required" not in context
+E   AssertionError: assert 'auggie_first_required' not in '<session-co...ion-context>'
+E     
+E     'auggie_first_required' is contained here:
+E       <session-context>
+E         ts=2026-12-25T15:18:45+00:00 turn=1
+E         auggie_first_required=1
+E       </session-context>
+_______________ test_unsafe_id_prompt_prints_no_reminder[space] ________________
+tests/hooks/test_freshness_state.py:428: in test_unsafe_id_prompt_prints_no_reminder
+    assert "auggie_first_required" not in context
+E   AssertionError: assert 'auggie_first_required' not in '<session-co...ion-context>'
+E     
+E     'auggie_first_required' is contained here:
+E       <session-context>
+E         ts=2026-12-25T15:18:45+00:00 turn=1
+E         auggie_first_required=1
+E       </session-context>
+_____________ test_unsafe_id_resume_writes_no_pending_file[space] ______________
+tests/hooks/test_freshness_state.py:441: in test_unsafe_id_resume_writes_no_pending_file
+    assert sorted(str(p) for p in pending.rglob("*")) == []
+E   AssertionError: assert ['/tmp/pytest...ding/a b.txt'] == []
+E     
+E     Left contains one more item: '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_resume_writes_n1/home/.claude/state/auggie-first-pending/a b.txt'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     '/tmp/pytest-of-coder/pytest-1229/test_unsafe_id_resume_writes_n1/home/.claude/state/auggie-first-pending/a '
+E     +     'b.txt',
+E     + ]
+________________ test_trim_and_append_overlap_keeps_both_lines _________________
+tests/hooks/test_freshness_state.py:621: in test_trim_and_append_overlap_keeps_both_lines
+    assert any(
+E   assert False
+E    +  where False = any(<generator object test_trim_and_append_overlap_keeps_both_lines.<locals>.<genexpr> at 0x717a475a6020>)
+__________________ test_trim_without_the_lock_never_rewrites ___________________
+tests/hooks/test_freshness_state.py:640: in test_trim_without_the_lock_never_rewrites
+    assert reads.read_bytes() == before
+E   assert b'{"ts":"2026..._idx":5000}\n' == b'{"ts": "202...ll_idx": 0}\n'
+E     
+E     At index 6 diff: b'"' != b' '
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - (b'{"ts": "2026-01-01T00:00:00+00:00", "ts_unix": 1798211926, "session_id": "fi'
+E     ?          -                            -          -           -             -
+E     + (b'{"ts":"2026-01-01T00:00:00+00:00","ts_unix":1798211926,"session_id":"first",'...
+E     
+E     ...Full output truncated, use '-vv' to show
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[dotdot]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[space]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_read_then_edit_is_refused[empty]
+FAILED tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-user-prompt.sh]
+FAILED tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-session-start.sh]
+FAILED tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-pre-edit.sh]
+FAILED tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-post-read.sh]
+FAILED tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[freshness-subagent-stop.sh]
+FAILED tests/hooks/test_freshness_state.py::test_dotdot_id_leaves_the_marker_and_the_home_alone[auggie-flag-clear.sh]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-slash]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-user-prompt.sh-space]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-slash]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-session-start.sh-space]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-slash]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-pre-edit.sh-space]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-post-read.sh-space]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-slash]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_counters_use_the_unknown_files[freshness-subagent-stop.sh-space]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_prompt_prints_no_reminder[slash]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_prompt_prints_no_reminder[space]
+FAILED tests/hooks/test_freshness_state.py::test_unsafe_id_resume_writes_no_pending_file[space]
+FAILED tests/hooks/test_freshness_state.py::test_trim_and_append_overlap_keeps_both_lines
+FAILED tests/hooks/test_freshness_state.py::test_trim_without_the_lock_never_rewrites
+=================== 23 failed, 31 passed, 1 warning in 8.58s ===================
+rc=1
+=== tests/skills/test_mcp_proxy_names.py
+....                                                                     [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 0.34s
+rc=0
