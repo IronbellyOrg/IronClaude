@@ -1,0 +1,83 @@
+command: env -u T2ProxyKey PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider -q -rA tests/swarm/test_openai_compat.py -k named_proxy or proxy_variable or job_variable or old_record or class_name tests/swarm/test_tmux_detached.py
+.FFF.FFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_________ test_run_passes_the_job_proxy_variable_names_to_the_builder __________
+tests/swarm/test_openai_compat.py:786: in test_run_passes_the_job_proxy_variable_names_to_the_builder
+    assert _proxy_names(calls[0]) == ("MyUrl", "MyKey")
+E   AssertionError: assert (None, None) == ('MyUrl', 'MyKey')
+E     
+E     At index 0 diff: None != 'MyUrl'
+E     Use -v to get more diff
+_______________ test_run_names_the_job_variable_that_is_missing ________________
+tests/swarm/test_openai_compat.py:799: in test_run_names_the_job_variable_that_is_missing
+    assert "MyUrl" in missing
+E   AssertionError: assert 'MyUrl' in ' T2ProxyUrl, T2ProxyKey'
+_______ test_resume_passes_the_saved_proxy_variable_names_to_the_builder _______
+tests/swarm/test_openai_compat.py:807: in test_resume_passes_the_saved_proxy_variable_names_to_the_builder
+    assert _proxy_names(call) == ("MyUrl", "MyKey")
+E   AssertionError: assert (None, None) == ('MyUrl', 'MyKey')
+E     
+E     At index 0 diff: None != 'MyUrl'
+E     Use -v to get more diff
+______________ test_send_saves_a_network_error_by_its_class_name _______________
+tests/swarm/test_openai_compat.py:831: in test_send_saves_a_network_error_by_its_class_name
+    assert result.body == "LocalProtocolError"  # type: ignore[attr-defined]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert "Illegal head...e-error-text'" == 'LocalProtocolError'
+E     
+E     - LocalProtocolError
+E     + Illegal header value b'Bearer marker-inside-error-text'
+___ test_run_refuses_a_proxy_variable_name_that_is_not_a_name[base_url_env] ____
+tests/swarm/test_openai_compat.py:847: in test_run_refuses_a_proxy_variable_name_that_is_not_a_name
+    assert result.exit_code == 1, result.output
+E   AssertionError: swarm run: dispatched job (mode=spec-file, workers=3, results=3)
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+____ test_run_refuses_a_proxy_variable_name_that_is_not_a_name[api_key_env] ____
+tests/swarm/test_openai_compat.py:847: in test_run_refuses_a_proxy_variable_name_that_is_not_a_name
+    assert result.exit_code == 1, result.output
+E   AssertionError: swarm run: dispatched job (mode=spec-file, workers=3, results=3)
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+_ test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name[base_url_env] _
+tests/swarm/test_tmux_detached.py:722: in test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-5198d3d0779a session=swarm-completion-5198d3d0779a mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+_ test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name[api_key_env] _
+tests/swarm/test_tmux_detached.py:722: in test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name
+    parent = _refused_before_launch(tmp_path, monkeypatch, change)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/swarm/test_tmux_detached.py:682: in _refused_before_launch
+    assert parent.exit_code == 1, parent.output
+E   AssertionError: swarm run: detached job_id=completion-daf51561b468 session=swarm-completion-daf51561b468 mode=spec-file
+E     
+E   assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/swarm/test_openai_compat.py::test_builder_reads_the_named_proxy_variables
+PASSED tests/swarm/test_openai_compat.py::test_resume_of_an_old_record_reads_the_default_proxy_variables
+FAILED tests/swarm/test_openai_compat.py::test_run_passes_the_job_proxy_variable_names_to_the_builder
+FAILED tests/swarm/test_openai_compat.py::test_run_names_the_job_variable_that_is_missing
+FAILED tests/swarm/test_openai_compat.py::test_resume_passes_the_saved_proxy_variable_names_to_the_builder
+FAILED tests/swarm/test_openai_compat.py::test_send_saves_a_network_error_by_its_class_name
+FAILED tests/swarm/test_openai_compat.py::test_run_refuses_a_proxy_variable_name_that_is_not_a_name[base_url_env]
+FAILED tests/swarm/test_openai_compat.py::test_run_refuses_a_proxy_variable_name_that_is_not_a_name[api_key_env]
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name[base_url_env]
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_refuses_a_proxy_variable_name_that_is_not_a_name[api_key_env]
+8 failed, 2 passed, 71 deselected, 1 warning in 117.17s (0:01:57)
+rc=1

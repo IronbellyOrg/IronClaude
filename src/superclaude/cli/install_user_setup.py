@@ -34,8 +34,8 @@ import time
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_hooks import _atomic_write_json, _backup_path
-from .install_keep import backup_if_differs, same_content
+from .install_hooks import _atomic_write_json, _private_copy
+from .install_keep import _backup_target, backup_if_differs, same_content
 
 _RULE_GROUPS = ("core", "contextual", "prompts")
 _ORCA_SKILLS = ("computer-use", "orca-cli", "orchestration")
@@ -150,7 +150,7 @@ def _load_settings(path: Path) -> Tuple[dict | None, str]:
         return {}, ""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:  # ValueError: not UTF-8, or bad JSON
         return None, f"❌ {path} is unreadable or malformed; left untouched ({exc})"
     if not isinstance(data, dict):
         return None, f"❌ {path} is not a JSON object; left untouched"
@@ -158,12 +158,16 @@ def _load_settings(path: Path) -> Tuple[dict | None, str]:
 
 
 def _write_settings(path: Path, data: dict) -> str:
-    """Back up and atomically replace settings.json; returns the backup path."""
+    """Back up and atomically replace settings.json; returns the backup path.
+
+    Raises ``OSError`` when the backup or the write cannot be made; the
+    settings file is then unchanged.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     backup = ""
     if path.exists():
-        backup_file = _backup_path(path)
-        shutil.copy2(path, backup_file)
+        backup_file = _backup_target(path)
+        _private_copy(path, backup_file)
         backup = str(backup_file)
     _atomic_write_json(path, data)
     return backup
@@ -191,14 +195,23 @@ def install_rules(home: Path | None = None, force: bool = False) -> Tuple[bool, 
         )
     wanted = [str(rules_dir / group) + "/**" for group in _RULE_GROUPS]
     missing = [pattern for pattern in wanted if pattern not in excludes]
+    settings_backup = ""
     if missing:
         settings["claudeMdExcludes"] = excludes + missing
-        _write_settings(settings_path, settings)
+        try:
+            settings_backup = _write_settings(settings_path, settings)
+        except OSError as exc:
+            return (
+                False,
+                f"❌ Rules: could not back up or write {settings_path}: {exc}",
+            )
 
     message = f"✅ Rules: {copied} installed, {skipped} kept, in {rules_dir} (never auto-loaded)"
     message += _keep_notes("rule file", stale, backups)
     if failed:
         message += "\n❌ " + "\n❌ ".join(failed)
+    if settings_backup:
+        message += f"\n💾 Backup: {settings_backup}"
     return not failed, message
 
 
@@ -273,7 +286,13 @@ def apply_settings_defaults(home: Path | None = None) -> Tuple[bool, str]:
     if not added and not turn_off:
         _mark(marker)
         return True, "✅ Settings defaults: already present"
-    backup = _write_settings(settings_path, settings)
+    try:
+        backup = _write_settings(settings_path, settings)
+    except OSError as exc:
+        return (
+            False,
+            f"❌ Settings defaults: could not back up or write {settings_path}: {exc}",
+        )
     _mark(marker)
     message = "✅ Settings defaults:"
     if added:
@@ -631,7 +650,12 @@ def configure_playwright_browser(
         )
     env.update({_PW_BROWSER: "chromium", _PW_PATH: str(exe)})
     settings["env"] = env
-    backup = _write_settings(settings_path, settings)
+    try:
+        backup = _write_settings(settings_path, settings)
+    except OSError as exc:
+        return True, (
+            f"⚠️  Playwright browser: could not back up or write {settings_path}: {exc}"
+        )
     message = f"✅ Playwright browser: set to {exe}"
     return True, message + (f"\n💾 Backup: {backup}" if backup else "")
 

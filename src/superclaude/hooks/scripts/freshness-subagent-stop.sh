@@ -8,6 +8,10 @@ mkdir -p "$STATE_DIR/bg-agents" 2>/dev/null || true
 
 INPUT="$(cat 2>/dev/null || true)"
 SESSION_ID=$(printf '%s' "$INPUT" | jq -r '.session_id // "unknown"' 2>/dev/null || echo "unknown")
+# An unsafe id (empty, or a character outside [A-Za-z0-9._-]) never names a state file.
+case "$SESSION_ID" in
+    ""|*[!A-Za-z0-9._-]*) SESSION_ID="unknown" ;;
+esac
 BG_FILE="$STATE_DIR/bg-agents/$SESSION_ID.txt"
 
 (

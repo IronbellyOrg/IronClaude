@@ -106,6 +106,34 @@ def test_backup_names_are_unique_within_one_second(tmp_path: Path):
     assert first.read_text() == second.read_text() == "mine"
 
 
+def test_backup_never_replaces_a_copy_another_run_just_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Two installers can pick the same free name; the later one must stop."""
+    shipped, target = tmp_path / "s.md", tmp_path / "t.md"
+    shipped.write_text("new")
+    target.write_text("already updated by the other run")
+    taken = tmp_path / "t.md.bak.20260102T030405Z"
+    taken.write_text("the original")
+    monkeypatch.setattr(install_keep, "_backup_target", lambda _target: taken)
+    with pytest.raises(FileExistsError):
+        backup_if_differs(shipped, target)
+    assert taken.read_text() == "the original"
+    assert _baks(tmp_path) == [taken]
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o600, 0o755])
+def test_saved_copy_ends_with_the_mode_of_its_source(tmp_path: Path, mode: int):
+    """The copy is created private, then the copy step gives it the source's mode."""
+    shipped, target = tmp_path / "s.md", tmp_path / "t.md"
+    shipped.write_text("new")
+    target.write_text("mine")
+    target.chmod(mode)
+    saved = backup_if_differs(shipped, target)
+    assert saved is not None
+    assert saved.stat().st_mode & 0o777 == mode
+
+
 # --- output styles ------------------------------------------------------------
 
 

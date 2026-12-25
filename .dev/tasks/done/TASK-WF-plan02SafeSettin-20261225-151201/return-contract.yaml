@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-plan02SafeSettin-20261225-151201
+plan_path: ./TASK-WF-plan02SafeSettin-20261225-151201.md
+source_path: ./source.md
+source_origin: .dev/issues/1766/sub-issues/02-safe-settings-rewrite.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (final review, scoped to the lines changed by the Medium pass: PASS with one Medium follow-up; first review verdict FAIL with 1 blocking finding, re-review 2 of 4 PASS)"
+reflect_report_path: ./artifacts/reflect-3/REPORT.md
+unresolved:
+  - "Follow-up candidate (Medium, final review F1, not repaired): test_backup_is_private_during_the_copy does not require that its filtered copy wrapper saw the settings copy, so it could pass without checking anything if the filter never matches."
+  - "Note (re-review F1): the plan's pointer to ./artifacts/codegraph-grounding.md had no file in the placed package; the file was carried over unchanged from the first package of this chain."
+  - "Notes N1 to N4 of the first review were not repaired (notes are never repaired)."
+  - "The checkout digest taken before and after each reviser run covers all tracked and untracked files but not submodule state: the launch guard blocks the submodule part of the prescribed command."
+supersedes: TASK-WF-plan02SafeSettin-20261225-150542
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 8, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 3460c8b4ce2f42fa7b41851baf73071e945ef41aab65abc9d90a6b524d1b2f7b

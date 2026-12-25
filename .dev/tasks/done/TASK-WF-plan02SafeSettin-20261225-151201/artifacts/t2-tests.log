@@ -1,0 +1,48 @@
+$ uv run pytest tests/cli/test_settings_write_safety.py -q -p no:cacheprovider -rA (short summary only)
+_________ test_failed_backup_copy_leaves_no_partial_backup[retention] __________
+tests/cli/test_settings_write_safety.py:262: in test_failed_backup_copy_leaves_no_partial_backup
+__________ test_dangling_hook_script_link_is_reported_as_failed[True] __________
+tests/cli/test_settings_write_safety.py:498: in test_dangling_hook_script_link_is_reported_as_failed
+_________ test_dangling_hook_script_link_is_reported_as_failed[False] __________
+tests/cli/test_settings_write_safety.py:498: in test_dangling_hook_script_link_is_reported_as_failed
+PASSED tests/cli/test_settings_write_safety.py::test_two_writes_in_one_second_keep_both_backups
+PASSED tests/cli/test_settings_write_safety.py::test_three_writes_in_one_second_number_the_backups
+PASSED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[hook]
+PASSED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[defaults]
+PASSED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[hook-malformed]
+PASSED tests/cli/test_settings_write_safety.py::test_failed_backup_copy_leaves_no_partial_backup[hook]
+PASSED tests/cli/test_settings_write_safety.py::test_failed_backup_copy_leaves_no_partial_backup[defaults]
+PASSED tests/cli/test_settings_write_safety.py::test_occupied_backup_name_is_reported[hook]
+PASSED tests/cli/test_settings_write_safety.py::test_occupied_backup_name_is_reported[defaults]
+PASSED tests/cli/test_settings_write_safety.py::test_playwright_step_warns_when_the_settings_backup_fails
+PASSED tests/cli/test_settings_write_safety.py::test_rules_step_prints_its_settings_backup
+PASSED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[384-63]
+PASSED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[420-18]
+FAILED tests/cli/test_settings_write_safety.py::test_retention_script_does_not_overwrite_a_backup
+FAILED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[retention]
+FAILED tests/cli/test_settings_write_safety.py::test_failed_backup_copy_leaves_no_partial_backup[retention]
+FAILED tests/cli/test_settings_write_safety.py::test_occupied_backup_name_is_reported[retention]
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[384-18]
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[416-18]
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[416-63]
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[420-63]
+FAILED tests/cli/test_settings_write_safety.py::test_new_settings_file_is_private
+FAILED tests/cli/test_settings_write_safety.py::test_temporary_file_is_never_more_readable
+FAILED tests/cli/test_settings_write_safety.py::test_linked_settings_file_stays_a_link
+FAILED tests/cli/test_settings_write_safety.py::test_settings_link_with_a_missing_target_folder
+FAILED tests/cli/test_settings_write_safety.py::test_hook_merge_reports_a_file_that_is_not_utf8
+FAILED tests/cli/test_settings_write_safety.py::test_user_setup_reports_a_file_that_is_not_utf8
+FAILED tests/cli/test_settings_write_safety.py::test_linked_hook_script_is_saved_then_updated
+FAILED tests/cli/test_settings_write_safety.py::test_dangling_hook_script_link_is_reported_as_failed[True]
+FAILED tests/cli/test_settings_write_safety.py::test_dangling_hook_script_link_is_reported_as_failed[False]
+FAILED tests/cli/test_settings_write_safety.py::test_linked_hook_script_whose_save_fails_is_not_written
+18 failed, 13 passed, 1 warning in 1.30s
+
+$ uv run pytest @./artifacts/pytest-t2.args (the four test files of acceptance criterion 3, listed in that file)
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+214 passed, 1 warning in 5.69s
+
+$ grep -rnI "_backup_path" src/ tests/ ; echo exit=$?
+exit=1
