@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261225-041024
+plan_path: ./TASK-WF-issueSummary-20261225-041024.md
+source_path: ./source.md
+source_origin: .dev/issues/775/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: "success (re-review 4 of 4, scope: changed lines plus prior blockers; verdict PASS)"
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-775/.dev/reflect/rereview-issue-775-4of4/rereview.md
+unresolved:
+  - "Medium pass skipped: remediate.py medium-ids read no usable id from .dev/reflect/rereview-issue-775-4of4/rereview.md and the earlier reports (6 counted, 6 unreadable). Follow-up candidates, not repaired: M8, M9, M10, M11 of .dev/reflect/pre-issue-775-20261225032113/REPORT.md and N2, N3 of .dev/reflect/rereview-issue-775-3of4/rereview.md."
+supersedes: TASK-WF-issueSummary-20261225-040206
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 0}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: ee70d2c4ce850d046805cedf2882463949d9d65c515c444f8ae91aa5766d5db4

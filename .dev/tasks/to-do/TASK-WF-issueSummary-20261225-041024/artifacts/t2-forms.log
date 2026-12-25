@@ -1,0 +1,5 @@
+feature_request.yml: parses, ids unchanged ['problem', 'proposal', 'alternatives', 'primitive', 'reuse_search', 'affected_callers'], opening text holds all three statements
+other.yml: parses, ids unchanged ['details'], opening text holds all three statements
+bug_report.yml: parses, ids unchanged ['os', 'orca_version', 'details'], opening text holds all three statements
+forms ok
+rc=0
