@@ -1,0 +1,2 @@
+fb418b90aa9aae01974cab6e0d4058a328862106
+A1 r1-1 F1.1 minor .dev/eval-workspaces/exp-claim-preflight/plan.md:518 ac=scope n,n,n,n The history for Question 4 lists refactoring pull request 9104 in Block 4, but 9104 neither refers to issue 9004 nor carries its number in the branch name, so under the round 1 rule at line 141 the collector would not put it into a real reader case file. The label and its evidence are right for the history as written, and no acceptance criterion requires the made-up history to be reproducible by the collector.

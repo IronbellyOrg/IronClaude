@@ -1,0 +1,19 @@
+input_tree_sha256: b7160c5c0c620a9e49a6838e65472e1fd69967e9d386f322173c5068f0499450
+file_list:
+  - path: .dev/brainstorms/20261225-135601-issue-1673-claim-preflight/design-spec.md
+    sha256: e04e25f70771b595a428bdf98c242f9a480a504d17696a7715eaa7a79fb4406e
+  - path: .dev/brainstorms/20261225-135601-issue-1673-claim-preflight/merged-requirements.md
+    sha256: c598bd1a2077284976b542d771640944ae7c9fa0de9ec08f5120c02f03b07dbe
+  - path: .dev/issues/1673/part1-report.md
+    sha256: 9ac71748d665a1c589097db0acdaf4ad571f67830e77220bc3275bfc3753f673
+  - path: .dev/issues/1673/sub-issues/01-analysis-plan.md
+    sha256: 15df2f1acdc39f3ab270cf51a706c08fd58997e810f48e7cad6c8e6af7ca9dc6
+  - path: .dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/TASK-WF-subIssue1855Part-20261225-145401.md
+    sha256: d99137152b59016033d6cd642e046496fdd4a4ede892066000968a6219eec7bb
+  - path: .dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/artifacts/codegraph-grounding.md
+    sha256: 39d1b094957215688a4030bcf4ee37bb73fd657ac8faab55bd6ffecced511940
+  - path: .dev/tasks/to-do/TASK-WF-subIssue1855Part-20261225-145401/source.md
+    sha256: cb40ccba89a21604fccf8c84d422ee20cce35ce819b203738adf8baa471f80a0
+  - path: src/superclaude/skills/sc-issue-protocol/refs/claim.md
+    sha256: ed2220ae9530e0c9a7b636c56108fdb2dcaaed21f1b8b3c66c3eed9d9450f8e1
+file_count: 8

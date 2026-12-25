@@ -1,0 +1,36 @@
+{
+  "variant-1": {
+    "RC": 1.0,
+    "RC_detail": "9/9 topics",
+    "RC_missing": [],
+    "IC": 1.0,
+    "IC_detail": "0 contradictions in 10 findings",
+    "SR": 1.0,
+    "SR_detail": "69 concrete, 0 vague",
+    "DC": 1.0,
+    "DC_detail": "0 internal finding references",
+    "h2": 4,
+    "SC": 1.0,
+    "SC_detail": "4/4 H2 sections",
+    "quant_score": 1.0
+  },
+  "variant-2": {
+    "RC": 0.6666666666666666,
+    "RC_detail": "6/9 topics",
+    "RC_missing": [
+      "check1 decisions, case rules, early stop",
+      "check3 seed, date, reader models, person",
+      "check6 made-up sets per pass line"
+    ],
+    "IC": 1.0,
+    "IC_detail": "0 contradictions in 3 findings",
+    "SR": 1.0,
+    "SR_detail": "38 concrete, 0 vague",
+    "DC": 1.0,
+    "DC_detail": "4 internal finding references",
+    "h2": 4,
+    "SC": 1.0,
+    "SC_detail": "4/4 H2 sections",
+    "quant_score": 0.9
+  }
+}

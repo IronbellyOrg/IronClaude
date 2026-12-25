@@ -1,0 +1,26 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261225-135601-issue-1673-claim-preflight/seed-brief.md
+merged_output_path: .dev/brainstorms/20261225-135601-issue-1673-claim-preflight/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261225-135601-issue-1673-claim-preflight/adversarial/adversarial
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+
+# Telemetry (non-stable). Durations and token counts per wave were not measured.
+agent_spec: "opus:architect,sonnet:refactorer,haiku:qa"
+notes:
+  - "29 of 29 debated points agreed: 17 unanimous, 12 by majority; 16 kept dissents are listed in adversarial/adversarial/point-tally.md."
+  - "Base: variant 2 (sonnet:refactorer), chosen by the debate tiebreak; variant 1 had the higher raw score by 0.0329."
+  - "Fault-finding: 27 findings, all handled in the merged text; 14 later findings fixed in three check rounds; the last one-line fix was not re-checked."
+  - "Six decisions for the owner are in section 9 of merged-requirements.md."

@@ -1,0 +1,98 @@
+# Written by the reflect orchestrator from the debate's merged output and return contract (copied, not invented).
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: variant-1
+merged_output_path: .dev/reflect/pre-subIssue1855Part-20261225145915/adversarial/merged-output.md
+adversarial_return_contract: .dev/reflect/pre-subIssue1855Part-20261225145915/adversarial/adversarial/return-contract.yaml
+source_cards:
+  - .dev/reflect/pre-subIssue1855Part-20261225145915/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-subIssue1855Part-20261225145915/reviewer-cards/reviewer-2-card.yaml
+unresolved_conflicts: 0
+unaddressed_invariants: []
+findings:
+  - id: M1
+    severity: MAJOR
+    blocking: true
+    grade: blocking
+    claim: "Blocking (Missing): Task 6 omits design part 4.6, the layout of result.json and result.md, though the sub-issue requires the saved-record layouts of design section 4; its check passes without it."
+  - id: M2
+    severity: MAJOR
+    blocking: true
+    grade: blocking
+    claim: "Blocking (Decision): the fixed reader case file lacks the claim moment T, the claimer's name and the labelling rules outside the six questions (delivered, sign of work, neither reasons, evidence rule); readers see only that file, and the practice histories use a different frame."
+  - id: M3
+    severity: MAJOR
+    blocking: true
+    grade: blocking
+    claim: "Blocking (Decision): Task 8 removes the open line that the checks of Task 1 and Task 7 require as the only open field, so those checks are contradicted at the end state; an owner overrule changes rules only and can leave a made-up example of section 10 wrong against its check."
+  - id: M4
+    severity: MAJOR
+    blocking: false
+    grade: medium
+    claim: "Medium: the hashed plan.md keeps 'point 4 is open' in its first section, because Task 8 changes only the point 4 answer line."
+  - id: M5
+    severity: MAJOR
+    blocking: false
+    grade: medium
+    claim: "Medium (consumer-unknown, inherited from the requirements): the label questions speak of the claim's own work, but nothing given to the readers says which pull requests count as the claim's own."
+  - id: M6
+    severity: MAJOR
+    blocking: false
+    grade: medium
+    claim: "Medium (inherited from the design): the answer form and labels.jsonl hold one delivering pull request number, though one issue can need several pull requests; with several, the mark 'finished an already open pull request' depends on which one is written."
+  - id: M7
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: section 4 is copied word for word and will say plan.md holds 'the owner's answers to section 9', though four answers are Decide's and one is the coordinator's."
+  - id: M8
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: part 8.6 is copied word for word and refers to parts 4.1 and 4.2, which in plan.md are 8.1 and 8.2; no named edit allows the correction."
+  - id: M9
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: Task 1 takes the Risks line with 'fewer than 6' in substance, while Task 4 later fails any pass number outside sections 6, 9 and 10 and has no edit for that line."
+  - id: M10
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: the Task 7 title says ten made-up case sets but its body lists fifteen."
+  - id: M11
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: the replacement sentence in section 7 says 'that criterion' after the sentence naming the criterion has been removed."
+  - id: M12
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: the early stop bullet carries the number twice but the edit instruction is worded for one occurrence."
+  - id: M13
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: section 6 names the quarter limit in pass line 5 and again in the sentence on Decide's answer; the plan defines 'once' as one section and the requirements repeat the number in text that is copied, so no number or outcome changes."
+  - id: M14
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: the writing rule asks for made-up numbers from 9001 while copied requirement text keeps its own numbers, and the plan says 'source comments' in one place and 'HTML comments' in another although the claim marker in the definition of T must stay."
+  - id: M15
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note: the failing-first check asks for FAILED and a non-zero exit code; naming the exact line for the changed copy would make the evidence stronger."
+  - id: M16
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note (inherited from the design): the saved seconds object lists the issue, timeline, blockers and cross-referenced pull requests but does not name the read of the open pull request list."
+  - id: M17
+    severity: MINOR
+    blocking: false
+    grade: note
+    claim: "Note (inherited from the design): the answer form has a field kind for each reader, but the reader objects of labels.jsonl do not store it."
