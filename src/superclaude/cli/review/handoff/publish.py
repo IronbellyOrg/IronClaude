@@ -14,7 +14,6 @@ redacted in full first and cut second (``_fit``). Run state changes only through
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import os
 from collections.abc import Iterable, Mapping
@@ -38,6 +37,11 @@ from superclaude.cli.review.handoff.runstate import (
     transition,
 )
 from superclaude.cli.review.handoff.safety import redact_text
+
+try:  # the command line must import where fcntl does not exist
+    import fcntl
+except ImportError:  # shortcut: no lock there, two publishers of one OUT can race
+    fcntl = None  # type: ignore[assignment]
 
 LABEL = "publish"
 LENSES = ("support", "coverage", "operations")
@@ -678,7 +682,8 @@ def publish(run: Run) -> Result:
     # one compare after the first one's rename, so it ends out_changed
     lock = os.open(out.parent, os.O_RDONLY)
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        if fcntl is not None:
+            fcntl.flock(lock, fcntl.LOCK_EX)
         if _sha256_of(out) != _prepared_sha(state):
             tmp.unlink(missing_ok=True)
             return _failure(run, EXIT_OUT, "out_changed")
