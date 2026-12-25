@@ -22,6 +22,113 @@ BOOTSTRAP_SCAN = (
 )
 
 
+def _scan_env(tmp_path, home):
+    """An explicit environment: nothing of the real session reaches the script."""
+    return {
+        "PATH": os.environ["PATH"],
+        "HOME": str(home),
+        "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CEILING_DIRECTORIES": str(tmp_path),
+    }
+
+
+def _run_scan(tmp_path, project, *args):
+    return subprocess.run(
+        ["bash", str(BOOTSTRAP_SCAN), str(project), *args],
+        env=_scan_env(tmp_path, tmp_path / "home"),
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def _project(tmp_path, name="project"):
+    project = tmp_path / name
+    project.mkdir()
+    return project
+
+
+def _refusal(tmp_path):
+    """The one stderr line every refused --since value gets."""
+    return _run_scan(tmp_path, _project(tmp_path, "ref"), "--since", "0h").stderr
+
+
+@pytest.mark.parametrize("value", ["PWD[$(touch MARK)]h", "PWD[$(touch MARK)]d"])
+def test_since_never_runs_a_command(tmp_path, value):
+    result = _run_scan(tmp_path, _project(tmp_path), "--since", value)
+    assert list(tmp_path.rglob("MARK")) == []
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "touch" not in result.stderr
+
+
+def test_since_accepts_leading_zeros(tmp_path):
+    project = _project(tmp_path)
+    for value, hours in [
+        ("08h", 8),
+        ("010h", 10),
+        ("09d", 216),
+        ("99999d", 2399976),
+        ("3d", 72),
+    ]:
+        result = _run_scan(tmp_path, project, "--since", value)
+        assert result.returncode == 0, (value, result.stderr)
+        assert json.loads(result.stdout)["since_hours"] == hours
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["0h", "00d", "-5h", "24", "1.5h", "h", "5H", "100000h", "100000d", "1h\n"],
+)
+def test_since_rejects_other_values(tmp_path, value):
+    result = _run_scan(tmp_path, _project(tmp_path), "--since", value)
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert len(result.stderr.splitlines()) == 1
+    # One fixed line for every value, so it cannot repeat the rejected value.
+    assert result.stderr == _refusal(tmp_path)
+
+
+def test_since_rejects_another_second_argument(tmp_path):
+    result = _run_scan(tmp_path, _project(tmp_path), "--since=24h")
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert len(result.stderr.splitlines()) == 1
+    assert result.stderr == _refusal(tmp_path)
+
+
+def test_project_path_is_never_a_program(tmp_path):
+    project = _project(tmp_path, "a|b|;e touch MARK #")
+    task = project / ".dev/tasks/to-do/pkg/task.md"
+    task.parent.mkdir(parents=True)
+    task.write_text("task\n", encoding="utf-8")
+    result = _run_scan(tmp_path, project, "--since", "72h")
+    assert list(tmp_path.rglob("MARK")) == []
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["tasks"]["recent_modified"] == [
+        ".dev/tasks/to-do/pkg/task.md"
+    ]
+
+
+def test_since_default_and_window(tmp_path):
+    project = _project(tmp_path)
+    for args in [(), ("--since",), ("--since", "")]:
+        result = _run_scan(tmp_path, project, *args)
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["since_hours"] == 72
+    manifest = project / "manifest.json"
+    manifest.touch()
+    two_hours_back = manifest.stat().st_mtime - 2 * 3600
+    os.utime(manifest, (two_hours_back, two_hours_back))
+    inside = json.loads(_run_scan(tmp_path, project, "--since", "3h").stdout)
+    outside = json.loads(_run_scan(tmp_path, project, "--since", "1h").stdout)
+    assert inside["recent_manifests"] == ["manifest.json"]
+    assert outside["recent_manifests"] == []
+
+
 def test_skill_pre_approves_only_these_tools():
     """A new allowed-tools entry lets more run without a permission prompt."""
     skill = BOOTSTRAP_SCAN.parents[1] / "SKILL.md"
@@ -56,8 +163,7 @@ def test_bootstrap_scan_resolves_session_logs_from_home(tmp_path):
     session_log = session_dir / "session.jsonl"
     session_log.write_text("{}\n", encoding="utf-8")
 
-    env = os.environ.copy()
-    env["HOME"] = str(home)
+    env = _scan_env(tmp_path, home)
     result = subprocess.run(
         [str(BOOTSTRAP_SCAN), str(project)],
         env=env,
@@ -81,13 +187,7 @@ def test_bootstrap_scan_empty_and_large_inventories(tmp_path, case):
     home = tmp_path / "home"
     project.mkdir()
     home.mkdir()
-    env = {
-        "PATH": os.environ["PATH"],
-        "HOME": str(home),
-        "LC_ALL": "C",
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_CONFIG_GLOBAL": os.devnull,
-    }
+    env = _scan_env(tmp_path, home)
     subprocess.run(["git", "init", "-q", str(project)], env=env, check=True)
     subprocess.run(
         [

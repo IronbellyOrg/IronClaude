@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bootstrap_scan.sh — fast read-only signal inventory for one project.
-# Usage: bootstrap_scan.sh <project-path> [--since 72h]
+# Usage: bootstrap_scan.sh <project-path> [--since <1-99999>h|<1-99999>d]   (default 72h)
 #
 # Outputs JSON to stdout. No network, no writes. Designed to run in <2s
 # so the orchestrator can decide which investigators to spawn.
@@ -9,13 +9,16 @@ set -euo pipefail
 
 PROJECT="${1:-$(pwd)}"
 SINCE_HOURS=72
-if [[ "${2:-}" == "--since" ]]; then
+if [[ -n "${2:-}" ]]; then
   RAW="${3:-72h}"
-  case "$RAW" in
-    *h) SINCE_HOURS="${RAW%h}" ;;
-    *d) SINCE_HOURS=$(( ${RAW%d} * 24 )) ;;
-    *)  SINCE_HOURS=72 ;;
-  esac
+  # Only digits from this pattern reach arithmetic: any other text could run a command there.
+  if [[ "$2" == "--since" && "$RAW" =~ ^0*([1-9][0-9]{0,4})([hd])$ ]]; then
+    SINCE_HOURS="${BASH_REMATCH[1]}"
+    [[ "${BASH_REMATCH[2]}" == d ]] && SINCE_HOURS=$(( SINCE_HOURS * 24 ))
+  else
+    echo "bootstrap_scan.sh: --since needs a whole number from 1 to 99999 followed by h or d, for example 72h" >&2
+    exit 2
+  fi
 fi
 
 if [[ ! -d "$PROJECT" ]]; then
@@ -123,7 +126,8 @@ task_state() {
   local todo_count=$(count_in "$todo_dir")
   local done_count=$(count_in "$done_dir")
   local recent_todo
-  recent_todo=$(find "$todo_dir" -maxdepth 2 -name "*.md" -mmin "-$(( SINCE_HOURS * 60 ))" 2>/dev/null | head -5 | sed "s|$ABS_PROJECT/||")
+  # Relative path (the script has changed into the project): no sed program is built from the project path.
+  recent_todo=$(find .dev/tasks/to-do -maxdepth 2 -name "*.md" -mmin "-$(( SINCE_HOURS * 60 ))" 2>/dev/null | head -5)
   local recent_todo_json="[]"
   if [[ -n "$recent_todo" ]]; then
     recent_todo_json=$(echo "$recent_todo" | awk 'BEGIN{printf "["} {printf "%s\"%s\"", sep, $0; sep=","} END{printf "]"}')

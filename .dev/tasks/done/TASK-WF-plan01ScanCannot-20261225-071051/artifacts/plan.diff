@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-plan01ScanCannot-20261225-070051
++slug: TASK-WF-plan01ScanCannot-20261225-071051
+ version: "1"
+ priority: High
+ created_date: "2026-12-25"
+@@ -33,7 +33,7 @@
+ - Add one helper `_scan_env(tmp_path, home)` that returns the environment dictionary now written inline at lines 84-90 (`PATH`, `HOME`, `LC_ALL=C`, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=os.devnull`) plus `GIT_CEILING_DIRECTORIES` set to `tmp_path`. Use it in `test_bootstrap_scan_empty_and_large_inventories` (lines 84-90) and in `test_bootstrap_scan_resolves_session_logs_from_home` (lines 59-60, which today copies the inherited environment).
+ - Add one helper that runs `bash <script> <project> [extra arguments]` with that environment, `cwd=tmp_path`, captured output and a 30 second timeout.
+ - Add `test_since_never_runs_a_command`, parametrized over `PWD[$(touch MARK)]h` and `PWD[$(touch MARK)]d`: exit code 2, empty stdout, and no file named `MARK` anywhere under `tmp_path` (`list(tmp_path.rglob("MARK")) == []`). The recursive search matters: the `d` form is evaluated at line 16 of the script, before the `cd` at line 26, and the `h` form at line 60, after it.
+-- Add `test_since_accepts_leading_zeros`: `08h` gives `since_hours` 8, `010h` gives 10, `09d` gives 216, `99999d` gives 2399976, each with exit 0.
++- Add `test_since_accepts_leading_zeros`: `08h` gives `since_hours` 8, `010h` gives 10, `09d` gives 216, `99999d` gives 2399976, `3d` gives 72 (R1:F1), each with exit 0.
+ - Add `test_since_rejects_other_values`, parametrized over `0h`, `00d`, `-5h`, `24`, `1.5h`, `h`, `5H`, `100000h`, `100000d` and `"1h\n"`: each exits 2 with empty stdout and exactly one line on stderr, and that line is identical for all ten values (so it cannot repeat the rejected value). `test_since_never_runs_a_command` also asserts that stderr does not contain the word `touch`.
+ - Add `test_since_rejects_another_second_argument`: second argument `--since=24h` exits 2 with the same stderr line as a bad value.
+ - Add `test_project_path_is_never_a_program`: the project folder is named `a|b|;e touch MARK #`, holds `.dev/tasks/to-do/pkg/task.md` written just now, and the scan runs with `--since 72h`. Exit 0, no `MARK` anywhere under `tmp_path`, and `tasks.recent_modified` equals `[".dev/tasks/to-do/pkg/task.md"]`.
