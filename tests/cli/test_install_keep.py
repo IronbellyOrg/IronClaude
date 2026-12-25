@@ -122,6 +122,18 @@ def test_backup_never_replaces_a_copy_another_run_just_made(
     assert _baks(tmp_path) == [taken]
 
 
+@pytest.mark.parametrize("mode", [0o644, 0o600, 0o755])
+def test_saved_copy_ends_with_the_mode_of_its_source(tmp_path: Path, mode: int):
+    """The copy is created private, then the copy step gives it the source's mode."""
+    shipped, target = tmp_path / "s.md", tmp_path / "t.md"
+    shipped.write_text("new")
+    target.write_text("mine")
+    target.chmod(mode)
+    saved = backup_if_differs(shipped, target)
+    assert saved is not None
+    assert saved.stat().st_mode & 0o777 == mode
+
+
 # --- output styles ------------------------------------------------------------
 
 
