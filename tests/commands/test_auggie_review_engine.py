@@ -1441,7 +1441,9 @@ def check_codegraph_fallback(skill: str, agent: str) -> None:
 
 
 def check_no_index_is_built(skill: str, agent: str) -> None:
-    """Neither text tells the reader to build or refresh an index (FR-2.7)."""
+    """Neither text names `codegraph init`, `codegraph index` or `codegraph sync`
+    (FR-2.7). It pins these three command names only: an index build told in
+    other words is not caught here."""
     for name, text in (("SKILL", skill), ("AGENT", agent)):
         found = re.search(r"codegraph\s+(init|index|sync)\b", text)
         assert not found, f"{name} holds {found.group(0)!r}"
@@ -1449,13 +1451,13 @@ def check_no_index_is_built(skill: str, agent: str) -> None:
 
 def check_codegraph_tool_lists(skill: str, agent: str) -> None:
     """Three codegraph tools for the agent, the same three and the status tool
-    for the skill, nothing else (FR-2.9)."""
+    for the skill, nothing else, anywhere in either text (FR-2.9)."""
 
     def codegraph_tools(text: str, start: str) -> list[str]:
-        line = next(ln for ln in text.splitlines() if ln.startswith(start))
-        return sorted(re.findall(r"codegraph_[a-z]+", line))
+        assert any(ln.startswith(start) for ln in text.splitlines()), start
+        return sorted(set(re.findall(r"codegraph_[a-z]+", text)))
 
-    assert codegraph_tools(agent, "tools:") == list(CODEGRAPH_TOOLS)
+    assert codegraph_tools(agent, "tools:") == sorted(CODEGRAPH_TOOLS)
     assert codegraph_tools(skill, "allowed-tools:") == sorted(
         (*CODEGRAPH_TOOLS, "codegraph_status")
     )
