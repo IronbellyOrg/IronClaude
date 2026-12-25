@@ -718,3 +718,57 @@ def test_a_symlinked_log_is_never_written(tmp_path):
     (state / "log.jsonl").symlink_to(target)
     done = run(tmp_path, "pre-tool", BASH_ASK, reply=BAD)
     assert target.read_text() == "" and done.out != ""
+
+
+# --- which Bash commands reach the checker (issue 1822) ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["orca orchestration task-list --json", "orca orchestration task-create --title x"],
+)
+def test_a_plain_task_command_starts_no_checker(tmp_path, command):
+    payload = tool_payload("Bash", {"command": command})
+    done = run(tmp_path, "pre-tool", payload, reply=BAD)
+    assert not done.called and done.out == "" and done.log == []
+
+
+def test_a_question_flag_without_the_word_ask_in_the_command_is_checked(tmp_path):
+    payload = tool_payload(
+        "Bash",
+        {
+            "command": "orca orchestration check --question x",
+            "description": "list tasks",
+        },
+    )
+    done = run(tmp_path, "pre-tool", payload, reply=BAD)
+    assert done.called
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # no quote, no backslash and no --question: only the word ask can start the checker
+        "orca orchestration ask",
+        "orca orchestration\task",
+        "orca orchestration\nask",
+        "orca orchestration 'ask' --question x",
+        "orca orchestration task-show --question x",
+        "orca orchestration task-show --ques\"tion\" 'x'",
+        # a real backslash and no quote: only the backslash can start the checker
+        "orca orchestration task-show --ques\\tion x",
+    ],
+)
+def test_a_command_that_may_hold_a_question_reaches_the_checker(tmp_path, command):
+    payload = tool_payload("Bash", {"command": command})
+    done = run(tmp_path, "pre-tool", payload, reply=BAD)
+    assert done.called
+
+
+@pytest.mark.parametrize("command", [ORCA_ASK, "echo start\n" + ORCA_ASK])
+def test_an_orchestration_ask_keeps_its_printed_result(tmp_path, command):
+    payload = tool_payload("Bash", {"command": command})
+    good = run(tmp_path / "g", "pre-tool", payload, reply=GOOD)
+    assert good.called and good.out == ""
+    bad = run(tmp_path / "b", "pre-tool", payload, reply=BAD)
+    assert "ask-format:" in bad.json["hookSpecificOutput"]["additionalContext"]

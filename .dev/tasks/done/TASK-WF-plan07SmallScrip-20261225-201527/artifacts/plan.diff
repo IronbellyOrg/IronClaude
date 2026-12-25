@@ -1,0 +1,38 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-plan07SmallScrip-20261225-201234
++slug: TASK-WF-plan07SmallScrip-20261225-201527
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -17,7 +17,7 @@
+ ## Constraints
+ 
+ - No change may make a guard refuse less. If one seems needed, stop and ask the coordinator.
+-- Why the ask check change refuses nothing less: for a Bash command the Python check can only report something when the command holds `--question` after shell parsing, or when the command cannot be parsed (`src/superclaude/cli/sweep/ask_format.py:423-445` and `:495-500`). A command with no quote and no backslash always parses and holds `--question` only if those letters are in the text. So for every command the new condition skips, today's result is already "valid, nothing found, nothing printed, nothing logged". Changed verdicts, all stricter (review finding M1): commands that hold `orchestration` and a quote, a backslash or `--question`, with no `ask` in the command, in a hook input that passes the quick test at `ask-format-check.sh:122-137` (through `ask`, `DECISION NEEDED:`, `AskUserQuestion` or `"Edit"`; review finding N1), end early today and will now be checked. One that cannot be split gets the `unparsed` note; one with `--question` gets the question check, which can refuse it in the owner's blocking mode.
++- Why the ask check change refuses nothing less: for a Bash command the Python check can only report something when the command holds `--question` after shell parsing, or when the command cannot be parsed (`src/superclaude/cli/sweep/ask_format.py:423-445` and `:495-500`). A command with no quote and no backslash always parses and holds `--question` only if those letters are in the text. So for every command the new condition skips, today's result is already "valid, nothing found, nothing printed, nothing logged", except the `unavailable` log row written today when the `superclaude` program is missing or its run fails (review finding M5). Changed verdicts, all stricter (review finding M1): commands that hold `orchestration` and a quote, a backslash or `--question`, with no `ask` in the command, in a hook input that passes the quick test at `ask-format-check.sh:122-137` (through `ask`, `DECISION NEEDED:`, `AskUserQuestion` or `"Edit"`; review finding N1), end early today and will now be checked. One that cannot be split gets the `unparsed` note; one with `--question` gets the question check, which can refuse it in the owner's blocking mode.
+ - Change only these files: `src/superclaude/hooks/scripts/sc-recommend-phase0.sh`, `src/superclaude/scripts/ic`, `src/superclaude/hooks/scripts/ask-format-check.sh`, `tests/skills/test_sc_recommend_routing_contract.py`, `tests/hooks/test_ask_format_check.py` and one new file `tests/hooks/test_ic_launcher_args.py`. A further file needs the coordinator's yes first, written into the sub-issue text under "Extra files"; stop and ask, naming the file.
+ - None of the three scripts has a plugin copy; no file under `plugins/` changes. `src/superclaude/hooks/hooks.json` and `src/superclaude/cli/ic.py` do not change.
+ - In `ask-format-check.sh` the raw test at lines 130-135 (the `*ask*` test at line 132) stays byte-identical.
+@@ -48,7 +48,7 @@
+ 
+ Tests that must pass before and after (each must pass today):
+ 
+-- Ask check, added to `tests/hooks/test_ask_format_check.py`. The stand-in `superclaude` is called for a Bash command in which `ask` follows a space (`orca orchestration ask`), a tab and a line break; these three commands hold no quote, no backslash and no `--question`, so only the `ask` rule can start the checker for them. It is called when `ask` follows a quote (`orca orchestration 'ask' --question x`). It is called for a command that holds `--question` and no `orchestration ask` (`orca orchestration task-show --question x`). It is called for `orca orchestration task-show --ques"tion" 'x'`. For a command that holds `orchestration ask`, with the reply `GOOD` nothing is printed and with the reply `BAD` the printed context holds `ask-format:`, the same as the existing test at lines 446-450 expects; add the same pair for one more spelling, with the ask after another command on a second line.
++- Ask check, added to `tests/hooks/test_ask_format_check.py`. The stand-in `superclaude` is called for a Bash command in which `ask` follows a space (`orca orchestration ask`), a tab and a line break; these three commands hold no quote, no backslash and no `--question`, so only the `ask` rule can start the checker for them. It is called when `ask` follows a quote (`orca orchestration 'ask' --question x`). It is called for a command that holds `--question` and no `orchestration ask` (`orca orchestration task-show --question x`). It is called for `orca orchestration task-show --ques"tion" 'x'`. It is called for `orca orchestration task-show --ques\tion x` (the backslash is a real character, not a tab); it holds no quote, so only the backslash rule can start the checker for it (review finding M3). For a command that holds `orchestration ask`, with the reply `GOOD` nothing is printed and with the reply `BAD` the printed context holds `ask-format:`, the same as the existing test at lines 446-450 expects; add the same pair for one more spelling, with the ask after another command on a second line.
+ - `ic` with a stand-in `claude`, in `tests/hooks/test_ic_launcher_args.py`, built like `run_ic` in `tests/cli/test_ic_launcher.py:34-68` (a stand-in `claude` first on a test-only program search path, a temporary `HOME`, `AIENV` pointing at an empty temporary file). The stand-in prints one line per argument it received. With no arguments the stand-in receives exactly `--dangerously-skip-permissions`; with `--no-yolo` it receives no argument; with `-- one "two words"` it receives exactly `--dangerously-skip-permissions`, `one`, `two words`; with `--no-yolo -- one "two words"` it receives exactly `one`, `two words`.
+ 
+ Then run `uv run pytest tests/skills/test_sc_recommend_routing_contract.py tests/hooks/test_ask_format_check.py tests/hooks/test_ic_launcher_args.py -v` once, before any script change, and save the complete output as `./artifacts/t1-red.log`. Write `./artifacts/t1-red.md`: one line per failing test with its cause in today's script (file and line), and the list of new tests that pass today.
+@@ -109,7 +109,7 @@
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/hooks/test_ask_format_check.py -v` passes in full: for `orca orchestration task-list --json` and `orca orchestration task-create --title x` the stand-in `superclaude` is not called; every test of the "must pass before and after" group and every test that existed before Task 1 passes with no edit.
+-- Every command that holds `orchestration ask` gets the same printed result as in `./artifacts/t1-red.log` for the replies `GOOD` and `BAD`.
++- Every command that holds `orchestration ask` gets the same printed result as before the change: the `GOOD` and `BAD` tests for it pass in both `./artifacts/t1-red.log` and `./artifacts/t4-acceptance.log` (review finding M4).
+ - `git diff` of the file shows no changed line in the range 116-150.
+ - `./artifacts/t4-sync.log` shows `make sync-dev`, `make verify-sync` and `make lint` ending without an error; `./artifacts/t4-acceptance.log` shows every named test file passing with no failure and no error.
+ - `git status` shows no changed file under `plugins/`, and the changed files of the whole plan are exactly the six files named in the Constraints (plus this package).

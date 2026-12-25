@@ -125,7 +125,7 @@ if [[ -t 2 ]]; then
 fi
 
 if [[ "$yolo" == 1 ]]; then
-  exec claude --dangerously-skip-permissions "${claude_args[@]}"
+  exec claude --dangerously-skip-permissions ${claude_args[@]+"${claude_args[@]}"}
 else
-  exec claude "${claude_args[@]}"
+  exec claude ${claude_args[@]+"${claude_args[@]}"}
 fi
