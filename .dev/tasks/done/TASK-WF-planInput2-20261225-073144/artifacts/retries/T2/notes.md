@@ -1,0 +1,3 @@
+6fda5b3b6fad9366c292082c93c9af68fe0b3df6
+A3 r3-1 F3.1 note /home/coder/workspaces/worktrees/IronClaude/issue-1264/src/superclaude/cli/sweep/probes.py:3563 ac=scope n,n,n,n A session log that was read, but has no record with both a timestamp and a session id, gets its helper logs counted and not opened. The report shows them as not read, so nothing is hidden.
+superseded A2 r2-1 F2.2 note /home/coder/workspaces/worktrees/IronClaude/issue-1264/tests/sweep/test_api_retry.py:150 ac=T2.AC3 n,n,n,n In the 21-log test the file names sort in the same order as the ages, so a change that picked the first 20 by name would still pass. The code itself sorts correctly.
