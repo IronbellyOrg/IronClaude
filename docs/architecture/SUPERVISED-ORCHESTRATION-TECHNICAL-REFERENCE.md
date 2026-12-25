@@ -1566,7 +1566,7 @@ Table of the 23 interface variables of the ccsession, Orca tab and claim flow (`
 | `CCSESSION_AUTO_NAME_STAMP` | Replaces the `MMDD-HHMMSS-xxxx` stamp, cut to 24 characters; test hook (`ccsession:652-656`) | unset | No |
 | `CLAUDE_CODE_DISABLE_TERMINAL_TITLE` | Exported as `1` by ccsession when `ORCA_PANE_KEY` is set, so ccsession owns the tab title (`ccsession:1869`, re-read; read `:533`). Orca documents that it drops the title Orca's idle-wait uses (ORCA-CHECKOUT `tui-agent-config.ts:29-31`); runtime effect [UNVERIFIED] | unset | No |
 | `CLAUDECODE` | Set by Claude Code; a ccsession run from Claude's Bash tool then drops `ORCA_*` and refuses reopen (`ccsession:615,1881-1883`). Writer is outside the repository [UNVERIFIED in repo] | unset | No |
-| `CLAUDE_ENV_FILE` | Set by Claude Code; `session-start.sh` appends `CLAUDE_SESSION_ID=<id>` to it (`session-start.sh:29-31`) | unset | No |
+| `CLAUDE_ENV_FILE` | Set by Claude Code; `session-start.sh` appends `export CLAUDE_SESSION_ID=<quoted id>` to it (`session-start.sh:29-31`) | unset | No |
 | `CLAUDE_SESSION_ID` | Made visible to Claude's Bash tool through the file above; not part of the title flow | unset | No |
 | `SC_ORCA_TIMEOUT` | Seconds; a float above 0 replaces **every** `run()` timeout, including the 15 s terminal reads; empty, non-numeric or non-positive keeps the default (`orca_worktree.py:83,112-121`, re-read) | unset (120 s most calls, 30 s preflight, 15 s terminal read/show: `:80-82`) | No |
 | `SC_ORCA_SHIM_INTERVAL` | Seconds between the 5 shim-check tries; invalid gives 2.0, negative gives 0 (`orca_worktree.py:781-782,1122-1126`; tests set `0`) | `2.0` | No |

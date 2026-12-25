@@ -396,9 +396,15 @@ class Copy(NamedTuple):
 
 class Transcripts(dict):
     """Copies by session id. `complete` is False when any folder or file could not be
-    read: then a session missing from it may only be unreadable, never "gone"."""
+    read: then a session missing from it may only be unreadable, never "gone". A
+    linked project folder is never followed, so it counts as not read; `linked`
+    holds the names of those folders."""
 
     complete: bool = True
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.linked: list[str] = []
 
 
 def transcripts(projects_dir: Path) -> Transcripts:
@@ -411,11 +417,13 @@ def transcripts(projects_dir: Path) -> Transcripts:
         return found
     for folder in folders:
         try:
-            if (
-                folder.name.startswith(".")
-                or folder.is_symlink()
-                or not folder.is_dir()
-            ):
+            if folder.name.startswith("."):
+                continue
+            if folder.is_symlink():
+                found.complete = False
+                found.linked.append(folder.name)
+                continue
+            if not folder.is_dir():
                 continue
             entries = list(os.scandir(folder.path))
         except OSError:
@@ -448,7 +456,10 @@ def copies_of(projects_dir: Path, session: str) -> Transcripts:
         return found
     for folder in folders:
         try:
-            if folder.name.startswith(".") or folder.is_symlink():
+            if folder.name.startswith("."):
+                continue
+            if folder.is_symlink():
+                found.complete = False  # not followed: a copy may be behind it
                 continue
             target = os.path.join(folder.path, session + ".jsonl")
             info = os.lstat(target)
@@ -465,11 +476,14 @@ def copies_of(projects_dir: Path, session: str) -> Transcripts:
 
 def has_conversation(projects_dir: Path, session: str) -> bool:
     """True when any <projects-dir>/<folder>/<session>.jsonl exists now. Anything
-    that cannot be read counts as "yes": only a clear absence deletes a record."""
+    that cannot be read, a linked project folder included (it is not followed),
+    counts as "yes": only a clear absence deletes a record."""
     try:
         for folder in os.scandir(projects_dir):
-            if folder.name.startswith(".") or folder.is_symlink():
+            if folder.name.startswith("."):
                 continue
+            if folder.is_symlink():
+                return True
             if os.path.lexists(os.path.join(folder.path, session + ".jsonl")):
                 return True
     except OSError:
@@ -532,11 +546,13 @@ class Pruned:
     claude_deletes_first: bool = False  # limit is at or below days: nothing to do
     store_empty: bool = False  # no conversation anywhere: stale names stay
     scan_incomplete: bool = False  # a folder or file could not be read: nothing goes
+    linked_folders: list[str] = field(default_factory=list)  # linked project folders
     stale_names: list[NameFile] = field(default_factory=list)
     stale_markers: list[Path] = field(default_factory=list)
     stale_tabs: list[Path] = field(default_factory=list)
     stale_tab_sessions: dict[Path, str] = field(default_factory=dict)  # as planned
     deleted: int = 0  # agent sessions removed (apply only)
+    deleted_size: int = 0  # bytes of the sessions removed (apply only)
     removed_stale: int = 0  # stale names, markers and tab records removed
 
     @property
@@ -629,6 +645,7 @@ def plan(
     tabs = tab_records(orca_dir)
     all_names = by_session(projects_dir)
     result.scan_incomplete = not copies.complete or not all_names.complete
+    result.linked_folders = list(copies.linked)
     cutoff = now - days * DAY
 
     if not result.claude_deletes_first and not result.scan_incomplete:
@@ -851,6 +868,7 @@ def apply_plan(
         if removed:
             remove_tabs(cand.tabs, cand.session, orca_dir, result)
             result.deleted += 1
+            result.deleted_size += cand.size
     # Stale names, markers and tab records, each checked again under the lock: the
     # name still holds the id and no conversation has appeared for it (looked for
     # again at that moment, with the lock held, not from the plan's inventory).
@@ -994,16 +1012,19 @@ def print_prune(result: Pruned, apply: bool, asking: bool = False) -> None:
                 verb,
                 count,
                 "" if count == 1 else "s",
-                human_size(result.total_size),
+                human_size(result.deleted_size if apply else result.total_size),
             )
         )
     for line in result.kept:
         print("kept: %s" % line)
     if result.scan_incomplete:
         print(
-            "Some saved conversations could not be read, so nothing was called old "
-            "or gone: no session, name, marker or tab record is removed."
+            "Some saved conversations could not be read (an unreadable or linked "
+            "project folder), so nothing was called old or gone: no session, name, "
+            "marker or tab record is removed."
         )
+        if result.linked_folders:
+            print("Linked project folders: %s" % ", ".join(result.linked_folders))
     if result.store_empty:
         print("No saved conversation found anywhere: stale names are not removed.")
     stale = len(result.stale_names) + len(result.stale_markers) + len(result.stale_tabs)
@@ -1212,7 +1233,7 @@ def print_done(result: Pruned) -> None:
         % (
             result.deleted,
             "" if result.deleted == 1 else "s",
-            human_size(result.total_size),
+            human_size(result.deleted_size),
             result.removed_stale,
             "y" if result.removed_stale == 1 else "ies",
         )

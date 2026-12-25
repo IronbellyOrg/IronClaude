@@ -3,8 +3,8 @@
 #
 # Fires on SessionStart (matcher: startup|resume). Reads session_id from the
 # JSON payload on stdin and:
-#   1. Writes CLAUDE_SESSION_ID into $CLAUDE_ENV_FILE so Bash tool calls
-#      can see it.
+#   1. Writes CLAUDE_SESSION_ID into $CLAUDE_ENV_FILE, as a shell-quoted
+#      export line, so Bash tool calls and the programs they start can see it.
 #   2. Passes the payload to session-name.sh beside it, which saves the
 #      session's name in the repo's name list: the label the ccsession wrapper
 #      launched it with ($CLAUDE_TOPIC), else its Claude Code name, so future
@@ -27,7 +27,7 @@ SESSION_ID=$(printf '%s' "$PAYLOAD" \
 #    (set -e would otherwise exit non-zero on the failed append), so the
 #    write is made failure-tolerant.
 if [ -n "$CLAUDE_ENV_FILE" ]; then
-  echo "CLAUDE_SESSION_ID=$SESSION_ID" >> "$CLAUDE_ENV_FILE" 2>/dev/null || true
+  printf 'export CLAUDE_SESSION_ID=%q\n' "$SESSION_ID" >> "$CLAUDE_ENV_FILE" 2>/dev/null || true
 fi
 
 # 2. Save the session's name, using session-name.sh next to the real file of
