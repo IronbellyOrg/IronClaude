@@ -79,7 +79,7 @@ A pull request is open at T if it was created at or before T and was not merged 
 
 Anything weaker from a pull request open at T (a dated cross-reference or a `#<N>` with no closing word) is a plain mention and gives "needs a look". A plain mention from a pull request that was merged or closed by T gives nothing, with one exception: a merged pull request whose branch carries `issue-<N>` and that does not meet the three "close as fixed" conditions below gives "needs a look", whatever its text or cross-reference says. If the date of the last text edit cannot be read, closing words count only as a mention.
 
-A pull request merged at or before T gives "close as fixed" only when all three of these hold: the issue timeline has a cross-reference from it dated at or before T; its text has a closing word directly before `#<N>` and was not edited after T; and the issue was not reopened after the merge. A merged pull request known only by its branch name gives "needs a look".
+A pull request merged at or before T gives "close as fixed" only when all three of these hold: the issue timeline has a cross-reference from it dated at or before T; its text has a closing word directly before `#<N>` and was not edited after T; and the issue was not reopened after the merge and at or before T. A merged pull request known only by its branch name gives "needs a look".
 
 - Reason for the branch rule: the branch name is fixed when the pull request opens. Pull request 1663 delivered issue 1456 from the branch `ironbelly/issue-1456` while GitHub's closing-reference list for it was empty.
 - Reason for the stricter merged rule: one issue can need several pull requests, so a merged branch alone does not prove the issue is done.
@@ -379,3 +379,5 @@ All six must be answered before the first hash (D1). Each recommendation is the 
    - Yes: it spends the single allowed refusal, and it is also listed as its own kind.
    - No: it is only listed as its own kind, and line 3 counts the other refused good starts.
    - Recommendation: yes. The script would in fact have refused a start that delivered, and this is the stricter reading for side B.
+
+Correction of 2026-12-25: in part 2.4 the "close as fixed" rule now says "not reopened after the merge and at or before T", so that a reopening after the claim moment cannot change a replayed answer. This follows the plan change of the same date in the analysis plan `plan.md` (review of pull request 1906).

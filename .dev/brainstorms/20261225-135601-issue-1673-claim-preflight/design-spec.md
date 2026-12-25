@@ -75,7 +75,7 @@ All record files are JSON Lines (one JSON object per line), sorted by issue numb
 | `is_pull_request` | true when the number is a pull request |
 | `assignees_at_t` | Logins assigned at T, rebuilt from assigned and unassigned events |
 | `open_blockers_at_t` | Numbers of "blocked by" issues open at T; `null` with `blockers` in `read_failed` when the read failed |
-| `reopened_after` | List of reopen times (used by the "close as fixed" rule) |
+| `reopened_after` | List of reopen times at or before T (used by the "close as fixed" rule); a reopening after T is not saved here |
 | `paths` | Paths named in the title and body after cleaning (requirements 2.2) |
 | `text_edited_after_t` | true, false, or `null` when the edit time could not be read |
 | `read_failed` | List of the reads that failed or were incomplete: any of `issue`, `timeline`, `blockers`, `pr_list` |
@@ -101,7 +101,7 @@ A case whose `read_failed` holds `issue` or `timeline` is listed with its reason
 | `cross_references` | List of `{issue, at}`: when the issue's timeline recorded a mention from this pull request |
 | `text_last_edited` | Time of the last edit of title or body, or `null` when it could not be read |
 | `commits` | Added in round 2: list of `{sha, author_date, parents, files}`; `null` before round 2 |
-| `files_state` | Added in round 2: `ok`, `unreadable` (a read failed or a list could not be shown complete) |
+| `files_state` | Added in round 2: `ok`, `lost` (the read succeeded and no commit remains), `unreadable` (a read failed or a list could not be shown complete). For one case a list also counts as lost when the state is `ok` and no commit in `commits` is dated at or before that case's T (2.5) |
 | `live_read_seconds` | Added in round 2: seconds of one read of the current file list, used only for the time line |
 
 ### 4.3 `labels.jsonl`: one line per claim that was read
@@ -152,7 +152,7 @@ One pure function:
 decide(case, prs, side) -> {"answer": ..., "reasons": [...]}
 ```
 
-- `case` is one object of 4.1, `prs` is the list of 4.2 objects that refer to that issue, `side` is `"A"` or `"B"`.
+- `case` is one object of 4.1, `prs` is the list of 4.2 objects that refer to that issue or carry its number in the branch name, plus every pull request open at T of that case (added in round 2), `side` is `"A"` or `"B"`.
 - `answer` is one of `claim`, `skip`, `close_as_fixed`, `needs_a_look`, `unknown`. Side A returns only `claim` or `skip`.
 - `reasons` is a list of short fixed codes, for example `closed`, `assigned_to_other`, `open_blocker`, `open_pr_branch`, `open_pr_closing_word`, `merged_pr_closes`, `merged_pr_branch_only`, `mention_open_pr`, `shared_file:<path>`, `files_unreadable`, `files_lost`, `issue_text_may_be_later`, `files_not_compared:<why>`, `read_failed:<which>`, `blocker_read_failed_warned`.
 
@@ -162,7 +162,7 @@ Decision table for side B, first match wins (requirements 2.4):
 |---|---|---|
 | 1 | `issue` or `timeline` in `read_failed` | unknown |
 | 2 | Any side A stop (pull request, closed at T, assigned to someone other than the claimer at T, open blocker at T) | skip |
-| 3 | A pull request merged at or before T with a cross-reference dated at or before T, the issue in `closing_numbers`, text not edited after T, and no reopening after the merge | close as fixed |
+| 3 | A pull request merged at or before T with a cross-reference dated at or before T, the issue in `closing_numbers`, text not edited after T, and no reopening after the merge and at or before T | close as fixed |
 | 4 | A pull request open at T whose branch matches `issue-<N>` followed by the end of the name or a hyphen, or that meets the closing-word rule with a dated cross-reference and unedited text | skip |
 | 5 | `blockers` or `pr_list` in `read_failed` | unknown |
 | 6 | A plain mention from a pull request open at T; a merged pull request on an `issue-<N>` branch that did not give step 3; a file shared with a pull request open at T; a file list that is lost or unreadable while the case names a path to compare | needs a look |
@@ -229,3 +229,5 @@ Requirement coverage: REQ-1673001 (plan, cases, arms, scorer and pass rule hashe
 <!-- /sc:issue:criteria -->
 
 Correction of 2026-12-25: in part 4.1 the meaning of `open_blockers_at_t` now says "`blockers` in `read_failed`" in place of the undefined field `blockers_read_failed`, and in part 4.3 the saved reader object now has the `kind` field of the answer form. The coordinator ordered this in its message msg_e700b70bf4be on 2026-12-25; the analysis plan `plan.md` was corrected first, in the same two places (msg_d81f6cc3d75b).
+
+Correction of 2026-12-25, second: three places now read as the analysis plan `plan.md` does after its plan change of the same date (review of pull request 1906). Part 4.1: `reopened_after` holds only reopen times at or before T. Part 4.2: `files_state` has the value `lost`. Part 5.2: `prs` also holds the pull requests matched by branch name and every pull request open at T of the case, and step 3 of the decision table says "no reopening after the merge and at or before T".

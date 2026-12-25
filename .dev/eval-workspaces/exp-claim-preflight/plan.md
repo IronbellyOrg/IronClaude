@@ -2,22 +2,29 @@
 
 ## In plain words
 
-Background: Workers are sometimes started on issues that are already fixed or already covered by an open pull request. This plan puts every rule of an experiment on record before any past claim is looked at. A small read-only script is replayed on 60 past claims, with no model call, to see whether it would have stopped those wasted starts without refusing good ones. Nothing live changes, and a PASS adopts nothing. Section 9 lists six open points. The sub-issue text speaks of the owner's six answers; in fact four answers (points 1, 2, 3 and 6) are Decide's (Decide is the pipeline that answers worker questions), which are not owner decisions and which the owner may overrule before the first hash. Point 5 is answered by the coordinator. Point 4 is the owner's to answer: its answer line in section 9 says whether it is still open.
+Background: Workers are sometimes started on issues that are already fixed or already covered by an open pull request. This plan puts every rule of an experiment on record before any past claim is looked at. A small read-only script is replayed on 60 past claims, with no model call, to see whether it would have stopped those wasted starts without refusing good ones. Nothing live changes, and a PASS adopts nothing. Section 9 lists six points, and all six are answered. The sub-issue text speaks of the owner's six answers; in fact four answers (points 1, 2, 3 and 6) are Decide's (Decide is the pipeline that answers worker questions), which are not owner decisions. Point 5 is answered by the coordinator. Point 4 is answered by the owner: the owner settles reader disagreements.
 
 What each answer does:
-- The owner names the person for point 4: the name is written into section 9, the first fingerprint (hash) of this plan is recorded, and the collector can then be built and run.
-- The owner also overrules one of Decide's four answers before the first hash: that answer, every rule that rests on it and every made-up example that rests on it are changed first, and only then is the fingerprint recorded.
-- No answer to point 4: this plan has no fingerprint and nothing is collected.
+- No answer is needed now. The first fingerprint (hash) of this plan is recorded, so the collector can be built and run.
+- A later change to this plan, such as the owner overruling one of Decide's four answers, follows the rule for plan changes in section 5: that answer, every rule that rests on it and every made-up example that rests on it are changed together, the change is listed under `Plan changes` below, and a new fingerprint is recorded.
 
 Risks: The experiment may stop early with FAIL if fewer wasted starts are found than pass line 1 asks for. Today's checks let every past claim through, so a PASS shows less than it seems to. The work is estimated at 32 hours, plus the time of the person who checks each "wasted" label.
 
 ## Status of this plan
 
-The first fingerprint of this plan is the single line of `artifacts/plan.sha256` in the task package `TASK-WF-subIssue1855Part-20261225-155530` under `.dev/tasks/`, the package this plan was written from. The last task record of that package's `progress.md` cites that file. The sub-issue text says the hash is written into `progress.md` itself. It is not a raw line there, because that ledger accepts only its own record kinds, and any other last line would make it unreadable.
+The current fingerprint of this plan is the single line of `artifacts/plan.sha256` in the task package `TASK-WF-subIssue1855Part-20261225-155530` under `.dev/tasks/`, the package this plan was written from. The last task record of that package's `progress.md` cites that file. The sub-issue text says the hash is written into `progress.md` itself. It is not a raw line there, because that ledger accepts only its own record kinds, and any other last line would make it unreadable.
 
 ### Plan changes
 
-Every change made to this plan after the first fingerprint is added to this list with its date and reason. The list is empty.
+Every change made to this plan after the first fingerprint is added to this list with its date and reason.
+
+- 2026-12-25, one change, made before any data was collected. Reason: the reviews of pull request 1906 (the pull request that put this plan on record) found six gaps. The first fingerprint was sha256 `18261e4c280e2e8eb7fa506655a7448e5d7fbeaba5f77dfa287cdc2953b1a0e7`; the fingerprint file now holds the hash of this changed text. No pass number and no pass line changed. The six parts:
+  1. The opening summary said the six points of section 9 were open; all six are answered. As a consequence the first sentence of this section says "current fingerprint". The sentences elsewhere that say the owner "may overrule before the first hash" (two of them in section 6) are left as written; that moment has passed, and an overrule now goes through this list.
+  2. Part 2.4 and the decision table (8.6, step 3): a reopening counts against "close as fixed" only when it is after the merge and at or before T, and `reopened_after` (8.1) holds only reopen times at or before T. Before, a reopening after T could change a replayed answer with a fact the live check could not know.
+  3. Part 2.6: a label whose saved model id differs from the model id that answered for that reader at the trial is read again.
+  4. Section 4, fixed values: the first reader is requested and recorded by the exact id `claude-haiku-5-5`; the gateway name, which can move to a newer model of the family, is no longer given.
+  5. Section 6, result list: the result lists any catch whose pull request appeared within an hour before the claim comment (requirements, risks table).
+  6. Section 8: `files_state` (8.2) has the value `lost`, so the record tells a lost file list from an unreadable one, and says when a readable list counts as lost for one case; and `prs` (8.6) also holds the pull requests matched by branch name and every pull request open at T of the case, without which the shared-file hold of part 2.4 could never be given.
 
 ## 0. What this is, and the one thing to know first
 
@@ -80,7 +87,7 @@ A pull request is open at T if it was created at or before T and was not merged 
 
 Anything weaker from a pull request open at T (a dated cross-reference or a `#<N>` with no closing word) is a plain mention and gives "needs a look". A plain mention from a pull request that was merged or closed by T gives nothing, with one exception: a merged pull request whose branch carries `issue-<N>` and that does not meet the three "close as fixed" conditions below gives "needs a look", whatever its text or cross-reference says. If the date of the last text edit cannot be read, closing words count only as a mention.
 
-A pull request merged at or before T gives "close as fixed" only when all three of these hold: the issue timeline has a cross-reference from it dated at or before T; its text has a closing word directly before `#<N>` and was not edited after T; and the issue was not reopened after the merge. A merged pull request known only by its branch name gives "needs a look".
+A pull request merged at or before T gives "close as fixed" only when all three of these hold: the issue timeline has a cross-reference from it dated at or before T; its text has a closing word directly before `#<N>` and was not edited after T; and the issue was not reopened after the merge and at or before T. A merged pull request known only by its branch name gives "needs a look".
 
 - Reason for the branch rule: the branch name is fixed when the pull request opens. Pull request 1663 delivered issue 1456 from the branch `ironbelly/issue-1456` while GitHub's closing-reference list for it was empty.
 - Reason for the stricter merged rule: one issue can need several pull requests, so a merged branch alone does not prove the issue is done.
@@ -117,6 +124,7 @@ Two small models from different families read each case: Claude Haiku and GPT 6 
 
 - Smallest paid test first: 5 cases, also labelled by the person. If a reader differs from the person on 2 or more, that reader is swapped for another small model of a different family, so that the two readers still come from different families, and the trial is repeated (the threshold is an assumption). A reader that labels any of the 6 made-up histories wrongly is swapped under the same rule. Allowed readers: Claude Haiku, GPT 6 Luna, Muse Ember, a small Flash model. If no allowed pair passes, the experiment ends in FAIL, "not measurable": the reading step is skipped, the plan, the claim list and any trial labels are hashed, every pass line is marked "not measured", and all later deliverables are closed.
 - Reader tokens are recorded from the session files and reported apart from the two sides, which use zero.
+- A label whose saved model id differs from the model id that answered for that reader at the trial is read again.
 - Rejected: letting the person take over a failed reader's seat (the person would then check their own labels); two people (much more human time); two large models (forbidden); one reader (the issue asks for two); any GLM 5.4 seat (forbidden).
 
 To save labelling, a claim is "presumed good" when a pull request from its own `issue-<N>` branch, created after T, merged. Only the rest go to the readers at first. This filter looks at what happened to the claim's own work, not at what side B could see at T, so it does not steer the result toward B. It is checked by reading 30 randomly chosen presumed-good claims. If even one is labelled wasted, the filter is dropped and every claim is read.
@@ -190,7 +198,7 @@ Fixed values:
 
 - Random seed: 1673.
 - Collection date: 2026-12-25, meaning the cutoff instant 2026-12-25T23:59:59Z. Round 1 runs after that instant, on any later day. The date fixes which claims are old enough (T at or before 2026-12-18T23:59:59Z) and the end of the history the readers see: the collector leaves out of the reader case files, and out of the presumed-good test, every event, comment, pull request state change and commit dated after the cutoff. A rerun keeps this date.
-- First reader: Claude Haiku 5.5, model id `claude-haiku-5-5` (gateway name `claude-gw-current-claude-haiku`). Second reader: GPT 6 Luna, model id `claude-gw-gpt-6-luna`. The model id that answered is saved with every label. The allowed replacements are those of part 2.6.
+- First reader: Claude Haiku 5.5, requested and recorded by its exact model id `claude-haiku-5-5`, never by a family name that can move to a newer model. Second reader: GPT 6 Luna, model id `claude-gw-gpt-6-luna`. The model id that answered is saved with every label. The allowed replacements are those of part 2.6.
 - Person who settles reader disagreements and checks every "wasted" label: see section 9, point 4.
 
 ## 5. Freeze
@@ -245,6 +253,7 @@ The result reports:
 
 - every line of the rule with its numbers, met or not met, and each case's answer on both sides;
 - catches and misses per kind of wasted start. Side B has no stop for "stopped by other work" (a shared file only holds), so the result marks that kind "not testable by a stop" and gives its count;
+- any catch whose pull request appeared within an hour before the claim comment (the claim comment is posted minutes after the checks ran);
 - the refused good starts, with those refused on a branch name alone and those that finished an already open pull request each listed as their own kind;
 - the holds on wasted and on good starts, the exempt holds, and how many of each the file check caused;
 - "files not compared" with its reason, apart from "no overlap" (2.2);
@@ -279,7 +288,7 @@ All record files are JSON Lines (one JSON object per line), sorted by issue numb
 | `is_pull_request` | true when the number is a pull request |
 | `assignees_at_t` | Logins assigned at T, rebuilt from assigned and unassigned events |
 | `open_blockers_at_t` | Numbers of "blocked by" issues open at T; `null` with `blockers` in `read_failed` when the read failed |
-| `reopened_after` | List of reopen times (used by the "close as fixed" rule) |
+| `reopened_after` | List of reopen times at or before T (used by the "close as fixed" rule); a reopening after T is not saved here |
 | `paths` | Paths named in the title and body after cleaning (requirements 2.2) |
 | `text_edited_after_t` | true, false, or `null` when the edit time could not be read |
 | `read_failed` | List of the reads that failed or were incomplete: any of `issue`, `timeline`, `blockers`, `pr_list` |
@@ -305,7 +314,7 @@ A case whose `read_failed` holds `issue` or `timeline` is listed with its reason
 | `cross_references` | List of `{issue, at}`: when the issue's timeline recorded a mention from this pull request |
 | `text_last_edited` | Time of the last edit of title or body, or `null` when it could not be read |
 | `commits` | Added in round 2: list of `{sha, author_date, parents, files}`; `null` before round 2 |
-| `files_state` | Added in round 2: `ok`, `unreadable` (a read failed or a list could not be shown complete) |
+| `files_state` | Added in round 2: `ok`, `lost` (the read succeeded and no commit remains), `unreadable` (a read failed or a list could not be shown complete). For one case a list also counts as lost when the state is `ok` and no commit in `commits` is dated at or before that case's T (2.5) |
 | `live_read_seconds` | Added in round 2: seconds of one read of the current file list, used only for the time line |
 
 ### 8.3 labels.jsonl
@@ -354,7 +363,7 @@ One pure function:
 decide(case, prs, side) -> {"answer": ..., "reasons": [...]}
 ```
 
-- `case` is one object of 4.1, `prs` is the list of 4.2 objects that refer to that issue, `side` is `"A"` or `"B"`.
+- `case` is one object of 4.1, `prs` is the list of 4.2 objects that refer to that issue or carry its number in the branch name, plus every pull request open at T of that case (added in round 2), `side` is `"A"` or `"B"`.
 - `answer` is one of `claim`, `skip`, `close_as_fixed`, `needs_a_look`, `unknown`. Side A returns only `claim` or `skip`.
 - `reasons` is a list of short fixed codes, for example `closed`, `assigned_to_other`, `open_blocker`, `open_pr_branch`, `open_pr_closing_word`, `merged_pr_closes`, `merged_pr_branch_only`, `mention_open_pr`, `shared_file:<path>`, `files_unreadable`, `files_lost`, `issue_text_may_be_later`, `files_not_compared:<why>`, `read_failed:<which>`, `blocker_read_failed_warned`.
 
@@ -364,7 +373,7 @@ Decision table for side B, first match wins (requirements 2.4):
 |---|---|---|
 | 1 | `issue` or `timeline` in `read_failed` | unknown |
 | 2 | Any side A stop (pull request, closed at T, assigned to someone other than the claimer at T, open blocker at T) | skip |
-| 3 | A pull request merged at or before T with a cross-reference dated at or before T, the issue in `closing_numbers`, text not edited after T, and no reopening after the merge | close as fixed |
+| 3 | A pull request merged at or before T with a cross-reference dated at or before T, the issue in `closing_numbers`, text not edited after T, and no reopening after the merge and at or before T | close as fixed |
 | 4 | A pull request open at T whose branch matches `issue-<N>` followed by the end of the name or a hyphen, or that meets the closing-word rule with a dated cross-reference and unedited text | skip |
 | 5 | `blockers` or `pr_list` in `read_failed` | unknown |
 | 6 | A plain mention from a pull request open at T; a merged pull request on an `issue-<N>` branch that did not give step 3; a file shared with a pull request open at T; a file list that is lost or unreadable while the case names a path to compare | needs a look |
