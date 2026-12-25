@@ -171,11 +171,11 @@ def write_settings(target: Path, data: dict):
         # backup in the same second gets -2, -3, so no earlier backup is overwritten.
         backup = target.with_name(target.name + ".bak." + stamp)
         n = 1
-        while os.path.lexists(backup):  # a dangling link at the name is taken too
+        while backup.exists():  # a second backup in the same second: -2, -3, ...
             n += 1
             backup = target.with_name("%s.bak.%s-%d" % (target.name, stamp, n))
         # copy2 sets the mode last, so the backup is created first, private and
-        # only if new: a taken name raises and is left alone.
+        # only if new: a taken name (also a dangling link) raises and is left alone.
         backup.touch(mode=0o600, exist_ok=False)
         try:
             shutil.copy2(target, backup)
