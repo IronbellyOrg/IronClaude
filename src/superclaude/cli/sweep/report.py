@@ -53,6 +53,7 @@ from superclaude.contracts import progress as progress_contract
 
 from .models import (
     CLASSES,
+    HELPER_LIST_MAX,
     INBOX_ROW_CLASS,
     INBOX_ROW_RULE,
     JSON_SCHEMA_VERSION,
@@ -705,6 +706,9 @@ REQUEST_LOOP_LIMITS = (
     "A second hung helper under a row already marked helper_hung causes no second wake.",
     f"A client that retries more than {REQUEST_GAP_MAX_S} seconds apart is never marked.",
     "A session with an open ask is never marked, however old the ask is.",
+    "A loop whose newest request is dated after the scan (a wrong clock) is not marked.",
+    f"A session whose helper folders hold more than {HELPER_LIST_MAX} entries in all gets the "
+    "note that the listing failed, and none of its helper logs is read.",
     "A settled worker that was resumed and hangs is never marked.",
     "A helper's mark can clear and return when its parent writes any record, and that can give "
     "extra wakes.",

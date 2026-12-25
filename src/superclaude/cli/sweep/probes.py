@@ -38,6 +38,7 @@ from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
     END_OF_PATH,
+    HELPER_LIST_MAX,
     QUIET_AFTER_S,
     RECEIPT_FILE,
     RECEIPT_KEYS,
@@ -1502,15 +1503,26 @@ def _helper_run_logs(
 
     ``agent-*.jsonl`` directly in ``subagents/`` and in each ``subagents/workflows/<name>/``:
     one fixed level, listed and not opened here, no symlink followed. None when a folder is
-    there but cannot be listed safely.
+    there but cannot be listed safely, or holds more than ``HELPER_LIST_MAX`` entries in all
+    (a bound on the work of one listing; it is not a time limit, so the result is the same at
+    every scan).
     """
     session = path.parent / path.stem
     folder = session / "subagents"
     found: list[tuple[float, Path]] = []
+    seen = 0
+
+    def counted(scan):
+        nonlocal seen
+        for e in scan:
+            seen += 1
+            if seen > HELPER_LIST_MAX:
+                raise ReadFailed("too many folder entries")
+            yield e
 
     def scan_into(where: Path) -> None:
         with os.scandir(where) as scan:
-            for e in scan:
+            for e in counted(scan):
                 if not (e.name.startswith("agent-") and e.name.endswith(".jsonl")):
                     continue
                 try:
@@ -1532,7 +1544,9 @@ def _helper_run_logs(
             return None
         if workflows.is_dir():
             with os.scandir(workflows) as scan:
-                names = sorted(e.name for e in scan if e.is_dir(follow_symlinks=False))
+                names = sorted(
+                    e.name for e in counted(scan) if e.is_dir(follow_symlinks=False)
+                )
             for name in names:
                 try:
                     scan_into(workflows / name)
@@ -1577,14 +1591,16 @@ def _helper_request_runs(
                     raise ReadFailed("not a regular file")
                 cut = info.st_size > HELPER_RUN_TAIL
                 if cut:
-                    handle.seek(info.st_size - HELPER_RUN_TAIL)
-                data = handle.read(HELPER_RUN_TAIL)
+                    # one byte more: when it is a newline, the piece dropped below is empty
+                    # and the record that starts exactly at the cut is kept
+                    handle.seek(info.st_size - HELPER_RUN_TAIL - 1)
+                data = handle.read(HELPER_RUN_TAIL + 1)
         except (ReadFailed, OSError):
             unread += 1
             continue
         lines = data.decode("utf-8", "replace").split("\n")
         tracker = _RequestRunTracker(helper=True)
-        for line in lines[1:] if cut else lines:  # a cut read starts inside a line
+        for line in lines[1:] if cut else lines:  # the piece before the cut: no record
             record = _json_or_none(line) if line.strip() else None
             if isinstance(record, dict):
                 tracker.feed(record)

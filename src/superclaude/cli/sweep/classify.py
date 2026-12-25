@@ -699,11 +699,15 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
 
 
 def _run_hung(run: RequestRun, now: datetime) -> bool:
-    """A loop of repeated model requests with no reply: old enough, and still going."""
+    """A loop of repeated model requests with no reply: old enough, and still going.
+
+    A run whose newest request is dated after the scan (a wrong clock, a bad record) is not
+    marked: its age cannot be told.
+    """
     return (
         run.count >= REQUEST_RUN_MIN
         and (now - run.first_ts).total_seconds() >= REQUEST_RUN_AGE_S
-        and (now - run.newest_ts).total_seconds() <= REQUEST_GAP_MAX_S
+        and 0 <= (now - run.newest_ts).total_seconds() <= REQUEST_GAP_MAX_S
     )
 
 

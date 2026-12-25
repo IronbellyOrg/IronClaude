@@ -286,9 +286,13 @@ class AskEvidence:
 REQUEST_GAP_MAX_S = 420
 # Issue 1264: a log is hung when its current run holds at least ``REQUEST_RUN_MIN`` request
 # records, the first at least ``REQUEST_RUN_AGE_S`` old and the newest at most
-# ``REQUEST_GAP_MAX_S`` old (``classify.retry_of``).
+# ``REQUEST_GAP_MAX_S`` old and not dated after the scan (``classify.retry_of``).
 REQUEST_RUN_MIN = 2
 REQUEST_RUN_AGE_S = 900
+# Issue 1264: folder entries one session's helper log listing may go through before it is a
+# failed listing: about 8 times the largest real session folder measured (2014 entries,
+# 2026-12-25).
+HELPER_LIST_MAX = 16384
 RETRY_NONE = "none"
 RETRY_HUNG = "hung"  # the session's own log is in a request loop
 RETRY_HELPER_HUNG = (

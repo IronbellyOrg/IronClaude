@@ -293,6 +293,55 @@ def test_a_workflow_folder_removed_during_the_listing_does_not_end_it(
     assert rows == []
 
 
+@pytest.mark.parametrize(("extra", "count"), [(0, 2), (1, 1)])
+def test_a_cut_helper_read_keeps_a_record_that_starts_exactly_at_the_cut(
+    session, extra, count
+):
+    # extra 0: the two records fill the last 64 KiB exactly, so the first starts at the cut and
+    # is kept. extra 1: the first starts one byte before it, outside the bytes promised.
+    worktree, log = session
+    path = _helper(log, "agent-a.jsonl", age_s=60)
+    first = json.dumps(request(0)) + "\n"
+    bare = len(json.dumps({**request(300), "pad": ""})) + 1
+    pad = "a" * (probes.HELPER_RUN_TAIL + extra - len(first) - bare)
+    second = json.dumps({**request(300), "pad": pad}) + "\n"
+    assert len(first) + len(second) == probes.HELPER_RUN_TAIL + extra
+    path.write_text(json.dumps({"type": "mode"}) + "\n" + first + second)
+    at = (NOW - timedelta(seconds=60)).timestamp()
+    os.utime(path, (at, at))
+    tail, rows = _read(worktree)
+    assert [r.count for r in tail.helper_request_runs] == [count] and rows == []
+
+
+@pytest.mark.parametrize("budget", [None, "spent"])
+def test_a_session_folder_with_more_entries_than_the_bound_is_a_failed_listing(
+    session, monkeypatch, budget
+):
+    worktree, log = session
+    monkeypatch.setattr(probes, "HELPER_LIST_MAX", 3)
+    _helper(log, "agent-a.jsonl", age_s=60)
+    _helper(log, "agent-b.jsonl", age_s=60)
+    # the "workflows" folder is the third entry, its "review" folder the fourth
+    _helper(log, "agent-c.jsonl", age_s=60, sub="workflows/review")
+    sources: list = []
+    probes._read_transcripts(
+        (worktree,), sources, _Spent() if budget else None, since=SINCE
+    )
+    assert [(s.coverage, s.unscanned) for s in sources if s.name == "helper logs"] == [
+        ("0 not read", "listing failed")
+    ]
+
+
+def test_a_session_folder_at_the_bound_is_still_listed(session, monkeypatch):
+    worktree, log = session
+    monkeypatch.setattr(probes, "HELPER_LIST_MAX", 3)
+    _helper(log, "agent-a.jsonl", age_s=60)
+    _helper(log, "agent-b.jsonl", age_s=60)
+    _helper(log, "notes.txt", age_s=60)
+    tail, rows = _read(worktree)
+    assert len(tail.helper_request_runs) == 2 and rows == []
+
+
 @pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\u0085"])
 def test_a_reply_holding_a_unicode_line_separator_still_ends_the_run(separator):
     # Claude Code writes these characters raw inside a JSON string; only "\n" ends a record.
@@ -357,10 +406,20 @@ def _silent() -> RequestRun:
 
 def test_the_silent_capture_is_hung_once_old_enough_and_still_recent():
     run = _silent()
-    when = run.first_ts + timedelta(seconds=REQUEST_RUN_AGE_S)
-    assert when <= run.newest_ts + timedelta(seconds=REQUEST_GAP_MAX_S)
-    assert _state(run, when) == "hung"
+    assert run.newest_ts >= run.first_ts + timedelta(seconds=REQUEST_RUN_AGE_S)
+    assert _state(run, run.newest_ts) == "hung"
     assert _state(run, run.newest_ts + timedelta(seconds=REQUEST_GAP_MAX_S)) == "hung"
+
+
+def test_a_run_whose_newest_request_is_after_the_scan_is_not_marked():
+    ahead = RequestRun(
+        "s1.jsonl", NOW - timedelta(seconds=1000), NOW + timedelta(seconds=300), 5
+    )
+    assert _state(ahead) == "none"
+    assert _state(replace(ahead, newest_ts=NOW + timedelta(seconds=1))) == "none"
+    assert hung_helpers(_row(helpers=[replace(ahead, log="agent-a.jsonl")]), NOW) == ()
+    edge = RequestRun("s1.jsonl", NOW - timedelta(seconds=REQUEST_RUN_AGE_S), NOW, 2)
+    assert _state(edge) == "hung"
 
 
 def test_the_silent_capture_scanned_under_900_seconds_after_its_first_request_is_not_marked():
