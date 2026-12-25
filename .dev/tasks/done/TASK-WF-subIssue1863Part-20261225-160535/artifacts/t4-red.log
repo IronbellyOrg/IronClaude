@@ -1,0 +1,65 @@
+$ uv run pytest .dev/eval-workspaces/exp-finding-followups/ -q   (new Task 4 tests, before the Task 4 code)
+............................FFFFFFFFFF................                   [100%]
+=================================== FAILURES ===================================
+_____________________________ test_raw_line_count ______________________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:329: in test_raw_line_count
+    assert notes.raw_line_count("") == 0
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'raw_line_count'
+_____________________ test_line_check_on_three_notes_files _____________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:345: in test_line_check_on_three_notes_files
+    check = notes.line_check(repo, ids["head"])
+            ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'line_check'
+_______________ test_build_cases_stops_on_a_line_count_mismatch ________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:361: in test_build_cases_stops_on_a_line_count_mismatch
+    assert notes.line_check(repo, ids["head"])["mismatches"] == [npath("pA"), npath("pB", "T2"), npath("pC")]
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'line_check'
+___________________________ test_pool_and_age_floor ____________________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:372: in test_pool_and_age_floor
+    pool, removed, no_landing = notes.build_pool(repo, commit)
+                                ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'build_pool'
+_____________ test_package_without_landing_commit_is_listed_apart ______________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:390: in test_package_without_landing_commit_is_listed_apart
+    pool, removed, no_landing = notes.build_pool(repo, commit)
+                                ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'build_pool'
+________________________ test_cap_keeps_the_same_twenty ________________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:399: in test_cap_keeps_the_same_twenty
+    by_name = {entry["package"]: entry for entry in notes.build_cases(repo, commit)["packages"]}
+                                                    ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'build_cases'
+___________________ test_age_groups_order_roles_and_entries ____________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:411: in test_age_groups_order_roles_and_entries
+    data = notes.build_cases(repo, commit)
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'build_cases'
+________________________________ test_constants ________________________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:437: in test_constants
+    assert notes.POOL_COMMIT == "74166bceb2780e625b227a91e27f94e844af838e"
+           ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'POOL_COMMIT'
+______________________ test_pool_of_thirty_two_is_refused ______________________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:443: in test_pool_of_thirty_two_is_refused
+    monkeypatch.setattr(notes, "AGE_FLOOR_DAYS", 8)
+E   AttributeError: <module 'notes' from '/home/coder/workspaces/worktrees/IronClaude/issue-1674/.dev/eval-workspaces/exp-finding-followups/notes.py'> has no attribute 'AGE_FLOOR_DAYS'
+_________ test_write_cases_is_byte_identical_and_one_package_per_line __________
+.dev/eval-workspaces/exp-finding-followups/test_notes.py:453: in test_write_cases_is_byte_identical_and_one_package_per_line
+    notes.write_cases(repo, commit, first)
+    ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'notes' has no attribute 'write_cases'
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_raw_line_count
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_line_check_on_three_notes_files
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_build_cases_stops_on_a_line_count_mismatch
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_pool_and_age_floor
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_package_without_landing_commit_is_listed_apart
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_cap_keeps_the_same_twenty
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_age_groups_order_roles_and_entries
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_constants
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_pool_of_thirty_two_is_refused
+FAILED .dev/eval-workspaces/exp-finding-followups/test_notes.py::test_write_cases_is_byte_identical_and_one_package_per_line
+10 failed, 44 passed in 3.06s
+rc=1
