@@ -76,6 +76,10 @@ A third run (01:13 to 01:26 UTC) finished both review rounds with no late reply:
 
 Possible follow-ups, not done: tell the writer that a next step may only ask the person before repeating an outward action; allow one repair for a finding first raised in the second round.
 
+## Scorer changed after the study (pull request review, 2026-12-25)
+
+The Augment review of pull request 1760 found that the scorer counted a negated command result ("did not pass") as the stated result. `_stated` in `eval/score.py` now ignores a result word right after "not", "never" or "n't". The scorer is a locked file, so `eval verify` of study e no longer matches, as after the seat-list change. The saved results below are the study's own and were not scored again. A text search of the private study folder for those three forms before "pass" or "fail" found them in 5 files, all reviewer findings or the raw replies that hold them; no scored summary or draft file contains them. Other wordings ("failed to pass") are still counted.
+
 ## Results by stage
 
 Every run of these rounds was valid and no model was unservable. "Invalid calls" counts calls that broke a rule. Intervals are 95%. Judges rate only the full rounds, so nothing here was judged. The served name `grok-4.7-build` counts as `grok-4.7`.

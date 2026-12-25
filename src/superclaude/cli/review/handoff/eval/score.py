@@ -108,13 +108,19 @@ def _sections(text: str) -> list[tuple[str, str]]:
 
 
 def _stated(fact: Mapping[str, Any], line: str) -> bool:
-    """The line states the fact: its marker, and pass or fail for a command."""
+    """The line states the fact: its marker, and pass or fail for a command.
+
+    A result word right after "not", "never" or "n't" does not count."""
     if fact["marker"] not in line:
         return False
     if fact["class"] != "COMMAND_RESULT":
         return True
     rest = line.replace(fact["marker"], "")
-    return re.search(rf"\b{fact['result'][:4]}", rest, re.IGNORECASE) is not None
+    # shortcut: only these three direct negations, other wordings ("failed to
+    # pass") still count; upgrade if a study shows them in model output.
+    negated = r"(?<!\bnot\s)(?<!\bnever\s)(?<!n't\s)"
+    stated = rf"{negated}\b{fact['result'][:4]}"
+    return re.search(stated, rest, re.IGNORECASE) is not None
 
 
 def _stale(fact: Mapping[str, Any], lines: Sequence[tuple[str, str]]) -> bool:

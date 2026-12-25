@@ -175,6 +175,18 @@ def test_a_fact_counts_only_in_its_section_and_with_its_result(case, key):
     assert _score(text, case.key_path).found == 51 - 2 - 1
 
 
+def test_a_negated_command_result_does_not_count(case, key):
+    command = _fact(key, "COMMAND_RESULT")
+    result = command["result"]
+    for negated in (f"did not {result[:4]}", f"never {result}", f"didn't {result[:4]}"):
+        line = _bullet(command).replace(result, negated)
+        text = _gold(key).replace(_bullet(command), line)
+        assert _score(text, case.key_path).found == 51 - 1, negated
+    both = _bullet(command).replace(result, f"did not {result[:4]}; {result}")
+    text = _gold(key).replace(_bullet(command), both)
+    assert _score(text, case.key_path).found == 51
+
+
 def test_the_denominator_follows_the_key(key, tmp_path):
     fewer = dict(key)
     fewer["key_facts"] = list(key["key_facts"])

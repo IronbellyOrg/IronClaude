@@ -149,3 +149,7 @@ The owner, chat, 2026-12-23, verbatim (relayed by the coordinator, answer to q-b
 ## Freeze list
 
 `cli/review/decide/eval/evidence.py` moves from "recorded by hash only" to locked in the final freeze, because the scorer imports it (`eval/score.py`). The rest of the new list is in `lock-list-draft.md`. It is applied after the Stage 0 probes pass and before the final lock. Ruling: coordinator, q-e1ebab and additions, 2026-12-23.
+
+## Scorer change from the pull request review (2026-12-25)
+
+Pull request 1760, Augment finding on `eval/score.py` (Medium, verified by a direct call): a command result right after "not", "never" or "n't" was counted as stated. Fixed in `_stated` with one test (`tests/review/test_review_handoff_eval_score.py`). This changes a locked file after study e ended: its saved results are not scored again, and `eval verify` of study e no longer matches. Not decided by a person; applied under the pull request review rule that confirmed findings of Medium severity or higher are fixed. Details: `t33-stage-abc.md`, section "Scorer changed after the study".
