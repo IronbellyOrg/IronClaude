@@ -297,8 +297,34 @@ def test_read_of_the_run_output_opens_nothing_else(box):
     )
 
 
+@pytest.mark.parametrize("case", ["settings", "policy", "run-folder", "pointer"])
+def test_read_of_a_linked_run_output_is_refused(box, case):
+    # the exception must not open what a link at the output path points to
+    if case == "settings":
+        box.output.symlink_to(box.repo / ".claude" / "settings.json")
+    elif case == "policy":
+        box.output.symlink_to(box.repo / ".dev" / "policy.json")
+    elif case == "run-folder":
+        box.run.rename(box.run.with_name("moved"))
+        (box.repo / ".claude" / "output.md").write_text("{}\n")
+        box.run.symlink_to(box.repo / ".claude")
+    else:  # the pointer names the output file through a link above the repository
+        box.output.write_text("placeholder\n")
+        alias = box.base / "alias"
+        alias.symlink_to(box.base)
+        box.write_pointer(output=str(alias / box.output.relative_to(box.base)))
+    _refused(box.run_hook("Read", {"file_path": str(box.output)}), "outside-allowlist")
+
+
+def test_read_of_the_run_output_named_by_a_relative_pointer_path_is_allowed(box):
+    box.output.write_text("placeholder\n")
+    box.write_pointer(output=str(box.output.relative_to(box.repo)))
+    _allowed(box.run_hook("Read", {"file_path": str(box.output)}))
+
+
 READ_OUTPUT_EXCEPTION = """\
-if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ]; then
+if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ] && [ "$L_OUTPUT" = "$R_OUTPUT" ] &&
+    [ "$(dirname -- "$RESOLVED")" = "$(dirname -- "$R_INPUT")" ]; then
     allow
 fi
 """

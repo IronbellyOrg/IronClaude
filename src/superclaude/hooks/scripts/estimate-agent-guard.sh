@@ -420,7 +420,15 @@ if [ "$RESOLVED" = "$R_INPUT" ] || [ "$RESOLVED" = "$R_DEFS" ]; then
 fi
 # The run's own output file, for the Read tool only (issue 1796): the agent needs that
 # Read to pass the read-before-overwrite check. Grep and Glob on it stay refused below.
-if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ]; then
+# Only while the pointer's output path with no link followed (`realpath -ms`) equals the
+# link-followed one, and the file lies in the folder of the input file: otherwise the
+# Read would open a link's target (.claude/settings.json). A linked output path is
+# judged by the allowlist below.
+L_OUTPUT="$P_OUTPUT"
+case "$L_OUTPUT" in /*) ;; *) L_OUTPUT="$CWD/$L_OUTPUT" ;; esac
+L_OUTPUT="$(realpath -ms -- "$L_OUTPUT" 2>/dev/null)"
+if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ] && [ "$L_OUTPUT" = "$R_OUTPUT" ] &&
+    [ "$(dirname -- "$RESOLVED")" = "$(dirname -- "$R_INPUT")" ]; then
     allow
 fi
 if [ "$RESOLVED" = "$R_ROOT" ]; then
