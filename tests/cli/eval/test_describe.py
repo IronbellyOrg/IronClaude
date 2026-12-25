@@ -194,6 +194,63 @@ def test_resolve_suite_manifest_skips_broken_neighbours(tmp_path: Path) -> None:
     assert resolved == manifest_path
 
 
+def _seed_repeated_id_suite(tmp_path: Path, filename: str) -> Path:
+    """Write the reference fixture with its first eval entry written twice.
+
+    The ``name:`` stays ``reference`` and ``filename`` has another stem, so
+    only the lookup by name can reach it.
+    """
+
+    data = yaml.safe_load(
+        (FIXTURES_DIR / "valid_suite.yaml").read_text(encoding="utf-8")
+    )
+    data["evals"].append(dict(data["evals"][0]))
+    dst = tmp_path / filename
+    dst.write_text(yaml.safe_dump(data), encoding="utf-8")
+    return dst
+
+
+def test_name_lookup_of_a_broken_suite_reports_its_own_error(tmp_path: Path) -> None:
+    """A requested suite that fails to load is not reported as missing."""
+    # A neighbour that is not YAML at all must stay skipped.
+    (tmp_path / "a_garbage.yaml").write_text("{not: [yaml", encoding="utf-8")
+    # So must one that is not UTF-8 (it used to end the lookup in a traceback).
+    (tmp_path / "c_bytes.yaml").write_bytes(b"name: reference\n\xff\n")
+    broken = _seed_repeated_id_suite(tmp_path, "b_repeated.yaml")
+    repeated_id = yaml.safe_load(broken.read_text(encoding="utf-8"))["evals"][0]["id"]
+
+    assert resolve_suite_manifest("reference", tmp_path) == broken
+
+    result = CliRunner().invoke(
+        eval_group,
+        ["describe", "--suite", "reference", "--suites-dir", str(tmp_path)],
+    )
+    assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
+    assert "SchemaError" in result.stderr
+    assert repr(repeated_id) in result.stderr
+    assert "SuiteNotFound" not in result.stderr
+
+
+def test_name_lookup_prefers_a_valid_suite_over_a_broken_one(tmp_path: Path) -> None:
+    """A loadable manifest wins even when a broken one with its name sorts first."""
+    _seed_repeated_id_suite(tmp_path, "a_repeated.yaml")
+    valid = _seed_reference_suite(tmp_path, filename="b_valid.yaml")
+    assert resolve_suite_manifest("reference", tmp_path) == valid
+
+
+def test_a_suite_file_that_is_not_utf8_is_a_load_error(tmp_path: Path) -> None:
+    """Skipped as a neighbour; exit 2 without a traceback when asked for by path."""
+    bad = tmp_path / "a_bytes.yaml"
+    bad.write_bytes(b"name: reference\n\xff\n")
+    valid = _seed_reference_suite(tmp_path, filename="b_valid.yaml")
+    assert resolve_suite_manifest("reference", tmp_path) == valid
+
+    result = CliRunner().invoke(eval_group, ["describe", "--suite", str(bad)])
+    assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
+    assert "SchemaError" in result.stderr
+    assert not isinstance(result.exception, UnicodeDecodeError)
+
+
 def test_resolve_suite_manifest_raises_when_missing(tmp_path: Path) -> None:
     _seed_reference_suite(tmp_path)
     try:
