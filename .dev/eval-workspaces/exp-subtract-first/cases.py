@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 from collections import Counter
@@ -164,13 +165,20 @@ def export(archive: Path, tree_id: str, dest: Path) -> Path:
     """Make `dest` a new repository with exactly one commit of the snapshot, checked out (FR-3)."""
     if dest.exists() and any(dest.iterdir()):
         raise ValueError(f"export folder {dest} is not empty; nothing was changed there")
-    load(archive, dest)
-    made = git(dest, "commit-tree", tree_id, "-m", f"snapshot {tree_id}")
-    commit = made.stdout.decode().strip()
-    for step in (("update-ref", "HEAD", commit), ("reset", "-q", "--hard")):
-        made = made if made.returncode else git(dest, *step)
-    if made.returncode or git(dest, "rev-parse", "HEAD^{tree}").stdout.decode().strip() != tree_id:
-        raise ValueError(f"archive {archive} does not restore to tree {tree_id}: {made.stderr.decode().strip()}")
+    existed = dest.exists()
+    try:
+        load(archive, dest)
+        made = git(dest, "commit-tree", tree_id, "-m", f"snapshot {tree_id}")
+        commit = made.stdout.decode().strip()
+        for step in (("update-ref", "HEAD", commit), ("reset", "-q", "--hard")):
+            made = made if made.returncode else git(dest, *step)
+        if made.returncode or git(dest, "rev-parse", "HEAD^{tree}").stdout.decode().strip() != tree_id:
+            raise ValueError(f"archive {archive} does not restore to tree {tree_id}: {made.stderr.decode().strip()}")
+    except Exception:
+        shutil.rmtree(dest, ignore_errors=True)  # dest was empty or absent: leave it so, or a retry is refused
+        if existed:
+            dest.mkdir()
+        raise
     return dest
 
 

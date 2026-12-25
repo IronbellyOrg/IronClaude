@@ -215,6 +215,11 @@ def test_damaged_archive_is_refused(repo, tmp_path):
     pack.write_bytes(good[:40] + bytes(8) + good[48:])
     with pytest.raises(ValueError, match=pack.name):
         cases.export(pack, tree_id, tmp_path / "out")
+    assert not (tmp_path / "out").exists()  # a failed restore leaves nothing, so a retry is not refused
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(ValueError, match=pack.name):
+        cases.export(pack, tree_id, tmp_path / "empty")
+    assert (tmp_path / "empty").is_dir() and not any((tmp_path / "empty").iterdir())
     with pytest.raises(ValueError, match=pack.name):
         cases.save(case_of(tree_id), tmp_path / "private", repo)
     assert not pack.exists()
