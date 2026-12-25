@@ -1,6 +1,6 @@
 ## Consolidated report of the three audits, and its sub-issues
 
-The three audits of the code base (the cleanup audit of 2026-12-23, the manual code review and the three-pass cleanup audit of 2026-12-25) are merged in one report: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ef0a4989a29916b92cab017e88ee94c598e3b0e1/.dev/audits/fable-consolidated/CONSOLIDATED.md). It lists each of the 1601 statements once, says what was re-read in the real files, and splits the work into 30 areas. Each area is a sub-issue of this issue:
+The three audits of the code base (the cleanup audit of 2026-12-23, the manual code review and the three-pass cleanup audit of 2026-12-25) are merged in one report: [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/afa6867bba2162f6bbb2ba831c189f52cf96f4e3/.dev/audits/fable-consolidated/CONSOLIDATED.md). It lists each of the 1601 statements once, says what was re-read in the real files, and splits the work into 30 areas. Each area is a sub-issue of this issue:
 
 | Sub-issue | Work area | Priority | Type |
 |---|---|---|---|

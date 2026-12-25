@@ -639,7 +639,7 @@ def comment_md(k):
     a1, a2, a3 = counts(ents)
     L = [f"## Findings of three audits that this issue already covers", "",
          f"Added from the consolidated report of the three code base audits (follow-up of issue 1703, the cleanup audit): [CONSOLIDATED.md]({BASE2}/CONSOLIDATED.md). "
-         f"The report found that issue {num} already covers the fault below, so no new issue was created for it. {a1 + a2 + a3} statements (audit 1: {a1}, the code review: {a2}, the three-pass cleanup audit: {a3}); "
+         f"The report found that issue {num} already covers the fault below, so no new issue was created for it. Statements: {a1 + a2 + a3} (audit 1: {a1}, the code review: {a2}, the three-pass cleanup audit: {a3}); "
          f"full text in [{afile(k)}]({BASE2}/{afile(k)}). Nothing here changes the scope of this issue: use the statements as extra evidence, and close them with it.", "",
          "Tags: VERIFIED = re-read in the real file for the report on 2026-12-25. NOT RE-READ = taken from the audit as written.", ""]
     for x in ents:
