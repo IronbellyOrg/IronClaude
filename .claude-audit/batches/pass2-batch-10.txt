@@ -1,0 +1,25 @@
+src/superclaude/cli/audit/already_tracked.py	report section for suppressed findings; tests only (tests/audit/test_already_tracked.py:5), no production importer
+src/superclaude/cli/audit/anti_lazy.py	uniform-classification guard; tests only (tests/audit/test_anti_lazy.py:5), no production importer
+src/superclaude/cli/audit/artifact_emitter.py	coverage/validation JSON emitter; tests only (tests/audit/test_artifact_emitter.py:6), no production importer
+src/superclaude/cli/audit/auto_config.py	cold-start config generator (`.cleanup-audit.json`); tests only (tests/audit/test_auto_config.py:9), no production importer
+src/superclaude/cli/audit/batch_decomposer.py	monorepo batch splitter; used by dry_run.py:12 and tests/audit/test_batch_decomposer.py:5 only, no production importer
+src/superclaude/cli/audit/batch_retry.py	batch retry policy; tests only (tests/audit/test_batch_retry.py:9), no production importer
+src/superclaude/cli/audit/budget.py	token budget tracker; tests only (tests/audit/test_budget.py:8), no production importer
+src/superclaude/cli/audit/budget_caveat.py	budget caveat text constants; tests only (tests/audit/test_budget_caveat.py:3), no production importer
+src/superclaude/cli/audit/checkpoint.py	progress.json checkpointing; used by batch_retry.py:16, resume.py:12 and tests/audit/test_checkpoint.py:11 only
+src/superclaude/cli/audit/classification.py	two-tier classification engine; used by 9 sibling modules (e.g. consolidation.py:13) and tests/audit/test_classification.py:10 only
+src/superclaude/cli/audit/consolidation.py	cross-phase finding dedup; used by siblings (anti_lazy.py:13) and tests/audit/test_consolidation.py:8 only
+src/superclaude/cli/audit/coverage.py	per-tier coverage tracker; used by artifact_emitter.py:14 and tests/audit/test_coverage.py:9 only
+src/superclaude/cli/audit/dead_code.py	dead-code candidate detector; tests only (tests/audit/test_dead_code.py:5), no production importer
+src/superclaude/cli/audit/dependency_graph.py	3-tier dependency graph; used by dead_code.py:16 and tests/audit/test_dependency_graph.py:5 only
+src/superclaude/cli/audit/dir_assessment.py	large-directory assessment blocks; used by report_depth.py:19 and tests/audit/test_dir_assessment.py:5 only
+src/superclaude/cli/audit/docs_audit.py	docs broken-ref and staleness audit; tests only (tests/audit/test_docs_audit.py:7), no production importer
+src/superclaude/cli/audit/dry_run.py	dry-run cost estimate; tests only (tests/audit/test_dry_run.py:5), no production importer
+src/superclaude/cli/audit/duplication.py	duplication matrix; tests only (tests/audit/test_duplication.py:5), no production importer
+src/superclaude/cli/audit/dynamic_imports.py	dynamic-import KEEP:monitor policy; tests only (tests/audit/test_dynamic_imports.py:11), no production importer
+src/superclaude/cli/audit/env_matrix.py	env-key drift matrix; tests only (tests/audit/test_env_matrix.py:5), no production importer
+src/superclaude/cli/audit/escalation.py	low-confidence escalation; tests only (tests/audit/test_escalation.py:11), no production importer
+src/superclaude/cli/audit/filetype_rules.py	per-file-type evidence rules; tests only (tests/audit/test_filetype_rules.py:11), no production importer
+src/superclaude/cli/audit/gitignore_checker.py	tracked-but-ignored detector; tests only (tests/audit/test_gitignore_checker.py:10), no production importer
+src/superclaude/cli/audit/known_issues.py	known-issues suppression registry; used by already_tracked.py:15 and tests/audit/test_known_issues.py:7 only
+src/superclaude/cli/audit/profile_generator.py	8-field file profile generator; tests only (tests/audit/test_profile_generator.py:7), no production importer

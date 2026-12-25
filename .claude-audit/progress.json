@@ -1,0 +1,12 @@
+{
+  "command": "/sc:cleanup-audit . --pass all --unattended --report-dir .dev/audits/fable-cleanup-audit",
+  "started": "2026-12-25T02:00:00Z",
+  "updated": "2026-12-25T03:15:00Z",
+  "status": "complete",
+  "in_scope_files": 3448,
+  "subagent_model": "fable (Agent tool model override; owner 2026-12-25: all agent sessions on Fable 5.2)",
+  "pass1": {"status": "complete", "batch_size": 50, "batches_total": 69, "batches_done": 69, "delete": 3, "review": 461, "keep": 2984, "validation": "PASS (345 checked, 341 confirmed)", "summary": ".claude-audit/pass1-summary.md"},
+  "pass2": {"status": "complete", "batch_size": 25, "batches_total": 19, "batches_done": 19, "files_profiled": 461, "delete": 6, "move": 1, "flag": 301, "keep": 153, "validation": "PASS (47 checked, 47 confirmed)", "summary": ".claude-audit/pass2-summary.md"},
+  "pass3": {"status": "complete", "groups_total": 14, "groups_done": 14, "validation": "PASS (56 checked, 52 confirmed)", "summary": ".claude-audit/pass3-summary.md"},
+  "final_report": ".claude-audit/final-report.md"
+}

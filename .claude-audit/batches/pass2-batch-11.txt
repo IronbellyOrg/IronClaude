@@ -1,0 +1,25 @@
+src/superclaude/cli/audit/profiler.py	domain/risk profiler; used by auto_config.py:15, dry_run.py:13 and tests/audit/test_profiler.py:5 only
+src/superclaude/cli/audit/reachability.py	AST reachability gate; no importer at all: grep `audit\.reachability|ReachabilityAnalyzer|run_reachability_gate` in src, tests, scripts, plugins: 0 outside the file; no test found
+src/superclaude/cli/audit/report_completeness.py	mandated-section check; tests only (tests/audit/test_report_completeness.py:3), no production importer
+src/superclaude/cli/audit/report_depth.py	report depth modes; tests only (tests/audit/test_report_depth.py:10), no production importer
+src/superclaude/cli/audit/report_limitations.py	known-limitations report section; tests only (tests/audit/test_report_limitations.py:5), no production importer
+src/superclaude/cli/audit/resume.py	resume of interrupted runs; tests only (tests/audit/test_resume.py:13), no production importer
+src/superclaude/cli/audit/scanner_schema.py	scanner output schema; used by profile_generator.py:28 and tests/audit/test_scanner_schema.py:8 only
+src/superclaude/cli/audit/spot_check.py	[wiring] stratified spot-check; `reclassify_fn: Callable[...] | None = None` at spot_check.py:81; importers are siblings and tests/audit/test_spot_check.py:13 only
+src/superclaude/cli/audit/tiered_keep.py	graduated KEEP evidence rule; tests only (tests/audit/test_tiered_keep.py:11), no production importer
+src/superclaude/cli/audit/tool_orchestrator.py	[wiring] static-tool cache layer; `analyzer: AnalysisTool | None = None` (a Callable alias, line 105) at :160; importers are siblings and tests/audit/test_tool_orchestrator.py:5 only
+src/superclaude/cli/audit/validation.py	10% consistency validation; tests only (tests/audit/test_validation.py:9); overlaps spot_check.py (same 10% stratified sample idea), possible duplicate
+src/superclaude/cli/audit/validation_output.py	consistency-rate wording; used by artifact_emitter.py:16 and tests/audit/test_validation_output.py:4 only
+src/superclaude/cli/audit/wiring_analyzer.py	AST analyzer plugin for the tool orchestrator; tests only (tests/audit/test_wiring_analyzer.py:14), no production importer
+src/superclaude/cli/audit/wiring_config.py	wiring-gate config and whitelist loader; used by wiring_gate.py:29 and tests/audit/test_wiring_gate.py:17 only
+src/superclaude/cli/audit/wiring_gate.py	unwired-callable/orphan/registry gate; tests only (tests/audit/test_wiring_gate.py:23); grep `WIRING_GATE|run_wiring_analysis` in src outside the package: 0 code hits
+src/superclaude/cli/engine/contract.py	[wiring] Module contract of the sweep engine; `check_orca`, `check_git`, `check_gh` are `Callable | None = None` fields (lines 38-41). Otherwise KEEP (imported at src/superclaude/cli/engine/registry.py:11); wiring path needs verification.
+src/superclaude/cli/engine/discover.py	[wiring] Finds ready checkouts of a workspace; `runner: Callable | None = None` parameter (line 99). Otherwise KEEP (imported at src/superclaude/cli/engine/workspace.py:32); wiring path needs verification.
+src/superclaude/cli/engine/workspace.py	[wiring] Scans every project of a workspace; `find` and `log` are `Callable | None = None` parameters (lines 251-252). Otherwise KEEP (imported at src/superclaude/cli/engine/cli.py:46); wiring path needs verification.
+src/superclaude/cli/eval/capabilities.py	[wiring] Capability dataclasses of the eval harness; `mcp_probe: Optional[Callable] = None` parameter (line 281). Otherwise KEEP (imported at src/superclaude/cli/eval/__init__.py:3); wiring path needs verification.
+src/superclaude/cli/eval/claude_process.py	[wiring] Adapter that runs the real `claude` binary; `on_spawn`, `on_signal`, `on_exit` are `Callable | None = None` parameters (lines 185-187). Otherwise KEEP (imported at src/superclaude/cli/eval/__init__.py:9); wiring path needs verification.
+src/superclaude/cli/eval/commands.py	[wiring] Click commands of the eval harness (imported at src/superclaude/cli/main.py:568); four `Optional[Callable] = None` probe parameters (lines 136, 301, 431, 436). Its docstring names `eval/pty/__init__.py`, which is absent (the folder holds only CHECKLIST.md and PROVENANCE.md).
+src/superclaude/cli/eval/coverage.py	[wiring] Hook-matcher coverage gate (imported at src/superclaude/cli/eval/commands.py:62); `matcher_filter: Optional[Callable[[str], bool]] = None` at line 272 needs its wiring path verified.
+src/superclaude/cli/eval/expect.py	[wiring] Expect assertion primitives (imported at src/superclaude/cli/eval/__init__.py:35); `filter`, `assert_each`, `assert_any` are `Optional[Callable] = None` at lines 303-305.
+src/superclaude/cli/eval/pty/CHECKLIST.md	quarterly drift-review procedure for the vendored ptytest fork; stale schedule: target dates 2026-08-20 and 2026-11-18 have passed, and the PROVENANCE.md review log holds only the 2026-05-20 row. Only referrer is PROVENANCE.md:49.
+src/superclaude/cli/eval/runner.py	[wiring] Per-eval lifecycle runner (imported at src/superclaude/cli/eval/commands.py:94); `on_teardown_error` (line 192) and `home_factory` (line 783) are `Optional[Callable] = None`.
