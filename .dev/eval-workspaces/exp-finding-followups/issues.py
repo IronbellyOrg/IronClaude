@@ -77,9 +77,15 @@ def words(text):
     return set(re.findall(r"\w{3,}", text.lower()))
 
 
+# what may stand beside a file name: white space, brackets, quotes, backtick, comma, colon, semicolon, =, |, *
+_EDGE = r"""\s()\[\]{}<>"'`,:;=|*"""
+
+
 def _named(part, text):
-    """Does text hold part as a whole path or file name, not inside a longer name?"""
-    return bool(part) and re.search(rf"(?<![\w.-]){re.escape(part)}(?![\w-]|\.\w)", text) is not None
+    """Does text hold part as a whole path or file name: an edge, / or @ before it and an edge or # after it?"""
+    # a full stop, ? or ! that ends a sentence may sit between the name and the edge
+    pattern = rf"(?:^|(?<=[/@{_EDGE}])){re.escape(part)}(?=[.?!]*(?:$|[#{_EDGE}]))"
+    return bool(part) and re.search(pattern, text) is not None
 
 
 def shortlist(finding, issues):

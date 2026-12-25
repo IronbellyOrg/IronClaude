@@ -185,6 +185,20 @@ def test_a_name_inside_another_name_does_not_count_and_the_full_path_ranks_first
     assert numbers(issues.shortlist(found, pool)) == [9, 8, 7, 1, 2]
 
 
+def test_a_name_counts_only_between_edges_whatever_character_is_beside_it():
+    found = finding("picker drops the chosen row", path="refs/select.md")
+    pool = [issue(n, "unrelated", "see reader+select.md") for n in range(1, 7)]
+    pool.append(issue(7, "picker drops the chosen row"))
+    assert numbers(issues.shortlist(found, pool)) == [7, 1, 2, 3, 4]
+    for text in ("reader+select.md", "reader~select.md", "my#select.md", "select.md+x", "select.mdx",
+                 "select.md.+x", "select.md/x"):
+        assert not issues._named("select.md", text), text
+    for text in ("(select.md)", "`select.md`", "it is in select.md.", "docs/refs/select.md", "**select.md**",
+                 "@select.md", "select.md#L10", "select.md:12", '"select.md"'):
+        assert issues._named("select.md", text), text
+    assert issues._named("refs/select.md", "see docs/refs/select.md, please")
+
+
 def test_without_a_path_the_order_is_shared_words_then_number():
     found = finding("alpha bravo charlie")
     pool = [issue(4, "alpha"), issue(3, "alpha bravo"), issue(2, "alpha"), issue(1, "nothing shared")]
