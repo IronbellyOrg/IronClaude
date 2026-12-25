@@ -720,7 +720,7 @@ def test_a_symlinked_log_is_never_written(tmp_path):
     assert target.read_text() == "" and done.out != ""
 
 
-# --- which Bash commands reach the checker (issue 1822) ----------------------------------------------
+# --- which Bash commands reach the checker (issue 1775, part 07; formerly 1822) ----------------------
 
 
 @pytest.mark.parametrize(

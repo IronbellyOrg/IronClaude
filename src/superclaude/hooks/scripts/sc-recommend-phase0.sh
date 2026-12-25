@@ -11,6 +11,7 @@
 #   - stdin:  JSON { tool_name, tool_input, ... }
 #   - exit 0: pass-through; plain text on stdout is not shown to the model, so the
 #             reminder is printed as JSON (hookSpecificOutput.additionalContext), which is
+#             shown to the model
 #   - exit 2: block (NOT used here — the hook is a reminder, not enforcement)
 #
 # Match conditions:

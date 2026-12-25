@@ -1,4 +1,4 @@
-"""Tests for how the `ic` launcher hands its arguments to `claude` (issue 1822).
+"""Tests for how the `ic` launcher hands its arguments to `claude` (issue 1775, part 07).
 
 Bash older than 4.4 stops with "unbound variable" when an empty array is expanded as
 `"${arr[@]}"` under `set -u`. That fault cannot be shown on current bash, so a text test pins
