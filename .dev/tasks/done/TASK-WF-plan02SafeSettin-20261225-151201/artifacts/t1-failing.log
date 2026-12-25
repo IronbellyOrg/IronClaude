@@ -1,0 +1,276 @@
+FFFFFFFFFFFFFFFF.FF.FFFFFFFFFFF                                          [100%]
+=================================== FAILURES ===================================
+_______________ test_two_writes_in_one_second_keep_both_backups ________________
+tests/cli/test_settings_write_safety.py:184: in test_two_writes_in_one_second_keep_both_backups
+    assert _backups(settings) == [base, base + "-2"]
+E   AssertionError: assert ['settings.js...0102T030405Z'] == ['settings.js...02T030405Z-2']
+E     
+E     Right contains one more item: 'settings.json.bak.20260102T030405Z-2'
+E     Use -v to get more diff
+______________ test_three_writes_in_one_second_number_the_backups ______________
+tests/cli/test_settings_write_safety.py:196: in test_three_writes_in_one_second_number_the_backups
+    assert _backups(settings) == [base, base + "-2", base + "-3"]
+E   AssertionError: assert ['settings.js...0102T030405Z'] == ['settings.js...02T030405Z-3']
+E     
+E     Right contains 2 more items, first extra item: 'settings.json.bak.20260102T030405Z-2'
+E     Use -v to get more diff
+______________ test_retention_script_does_not_overwrite_a_backup _______________
+tests/cli/test_settings_write_safety.py:212: in test_retention_script_does_not_overwrite_a_backup
+    assert taken.read_text(encoding="utf-8") == "earlier backup"
+E   assert '{"keep": 1}\n' == 'earlier backup'
+E     
+E     - earlier backup
+E     + {"keep": 1}
+_________________ test_backup_is_private_during_the_copy[hook] _________________
+tests/cli/test_settings_write_safety.py:237: in test_backup_is_private_during_the_copy
+    assert seen == [(True, 0o600)]
+E   assert [(False, False)] == [(True, 384)]
+E     
+E     At index 0 diff: (False, False) != (True, 384)
+E     Use -v to get more diff
+_______________ test_backup_is_private_during_the_copy[defaults] _______________
+tests/cli/test_settings_write_safety.py:237: in test_backup_is_private_during_the_copy
+    assert seen == [(True, 0o600)]
+E   assert [(False, False)] == [(True, 384)]
+E     
+E     At index 0 diff: (False, False) != (True, 384)
+E     Use -v to get more diff
+______________ test_backup_is_private_during_the_copy[retention] _______________
+tests/cli/test_settings_write_safety.py:237: in test_backup_is_private_during_the_copy
+    assert seen == [(True, 0o600)]
+E   assert [(False, False)] == [(True, 384)]
+E     
+E     At index 0 diff: (False, False) != (True, 384)
+E     Use -v to get more diff
+____________ test_backup_is_private_during_the_copy[hook-malformed] ____________
+tests/cli/test_settings_write_safety.py:237: in test_backup_is_private_during_the_copy
+    assert seen == [(True, 0o600)]
+E   assert [(False, False)] == [(True, 384)]
+E     
+E     At index 0 diff: (False, False) != (True, 384)
+E     Use -v to get more diff
+____________ test_failed_backup_copy_leaves_no_partial_backup[hook] ____________
+tests/cli/test_settings_write_safety.py:262: in test_failed_backup_copy_leaves_no_partial_backup
+    assert _backups(settings) == [earlier.name]
+E   AssertionError: assert ['settings.js...1225T152846Z'] == ['settings.js...0101T000000Z']
+E     
+E     Left contains one more item: 'settings.json.bak.20261225T152846Z'
+E     Use -v to get more diff
+__________ test_failed_backup_copy_leaves_no_partial_backup[defaults] __________
+tests/cli/test_settings_write_safety.py:258: in test_failed_backup_copy_leaves_no_partial_backup
+    ok, message = _write(writer, mods, home, settings, retention)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/cli/test_settings_write_safety.py:167: in _write
+    return mods.setup.apply_settings_defaults(home)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:276: in apply_settings_defaults
+    backup = _write_settings(settings_path, settings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:166: in _write_settings
+    shutil.copy2(path, backup_file)
+tests/cli/test_settings_write_safety.py:156: in wrapper
+    return act(src, dst)
+           ^^^^^^^^^^^^^
+tests/cli/test_settings_write_safety.py:250: in act
+    raise OSError("disk full")
+E   OSError: disk full
+_________ test_failed_backup_copy_leaves_no_partial_backup[retention] __________
+tests/cli/test_settings_write_safety.py:262: in test_failed_backup_copy_leaves_no_partial_backup
+    assert _backups(settings) == [earlier.name]
+E   AssertionError: assert ['settings.js...1225T152846Z'] == ['settings.js...0101T000000Z']
+E     
+E     Left contains one more item: 'settings.json.bak.20261225T152846Z'
+E     Use -v to get more diff
+_________________ test_occupied_backup_name_is_reported[hook] __________________
+tests/cli/test_settings_write_safety.py:282: in test_occupied_backup_name_is_reported
+    assert ok is False, message
+E   AssertionError: ✅ Copied 23 hook script(s) to /tmp/pytest-of-coder/pytest-1244/test_occupied_backup_name_is_r0/home/.claude/hooks:
+E        - freshness-session-start.sh
+E        - freshness-user-prompt.sh
+E        - freshness-pre-edit.sh
+E        - freshness-post-read.sh
+E        - freshness-file-changed.sh
+E        - freshness-subagent-start.sh
+E        - freshness-subagent-stop.sh
+E        - auggie-flag-clear.sh
+E        - reject-workspace-writes.sh
+E        - pragmatic-subagent.js
+E        - sc-recommend-phase0.sh
+E        - codegraph-session-start.sh
+E        - block-bare-python.sh
+E        - require-orca-worktree-agent.sh
+E        - block-detached-background.sh
+E        - launch-job-identity.sh
+E        - launch-level-guard.sh
+E        - launch-level-pre-push.sh
+E        - run-ledger-record.sh
+E        - estimate-agent-guard.sh
+E        - worker-stop-guard.sh
+E        - ask-format-check.sh
+E        - session-init.sh
+E     
+E     📋 settings.json merge: events=1 added=1
+E     💾 Backup: /tmp/pytest-of-coder/pytest-1244/test_occupied_backup_name_is_r0/home/.claude/settings.json.bak.20260102T030405Z
+E   assert True is False
+_______________ test_occupied_backup_name_is_reported[defaults] ________________
+tests/cli/test_settings_write_safety.py:282: in test_occupied_backup_name_is_reported
+    assert ok is False, message
+E   AssertionError: ✅ Settings defaults: added 29 (outputStyle, model, effortLevel, alwaysThinkingEnabled, verbose, teammateMode, agentPushNotifEnabled, skipDangerousModePermissionPrompt, skillListingBudgetFraction, enableArtifact, env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION, env.PONYTAIL_DEFAULT_MODE, modelSettings.gpt-6.3-astra, modelSettings.gpt-6-astra, modelSettings.gpt-6.1-sol, modelSettings.gpt-6-sol, modelSettings.gpt-5.6-sol, enabledPlugins.frontend-design@claude-plugins-official, enabledPlugins.playwright@claude-plugins-official, enabledPlugins.notion@claude-plugins-official, enabledPlugins.dropbox@claude-plugins-official, enabledPlugins.google-cloud-storage@claude-plugins-official, enabledPlugins.skill-creator@claude-plugins-official, enabledPlugins.understand-anything@understand-anything, enabledPlugins.ponytail@ironclaude, enabledPlugins.typesafe@ironclaude, extraKnownMarketplaces.claude-plugins-official, extraKnownMarketplaces.understand-anything)
+E     💾 Backup: /tmp/pytest-of-coder/pytest-1244/test_occupied_backup_name_is_r1/home/.claude/settings.json.bak.20260102T030405Z
+E   assert True is False
+_______________ test_occupied_backup_name_is_reported[retention] _______________
+tests/cli/test_settings_write_safety.py:278: in test_occupied_backup_name_is_reported
+    with pytest.raises(OSError):
+E   Failed: DID NOT RAISE OSError
+__________ test_playwright_step_warns_when_the_settings_backup_fails ___________
+tests/cli/test_settings_write_safety.py:310: in test_playwright_step_warns_when_the_settings_backup_fails
+    ok, message = mods.setup.configure_playwright_browser(home)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:634: in configure_playwright_browser
+    backup = _write_settings(settings_path, settings)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:166: in _write_settings
+    shutil.copy2(path, backup_file)
+tests/cli/test_settings_write_safety.py:156: in wrapper
+    return act(src, dst)
+           ^^^^^^^^^^^^^
+tests/cli/test_settings_write_safety.py:306: in act
+    raise OSError("disk full")
+E   OSError: disk full
+__________________ test_rules_step_prints_its_settings_backup __________________
+tests/cli/test_settings_write_safety.py:324: in test_rules_step_prints_its_settings_backup
+    assert str(settings.parent / backups[0]) in message
+E   AssertionError: assert '/tmp/pytest-of-coder/pytest-1244/test_rules_step_prints_its_set0/home/.claude/settings.json.bak.20261225T152846Z' in '✅ Rules: 21 installed, 0 kept, in /tmp/pytest-of-coder/pytest-1244/test_rules_step_prints_its_set0/home/.claude/rules (never auto-loaded)'
+E    +  where '/tmp/pytest-of-coder/pytest-1244/test_rules_step_prints_its_set0/home/.claude/settings.json.bak.20261225T152846Z' = str((PosixPath('/tmp/pytest-of-coder/pytest-1244/test_rules_step_prints_its_set0/home/.claude') / 'settings.json.bak.20261225T152846Z'))
+E    +    where PosixPath('/tmp/pytest-of-coder/pytest-1244/test_rules_step_prints_its_set0/home/.claude') = PosixPath('/tmp/pytest-of-coder/pytest-1244/test_rules_step_prints_its_set0/home/.claude/settings.json').parent
+___________________ test_rewrite_keeps_the_file_mode[384-18] ___________________
+tests/cli/test_settings_write_safety.py:344: in test_rewrite_keeps_the_file_mode
+    assert _mode(settings) == mode
+E   AssertionError: assert 420 == 384
+E    +  where 420 = _mode(PosixPath('/tmp/pytest-of-coder/pytest-1244/test_rewrite_keeps_the_file_mo0/home/.claude/settings.json'))
+___________________ test_rewrite_keeps_the_file_mode[416-18] ___________________
+tests/cli/test_settings_write_safety.py:344: in test_rewrite_keeps_the_file_mode
+    assert _mode(settings) == mode
+E   AssertionError: assert 420 == 416
+E    +  where 420 = _mode(PosixPath('/tmp/pytest-of-coder/pytest-1244/test_rewrite_keeps_the_file_mo2/home/.claude/settings.json'))
+___________________ test_rewrite_keeps_the_file_mode[416-63] ___________________
+tests/cli/test_settings_write_safety.py:344: in test_rewrite_keeps_the_file_mode
+    assert _mode(settings) == mode
+E   AssertionError: assert 384 == 416
+E    +  where 384 = _mode(PosixPath('/tmp/pytest-of-coder/pytest-1244/test_rewrite_keeps_the_file_mo3/home/.claude/settings.json'))
+___________________ test_rewrite_keeps_the_file_mode[420-63] ___________________
+tests/cli/test_settings_write_safety.py:344: in test_rewrite_keeps_the_file_mode
+    assert _mode(settings) == mode
+E   AssertionError: assert 384 == 420
+E    +  where 384 = _mode(PosixPath('/tmp/pytest-of-coder/pytest-1244/test_rewrite_keeps_the_file_mo5/home/.claude/settings.json'))
+______________________ test_new_settings_file_is_private _______________________
+tests/cli/test_settings_write_safety.py:356: in test_new_settings_file_is_private
+    assert _mode(target) == 0o600
+E   AssertionError: assert 420 == 384
+E    +  where 420 = _mode(PosixPath('/tmp/pytest-of-coder/pytest-1244/test_new_settings_file_is_priv0/home/.claude/settings.json'))
+__________________ test_temporary_file_is_never_more_readable __________________
+tests/cli/test_settings_write_safety.py:385: in test_temporary_file_is_never_more_readable
+    assert at_chmod == [(0o600, True)], "no chmod of the temporary file was seen"
+E   AssertionError: no chmod of the temporary file was seen
+E   assert [] == [(384, True)]
+E     
+E     Right contains one more item: (384, True)
+E     Use -v to get more diff
+____________________ test_linked_settings_file_stays_a_link ____________________
+tests/cli/test_settings_write_safety.py:400: in test_linked_settings_file_stays_a_link
+    assert link.is_symlink()
+E   AssertionError: assert False
+E    +  where False = is_symlink()
+E    +    where is_symlink = PosixPath('/tmp/pytest-of-coder/pytest-1244/test_linked_settings_file_stay0/home/.claude/settings.json').is_symlink
+_______________ test_settings_link_with_a_missing_target_folder ________________
+tests/cli/test_settings_write_safety.py:414: in test_settings_link_with_a_missing_target_folder
+    assert link.is_symlink()
+E   AssertionError: assert False
+E    +  where False = is_symlink()
+E    +    where is_symlink = PosixPath('/tmp/pytest-of-coder/pytest-1244/test_settings_link_with_a_miss0/home/.claude/settings.json').is_symlink
+_______________ test_hook_merge_reports_a_file_that_is_not_utf8 ________________
+tests/cli/test_settings_write_safety.py:425: in test_hook_merge_reports_a_file_that_is_not_utf8
+    ok, message = mods.hooks.install_hooks(settings)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_hooks.py:223: in install_hooks
+    settings_merge_result = _merge_settings(
+src/superclaude/cli/install_hooks.py:355: in _merge_settings
+    existing = json.loads(target_path.read_text(encoding="utf-8"))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1059: in read_text
+    return f.read()
+           ^^^^^^^^
+<frozen codecs>:322: in decode
+    ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+_______________ test_user_setup_reports_a_file_that_is_not_utf8 ________________
+tests/cli/test_settings_write_safety.py:440: in test_user_setup_reports_a_file_that_is_not_utf8
+    ok, message = step(home)
+                  ^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:239: in apply_settings_defaults
+    settings, error = _load_settings(settings_path)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/superclaude/cli/install_user_setup.py:152: in _load_settings
+    data = json.loads(path.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1059: in read_text
+    return f.read()
+           ^^^^^^^^
+<frozen codecs>:322: in decode
+    ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+________________ test_linked_hook_script_is_saved_then_updated _________________
+tests/cli/test_settings_write_safety.py:483: in test_linked_hook_script_is_saved_then_updated
+    assert len(saved) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+__________ test_dangling_hook_script_link_is_reported_as_failed[True] __________
+tests/cli/test_settings_write_safety.py:498: in test_dangling_hook_script_link_is_reported_as_failed
+    assert ok is False
+E   assert True is False
+_________ test_dangling_hook_script_link_is_reported_as_failed[False] __________
+tests/cli/test_settings_write_safety.py:498: in test_dangling_hook_script_link_is_reported_as_failed
+    assert ok is False
+E   assert True is False
+___________ test_linked_hook_script_whose_save_fails_is_not_written ____________
+tests/cli/test_settings_write_safety.py:526: in test_linked_hook_script_whose_save_fails_is_not_written
+    assert len(raised) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1766/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1766
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/test_settings_write_safety.py::test_two_writes_in_one_second_keep_both_backups
+FAILED tests/cli/test_settings_write_safety.py::test_three_writes_in_one_second_number_the_backups
+FAILED tests/cli/test_settings_write_safety.py::test_retention_script_does_not_overwrite_a_backup
+FAILED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[hook]
+FAILED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[defaults]
+FAILED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[retention]
+FAILED tests/cli/test_settings_write_safety.py::test_backup_is_private_during_the_copy[hook-malformed]
+FAILED tests/cli/test_settings_write_safety.py::test_failed_backup_copy_leaves_no_partial_backup[hook]
+FAILED tests/cli/test_settings_write_safety.py::test_failed_backup_copy_leaves_no_partial_backup[defaults]
+FAILED tests/cli/test_settings_write_safety.py::test_failed_backup_copy_leaves_no_partial_backup[retention]
+FAILED tests/cli/test_settings_write_safety.py::test_occupied_backup_name_is_reported[hook]
+FAILED tests/cli/test_settings_write_safety.py::test_occupied_backup_name_is_reported[defaults]
+FAILED tests/cli/test_settings_write_safety.py::test_occupied_backup_name_is_reported[retention]
+FAILED tests/cli/test_settings_write_safety.py::test_playwright_step_warns_when_the_settings_backup_fails
+FAILED tests/cli/test_settings_write_safety.py::test_rules_step_prints_its_settings_backup
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[384-18]
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[416-18]
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[416-63]
+FAILED tests/cli/test_settings_write_safety.py::test_rewrite_keeps_the_file_mode[420-63]
+FAILED tests/cli/test_settings_write_safety.py::test_new_settings_file_is_private
+FAILED tests/cli/test_settings_write_safety.py::test_temporary_file_is_never_more_readable
+FAILED tests/cli/test_settings_write_safety.py::test_linked_settings_file_stays_a_link
+FAILED tests/cli/test_settings_write_safety.py::test_settings_link_with_a_missing_target_folder
+FAILED tests/cli/test_settings_write_safety.py::test_hook_merge_reports_a_file_that_is_not_utf8
+FAILED tests/cli/test_settings_write_safety.py::test_user_setup_reports_a_file_that_is_not_utf8
+FAILED tests/cli/test_settings_write_safety.py::test_linked_hook_script_is_saved_then_updated
+FAILED tests/cli/test_settings_write_safety.py::test_dangling_hook_script_link_is_reported_as_failed[True]
+FAILED tests/cli/test_settings_write_safety.py::test_dangling_hook_script_link_is_reported_as_failed[False]
+FAILED tests/cli/test_settings_write_safety.py::test_linked_hook_script_whose_save_fails_is_not_written
+29 failed, 2 passed, 1 warning in 1.46s
