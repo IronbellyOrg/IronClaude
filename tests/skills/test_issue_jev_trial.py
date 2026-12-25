@@ -1482,7 +1482,7 @@ def test_a_switch_on_cut_short_is_refused_afterwards(repo, fake, capsys, monkeyp
     assert not (store / "config.json").exists()
 
 
-@pytest.mark.parametrize("sign", ["settings moved aside", "a record"])
+@pytest.mark.parametrize("sign", ["settings moved aside", "a record", "the report"])
 def test_a_check_the_previous_version_left_passed_is_refused(repo, fake, capsys, sign):
     store = jev.store_dir()
     _arm(capsys, _many(repo))
@@ -1493,6 +1493,9 @@ def test_a_check_the_previous_version_left_passed_is_refused(repo, fake, capsys,
     settings = store / "config.json"
     if sign == "a record":
         assert jev.create_record(store, "f" * 16)[0] == "counted"
+        settings.rename(store / "off.json")
+    elif sign == "the report":  # the only sign left: no settings name, no record
+        (store / jev.REPORT_NAME).write_text("# report\n")
         settings.rename(store / "off.json")
     else:
         settings.rename(store / "config.json.paused")
