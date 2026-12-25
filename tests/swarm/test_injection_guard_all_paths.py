@@ -688,3 +688,14 @@ def test_swarm_run_prompt_target_holds_no_close_marker(
     assert hostile_prompt.count(DEFAULT_CLOSE_DELIM) == harmless_prompt.count(
         DEFAULT_CLOSE_DELIM
     )
+
+
+def test_stated_limit_short_close_marker_is_broken_in_ordinary_code() -> None:
+    """A 2-character custom close marker is also broken where code uses it."""
+    from superclaude.cli.swarm.models import Delimiters
+    from superclaude.cli.swarm.preflight import neutralize_target_markers
+
+    guarded = neutralize_target_markers(
+        "return x[0]]\n", Delimiters(open="[[", close="]]")
+    )
+    assert guarded == "return x[0]\u200b]\n"

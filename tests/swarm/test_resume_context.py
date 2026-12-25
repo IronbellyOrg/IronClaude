@@ -1010,7 +1010,9 @@ def _partial_marker_job(tmp_path: Path, *, custom: bool):
     return output, spec
 
 
-def _resume_marker_job(output: Path, monkeypatch: pytest.MonkeyPatch):
+def _resume_marker_job(
+    output: Path, monkeypatch: pytest.MonkeyPatch, extra_args: tuple[str, ...] = ()
+):
     """Resume with a fake transport; return the CLI result and sent prompts."""
     from superclaude.cli.swarm import commands as commands_mod
     from superclaude.cli.swarm.dispatch import dispatch_wave1 as real_dispatch
@@ -1042,7 +1044,7 @@ def _resume_marker_job(output: Path, monkeypatch: pytest.MonkeyPatch):
         "superclaude.cli.swarm.dispatch.dispatch_wave1", recording_dispatch
     )
     result = CliRunner().invoke(
-        run_cmd, ["--resume", "marker-resume", "--output", str(output)]
+        run_cmd, ["--resume", "marker-resume", "--output", str(output), *extra_args]
     )
     if result.exception and not isinstance(result.exception, SystemExit):
         raise result.exception
@@ -1125,3 +1127,42 @@ def test_resume_refuses_bad_saved_close_marker_and_keeps_done_file(
     assert {
         path.name: path.read_bytes() for path in output.iterdir() if path.is_file()
     } == before
+
+
+def test_resume_refusal_names_a_bad_saved_open_marker(tmp_path, monkeypatch):
+    output, _ = _partial_marker_job(tmp_path, custom=False)
+    manifest_path = output / "manifest.json"
+    payload = json.loads(manifest_path.read_text())
+    payload["accepted_delimiters"]["open"] = ""
+    manifest_path.write_text(json.dumps(payload))
+    result, prompts = _resume_marker_job(output, monkeypatch)
+    assert result.exit_code == 1, result.output
+    assert "open marker" in result.output
+    assert prompts == []
+
+
+def test_force_relens_resume_keeps_both_close_markers_broken(tmp_path, monkeypatch):
+    """The live template closes with the default marker, the job saved its own."""
+    output, _ = _partial_marker_job(tmp_path, custom=True)
+    result, prompts = _resume_marker_job(
+        output, monkeypatch, extra_args=("--force-relens",)
+    )
+    assert result.exit_code == 0, result.output
+    (prompt,) = prompts
+    block = prompt.rsplit("<<<TARGET>>>", 1)[1]
+    assert block.count(_DEFAULT_CLOSE) == 1
+    assert block.rstrip().endswith(_DEFAULT_CLOSE)
+    assert _CUSTOM_CLOSE not in block
+
+
+def test_new_job_accepts_bundled_template_with_a_custom_close_marker(tmp_path):
+    """The shape a --force-relens resume produces is one a new job accepts."""
+    target = tmp_path / "target.py"
+    target.write_text(_hostile_target_text())
+    spec = _build_spec_from_lens("bare-review")
+    spec["target"]["path"] = str(target)
+    spec["target"]["delimiters"] = {"open": "[[T]]", "close": _CUSTOM_CLOSE}
+    assert _DEFAULT_CLOSE in spec["prompt"]["user_template"]
+    assert _CUSTOM_CLOSE not in spec["prompt"]["user_template"]
+    # Raises PreflightError on any refused rule.
+    preflight_mod.run_preflight(spec, output_dir=tmp_path / "out")

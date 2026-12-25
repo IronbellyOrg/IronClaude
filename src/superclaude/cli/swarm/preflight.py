@@ -2021,7 +2021,13 @@ def resume_mode(
             Accepted explicit substitutions are retained. Non-lens manifest
             fields (including caller, target, ``job_id``, ``workers.count`` and
             ``transport.kind``) still come from the manifest so the slot fan-out and transport
-            binding stay aligned with the original job. Raises
+            binding stay aligned with the original job. The saved target
+            markers (``accepted_delimiters``) are restored on both paths, so
+            here the markers come from the record and the template from the
+            live lens. The run-path guard breaks the default close marker and
+            the saved one in the target, so the pair need not match the live
+            template; that template is not re-checked for a close marker,
+            because the record does not say whether the guard was on. Raises
             :class:`KeyError` when the lens name is no longer
             registered.
 
@@ -2051,8 +2057,8 @@ def resume_mode(
         ):
             raise ResumeDelimitersError(
                 "saved target markers are not usable (a close marker needs at "
-                "least 2 characters and no zero-width space or line break); "
-                "start a new job instead"
+                "least 2 characters and no zero-width space or line break; an "
+                "open marker must not be empty); start a new job instead"
             )
     workers = (
         from_dict(WorkerSpec, dataclasses.asdict(manifest.accepted_workers))
