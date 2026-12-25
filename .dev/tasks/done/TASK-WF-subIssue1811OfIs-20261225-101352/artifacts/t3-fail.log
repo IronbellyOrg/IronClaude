@@ -1,0 +1,81 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 54 items / 51 deselected / 3 selected
+
+tests/swarm/test_tmux_detached.py F.                                     [ 66%]
+tests/swarm/test_auto_inject_guard.py F                                  [100%]
+
+=================================== FAILURES ===================================
+__________ test_detached_relative_target_is_staged_absolute_and_found __________
+/home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/swarm/test_tmux_detached.py:641: in test_detached_relative_target_is_staged_absolute_and_found
+    assert staged["target"]["path"] == absolute
+E   AssertionError: assert 'target with spaces.txt' == '/tmp/pytest-...th spaces.txt'
+E     
+E     - /tmp/pytest-of-coder/pytest-1023/test_detached_relative_target_0/target with spaces.txt
+E     + target with spaces.txt
+________ test_detached_relative_prompt_dir_is_staged_absolute_and_found ________
+/home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/swarm/test_auto_inject_guard.py:489: in test_detached_relative_prompt_dir_is_staged_absolute_and_found
+    assert staged["custom_prompt_dir"] == str(prompt_dir)
+E   AssertionError: assert 'prompts' == '/tmp/pytest-...mpt_0/prompts'
+E     
+E     - /tmp/pytest-of-coder/pytest-1023/test_detached_relative_prompt_0/prompts
+E     + prompts
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/test_tmux_detached.py::test_detached_relative_target_is_staged_absolute_and_found
+FAILED tests/swarm/test_auto_inject_guard.py::test_detached_relative_prompt_dir_is_staged_absolute_and_found
+============ 2 failed, 1 passed, 51 deselected, 1 warning in 1.14s =============
+rc=1
+
+note: test_detached_absolute_target_is_staged_as_given already passes before the change (allowed by the task).
+note: the two failing tests above stop at their first assertion (relative path staged). The run below repeats them from temporary copies with only that one assertion removed, to show the second reason: the replayed child cannot find the relative path from the output folder.
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1765
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 54 items / 52 deselected / 2 selected
+
+tests/swarm/tmp_t3_probe_a.py F                                          [ 50%]
+tests/swarm/tmp_t3_probe_b.py F                                          [100%]
+
+=================================== FAILURES ===================================
+__________ test_detached_relative_target_is_staged_absolute_and_found __________
+/home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/swarm/tmp_t3_probe_a.py:646: in test_detached_relative_target_is_staged_absolute_and_found
+    assert child.returncode == 0, child.stdout + child.stderr
+E   AssertionError: <frozen runpy>:128: RuntimeWarning: 'superclaude.cli.main' found in sys.modules after import of package 'superclaude.cli', but prior to execution of 'superclaude.cli.main'; this may result in unpredictable behaviour
+E     swarm run: preflight FAILED (1 rule(s))
+E       - target.path.unreadable @ target.path: target.path is not readable: No such file or directory.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python', '-m', 'superclaude.c...ILED (1 rule(s))\n  - target.path.unreadable @ target.path: target.path is not readable: No such file or directory.\n").returncode
+________ test_detached_relative_prompt_dir_is_staged_absolute_and_found ________
+/home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/swarm/tmp_t3_probe_b.py:502: in test_detached_relative_prompt_dir_is_staged_absolute_and_found
+    assert child.returncode == 0, child.stdout + child.stderr
+E   AssertionError: <frozen runpy>:128: RuntimeWarning: 'superclaude.cli.main' found in sys.modules after import of package 'superclaude.cli', but prior to execution of 'superclaude.cli.main'; this may result in unpredictable behaviour
+E     swarm run: preflight FAILED (1 rule(s))
+E       - custom_prompt_dir.missing @ custom_prompt_dir: custom_prompt_dir does not exist: 'prompts'. FR-021 requires a directory containing system.txt, user.txt, and meta.yaml.
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1765/.venv/bin/python', '-m', 'superclaude.c...m_prompt_dir does not exist: 'prompts'. FR-021 requires a directory containing system.txt, user.txt, and meta.yaml.\n").returncode
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1765/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1765
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/swarm/tmp_t3_probe_a.py::test_detached_relative_target_is_staged_absolute_and_found
+FAILED tests/swarm/tmp_t3_probe_b.py::test_detached_relative_prompt_dir_is_staged_absolute_and_found
+================= 2 failed, 52 deselected, 1 warning in 1.76s ==================
+rc=1

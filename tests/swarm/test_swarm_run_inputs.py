@@ -516,3 +516,55 @@ def test_help_documents_all_three_input_modes() -> None:
     # operators learn it's a full-spec shortcut rather than a parsing
     # hint for spec files.
     assert "FR-020" in result.output or "Expands lens defaults" in result.output
+
+
+# ---------------------------------------------------------------------------
+# Every ``swarm run`` option says how it reaches a ``--detached`` job
+# (issue 1811). A new option that is in none of the three sets fails here,
+# so it cannot be dropped from background runs unnoticed.
+# ---------------------------------------------------------------------------
+
+# Written into the staged job file. ``output_dir`` is here because the
+# child's ``--output`` argument is derived from the job's output folder.
+_CARRIED_IN_JOB_FILE = {
+    "spec_path",
+    "stdin_mode",
+    "lens",
+    "target_path",
+    "output_dir",
+    "transport_kind",
+    "reviewers",
+    "target_line_cap",
+    "timeout_sec",
+    "label",
+}
+_PASSED_AS_CHILD_FLAG = {"auto_inject_guard"}
+_USED_BY_PARENT_ONLY = {"resume_job_id", "force_relens", "detached", "tui"}
+_OPTION_SETS = (_CARRIED_IN_JOB_FILE, _PASSED_AS_CHILD_FLAG, _USED_BY_PARENT_ONLY)
+
+
+def _misclassified_params(command: Any) -> list[str]:
+    """Parameter names of ``command`` in none of the sets, or in more than one."""
+    return sorted(
+        param.name
+        for param in command.params
+        if sum(param.name in names for names in _OPTION_SETS) != 1
+    )
+
+
+def test_every_run_option_is_classified_for_detached_runs() -> None:
+    assert _misclassified_params(run_cmd) == []
+    written = set().union(*_OPTION_SETS)
+    assert written - {param.name for param in run_cmd.params} == set()
+
+
+def test_an_unclassified_option_is_named() -> None:
+    import click
+
+    @click.command()
+    @click.option("--lens")
+    @click.option("--brand-new-option")
+    def throwaway(lens: str, brand_new_option: str) -> None:
+        """Stand-in command with one option no set names."""
+
+    assert _misclassified_params(throwaway) == ["brand_new_option"]

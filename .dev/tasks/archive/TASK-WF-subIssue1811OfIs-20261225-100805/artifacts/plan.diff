@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-subIssue1811OfIs-20261225-092918
++slug: TASK-WF-subIssue1811OfIs-20261225-100805
+ version: "1"
+ priority: High
+ created_date: "2026-12-25"
+@@ -58,7 +58,7 @@
+ 
+ In `src/superclaude/cli/swarm/commands.py`: give `_launch_detached_run` (line 1274) a keyword argument `auto_inject_guard: bool = False`, and pass `auto_inject_guard=auto_inject_guard` from the moved branch in `run_cmd`. When it is true, the child's argument list (lines 1353 to 1362) gains the literal `--auto-inject-guard` after the output folder value and before the staged job file path, so the output argument stays at positions 5 and 6 and the job file stays last. The flag is not written into the job file, because the job schema refuses unknown fields. Source: section D2, design decision item 2; sub-issue item 2.
+ 
+-Write the test first, in `tests/swarm/test_auto_inject_guard.py`, with the tmux functions patched as in Task 1: a job file with `lens` `custom` and an absolute `custom_prompt_dir` built with `_write_three_files` (line 63; the job dict as in the custom prompt case of `_recorded_run_prompt`, `tests/swarm/test_injection_guard_all_paths.py` lines 640 to 652), started with `--detached --auto-inject-guard --output <dir>`. The recorded argument list holds `--auto-inject-guard` exactly once, at the place just before the last argument, `argv[5:7]` is still the output argument and `argv[-1]` is the staged file. The same start without the option gives an argument list without the flag. The staged job file holds no key named `auto_inject_guard`.
++Write the test first, in `tests/swarm/test_auto_inject_guard.py`, with the tmux functions patched as in Task 1: a job file with `lens` `custom` and an absolute `custom_prompt_dir` built with `_write_three_files` (line 63; the job dict as in the custom prompt case of `_recorded_run_prompt`, `tests/swarm/test_injection_guard_all_paths.py` lines 640 to 652; give it a `job_id` without a dot, F3), started with `--detached --auto-inject-guard --output <dir>`. The recorded argument list holds `--auto-inject-guard` exactly once, at the place just before the last argument, `argv[5:7]` is still the output argument and `argv[-1]` is the staged file. The same start without the option, with a `system.txt` that holds the guard sentence (F4), gives an argument list without the flag. The staged job file holds no key named `auto_inject_guard`.
+ 
+ Acceptance criteria:
+ - `./artifacts/t2-fail.log` holds the run of the new test before the change: it fails because the recorded argument list has no `--auto-inject-guard`.
+@@ -101,7 +101,7 @@
+ 
+ - A job whose target has fewer than 50 non-whitespace bytes (rule `imm4.target_too_small`): exit 1, the rule name is printed, the launch function is not called, and the file list is unchanged.
+ - A job the schema refuses (an unknown top-level key): exit 1, not launched, file list unchanged.
+-- A job with `transport.kind` `openai_compat` and none of the variables `T2ProxyUrl`, `T2ProxyKey` and `T2Model01` to `T2Model09` set (removed with `monkeypatch.delenv`): exit 1, not launched, file list unchanged, and no `return-contract.yaml` anywhere under `tmp_path`.
++- A job with `transport.kind` `openai_compat` and an empty `workers.models` list: exit 1, rule `inv007.env_missing` is printed, not launched, file list unchanged, and no `return-contract.yaml` anywhere under `tmp_path`. Missing server settings (the `T2*` variables) are still caught only by the background job (F1).
+ - A `custom` lens job that passes: the staged file's `prompt.system` and `prompt.user_template` equal the job file's values (the check did not write into the staged job).
+ - A passing `openai_compat` job with `T2ProxyKey` set to a marker string, `T2ProxyUrl` set and three model variables set: the staged file's text does not hold the marker string.
+ 

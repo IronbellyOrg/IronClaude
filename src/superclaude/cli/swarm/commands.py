@@ -31,6 +31,7 @@ Currently implemented:
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import sys
@@ -1271,7 +1272,12 @@ def _resolve_input_mode(
 DETACHED_SPEC_SNAPSHOT_FILENAME: str = ".swarm-detached-spec.json"
 
 
-def _launch_detached_run(*, spec_dict: dict[str, Any], input_mode: str) -> None:
+def _launch_detached_run(
+    *,
+    spec_dict: dict[str, Any],
+    input_mode: str,
+    auto_inject_guard: bool = False,
+) -> None:
     """T07.11 -- stage a snapshot and launch ``swarm run`` inside tmux.
 
     See the module-level T07.11 block above for the staged contract.
@@ -1321,6 +1327,25 @@ def _launch_detached_run(*, spec_dict: dict[str, Any], input_mode: str) -> None:
         )
         raise click.exceptions.Exit(EXIT_USAGE)
 
+    # Run the schema check and first checks the background job would run,
+    # before anything is created, so a job it would refuse is refused here
+    # and leaves no file, no folder and no session. The check works on a
+    # copy (run_preflight fills prompt fields from custom_prompt_dir) with
+    # an empty output.dir (so no env-missing contract is written). Missing
+    # server settings are still seen only by the background job.
+    from superclaude.cli.swarm.preflight import PreflightError, run_preflight
+
+    check_copy = copy.deepcopy(spec_dict)
+    check_copy["output"]["dir"] = ""
+    try:
+        run_preflight(check_copy, auto_inject_guard=auto_inject_guard)
+    except PreflightError as err:
+        _emit_preflight_failures(
+            list(err.failures),
+            env_missing_contract_path=err.env_missing_contract_path,
+        )
+        raise click.exceptions.Exit(EXIT_INVALID)
+
     output_path = Path(output_dir_value)
     try:
         output_path.mkdir(parents=True, exist_ok=True)
@@ -1358,6 +1383,9 @@ def _launch_detached_run(*, spec_dict: dict[str, Any], input_mode: str) -> None:
         "run",
         "--output",
         str(output_path.resolve()),
+        # The job schema refuses unknown fields, so this option travels as a
+        # flag: after the output value, with the staged job file still last.
+        *(["--auto-inject-guard"] if auto_inject_guard else []),
         str(snapshot_path.resolve()),
     ]
 
@@ -1589,6 +1617,8 @@ def _emit_preflight_failures(
         "CLI overrides applied) is staged to "
         "``<output_dir>/.swarm-detached-spec.json`` and the child "
         "tmux process re-invokes ``swarm run`` against that snapshot. "
+        "A job the first checks refuse is refused here with exit 1 "
+        "and nothing is launched. "
         "Requires tmux on PATH and a resolvable output.dir; mutually "
         "exclusive with --resume. Use ``swarm attach <job_id>`` to "
         "re-attach and ``swarm kill <job_id>`` to terminate."
@@ -1745,9 +1775,10 @@ def run_cmd(
     # INV-012 / FR-3 -- --tui and --detached are mutually exclusive: the live
     # dashboard requires a foreground process to own the terminal, while
     # --detached returns immediately after launching a background tmux session.
-    # This guard MUST fire BEFORE the ``if detached:`` branch below (which
-    # ``return``s before dispatch), so the combination errors instead of
-    # silently launching detached and ignoring --tui.
+    # This guard MUST fire BEFORE the ``if detached:`` branch (below the
+    # option blocks, where it ``return``s before dispatch), so the
+    # combination errors instead of silently launching detached and
+    # ignoring --tui.
     if tui and detached:
         click.echo(
             "swarm run --tui: --tui is mutually exclusive with "
@@ -1755,32 +1786,6 @@ def run_cmd(
             err=True,
         )
         raise click.exceptions.Exit(EXIT_USAGE)
-
-    # T07.11 / FR-014 -- detached branch. Resolve overrides on the spec
-    # snapshot so the child tmux invocation sees the same effective spec
-    # as inline mode would have, then hand off to the tmux launcher. The
-    # detached path NEVER runs Wave 0 / Wave 1 in the parent process --
-    # the operator gets the job_id immediately and the full pipeline
-    # executes inside the detached tmux session.
-    if detached:
-        if not isinstance(spec_dict, dict):
-            click.echo(
-                "swarm run --detached: resolved spec must be a JSON object, "
-                f"got {type(spec_dict).__name__}",
-                err=True,
-            )
-            raise click.exceptions.Exit(EXIT_USAGE)
-        if target_path is not None:
-            spec_dict.setdefault("target", {})["path"] = str(target_path)
-        if output_dir is not None:
-            spec_dict.setdefault("output", {})["dir"] = str(output_dir)
-        if transport_kind is not None:
-            spec_dict.setdefault("transport", {})["kind"] = transport_kind
-        # Stamp runtime.mode so the staged snapshot, manifest, and any
-        # downstream consumer agree on the detached lifecycle.
-        spec_dict.setdefault("runtime", {})["mode"] = "detached"
-        _launch_detached_run(spec_dict=spec_dict, input_mode=mode)
-        return  # _launch_detached_run raises click.exceptions.Exit.
 
     # Apply CLI overrides on the spec dict so the same internal
     # JobSpec is produced regardless of input mode. ``--target`` /
@@ -1868,6 +1873,36 @@ def run_cmd(
         spec_dict.setdefault("normalization", {}).setdefault("recipe_args", {})[
             "caller_label"
         ] = label
+
+    # T07.11 / FR-014 -- detached branch. It sits below the option blocks
+    # above, so the staged snapshot holds the same effective spec as an
+    # inline run (overrides, --reviewers, --target-line-cap, --timeout-sec,
+    # --label) and an out-of-range --reviewers is refused before launch.
+    # The parent does not claim the output folder and runs no Wave 1: the
+    # operator gets the job_id at once and the pipeline executes inside
+    # the detached tmux session.
+    if detached:
+        # Stamp runtime.mode so the staged snapshot, manifest, and any
+        # downstream consumer agree on the detached lifecycle.
+        spec_dict.setdefault("runtime", {})["mode"] = "detached"
+        # The child starts in the output folder, so a relative target or
+        # prompt folder is made absolute here, against the caller's folder.
+        # A missing, empty, absolute or non-string value is left as it is
+        # (the schema check reports a malformed one).
+        for holder, key in (
+            (spec_dict.get("target"), "path"),
+            (spec_dict, "custom_prompt_dir"),
+        ):
+            if isinstance(holder, dict):
+                value = holder.get(key)
+                if isinstance(value, str) and value and not Path(value).is_absolute():
+                    holder[key] = str(Path.cwd() / value)
+        _launch_detached_run(
+            spec_dict=spec_dict,
+            input_mode=mode,
+            auto_inject_guard=auto_inject_guard,
+        )
+        return  # _launch_detached_run raises click.exceptions.Exit.
 
     # Acquire before preflight can create a manifest or failure contract. Click's
     # resource stack releases on every exit, after the TUI worker is joined.
