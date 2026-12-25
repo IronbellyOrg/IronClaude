@@ -111,14 +111,20 @@ def row(label: str, path: Path, ops, original: bytes, call: str) -> str:
 
 
 def safe_target(base, name):
-    """Where a member lands under base, or None unless that is inside base, piece for piece."""
+    """Where a member lands under base, or None unless that is inside base.
+
+    Checked piece for piece; no piece may end in a dot, space, tab or line end.
+    """
     parts = PurePosixPath(name).parts
     target = base.joinpath(*parts)
     try:
         rel = target.relative_to(base).parts
     except ValueError:
         return None
-    return target if parts and rel == parts and ".." not in parts else None
+    # shortcut: device names (CON, NUL), a:b streams, letter case and 8.3 names
+    # are not checked, add them if this ever runs on Windows
+    ends_clean = all(p == p.rstrip(". \t\r\n") for p in parts)  # Windows may trim
+    return target if parts and rel == parts and ends_clean else None
 
 
 def main(argv: list[str] | None = None) -> int:

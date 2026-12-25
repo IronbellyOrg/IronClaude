@@ -154,7 +154,7 @@ def test_directories_and_links_are_skipped_whatever_their_name(tmp_path, capsys)
     assert "(3 names)" in next(x for x in out.splitlines() if x.startswith("zip"))
 
 
-@pytest.mark.parametrize("name", ["pkg/../../x", "../x", "."])
+@pytest.mark.parametrize("name", ["pkg/../../x", "../x", ".", ".. /.. /escape.txt"])
 def test_regular_file_outside_the_folder_is_refused(tmp_path, capsys, name):
     tgz_of(
         tmp_path / "bad.tgz", [("pkg/ok.md", tarfile.REGTYPE), (name, tarfile.REGTYPE)]
@@ -196,6 +196,33 @@ def test_safe_target_under_windows_joining_rules():
         "C:\\Temp\\files\\x",
     ):
         assert safe(base, name) is None, name
+
+
+@pytest.mark.parametrize(
+    "base", [PurePosixPath("/t/files"), PureWindowsPath(r"C:\Temp\files")]
+)
+def test_safe_target_refuses_a_piece_that_ends_in_a_dot_or_space(base):
+    # Windows may trim such a piece (".. " could become ".."); never run on Windows
+    safe = load().safe_target
+    for name in (
+        ".. /.. /escape.txt",
+        "pkg/.. /x",
+        "pkg/.. ",
+        "...",
+        ". ./x",
+        "a/..../x",
+        "..\t/x",
+        " /x",
+        ". /x",
+        "pkg/ ",
+        "pkg. /a.md",
+        "pkg./a.md",
+        "x.txt.",
+        "pkg/a.md ",
+    ):
+        assert safe(base, name) is None, name
+    for name in (".hidden", "a..b", "v1.0/x", "notes .md", "..a/x", "...a"):
+        assert safe(base, name) == base.joinpath(*PurePosixPath(name).parts), name
 
 
 def test_safe_target_under_linux_joining_rules():
