@@ -244,7 +244,8 @@ def _read_manifest(path: Path) -> Mapping[str, Any]:
     except FileNotFoundError as exc:
         violation = _Violation(path="$", message=f"manifest file not found: {exc}")
         raise SchemaError(path, (violation,)) from exc
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
+        # Bytes that are not UTF-8 raise a ValueError subclass, not OSError.
         violation = _Violation(path="$", message=f"manifest read failed: {exc}")
         raise SchemaError(path, (violation,)) from exc
 

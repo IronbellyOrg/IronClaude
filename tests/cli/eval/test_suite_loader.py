@@ -3,8 +3,9 @@
 Covers cliEval Phase 1 / Task T01.07 acceptance criteria (Deliverable D-0006).
 ``SuiteLoader.load(path)`` orchestrates the five-stage gate chain:
 
-    schema → static id regex → capability resolution
+    schema → static id regex → written ids unique → capability resolution
            → parameterize expansion → expanded-id regex re-check
+           → expanded ids unique
 
 Each typed error in the chain maps to process exit code 2 with the error
 class name visible to operators (``SchemaError``, ``InvalidEvalId``,

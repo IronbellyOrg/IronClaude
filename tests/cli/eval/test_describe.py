@@ -214,6 +214,8 @@ def test_name_lookup_of_a_broken_suite_reports_its_own_error(tmp_path: Path) -> 
     """A requested suite that fails to load is not reported as missing."""
     # A neighbour that is not YAML at all must stay skipped.
     (tmp_path / "a_garbage.yaml").write_text("{not: [yaml", encoding="utf-8")
+    # So must one that is not UTF-8 (it used to end the lookup in a traceback).
+    (tmp_path / "c_bytes.yaml").write_bytes(b"name: reference\n\xff\n")
     broken = _seed_repeated_id_suite(tmp_path, "b_repeated.yaml")
     repeated_id = yaml.safe_load(broken.read_text(encoding="utf-8"))["evals"][0]["id"]
 
