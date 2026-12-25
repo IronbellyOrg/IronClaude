@@ -394,10 +394,11 @@ def _date_entry(
     built_before: bool,
     generated: datetime,
 ) -> None:
-    """Set ``last_active_at`` (and ``state``, ``live_workers``) on an entry Orca's times leave
-    undated or older than the cutoff. ``before`` is the previous ledger's entry of this Run and
-    ``built_before`` says that ledger was built with these rules."""
-    timed = "last_active_at" in entry  # Orca's own times, older than the cutoff
+    """Mark ``live_workers`` on an entry with a running worker, date one with a confirmed live
+    worker now, and date (with its ``state``) one Orca's times leave undated. ``before`` is the
+    previous ledger's entry of this Run and ``built_before`` says that ledger was built with
+    these rules."""
+    timed = "last_active_at" in entry  # Orca's own times
     if workers is None:
         try:
             workers = _fetch_workers(runner, entry["id"])
@@ -502,7 +503,7 @@ def build_ledger(
         for run in candidates
     }
     # Short-circuit: here workers are fetched only for Runs not already IN by Task or `new`;
-    # `_date_entry` below fetches them for other kept Runs that have no recent Orca time.
+    # `_date_entry` below fetches them for the other kept Runs, to mark a running worker.
     already_in = {
         e["id"]
         for e in decide(candidates, {}, tasks_by_run, worktrees, previous, generated)[0]
@@ -528,13 +529,9 @@ def build_ledger(
             "(pass --accept-empty if that is right)"
         )
 
-    cutoff = generated - timedelta(days=STALE_TASK_DAYS)
     earlier = previous if isinstance(previous, dict) else {}
     prior = {e.get("id"): e for e in earlier.get("runs", []) if isinstance(e, dict)}
     for entry in entries:
-        seen = _as_dt(entry.get("last_active_at"))
-        if seen is not None and seen >= cutoff:
-            continue
         _date_entry(
             runner,
             entry,

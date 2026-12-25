@@ -6,6 +6,8 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
+
 from superclaude.cli.engine.clock import iso_utc
 from superclaude.cli.sweep import ledger
 from superclaude.cli.sweep.ledger import build_ledger, entry_recent
@@ -154,3 +156,17 @@ def test_an_old_orca_time_with_a_live_worker_is_dated_now():
     entry = only(build(fake))
     assert entry["last_active_at"] == NOW
     assert "state" not in entry
+
+
+@pytest.mark.parametrize("liveness", ["live", "unverifiable"])
+def test_a_running_worker_in_a_run_with_a_recent_task_time_is_marked(liveness):
+    recent = iso_utc(GEN - timedelta(days=2))
+    fake = Orca(
+        workers={rid(1): [[concise_worker("in_progress", liveness)]]},
+        tasks={rid(1): [{"id": "task_1", "status": "ready", "created_at": recent}]},
+    )
+    entry = only(build(fake))
+    assert entry["live_workers"] is True
+    assert entry["last_active_at"] == (NOW if liveness == "live" else recent)
+    assert "state" not in entry
+    assert "worker-show" not in fake.verbs()
