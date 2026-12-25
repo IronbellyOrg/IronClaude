@@ -1,0 +1,31 @@
+........................................................................ [ 58%]
+.................................................FFF                     [100%]
+=================================== FAILURES ===================================
+____________ test_the_size_after_apply_counts_only_deleted_sessions ____________
+tests/unit/test_session_keep.py:1412: in test_the_size_after_apply_counts_only_deleted_sessions
+    assert result.deleted_size == first.size
+           ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Pruned' object has no attribute 'deleted_size'
+_____________________ test_the_hook_exports_the_session_id _____________________
+tests/unit/test_session_keep.py:1475: in test_the_hook_exports_the_session_id
+    assert hook_session_id(tmp_path, sid(7)) == sid(7)
+E   AssertionError: assert '' == '00000007-000...-000000000000'
+E     
+E     - 00000007-0000-0000-0000-000000000000
+_____________________ test_the_hook_quotes_the_session_id ______________________
+tests/unit/test_session_keep.py:1480: in test_the_hook_quotes_the_session_id
+    assert hook_session_id(tmp_path, risky) == risky
+E   AssertionError: assert '' == 'x$(touch MARK)'
+E     
+E     - x$(touch MARK)
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1779/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1779
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_session_keep.py::test_the_size_after_apply_counts_only_deleted_sessions
+FAILED tests/unit/test_session_keep.py::test_the_hook_exports_the_session_id
+FAILED tests/unit/test_session_keep.py::test_the_hook_quotes_the_session_id
+3 failed, 121 passed, 1 warning in 56.68s
