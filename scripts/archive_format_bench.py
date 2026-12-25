@@ -110,6 +110,17 @@ def row(label: str, path: Path, ops, original: bytes, call: str) -> str:
     )
 
 
+def safe_target(base, name):
+    """Where a member lands under base, or None unless that is inside base, piece for piece."""
+    parts = PurePosixPath(name).parts
+    target = base.joinpath(*parts)
+    try:
+        rel = target.relative_to(base).parts
+    except ValueError:
+        return None
+    return target if parts and rel == parts and ".." not in parts else None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("folder", type=Path, help="folder holding .tgz archives")
@@ -132,17 +143,17 @@ def main(argv: list[str] | None = None) -> int:
         with tarfile.open(source) as t:
             # regular files only, written by hand: extractall(filter=) needs 3.10.12
             for m in t:
-                parts = PurePosixPath(m.name).parts
-                if m.name.startswith("/") or ".." in parts or not parts:
+                if not m.isfile():
+                    continue  # directories (a "./" entry too), links, devices
+                target = safe_target(files_dir, m.name)
+                if target is None:
                     print(f"{source}: unsafe member name {m.name!r}", file=sys.stderr)
                     return 2
-                if m.isfile():
-                    target = files_dir.joinpath(*parts)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(t.extractfile(m).read())
-                    # the rebuilt archives store time and mode: keep sizes repeatable
-                    os.utime(target, (m.mtime, m.mtime))
-                    os.chmod(target, m.mode & 0o755 | 0o600)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(t.extractfile(m).read())
+                # the rebuilt archives store time and mode: keep sizes repeatable
+                os.utime(target, (m.mtime, m.mtime))
+                os.chmod(target, m.mode & 0o755 | 0o600)
         files = sorted(p for p in files_dir.rglob("*") if p.is_file())
         if not files:
             print(f"{source} holds no regular file", file=sys.stderr)

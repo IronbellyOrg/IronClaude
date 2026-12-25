@@ -4,11 +4,14 @@ import hashlib
 import importlib.machinery
 import importlib.util
 import io
+import os
 import sys
 import tarfile
 import types
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
+
+import pytest
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "archive_format_bench.py"
 MEMBERS = {
@@ -127,6 +130,80 @@ def test_unsafe_member_name_is_refused(tmp_path, capsys):
 
     assert "unsafe member name" in capsys.readouterr().err
     assert sorted(p.name for p in tmp_path.iterdir()) == ["bad.tgz"]
+
+
+def tgz_of(path: Path, members) -> None:
+    """members: (name, tar type) pairs; a regular file holds one byte."""
+    with tarfile.open(path, "w:gz") as t:
+        for name, kind in members:
+            info = tarfile.TarInfo(name)
+            info.type = kind
+            if kind == tarfile.SYMTYPE:
+                info.linkname = "/etc/passwd"
+            info.size = 1 if kind == tarfile.REGTYPE else 0
+            t.addfile(info, io.BytesIO(b"x") if info.size else None)
+
+
+def test_directories_and_links_are_skipped_whatever_their_name(tmp_path, capsys):
+    extra = [("./", tarfile.DIRTYPE), ("../evil", tarfile.SYMTYPE)]
+    tgz_of(tmp_path / "t.tgz", extra + [(n, tarfile.REGTYPE) for n in MEMBERS])
+
+    assert load().main([str(tmp_path)]) == 0
+
+    out = capsys.readouterr().out
+    assert "(3 names)" in next(x for x in out.splitlines() if x.startswith("zip"))
+
+
+@pytest.mark.parametrize("name", ["pkg/../../x", "../x", "."])
+def test_regular_file_outside_the_folder_is_refused(tmp_path, capsys, name):
+    tgz_of(
+        tmp_path / "bad.tgz", [("pkg/ok.md", tarfile.REGTYPE), (name, tarfile.REGTYPE)]
+    )
+
+    assert load().main([str(tmp_path)]) == 2
+
+    assert "unsafe member name" in capsys.readouterr().err
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["bad.tgz"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="these names are legal on Linux only")
+def test_legal_linux_names_are_accepted(tmp_path, capsys, monkeypatch):
+    # zip and tgz rows only: how the real py7zr stores such names is not this test
+    monkeypatch.setitem(sys.modules, "py7zr", None)
+    names = ["./pkg/dot.md", "pkg/notes\\draft.md", "pkg/bb:c.md", "a/b:c.md"]
+    tgz_of(tmp_path / "t.tgz", [(n, tarfile.REGTYPE) for n in names])
+
+    assert load().main([str(tmp_path)]) == 0
+
+    out = capsys.readouterr().out
+    assert "(4 names)" in next(x for x in out.splitlines() if x.startswith("zip"))
+
+
+def test_safe_target_under_windows_joining_rules():
+    safe, base = load().safe_target, PureWindowsPath(r"C:\Temp\files")
+    assert safe(base, "pkg/a.md") == PureWindowsPath(r"C:\Temp\files\pkg\a.md")
+    for name in (
+        "C:\\x.txt",
+        "\\\\srv\\share\\x",
+        "\\x.txt",
+        "a\\..\\..\\..\\x.txt",
+        "D:x.txt",
+        "pkg/D:x.txt",
+        "C:x.txt",
+        "C:/x.txt",
+        ".\\",
+        ".",
+        "C:\\Temp\\files\\x",
+    ):
+        assert safe(base, name) is None, name
+
+
+def test_safe_target_under_linux_joining_rules():
+    safe, base = load().safe_target, PurePosixPath("/t/files")
+    for name in ("/abs", "/t/files/x", "../x", "a/../../x", ".", ""):
+        assert safe(base, name) is None, name
+    dotted = PurePosixPath("/t/../t/files")
+    assert safe(dotted, "pkg/a.md") == dotted / "pkg/a.md"
 
 
 def test_folder_without_archives_is_an_error(tmp_path, capsys):
