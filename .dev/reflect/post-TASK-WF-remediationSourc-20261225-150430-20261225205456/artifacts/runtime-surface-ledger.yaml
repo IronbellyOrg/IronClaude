@@ -1,0 +1,16 @@
+# Runtime-surface ledger (reflect step 4b). One row per evaluated edge.
+- requirement_id: T4
+  symbol: src/superclaude/hooks/scripts/launch-level-guard.sh
+  edge: "src/superclaude/hooks/hooks.json:67 -> the installed copy of launch-level-guard.sh"
+  status: DEGRADE
+  production_referrers: ["src/superclaude/hooks/hooks.json:67"]
+  evidence_ref: "src/superclaude/hooks/hooks.json:65-68"
+  reason: "shell script: language outside the tagger table, symbol kind not resolvable; reached through the hook registry (dynamic registration), which static analysis cannot prove"
+- requirement_id: T5
+  symbol: src/superclaude/hooks/scripts/require-orca-worktree-agent.sh
+  edge: "src/superclaude/hooks/hooks.json:110 -> the installed copy of require-orca-worktree-agent.sh"
+  status: DEGRADE
+  production_referrers: ["src/superclaude/hooks/hooks.json:110"]
+  evidence_ref: "src/superclaude/hooks/hooks.json:108-111"
+  reason: "same as the row above"
+summary: {symbols_evaluated: 2, reached: 0, degrade: 2, unreached: 0}

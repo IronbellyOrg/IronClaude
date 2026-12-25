@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 6
+# launch-level-guard-version: 7
 
 # 1. Settings
 export LC_ALL=C
@@ -581,7 +581,7 @@ if [ "$LL_BRANCH" = tool ]; then
             # a bound worker must not run it. The read-only plan gate (`remediate.py gate`) stays allowed.
             # Not matched: names built from strings (getattr, importlib with a split name).
             case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*publish-ok* |*issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
-            LL_CL=0 LL_CF=0 LL_SA=0 # a claude word; a claude launch flag word (whole command); an orca send or ask word
+            LL_CL=0 LL_CF=0 LL_SA=0 LL_PN=orca-ide # a claude word; a claude launch flag word (whole command); an orca send or ask word
             LL_GLOB=0 # once per command: a glob character in the text
             case $T in *[\*\?\[\{]*) LL_GLOB=1 ;; esac
             for seg in "${segs[@]}"; do
@@ -597,7 +597,7 @@ if [ "$LL_BRANCH" = tool ]; then
                     case $b in
                     superclaude | superclaude.*) LL_SC=1 ;;
                     ccsession* | tmux | screen | xdotool | ydotool) LL_CLASSES+='ESCAPE ' ;;
-                    orca)
+                    orca | orca-ide)
                         # w1, w2: the next two non-option words. G2: an option that comes before the verb
                         # words and is followed by another word may take that word as its value, so the
                         # verb Orca runs is unknown (w1 and w2 are "-"); the loop stops there, so its cost
@@ -625,7 +625,7 @@ if [ "$LL_BRANCH" = tool ]; then
                             'orchestration check' | 'orchestration inbox' | 'orchestration run-current' | 'orchestration task-list' | 'orchestration worker-show' | 'skills get' | 'skills list')
                             # the word view drops * ? [ {, so a glob could be an option the guard never saw
                             [ "$LL_GLOB" = 0 ] || LL_CLASSES+='ESCAPE ' ;;
-                        'orchestration send' | 'orchestration ask') LL_SA=1 ;; # G2: decided on the raw command after the word loops
+                        'orchestration send' | 'orchestration ask') LL_SA=1; [ "$b" = orca ] && LL_PN=orca ;; # G2: decided on the raw command after the word loops
                         '- -') LL_CLASSES+='ESCAPE ' ;;
                         *) case ${ws[${#ws[@]} - 1]} in
                             --help | -h) { [ "$LL_GLOB" = 0 ] && [ $((${#ws[@]} - i)) -le 4 ]; } || LL_CLASSES+='ESCAPE ' ;; # help only on a short call: orca, two verb words, help
@@ -642,7 +642,7 @@ if [ "$LL_BRANCH" = tool ]; then
             # strings with no expansion, and every argument an option or an option's value.
             if [ "$LL_SA" = 1 ]; then
                 LL_RE_TOK='([A-Za-z0-9_.:=@/+-]+|"[^"$`\\]*"|'\''[^'\'']*'\'')'
-                LL_RE_CALL="^ *([A-Za-z0-9_.@+/-]*/)?orca +orchestration +(send|ask)(( +${LL_RE_TOK})*) *\$"
+                LL_RE_CALL="^ *([A-Za-z0-9_.@+/-]*/)?${LL_PN} +orchestration +(send|ask)(( +${LL_RE_TOK})*) *\$"
                 LL_RE_ARG="^ +${LL_RE_TOK}( .*|)\$"
                 LL_SBAD=1
                 # shortcut: 8192 bytes and 64 arguments at most, so the check ends inside the hook's 5 s limit; raise only with a timing test.

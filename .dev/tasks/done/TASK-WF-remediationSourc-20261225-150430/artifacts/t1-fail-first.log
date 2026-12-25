@@ -1,0 +1,947 @@
+command: uv run pytest tests/hooks/test_launch_level_guard.py tests/hooks/test_launch_level_guard_worker.py -p no:cacheprovider -q -rf --tb=line (both guard scripts unchanged; expected: only the new must-fail rows fail)
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+...................FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF............. [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+...................FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [ 97%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [ 98%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF...............      [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+E   AssertionError: assert 0 == 2
+     +  where 0 = CompletedProcess(args=['/usr/bin/bash', '/home/coder/workspaces/worktrees/IronClaude/issue-1853/src/superclaude/hooks/scripts/launch-level-guard.sh'], returncode=0, stdout=b'', stderr=b'').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:935: AssertionError: assert 0 == 2
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1853
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide agent launch --name w]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide agent launch --name w]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide agent launch --name -h x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide agent launch --name -h x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide terminal send]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide terminal send]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide terminal send --text approved]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide terminal send --text approved]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide computer type-text approved]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide computer type-text approved]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide automations run x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide automations run x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide orchestration send x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide orchestration send x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide orchestration dispatch x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide orchestration dispatch x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide worktree create --name x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide worktree create --name x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[ls; orca-ide agent launch]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[ls; /opt/Orca/resources/bin/orca-ide agent launch]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills install x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills install x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills update x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills update x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills share x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills share x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills installed foo]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills installed foo]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide --json skills get x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide --json skills get x]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills get *]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills get *]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills list *]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills list *]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide skills get orchestratio[n]]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide skills get orchestratio[n]]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[orca-ide \\\nworktree list]
+FAILED tests/hooks/test_launch_level_guard.py::test_second_name_escape_rows_are_refused[/opt/Orca/resources/bin/orca-ide \\\nworktree list]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration dispatch x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide orchestration dispatch x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration reply --id msg_x --body hi]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide orchestration reply --id msg_x --body hi]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide terminal send --text approved]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide terminal send --text approved]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide worktree create --name x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide worktree create --name x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide agent launch --name w]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide agent launch --name w]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --foo status orchestration dispatch x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --foo status orchestration dispatch x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --foo status worktree create --name x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --foo status worktree create --name x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --foo worktree list worktree create]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --foo worktree list worktree create]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration dispatch x --note --help]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide orchestration dispatch x --note --help]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide * --help]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide * --help]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide worktree list *]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide worktree list *]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide * status orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide * status orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide agent launch --name w --help]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide agent launch --name w --help]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide skills install x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide skills install x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide skills update x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide skills update x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide skills share x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide skills share x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide skills installed foo]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide skills installed foo]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide skills get *]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide skills get *]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --json skills get x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --json skills get x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command38]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command39]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command40]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command41]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command42]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command43]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command44]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command45]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command46]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command47]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command48]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command49]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command50]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command51]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration ask --from term_1d62 --question plan-ready --timeout-ms 600000 --To run:r1]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command53]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command54]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command55]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration ask --from term_1d62 --question plan-ready --timeout-ms 600000 --TO=run:r1]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command57]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command58]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command59]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command60]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command61]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command62]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command63]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command64]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command65]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command66]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command67]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command68]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command69]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command70]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command71]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command72]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command73]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command74]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command75]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command76]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command77]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command78]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command79]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command80]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command81]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command82]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command83]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command84]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command85]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command86]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command87]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command88]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command89]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command90]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command91]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command92]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command93]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command94]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command95]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command96]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command97]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration send \\\n--to dispatch:ctx_o --type heartbeat]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide orchestration send \\\n--to dispatch:ctx_o --type heartbeat]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command100]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command101]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command102]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command103]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command104]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command105]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command106]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command107]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command108]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command109]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command110]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command111]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command112]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command113]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command114]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command115]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command116]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command117]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command118]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command119]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command120]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command121]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command122]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command123]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command124]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command125]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command126]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command127]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command128]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command129]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command130]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command131]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command132]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command133]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command134]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command135]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command136]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command137]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration ask --from term_1d62 --question plan-ready --timeout-ms 600000 --ru run_other]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command139]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command140]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command141]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide orchestration send x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide orchestration send x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command144]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command145]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command146]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command147]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command148]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command149]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command150]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command151]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command152]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command153]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command154]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command155]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command156]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command157]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command158]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[command159]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --foo status orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --foo status orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --foo status orchestration send --to @all]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --foo status orchestration send --to @all]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --json orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --json orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide --version orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide --version orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide *status orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide *status orchestration send --to dispatch:ctx_o]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[orca-ide ?tatus orchestration ask --to @all]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_rows_of_the_refuse_lists_are_refused[/opt/Orca/resources/bin/orca-ide ?tatus orchestration ask --to @all]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_launch_and_address_forms_are_refused[orca-ide agent launch]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_launch_and_address_forms_are_refused[/opt/Orca/resources/bin/orca-ide agent launch]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_launch_and_address_forms_are_refused[orca-ide terminal send --text hi]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_launch_and_address_forms_are_refused[orca-ide orchestration worker-start --spec x]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_second_name_launch_and_address_forms_are_refused[orca-ide orchestration send --from term_1 --type heartbeat --subject alive --to dispatch:x]
+217 failed, 4674 passed, 1 warning in 193.02s (0:03:13)
+rc=1

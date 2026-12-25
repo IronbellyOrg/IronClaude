@@ -1,0 +1,59 @@
+........................................................................ [  7%]
+........................................................................ [ 14%]
+.......F................................................................ [ 21%]
+........................................................................ [ 28%]
+........................................................................ [ 36%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 57%]
+........................................................................ [ 64%]
+........................................................................ [ 72%]
+...........................................FFFFFF....................... [ 79%]
+.......................FF............................................... [ 86%]
+........................................................................ [ 93%]
+..............................................................           [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert ['claude-opus-5-6'] == ['claude-opus...1.0[1m]', ...]
+      
+      At index 0 diff: 'claude-opus-5-6' != 'claude-opus-5-6[1m]'
+      Right contains 13 more items, first extra item: 'claude-gw-gpt-6.3-astra[1m]'
+      Use -v to get more diff
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tag.py:1110: AssertionError: assert ['claude-opus-5-6'] == ['claude-opus...1.0[1m]', ...]
+E   KeyError: 'modelPicker'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:1704: KeyError: 'modelPicker'
+E   KeyError: 'modelPicker'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:1704: KeyError: 'modelPicker'
+E   KeyError: 'modelPicker'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:1704: KeyError: 'modelPicker'
+E   KeyError: 'modelPicker'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:1704: KeyError: 'modelPicker'
+E   KeyError: 'modelPicker'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:1704: KeyError: 'modelPicker'
+E   KeyError: 'modelPicker'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:1704: KeyError: 'modelPicker'
+E   AssertionError: assert 'foo-bar' == 'foo/bar'
+      
+      - foo/bar
+      ?    ^
+      + foo-bar
+      ?    ^
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:2993: AssertionError: assert 'foo-bar' == 'foo/bar'
+E   AssertionError: assert ('claude-gw-foo-bar' in set())
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/unit/test_ccsession_tiers.py:3017: AssertionError: assert ('claude-gw-foo-bar' in set())
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1853
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+FAILED tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+FAILED tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+9 failed, 989 passed, 1 warning in 629.61s (0:10:29)

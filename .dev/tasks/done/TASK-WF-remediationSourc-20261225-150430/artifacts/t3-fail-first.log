@@ -1,0 +1,58 @@
+...........FF.FFFFFF.F.......F..F                                        [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert 'W-ENFORCEMENT-ABSENT' == 'W-LAUNCH-NOT-CCSESSION'
+      
+      - W-LAUNCH-NOT-CCSESSION
+      + W-ENFORCEMENT-ABSENT
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1803: AssertionError: assert 'W-ENFORCEMENT-ABSENT' == 'W-LAUNCH-NOT-CCSESSION'
+E   AssertionError: assert 'W-ENFORCEMENT-ABSENT' == 'W-LAUNCH-NOT-CCSESSION'
+      
+      - W-LAUNCH-NOT-CCSESSION
+      + W-ENFORCEMENT-ABSENT
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1803: AssertionError: assert 'W-ENFORCEMENT-ABSENT' == 'W-LAUNCH-NOT-CCSESSION'
+E   AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+    assert 'launch-level-guard-version: 7' in 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/test_ir4_each_failing_conditio0/home/...s started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1899: AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+E   AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+    assert 'launch-level-guard-version: 7' in 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/test_ir4_each_failing_conditio1/home/...s started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1899: AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+E   AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+    assert 'launch-level-guard-version: 7' in 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/test_ir4_each_failing_conditio2/home/...s started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1899: AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+E   AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+    assert 'launch-level-guard-version: 7' in 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/test_ir4_each_failing_conditio3/home/...s started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1899: AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+E   AssertionError: assert ('launched' == 'failed'
+      
+      - failed
+      + launched)
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1893: AssertionError: assert ('launched' == 'failed'
+E   AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+    assert 'launch-level-guard-version: 7' in 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/test_ir4_each_failing_conditio5/home/...s started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)'
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:1899: AssertionError: ('launch-level-guard-version: 7', 'the launch-level guard would not be effective: /tmp/pytest-of-coder/pytest-1259/tes... started; fix each condition named above (most are fixed by running superclaude install), then claim the issue again)')
+E   assert 'launch-level-guard-version: 7' in "/tmp/pytest-of-coder/pytest-1259/test_ir4_rejects_pre_integrati0/home/.claude/hooks/launch-level-guard.sh is installed but stale: it lacks the line '# launch-level-guard-version: 6' (run superclaude install --force to replace it)"
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/skills/test_issue_orca_worktree.py:2502: assert 'launch-level-guard-version: 7' in "/tmp/pytest-of-coder/pytest-1259/test_ir4_rejects_pre_integrati0/home/.claude/hooks/launch-level-guard.sh is installed but stale: it lacks the line '# launch-level-guard-version: 6' (run superclaude install --force to replace it)"
+E   AssertionError: assert '# launch-level-guard-version: 7' in ['#!/bin/bash', '# Launch-level guard (L1), IronbellyOrg/IronClaude issue #394.', '# Design: docs/designs/sc-issue-lau...Failure. Only a session that the', '# claim script launched (a valid top-level session_id bound in the store) is', ...]
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:291: AssertionError: assert '# launch-level-guard-version: 7' in ['#!/bin/bash', '# Launch-level guard (L1), IronbellyOrg/IronClaude issue #394.', '# Design: docs/designs/sc-issue-lau...Failure. Only a session that the', '# claim script launched (a valid top-level session_id bound in the store) is', ...]
+E   AssertionError: assert '# launch-level-guard-version: 7' in ['#!/bin/bash', '# Launch-level guard (L1), IronbellyOrg/IronClaude issue #394.', '# Design: docs/designs/sc-issue-lau...Failure. Only a session that the', '# claim script launched (a valid top-level session_id bound in the store) is', ...]
+/home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/hooks/test_launch_level_guard.py:4954: AssertionError: assert '# launch-level-guard-version: 7' in ['#!/bin/bash', '# Launch-level guard (L1), IronbellyOrg/IronClaude issue #394.', '# Design: docs/designs/sc-issue-lau...Failure. Only a session that the', '# claim script launched (a valid top-level session_id bound in the store) is', ...]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1853/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1853
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_la5_launch_shim_check_ignores_a_title_that_is_not_ccsessions[no-stamp]
+FAILED tests/skills/test_issue_orca_worktree.py::test_la5_launch_shim_check_ignores_a_title_that_is_not_ccsessions[stamp-too-long]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ir4_each_failing_condition_refuses_the_launch[wrong-version-line]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ir4_each_failing_condition_refuses_the_launch[wrong-version-line-five]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ir4_each_failing_condition_refuses_the_launch[wrong-version-line-four]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ir4_each_failing_condition_refuses_the_launch[wrong-version-line-one]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ir4_each_failing_condition_refuses_the_launch[wrong-version-line-six]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ir4_each_failing_condition_refuses_the_launch[wrong-version-line-three]
+FAILED tests/skills/test_issue_orca_worktree.py::test_ir4_rejects_pre_integration_guard_version
+FAILED tests/hooks/test_launch_level_guard.py::test_script_is_executable_with_version_line
+FAILED tests/hooks/test_launch_level_guard.py::test_the_guard_and_its_mirror_carry_stamp_six_and_agree
+11 failed, 22 passed, 4752 deselected, 1 warning in 10.90s
+rc=1
