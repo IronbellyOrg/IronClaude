@@ -1,0 +1,28 @@
+$ uv run pytest tests/sweep/test_asks.py
+..........................                                               [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1758
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+242 passed, 1 warning in 3.01s
+$ uv run pytest tests/asks/test_decision_cursor.py
+......................................................................   [100%]
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1758/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1758
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+70 passed, 1 warning in 3.15s
+$ uv run pytest tests/sweep/test_asks.py -v -k "sent_after_the_job_started or old_reply_above_the_receipt or own_finished_output_settles or background_resume_is_read or reported_background"
+tests/sweep/test_asks.py::test_a_background_asks_own_finished_output_settles_it[plain] PASSED [ 12%]
+tests/sweep/test_asks.py::test_a_background_asks_own_finished_output_settles_it[json] PASSED [ 25%]
+tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_after_the_job_started[notice] PASSED [ 37%]
+tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_after_the_job_started[no-notice] PASSED [ 50%]
+tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background[background] PASSED [ 62%]
+tests/sweep/test_asks.py::test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background[moved] PASSED [ 75%]
+tests/sweep/test_asks.py::test_an_old_reply_above_the_receipt_in_late_text_leaves_the_own_ask_open PASSED [ 87%]
+tests/sweep/test_asks.py::test_a_background_resume_is_read_from_its_output PASSED [100%]
+================= 8 passed, 234 deselected, 1 warning in 2.15s =================
