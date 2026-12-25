@@ -1,0 +1,34 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1742/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1742
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 122 items / 121 deselected / 1 selected
+
+tests/skills/test_issue_jev_trial.py::test_a_removed_record_never_gives_two_filings_one_position FAILED [100%]
+
+=================================== FAILURES ===================================
+__________ test_a_removed_record_never_gives_two_filings_one_position __________
+/home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/skills/test_issue_jev_trial.py:281: in test_a_removed_record_never_gives_two_filings_one_position
+    assert jev.create_record(store, "c" * 16) == ("counted", 1)
+E   AssertionError: assert ('counted', 2) == ('counted', 1)
+E     
+E     At index 1 diff: 2 != 1
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E           'counted',
+E     -     1,...
+E     
+E     ...Full output truncated, use '-vv' to show
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1742/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1742
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_jev_trial.py::test_a_removed_record_never_gives_two_filings_one_position
+================= 1 failed, 121 deselected, 1 warning in 0.31s =================
+rc=1

@@ -1,0 +1,3 @@
+def136c8b9aee76e36f0f5469b0ac5a56fe0e36d
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-issue-protocol/scripts/jev_trial.py:976 ac=scope n,n,n,n The diff removed a space on a line the task did not need to touch (decoded =[). Behaviour is unchanged and ruff check passes, but ruff format --check reports the file. Form only.
+A1 r1-1 F1.2 minor tests/skills/test_issue_jev_trial.py:957 ac=T4.AC3 n,n,n,n The test replaces launch with a list, so no sender starts and fake.requests == [] holds before and after the fix; the red run fails because a send job was handed to launch, not because a request reached the stand-in server as the bracket in the acceptance text says. The fault is still proven, since handing the job to launch is the only way a request goes out.
