@@ -1,0 +1,2 @@
+1e27365ded69ecc014e78362be5932c0e878175b
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-issueSummary-20261225-045533/artifacts/t6-test.log:1 ac=T6.AC4 n,n,n,n The saved log holds only the filtered run (116 passed), not tests/worktree_cleanup/test_save_limit.py, the test file that the phrase search names; the reviewer's own run of that file passed (82 passed), so the criterion holds. Record-keeping only.

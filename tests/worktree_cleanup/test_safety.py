@@ -8,6 +8,7 @@ ones, checks its precondition at the moment the command would start.
 from __future__ import annotations
 
 import builtins
+import hashlib
 import io
 import json
 import os
@@ -20,7 +21,7 @@ from .conftest import git_in
 from .test_facts import write
 from .test_pipeline import open_terminals
 from .test_runner import BANNED, HELPER, PUSH_REFUSED, UNLISTED
-from .test_verbs import World
+from .test_verbs import World, canned_git
 
 # Built at run time from two pieces: a harmless stand-in, never a real credential.
 TOKEN = "placeholder-" + "credential-value"
@@ -398,6 +399,152 @@ def test_clean_paths_are_saved_or_dropped_and_never_other(
     spy.listing = None
     with pytest.raises(AssertionError, match="no listing"):
         spy.check_clean(str(other), {".dev/out/a.bin"})
+
+
+# -- a left-out file that a committed record names (issue 1740) ---------------------------------
+
+BIG = ".dev/out/big.bin"
+RECORD = ".dev/tasks/T1/artifacts/evidence.md"
+
+
+def sha(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+@pytest.fixture
+def named(wc, spy_cls, throwaway_repo, evidence_bare, tmp_path, monkeypatch):
+    """A removable worktree ``done`` whose HEAD holds a record with the SHA-256 of
+    ``payload``, a left-out file ``BIG`` (empty until a test writes it) and one live terminal."""
+    write(throwaway_repo.main / RECORD, f"| big.bin | {sha('payload')} |\n")
+    git_in(throwaway_repo.main, "add", "--", RECORD)
+    git_in(throwaway_repo.main, "commit", "-q", "-m", "record")
+    world = World(wc, spy_cls, throwaway_repo, evidence_bare, tmp_path)
+    world.runner.bare, world.runner.cleared = evidence_bare, []
+    world.runner.ready = frozenset({"done"})
+    path = world.add("done")
+    monkeypatch.setattr(wc, "SAVE_MAX_FILES", 1)  # the note is saved, BIG is left out
+    open_terminals(wc, world, "done", count=1)
+    return world, path
+
+
+def retire(world, path, *more):
+    world.runner.listing = {os.path.realpath(path): status_listing(path)}
+    return world.run("retire", "done", "--apply", *more)
+
+
+def test_a_left_out_file_named_by_a_committed_record_keeps_the_worktree(named, capsys):
+    world, path = named
+    write(path / BIG, "payload")
+    before = world.snapshot()
+    assert retire(world, path) == 64
+    out = capsys.readouterr().out
+    assert BIG in out and f"HEAD:{RECORD}" in out and ".dev/evidence/" in out
+    assert world.snapshot() == before and (path / BIG).exists()
+    assert not [c.argv for c in world.runner.commands if removal_like(c)]
+    assert world.runner.cleared == []
+
+
+def test_a_named_file_copied_into_the_evidence_folder_no_longer_keeps_the_worktree(
+    named, capsys
+):
+    world, path = named
+    write(path / BIG, "payload")
+    # the same contents under .dev/evidence/ are always saved, so nothing is lost
+    write(path / ".dev" / "evidence" / "me" / "big.bin", "payload")
+    assert retire(world, path) == 0, capsys.readouterr().out
+    assert not path.exists()
+    [(_where, dropped)] = world.runner.cleared
+    assert BIG in dropped
+
+
+def test_a_named_file_that_was_deleted_no_longer_keeps_the_worktree(named, capsys):
+    world, path = named
+    write(path / BIG, "payload")
+    assert retire(world, path) == 64
+    (path / BIG).unlink()
+    write(path / ".dev" / "out" / "other.bin", "no record names this\n")
+    assert retire(world, path) == 0, capsys.readouterr().out
+    assert not path.exists()
+    [(_where, dropped)] = world.runner.cleared
+    assert ".dev/out/other.bin" in dropped
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads a file of mode 000")
+def test_a_left_out_file_that_cannot_be_read_stops_the_removal_as_failed(named, capsys):
+    world, path = named
+    write(path / BIG, "payload")
+    os.chmod(path / BIG, 0)
+    try:
+        assert retire(world, path) == 69
+        out = capsys.readouterr().out
+        assert "could not be checked against the committed records" in out
+        assert BIG in out
+        assert path.exists() and (path / BIG).exists()
+        assert not [c.argv for c in world.runner.commands if removal_like(c)]
+    finally:
+        os.chmod(path / BIG, 0o644)
+
+
+def test_a_left_out_file_rewritten_to_named_contents_while_the_terminals_close_is_kept(
+    wc, named, capsys
+):
+    world, path = named
+    write(path / BIG, "no record names this\n")
+    open_terminals(
+        wc, world, "done", count=1, on_close=lambda: write(path / BIG, "payload")
+    )
+    assert retire(world, path) == 64
+    assert "changed since the terminals were closed" in capsys.readouterr().out
+    assert (path / BIG).read_text(encoding="utf-8") == "payload"
+    assert world.runner.cleared == [] and path.exists()
+    searches = [c for c in world.runner.commands if c.argv[:2] == ["git", "grep"]]
+    assert len(searches) == 2  # after the save, and again for the rewritten file
+
+
+@pytest.mark.parametrize("override", [False, True])
+def test_a_skipped_file_a_record_names_follows_the_one_code_setting(
+    wc, named, capsys, monkeypatch, override
+):
+    """Shipped (False): --skip does not lift the protection. True: the skipped file is only
+    logged and goes with the worktree. The owner's confirmation of the shipped value is pending."""
+    world, path = named
+    assert wc.SKIP_OVERRIDES_RECORD_CHECK is False  # the shipped value
+    monkeypatch.setattr(wc, "SKIP_OVERRIDES_RECORD_CHECK", override)
+    write(path / BIG, "payload")
+    world.runner.skips = (".dev/out",)
+    canned_git(world)  # the labelled retire fetches first; no network
+    code = retire(world, path, "--as", "abandoned", "--skip", ".dev/out")
+    out = capsys.readouterr().out
+    assert BIG in out and f"HEAD:{RECORD}" in out
+    if override:
+        assert code == 0 and not path.exists()
+        assert (
+            "left out by --skip, so the committed record that names it does not keep"
+            in out
+        )
+    else:
+        assert code == 64 and (path / BIG).exists()
+        assert world.runner.cleared == []
+
+
+def test_with_the_setting_on_a_named_file_that_was_not_skipped_still_keeps_the_worktree(
+    wc, named, capsys, monkeypatch
+):
+    world, path = named
+    monkeypatch.setattr(wc, "SKIP_OVERRIDES_RECORD_CHECK", True)
+    write(path / BIG, "payload")
+    write(path / ".dev" / "other" / "x.bin", "no record names this\n")
+    world.runner.skips = (".dev/other",)
+    canned_git(world)  # the labelled retire fetches first; no network
+    assert retire(world, path, "--as", "abandoned", "--skip", ".dev/other") == 64
+    out = capsys.readouterr().out
+    assert BIG in out and f"HEAD:{RECORD}" in out
+    assert (path / BIG).exists() and world.runner.cleared == []
+
+
+def test_the_skip_setting_is_not_a_command_option(wc):
+    with pytest.raises(SystemExit):
+        wc.parse_args(["retire", "w", "--apply", "--skip-overrides-record-check"])
 
 
 # -- outputs and credentials ------------------------------------------------------------------------------

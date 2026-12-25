@@ -428,6 +428,42 @@ def test_archive_saves_and_prints_verified_and_removes_nothing(world, capsys):
     assert world.run("archive", "done") == 0  # a repeat verifies the same folder
 
 
+def test_archive_reports_a_left_out_file_a_committed_record_names_and_removes_nothing(
+    wc, world, throwaway_repo, capsys, monkeypatch
+):
+    record = ".dev/tasks/T1/artifacts/evidence.md"
+    write(
+        throwaway_repo.main / record,
+        f"| big.bin | {hashlib.sha256(b'payload').hexdigest()} |\n",
+    )
+    git_in(throwaway_repo.main, "add", "--", record)
+    git_in(throwaway_repo.main, "commit", "-q", "-m", "record")
+    path = world.add("done")
+    monkeypatch.setattr(wc, "SAVE_MAX_FILES", 1)  # the note is saved, the rest left out
+    write(path / ".dev" / "out" / "big.bin", "no record names this\n")
+    assert world.run("archive", "done") == 0
+    plain = capsys.readouterr().out
+    assert "committed record" not in plain  # nothing named: the output is as before
+    assert plain.splitlines()[-1].startswith("VERIFIED ")
+
+    write(path / ".dev" / "out" / "big.bin", "payload")
+    before = world.snapshot()
+    assert world.run("archive", "done") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-1].startswith("VERIFIED ")
+    assert f"HEAD:{record}" in lines[-3] and ".dev/out/big.bin" in lines[-3]
+    assert "retire will keep this worktree" in lines[-2]
+    assert world.snapshot() == before and (path / ".dev" / "out" / "big.bin").exists()
+
+    monkeypatch.setattr(
+        wc, "check_left_out_records", lambda *a: wc.RecordCheck(problem="no answer")
+    )
+    assert world.run("archive", "done") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "could not be checked against the committed records" in lines[-2]
+    assert lines[-1].startswith("VERIFIED ")
+
+
 def test_archive_refuses_a_worktree_with_a_tracked_edit_or_without_a_merged_request(
     world, capsys
 ):

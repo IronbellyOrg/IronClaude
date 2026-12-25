@@ -1,0 +1,2 @@
+bce55c20cb61d634c8f5d8d8ebb4fca3baac779c
+A1 r1-1 F1.1 minor tests/worktree_cleanup/test_verbs.py:446 ac=T4.AC2 n,n,n,n The test for "prints exactly what it prints today" checks only that the phrase "committed record" is missing and that the last line starts with VERIFIED, so it would not catch some other added line. The code prints nothing extra in that case (scripts/worktree_cleanup.py:5138), so the AC outcome is present.
