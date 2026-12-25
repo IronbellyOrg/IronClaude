@@ -1357,6 +1357,24 @@ def test_a_conversation_in_a_linked_project_folder_keeps_its_name(
     assert conversation.read_bytes() == before
 
 
+def test_a_store_holding_only_a_linked_folder_is_not_called_empty(
+    projects: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / f"{sid(5)}.jsonl").write_text("a conversation behind a link")
+    (projects / "linked-proj").symlink_to(elsewhere)
+    result = run(projects)
+    # the flag still protects names; only the report sentence is held back
+    assert result.scan_incomplete and result.store_empty
+    assert result.stale_names == []
+    keep.print_prune(result, apply=False)
+    out = capsys.readouterr().out
+    assert "could not be read" in out
+    assert "linked-proj" in out
+    assert "No saved conversation found anywhere" not in out
+
+
 def test_a_folder_linked_after_the_plan_stops_the_delete(
     projects: Path, tmp_path: Path
 ) -> None:

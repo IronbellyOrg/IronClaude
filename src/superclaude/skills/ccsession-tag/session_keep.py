@@ -1025,7 +1025,8 @@ def print_prune(result: Pruned, apply: bool, asking: bool = False) -> None:
         )
         if result.linked_folders:
             print("Linked project folders: %s" % ", ".join(result.linked_folders))
-    if result.store_empty:
+    # After an incomplete scan "found nothing" is not "nothing exists".
+    if result.store_empty and not result.scan_incomplete:
         print("No saved conversation found anywhere: stale names are not removed.")
     stale = len(result.stale_names) + len(result.stale_markers) + len(result.stale_tabs)
     if stale:
