@@ -1,0 +1,4 @@
+bd05ff3b619b46b7e9fcacdd51246fcbf5ed6aeb
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:275 ac=T5.AC1 n,n,n,n The patch comparison command shows only that the two patch files differ; the text does not say how the lead gets the names of the changed files that line 277 tells it to report.
+A1 r1-1 F1.2 note src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:283 ac=scope n,n,n,n The sentence on a finding that cites a line number in a deleted file (line number cleared, moved to cross-cutting observations) is not asked for by the task; it settles review note N1 of the plan review and is pinned by a test.
+A1 r1-1 F1.3 note src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:397 ac=scope n,n,n,n The secrets check is step 9, after the report and audit log are written, because it has to search them; FR-1.21 says "before the report is final or posted".

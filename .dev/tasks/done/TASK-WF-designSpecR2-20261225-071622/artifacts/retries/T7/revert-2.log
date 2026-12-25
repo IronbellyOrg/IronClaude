@@ -1,0 +1,5 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR2-20261225-071622/retry/T7/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/commands/auggie-review.md
+RESTORED tests/commands/test_auggie_review_engine.py
+DONE
