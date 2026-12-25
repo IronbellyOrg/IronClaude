@@ -151,15 +151,20 @@ class ScratchRootViolation(Exception):
 
 
 def _resolve_prefix(prefix: Path) -> Path:
-    """Resolve an allowlist entry to its absolute, symlink-free form.
+    """Make an allowlist entry absolute, resolving its parent but not its own name.
 
     ``EvalConfig`` ships relative defaults (``.dev/eval-runs``) so the
-    repo-local prefix anchors against the process CWD. ``strict=False``
-    keeps the helper usable in tests / fresh checkouts where the scratch
-    directory may not yet exist.
+    repo-local prefix anchors against the process CWD. Links in the
+    parent are resolved (``strict=False`` keeps the helper usable in
+    tests / fresh checkouts where the scratch directory may not yet
+    exist), but the entry's last name is kept as written: candidates
+    are fully resolved, so an entry that is itself a symlink (or whose
+    last name is ``..``) matches no candidate and is refused instead of
+    allowing the link's target.
     """
 
-    return Path(prefix).expanduser().resolve(strict=False)
+    absolute = Path(prefix).expanduser().absolute()
+    return absolute.parent.resolve(strict=False) / absolute.name
 
 
 def resolve_scratch_root(

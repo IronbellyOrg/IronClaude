@@ -133,7 +133,7 @@ def test_rejects_non_allowlisted_paths(candidate: str) -> None:
     # The resolved allowlist used for the check is recorded so doctor /
     # reporter callers can render it verbatim.
     assert err.allowed
-    assert Path("/tmp/eval-runs").resolve() in err.allowed
+    assert Path("/tmp").resolve() / "eval-runs" in err.allowed
 
 
 def test_violation_message_includes_offending_path() -> None:
@@ -212,9 +212,38 @@ def test_resolve_prefix_helper_handles_relative_and_absolute(tmp_path: Path) -> 
 
     assert (
         config_module._resolve_prefix(Path("/tmp/eval-runs"))
-        == Path("/tmp/eval-runs").resolve()
+        == Path("/tmp").resolve() / "eval-runs"
     )
     assert (
         config_module._resolve_prefix(Path(".dev/eval-runs"))
-        == Path(".dev/eval-runs").resolve()
+        == Path(".dev").resolve() / "eval-runs"
     )
+
+
+# --- symlinks: a linked root does not allow its target (C-0423) -----------
+
+
+def test_symlinked_root_does_not_allow_its_target(tmp_path: Path) -> None:
+    """An allowed root that is itself a link must not allow the link's target."""
+
+    target = tmp_path / "target"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    config = EvalConfig(allowed_scratch_roots=(link,))
+
+    with pytest.raises(ScratchRootViolation):
+        resolve_scratch_root(link / "x", config=config)
+
+
+def test_root_below_a_symlinked_parent_is_accepted(tmp_path: Path) -> None:
+    """A link in a *parent* of the root is still resolved (e.g. macOS ``/tmp``)."""
+
+    real = tmp_path / "real"
+    (real / "root").mkdir(parents=True)
+    parent_link = tmp_path / "parent-link"
+    parent_link.symlink_to(real)
+    config = EvalConfig(allowed_scratch_roots=(parent_link / "root",))
+
+    resolved = resolve_scratch_root(parent_link / "root" / "x", config=config)
+    assert resolved == (real / "root" / "x").resolve()

@@ -98,8 +98,9 @@ _DATE_SEGMENT_FMT: str = "%Y-%m-%d"
 # The two patterns are deliberately separate defense-in-depth layers: this one
 # rejects path-traversal candidates at the layout boundary; EVAL_ID_PATTERN
 # enforces the strict schema form at the manifest loader boundary.
-_EVAL_ID_PATH_SAFETY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+_EVAL_ID_PATH_SAFETY_PATTERN = re.compile(r"^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,64}$")
 """Path-safety regex — permissive 64-char alphanumeric+underscore+dash+dot guard.
+The names ``.`` and ``..`` are refused (they name the shared or the parent folder).
 NOT the FR-SCH2 schema (see EVAL_ID_PATTERN below for that). The two patterns
 are deliberately separate defense-in-depth layers: this one rejects
 path-traversal candidates, the other enforces schema strict-form."""
