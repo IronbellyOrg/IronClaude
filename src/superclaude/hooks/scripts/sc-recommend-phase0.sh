@@ -9,7 +9,9 @@
 #
 # Hook contract:
 #   - stdin:  JSON { tool_name, tool_input, ... }
-#   - exit 0: pass-through; stdout (if non-empty) is injected as additional context
+#   - exit 0: pass-through; plain text on stdout is not shown to the model, so the
+#             reminder is printed as JSON (hookSpecificOutput.additionalContext), which is
+#             shown to the model
 #   - exit 2: block (NOT used here — the hook is a reminder, not enforcement)
 #
 # Match conditions:
@@ -35,7 +37,8 @@ case "$SKILL_NAME" in
     *) exit 0;;
 esac
 
-cat <<'EOF'
+# jq wraps the text as JSON; if jq fails here nothing is printed and the hook still exits 0.
+jq -Rsc '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: .}}' 2>/dev/null <<'EOF'
 <sc-recommend-phase0-reminder source="pre-skill-hook">
 Advisory reminder from a fail-open hook. The sc-recommend skill file is the
 authority; this block summarizes it and does not prove any step ran.

@@ -1,0 +1,74 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1775/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1775
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 57 items
+
+tests/cli/test_install_hooks.py::test_case_1_missing_target_creates PASSED [  1%]
+tests/cli/test_install_hooks.py::test_case_2_empty_target_settings PASSED [  3%]
+tests/cli/test_install_hooks.py::test_case_3_unrelated_events_preserved PASSED [  5%]
+tests/cli/test_install_hooks.py::test_case_4a_same_event_different_matcher PASSED [  7%]
+tests/cli/test_install_hooks.py::test_case_4b_same_matcher_preserved_without_force PASSED [  8%]
+tests/cli/test_install_hooks.py::test_case_4c_same_matcher_preserved_with_force PASSED [ 10%]
+tests/cli/test_install_hooks.py::test_force_refreshes_owned_hook_and_preserves_mixed_user_hook PASSED [ 12%]
+tests/cli/test_install_hooks.py::test_force_refreshes_subagent_start_from_async_to_sync PASSED [ 14%]
+tests/cli/test_install_hooks.py::test_case_5_malformed_target_refused PASSED [ 15%]
+tests/cli/test_install_hooks.py::test_case_6_permission_denied PASSED    [ 17%]
+tests/cli/test_install_hooks.py::test_case_7_backup_before_write PASSED  [ 19%]
+tests/cli/test_install_hooks.py::test_case_8_atomic_write_no_partial PASSED [ 21%]
+tests/cli/test_install_hooks.py::test_settings_backup_name_format PASSED [ 22%]
+tests/cli/test_install_hooks.py::test_session_id_validator PASSED        [ 24%]
+tests/cli/test_install_hooks.py::test_smoke_install_then_reinstall_force PASSED [ 26%]
+tests/cli/test_install_hooks.py::test_ccsession_legacy_hook_is_owned["-False] PASSED [ 28%]
+tests/cli/test_install_hooks.py::test_ccsession_legacy_hook_is_owned["-True] PASSED [ 29%]
+tests/cli/test_install_hooks.py::test_ccsession_legacy_hook_is_owned['-False] PASSED [ 31%]
+tests/cli/test_install_hooks.py::test_ccsession_legacy_hook_is_owned['-True] PASSED [ 33%]
+tests/cli/test_install_hooks.py::test_ccsession_unrelated_command_is_not_owned PASSED [ 35%]
+tests/cli/test_install_hooks.py::test_ccsession_standalone_name_hook_is_never_registered_twice[False] PASSED [ 36%]
+tests/cli/test_install_hooks.py::test_ccsession_standalone_name_hook_is_never_registered_twice[True] PASSED [ 38%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_ccsession PASSED [ 40%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_codegraph_session_start[src] PASSED [ 42%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_codegraph_session_start[plugins] PASSED [ 43%]
+tests/cli/test_install_hooks.py::test_codegraph_hook_script_is_packaged_listed_and_mirrored PASSED [ 45%]
+tests/cli/test_install_hooks.py::test_project_settings_hooks_use_installed_copies PASSED [ 47%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_gates_write_in_pre_tool_use PASSED [ 49%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_block_bare_python[src] PASSED [ 50%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_block_bare_python[plugins] PASSED [ 52%]
+tests/cli/test_install_hooks.py::test_block_bare_python_script_is_packaged_listed_and_mirrored PASSED [ 54%]
+tests/cli/test_install_hooks.py::test_install_hooks_installs_and_registers_block_bare_python PASSED [ 56%]
+tests/cli/test_install_hooks.py::test_install_hooks_registers_sc_recommend_phase0_once[False] PASSED [ 57%]
+tests/cli/test_install_hooks.py::test_install_hooks_registers_sc_recommend_phase0_once[True] PASSED [ 59%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_require_orca_worktree_agent[src] PASSED [ 61%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_require_orca_worktree_agent[plugins] PASSED [ 63%]
+tests/cli/test_install_hooks.py::test_require_orca_worktree_agent_script_is_packaged_listed_and_mirrored PASSED [ 64%]
+tests/cli/test_install_hooks.py::test_run_ledger_record_script_is_packaged_listed_and_mirrored PASSED [ 66%]
+tests/cli/test_install_hooks.py::test_install_hooks_installs_and_registers_require_orca_worktree_agent PASSED [ 68%]
+tests/cli/test_install_hooks.py::test_estimate_agent_guard_is_listed_executable_and_installed PASSED [ 70%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_launch_identity_without_replacing_policy[src] PASSED [ 71%]
+tests/cli/test_install_hooks.py::test_real_hooks_json_registers_launch_identity_without_replacing_policy[plugins] PASSED [ 73%]
+tests/cli/test_install_hooks.py::test_launch_identity_script_is_packaged_listed_executable_and_mirrored PASSED [ 75%]
+tests/cli/test_install_hooks.py::test_launch_identity_real_install_preserves_policies_and_is_idempotent[False] PASSED [ 77%]
+tests/cli/test_install_hooks.py::test_launch_identity_real_install_preserves_policies_and_is_idempotent[True] PASSED [ 78%]
+tests/cli/test_install_hooks.py::test_launch_level_guard_script_is_packaged_listed_executable_and_mirrored PASSED [ 80%]
+tests/cli/test_install_hooks.py::test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored PASSED [ 82%]
+tests/cli/test_install_hooks.py::test_launch_level_pre_push_script_sha256_pin PASSED [ 84%]
+tests/cli/test_install_hooks.py::test_launch_level_guard_real_install_registers_both_events_and_is_idempotent[False] PASSED [ 85%]
+tests/cli/test_install_hooks.py::test_launch_level_guard_real_install_registers_both_events_and_is_idempotent[True] PASSED [ 87%]
+tests/cli/test_install_hooks.py::test_worker_stop_guard_coexists_with_orca_shaped_user_stop_hook[False] PASSED [ 89%]
+tests/cli/test_install_hooks.py::test_worker_stop_guard_coexists_with_orca_shaped_user_stop_hook[True] PASSED [ 91%]
+tests/cli/test_install_hooks.py::test_worker_stop_guard_installs_alone_when_no_user_stop_hook PASSED [ 92%]
+tests/cli/test_install_hooks.py::test_launch_level_guard_upgrade_lands_before_launch_identity[False] PASSED [ 94%]
+tests/cli/test_install_hooks.py::test_launch_level_guard_upgrade_lands_before_launch_identity[True] PASSED [ 96%]
+tests/cli/test_install_hooks.py::test_one_command_under_two_events_is_owned_per_event[False] PASSED [ 98%]
+tests/cli/test_install_hooks.py::test_one_command_under_two_events_is_owned_per_event[True] PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1775/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1775
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 57 passed, 1 warning in 2.01s =========================
