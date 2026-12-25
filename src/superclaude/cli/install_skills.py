@@ -22,6 +22,7 @@ the regression guard that locks this behavior.
 """
 
 import re
+import shlex
 from pathlib import Path
 from typing import List, Tuple
 
@@ -78,28 +79,30 @@ def install_all_skills(
     available = list_available_skills()
 
     if not available:
-        return True, "No skills available to install"
+        return False, "Nothing installed: no skills found in the package"
 
     installed = []
     skipped = []
     failed = []
     served_by_command = []
+    older_copies = {}
 
     for skill_name in available:
+        skill_target = target_path / skill_name
+        # is_symlink() comes first because exists() is False for a dangling link.
+        is_link = skill_target.is_symlink()
+        present = skill_target.exists()
+
         # Skip sc-* skills that have a corresponding /sc: command
         if _has_corresponding_command(skill_name):
             served_by_command.append(skill_name)
-            # Remove stale install if present
-            stale = target_path / skill_name
-            if stale.exists():
-                import shutil
-
-                shutil.rmtree(stale)
+            # An older installed copy is the user's to remove: it is named, never deleted.
+            if is_link or present:
+                older_copies[skill_name] = skill_target
             continue
 
-        skill_target = target_path / skill_name
-
-        if skill_target.exists() and not force:
+        # A dangling link is not skipped: install_skill_command refuses it by name.
+        if present and not force:
             skipped.append(skill_name)
             continue
 
@@ -128,6 +131,12 @@ def install_all_skills(
         for name in served_by_command:
             cmd_name = name[3:]  # strip "sc-" prefix
             messages.append(f"   - {name} → /sc:{cmd_name}")
+            if name in older_copies:
+                path = older_copies[name]
+                messages.append(
+                    f"     An older copy of {name} is still installed at {path}. "
+                    f"Remove it yourself with: rm -r {shlex.quote(str(path))}"
+                )
 
     if skipped:
         messages.append(
@@ -141,7 +150,7 @@ def install_all_skills(
         for fail in failed:
             messages.append(f"   - {fail}")
 
-    if not installed and not skipped and not served_by_command:
+    if not installed and not skipped and not served_by_command and not failed:
         return True, "No skills to install"
 
     messages.append(f"\n📁 Installation directory: {target_path}")
