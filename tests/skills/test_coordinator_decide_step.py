@@ -52,6 +52,10 @@ PINNED = {
         "Every line you type into a worker starts with `[coordinator]`"
     ),
     "never twice": "Never run Decide twice for one ask id",
+    # issue 1646: a run folder that already holds a result is routed, not run again
+    "a present result is routed, not run again": (
+        "start no subagent and go straight to `route` with that folder"
+    ),
     "sent after outstanding": "superclaude asks decide sent --since",
     "right after the outstanding decisions": "right after them",
     "reply id is the question message id": (
