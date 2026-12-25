@@ -783,7 +783,7 @@ def _total(records: list[dict], field: str, spec: str = "") -> str:
     if not known:
         return UNKNOWN
     total, of = format(sum(jev[field] for jev in known), spec), len(records)
-    part = sum(jev["status"] != "ok" for jev in known)  # sent some requests only
+    part = sum(jev["status"] != "ok" for jev in known)  # not ok: no later figures
     if not part:
         return f"{total} (known for {len(known)} of {of})"
     return f"at least {total} (complete for {len(known) - part} of {of}, partial for {part})"
@@ -963,13 +963,15 @@ def launch(job: dict) -> None:
     sender.stdin.close()
 
 
-def _fill_and_send(store: Path, filing: str, draft: Path, text: str) -> str | None:
-    """Fill the new record and send, or record why not. Returns that reason."""
+def _fill_and_send(
+    store: Path, filing: str, draft: Path, text: str
+) -> tuple[str | None, bool]:
+    """Fill the new record and send, or record why not: (that reason, it was saved)."""
     records = repo_records(draft)
     if records is None:  # another project's filing is not counted
         with locked(store):
             record_path(store, filing).unlink(missing_ok=True)
-        return "foreign"
+        return "foreign", True
     figures = today(draft)
     new_issue = description_body(text)
     held = {record["number"] for record in records if secret_like(record)}
@@ -991,17 +993,16 @@ def _fill_and_send(store: Path, filing: str, draft: Path, text: str) -> str | No
     else:
         key = os.environ.get("JEV_API_KEY", "")
         reason = refusal(os.environ.get("JEV_API_URL", ""), key)
-    if reason:
-        update_record(store, filing, {**fields, **not_sent(reason)}, figures)
-        return reason
-    if not update_record(store, filing, fields, figures):
+    if not reason and not update_record(store, filing, fields, figures):
         # Today's figures were not saved (a busy lock): the sender's later save
         # carries none of them, so nothing is sent. One more try to say why.
-        update_record(store, filing, {**fields, **not_sent("not_saved")}, figures)
-        return "not_saved"
+        reason = "not_saved"
+    if reason:
+        saved = update_record(store, filing, {**fields, **not_sent(reason)}, figures)
+        return reason, saved
     decoded = [body.decode("utf-8") for body in bodies]
     launch({"store": str(store), "filing": filing, "bodies": decoded})
-    return None
+    return None, True
 
 
 def start(draft: Path) -> str:
@@ -1021,17 +1022,19 @@ def start(draft: Path) -> str:
         return outcome
     # From here on the filing holds a place, so the line always names it.
     try:
-        reason = _fill_and_send(store, filing, draft, text)
+        reason, saved = _fill_and_send(store, filing, draft, text)
     except Exception as error:
         reason = f"error_{type(error).__name__}"
         try:
-            update_record(store, filing, not_sent(reason))
+            saved = update_record(store, filing, not_sent(reason))
         except Exception:  # the record then reads as did_not_finish
-            pass
+            saved = False
     if reason == "foreign":
         return "skipped"
     line = f"filing {position} of {TARGET}"
     own = f"; this one not run: {reason}" if reason else ""
+    if not saved:  # the record still reads started: a count would leave it out
+        return f"{line}{own}; not recorded"
     try:
         not_run = sum(r["jev"]["status"] == "not_run" for r in read_records(store))
         line, own = f"{line}, {not_run} not run{own}", ""
@@ -1135,13 +1138,11 @@ def read_check() -> str:
             "armed": time.time(),
             "readings": list(READINGS),
         }
-        write_json(store / "config.json", config)
-        # A passed check switches the trial on once. Settings first, so a crash
-        # between the two writes leaves a trial that is on.
-        # shortcut: after such a crash the check still reads passed and one pause
-        # could switch on again; mark it used here if that ever happens.
+        # A passed check switches the trial on once. The mark leads, so a crash
+        # between the two writes leaves a refused switch-on, never a second one.
         check["status"] = "used"
         write_json(path, check)
+        write_json(store / "config.json", config)
     return "trial on"
 
 

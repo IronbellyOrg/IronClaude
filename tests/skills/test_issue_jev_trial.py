@@ -952,6 +952,7 @@ LINE = re.compile(
     r"|filing \d+ of 20, \d+ not run(; this one not run: \w+)?(; report: \S+)?"
     r"|filing \d+ of 20(, \d+ not run)?(; this one not run: \w+)?"
     r"; count unavailable: error_\w+"
+    r"|filing \d+ of 20; this one not run: \w+; not recorded"
 )
 
 
@@ -1049,6 +1050,20 @@ def test_figures_that_could_not_be_saved_send_nothing(
     assert (got["status"], got["reason"]) == ("not_run", "not_saved")
     assert (got["requests_planned"], got["requests_sent"]) == (1, 0)
     assert record["today"] == expected
+
+
+@pytest.mark.parametrize("reason", ["no_key", "not_saved"])
+def test_a_reason_that_could_not_be_saved_is_not_counted(
+    repo, armed, fake, capsys, monkeypatch, reason
+):
+    if reason == "no_key":
+        monkeypatch.delenv("JEV_API_KEY")
+    monkeypatch.setattr(jev, "update_record", lambda *_: False)  # the lock stays busy
+    monkeypatch.setattr(jev, "launch", lambda _job: pytest.fail("nothing is sent"))
+    line = _start(_filing(repo), capsys)
+    assert line == f"filing 1 of 20; this one not run: {reason}; not recorded"
+    record = json.loads(_records_of(armed)[0].read_text())
+    assert record["jev"]["status"] == "started" and fake.requests == []
 
 
 def _every_field(record):
@@ -1445,6 +1460,26 @@ def test_a_second_switch_on_while_paused_is_refused(repo, fake, capsys):
     paused.rename(settings)
     assert _arm(capsys) == (0, "trial on")
     assert settings.read_bytes() == before
+
+
+def test_a_switch_on_cut_short_is_refused_afterwards(repo, fake, capsys, monkeypatch):
+    store = jev.store_dir()
+    _arm(capsys, _many(repo))
+    _answered(store)
+    real, written = jev.write_json, []
+
+    def dies(path, data):  # the process stops between the two writes
+        written.append(path.name)
+        if len(written) == 2:
+            raise OSError("killed")
+        real(path, data)
+
+    monkeypatch.setattr(jev, "write_json", dies)
+    assert _arm(capsys) == (1, "refused: error_OSError")
+    monkeypatch.setattr(jev, "write_json", real)
+    assert written == ["check.json", "config.json"]  # the mark leads
+    assert _arm(capsys) == (1, "refused: trial_paused")
+    assert not (store / "config.json").exists()
 
 
 def test_a_secret_beyond_the_index_line_keeps_that_issue_out(repo, fake, capsys):
