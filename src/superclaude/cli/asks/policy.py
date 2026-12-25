@@ -76,6 +76,21 @@ ASK_SEND = Policy(
     {"<to>": f"run:{RUN_ID_RE}", "<subject>": r".*", "<body>": r".*"},
 )
 
+TERMINAL_HANDLE_RE = r"term_[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+
+# ``asks decide type-answer``: the screen read of one worker terminal and the one line typed into it.
+# The line starts with ``[coordinator]`` and holds no control character and nothing a shell would run.
+ASK_TYPE = Policy(
+    (
+        ("terminal", "read", "--terminal", "<handle>", "--screen", "--json"),
+        ("terminal", "send", "--terminal", "<handle>", "--text", "<line>", "--enter"),
+    ),
+    {
+        "<handle>": TERMINAL_HANDLE_RE,
+        "<line>": r"\[coordinator\] [^\x00-\x1f\x7f$`\\;|&<>!]*",
+    },
+)
+
 Runner = Callable[[list[str]], tuple[int, str]]
 
 

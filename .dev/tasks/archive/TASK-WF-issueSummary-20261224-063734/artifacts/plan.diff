@@ -1,0 +1,51 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-061123
++slug: TASK-WF-issueSummary-20261224-063734
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -30,10 +30,11 @@
+ 
+ ## Task 1: Read a typed line that Claude Code stored as a paste
+ 
+-Claude Code stores a long typed-in message as `<pasted_content id="...">` around the text, so a long `[coordinator]` line no longer starts with that prefix: it would be recorded as the owner's own reply. In `src/superclaude/cli/sweep/asks.py` add `unwrap_paste(text)`: when the stripped text is exactly one pasted block return the stripped body, else the text unchanged. A real record is `<pasted_content id="9618">`, a line break, the body, a line break, `</pasted_content id="9618">` (the closing tag repeats the id), with line breaks around the whole block; take the test data in this shape. `_is_human_reply` (line 89) returns False when the unwrapped body starts with `[coordinator`. `refuse_machine_record` (`src/superclaude/cli/asks/decision_match.py:109`) refuses the same case. No other prefix and no other message changes class.
++Claude Code stores a long typed-in message as `<pasted_content id="...">` around the text, so a long `[coordinator]` line no longer starts with that prefix: it would be recorded as the owner's own reply. In `src/superclaude/cli/sweep/asks.py` add `unwrap_paste(text)`: when the stripped text is exactly one pasted block return the stripped body, else the text unchanged. A real record is `<pasted_content id="9618">`, a line break, the body, a line break, `</pasted_content id="9618">` (the closing tag repeats the id), with line breaks around the whole block; take the test data in this shape. `_is_human_reply` (line 89) returns False when the unwrapped body starts with `[coordinator`. `refuse_machine_record` (`src/superclaude/cli/asks/decision_match.py:109`) refuses the same case. Both functions also treat a record that holds `[coordinator] For your question q-` anywhere as machine text (P1): a line typed after half-typed text makes a record that starts with the person's words. Add this in the two functions, not in `ANYWHERE_MARKERS`, so that Task 2 still counts such a record as person typed (P1). No other prefix and no other message changes class.
+ 
+ Acceptance criteria:
+-- A pasted block holding a `[coordinator]` line is not a person's reply for `_is_human_reply` and is refused as `machine_record`; a pasted block holding other text, and a `[coordinator]` paste followed by a person's own words, stay a person's reply.
++- A pasted block holding a `[coordinator]` line is not a person's reply for `_is_human_reply` and is refused as `machine_record`; a pasted block holding other text, and a `[coordinator]` paste followed by a person's own words, stay a person's reply unless they hold `[coordinator] For your question q-` (P1).
++- A person's words followed by the typed opening, plain or pasted, are not a person's reply and are refused as `machine_record`; a person who quotes that opening is not recorded and is asked again (P1).
+ - `tests/sweep/test_asks.py` and `tests/asks/test_decision_matching.py` cover those cases, and the existing tests of both files pass unchanged.
+ 
+ ## Task 2: Add the read-only worker proof
+@@ -86,7 +87,7 @@
+ Depends on: Task 3
+ 
+ Add `typed_line` to `src/superclaude/cli/asks/decision_decide.py`: one line, `[coordinator] For your question <q- code> ("<first 80 characters of the question>"): ` plus the lines of `_decide_lines` joined by spaces, without the acknowledgement line, with line breaks and control characters collapsed to spaces and the characters ``$ ` \ ; | & < > !`` removed, so the line runs nothing even if the pane is a bare shell. In `src/superclaude/cli/asks/decide_commands.py`:
+-- New `asks decide type-answer <ask id> --run-dir <folder>`, for marker rows with a recorded route `answer`. Just before typing it refuses `ask_closed` (row no longer open), `not_dispatch` or `person_typed` (Task 2 proof run again), `no_terminal` (released), `session_moved` (the transcript is not the newest `*.jsonl` of its folder), `moved_on` (the transcript holds an assistant record or a prompt after the record that asked, the `rec:<uuid>` of the ask id: the worker is working or has asked something else, so the line could answer the wrong thing or confirm a permission prompt) and `already_typed` (the run folder holds `typed.json`, or a delivery note). Else it writes `typed.json`, then sends with the argument list `terminal send --terminal <handle> --text <line> --enter` through `checked_runner` and a new policy `ASK_TYPE` in `src/superclaude/cli/asks/policy.py`, beside `ASK_SEND` (line 58). A failed send gives `send_failed` and keeps `typed.json`, so it is never typed twice.
++- New `asks decide type-answer <ask id> --run-dir <folder>`, for marker rows with a recorded route `answer`. Just before typing it refuses `ask_closed` (row no longer open), `not_dispatch` or `person_typed` (Task 2 proof run again), `no_terminal` (released), `session_moved` (the transcript is not the newest `*.jsonl` of its folder), `moved_on` (the transcript holds an assistant record or a prompt after the record that asked, the `rec:<uuid>` of the ask id: the worker is working or has asked something else, so the line could answer the wrong thing or confirm a permission prompt) and `already_typed` (the run folder holds `typed.json`, or a delivery note). Its last check (A1), just before writing `typed.json`, reads the screen with `terminal read --terminal <handle> --screen --json`, allowed by `ASK_TYPE`, and takes `result.terminal.tail` (a list or a string) as `behind_ccsession` does (`src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1927`). It goes on only when Claude Code's input box is recognised (a `❯` row alone is not the box: a shell may use that mark after Claude exits, P2), its `❯` row holds nothing else, and no spinner, `esc to interrupt`, permission prompt or selection prompt shows. Anything else (a failed or timed-out read, bad JSON, an empty tail, any text after `❯`, a grey suggestion included) refuses `not_idle`, types nothing and writes no `typed.json`. A short gap between this read and the send remains. Else it writes `typed.json`, then sends with the argument list `terminal send --terminal <handle> --text <line> --enter` through `checked_runner` and a new policy `ASK_TYPE` in `src/superclaude/cli/asks/policy.py`, beside `ASK_SEND` (line 58). A failed send gives `send_failed` and keeps `typed.json`, so it is never typed twice.
+ - `delivered` accepts exactly one of `--message-id` and the new flag `--read-back`. `--read-back`, for marker rows, finds in the proven transcript a prompt at or after the `typed.json` time whose unwrapped text, with spaces collapsed, equals the typed line, and stores `readback:<record uuid>` as `message_id`. None found: `not_read_back`, nothing written. `--message-id` on a marker row is refused `bad_message_id`.
+ - The "Routed but not sent" line of `sent` (`_unsent_line`, line 708) says for a marker row: check the worker's terminal, type nothing again, ask the person.
+ - `reply-text --kind decide` refuses a marker row (`screen_row`); for a dispatch row it also refuses `ask_closed`, and runs the proof again, refusing `not_dispatch` or `person_typed`.
+@@ -96,6 +97,8 @@
+ - Tests in `tests/asks/test_decision_decide_commands.py` cover each refusal of `type-answer`, that a second call types nothing, that the send is one argument list, a successful read-back (plain and pasted) that `sent` then lists, `not_read_back`, and both or neither of the two `delivered` flags.
+ - The send is visible to the call-site inventory: its runner name is added to `RUNNERS` in `tests/engine/callsites.py`, to `CALLS` and `SEND_SITES` in `tests/engine/test_callsite_inventory.py`, and `ASK_TYPE` to `ASK_POLICIES` in `tests/engine/test_callsite_static.py`; the tests under `tests/engine/` pass.
+ - A dispatch row's `delivered --message-id` behaves as before.
++- The `type-answer` screen cases use real captures (idle, typed text, grey suggestion, busy, permission prompt); only the idle one types. A session that may not read Orca asks the coordinator for the captures (A1).
++- Real captures of a bare shell, one of them with `❯` as its prompt mark, refuse `not_idle` (P2).
+ - Start state: coordinator session, a routed `type` answer for a worker whose terminal is idle; id: Run id from `orca orchestration run-current` (`src/superclaude/cli/sweep/probes.py:609`), terminal handle from the worker list; expected: the line is typed once and `delivered --read-back` records only after it is in the transcript; evidence: the type-answer and read-back cases of `tests/asks/test_decision_decide_commands.py`
+ 
+ ## Phase 3: Written rules
+@@ -116,6 +119,7 @@
+ - The four files no longer say that live answering waits for the owner's words or that a screen question is never answered without naming the proven-worker exception.
+ - The skill's reading rule names `origin.worktree`, and a request without it reads only the own checkout: `src/superclaude/skills/sc-decide-protocol/SKILL.md` step 5 is unchanged and `tests/skills/test_decide_dispatch.py` passes.
+ - `tests/skills/test_coordinator_decide_step.py`, `tests/skills/test_coordinator_decide_depth.py`, `tests/skills/test_worker_contract_decide.py`, `tests/skills/test_worker_contract.py`, `tests/skills/test_coordinator_protocol.py` and `tests/asks/test_decision_decide_docs.py` pass, with pinned sentences updated to the new text where this task changes them.
++- `tests/skills/test_coordinator_decide_step.py` pins in `watch.md`: probe first; type only on an idle, empty prompt; when refused, type nothing and ask the person; never retype after `send_failed` or `not_read_back` (A1).
+ - `make sync-dev` then `make verify-sync` passes, and no file under `.claude/` is staged.
+ - Start state: none, launch path unchanged: src/superclaude/core/WORKER-CONTRACT.md:166
+ 

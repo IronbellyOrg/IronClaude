@@ -3075,3 +3075,27 @@ def test_an_answer_that_starts_with_a_message_id_is_still_an_answer(tmp_path, ab
         result = f"{above}\n{result}"
     records = [_bash("toolu_X", command), _says("toolu_X", result)]
     assert _open(tmp_path, records) == []
+
+
+def _pasted(body: str) -> str:
+    """The shape Claude Code stores a long typed message in: the closing tag repeats the id."""
+    return f'\n\n<pasted_content id="9618">\n{body}\n</pasted_content id="9618">\n'
+
+
+def test_a_coordinator_line_stored_as_a_paste_or_merged_is_not_a_persons_reply():
+    line = '[coordinator] For your question q-ab12cd ("Ship it?"): Pick: yes'
+    quoted_opening = f"you sent `{line}` but I want the other one"
+    own_words_then_paste = "my half typed words " + _pasted(line)
+    for text in (
+        _pasted("[coordinator] go on with task 2"),
+        _pasted(line),
+        "half typed words " + line,
+        quoted_opening,
+        own_words_then_paste,
+    ):
+        assert not asks_module._is_human_reply(_text("user", text)), text
+    for text in (
+        _pasted("Yes, ship it."),
+        _pasted("[coordinator] go on") + "and my own words",
+    ):
+        assert asks_module._is_human_reply(_text("user", text)), text

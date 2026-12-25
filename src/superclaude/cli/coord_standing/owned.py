@@ -102,7 +102,7 @@ def _call(runner, args: list[str]) -> dict:
 
 
 def read_workers(runner, run_id: str) -> list[dict]:
-    """Every worker row of the Run, paging ``worker-list`` by ``result.page``."""
+    """Every worker row of the Run, paging ``worker-list`` as ``probes._more_pages`` reads it."""
     workers: list[dict] = []
     seen: set[str] = set()
     cursor: str | None = None
@@ -125,10 +125,9 @@ def read_workers(runner, run_id: str) -> list[dict]:
                 "`orca orchestration worker-list` returned no workers list"
             )
         workers += [r for r in rows if isinstance(r, dict)]
-        page = result.get("page")
-        if not (isinstance(page, dict) and page.get("hasMore") is True):
+        more, cursor = probes._more_pages(result)
+        if not more:
             return workers
-        cursor = page.get("nextCursor")
         if not isinstance(cursor, str) or cursor in seen:
             raise OwnedFailure(
                 "`orca orchestration worker-list` repeated or lost its cursor"

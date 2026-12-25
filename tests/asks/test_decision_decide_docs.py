@@ -40,7 +40,7 @@ def test_the_tokens_appear_in_the_order_the_checks_run():
     body = section(DOC.read_text(encoding="utf-8"))
     positions = [body.index(f"| `{token}` |") for token in dd.ROUTE_TOKENS]
     assert positions == sorted(positions)
-    assert len(dd.ROUTE_TOKENS) == 17 and len(dd.BUILD_REFUSALS) == 9
+    assert len(dd.ROUTE_TOKENS) == 19 and len(dd.BUILD_REFUSALS) == 9
     assert len(dd.RESERVED_WORDS) == 42
     assert "a second net behind the category rule, not proof of safety" in body
 
@@ -102,4 +102,4 @@ def test_the_section_states_the_worker_confidence_and_the_screen_rule_sentences(
         "the worker side of a disagreement is never high until the ask format carries a "
         "confidence"
     ) in body
-    assert "The screen-question rule of the worker contract is unchanged" in body
+    assert "that of a worker `route` proved is this coordinator's own" in body

@@ -27,13 +27,29 @@ PINNED = {
     "relay shown first": "Show the relay to the person first",
     "trigger is a newly relayed ask": "the trigger is a newly relayed ask",
     "never the backlog": "never the outstanding list or the old backlog",
-    "live only after the owner's words": "Add `--live` only when the owner's own chat words",
-    "draft before that": "Until then every result is a draft",
-    "only a Decide answer waits": "only a Decide answer waits for them",
-    "a fact or owner reply does not": "Neither a fact reply nor an owner reply needs the owner's live words",
-    "never answered": (
-        "Never answer a screen question, a Ruling, a grant row, a plan approval or a "
-        "permission prompt"
+    # issue 1685: live answers are on, with one screen-question exception for a proven worker
+    "live answers are on": "`superclaude asks decide route <ask id> --run-dir <folder> --live`",
+    "the owner's words": '"Decide trial is also sufficien, we can turn that on officially',
+    "a fact or owner reply needs no route": (
+        "Neither a fact reply nor an owner reply needs a `route` result"
+    ),
+    "everything else stays with the person": (
+        "Every other screen question, a Ruling, a grant row, a plan approval, a permission "
+        "prompt and every outward action stay with the person."
+    ),
+    "probe first": "first probe the worker's terminal",
+    "type only on an idle empty prompt": (
+        "go on only when the probe positively shows an idle, empty prompt"
+    ),
+    "a refusal types nothing": (
+        "When the probe or `type-answer` refuses, type nothing and ask the person."
+    ),
+    "never typed again": (
+        "After `send_failed` or `not_read_back`, tell the person the line may or may not have "
+        "arrived, and never type it again."
+    ),
+    "typed lines are labelled": (
+        "Every line you type into a worker starts with `[coordinator]`"
     ),
     "never twice": "Never run Decide twice for one ask id",
     "sent after outstanding": "superclaude asks decide sent --since",

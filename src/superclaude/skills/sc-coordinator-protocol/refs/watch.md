@@ -2,7 +2,7 @@
 
 Owner: issue 716 (the coordinator waves); the Decide step of this wave is issue 1623.
 Template: templates/escalation.md
-Commands: `superclaude asks decide build`, `route`, `reply-text`, `delivered`, `sent`, the four `shadow-` ones of the last section, and `orca orchestration reply`.
+Commands: `superclaude asks decide build`, `route`, `reply-text`, `type-answer`, `delivered`, `sent`, the four `shadow-` ones of the last section, and `orca orchestration reply`.
 Ends when: every worker question is answered by rule, shown to the person with its draft (held back during the shadow trial, below), or sits in a filed escalation; the coordinator answers none of the worker's permission prompts.
 
 Do this for each `[ASK-RELAY] <ask id>` message of this wake:
@@ -24,13 +24,16 @@ Do this for each `[ASK-RELAY] <ask id>` message of this wake:
 - A result with `verified: false` is never relayed as an owner label or as class P evidence.
 - For class P, D or H, run `superclaude asks decide build <ask id>`. When it refuses, stop there: the question goes to the person as today, with no draft. A refusal of `no_worktree` or `worktree_gone` goes the same way with that token as its reason, because Decide must never read another checkout.
 - Otherwise start one one-shot subagent (general-purpose). Its brief: run `/sc:decide` on the printed `request.json` through the Skill tool and return only the run folder path. The brief also says that it never sets `CLAUDE_CODE_SUBAGENT_MODEL` or a remapping spawn hook, and that it starts only after the Decide seat files are installed. The question may cite a file that is only in the worker's branch, so the checkout root of that run is the `worktree` folder that `build` printed: it reads the question's files there, and the absolute `output_dir` stays in the Coordinator checkout.
-- Run `superclaude asks decide route <ask id> --run-dir <folder>`. Add `--live` only when the owner's own chat words that allow live answering are recorded word for word in your run notes. Until then every result is a draft: show it to the person labelled "a recommendation, not an owner decision".
-- On `answer`, send `reply_text` with `orca orchestration reply --id <message id>`. The reply id is the id of the worker's `question` message as `check` shows it. Tell the person in one line. Only after the send succeeded, run `superclaude asks decide delivered <ask id> --run-dir <folder> --message-id <message id>`. When that id is not known, send nothing, run no `delivered` and relay the ask to the person.
+- Live answers are on (owner, chat, 2026-12-24: "Decide trial is also sufficien, we can turn that on officially and have it respond now to workers and start making decisions"). Run `superclaude asks decide route <ask id> --run-dir <folder> --live`. A draft (any result that is not `answer`) is shown to the person labelled "a recommendation, not an owner decision".
+- On `answer` with `delivery` `reply` (a Dispatch question), send `reply_text` with `orca orchestration reply --id <message id>`. The reply id is the id of the worker's `question` message as `check` shows it. Tell the person in one line. Only after the send succeeded, run `superclaude asks decide delivered <ask id> --run-dir <folder> --message-id <message id>`. When that id is not known, send nothing, run no `delivered` and relay the ask to the person.
+- On `answer` with `delivery` `type` (a screen question of a worker that `route` proved is yours), first probe the worker's terminal and go on only when the probe positively shows an idle, empty prompt. Then at once run `superclaude asks decide type-answer <ask id> --run-dir <folder>`, then `superclaude asks decide delivered <ask id> --run-dir <folder> --read-back`, and tell the person in one line. Never type the line yourself.
+- When the probe or `type-answer` refuses, type nothing and ask the person. After `send_failed` or `not_read_back`, tell the person the line may or may not have arrived, and never type it again.
+- Every line you type into a worker starts with `[coordinator]`, so it is never taken for the person's words; the worker contract's own typed texts that open `[coordinator ` count the same. The one exception is a slash command, whose first line must be the command: Decide's check for a person's typing counts it as the person's.
 - On `escalate`, give the person Decide's pick and rationale as a draft, using `templates/escalation.md`.
-- Never answer a screen question, a Ruling, a grant row, a plan approval or a permission prompt.
+- Every other screen question, a Ruling, a grant row, a plan approval, a permission prompt and every outward action stay with the person.
 - Never run Decide twice for one ask id and pipeline; `build` refuses it once `route` has recorded a result, so after an interruption before `route`, reuse the run folder `build` printed and do not build again.
-- A question of fact may instead be answered with `superclaude asks decide reply-text --kind fact` and a cited source. An owner answer that overrules a sent Decide answer is sent with `--kind owner`.
-- Neither a fact reply nor an owner reply needs the owner's live words; only a Decide answer waits for them.
+- A question of fact may instead be answered with `superclaude asks decide reply-text --kind fact` and a cited source. An owner answer that overrules a Decide answer sent to a Dispatch question is sent with `--kind owner`; for a screen question the person answers the worker.
+- Neither a fact reply nor an owner reply needs a `route` result; a Decide answer always does.
 - Whenever you show the outstanding decisions, print `superclaude asks decide sent --since <the time of your previous owner report, kept in your run notes>` right after them. It lists routed answers that have no recorded send under their own heading, so none is lost.
 - The rule itself is the section "Routing a Decide result" of `docs/reference/decision-ledger.md`.
 - Plain owner replies with no `q-` code: record and refusal handling follow the "Plain owner replies" bullet in `~/.claude/WORKER-CONTRACT.md`.
