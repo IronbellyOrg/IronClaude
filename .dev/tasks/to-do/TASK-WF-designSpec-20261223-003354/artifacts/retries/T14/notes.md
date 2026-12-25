@@ -1,0 +1,5 @@
+9f21fcabdb2629c2de89c9486553cc31056c194a
+A1 r1-1 F14.5 note src/superclaude/cli/review/handoff/assemble.py:222 ac=scope n,n,n,n the facts are always cut to 30,000 characters even when the 200,000 assembler input budget has room; the number comes from merged-requirements.md:320
+A1 r1-1 F14.6 note src/superclaude/cli/review/handoff_cmd.py:998 ac=scope n,n,n,n summaries are loaded with plain json.loads, so the chunk-summary schema id is not checked on read
+A1 r1-1 F14.7 note src/superclaude/cli/review/handoff_cmd.py:1139 ac=scope n,n,n,n a run.json with an unknown key makes load raise TypeError, so publish --abort ends in a traceback with no failure line
+A2 r2-1 F14.8 note src/superclaude/cli/review/handoff/publish.py:550 ac=scope n,n,n,n a publish that fails because someone else changed OUT still prints output_unchanged=true (the lines built inside publish.py do not compare OUT); Task 11 code with a test that requires the value; merged-requirements.md:174 lists that failure as unchanged, meaning this call did not write it

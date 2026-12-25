@@ -1,0 +1,8 @@
+a174e774831aa3bf7ccff263458c1584cf44b915
+A3 r3-1 F37.7 minor .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/scanner-followup-issue.md:41 ac=scope n,n,n,n the re-check command of F6 searches for a literal pipe when copied from the raw text.
+A3 r3-1 F37.8 note .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/scanner-followup-issue.md:4 ac=scope n,n,n,n "the Python code has one list" holds for the scanner and the handoff command only; two other modules keep their own patterns.
+A3 r3-1 F37.9 minor .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/scanner-followup-issue.md:38 ac=scope n,n,n,n the OPENSSH private-key header is a further scanner gap the draft does not list.
+superseded A1 r1-1 F37.2 minor .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/scanner-followup-issue.md:17 ac=scope n,n,n,n option D1-b names only the extra patterns, while the steps also move the every-hit and per-hit placeholder logic.
+superseded A1 r1-1 F37.3 minor .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/scanner-followup-issue.md:49 ac=scope n,n,n,n a plain move of the extra patterns would give them the placeholder exemption the handoff code keeps off; Step 2 does not warn.
+superseded A1 r1-1 F37.4 minor .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/scanner-followup-issue.md:11 ac=scope n,n,n,n the draft does not say who uses the scanner today.
+superseded A1 r1-1 F37.5 note .dev/tasks/to-do/TASK-WF-designSpec-20261223-003354/artifacts/scanner-followup-issue.md:55 ac=scope n,n,n,n small departures from the issue template.

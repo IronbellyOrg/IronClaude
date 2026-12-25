@@ -1,0 +1,18 @@
+Task 25 offline results, observed 2026-12-23 in this worktree, nothing committed.
+
+make lint:        PASS (exit 0; "All checks passed!", architecture policy compliant with 5 warnings)
+make test:        NOT RUN locally. Full suite in CI, authorized by the coordinator 2026-12-23
+                  (artifacts/coordinator-gate-20261223.md).
+make sync-dev:    PASS (exit 0)
+make verify-sync: PASS (exit 0; "All components in sync.")
+
+Tests the change touches, run locally:
+  uv run pytest tests/review -k handoff, plus tests/skills/test_model_alias_policy.py:
+    696 passed, 2 skipped, 2112 deselected (pytest applied -k to both paths)
+  uv run pytest tests/skills/test_model_alias_policy.py:
+    179 passed
+After the last edit of the layer test (a review fix): make lint PASS (exit 0) and
+  uv run pytest tests/review/test_review_handoff_layers.py: 9 passed. The 696 count above
+  was taken before that edit, which added one layer-test case.
+Skips: the brief-bytes test of test_review_handoff_prepare.py and the skill-folder scan of
+test_review_handoff_eval_runner.py wait for Tasks 27 and 28.

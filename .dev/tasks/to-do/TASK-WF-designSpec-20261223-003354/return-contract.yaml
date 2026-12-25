@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261223-003354
+plan_path: ./TASK-WF-designSpec-20261223-003354.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-2032-handoff-v2-review-panel/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1402/.dev/reflect/pre-handoffV2plan-20261222223804/rereview-3/REPORT.md
+unresolved: ["reflect scope: the first review (3 reviewers, calibration, debate, evidence check) failed the first plan with 21 Blocking findings; the plan was regenerated; the re-reviews of the regenerated plan used 3 then 1 read-only reviewers with no debate, calibration or evidence-validator pass; the final review passed with 7 follow-up candidates (H1 to H7)", "owner questions PQ-1 to PQ-8 are built at their recommended answers (listed in Constraints of the plan and in Revision 1 of source.md); the DD-12 departure (publish re-hashes the log prefix through intake.rehash_prefix) needs the owner's answer", "gated tasks (OD-1, OD-2, OD-3 for Tasks 26 to 30; OD-8 for Task 31; OD-9, OD-14, OD-13, OD-12, OD-11 as named) wait for the owner's own words; no live model call and no real log before the plan is approved"]
+supersedes: TASK-WF-designSpec-20261223-002508
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 18, "note": 7}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 21eb5cc8e072323afec7e2a38ee76830d4dd509ddd9ecce338bf31c186aa126f
