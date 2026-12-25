@@ -2916,6 +2916,31 @@ def test_a_late_reply_never_closes_an_ask_sent_after_the_job_started(tmp_path, n
     assert _open(tmp_path, records) == ["toolu_2"]
 
 
+@pytest.mark.parametrize("result", [BACKGROUND, MOVED], ids=["background", "moved"])
+def test_a_late_reply_never_closes_an_ask_sent_before_the_job_reported_background(
+    tmp_path, result
+):
+    # issue 1758: the newer ask goes out after the check started, before its background result
+    records = [*_sent("toolu_1"), _bash("toolu_C", CHECK), *_sent("toolu_2")]
+    records += [_says("toolu_C", result), _notice_of("toolu_C")]
+    records += _reads("toolu_R", _finished(REPLY))
+    assert _open(tmp_path, records) == ["toolu_2"]
+
+
+@pytest.mark.parametrize(
+    "late",
+    [_finished(RECEIPT), _finished(REPLY, code=1), '{"_keepalive":true}\n' + REPLY],
+    ids=["receipt-only", "exit-1", "still-running"],
+)
+def test_a_doubtful_late_result_in_the_overlapping_order_keeps_both_asks_open(
+    tmp_path, late
+):
+    records = [*_sent("toolu_1"), _bash("toolu_C", CHECK), *_sent("toolu_2")]
+    records += [_says("toolu_C", BACKGROUND), _notice_of("toolu_C")]
+    records += _reads("toolu_R", late)
+    assert _open(tmp_path, records) == ["toolu_1", "toolu_2"]
+
+
 def test_an_old_reply_above_the_receipt_in_late_text_leaves_the_own_ask_open(tmp_path):
     records = [*_job("toolu_X", f"{CHECK} && {ORCA_ASK}"), _notice_of("toolu_X")]
     records += _reads("toolu_R", _finished(REPLY, RECEIPT))

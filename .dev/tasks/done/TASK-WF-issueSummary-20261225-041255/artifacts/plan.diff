@@ -1,0 +1,33 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261225-034258
++slug: TASK-WF-issueSummary-20261225-041255
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"
+@@ -43,7 +43,7 @@
+ 
+ Covers: REQ-1758001
+ 
+-In `_bash_answers` (`src/superclaude/cli/sweep/asks.py`), the list of questions a late reply may answer is saved in `started[tid] = set(waiting)` when the tool result matches `_BACKGROUND`. Move that save to the assistant branch that records the tool use: when a Bash command is recorded as a question, a resume or a check (the branch that fills `asked`, `resumed` and `checks`), keep a copy of `waiting` for that tool use id. When the command's result later matches `_BACKGROUND`, set `started[tid]` from that kept copy and not from the current `waiting`; fall back to the current `waiting` only when no copy exists. Keep the rest of the function as it is: the `judge` rule `then | (waiting & {tid})`, the `outputs` and `reading` maps and the task-notification handling. If the docstring sentence "can answer only the asks that were out when the command started" needs no change, leave it.
++In `_bash_answers` (`src/superclaude/cli/sweep/asks.py`), the list of questions a late reply may answer is saved in `started[tid] = set(waiting)` when the tool result matches `_BACKGROUND`. Move that save to the assistant branch that records the tool use: when a Bash command is recorded as a question, a resume or a check (the branch that fills `asked`, `resumed` and `checks`), keep a copy of `waiting` for that tool use id. When the command's result later matches `_BACKGROUND`, set `started[tid]` from that kept copy and not from the current `waiting`. Keep the rest of the function as it is: the `judge` rule `then | (waiting & {tid})`, the `outputs` and `reading` maps and the task-notification handling. If the docstring sentence "can answer only the asks that were out when the command started" needs no change, leave it.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/sweep/test_asks.py` passes in full, including the test added by Task 1 for both parameters; the output is saved in `./artifacts/t2-green.log`.
+@@ -75,3 +75,12 @@
+ - The new test exists and passes; the decision ledger reader (`_settled_by` in `src/superclaude/cli/asks/decision_ingest.py`) reports the older question as settled by the read's result and the newer one as not settled.
+ - `uv run pytest tests/asks/test_decision_cursor.py` passes in full.
+ - No file under `src/` is changed by this task.
++
++## Task 5: Check pull request 1761 before the commit
++
++Depends on: Task 3, Task 4
++
++Before the commit, check whether pull request 1761 (the fix for issue 1685) has merged (R1:F1). If it has, merge `origin/integration` in and run `uv run pytest tests/sweep tests/asks` with both changes in. If it has not, report that the work is ready and wait.
++
++Acceptance criteria:
++- (R1:F1) Pull request 1761 is checked before the commit: if merged, `uv run pytest tests/sweep tests/asks` passes with `origin/integration` merged in; if not merged, the work is reported ready and the executor waits.
