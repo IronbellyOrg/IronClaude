@@ -182,6 +182,24 @@ def test_failed_put_back_keeps_and_names_the_old_copy(home, skill_mod, monkeypat
     assert (kept / "SKILL.md").read_text() == "old copy"
 
 
+def test_success_names_an_old_copy_that_could_not_be_removed(home, skill_mod):
+    target = home / ".claude" / "skills"
+    locked = _old_skill(home) / "mine"
+    locked.mkdir()
+    (locked / "note.txt").write_text("my note")
+    locked.chmod(0o555)
+    try:
+        ok, message = skill_mod.install_skill_command(SKILL, target, force=True)
+        if os.geteuid() == 0:
+            pytest.skip("root removes a read-only folder")
+        assert ok, message
+        kept = Path(message.rsplit("The previous copy is at ", 1)[1])
+        assert (kept / "mine" / "note.txt").read_text() == "my note"
+    finally:
+        for left in target.rglob("mine"):
+            left.chmod(0o755)
+
+
 @pytest.mark.parametrize(
     "case",
     [

@@ -103,7 +103,9 @@ def install_skill_command(
         return False, f"Failed to install skill: {err}" + (f". {kept}" if kept else "")
 
     shutil.rmtree(temp, ignore_errors=True)
-    return True, f"Skill '{skill_name}' installed successfully to {skill_target}"
+    # A read-only folder inside the old copy survives the removal: name what is left.
+    kept = f". The previous copy is at {old}" if old.exists() else ""
+    return True, f"Skill '{skill_name}' installed successfully to {skill_target}{kept}"
 
 
 def _get_skill_source(skill_name: str) -> Optional[Path]:
