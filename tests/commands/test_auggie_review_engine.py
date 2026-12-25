@@ -1359,6 +1359,7 @@ def test_agent_data_rule_and_reading_rule_for_numbered_copies():
     ask = "`not_covered` as `needs a copy of <path>`"
     assert ask in reading and ask in _bullet(WAVE2, "**Copies asked for.**")
     assert "never gets more than two agent runs" in WAVE2
+    assert "When that spawn is already used" in _bullet(WAVE2, "**Copies asked for.**")
 
 
 def test_agent_has_no_skip_list_and_no_copy_of_the_finding_shape():
