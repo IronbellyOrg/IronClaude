@@ -1,0 +1,11 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-plan1873ARequest-20261225-180620
++slug: TASK-WF-plan1873ARequest-20261225-181219
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-25"

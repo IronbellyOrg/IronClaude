@@ -1,0 +1,45 @@
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+index a68489632..3d0d18701 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+@@ -20,9 +20,6 @@ def finding():
+         "answers": {"amiss": True, "false": False, "harm": False, "constraint": False},
+         "fix": "Add n once.",
+         "text": "The total is doubled.",
+-        "safety_tag": False,
+-        "signals": ["tag", "scan"],
+-        "disprove_outcome": "kept",
+     }
+ 
+ 
+@@ -96,12 +93,14 @@ def row_without_reply_ids():
+ 
+ # name: (builder, path of the one value to change or None, new value)
+ ACCEPTED = {
+-    "finding as built": (finding, None, None),
++    "finding: without the three two-step fields": (finding, None, None),
+     "finding: line null": (finding, ("line",), None),
+     "finding: line as a pair": (finding, ("line",), [3, 5]),
+     "finding: file null": (finding, ("file",), None),
+     "finding: protected, no disprove outcome": (finding, ("disprove_outcome",), None),
+-    "finding: without the two-step fields": (finding, ("safety_tag",), DROP),
++    "finding: safety_tag alone": (finding, ("safety_tag",), False),
++    "finding: signals alone": (finding, ("signals",), ["tag", "scan"]),
++    "finding: disprove outcome kept": (finding, ("disprove_outcome",), "kept"),
+     "row as built, arm B": (row, None, None),
+     "row as built, arm A": (arm_a_row, None, None),
+     "failed row with nulls": (failed_row, None, None),
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-green.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-green.txt
+index 03ec745f6..15a910afb 100644
+--- a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-green.txt
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-green.txt
+@@ -1,6 +1,6 @@
+ command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+ exit code: 0
+ last lines of output:
+-........................................................................ [ 68%]
+-.................................                                        [100%]
+-105 passed in 0.26s
++........................................................................ [ 67%]
++...................................                                      [100%]
++107 passed in 0.17s

@@ -1,0 +1,6 @@
+command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
+exit code: 0
+last lines of output:
+........................................................................ [ 67%]
+...................................                                      [100%]
+107 passed in 0.17s
