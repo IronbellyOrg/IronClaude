@@ -59,6 +59,8 @@ _STAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\S*"
 _REQUEST = re.compile(rf"^{_STAMP} REQUEST alias=(\S+) -> real=(\S+)\s*$", re.M)
 _RESPONSE = re.compile(rf"^{_STAMP} RESPONSE backend served model=(.*?)[ \t\r]*$", re.M)
 _ONE_M = re.compile(r"\[1m\]$")
+_AGENT = re.compile(rf"^{_STAMP} AGENT asked=\S+ agent=(\S+) served=(\S+)\s*$", re.M)
+_AGENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _SLOT = re.compile(r"^T\d+[a-z]?Model\d+$")
 
 
@@ -383,6 +385,34 @@ def read_served(log_text: str, picker_id: str, requested_model: str) -> dict[str
     served = responses[0].group(1).strip()
     status = "served" if _same_model(requested_model, served) else "substituted"
     return result(served, "label-only" if tier else "gateway", status, "")
+
+
+def served(
+    log_text: str, agent_id: str, requested_model: str, picker_id: str
+) -> dict[str, Any]:
+    """Which model answered one agent's requests, from that agent's `AGENT` lines.
+
+    Every line with exactly this id counts and no other line is read. The expected model is the
+    requested one; a call that asked for no single model (`requested_model` is the picker id)
+    expects the first model a line names. `gateway` means the gateway reported it, no more."""
+    if not _AGENT_ID.fullmatch(agent_id):
+        raise LedgerError(
+            "bad_value", "an agent id is 1 to 64 letters, digits, `_` or `-`"
+        )
+    names = [m.group(2) for m in _AGENT.finditer(log_text) if m.group(1) == agent_id]
+    known = [name for name in names if name != "unknown"]
+    expected = requested_model
+    if requested_model == picker_id and known:
+        expected = known[0]
+    other = [name for name in known if not _same_model(expected, name)]
+    if other:
+        model, proof, status, reason = other[0], "gateway", "substituted", ""
+    elif not names or len(known) < len(names):
+        model, proof, status = None, "none", "unknown"
+        reason = "a reply named no model" if names else "no AGENT line for the agent id"
+    else:
+        model, proof, status, reason = known[0], "gateway", "served", ""
+    return {"served_model": model, "proof": proof, "status": status, "reason": reason}
 
 
 def price_usd(

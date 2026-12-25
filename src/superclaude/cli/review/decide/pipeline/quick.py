@@ -18,8 +18,8 @@ Exit codes: 0, 20, 21 (the contract's run states), 3 (reconciliation needed), 1 
 file or a file that cannot be written), 2 (usage), 22 (schema or panel mismatch).
 
 A call's tokens and time come from the transcript of the agent whose prompt holds the call's
-marker line, and its served model from the proxy log lines of that time window. Where a source is
-missing or ambiguous the row says null or `unknown`; nothing is guessed.
+marker line, and its served model from the proxy log's `AGENT` lines that name that agent's id.
+Where a source is missing or ambiguous the row says null or `unknown`; nothing is guessed.
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ import os
 import secrets
 import sys
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from collections.abc import Iterator
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -308,11 +309,21 @@ def _stamp(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _transcript(marker: str) -> list[dict[str, Any]] | None:
-    """The lines of the one agent transcript whose prompt holds `marker`, else None."""
+def _transcripts(name: str) -> Iterator[Path]:
     base = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    return base.glob(f"projects/*/*/subagents/{name}")
+
+
+def _jsonl(path: Path) -> list[dict[str, Any]]:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return [json.loads(ln) for ln in text.splitlines() if ln]
+
+
+def _transcript(marker: str) -> tuple[str, list[dict[str, Any]]] | None:
+    """The agent id and lines of the one agent transcript whose prompt holds `marker`, else
+    None. The id is the one in the file name `agent-<id>.jsonl`."""
     found = []
-    for path in base.glob("projects/*/*/subagents/agent-*.jsonl"):
+    for path in _transcripts("agent-*.jsonl"):
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
                 first = json.loads(fh.readline())
@@ -320,48 +331,51 @@ def _transcript(marker: str) -> list[dict[str, Any]] | None:
             if not isinstance(content, str):
                 content = "".join(b.get("text", "") for b in content)
             if marker in content:
-                text = path.read_text(encoding="utf-8", errors="replace")
-                found.append([json.loads(ln) for ln in text.splitlines() if ln])
+                found.append((path.stem.removeprefix("agent-"), _jsonl(path)))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
     return found[0] if len(found) == 1 else None
 
 
-def _proxy_slice(start: datetime, end: datetime) -> str | None:
-    """The request, response and agent lines of the proxy log in the call's time window."""
-    log = Path(
-        os.environ.get("GW_PROXY_LOGFILE")
-        or Path.home() / ".cache" / "ccsession" / "proxy.log"
-    )
-    second = timedelta(seconds=1)
-    low = (start - second).astimezone().strftime("%Y-%m-%dT%H:%M:%S")
-    high = (end + second).astimezone().strftime("%Y-%m-%dT%H:%M:%S")
+def _named_transcript(agent_id: str) -> list[dict[str, Any]]:
+    """The lines of the one transcript of this agent; empty when there is none to trust."""
+    found = list(_transcripts(f"agent-{agent_id}.jsonl"))
+    try:
+        return _jsonl(found[0]) if len(found) == 1 else []
+    except (OSError, ValueError):
+        return []
+
+
+def _proxy_slice(agent_id: str) -> str | None:
+    """The proxy log's lines that name this agent, from the log and its rotated copy."""
+    named = os.environ.get("GW_PROXY_LOGFILE")
+    cache = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    log = Path(named) if named else Path(cache) / "ccsession" / "proxy.log"
+    mark = f" agent={agent_id} "
     lines = []
     for path in (log.with_name(log.name + ".1"), log):
         if path.is_file():
-            lines += [
-                ln
-                for ln in path.read_text(
-                    encoding="utf-8", errors="replace"
-                ).splitlines()
-                if low <= ln[:19] <= high
-                and any(
-                    kind in ln
-                    for kind in (
-                        " REQUEST alias=",
-                        " RESPONSE backend served ",
-                        " AGENT asked=",
-                    )
-                )
-            ]
+            text = path.read_text(encoding="utf-8", errors="replace")
+            lines += [ln for ln in text.splitlines() if mark in ln]
     return "".join(ln + "\n" for ln in lines) or None
 
 
-def measure(marker: str, picker_id: str, requested_model: str) -> dict[str, Any]:
-    """The `models.finish` fields that describe one call: tokens, `wall_s`, served model."""
-    lines = _transcript(marker)
-    if not lines:
-        return {}
+def measure_agent(
+    agent_id: str,
+    picker_id: str,
+    requested_model: str,
+    lines: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """The `models.finish` fields of one agent's call: the served model and log slice from the
+    proxy log, and tokens and `wall_s` from its transcript when there is one."""
+    log = _proxy_slice(agent_id)
+    # refuses a bad id before it is used in a file name below
+    evidence = models.served(log or "", agent_id, requested_model, picker_id)
+    out: dict[str, Any] = {"call_evidence": evidence}
+    if log is not None:
+        out["log_slice"] = log
+    if lines is None:
+        lines = _named_transcript(agent_id)
     usage: dict[str, dict[str, Any]] = {}
     stamps = []
     for line in lines:
@@ -371,7 +385,6 @@ def measure(marker: str, picker_id: str, requested_model: str) -> dict[str, Any]
         if line.get("type") == "assistant" and isinstance(message, dict):
             if message.get("usage"):
                 usage[message.get("id")] = message["usage"]  # one entry per reply
-    out: dict[str, Any] = {}
     if usage:
         names = {
             "tokens_in": "input_tokens",
@@ -384,13 +397,18 @@ def measure(marker: str, picker_id: str, requested_model: str) -> dict[str, Any]
             for ours, theirs in names.items()
         }
     if stamps:
-        start, end = min(stamps), max(stamps)
-        out["wall_s"] = round((end - start).total_seconds(), 3)
-        log = _proxy_slice(start, end)
-        if log is not None:
-            out["log_slice"] = log
-            out["call_evidence"] = models.read_served(log, picker_id, requested_model)
+        out["wall_s"] = round((max(stamps) - min(stamps)).total_seconds(), 3)
     return out
+
+
+def measure(marker: str, picker_id: str, requested_model: str) -> dict[str, Any]:
+    """`measure_agent` for the call whose brief holds `marker`; nothing without its transcript,
+    because the quick path learns the agent id from the file name."""
+    found = _transcript(marker)
+    if found is None:
+        return {}
+    agent_id, lines = found
+    return measure_agent(agent_id, picker_id, requested_model, lines)
 
 
 # -------------------------------------------------------------------------- finish

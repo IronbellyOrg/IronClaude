@@ -16,8 +16,8 @@ from click.testing import CliRunner
 
 from superclaude.cli.main import main
 from superclaude.cli.review.decide import contract
+from superclaude.cli.review.decide.pipeline import models, quick
 from superclaude.cli.review.decide.pipeline import preflight as pf
-from superclaude.cli.review.decide.pipeline import quick
 from superclaude.cli.review.decide.pipeline import resolve as rs
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -472,6 +472,49 @@ def test_a_rows_tokens_time_and_served_model_come_from_the_transcript_and_log(
         "status": "served",
     }
     assert read(path, "result.json")["invalid_calls"] == []
+
+
+def agent_line(agent: str, model: str) -> str:
+    return f"2026-12-23T10:00:05 AGENT asked=claude-gw-x agent={agent} served={model}\n"
+
+
+def test_two_seats_with_mixed_lines_are_each_served_by_their_own(repo, tmp_path):
+    path = make_request(repo, config="quick-duo")
+    calls = prepare(path)
+    answer(calls)
+    folder = tmp_path / "home/.claude/projects/p/s/subagents"
+    folder.mkdir(parents=True)
+    mixed = []
+    for agent, slot in (("a1", "quick"), ("b2", "peer1")):
+        (call,) = [c for c in calls if c["agent"] == panel_seat(path, slot)]
+        asked = {"message": {"content": Path(call["brief_path"]).read_text()}}
+        (folder / f"agent-{agent}.jsonl").write_text(json.dumps(asked) + "\n")
+        mixed.append(agent_line(agent, panel_model(path, slot)))
+    (tmp_path / "proxy.log").write_text("".join(mixed * 2))
+    assert finish(path).exit_code == 0
+    rows = lines(path, "models.jsonl")
+    assert [r["call_evidence"]["status"] for r in rows] == ["served", "served"]
+    assert read(path, "result.json")["invalid_calls"] == []
+
+
+def test_without_a_transcript_the_log_alone_decides_and_no_cost_is_claimed(
+    repo, tmp_path, monkeypatch
+):
+    # the default log place, and a rotated copy that holds two of the three lines
+    monkeypatch.delenv("GW_PROXY_LOGFILE")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    folder = tmp_path / "cache" / "ccsession"
+    folder.mkdir(parents=True)
+    (folder / "proxy.log.1").write_text(agent_line("a1", "glm-5.4") * 2)
+    (folder / "proxy.log").write_text(
+        agent_line("a1", "glm-5.4") + agent_line("a10", "kimi-k3")
+    )
+    got = quick.measure_agent("a1", "claude-gw-glm-5.4", "glm-5.4")
+    assert got["call_evidence"]["status"] == "served"
+    assert got["log_slice"] == agent_line("a1", "glm-5.4") * 3
+    assert "tokens" not in got and "wall_s" not in got
+    with pytest.raises(models.LedgerError):
+        quick.measure_agent("*", "claude-gw-glm-5.4", "glm-5.4")
 
 
 # ---- links are refused ----
