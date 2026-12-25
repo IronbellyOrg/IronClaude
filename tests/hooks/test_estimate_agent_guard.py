@@ -316,6 +316,13 @@ def test_read_of_a_linked_run_output_is_refused(box, case):
     _refused(box.run_hook("Read", {"file_path": str(box.output)}), "outside-allowlist")
 
 
+def test_read_of_a_hard_linked_run_output_is_refused(box):
+    # a second name of another file: no link to follow, so only the link count shows it
+    _refused(box.run_hook("Read", {"file_path": str(box.output)}), "outside-allowlist")
+    os.link(box.repo / ".claude" / "settings.json", box.output)
+    _refused(box.run_hook("Read", {"file_path": str(box.output)}), "outside-allowlist")
+
+
 def test_read_of_the_run_output_named_by_a_relative_pointer_path_is_allowed(box):
     box.output.write_text("placeholder\n")
     box.write_pointer(output=str(box.output.relative_to(box.repo)))
@@ -324,7 +331,8 @@ def test_read_of_the_run_output_named_by_a_relative_pointer_path_is_allowed(box)
 
 READ_OUTPUT_EXCEPTION = """\
 if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ] && [ "$L_OUTPUT" = "$R_OUTPUT" ] &&
-    [ "$(dirname -- "$RESOLVED")" = "$(dirname -- "$R_INPUT")" ]; then
+    [ "$(dirname -- "$RESOLVED")" = "$(dirname -- "$R_INPUT")" ] &&
+    [ "$(stat -c %h -- "$RESOLVED" 2>/dev/null)" = 1 ]; then
     allow
 fi
 """

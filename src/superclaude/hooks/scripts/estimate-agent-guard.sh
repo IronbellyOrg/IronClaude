@@ -421,14 +421,16 @@ fi
 # The run's own output file, for the Read tool only (issue 1796): the agent needs that
 # Read to pass the read-before-overwrite check. Grep and Glob on it stay refused below.
 # Only while the pointer's output path with no link followed (`realpath -ms`) equals the
-# link-followed one, and the file lies in the folder of the input file: otherwise the
-# Read would open a link's target (.claude/settings.json). A linked output path is
-# judged by the allowlist below.
+# link-followed one, the file lies in the folder of the input file, and the file has one
+# name only (hard-link count 1, GNU `stat -c %h`): otherwise the Read would open a
+# link's target or a second name of .claude/settings.json. A linked output path, a
+# missing file and a failing stat are judged by the allowlist below.
 L_OUTPUT="$P_OUTPUT"
 case "$L_OUTPUT" in /*) ;; *) L_OUTPUT="$CWD/$L_OUTPUT" ;; esac
 L_OUTPUT="$(realpath -ms -- "$L_OUTPUT" 2>/dev/null)"
 if [ "$TOOL" = "Read" ] && [ "$RESOLVED" = "$R_OUTPUT" ] && [ "$L_OUTPUT" = "$R_OUTPUT" ] &&
-    [ "$(dirname -- "$RESOLVED")" = "$(dirname -- "$R_INPUT")" ]; then
+    [ "$(dirname -- "$RESOLVED")" = "$(dirname -- "$R_INPUT")" ] &&
+    [ "$(stat -c %h -- "$RESOLVED" 2>/dev/null)" = 1 ]; then
     allow
 fi
 if [ "$RESOLVED" = "$R_ROOT" ]; then
