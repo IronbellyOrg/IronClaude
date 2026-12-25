@@ -1,0 +1,22 @@
+## Findings of three audits that this issue already covers
+
+Added from the consolidated report of the three code base audits (follow-up of issue 1703, the cleanup audit): [CONSOLIDATED.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/CONSOLIDATED.md). The report found that issue 1037 already covers the fault below, so no new issue was created for it. 11 statements (audit 1: 0, the code review: 8, the three-pass cleanup audit: 3); full text in [areas/91-existing-1037.md](https://github.com/IronbellyOrg/IronClaude/blob/ironbelly/cleanupaudit-fable/.dev/audits/fable-consolidated/areas/91-existing-1037.md). Nothing here changes the scope of this issue: use the statements as extra evidence, and close them with it.
+
+Tags: VERIFIED = re-read in the real file for the report on 2026-12-25. NOT RE-READ = taken from the audit as written.
+
+- `src/superclaude/commands/spec-panel.md` (strongest grade: medium)
+  - Re-read (VERIFIED): Line 220 tells the agent to read `src/superclaude/examples/release-spec-template.md`. `/sc:code-to-spec` (lines 430-431) has no command file.
+  - C-0880 · audit 2 · medium · `src/superclaude/commands/spec-panel.md:220` · spec-panel tells the agent to read a src/superclaude/examples path that is never installed Evidence: `- **Read**: Specification content analysis and parsing; 'src/superclaude/examples/release-spec-template.md': read when generating ...` [NOT RE-READ]
+- `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py` (strongest grade: medium)
+  - C-0734 · audit 2 · medium · `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:423` · The review cap of a loop can be raised on any re-review with --cap Evidence: `if prior_n >= args.cap:` [NOT RE-READ]
+  - C-0735 · audit 2 · medium · `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:948` · A second claim line with the same id overwrites the status of a confirmed claim Evidence: `out[cid] = entry` [NOT RE-READ]
+  - C-0736 · audit 2 · medium · `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1178` · A claim line without an id key crashes every later step of a sealed report Evidence: `claims = {c["id"]: c for c in of_kind(records, "claim")}` [NOT RE-READ]
+  - C-0842 · audit 2 · low · `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:185` · The review report with its ledger is rewritten in place, not atomically Evidence: `pathlib.Path(report_path).write_text(text, encoding="utf-8")` [NOT RE-READ]
+  - C-0843 · audit 2 · low · `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:282` · A negative evidence line number makes almost the whole file the search window Evidence: `window = "\n".join(file_lines[max(0, line - 4) : line + 3])` [NOT RE-READ]
+  - C-0844 · audit 2 · low · `src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:431` · begin reads the prior report's final records without the tamper check Evidence: `check_prior_verdict(prior_text, prior_records)` [NOT RE-READ]
+  - C-0866 · audit 2 · low · Python entry points catch only their own error type, so bad model-written input ends in a traceback [NOT RE-READ]
+- `plugins/superclaude/commands/spec-panel-stoprule.md` (strongest grade: broken reference)
+  - C-1395 · audit 3 · broken reference · `plugins/superclaude/commands/spec-panel-stoprule.md:229` · `plugins/superclaude/commands/spec-panel-stoprule.md:229` -> same target, same reason [NOT RE-READ]
+- `plugins/superclaude/commands/spec-panel.md` (strongest grade: broken reference)
+  - C-1394 · audit 3 · broken reference · `plugins/superclaude/commands/spec-panel.md:218` · `plugins/superclaude/commands/spec-panel.md:218` -> `src/superclaude/examples/release-spec-template.md` (exists in the checkout, absent from any plugin build: `examples/` is not copied and the plugin has no such file) [NOT RE-READ]
+  - C-1386 · audit 3 · note · `plugins/superclaude/commands/spec-panel.md:218` · **F9, repo rule 3 (no checkout paths in primitives)**: `plugins/superclaude/commands/spec-panel.md:218` and `spec-panel-stoprule.md:229` tell the agent to read `src/superclaude/examples/release-spec-template.md`, with no installed path first. The src twins carry the same line (`src/superclaude/commands/spec-panel.md:220`, `spec-panel-stoprule.md:229`). Pass 2 already tracks `spec-panel.md:220`; ... [NOT RE-READ]
