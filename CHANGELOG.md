@@ -4,12 +4,6 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
-### Fixed: both guards also see the program name `orca-ide` (issue 1853)
-
-- The launch-level guard (`launch-level-guard.sh`) is bumped from version 6 to version 7. It and the worktree gate (`require-orca-worktree-agent.sh`) now treat the command word `orca-ide`, bare or at the end of a path, like `orca`: a command either script refuses under `orca` is refused under `orca-ide` too.
-- Still not seen by either script: `orca-dev`, `orca.cmd` and a differently named link.
-- Rollout step: a host whose guard still carries version 6 fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
-
 ### Changed: `settings.json` is rewritten and backed up safely, and a linked hook script is saved first (sub-issue 1800 of issue 1766)
 
 - A rewritten `~/.claude/settings.json` keeps its permission bits, whatever the system's default is; a `settings.json` the installer creates is private (mode 600).
@@ -36,6 +30,12 @@ All notable changes to IronClaude are documented in this file.
 ### Anthropic's skill-creator plugin installed by default (issue 1739)
 
 - `skill-creator@claude-plugins-official` is now on in the settings defaults, so the next `superclaude install` or `superclaude update` installs it. Set `"skill-creator@claude-plugins-official": false` under `enabledPlugins` in `~/.claude/settings.json` to keep it off; a `false` you already set is kept.
+
+### Fixed: both guards also see the program name `orca-ide` (issue 1853)
+
+- The launch-level guard (`launch-level-guard.sh`) is bumped from version 6 to version 7. It and the worktree gate (`require-orca-worktree-agent.sh`) now treat the command word `orca-ide`, bare or at the end of a path, like `orca`: a command either script refuses under `orca` is refused under `orca-ide` too.
+- Still not seen by either script: `orca-dev`, `orca.cmd` and a differently named link.
+- Rollout step: a host whose guard still carries version 6 fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
 
 ### Changed: the launch-level pre-push hook, changes for six open review findings of PR 1610 (issue 1622, refs only)
 
