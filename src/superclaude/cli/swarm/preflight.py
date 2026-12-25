@@ -76,6 +76,7 @@ from typing import Any, Callable, Iterable, Literal, Optional
 from jsonschema import Draft7Validator
 
 from superclaude.cli.swarm import schema
+from superclaude.cli.swarm.config import T2_PROXY_KEY_ENV, T2_PROXY_URL_ENV
 from superclaude.cli.swarm.models import (
     CallerInfo,
     CallerMetadata,
@@ -1740,10 +1741,15 @@ def run_preflight(
     job: JobSpec = _coerce_jobspec(spec_dict)
 
     # The two transport fields hold NAMES of environment variables. A value
-    # (for example a key) typed there would be saved in the job record and
-    # printed in the missing-variable error, so anything not shaped like a
-    # name is refused here, before any file is written. The message names the
-    # field and never holds the value.
+    # (for example a key) typed there would be saved in the job record, so two
+    # checks run here, before any file is written. Each message names the
+    # field and never holds the text of the field.
+    # 1. Anything not shaped like a name is refused.
+    # 2. Shape cannot tell a key made of letters, digits and underscores from
+    #    a name. So for the transport that reads these variables, a name other
+    #    than the default one must be set in the environment. A job for
+    #    another transport (``stub``) is not checked this way: its text is
+    #    saved as given.
     bad_names = [
         PreflightFailure(
             rule=RULE_ENV_NAME_INVALID,
@@ -1760,6 +1766,28 @@ def run_preflight(
     ]
     if bad_names:
         raise PreflightError(bad_names)
+    if job.transport.kind == "openai_compat":
+        unset_names = [
+            PreflightFailure(
+                rule=RULE_ENV_NAME_INVALID,
+                path=f"transport.{field_name}",
+                message=(
+                    f"transport.{field_name} must name an environment variable "
+                    "that is set; no variable of that name is set. The field "
+                    "holds a name, never a key or an address; its text is "
+                    "not shown."
+                ),
+                reason="schema-invalid",
+            )
+            for field_name, default_name in (
+                ("base_url_env", T2_PROXY_URL_ENV),
+                ("api_key_env", T2_PROXY_KEY_ENV),
+            )
+            if getattr(job.transport, field_name) != default_name
+            and not (os.environ.get(getattr(job.transport, field_name)) or "").strip()
+        ]
+        if unset_names:
+            raise PreflightError(unset_names)
 
     failures: list[PreflightFailure] = []
 

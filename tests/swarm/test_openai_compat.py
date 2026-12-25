@@ -714,8 +714,16 @@ def _names_job(tmp_path, change=None):
 
 
 def _record_builder(monkeypatch) -> list[dict]:
-    """Replace the transport builder; return the keyword arguments it gets."""
+    """Replace the transport builder; return the keyword arguments it gets.
+
+    Also sets the two variables the names job names: the first checks refuse
+    a proxy job whose own variable name is not set.
+    """
     from superclaude.cli.swarm import commands as commands_mod
+
+    for name, value in _MY_ENV.items():
+        if name.startswith("My"):
+            monkeypatch.setenv(name, value)
 
     calls: list[dict] = []
 
@@ -786,18 +794,74 @@ def test_run_passes_the_job_proxy_variable_names_to_the_builder(
     assert _proxy_names(calls[0]) == ("MyUrl", "MyKey")
 
 
-def test_run_names_the_job_variable_that_is_missing(tmp_path, monkeypatch) -> None:
+def test_run_refuses_a_job_variable_that_is_not_set_by_its_field(
+    tmp_path, monkeypatch
+) -> None:
+    """The job's own name is not shown: it may be a key typed as a name."""
     for name in ("MyUrl", "T2ProxyUrl", "T2ProxyKey"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("MyKey", "my-key-value")
     path, output = _names_job(tmp_path)
     result = _run([str(path), "--output", str(output)])
     assert result.exit_code == 1, result.output
-    # Only the list after "missing:"; the fixed hint sentence that follows
-    # always names the default variables.
-    missing = result.output.split("missing:", 1)[1].split(". ", 1)[0]
-    assert "MyUrl" in missing
-    assert "T2ProxyUrl" not in missing
+    assert "transport.base_url_env" in result.output
+    assert "transport.api_key_env" not in result.output
+    assert "MyUrl" not in result.output
+    assert not (output / "manifest.json").exists()
+
+
+@pytest.mark.parametrize("field", ["base_url_env", "api_key_env"])
+def test_run_refuses_a_key_shaped_like_a_name(tmp_path, monkeypatch, field) -> None:
+    """A key of letters and digits passes the shape check; no variable of
+    that name is set, so the proxy job is refused with nothing written."""
+    key = "skMARKER123value"
+    monkeypatch.delenv(key, raising=False)
+    for name, value in _MY_ENV.items():
+        monkeypatch.setenv(name, value)
+
+    def change(spec: dict) -> None:
+        spec["transport"][field] = key
+
+    path, output = _names_job(tmp_path, change)
+    result = _run([str(path), "--output", str(output)])
+    assert result.exit_code == 1, result.output
+    assert key not in result.output
+    assert f"transport.{field}" in result.output
+    assert not output.exists() or not any(output.iterdir())
+
+
+def test_resume_shows_the_field_of_a_saved_name_that_is_not_set(
+    tmp_path, monkeypatch
+) -> None:
+    """A practice record keeps the text as given; resumed on the proxy, the
+    missing-variable message names the fields, not the saved text."""
+    from superclaude.cli.swarm import preflight as preflight_mod
+
+    key = "skMARKER123value"
+    for name in (key, "MyUrl", "T2ProxyUrl", "T2ProxyKey"):
+        monkeypatch.delenv(name, raising=False)
+
+    def change(spec: dict) -> None:
+        spec["transport"]["kind"] = "stub"
+        spec["transport"]["api_key_env"] = key
+
+    path, output = _names_job(tmp_path, change)
+    preflight_mod.run_preflight(json.loads(path.read_text()), output_dir=output)
+    result = _run(
+        [
+            "--resume",
+            "names-job",
+            "--output",
+            str(output),
+            "--transport",
+            "openai_compat",
+        ]
+    )
+    assert result.exit_code != 0, result.output
+    assert key not in result.output
+    assert "MyUrl" not in result.output
+    assert "transport.api_key_env" in result.output
+    assert "transport.base_url_env" in result.output
 
 
 def test_resume_passes_the_saved_proxy_variable_names_to_the_builder(

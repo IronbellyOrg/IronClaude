@@ -617,6 +617,28 @@ def _resolve_run_transport(
     )
 
 
+def _without_custom_env_names(
+    exc: Exception, proxy_url_env: Optional[str], proxy_key_env: Optional[str]
+) -> Exception:
+    """Return ``exc`` with a job-chosen variable name replaced by its field.
+
+    A name other than the default one may be a key typed into the name field
+    (shape cannot tell them apart), so a missing-variable error names the job
+    field instead of the text. Default names and other errors are unchanged.
+    """
+    from superclaude.cli.swarm.config import T2_PROXY_KEY_ENV, T2_PROXY_URL_ENV
+    from superclaude.cli.swarm.transports.openai_compat import TransportEnvError
+
+    if not isinstance(exc, TransportEnvError):
+        return exc
+    fields = {}
+    if proxy_key_env and proxy_key_env != T2_PROXY_KEY_ENV:
+        fields[proxy_key_env] = "transport.api_key_env"
+    if proxy_url_env and proxy_url_env != T2_PROXY_URL_ENV:
+        fields[proxy_url_env] = "transport.base_url_env"
+    return TransportEnvError(tuple(fields.get(name, name) for name in exc.missing))
+
+
 class ModelPoolTooSmallError(RuntimeError):
     """Raised when the openai_compat model pool is smaller than the worker count.
 
@@ -2013,9 +2035,14 @@ def run_cmd(
             proxy_key_env=preflight_result.manifest.accepted_api_key_env,
         )
     except (TransportEnvError, ModelPoolTooSmallError) as exc:
+        shown = _without_custom_env_names(
+            exc,
+            preflight_result.manifest.accepted_base_url_env,
+            preflight_result.manifest.accepted_api_key_env,
+        )
         click.echo(
             f"swarm run: cannot construct {resolved_transport_kind!r} "
-            f"transport -- {exc}",
+            f"transport -- {shown}",
             err=True,
         )
         raise click.exceptions.Exit(EXIT_INVALID)
@@ -2888,9 +2915,15 @@ def _run_resume_branch(
                 proxy_key_env=rehydrated_spec.transport.api_key_env,
             )
         except (_TransportEnvError, ModelPoolTooSmallError) as exc:
+            # The names come from the saved record: show the field, not the text.
+            shown = _without_custom_env_names(
+                exc,
+                rehydrated_spec.transport.base_url_env,
+                rehydrated_spec.transport.api_key_env,
+            )
             click.echo(
                 f"swarm run --resume: cannot construct "
-                f"{resolved_transport_kind!r} transport -- {exc}",
+                f"{resolved_transport_kind!r} transport -- {shown}",
                 err=True,
             )
             raise click.exceptions.Exit(EXIT_INVALID)
