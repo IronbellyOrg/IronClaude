@@ -16,6 +16,7 @@ from superclaude.cli.review.decide.pipeline import (
     claims,
     render,
 )
+from superclaude.cli.review.decide.pipeline import legend as lg
 
 SKILL = Path(__file__).parents[3] / "src/superclaude/skills/sc-decide-protocol"
 TEMPLATE = json.loads((SKILL / "templates/card.json").read_text(encoding="utf-8"))
@@ -334,6 +335,56 @@ def test_the_gate_refuses(change, said):
     data = copy.deepcopy(card())
     change(data)
     assert [p for p in gate(data) if said in p], gate(data)
+
+
+# ---- the two points where the judge's text and this gate used to disagree (issue 1720) ----
+
+
+def test_a_flip_row_names_a_dependency_only_once_it_is_an_inference_premise():
+    data = card()
+    data["flips"][0]["premises"] = ["d2"]  # an uncertain dependency, by its id alone
+    assert [p for p in gate(data) if "flips[0].premises[0]: not one of" in p]
+    data["premises"].append(
+        {"id": "d2", "text": "The fence question ends first.", "label": "Inference"}
+    )
+    data["premise_ids"].append("d2")
+    data["authority_labels"].append("Inference")
+    assert gate(data) == []
+    # No other label an author may choose passes on that row: it has no evidence entry.
+    said = "premises[1]: no evidence entry and not labelled Inference or Unverified"
+    for label in ("Agent triage", "Agent-accepted default", *lg.OWNER_LABELS):
+        data["premises"][-1]["label"] = data["authority_labels"][-1] = label
+        assert [p for p in gate(data) if said in p], (label, gate(data))
+    # `Unverified` must pass: the claim check writes it over a label it could not verify
+    # (`claims._mark`), so the gate cannot ask for `Inference` alone.
+    data["premises"][-1]["label"] = data["authority_labels"][-1] = "Unverified"
+    assert gate(data) == []
+    claims._mark(data, ["premises", 1, "label"])
+    assert data["premises"][1]["label"] == data["authority_labels"][1] == "Unverified"
+
+
+def test_an_open_card_says_none_for_flips_only_when_every_premise_has_an_owner_label():
+    owned = card(
+        authority_labels=["Owner answer"],
+        premise_ids=["e1"],
+        premises=[{"id": "e1", "text": QUOTE, "label": "Owner answer"}],
+        flips="none: no premise of this card can be varied",
+    )
+    assert gate(owned, "Owner answer") == []
+    assert "none: no premise of this card can be varied" in render.view(
+        owned, entries=entries("Owner answer")
+    )
+    # refused: one premise is not the owner's, so there is something to vary
+    mixed = copy.deepcopy(owned)
+    mixed["premises"].append({"id": "p2", "text": "Green.", "label": "Inference"})
+    mixed["premise_ids"].append("p2")
+    mixed["authority_labels"].append("Inference")
+    said = "flips: an open card names at least one tested change"
+    assert [p for p in gate(mixed, "Owner answer") if said in p]
+    # refused: the label is on the card only, the evidence does not carry it
+    assert [p for p in gate(owned) if said in p]
+    # an empty list is still not a reason
+    assert gate({**owned, "flips": []}, "Owner answer")
 
 
 def decided_card(**over: Any) -> dict[str, Any]:

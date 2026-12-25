@@ -3454,6 +3454,14 @@ WRITE_VERB_CLASSIFICATION = {
         "prose that forbids the verb (Repo Rules block in a read-only reviewer agent)",
     ),
     (
+        "src/superclaude/agents/decide-collector.md",
+        "gh api",
+        "- a GitHub source: a `gh` read command that names `IronbellyOrg/IronClaude`, its output sent straight into the snapshot file with `>`; for a comment save its body alone, for example `gh api repos/IronbellyOrg/IronClaude/issues/comments/<id> --jq .body > <run folder>/snapshots/<name>`;",
+    ): (
+        "read-only",
+        "a GET of one comment on the fork, saved as a snapshot file in the run folder; nothing is written to GitHub (issue 1720)",
+    ),
+    (
         "src/superclaude/agents/evidence-validator.md",
         "gh pr+git push",
         "2. **Pull requests go to the fork only.** `gh pr create` must carry `--repo IronbellyOrg/IronClaude`. A bare `gh pr create`, or any `git fetch`, `git pull`, `git push`, PR, comment or link that acts on SuperClaude-Org/SuperClaude_Framework, is a violation. A static mention of the upstream repository in documentation or a test fixture is not an interaction and is not a violation.",

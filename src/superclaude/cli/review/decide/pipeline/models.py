@@ -19,7 +19,7 @@ Files of a run folder (`--dir`):
   repeated on its own, and a retry is a new attempt that names it in `retry_of`.
 - `outputs/<attempt_id>.json`: a finished call's output, written in full under a temporary name
   and then moved into place, so a reader never sees half a file.
-- `proxy-slices/<attempt_id>.log`: the slice of the proxy log that attributes the call.
+- `proxy-slices/<attempt_id>.log`: the proxy log lines that name the call's agent id.
 
 A resume reuses an output only when its row is `ok`, its input digest matches and the file still
 has the recorded hash (`completed_output`).
@@ -387,6 +387,14 @@ def read_served(log_text: str, picker_id: str, requested_model: str) -> dict[str
     return result(served, "label-only" if tier else "gateway", status, "")
 
 
+def check_agent_id(agent_id: str) -> None:
+    """Refuse a text that is no agent id, before it selects a log line or names a file."""
+    if not _AGENT_ID.fullmatch(agent_id):
+        raise LedgerError(
+            "bad_value", "an agent id is 1 to 64 letters, digits, `_` or `-`"
+        )
+
+
 def served(
     log_text: str, agent_id: str, requested_model: str, picker_id: str
 ) -> dict[str, Any]:
@@ -395,10 +403,7 @@ def served(
     Every line with exactly this id counts and no other line is read. The expected model is the
     requested one; a call that asked for no single model (`requested_model` is the picker id)
     expects the first model a line names. `gateway` means the gateway reported it, no more."""
-    if not _AGENT_ID.fullmatch(agent_id):
-        raise LedgerError(
-            "bad_value", "an agent id is 1 to 64 letters, digits, `_` or `-`"
-        )
+    check_agent_id(agent_id)
     names = [m.group(2) for m in _AGENT.finditer(log_text) if m.group(1) == agent_id]
     known = [name for name in names if name != "unknown"]
     expected = requested_model
@@ -624,10 +629,11 @@ def _parser() -> argparse.ArgumentParser:
     finish_p.add_argument("--dir", required=True)
     finish_p.add_argument("--attempt-id", required=True)
     finish_p.add_argument("--outcome", required=True, choices=OUTCOMES)
-    finish_p.add_argument("--wall-s", type=float)
-    for name in TOKEN_COUNTERS:
-        finish_p.add_argument(f"--{name.replace('_', '-')}", type=int)
-    finish_p.add_argument("--proxy-log", help="the slice of the proxy log of this call")
+    finish_p.add_argument(
+        "--agent-id",
+        help="the id the Agent tool returned for this call: the served model is read from "
+        "the proxy log lines that name it, tokens and seconds from its transcript",
+    )
     finish_p.add_argument("--output", help="file holding the call's output")
     finish_p.add_argument(
         "--prices", help="JSON file: model to per-million token prices"
@@ -688,33 +694,29 @@ def models_ledger_main(args: list[str]) -> None:
             )
         elif ns.action == "finish":
             record = _find(Path(ns.dir), ns.attempt_id)
-            log = (
-                Path(ns.proxy_log).read_text(encoding="utf-8") if ns.proxy_log else None
-            )
-            evidence = (
-                read_served(
-                    log, record["launched"]["picker_id"], record["requested_model"]
+            measured: dict[str, Any] = {}
+            if ns.agent_id is not None:
+                # imported here: `quick` imports this module
+                from superclaude.cli.review.decide.pipeline.quick import measure_agent
+
+                measured = measure_agent(
+                    ns.agent_id,
+                    record["launched"]["picker_id"],
+                    record["requested_model"],
                 )
-                if log is not None
-                else None
-            )
             data = Path(ns.output).read_bytes() if ns.output else None
             prices = (
                 json.loads(Path(ns.prices).read_text(encoding="utf-8"))
                 if ns.prices
                 else None
             )
-            tokens = {name: getattr(ns, name) for name in TOKEN_COUNTERS}
             row = finish(
                 ns.dir,
                 ns.attempt_id,
                 outcome=ns.outcome,
-                tokens=tokens,
-                wall_s=ns.wall_s,
-                call_evidence=evidence,
-                log_slice=log,
                 output=data,
                 prices=prices,
+                **measured,
             )
             print(
                 json.dumps(

@@ -368,8 +368,8 @@ def measure_agent(
 ) -> dict[str, Any]:
     """The `models.finish` fields of one agent's call: the served model and log slice from the
     proxy log, and tokens and `wall_s` from its transcript when there is one."""
+    models.check_agent_id(agent_id)
     log = _proxy_slice(agent_id)
-    # refuses a bad id before it is used in a file name below
     evidence = models.served(log or "", agent_id, requested_model, picker_id)
     out: dict[str, Any] = {"call_evidence": evidence}
     if log is not None:

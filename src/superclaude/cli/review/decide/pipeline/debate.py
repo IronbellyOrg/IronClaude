@@ -7,19 +7,30 @@ others' objections, unnamed; the judge never learns which stance wrote what. A p
 advocates propose is shown to the judge once, with one advocate's notes, picked by their text, and
 the evidence references of all of them; the other notes are kept in the run folder. No text is
 refused for its wording.
+
+`review decide debate` (at the end of this module) writes the brief files of a round and checks
+its replies.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
+import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from superclaude.cli.review.decide import contract
+from superclaude.cli.review.decide.pipeline import legend as lg
 from superclaude.cli.review.decide.pipeline import resolve as rs
-from superclaude.cli.review.decide.pipeline.quick import _ref_text, _refuse_links
+from superclaude.cli.review.decide.pipeline.quick import (
+    Refused,
+    _ref_text,
+    _refuse_links,
+)
 
 SEATS = ("judge", "advchg", "advmin", "advauth")
 STANCES = {"advchg": "change", "advmin": "minimal", "advauth": "authority"}
@@ -390,3 +401,193 @@ def validate_judge(
             raise DebateError(f"E-COMBINE: {what}: the pick is not one of its options")
         _check_reason(row, ids, what)
     return [by_card[c] for c in cards]
+
+
+# ----------------------------------------------------------------------- the command
+
+FOLDER = "debate"  # in the run folder: one brief and one reply file per call
+ROUNDS = ("advocates", "rebuttal", "judge")
+INPUTS = ("request.json", "classification.json", "evidence.json")
+RESOLUTION = "panel-resolution.json"
+
+
+def _input(run_dir: Path, name: str) -> Any:
+    path = run_dir / name
+    _refuse_links(run_dir, path)
+    return lg.read_json(path)
+
+
+def open_questions(run_dir: Path) -> list[dict[str, Any]]:
+    """The request's decisions that `classification.json` leaves `OPEN`, in request order."""
+    request, classes = (_input(run_dir, name) for name in INPUTS[:2])
+    problems = contract.validate_request(request)
+    if problems:
+        raise lg.BadInput("the request is not valid: " + "; ".join(problems))
+    items = classes.get("items") if isinstance(classes, dict) else None
+    if not (isinstance(items, list) and all(isinstance(i, dict) for i in items)):
+        raise lg.BadInput(f"{INPUTS[1]} has no `items` list of objects")
+    # A class that is missing or mistyped, or a decision with no item, is bad input: read as
+    # "not open" it would drop the question, and the round would report no call as a success.
+    wrong = [i.get("id") for i in items if i.get("class") not in contract.CLASSES]
+    if wrong:
+        raise lg.BadInput(
+            f"{INPUTS[1]}: no class, or a class that is none of "
+            f"{', '.join(contract.CLASSES)}, for {wrong}"
+        )
+    still = {i.get("id") for i in items if i.get("class") == "OPEN"}
+    known = {d["id"] for d in request["decisions"]}
+    named = {i.get("id") for i in items}
+    for item in items:
+        aliases = item.get("aliases")
+        named |= (
+            {a for a in aliases if isinstance(a, str)}
+            if isinstance(aliases, list)
+            else set()
+        )
+    if not {i.get("id") for i in items} <= known:
+        raise lg.BadInput(f"{INPUTS[1]} names an id the request does not have")
+    if known - named:
+        raise lg.BadInput(
+            f"{INPUTS[1]} has no item and no alias for {sorted(known - named)}"
+        )
+    return [d for d in request["decisions"] if d["id"] in still]
+
+
+def _evidence(run_dir: Path) -> list[dict[str, Any]]:
+    data = _input(run_dir, INPUTS[2])
+    entries = data.get("entries") if isinstance(data, dict) else None
+    if not (isinstance(entries, list) and all(isinstance(e, dict) for e in entries)):
+        raise lg.BadInput(f"{INPUTS[2]} has no `entries` list of objects")
+    return entries
+
+
+def _calls(
+    run_dir: Path, round_: str, groups: list[list[dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    """Every call of a round: its seat and the brief and reply files of one batch."""
+    try:
+        seat = seats(_input(run_dir, RESOLUTION))
+    except (DebateError, KeyError, TypeError) as exc:
+        raise lg.BadInput(f"{RESOLUTION}: {exc}") from None
+    folder = run_dir / FOLDER
+    _refuse_links(folder)
+    calls = []
+    for number, group in enumerate(groups, 1):
+        for slot in ("judge",) if round_ == "judge" else tuple(STANCES):
+            stem = folder / f"{round_}-{slot}-{number}"
+            calls.append(
+                {
+                    "slot": slot,
+                    "agent": seat[slot]["agent"],
+                    "requested_model": seat[slot]["model"],
+                    "brief_path": str(stem.with_suffix(".md")),
+                    "reply_path": str(stem.with_suffix(".json")),
+                    "cards": [q["id"] for q in group],
+                }
+            )
+    return calls
+
+
+def _replies(
+    run_dir: Path, round_: str, groups: list[list[dict[str, Any]]], earlier: dict
+) -> dict[str, list[dict[str, Any]]]:
+    """`{slot: checked rows}` of a round. A reply file that is missing or is not text is bad
+    input; a reply the round's validator refuses is a `DebateError` that ends with the file."""
+    rows: dict[str, list[dict[str, Any]]] = {}
+    for call in _calls(run_dir, round_, groups):
+        path = Path(call["reply_path"])
+        _refuse_links(path)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise lg.BadInput(f"cannot read {path}: {exc}") from None
+        try:
+            if round_ == "advocates":
+                checked = validate_advocate(text, call["cards"])
+            elif round_ == "rebuttal":
+                checked = validate_rebuttal(text, call["cards"])
+            else:
+                checked = validate_judge(text, call["cards"], earlier)
+        except DebateError as exc:
+            raise DebateError(f"{exc} (reply file {path})") from None
+        rows.setdefault(call["slot"], []).extend(checked)
+    return rows
+
+
+def run_round(run_dir: Path, action: str, round_: str) -> dict[str, Any]:
+    """`brief` writes the round's brief files and lists its calls; `check` validates its
+    replies. Both validate the replies of every earlier round again, so no checked copy is
+    kept. Reply fields keep the names `claims.PROSE_FIELDS` lists for a card."""
+    questions = open_questions(run_dir)
+    if not questions:
+        return {"calls": []} if action == "brief" else {"round": round_, "checked": 0}
+    evidence, groups = _evidence(run_dir), batches(questions)
+    outputs: dict[str, list[dict[str, Any]]] = {}
+    rebuttals: dict[str, list[dict[str, Any]]] = {}
+    if round_ != "advocates" or action == "check":
+        outputs = _replies(run_dir, "advocates", groups, {})
+    if round_ == "judge" or (round_ == "rebuttal" and action == "check"):
+        rebuttals = _replies(run_dir, "rebuttal", groups, {})
+    if action == "check":
+        if round_ == "judge":
+            _replies(run_dir, "judge", groups, outputs)
+        return {"round": round_, "checked": len(_calls(run_dir, round_, groups))}
+    calls = _calls(run_dir, round_, groups)
+    (run_dir / FOLDER).mkdir(exist_ok=True)
+    for call in calls:
+        group = [q for q in questions if q["id"] in call["cards"]]
+        if round_ == "advocates":
+            brief = advocate_brief(call["slot"], group, evidence)
+        elif round_ == "rebuttal":
+            brief = rebuttal_brief(call["slot"], outputs, group, evidence)
+        else:
+            brief = judge_brief(group, evidence, outputs, rebuttals, run_dir)
+        _refuse_links(Path(call["brief_path"]), Path(call["reply_path"]))
+        contract._write_atomic(Path(call["brief_path"]), brief + "\n")
+    return {"calls": [{k: v for k, v in c.items() if k != "cards"} for c in calls]}
+
+
+def debate_main(args: list[str]) -> None:
+    """`debate brief|check --dir <run folder> --round advocates|rebuttal|judge`.
+
+    Reads `request.json`, `classification.json`, `evidence.json` and `panel-resolution.json` of
+    the run folder and writes its briefs in the `debate/` folder; `brief --round judge` also
+    keeps the notes the judge is not shown in the run folder (`_keep_unshown`). It reserves no
+    model call. Exit 0; 1 when a reply is refused, with its named error and the reply file; 2
+    for bad input, a missing file, a file that cannot be read as text or JSON, or a symbolic
+    link among the files."""
+    parser = argparse.ArgumentParser(
+        prog="superclaude review decide debate", allow_abbrev=False
+    )
+    parser.add_argument("action", choices=("brief", "check"))
+    parser.add_argument("--dir", type=Path, required=True, help="the run folder")
+    parser.add_argument("--round", required=True, choices=ROUNDS)
+    ns = parser.parse_args(args)
+    finish_command(ns.dir, lambda: run_round(ns.dir, ns.action, ns.round))
+
+
+def judged(run_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The open questions and the judge's row for each, every round checked again."""
+    questions = open_questions(run_dir)
+    if not questions:
+        return [], []
+    groups = batches(questions)
+    outputs = _replies(run_dir, "advocates", groups, {})
+    _replies(run_dir, "rebuttal", groups, {})
+    return questions, _replies(run_dir, "judge", groups, outputs)["judge"]
+
+
+def finish_command(run_dir: Path, work: Callable[[], dict[str, Any]]) -> None:
+    """Print what `work` returns and exit 0; exit 1 for a refused reply, 2 for bad input."""
+    try:
+        if not run_dir.is_dir():
+            raise lg.BadInput(f"no run folder {run_dir}")
+        print(json.dumps(work()))
+    except DebateError as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(1)
+    # ValueError: a run file that is not text or not JSON (a `DebateError` is caught above)
+    except (lg.BadInput, Refused, OSError, KeyError, TypeError, ValueError) as exc:
+        print(f"bad input: {exc}", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0)

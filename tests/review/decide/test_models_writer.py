@@ -459,7 +459,27 @@ def run(*args):
     return CliRunner().invoke(main, ["review", "decide", "models-ledger", *args])
 
 
-def test_the_command_reserves_a_call_finishes_it_and_writes_one_row(tmp_path):
+def test_the_command_reserves_a_call_finishes_it_and_writes_one_row(
+    tmp_path, monkeypatch
+):
+    home = tmp_path / "home"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home))
+    monkeypatch.setenv("GW_PROXY_LOGFILE", str(tmp_path / "proxy.log"))
+    (tmp_path / "proxy.log").write_text(log(said("ab12", "glm-5.4"), said("zz", "x")))
+    folder = home / "projects/p/s/subagents"
+    folder.mkdir(parents=True)
+    usage = {"input_tokens": 7, "output_tokens": 9}
+    lines = [
+        {"type": "user", "timestamp": "2026-12-23T10:00:00.000Z"},
+        {
+            "type": "assistant",
+            "timestamp": "2026-12-23T10:00:01.500Z",
+            "message": {"id": "m1", "usage": usage},
+        },
+    ]
+    (folder / "agent-ab12.jsonl").write_text(
+        "".join(json.dumps(x) + "\n" for x in lines)
+    )
     out = run(
         "reserve", "--dir", str(tmp_path), "--run-id", "r1", "--config", "quick-t3", "--depth", "quick",
         "--stage", "quick", "--role", "decider", "--card-ids", "d1,d2", "--input-digest", "sha256:ccc",
@@ -468,28 +488,48 @@ def test_the_command_reserves_a_call_finishes_it_and_writes_one_row(tmp_path):
     )  # fmt: skip
     assert out.exit_code == 0, out.output
     assert json.loads(out.output)["attempt_id"] == "a0001"
-    proxy = tmp_path / "slice.log"
-    proxy.write_text(log(REQ, RESP))
     answer = tmp_path / "answer.json"
     answer.write_text('{"decisions": []}')
     out = run(
-        "finish", "--dir", str(tmp_path), "--attempt-id", "a0001", "--outcome", "ok", "--wall-s", "1.5",
-        "--tokens-in", "7", "--tokens-out", "9", "--proxy-log", str(proxy), "--output", str(answer),
+        "finish", "--dir", str(tmp_path), "--attempt-id", "a0001", "--outcome", "ok",
+        "--agent-id", "ab12", "--output", str(answer),
     )  # fmt: skip
     assert out.exit_code == 0, out.output
     assert "not built" not in out.output
     (row,) = ledger.rows(tmp_path)
-    assert row["attempt_id"] == "a0001" and row["call_evidence"]["status"] == "served"
-    assert (row["tokens_in"], row["tokens_out"], row["tokens_cache_read"]) == (
-        7,
-        9,
-        None,
-    )
+    assert row["attempt_id"] == "a0001"
+    assert row["call_evidence"] == {
+        "served_model": "glm-5.4",
+        "proof": "gateway",
+        "status": "served",
+    }
+    assert Path(row["log_slice"]).read_text() == log(said("ab12", "glm-5.4"))
+    assert (row["tokens_in"], row["tokens_out"], row["tokens_cache_read"]) == (7, 9, 0)
     assert row["card_ids"] == ["d1", "d2"] and row["wall_s"] == 1.5
     assert json.loads(run("counts", "--dir", str(tmp_path)).output) == {
         "calls": 1,
         "preflight_calls": 0,
     }
+
+
+def test_a_finish_without_an_agent_id_says_unknown_and_a_bad_id_exits_2(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
+    monkeypatch.setenv("GW_PROXY_LOGFILE", str(tmp_path / "proxy.log"))
+    for card in ("x", "y"):
+        ledger.reserve(tmp_path, **base(card_ids=[card]))
+    close = ["finish", "--dir", str(tmp_path), "--outcome", "ok", "--attempt-id"]
+    assert run(*close, "a0001").exit_code == 0
+    (row,) = ledger.rows(tmp_path)
+    assert row["call_evidence"] == {
+        "served_model": None,
+        "proof": "none",
+        "status": "unknown",
+    }
+    assert (row["tokens_in"], row["wall_s"], row["log_slice"]) == (None, None, None)
+    bad = run(*close, "a0002", "--agent-id", "../x")
+    assert bad.exit_code == 2 and len(ledger.rows(tmp_path)) == 1
 
 
 def test_the_command_refuses_a_call_past_the_cap_with_exit_1(tmp_path):
