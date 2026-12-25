@@ -58,6 +58,28 @@ NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})
 _INJECTED_PREFIXES = MACHINE_PREFIXES
 _NUDGES = NUDGES
 
+# The opening of the line Decide's answer is typed as (``decision_decide.typed_line``). It is machine
+# text wherever it stands: typed after half-typed words, the record starts with the person's words.
+TYPED_LINE_OPENING = "[coordinator] For your question q-"
+# A long typed message is stored as one pasted block, whose closing tag repeats the id (issue 1685).
+_PASTE = re.compile(
+    r'<pasted_content id="([^"\n]+)">\n(.*)\n</pasted_content id="\1">', re.DOTALL
+)
+
+
+def unwrap_paste(text: str) -> str:
+    """The body of ``text`` when it is exactly one pasted block, else ``text`` unchanged."""
+    match = _PASTE.fullmatch(text.strip())
+    if match is None or f'</pasted_content id="{match[1]}">' in match[2]:
+        return text
+    return match[2].strip()
+
+
+def is_typed_by_coordinator(text: str) -> bool:
+    """True for a line the coordinator typed that the plain ``[coordinator`` prefix would miss."""
+    return TYPED_LINE_OPENING in text or unwrap_paste(text).startswith("[coordinator")
+
+
 ParseTime = Callable[[object], "datetime | None"]
 
 
@@ -95,7 +117,7 @@ def _is_human_reply(record: dict) -> bool:
     if any(b.get("type") == "tool_result" for b in _blocks(record)):
         return False
     text = _text_of(record).strip()
-    if not text or text.startswith(_INJECTED_PREFIXES):
+    if not text or text.startswith(_INJECTED_PREFIXES) or is_typed_by_coordinator(text):
         return False
     return text.lower().rstrip(".!") not in _NUDGES
 

@@ -28,13 +28,14 @@ from .test_callsite_inventory import (
     READ,
     RUN_LEDGER,
     SEND,
+    TYPE,
     WATCH,
     WATCH_GIT,
     WATCH_READ,
 )
 
 VERBS = {"orchestration", "worktree", "terminal", "automations", "git"}
-ASK_POLICIES = {"read": READ, "control": CONTROL, "send": SEND}
+ASK_POLICIES = {"read": READ, "control": CONTROL, "send": SEND, "type": TYPE}
 ASKS = sorted((CLI / "asks").glob("*.py"))
 LEDGER = CLI / "sweep" / "ledger.py"
 WATCHER = sorted((CLI / "coord_watch").glob("*.py"))

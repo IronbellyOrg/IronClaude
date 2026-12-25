@@ -1,0 +1,11 @@
+f72ca707dfa1c9b5734125d27cb6158d2858d398 b52abd45d7df7a11aa469f55fc7ac15b198c8d6e
+T5.AC1: met. T5.AC1@src/superclaude/skills/sc-coordinator-protocol/refs/watch.md:27
+T5.AC2: met. T5.AC2@src/superclaude/skills/sc-decide-protocol/SKILL.md:32
+T5.AC3: met by reading only. T5.AC3@tests/skills/test_coordinator_decide_step.py:26
+T5.AC4: met. T5.AC4@tests/skills/test_coordinator_decide_step.py:40
+T5.AC5: met by reading only. T5.AC5@.gitignore:136
+T5.AC6: met. T5.AC6@src/superclaude/core/WORKER-CONTRACT.md:166
+F1.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/core/WORKER-CONTRACT.md:206 anchor=src/superclaude/core/WORKER-CONTRACT.md:500 chk=n,y,n,n family=coordinator-prefix-universal fix=keep the sentence and name the slash-command exception beside it first=A1 origin=new: the new sentence says every typed line starts with `[coordinator`, but the Continuation of Implement sends an instruction whose first line must be `/sc:implement <tasklist path>`.
+F1.2 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-coordinator-protocol/refs/watch.md:31 anchor=src/superclaude/core/WORKER-CONTRACT.md:500 chk=n,y,n,n family=coordinator-prefix-universal fix=add the same exception after the sentence, keeping its pinned opening first=A1 origin=new: the same unqualified claim, which also names only the closed form `[coordinator]` while the contract's nudge and recovery texts start `[coordinator ` without the closing bracket.
+F1.3 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-coordinator-protocol/refs/watch.md:35 anchor=src/superclaude/core/WORKER-CONTRACT.md:166 chk=n,y,n,n family=screen-overrule-route fix=limit the `--kind owner` sentence to Dispatch questions; for a screen question the person answers the worker first=A1 origin=new: the sentence now also covers typed screen answers, which the contract says the person answers, and a screen question has no message id to reply to.
+F1.4 sev=minor trigger=none ac=scope at=src/superclaude/core/WORKER-CONTRACT.md:185 anchor=none chk=n,n,n,n family=coordinator-prefix-universal fix=prefix the quoted texts at lines 179, 185 and 188 first=A1 origin=new: three quoted typed texts have no prefix; the general rule covers them.

@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "result": {
+    "terminal": {
+      "tail": [
+        "aidev: startup-summary reports warns; cat ~/.aidev/status/startup-summary",
+        "Coordinator Coordinator > env PS1='user@host:~$ ' bash --norc --noprofile",
+        "user@host:~$"
+      ]
+    }
+  }
+}

@@ -13,6 +13,7 @@ from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.asks.decision_fold import fold
 from superclaude.cli.asks.decision_record import build_event_id
 from superclaude.cli.asks.decision_store import append, read_source
+from superclaude.cli.sweep.asks import _is_human_reply
 from tests.asks.test_decision_append import (
     ASK,
     AT,
@@ -226,3 +227,27 @@ def test_an_unknown_kind_is_refused_and_every_text_ends_with_the_ack_line(tmp_pa
         ("owner", {"resolved": resolved}),
     ):
         assert dd.reply_text(kind, **parts).endswith("\n" + ACK)
+
+
+def test_the_typed_line_is_one_labelled_line_that_runs_nothing_and_is_no_persons_reply():
+    line = dd.typed_line(
+        "q-ab12cd",
+        "Which\nstore should $(hold) it? " + "x" * 100,
+        pick="disk",
+        confidence="high",
+        rationale="a $ ` \\ ; | & < > ! b\nc\x07d",
+    )
+    assert line.startswith('[coordinator] For your question q-ab12cd ("Which store ')
+    assert "Decide recommendation (not an owner decision" in line
+    assert "Pick: disk" in line and "Acknowledge" not in line and "x" * 80 not in line
+    assert not set("$`\\;|&<>!") & set(line)
+    assert line.isprintable() and "  " not in line
+    pasted = f'\n\n<pasted_content id="1">\n{line}\n</pasted_content id="1">\n'
+    for text in (line, pasted):
+        record = {"type": "user", "message": {"role": "user", "content": text}}
+        assert not _is_human_reply(record)
+
+
+def test_the_typed_line_refuses_a_pick_that_is_not_high():
+    with pytest.raises(dd.ReplyRefused):
+        dd.typed_line("q-1", "Q?", pick="a", confidence="moderate", rationale="r")

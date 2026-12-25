@@ -95,10 +95,11 @@ def test_the_success_facts_give_answer_and_the_live_gate_alone_turns_it_into_a_d
     assert draft["pick_label"] == "disk"
 
 
-def test_the_route_tokens_are_the_seventeen_of_the_rule_in_order():
+def test_the_route_tokens_are_the_nineteen_of_the_rule_in_order():
     assert dd.ROUTE_TOKENS == (
         "ask_closed",
         "not_dispatch",
+        "person_typed",
         "no_category",
         "bad_quality",
         "category_reserved",
@@ -113,6 +114,7 @@ def test_the_route_tokens_are_the_seventeen_of_the_rule_in_order():
         "no_pick",
         "confidence_low",
         "disagrees",
+        "no_terminal",
         "shadow_phase",
     )
     assert len(dd.RESERVED_WORDS) == 42
@@ -125,14 +127,22 @@ def escalated(facts: dict, token: str):
     return out
 
 
-@pytest.mark.parametrize("kind", ["marker", "selection", "file", None])
-def test_a_screen_question_is_not_dispatch(kind):
+@pytest.mark.parametrize("kind", ["selection", "file", None])
+def test_a_selection_or_file_question_is_not_dispatch(kind):
     escalated(success(kind=kind), "not_dispatch")
 
 
+@pytest.mark.parametrize("kind", ["dispatch", "marker"])
 @pytest.mark.parametrize("dispatch", [None, ""])
-def test_a_dispatch_ask_with_no_id_is_not_dispatch(dispatch):
-    escalated(success(dispatch=dispatch), "not_dispatch")
+def test_an_asker_that_is_not_proven_is_not_dispatch(kind, dispatch):
+    escalated(success(kind=kind, dispatch=dispatch), "not_dispatch")
+
+
+@pytest.mark.parametrize("kind", ["dispatch", "marker"])
+def test_a_proven_asker_of_either_kind_is_answered_only_with_live(kind):
+    assert dd.route(success(kind=kind))["route"] == "answer"
+    draft = dd.route(success(kind=kind, live=False))
+    assert (draft["route"], draft["would_route"]) == ("escalate", "answer")
 
 
 @pytest.mark.parametrize("category", [None, "", "bogus", "Open-Decision"])
@@ -332,16 +342,28 @@ def test_the_recommended_label_is_compared_case_insensitively():
     assert dd.route(facts)["route"] == "answer"
 
 
-def test_a_screen_question_with_high_confidence_and_live_still_escalates():
-    out = escalated(success(kind="marker", live=True), "not_dispatch")
-    assert (
-        out["pick_label"] == "disk" and out["confidence"] == "high"
-    )  # the draft still shows it
+def test_an_unproven_screen_question_escalates_and_the_draft_still_shows_the_pick():
+    out = escalated(success(kind="marker", dispatch=None), "not_dispatch")
+    assert out["pick_label"] == "disk" and out["confidence"] == "high"
+
+
+@pytest.mark.parametrize("live", [True, False])
+def test_a_released_worker_never_gets_an_answer(live):
+    escalated(success(released=True, live=live), "no_terminal")
 
 
 def test_the_checks_run_in_the_documented_order():
-    facts = success(kind="marker", category="high-stakes", repeat=True, result=None)
+    over = {"category": "high-stakes", "repeat": True, "result": None}
+    facts = success(kind="marker", dispatch=None, person_typed=True, **over)
     assert dd.route(facts)["reason"] == "not_dispatch"
+    facts = success(kind="marker", person_typed=True, **over)
+    assert dd.route(facts)["reason"] == "person_typed"
+    facts = with_row(pick_option_id="o1")
+    facts["released"] = True
+    assert dd.route(facts)["reason"] == "disagrees"
+    assert dd.route(success(released=True))["reason"] == "no_terminal"
+    facts = success(kind="marker", category="high-stakes", repeat=True, result=None)
+    assert dd.route(facts)["reason"] == "category_reserved"
     facts = success(category="high-stakes", repeat=True, result=None)
     assert dd.route(facts)["reason"] == "category_reserved"
     facts = success(repeat=True, result=None, multi_select=True)

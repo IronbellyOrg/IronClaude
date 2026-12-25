@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "result": {
+    "terminal": {
+      "tail": [
+        "  Writing /tmp/coord-claim/cap/x.txt",
+        "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        " Create file",
+        " ../../../../../../tmp/coord-claim/cap/x.txt",
+        "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        "  1 hi",
+        "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        " Do you want to create x.txt?",
+        " ❯ 1. Yes",
+        "   2. Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session; Yes, and",
+        "      always allow access to /tmp/coord-claim/cap for this session (shift+tab)",
+        "   3. No",
+        " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel",
+        "───────────────────────────────────────────────────────────────────────────────────────── Coordinator-1224-194207-1cef ─"
+      ]
+    }
+  }
+}

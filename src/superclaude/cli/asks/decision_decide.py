@@ -52,6 +52,7 @@ TITLE_CHARS = 80
 ROUTE_TOKENS = (
     "ask_closed",
     "not_dispatch",
+    "person_typed",
     "no_category",
     "bad_quality",
     "category_reserved",
@@ -66,6 +67,7 @@ ROUTE_TOKENS = (
     "no_pick",
     "confidence_low",
     "disagrees",
+    "no_terminal",
     "shadow_phase",
 )
 RESERVED_CATEGORIES = ("high-stakes", "owner-only", "prior-answer")
@@ -391,8 +393,11 @@ def _rule(facts: dict) -> tuple[str, str | None]:
     """The reason the written rule gives with the live gate ignored, and the reserved entry matched."""
     if facts.get("closed"):
         return "ask_closed", None
-    if facts.get("kind") != "dispatch" or not facts.get("dispatch"):
+    # ``dispatch`` is the proven worker assignment (``decide_worker.prove``), not the ledger's field
+    if facts.get("kind") not in ("dispatch", "marker") or not facts.get("dispatch"):
         return "not_dispatch", None
+    if facts.get("person_typed"):
+        return "person_typed", None
     category = facts.get("category")
     if category not in CATEGORIES:
         return "no_category", None
@@ -438,13 +443,17 @@ def _rule(facts: dict) -> tuple[str, str | None]:
         if normalise(label) != normalise(pick_label):
             if facts.get("worker_confidence") != "high":
                 return "disagrees", None
+    if facts.get("released"):  # every check passed, but nothing can be delivered
+        return "no_terminal", None
     return "ok", None
 
 
 def route(facts: dict) -> dict[str, Any]:
     """Apply the written escalation rule to one ask and its Decide result (``facts`` is a plain dict).
 
-    Keys of ``facts``: ``closed`` (the ask is no longer open), ``kind``, ``dispatch``, ``category``, ``quality``, ``question``,
+    Keys of ``facts``: ``closed`` (the ask is no longer open), ``kind``, ``dispatch`` (the proven
+    worker assignment, else None), ``person_typed``, ``released`` (the worker's terminal is
+    released), ``category``, ``quality``, ``question``,
     ``option_labels``, ``option_effects``, ``multi_select``, ``repeat``, ``result`` (the parsed
     ``result.json`` or None), ``request`` (the parsed ``request.json``), ``recommend`` (the asker's
     ``{label, authority, reason}`` or None), ``worker_confidence`` (None or a level) and ``live``.
@@ -523,6 +532,22 @@ def reply_text(kind: str, **parts: Any) -> str:
     else:
         lines = _owner_lines(parts)
     return "\n".join([*lines, ACK_LINE])
+
+
+_SHELL_CHARS = re.compile(r"[$`\\;|&<>!]")
+
+
+def typed_line(code: str, question: str, **parts: Any) -> str:
+    """The one line typed into a worker's terminal for a screen question (parts as for ``decide``).
+
+    It starts with ``[coordinator]`` so it is never read as the person's words, and it holds no line
+    break, control character or character a shell would act on, so it runs nothing if the pane turned
+    out to be a bare shell. Raises ``ReplyRefused``.
+    """
+    short = " ".join(question.split())[:TITLE_CHARS]
+    text = f'[coordinator] For your question {code} ("{short}"): '
+    text = _SHELL_CHARS.sub("", text + " ".join(_decide_lines(parts)))
+    return " ".join("".join(c if c.isprintable() else " " for c in text).split())
 
 
 def _decide_lines(parts: dict) -> list[str]:
