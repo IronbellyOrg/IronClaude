@@ -39,8 +39,9 @@ def _text(value, where):
 
 
 def _number(value, where):
-    if type(value) not in (int, float):
-        _fail(where, "must be a number")
+    # `value != value` is true only for "not a number"; JSON cannot hold it or an infinity
+    if type(value) not in (int, float) or value != value or abs(value) == float("inf"):
+        _fail(where, "must be a finite number")
 
 
 def _null(value, where):

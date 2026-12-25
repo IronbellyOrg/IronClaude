@@ -122,11 +122,14 @@ def test_write_read_write_is_byte_identical(tmp_path):
     assert read_back == records
     formats.write_records(second, FMT, read_back)
     assert first.read_bytes() == second.read_bytes()
+    formats.write_records(second, FMT, [dict(reversed(r.items())) for r in records])
+    assert first.read_bytes() == second.read_bytes()  # the key order handed over does not matter
 
 
 def test_unknown_fields_are_kept_in_record_and_raw_line(tmp_path):
     case = planted()
     case["zz_extra"] = {"b": 1, "a": 2}
+    case["zz_1"] = 0
     case["defect"]["zz_inner"] = "kept"
     source, first, second = (tmp_path / n for n in ("s.jsonl", "1.jsonl", "2.jsonl"))
     write_by_hand(source, [HEADER, case])
@@ -141,7 +144,7 @@ def test_unknown_fields_are_kept_in_record_and_raw_line(tmp_path):
     formats.write_records(second, FMT, after)
     assert first.read_bytes() == second.read_bytes()
     # known keys keep their fixed order; unknown keys follow, sorted
-    assert list(after[1])[-2:] == ["defect", "zz_extra"]
+    assert list(after[1])[-3:] == ["defect", "zz_1", "zz_extra"]
     assert list(after[1]["defect"])[-2:] == ["places", "zz_inner"]
 
 
