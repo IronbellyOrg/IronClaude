@@ -238,7 +238,7 @@ Exit codes of the two commands: 0 an answer was printed; 2 usage error or refuse
 - The state folder must be the scheduled job's own (the default, unless `--state-home` is given). A job started with `--workspace` takes one lock per project and is not covered.
 - The run-ledger rebuild holds its lock only for its final file write, so the lock does not stop a rebuild that is already working. `sweep ledger --add`, the job that runs Coordinator code, holds it for its whole read and write.
 - A failed start check is reported once (exit 6 and the `from` commit) and is not stored. The update is not undone, because the command never resets.
-- An interrupted update can leave mixed files and a leftover git lock, which later runs report. A command killed from outside prints nothing and releases both locks while git may still be writing; handing the locks to the git process is not built.
+- An interrupted update can leave mixed files and a leftover git lock, which later runs report. A command killed from outside prints nothing. The git process of the update inherits the engine tick lock, so after such a kill that lock stays held until git, and any process git left behind, has ended. The run-ledger lock is not handed over: it is released at the kill while git may still be writing.
 - While an update holds the locks, engine ticks for that folder are skipped and a `sweep ledger --add` call can time out.
 - The `local-deletion` check is deliberately broader than "the update touches the file": any tracked file deleted and not staged stops the update. The command builds no list of the files an update touches, and git does not refuse to write a deleted file back.
 - Which installed copy of superclaude the scheduled jobs and other callers run was not verified.

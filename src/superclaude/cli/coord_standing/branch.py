@@ -44,13 +44,16 @@ class TargetRefused(ValueError):
     """The target is not a plain branch name (the commands answer it with a usage error)."""
 
 
-def _git(worktree_path: str | os.PathLike, *args: str) -> subprocess.CompletedProcess:
+def _git(
+    worktree_path: str | os.PathLike, *args: str, pass_fds: tuple[int, ...] = ()
+) -> subprocess.CompletedProcess:
     """Run one allowed git command in ``worktree_path``; the caller reads the exit code.
 
     Modelled on ``_git`` of ``cli/sweep/probes.py``: an argument list (never a shell string), optional
     index writes off, fsmonitor off, no terminal prompt. ``ValueError`` before anything runs when the
     git command is not allowed. A call that runs past its time limit raises
-    ``subprocess.TimeoutExpired``.
+    ``subprocess.TimeoutExpired``. ``pass_fds`` names open files the git process keeps (the update
+    call hands it the engine lock this way).
     """
     if not args or args[0] not in ALLOWED_GIT_COMMANDS:
         raise ValueError(f"git command not allowed here: {args[0] if args else ''!r}")
@@ -66,7 +69,13 @@ def _git(worktree_path: str | os.PathLike, *args: str) -> subprocess.CompletedPr
     env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
     timeout = MERGE_TIMEOUT_SECONDS if args[0] == "merge" else GIT_TIMEOUT_SECONDS
     return subprocess.run(
-        argv, capture_output=True, text=True, timeout=timeout, check=False, env=env
+        argv,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+        env=env,
+        pass_fds=pass_fds,
     )
 
 
@@ -226,8 +235,13 @@ def _start_argv(python: Path) -> list[str]:
     return [str(python), "-c", _START_CHECK]
 
 
-def _move_forward(worktree_path: str | os.PathLike, target: str, answer: dict) -> bool:
-    """The update itself, run while both locks are held; True when the branch moved and git finished."""
+def _move_forward(
+    worktree_path: str | os.PathLike, target: str, answer: dict, lock_fd: int
+) -> bool:
+    """The update itself, run while both locks are held; True when the branch moved and git finished.
+
+    ``lock_fd`` is the engine lock: the git process that writes the files inherits it.
+    """
     current = _current_branch(worktree_path)
     start = _head(worktree_path)
     answer["from"] = answer["to"] = start
@@ -256,6 +270,7 @@ def _move_forward(worktree_path: str | os.PathLike, target: str, answer: dict) -
             "--no-overwrite-ignore",
             "--no-autostash",
             f"origin/{target}",
+            pass_fds=(lock_fd,),  # the engine lock outlives a killed command
         )
     except subprocess.TimeoutExpired:
         try:
@@ -297,7 +312,9 @@ def fast_forward(
     ``engine_root`` (the folder the scheduled engine job scans, not the checkout), the run-ledger
     lock, a second look at the branch, the deleted-file check, and one ``git merge --ff-only``. The
     run-ledger lock is released before the start check, which runs in a new process while the
-    engine lock is still held. git decides which files an update may overwrite; this function builds
+    engine lock is still held. The git process of the update inherits the engine lock, so a command
+    killed from outside leaves that lock held until git ends; the run-ledger lock is not handed
+    over. git decides which files an update may overwrite; this function builds
     no list of its own. ``start_check`` is an argument list for tests only: it replaces both the
     interpreter check and the default start check.
     """
@@ -333,10 +350,15 @@ def fast_forward(
         return answer
     with contextlib.ExitStack() as engine_lock:
         try:
-            engine_lock.enter_context(tick_lock(root_key(root), state_home))
+            lock_fd = engine_lock.enter_context(tick_lock(root_key(root), state_home))
         except TickBusy:
             answer["reason"] = "engine-busy"
             return answer
+        import fcntl  # not at module level: importing this module must work off Linux
+
+        # git inherits the lock, so after a kill it stays held until git ends. Leaving this block
+        # unlocks at once, even when a process git left behind still holds the descriptor.
+        engine_lock.callback(fcntl.flock, lock_fd, fcntl.LOCK_UN)
         with contextlib.ExitStack() as ledger_lock:
             try:
                 ledger_lock.enter_context(
@@ -347,7 +369,7 @@ def fast_forward(
             except LockTimeout:
                 answer["reason"] = "ledger-busy"
                 return answer
-            if not _move_forward(worktree_path, target, answer):
+            if not _move_forward(worktree_path, target, answer, lock_fd):
                 return answer
         # the run-ledger lock is released; the engine lock is still held for the start check
         argv = (

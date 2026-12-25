@@ -10,8 +10,10 @@ import contextlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -315,9 +317,9 @@ def setup(repos, tmp_path, monkeypatch):
     calls: list[tuple[str, ...]] = []
     real = branch._git
 
-    def recorded(worktree_path, *args):
+    def recorded(worktree_path, *args, **kwargs):
         calls.append(args)
-        return real(worktree_path, *args)
+        return real(worktree_path, *args, **kwargs)
 
     monkeypatch.setattr(branch, "_git", recorded)
 
@@ -551,7 +553,7 @@ def test_both_locks_are_held_while_the_update_runs(repos, setup, monkeypatch):
     real = branch._git
     seen = []
 
-    def check_locks(worktree_path, *args):
+    def check_locks(worktree_path, *args, **kwargs):
         if args[0] == "merge":
             with pytest.raises(TickBusy):
                 with tick_lock(root_key(setup.engine_root), setup.state_home):
@@ -560,11 +562,130 @@ def test_both_locks_are_held_while_the_update_runs(repos, setup, monkeypatch):
                 with ledger_mod.locked(setup.ledger, timeout=0.05):
                     pass
             seen.append(args)
-        return real(worktree_path, *args)
+        return real(worktree_path, *args, **kwargs)
 
     monkeypatch.setattr(branch, "_git", check_locks)
     answer = setup.update()
     assert seen and answer["updated"] is True
+
+
+def test_only_the_update_call_hands_the_engine_lock_to_git(repos, setup, monkeypatch):
+    """Through the real process start: a stand-in for ``_git`` would not show what git receives."""
+    repos.advance({"c.txt": "new\n"})
+    real = subprocess.run
+    handed = []
+
+    def watched(argv, **kwargs):
+        if (
+            "--no-optional-locks" in argv
+        ):  # a git call of the module, not of this file's helper
+            fds = tuple(kwargs.get("pass_fds", ()))
+            if "merge" in argv:
+                handed.append([os.fstat(fd) for fd in fds])
+            else:
+                assert fds == ()
+        return real(argv, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", watched)
+    assert setup.update()["updated"] is True
+    assert [len(files) for files in handed] == [1]
+    assert os.path.samestat(handed[0][0], os.stat(setup.lock_files()[0]))
+
+
+def test_the_engine_lock_is_free_after_a_normal_finish_whatever_git_left_behind(
+    repos, setup, monkeypatch
+):
+    repos.advance({"c.txt": "new\n"})
+    real = subprocess.run
+    left_behind = []
+
+    def leaves_a_process(argv, **kwargs):
+        if "--no-optional-locks" in argv and "merge" in argv:
+            left_behind.append(
+                subprocess.Popen(["sleep", "30"], pass_fds=kwargs["pass_fds"])
+            )
+        return real(argv, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", leaves_a_process)
+    try:
+        assert setup.update()["updated"] is True
+        assert left_behind and left_behind[0].poll() is None
+        with tick_lock(root_key(setup.engine_root), setup.state_home):
+            pass
+    finally:
+        for process in left_behind:
+            process.kill()
+            process.wait()
+
+
+DIES_DURING_THE_UPDATE = """
+import os, signal, subprocess, sys
+from superclaude.cli.coord_standing import branch
+
+real = subprocess.run
+
+
+def dies(argv, **kwargs):
+    if "--no-optional-locks" in argv and "merge" in argv:
+        child = subprocess.Popen(
+            ["sleep", "30"],
+            pass_fds=kwargs.get("pass_fds", ()),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        print(child.pid, flush=True)
+        os.kill(os.getpid(), signal.SIGKILL)
+    return real(argv, **kwargs)
+
+
+subprocess.run = dies
+clone, engine_root, state_home, ledger = sys.argv[1:]
+branch.fast_forward(
+    clone, "master", engine_root, state_home=state_home, ledger=ledger,
+    start_check=[sys.executable, "-c", "pass"],
+)
+"""
+
+
+def test_a_killed_update_leaves_the_engine_lock_held_while_its_child_lives(
+    repos, setup
+):
+    """The command dies hard at the update call; a stand-in child holds what git would hold."""
+    repos.advance({"c.txt": "new\n"})
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            DIES_DURING_THE_UPDATE,
+            str(repos.clone),
+            str(setup.engine_root),
+            str(setup.state_home),
+            str(setup.ledger),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == -signal.SIGKILL, proc.stderr
+    child = int(proc.stdout)
+    try:
+        with pytest.raises(TickBusy):
+            with tick_lock(root_key(setup.engine_root), setup.state_home):
+                pass
+        # the run-ledger lock is not handed over: it is free as soon as the command is gone
+        with ledger_mod.locked(setup.ledger, timeout=0.5):
+            pass
+    finally:
+        os.kill(child, signal.SIGKILL)
+    for _ in range(100):  # the child is not this process's to wait for
+        try:
+            with tick_lock(root_key(setup.engine_root), setup.state_home):
+                break
+        except TickBusy:
+            time.sleep(0.05)
+    else:
+        pytest.fail("the engine lock stayed held after the child ended")
 
 
 def test_the_ledger_lock_is_free_again_during_the_start_check(repos, setup):
@@ -639,16 +760,56 @@ def test_an_update_that_runs_past_its_time_limit_is_reported(repos, setup, monke
     before = git(repos.clone, "rev-parse", "HEAD")
     real = branch._git
 
-    def slow_update(worktree_path, *args):
+    def slow_update(worktree_path, *args, **kwargs):
         if args[0] == "merge":
             raise subprocess.TimeoutExpired(["git", "merge"], 300)
-        return real(worktree_path, *args)
+        return real(worktree_path, *args, **kwargs)
 
     monkeypatch.setattr(branch, "_git", slow_update)
     answer = setup.update()
     assert answer["reason"] == "merge-interrupted" and answer["from"] == before
     assert (answer["updated"], answer["to"], answer["starts"]) == (False, before, None)
     assert "mix of old and new" in answer["detail"]
+
+
+def test_an_update_that_moved_the_branch_before_its_time_limit_says_so(
+    repos, setup, monkeypatch
+):
+    repos.advance({"c.txt": "new\n"})
+    before = git(repos.clone, "rev-parse", "HEAD")
+    real = branch._git
+
+    def slow_after_moving(worktree_path, *args, **kwargs):
+        done = real(worktree_path, *args, **kwargs)
+        if args[0] == "merge":
+            raise subprocess.TimeoutExpired(["git", "merge"], 300)
+        return done
+
+    monkeypatch.setattr(branch, "_git", slow_after_moving)
+    answer = setup.update()
+    target = git(repos.clone, "rev-parse", "origin/master")
+    assert target != before
+    assert answer["reason"] == "merge-interrupted" and answer["from"] == before
+    assert (answer["updated"], answer["to"], answer["starts"]) == (True, target, None)
+
+
+def test_an_update_whose_head_cannot_be_read_after_its_time_limit(
+    repos, setup, monkeypatch
+):
+    repos.advance({"c.txt": "new\n"})
+    real = branch._git
+    timed_out = []
+
+    def slow_from_the_update_on(worktree_path, *args, **kwargs):
+        if args[0] == "merge" or timed_out:
+            timed_out.append(args)
+            raise subprocess.TimeoutExpired(["git", args[0]], 300)
+        return real(worktree_path, *args, **kwargs)
+
+    monkeypatch.setattr(branch, "_git", slow_from_the_update_on)
+    answer = setup.update()
+    assert answer["reason"] == "merge-interrupted"
+    assert (answer["updated"], answer["to"], answer["starts"]) == (False, None, None)
 
 
 def test_every_git_call_is_allowed_and_every_update_call_is_forward_only(repos, setup):
@@ -775,10 +936,10 @@ def test_branch_update_exits_6_when_the_update_is_interrupted(
     repos.advance({"superclaude/cli/mod.py": "VALUE = 2\n"})
     real = branch._git
 
-    def slow_update(worktree_path, *args):
+    def slow_update(worktree_path, *args, **kwargs):
         if args[0] == "merge":
             raise subprocess.TimeoutExpired(["git", "merge"], 300)
-        return real(worktree_path, *args)
+        return real(worktree_path, *args, **kwargs)
 
     monkeypatch.setattr(branch, "_git", slow_update)
     result, answer = update_command(repos, setup, "--python", sys.executable)
