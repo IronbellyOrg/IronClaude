@@ -6,8 +6,8 @@ Usage:
     uv run --no-project --with py7zr python scripts/archive_format_bench.py <folder>
 
 <folder> holds ``.tgz`` archives and is only read. One archive (the smallest,
-or ``--archive NAME``) is unpacked into a temporary directory and its files are
-rebuilt as ``.zip`` (deflate), ``.tgz`` and, when the Python package ``py7zr``
+or ``--archive NAME``) has its regular files unpacked into a temporary directory
+(links and other special members are skipped) and those files are rebuilt as ``.zip`` (deflate), ``.tgz`` and, when the Python package ``py7zr``
 imports, as 7z solid and 7z non-solid. One row per format is printed: size, time
 to read one named member, time to list all names, time to search every member
 for a fixed string. The temporary directory is removed on exit.
@@ -21,13 +21,14 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import os
 import shutil
 import sys
 import tarfile
 import tempfile
 import time
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 NEEDLE = b"Acceptance criteria"
 TOOLS = ("zip", "unzip", "7z", "7zz", "7za", "7zr")
@@ -127,8 +128,21 @@ def main(argv: list[str] | None = None) -> int:
     with tempfile.TemporaryDirectory(prefix="archive-bench-") as tmp:
         work = Path(tmp)
         files_dir = work / "files"
+        files_dir.mkdir()
         with tarfile.open(source) as t:
-            t.extractall(files_dir, filter="data")
+            # regular files only, written by hand: extractall(filter=) needs 3.10.12
+            for m in t:
+                parts = PurePosixPath(m.name).parts
+                if m.name.startswith("/") or ".." in parts or not parts:
+                    print(f"{source}: unsafe member name {m.name!r}", file=sys.stderr)
+                    return 2
+                if m.isfile():
+                    target = files_dir.joinpath(*parts)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(t.extractfile(m).read())
+                    # the rebuilt archives store time and mode: keep sizes repeatable
+                    os.utime(target, (m.mtime, m.mtime))
+                    os.chmod(target, m.mode & 0o755 | 0o600)
         files = sorted(p for p in files_dir.rglob("*") if p.is_file())
         if not files:
             print(f"{source} holds no regular file", file=sys.stderr)
