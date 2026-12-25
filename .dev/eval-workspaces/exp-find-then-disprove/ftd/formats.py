@@ -74,6 +74,8 @@ def _line(value, where):
         _fail(where, "a list of line numbers must hold two")
     for number in numbers:
         _int(number, where)
+    if numbers[0] < 1:
+        _fail(where, "line numbers start at 1")
     if numbers[0] > numbers[-1]:
         _fail(where, "the first line is above the last")
 
@@ -133,6 +135,8 @@ CASE_LIST = "ftd-case-list/1"
 
 
 def _place_rule(place, where):
+    if place["start"] < 1:
+        _fail(where, "line numbers start at 1")
     if place["start"] > place["end"]:
         _fail(where, "start is above end")
 
@@ -336,6 +340,8 @@ def read_records_raw(path, format):
         except ValueError as error:  # FormatError and a JSON error are both ValueError
             raise FormatError(f"{path}: line {number}: {error}") from None
         pairs.append((record, line))
+    if format == CASE_LIST and not pairs:
+        raise FormatError(f"{path}: line 1: a case list starts with its header record")
     return pairs
 
 
@@ -348,6 +354,8 @@ def write_records(path, format, records):
     """Write the validated records; the same records always give the same bytes."""
     _known(format)
     ordered = [validate(format, record, index) for index, record in enumerate(records)]
+    if format == CASE_LIST and not ordered:
+        raise FormatError("a case list starts with its header record")
     dump = {"ensure_ascii": False, "allow_nan": False, "separators": (",", ":")}
     # Encoded before the file is opened: a value that cannot be written must not empty it.
     data = "".join(json.dumps(r, **dump) + "\n" for r in ordered).encode("utf-8")

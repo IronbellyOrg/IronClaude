@@ -77,6 +77,8 @@ REFUSED_CASES = {
     "empty places": (planted, ("defect", "places"), []),
     "empty wrong_result": (planted, ("defect", "wrong_result"), ""),
     "place start above end": (planted, ("defect", "places", 0, "start"), 9),
+    "place start at line 0": (planted, ("defect", "places", 0, "start"), 0),
+    "place start below 0": (planted, ("defect", "places", 0, "start"), -2),
     "safety as a string": (planted, ("defect", "safety"), "false"),
     "kind outside its values": (clean, ("kind",), "other"),
     "use outside its values": (clean, ("use",), "training"),
@@ -98,6 +100,10 @@ def test_header_seed_must_be_an_integer(tmp_path):
 
 def test_first_record_must_be_the_header(tmp_path):
     refused_by_writer_and_reader(tmp_path, FMT, [clean(), HEADER], line=1)
+
+
+def test_case_list_without_any_record_is_refused(tmp_path):
+    refused_by_writer_and_reader(tmp_path, FMT, [], line=1)
 
 
 def test_format_argument_must_be_in_the_table(tmp_path):
