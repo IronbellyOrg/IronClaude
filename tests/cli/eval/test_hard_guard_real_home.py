@@ -509,7 +509,9 @@ def test_hard_guard_contract_pin() -> None:
         assert cls.__module__ == __name__
 
 
-def test_stand_in_claude_dir_is_temporary(real_claude_dir: Path, tmp_path: Path) -> None:
+def test_stand_in_claude_dir_is_temporary(
+    real_claude_dir: Path, tmp_path: Path
+) -> None:
     """The ``.claude`` folder these tests attack is a stand-in inside
     pytest's temporary folder, never the developer's own one."""
 
