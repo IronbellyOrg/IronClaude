@@ -135,7 +135,7 @@ Before exiting with code 2 the Phase 4 dispatcher emits this verbatim
 string to stderr:
 
 ```text
-disk-budget exceeded: the run was aborted to protect the host filesystem. The run directory, summary.{md,json}, junit.xml, per-eval artifacts for finished evals, and disk_budget_exceeded.json side-car are retained for forensic inspection. Raise --max-disk-mb (or set to 0 to disable the budget) and/or pass --keep-home False on the next invocation; see docs/eval/retention.md for the full OPS-003 retention policy.
+disk-budget exceeded: the run was aborted to protect the host filesystem. The run directory, summary.{md,json}, junit.xml, per-eval artifacts for finished evals, and disk_budget_exceeded.json side-car are retained for forensic inspection. Raise --max-disk-mb (or set to 0 to disable the budget) and/or run without --keep-home on the next invocation; see docs/eval/retention.md for the full OPS-003 retention policy.
 ```
 
 The advice text is pinned in

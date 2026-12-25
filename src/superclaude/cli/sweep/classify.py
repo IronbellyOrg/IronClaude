@@ -20,6 +20,12 @@ from .models import (
     PROGRESS_QUIET,
     PROGRESS_UNKNOWN,
     QUIET_AFTER_S,
+    REQUEST_GAP_MAX_S,
+    REQUEST_RUN_AGE_S,
+    REQUEST_RUN_MIN,
+    RETRY_HELPER_HUNG,
+    RETRY_HUNG,
+    RETRY_NONE,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
     WC4_KEYS,
@@ -28,6 +34,7 @@ from .models import (
     ContractRecord,
     OrcaObservation,
     PackageRecord,
+    RequestRun,
     SafeToClose,
     SessionRow,
     SourceCoverage,
@@ -133,6 +140,23 @@ _GATE_LINE = re.compile(
 # ---------------------------------------------------------------------------
 # Small helpers
 # ---------------------------------------------------------------------------
+
+
+# A row note that says the row was not read completely (the change watcher's section 6.3, rule 1):
+# the five named constants and every ``NOTE_ORIGIN_*`` value. ``coord_watch.observation`` reads this
+# tuple; ``classify_all`` uses it to count marked rows whose mark wakes nobody (issue 1264).
+UNREAD_NOTES = (
+    NOTE_CONTRACT_UNREADABLE,
+    NOTE_TRANSCRIPT_UNREADABLE,
+    NOTE_INCONSISTENT,
+    NOTE_EXITED_UNREADABLE,
+    NOTE_ORCA_NOT_OBSERVED,
+    *(
+        value
+        for name, value in sorted(globals().items())
+        if name.startswith("NOTE_ORIGIN_") and isinstance(value, str)
+    ),
+)
 
 
 def _settled(orca: OrcaObservation | None) -> bool:
@@ -672,6 +696,42 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
     if row.transcript_readable is False:
         result = _force_unknown(result, (NOTE_TRANSCRIPT_UNREADABLE,))
     return result
+
+
+def _run_hung(run: RequestRun, now: datetime) -> bool:
+    """A loop of repeated model requests with no reply: old enough, and still going.
+
+    A run whose newest request is dated after the scan (a wrong clock, a bad record) is not
+    marked: its age cannot be told.
+    """
+    return (
+        run.count >= REQUEST_RUN_MIN
+        and (now - run.first_ts).total_seconds() >= REQUEST_RUN_AGE_S
+        and 0 <= (now - run.newest_ts).total_seconds() <= REQUEST_GAP_MAX_S
+    )
+
+
+def hung_helpers(row: SessionRow, now: datetime) -> tuple[RequestRun, ...]:
+    """The row's hung helper logs; one counts only while the session's own log is not newer."""
+    last = row.last_activity
+    return tuple(
+        run
+        for run in row.helper_request_runs
+        if _run_hung(run, now) and (last is None or last <= run.newest_ts)
+    )
+
+
+def retry_of(row: SessionRow, waiting_kind: str | None, now: datetime) -> str:
+    """``RETRY_*`` of a row (issue 1264): pure, from the request runs read off its logs.
+
+    Never marked: a row that waits on a person (``waiting_kind``), has an open ask, or is settled.
+    The mark is a request to look, never proof that the session needs help.
+    """
+    if waiting_kind is not None or row.asks or row.lifecycle == "settled":
+        return RETRY_NONE
+    if row.request_run is not None and _run_hung(row.request_run, now):
+        return RETRY_HUNG
+    return RETRY_HELPER_HUNG if hung_helpers(row, now) else RETRY_NONE
 
 
 def policy_of(row: SessionRow) -> str | None:
@@ -1263,6 +1323,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             if tail is not None
             else False,
             transcript_folder=tail.launch_folder if tail is not None else None,
+            request_run=tail.request_run if tail is not None else None,
+            helper_request_runs=tail.helper_request_runs if tail is not None else (),
         )
         forced = list(joins.forced.get(o.dispatch, ()))
         if o.dispatch in conflicts:
@@ -1299,6 +1361,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             ask_coverage_unknown=tail.ask_coverage_unknown and not excluded,
             ask_coverage_excluded=excluded,
             transcript_folder=tail.launch_folder,
+            request_run=tail.request_run,
+            helper_request_runs=tail.helper_request_runs,
         )
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))
@@ -1317,6 +1381,9 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
     classified: list[ClassifiedRow] = []
     for row, info, forced, source in sorted(built, key=lambda b: b[0].row_id):
         cls = classify(row, clock)
+        # Issue 1264: from the ``waiting_kind`` the rules gave, before a forced note clears it.
+        row = replace(row, helper_request_runs=hung_helpers(row, clock.now))
+        row = replace(row, retry=retry_of(row, cls.waiting_kind, clock.now))
         by_log = _by_log(cls, row, clock)
         doubtful = bool(forced)  # keeps progress ``unknown`` (issue 1599)
         if row.orca is None:
@@ -1368,6 +1435,14 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
         # not scanned" (report.py header and "What I could not determine"); make it
         # conditional when remote hosts are scanned.
         "total_is_lower_bound": True,
+        # Issue 1264, report text only: marked rows the change watcher does not read in full
+        # because of a note, so the mark on them wakes nobody.
+        "retry_unread": tuple(
+            c.row.row_id
+            for c in classified
+            if c.row.retry != RETRY_NONE
+            and any(note.startswith(UNREAD_NOTES) for note in c.classification.notes)
+        ),
     }
     return SweepResult(
         rows=tuple(classified),

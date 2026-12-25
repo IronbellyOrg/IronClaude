@@ -5885,3 +5885,20 @@ def test_an_unreadable_helper_folder_gives_no_helper_time(sweep_root, monkeypatc
     tail = probes.read_transcript_tail(path)
 
     assert (tail.readable, tail.helper_ts) == (True, None)
+
+
+@pytest.mark.parametrize(("extra", "listed"), [(0, True), (1, False)])
+def test_a_helper_folder_over_the_entry_bound_gives_no_helper_time(
+    sweep_root, monkeypatch, extra, listed
+):
+    monkeypatch.setattr(probes, "HELPER_LIST_MAX", 3)
+    path = sweep_root.transcript(raw=_lines(("assistant", "2026-11-08T07:00:00Z")))
+    newest = datetime(2026, 11, 8, 9, 0, tzinfo=UTC)
+    for n in range(3 + extra):  # other files count too: the bound is on entries
+        _helper_log(path, newest, f"agent-{n}.jsonl" if n == 0 else f"note-{n}.txt")
+
+    tail = probes.read_transcript_tail(path)
+
+    assert (tail.readable, tail.helper_ts) == (True, newest if listed else None)
+    logs = probes._helper_logs(path, None)
+    assert (logs is not None) is listed  # None clears the ended turn in ``_transcript``
