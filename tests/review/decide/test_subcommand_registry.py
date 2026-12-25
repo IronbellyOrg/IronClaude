@@ -1,4 +1,5 @@
-"""`superclaude review decide` registers the fourteen plan 2 subcommands (Task 2).
+"""`superclaude review decide` registers the fourteen plan 2 subcommands (Task 2) and the
+commands issue 1720 added.
 
 The test never requires a name to still be a stub (M03): a task that builds one replaces the
 function in its own module and edits neither `commands.py` nor this file.
@@ -29,6 +30,8 @@ NEW_NAMES = (
     "shadow-tally",
     "models-ledger",
     "quick-run",
+    "debate",  # issue 1720
+    "sensitivity",  # issue 1720
 )
 PLAN_1_NAMES = ("intake", "finalize", "eval")
 NOT_REGISTERED = (
@@ -44,12 +47,12 @@ def run(*args: str):
     return CliRunner().invoke(main, ["review", "decide", *args])
 
 
-def test_there_are_fourteen_new_names():
-    assert len(NEW_NAMES) == 14 == len(set(NEW_NAMES))
+def test_there_are_sixteen_new_names():
+    assert len(NEW_NAMES) == 16 == len(set(NEW_NAMES))
     assert [entry[0] for entry in _NEW_COMMANDS] == list(NEW_NAMES)
 
 
-def test_help_lists_the_fourteen_new_names_and_the_plan_1_names():
+def test_help_lists_the_new_names_and_the_plan_1_names():
     out = run("--help")
     assert out.exit_code == 0, out.output
     listed = [

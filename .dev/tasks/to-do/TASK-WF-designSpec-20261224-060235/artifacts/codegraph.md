@@ -16,3 +16,8 @@ index_state: stale
 access: mcp
 graph:stale (status lists files still being indexed; Grep and Read floor used)
 checked_at: 2026-12-25T01:37:00Z
+
+run: T3 to T8 (after the update to integration 46dd933c7)
+index_state: fresh
+access: mcp
+checked_at: 2026-12-25T01:54:18Z

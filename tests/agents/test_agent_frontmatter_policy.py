@@ -259,7 +259,13 @@ _BODY_SHA256 = {
     # "Go with glm5.4 over Grok, add the agent files"
     # (`.dev/issues/917/owner-direction-20261217-addendum-3.md`, decision 3). The ten seat
     # files share one body, so they share one pin.
-    "decide-collector": "4caf340b4d643ba0829dd75288c76428f9b88bcf4a113dd3d8607f202a0bac4c",
+    # decide-collector was refreshed for issue 1720 (the Write tool and its new rules, so it
+    # can write `evidence.json`, `legend-map.json` and the snapshots). The question put to
+    # the owner in chat on 2026-12-25 at 02:10 UTC: "May the Decide evidence collector get
+    # the Write tool and the proposed new rules, limited to three places in its run
+    # folder?" The owner's answer, typed in chat on 2026-12-25 at 02:12 UTC, relayed by the
+    # coordinator: "yes".
+    "decide-collector": "ca490a7cf69b93ca5d2a11a5b0d7e0ffa6fee6948aa24adde24a19283f4a8451",
     "decide-grader": "47de37a16aaf2eb8320e78a47b327e4e05328e21b1f53b10553577db6ce7eacd",
     "decide-reader": "0c8f5709d37b437c82d4e4bda21766c3a048b703a93185650687026fd70cef61",
     "decide-seat-claude-sonnet-5-6": "8400f3ddba64451f4305aa36e091ee7e8429cb9025fc9a22188c618ad8acb8e9",

@@ -193,7 +193,7 @@ def test_the_full_pipeline_is_told_to_pick_its_panel_before_any_model_call():
 def test_the_stage_notes_close_every_call_and_give_the_writer_the_request():
     text = (SKILL / "refs/stages.md").read_text(encoding="utf-8")
     running = text.split("## Running the pipeline")[1].split("\n## ")[0]
-    assert "models-ledger finish" in running and "--proxy-log" in running
+    assert "models-ledger finish" in running and "--agent-id" in running
     row = next(x for x in text.splitlines() if x.startswith("| cards |"))
     for name in ("request.json", "classification.json", "edges.json", "evidence.json"):
         assert name in row.split("|")[2] and name in running

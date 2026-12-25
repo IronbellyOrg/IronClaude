@@ -413,6 +413,14 @@ def direct_dirs(tmp_path, name="decide-seat-qwen4-max", picker="claude-gw-qwen4-
     return [folder]
 
 
+def test_no_direct_seat_is_a_glm_seat_and_each_has_its_shipped_file():
+    """The owner, 2026-12-23: "remove glm 5.4 from all testing"."""
+    for config, seat in rs.DIRECT_SEATS.items():
+        assert "glm" not in seat.lower(), config
+        assert (REAL_AGENTS / f"{seat}.md").is_file(), seat
+    assert rs.DIRECT_SEATS["direct-t3"] == "decide-seat-qwen4-max"
+
+
 def test_direct_t3_resolves_nothing_and_asserts_only_the_seat_file_and_environment(
     tmp_path,
 ):
@@ -648,6 +656,76 @@ def test_a_repeated_key_in_an_input_file_exits_2(tmp_path):
     smoke = tmp_path / "smoke.json"
     smoke.write_text('{"calls": [], "calls": []}', encoding="utf-8")
     assert command(path, "--smoke-results", str(smoke)).exit_code == 2
+
+
+# ---- the served model of a test call, read by agent id ----
+
+
+def session_rows(plan, tmp_path, monkeypatch, served=None):
+    """What the session writes after its test calls, and the proxy log those calls left."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
+    monkeypatch.setenv("GW_PROXY_LOGFILE", str(tmp_path / "proxy.log"))
+    rows, log = [], ""
+    for n, call in enumerate(plan):
+        model = (served or {}).get(call["picker_id"]) or call["requested_model"]
+        log += (
+            f"2026-12-23T10:00:0{n} AGENT asked={call['picker_id']} agent=a{n} "
+            f"served={model or 'claude-haiku-5-5'}\n"
+        )
+        rows.append({"picker_id": call["picker_id"], "agent_id": f"a{n}"})
+    (tmp_path / "proxy.log").write_text(log, encoding="utf-8")
+    return {"calls": rows}
+
+
+def test_a_standard_check_with_a_haiku_seat_passes_on_matching_agent_lines(
+    tmp_path, monkeypatch
+):
+    plan = run(tmp_path).smoke
+    assert "haiku" in [c["picker_id"] for c in plan]
+    results = pf._served_rows(session_rows(plan, tmp_path, monkeypatch))
+    out = run(tmp_path, smoke_results=results, session_group="g1")
+    assert (out.code, out.state, out.problems) == (0, "ready", [])
+    record = json.loads(Path(out.record_path).read_text(encoding="utf-8"))
+    served = {c["picker_id"]: c["served_model"] for c in record["calls"]}
+    assert served["haiku"] == "claude-haiku-5-5"
+
+
+def test_another_served_model_for_a_named_seat_still_fails_the_check(
+    tmp_path, monkeypatch
+):
+    plan = run(tmp_path).smoke
+    other = {picker_of("qwen4-max"): "kimi-k3"}
+    results = pf._served_rows(session_rows(plan, tmp_path, monkeypatch, other))
+    out = run(tmp_path, smoke_results=results)
+    assert out.code == 1
+    assert any("asked for qwen4-max, served kimi-k3" in p for p in out.problems)
+
+
+def test_a_test_call_with_no_agent_line_or_no_agent_id_is_not_served(
+    tmp_path, monkeypatch
+):
+    plan = run(tmp_path).smoke
+    rows = session_rows(plan, tmp_path, monkeypatch)
+    rows["calls"][0]["agent_id"] = "never-seen"
+    del rows["calls"][1]["agent_id"]
+    rows["calls"][2]["served_model"] = plan[2]["requested_model"]  # the session's word
+    rows["calls"][2]["agent_id"] = "also-never-seen"
+    out = run(tmp_path, smoke_results=pf._served_rows(rows))
+    assert out.code == 1 and len(out.problems) == 3
+    assert all("served model is 'unknown'" in p for p in out.problems)
+
+
+def test_a_text_that_is_no_agent_id_exits_2(tmp_path, monkeypatch):
+    monkeypatch.setattr(contract, "NOT_READY", ())
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps(make_request(tmp_path)), encoding="utf-8")
+    smoke = tmp_path / "smoke.json"
+    smoke.write_text(
+        json.dumps({"calls": [{"picker_id": "haiku", "agent_id": "../x"}]}),
+        encoding="utf-8",
+    )
+    out = command(path, "--smoke-results", str(smoke))
+    assert out.exit_code == 2 and not (tmp_path / "run").exists()
 
 
 def test_help_documents_both_modes():

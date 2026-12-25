@@ -112,7 +112,8 @@ _forward_guarded(
     "Validate the model reply and write result.json (exit 0, 20, 21, 22, 1 or 2).",
 )
 _PIPELINE = "superclaude.cli.review.decide.pipeline"
-# The fourteen subcommands of plan 2 (Task 2). Each forwards its raw arguments to one named
+# The fourteen subcommands of plan 2 (Task 2), then the commands added after it (issue 1720).
+# Each forwards its raw arguments to one named
 # function in the module of the task that builds it; until that task replaces the function it
 # exits 1 with "not built". A replacing task edits its own module, never this table or the
 # registry test (M03). (name, module, function, one-line summary)
@@ -200,6 +201,18 @@ _NEW_COMMANDS = (
         f"{_PIPELINE}.quick",
         "quick_run_main",
         "Prepare and finish a quick run.",
+    ),
+    (
+        "debate",
+        f"{_PIPELINE}.debate",
+        "debate_main",
+        "Write the briefs of a debate round and check its replies.",
+    ),
+    (
+        "sensitivity",
+        f"{_PIPELINE}.sensitivity",
+        "sensitivity_main",
+        "Write the sensitivity brief of the draft picks and check its reply.",
     ),
 )
 

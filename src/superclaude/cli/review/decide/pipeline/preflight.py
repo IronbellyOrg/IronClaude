@@ -13,8 +13,10 @@ class `haiku`, any difference from an eval arm's frozen values, a request of ano
 that remaps the model), 2 (a bad request, including `config` and `depth` that disagree).
 
 The command is called twice. The first call prints the smoke calls the session must make; the
-session makes them one at a time (`effort: high`) and writes the served model of each into a
-results file; the second call, given `--smoke-results`, writes `preflight-record.json`
+session makes them one at a time (`effort: high`) and writes the agent id of each into a
+results file (`{"calls": [{"picker_id", "agent_id"}]}`); the second call, given
+`--smoke-results`, reads each call's served model from the proxy log lines that name its agent
+id and writes `preflight-record.json`
 (`preflight-record/1`). A request whose `preflight_ref` names a record with the same identity
 (the panel hashes, or for a direct run the configuration and the seat-file digest) and the same
 session group skips the smoke calls and writes `preflight_calls: 0`.
@@ -46,7 +48,9 @@ HELP = (
     "--strict-distinct --kind first, write panel-resolution.json, assert the environment, the "
     "slots, the classes and the seat files, and print the smoke calls to make. Direct mode "
     "(direct-t3, direct-t4): resolve nothing and assert only the seat file and the "
-    "environment. Given --smoke-results, write preflight-record.json."
+    "environment. Given --smoke-results (a JSON file of calls, each with picker_id and the "
+    "agent_id the Agent tool returned), read each served model from the proxy log lines "
+    "that name the agent id and write preflight-record.json."
 )
 EFFORT = "high"
 EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_EMPTY, EXIT_MISMATCH = 0, 1, 2, 21, 22
@@ -487,7 +491,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--request", required=True)
     parser.add_argument(
-        "--smoke-results", help="JSON file: the served model of each smoke call"
+        "--smoke-results",
+        help="JSON file: the picker_id and agent_id of each smoke call",
     )
     parser.add_argument("--frozen", help="an eval arm's frozen values (JSON)")
     parser.add_argument("--session-group")
@@ -498,8 +503,40 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _served_rows(smoke: Any) -> Any:
+    """The session's `{"picker_id", "agent_id"}` rows as the rows `grade_smoke` reads.
+
+    The served model comes from the proxy log lines that name the agent id, never from the
+    session's word. The picker id is the requested model, so a shared name such as `haiku` is
+    served by whatever model answered every request; `grade_smoke` still compares a named
+    seat's model. Anything of another shape goes on unchanged, for `grade_smoke` to refuse."""
+    rows = smoke.get("calls") if isinstance(smoke, dict) else None
+    if not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows)):
+        return smoke
+    # imported here: `quick` imports this module
+    from superclaude.cli.review.decide.pipeline.quick import measure_agent
+
+    calls = []
+    for row in rows:
+        picker, agent = row.get("picker_id"), row.get("agent_id")
+        seen = {"served_model": None, "status": "unknown"}
+        if isinstance(picker, str) and isinstance(agent, str):
+            seen = measure_agent(agent, picker, picker)["call_evidence"]
+        calls.append(
+            {
+                "picker_id": picker,
+                "served_model": seen["served_model"] or "unknown",
+                "status": seen["status"],
+            }
+        )
+    return {"calls": calls}
+
+
 def preflight_main(args: list[str]) -> None:
-    """`preflight --request <file> [--smoke-results F] [--frozen F] [--session-group G] ...`."""
+    """`preflight --request <file> [--smoke-results F] [--frozen F] [--session-group G] ...`.
+
+    `F` holds `{"calls": [{"picker_id", "agent_id"}]}`: the agent id the Agent tool returned
+    for each test call. A text that is no agent id exits 2."""
     ns = _parser().parse_args(args)
     try:
         # `contract._load` refuses a repeated key, which could hide an `unknown`.
@@ -514,6 +551,15 @@ def preflight_main(args: list[str]) -> None:
     if off:
         print(off, file=sys.stderr)
         sys.exit(EXIT_USAGE)
+    if smoke is not None:
+        # imported here: `models` needs `fcntl`, and this module loads with the command line
+        from superclaude.cli.review.decide.pipeline import models
+
+        try:
+            smoke = _served_rows(smoke)
+        except models.LedgerError as exc:  # the text is no agent id
+            print(f"bad smoke results: {exc}", file=sys.stderr)
+            sys.exit(EXIT_USAGE)
     outcome = run_preflight(
         request,
         frozen=frozen,

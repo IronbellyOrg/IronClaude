@@ -176,7 +176,8 @@ def guarded_cli(scratch: str, log: str, closed: list[str], home: str) -> None:
 
     It writes only in the run folder. It does not read `closed` or the real home, except the
     session's scratch folder, its own proxy log and the program's own code.
-    shortcut: the hook does not follow a child process; the decide commands start none."""
+    shortcut: the hook does not follow a child process. The quick paths an arm runs start
+    none; the full pipeline's evidence check starts `gh` to read a listed comment."""
     from superclaude.cli.main import main
 
     # the eval measures the quick paths, which are switched off for normal use
