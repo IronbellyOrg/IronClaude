@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-plan04UniqueIdsJ-20261225-154135
+plan_path: ./TASK-WF-plan04UniqueIdsJ-20261225-154135.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-plan04UniqueIdsJ-20261225-155325: do not run /sc:implement on this package."
+superseded_by: TASK-WF-plan04UniqueIdsJ-20261225-155325

@@ -1,0 +1,20 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_junit_totals_match_the_entries ______________________
+tests/cli/eval/test_run_report.py:437: in test_junit_totals_match_the_entries
+    assert int(root.attrib["failures"]) == len(root.findall("testcase/failure")) == 1
+E   AssertionError: assert 2 == 1
+E    +  where 2 = int('2')
+E    +  and   1 = len([<Element 'failure' at 0x7b4f81f571f0>])
+E    +    where [<Element 'failure' at 0x7b4f81f571f0>] = <built-in method findall of xml.etree.ElementTree.Element object at 0x7b4f81f572e0>('testcase/failure')
+E    +      where <built-in method findall of xml.etree.ElementTree.Element object at 0x7b4f81f572e0> = <Element 'testsuite' at 0x7b4f81f572e0>.findall
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:134
+  /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.py:134: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1763/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1763
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_run_report.py::test_junit_totals_match_the_entries
+1 failed, 19 deselected, 1 warning in 4.24s
+rc=1

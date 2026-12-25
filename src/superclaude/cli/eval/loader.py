@@ -31,6 +31,7 @@ What this module is **not** responsible for:
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Protocol, runtime_checkable
@@ -428,6 +429,24 @@ class PermissiveCapabilityResolver:
         return ()
 
 
+def _refuse_repeated_ids(manifest_path: Path, ids: Iterable[str], how: str) -> None:
+    """Raise :class:`SchemaError` naming every id that occurs more than once.
+
+    The ids are named in order of first appearance; ``how`` says at which
+    stage they collide (as written, or after parameterize expansion).
+    """
+
+    counts = Counter(ids)  # a Counter keeps its keys in first-appearance order
+    repeated = [eval_id for eval_id, count in counts.items() if count > 1]
+    if not repeated:
+        return
+    named = ", ".join(repr(eval_id) for eval_id in repeated)
+    raise SchemaError(
+        manifest_path,
+        (_Violation(path="$.evals", message=f"eval ids {how}: {named}"),),
+    )
+
+
 @dataclass(frozen=True)
 class ParsedSuite:
     """Schema-validated, capability-checked, parameterize-expanded suite.
@@ -463,13 +482,18 @@ class SuiteLoader:
        FR-SCH2 / NFR-SEC1. Runs BEFORE capability resolution so a
        traversal-pattern id cannot trigger ``shutil.which`` calls or
        network MCP-reachability probes.
+       Right after it, **written ids must be unique**: a repeated
+       ``evals[].id`` is a ``SchemaError`` at ``$.evals``, also raised
+       BEFORE capability resolution.
     3. **Capability resolution** (the injected :class:`CapabilityResolver`)
        — COMP-009 contract surface.
     4. **Parameterize expansion** — generate ``E2.1, E2.2, ...`` from
        ``parameterize:`` rows, base-id suffixed by ``.{index}``.
     5. **Expanded-id regex re-check** (``validate_eval_id`` again) —
        the load-bearing FR-SCH2 application that closes the
-       expansion-time path-traversal surface.
+       expansion-time path-traversal surface. Then **expanded ids must
+       be unique**: a written ``E2.1`` beside an ``E2`` with rows is a
+       ``SchemaError`` at ``$.evals``.
 
     Every typed error (``SchemaError``, ``InvalidEvalId``,
     ``UnresolvedCapability``) is allowed to propagate as-is so CLI
@@ -507,7 +531,10 @@ class SuiteLoader:
 
         Raises:
             SchemaError: Manifest read / YAML decode / jsonschema
-                violation. Exit-mapped via
+                violation, or an eval id that occurs more than once
+                (as written, checked before capability resolution, or
+                after parameterize expansion); the message names every
+                repeated id. Exit-mapped via
                 :data:`SCHEMA_ERROR_EXIT_CODE`.
             InvalidEvalId: A static or post-expansion eval id failed
                 :func:`validate_eval_id`. Exit-mapped via
@@ -533,6 +560,14 @@ class SuiteLoader:
         for entry in raw_evals:
             validate_eval_id(entry.get("id"))
 
+        # Written ids must be unique, also BEFORE the capability resolver:
+        # two evaluations with one id would write to the same folder.
+        _refuse_repeated_ids(
+            manifest_path,
+            [entry["id"] for entry in raw_evals],
+            "written more than once",
+        )
+
         # Stage 4: capability resolution. Each eval's ``requires`` list
         # is funnelled through the injected resolver; the first eval
         # with unresolved capabilities short-circuits the load.
@@ -545,6 +580,13 @@ class SuiteLoader:
         expanded: list[EvalSpec] = []
         for entry in raw_evals:
             expanded.extend(self._expand_entry(entry))
+
+        # A written ``E2.1`` beside an ``E2`` with rows repeats only here.
+        _refuse_repeated_ids(
+            manifest_path,
+            [spec.id for spec in expanded],
+            "equal after parameterize expansion",
+        )
 
         return ParsedSuite(
             name=manifest["name"],

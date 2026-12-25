@@ -274,6 +274,88 @@ def test_load_rejects_post_expansion_unsafe_id() -> None:
             loader.load("/dev/null")
 
 
+# --- error path: a repeated id -> SchemaError ------------------------------
+
+
+def _entry(eval_id: str, *, rows: int = 0) -> dict:
+    entry: dict = {"id": eval_id, "title": f"{eval_id} title", "requires": ["cap.x"]}
+    if rows:
+        entry["parameterize"] = [{"key": f"v{i}"} for i in range(rows)]
+    return entry
+
+
+@pytest.mark.parametrize(
+    ("evals", "named_ids", "written_ids_repeat"),
+    [
+        pytest.param([_entry("E1"), _entry("E1")], ["E1"], True, id="a-same-id-twice"),
+        pytest.param(
+            [_entry("E2"), _entry("E2", rows=2)], ["E2"], True, id="b-plain-and-rows"
+        ),
+        pytest.param(
+            [_entry("E2.1"), _entry("E2", rows=2)],
+            ["E2.1"],
+            False,
+            id="c-equal-only-after-expansion",
+        ),
+        pytest.param(
+            [_entry("E2", rows=2), _entry("E2", rows=2)],
+            ["E2"],
+            True,
+            id="d-both-with-rows",
+        ),
+        pytest.param(
+            [_entry("E3"), _entry("E1"), _entry("E1"), _entry("E3")],
+            ["E3", "E1"],
+            True,
+            id="e-two-ids-in-first-appearance-order",
+        ),
+    ],
+)
+def test_load_rejects_duplicate_ids(
+    evals: list[dict], named_ids: list[str], written_ids_repeat: bool
+) -> None:
+    """Two evaluations with one id would share a folder: the suite is refused."""
+
+    manifest = {
+        "name": "fake",
+        "version": "1.0",
+        "description": "",
+        "defaults": {},
+        "required_binaries": [],
+        "optional_capabilities": [],
+        "evals": evals,
+    }
+    resolver = _RecordingResolver()
+    loader = SuiteLoader(capability_resolver=resolver)
+    with patch(
+        "superclaude.cli.eval.loader._validate_manifest_dict",
+        return_value=manifest,
+    ):
+        with pytest.raises(SchemaError) as excinfo:
+            loader.load("/dev/null")
+
+    assert len(excinfo.value.violations) == 1
+    path, message = excinfo.value.violations[0]
+    assert path == "$.evals"
+    positions = [message.find(repr(eval_id)) for eval_id in named_ids]
+    assert -1 not in positions, message
+    assert positions == sorted(positions), message
+    if written_ids_repeat:
+        assert resolver.calls == [], "resolver MUST NOT run when written ids repeat"
+
+
+def test_every_shipped_suite_loads() -> None:
+    """No suite file shipped in the package repeats an id."""
+
+    from superclaude.cli.eval.suites import SCHEMA_PATH
+
+    suite_files = sorted(SCHEMA_PATH.parent.glob("*.yaml"))
+    assert suite_files, "no shipped suite file found"
+    for suite_file in suite_files:
+        ids = [spec.id for spec in SuiteLoader().load(suite_file).evals]
+        assert len(ids) == len(set(ids)), suite_file.name
+
+
 # --- error path 3: UnresolvedCapability -> exit 2 --------------------------
 
 
