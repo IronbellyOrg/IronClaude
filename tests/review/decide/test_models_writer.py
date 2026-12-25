@@ -357,6 +357,75 @@ def test_a_tier_id_seat_gets_label_only_proof():
     )
 
 
+# ---- which model answered, by agent id ----
+
+
+def said(agent: str, model: str) -> str:
+    return f"2026-12-23T10:00:02 AGENT asked=claude-gw-glm-5.4 agent={agent} served={model}"
+
+
+def by_agent(*lines: str, agent: str = "a1", requested: str = "glm-5.4"):
+    got = ledger.served(log(*lines), agent, requested, "claude-gw-glm-5.4")
+    return got["served_model"], got["proof"], got["status"]
+
+
+def test_no_line_for_the_agent_id_is_unknown_with_no_fall_back_to_the_old_rule():
+    # REQ and RESP alone satisfy `read_served`; another agent's line is not this one's
+    for lines in ((), (REQ, RESP), (said("a10", "glm-5.4"), said("xa1", "glm-5.4"))):
+        assert by_agent(*lines) == (None, "none", "unknown")
+
+
+@pytest.mark.parametrize(
+    "models_said",
+    [
+        ["kimi-k3"],
+        ["glm-5.4", "kimi-k3"],
+        ["unknown", "kimi-k3"],
+        ["kimi-k3", "unknown"],
+    ],
+)
+def test_any_known_model_that_is_not_expected_is_substituted(models_said):
+    got = by_agent(*(said("a1", m) for m in models_said))
+    assert got == ("kimi-k3", "gateway", "substituted")
+
+
+def test_an_unnamed_reply_among_expected_ones_is_unknown():
+    got = by_agent(said("a1", "glm-5.4"), said("a1", "unknown"))
+    assert got == (None, "none", "unknown")
+
+
+def test_three_expected_requests_and_another_agents_lines_between_are_served():
+    lines = [said("a1", "glm-5.4"), said("b2", "kimi-k3")] * 3
+    assert by_agent(*lines) == ("glm-5.4", "gateway", "served")
+    assert by_agent(*lines, agent="b2", requested="kimi-k3") == (
+        "kimi-k3",
+        "gateway",
+        "served",
+    )
+
+
+@pytest.mark.parametrize(
+    "models_said,status",
+    [
+        (["claude-haiku-5-5", "claude-haiku-5-5"], "served"),
+        (["claude-haiku-5-5", "glm-5.4"], "substituted"),
+        (["unknown"], "unknown"),
+    ],
+)
+def test_a_call_that_asked_for_no_single_model_expects_the_first_one_named(
+    models_said, status
+):
+    text = log(*(said("a1", m) for m in models_said))
+    assert ledger.served(text, "a1", "haiku", "haiku")["status"] == status
+
+
+@pytest.mark.parametrize("agent", ["", "a 1", "../a", "a*", "a" * 65])
+def test_a_text_that_is_no_agent_id_is_refused(agent):
+    with pytest.raises(ledger.LedgerError) as exc:
+        ledger.served("", agent, "glm-5.4", "claude-gw-glm-5.4")
+    assert exc.value.token == "bad_value"
+
+
 def test_a_row_with_status_unknown_or_unserved_is_an_invalid_call(tmp_path):
     a = ledger.reserve(tmp_path, **base(card_ids=["a"]))
     b = ledger.reserve(tmp_path, **base(card_ids=["b"]))
