@@ -320,7 +320,11 @@ export T2Model02="claude-3-5-sonnet"                       # …slots are T2Mode
 export T2Model03="qwen2.5-coder"
 ```
 
-Model slots are read densely in order from `T2Model01`…`T2Model09` (max 9). Full
+Model slots are read densely in order from `T2Model01`…`T2Model09` (max 9). A job
+file whose `workers.models` list names real models uses those names in place of the
+slots; names starting with `lens-default-model-` are placeholders and leave the slots
+in use; the worker count is reduced to the number of usable names (a name that
+holds `glm` is never used). Full
 contract and resolution semantics: [Runbook](runbook.md#t2-proxy-env-contract-ac-017).
 
 ### 6b. Run

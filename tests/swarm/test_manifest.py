@@ -81,6 +81,13 @@ EXPECTED_TOP_LEVEL_FIELDS: tuple[str, ...] = (
     "accepted_prompt",
     "accepted_recipe_args",
     "accepted_delimiters",
+    "accepted_amalgamation_mode",
+    "accepted_status_policy",
+    "accepted_recipe",
+    "accepted_schema_version",
+    "accepted_salvage",
+    "accepted_base_url_env",
+    "accepted_api_key_env",
 )
 
 
@@ -446,3 +453,101 @@ def test_manifest_without_accepted_delimiters_key_loads_none() -> None:
     payload.pop("accepted_delimiters", None)
     assert "accepted_recipe_args" in payload
     assert from_json(Manifest, json.dumps(payload)).accepted_delimiters is None
+
+
+# The seven job settings saved for resume (sub-issue 1812).
+_SAVED_SETTING_KEYS = (
+    "accepted_amalgamation_mode",
+    "accepted_status_policy",
+    "accepted_recipe",
+    "accepted_schema_version",
+    "accepted_salvage",
+    "accepted_base_url_env",
+    "accepted_api_key_env",
+)
+
+
+def test_manifest_round_trips_saved_job_settings() -> None:
+    from superclaude.cli.swarm.models import StatusPolicy
+
+    manifest = Manifest(
+        accepted_amalgamation_mode="normalize",
+        accepted_status_policy=StatusPolicy(
+            floor=3, success_first=False, partial_threshold=3
+        ),
+        accepted_recipe="passthrough",
+        accepted_schema_version="2.0",
+        accepted_salvage=False,
+        accepted_base_url_env="MyUrl",
+        accepted_api_key_env="MyKey",
+    )
+    restored = from_json(Manifest, to_json(manifest))
+    assert restored == manifest
+    assert isinstance(restored.accepted_status_policy, StatusPolicy)
+    assert restored.accepted_salvage is False
+    assert restored.accepted_base_url_env == "MyUrl"
+
+
+def test_manifest_without_saved_job_settings_loads_none() -> None:
+    import json
+
+    payload = json.loads(to_json(Manifest()))
+    for key in _SAVED_SETTING_KEYS:
+        payload.pop(key, None)
+    assert "accepted_delimiters" in payload
+    restored = from_json(Manifest, json.dumps(payload))
+    assert [getattr(restored, key) for key in _SAVED_SETTING_KEYS] == [None] * 7
+
+
+def _preflight_record(tmp_path, change) -> dict:
+    import json
+
+    from superclaude.cli.swarm.commands import _build_spec_from_lens
+    from superclaude.cli.swarm.preflight import run_preflight
+
+    target = tmp_path / "target.py"
+    target.write_text("# target with sufficient non-whitespace content\n" * 5)
+    spec = _build_spec_from_lens("bare-review")
+    spec["target"]["path"] = str(target)
+    change(spec)
+    result = run_preflight(spec, output_dir=tmp_path / "out")
+    assert result.manifest_path is not None
+    return json.loads((tmp_path / "out" / "manifest.json").read_text())
+
+
+def test_preflight_writes_the_job_settings_into_the_record(tmp_path) -> None:
+    def change(spec: dict) -> None:
+        spec["amalgamation_mode"] = "normalize"
+        spec["status_policy"] = dict(floor=3, success_first=False, partial_threshold=3)
+        spec["normalization"]["recipe"] = "passthrough"
+        spec["normalization"]["schema_version"] = "2.0"
+        spec["normalization"]["on_parse_error"]["salvage"] = False
+        spec["transport"]["base_url_env"] = "MyUrl"
+        spec["transport"]["api_key_env"] = "MyKey"
+
+    record = _preflight_record(tmp_path, change)
+    assert record["contract_version"] == "1.0"
+    assert [record[key] for key in _SAVED_SETTING_KEYS] == [
+        "normalize",
+        dict(floor=3, success_first=False, partial_threshold=3),
+        "passthrough",
+        "2.0",
+        False,
+        "MyUrl",
+        "MyKey",
+    ]
+
+
+def test_preflight_record_of_a_default_job_holds_the_default_settings(tmp_path) -> None:
+    from superclaude.cli.swarm.commands import _build_spec_from_lens
+
+    record = _preflight_record(tmp_path, lambda spec: None)
+    assert [record[key] for key in _SAVED_SETTING_KEYS] == [
+        "normalize+merge",
+        dict(floor=2, success_first=True, partial_threshold=2),
+        _build_spec_from_lens("bare-review")["normalization"]["recipe"],
+        "1.0",
+        True,
+        "T2ProxyUrl",
+        "T2ProxyKey",
+    ]
