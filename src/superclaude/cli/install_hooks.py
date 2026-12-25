@@ -24,9 +24,12 @@ import json
 import os
 import re
 import shutil
-from datetime import datetime, timezone
+import stat
+import tempfile
 from pathlib import Path
 from typing import Tuple
+
+from .install_keep import _backup_target, backup_if_differs
 
 # Paths matched here are the script names that get deposited at ~/.claude/hooks/.
 # session-init.sh lives in src/superclaude/scripts/ (pre-existing single-script);
@@ -285,14 +288,27 @@ def _copy_scripts(
             failed.append(f"{dest_name}: source missing at {src}")
             continue
 
+        # copy2 writes through a link, so a link is tested before exists():
+        # a dangling one would otherwise create a file outside the hooks folder.
+        is_link = dest_file.is_symlink()
+        if is_link and not dest_file.exists():
+            failed.append(f"{dest_name}: is a dangling link; nothing written")
+            continue
+
         if dest_file.exists() and not force:
             skipped.append(dest_name)
             continue
 
         try:
+            # A linked script's file is somebody's own: save it when it differs.
+            saved = backup_if_differs(src, dest_file) if is_link else None
             shutil.copy2(src, dest_file)
             os.chmod(dest_file, 0o755)
-            copied.append(dest_name)
+            copied.append(
+                f"{dest_name} (linked file saved first as {saved})"
+                if saved
+                else dest_name
+            )
         except OSError as exc:
             failed.append(f"{dest_name}: {exc}")
 
@@ -341,9 +357,9 @@ def _merge_settings(
 
     if target_path.exists():
         # Backup BEFORE any write — preserves user's pre-install state.
-        backup_path = _backup_path(target_path)
+        backup_path = _backup_target(target_path)
         try:
-            shutil.copy2(target_path, backup_path)
+            _private_copy(target_path, backup_path)
         except OSError as exc:
             return (
                 False,
@@ -353,7 +369,7 @@ def _merge_settings(
 
         try:
             existing = json.loads(target_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
+        except (OSError, ValueError) as exc:  # unreadable, not UTF-8, or bad JSON
             return (
                 False,
                 (
@@ -514,28 +530,54 @@ def _registration_signature(reg: dict) -> tuple:
 
 
 def _atomic_write_json(target: Path, payload: dict) -> None:
-    """Write `payload` to `target` atomically via tempfile + os.replace."""
-    parent = target.parent
-    # Use a deterministic-prefix temp name in the same directory so os.replace
-    # is a same-filesystem operation (atomic on POSIX).
-    tmp = parent / f".{target.name}.tmp.{os.getpid()}"
+    """Write `payload` to `target` atomically via a private tempfile + os.replace.
+
+    A link stays a link: the file it points to is written, and that file's
+    missing folder is created. An existing file keeps its permission bits,
+    whatever the umask is; a new file gets mode 600, because a settings file
+    can hold keys.
+    """
+    resolved = Path(os.path.realpath(target))
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    mode = stat.S_IMODE(resolved.stat().st_mode) if resolved.exists() else 0o600
+    # mkstemp makes a private (mode 600) file in the same directory, so the
+    # content is unreadable by others until it is complete and os.replace is a
+    # same-filesystem operation (atomic on POSIX).
+    fd, tmp = tempfile.mkstemp(
+        dir=str(resolved.parent), prefix=f".{resolved.name}.tmp."
+    )
     try:
-        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, target)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(payload, indent=2) + "\n")
+        os.chmod(tmp, mode)
+        os.replace(tmp, resolved)
     finally:
-        # If os.replace succeeded, tmp no longer exists (rename). If it
-        # failed, clean up.
-        if tmp.exists():
+        # If os.replace succeeded, tmp no longer exists (rename). If anything
+        # failed, clean up; the original is unchanged.
+        if os.path.exists(tmp):
             try:
-                tmp.unlink()
+                os.unlink(tmp)
             except OSError:
                 pass
 
 
-def _backup_path(target: Path) -> Path:
-    # ISO-8601 with no colons (colons are problematic on some filesystems).
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    return target.with_suffix(target.suffix + f".bak.{stamp}")
+def _private_copy(source: Path, backup: Path) -> None:
+    """Copy a settings file to ``backup``, private from the moment it exists.
+
+    ``copy2`` writes the content first and sets the mode last, so the backup is
+    created first, with mode 600 and only if new: a name that is already taken,
+    also by a dangling link, raises and is left as it is. A copy that fails
+    removes only the file created here, and the error is raised again.
+    """
+    backup.touch(mode=0o600, exist_ok=False)
+    try:
+        shutil.copy2(source, backup)
+    except BaseException:
+        try:
+            backup.unlink()
+        except OSError:
+            pass
+        raise
 
 
 # ---------------------------------------------------------------------------

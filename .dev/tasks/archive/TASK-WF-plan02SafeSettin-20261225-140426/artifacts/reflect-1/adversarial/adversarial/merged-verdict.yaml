@@ -1,0 +1,144 @@
+# Provenance: This document was produced by /sc:adversarial
+# Base: reviewer-1-card (persona analyzer)
+# Merge date: 2026-12-25
+merge_method: "adversarial"
+verdict: "FAIL"
+convergence_score: 1.0
+base_variant: "reviewer-1-card"
+source_cards:
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml"
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml"
+merged_findings:
+  # Source: reviewer-1-card F1 (base), merged per Change 1
+  - id: "F1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MAJOR"
+    blocking: true
+    claim: "grep -rn _backup_path src/ tests/ must print nothing, but stale .pyc files under src/superclaude/cli/__pycache__ hold the name, so the check can fail on a correct change."
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 88, line_end: 88}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 169, line_end: 169}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 148, line_end: 148}
+    disposition:
+      status: "kept"
+      reason: "Confirmed by running the command in the executor's shell: grep is /usr/bin/grep, and today the search prints five 'binary file matches' lines for compiled files under __pycache__ on standard error, exit code 0. After a correct Task 2 the plain compiled files of install_hooks and install_user_setup still hold the old name, because the plan runs only pytest before plan line 88 and pytest writes its own compiled files. So acceptance check 3 gives a wrong answer for correct work at Task 2; at Task 6 it probably passes, because make verify-sync in Task 3 imports the package (Makefile:361). The reviewer-1-card advocate lowered the grade in Round 1 on the belief that grep was a wrapper that skips binary files; the run disproved that and both advocates graded it Blocking (Decision) in Round 2. The source has the same command (source line 148), so the fix is a deliberate one-option change to the source's check. INV-004: plan line 165 still points at the source's unfixed command. INV-002: a new name that contains the searched text would also match."
+      blocking_flag_correct: true
+      grade_after_debate: "Blocking (Decision)"
+      recommended_fix: "At plan lines 88 and 169 replace the command with grep -rnI '_backup_path' src/ tests/ and add at line 88: '-I skips compiled files; this is the source's check 3 with that one option added, because the source's command also reports stale compiled files under __pycache__'. At plan line 165 say the checks are run as restated below. At plan line 76 say that no new name in src/ or tests/ contains the text _backup_path."
+  # Source: reviewer-1-card F2 (base), merged per Change 1
+  - id: "F2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MINOR"
+    blocking: false
+    claim: "Plan says test_case_6_permission_denied now fails at the backup; it fails earlier at hooks_dir.mkdir (install_hooks.py:195-198) and never reaches the changed code."
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 84, line_end: 84}
+    disposition:
+      status: "kept"
+      reason: "Confirmed by both advocates and the fault-finder (INV-015): the fixture creates only home/.claude (tests/cli/test_install_hooks.py:146-147), the test makes it read-only (:468-469), and creating the hooks folder fails first (install_hooks.py:195-198). The test still passes and nothing rests on the sentence, so it is a false statement in the plan, not a blocker."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      recommended_fix: "At plan line 84 replace 'whose read-only folder now fails at the backup with a message that still contains 'could not'' with 'which keeps passing but does not reach the backup: its read-only folder makes creating the hooks folder fail first (install_hooks.py:195-198), with a message that contains 'could not''."
+  # Source: reviewer-1-card F3 (base), merged per Change 1
+  - id: "F3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MINOR"
+    blocking: false
+    claim: "The plan's list of unedited places saying hook scripts get no copy omits docs/getting-started/installation.md:746 and docs/developer-guide/technical-architecture.md:114."
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 30, line_end: 30}
+    disposition:
+      status: "kept"
+      reason: "Real, and larger than the card said: plan line 30 names 2 unedited places that still say hook scripts get no copy; both Round 2 advocates found the same 16 more by reading each line, and the fault-finder's wider search found no further one (INV-016). The list is the content of a statement the pull request makes, so it is a defect of substance; no required deliverable rests on it (the source's file list names only upgrading.md line 69). The stale text errs on the safe side."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      recommended_fix: "At plan line 30 replace the two-item list after 'were not edited:' with: README.md:68; docs/reference/troubleshooting.md:163; docs/user-guide/flags.md:358; docs/user-guide/how-we-work.md:3; docs/getting-started/installation.md:746; docs/developer-guide/technical-architecture.md:114; docs/onboarding/ironclaude-onboarding.html:510; docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:368, 1282, 1335, 1624, 1667, 1883, 1884, 1887, 1890; src/superclaude/core/HOW-WE-WORK.md:3; plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md:3. Say that the line numbers were read at head 445f042ad. None of them is edited, so Task 7 does not change."
+  # Source: reviewer-1-card F4 (base), merged per Change 1
+  - id: "F4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MINOR"
+    blocking: false
+    claim: "No test or acceptance check covers the rule that a linked hook script whose file cannot be saved first is not written and is reported as failed."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 94, line_end: 94}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 158, line_end: 158}
+    disposition:
+      status: "kept"
+      reason: "The same gap as reviewer-2-card F2; counted once. Not blocking, as this card graded it: plan line 158 states the safe behaviour, the copy sits in one try that catches the error (install_hooks.py:292-297) and the save helper raises before it returns (install_keep.py:50-52), and the source's own list of sixteen tests (source lines 154-171) holds no test for source line 94. Still a real gap on a path that can overwrite a user's own file: no planned check would notice a build that catches the save error and overwrites anyway. The test of Round 2 was probed by the fault-finder: it fails on today's code and on that wrong build (INV-007), its wrapper hits only the save (INV-006), and the stand-in for the shipped hooks holds the second script it checks (INV-008)."
+      blocking_flag_correct: true
+      grade_after_debate: "Medium"
+      merged_with: "reviewer-2-card F2"
+      recommended_fix: "Add a seventeenth test to Task 1 after plan line 63: test_linked_hook_script_whose_save_fails_is_not_written: hooks/freshness-pre-edit.sh is a live link to a file under tmp_path whose content differs from the shipped one and whose mode is 644; shutil.copy2 as seen by superclaude.cli.install_keep is wrapped: when the source argument is the link path it records the call and raises OSError('disk full'), every other call goes to the real function; then install_hooks(<tmp settings path>, force=True). Assert: the wrapper raised exactly once; the linked file's bytes are unchanged; its mode is still 644; the link is still a link to the same path; the result is False; the message contains 'freshness-pre-edit.sh: disk full'; hooks/freshness-post-read.sh is installed with the shipped content. At plan line 36 say 'the sixteen tests of the source's table and one more for source line 94'; at plan line 66 say seventeen; at plan line 168 name the new test with the two hook tests already there."
+  # Source: reviewer-2-card F1, merged per Change 2
+  - id: "F1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml"
+    severity: "MAJOR"
+    blocking: true
+    claim: "Blocking (Missing): the plan omits the required prohibition on parallel work with default-plugin/browser changes, unused-code removal and copy-loop consolidation, and omits the requirement that this work finishes first."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 198, line_end: 204}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 17, line_end: 30}
+    disposition:
+      status: "downgraded"
+      reason: "The omission is real: plan line 24 names issues 1773 and 1775 only and drops the rule of source lines 198-202. It is not blocking: the rule binds whoever schedules deliverables 3, 10 and 11, changes nothing this plan builds, tests or delivers, and is also written in those deliverables' own texts (03-pinned-plugin-and-browser.md:94, 10-remove-unused-code.md:73, 11-one-copy-loop.md:103-104). The card's own advocate withdrew the blocking flag in Round 1. The 'Drift' label is withdrawn too: this is an omission in a plan, not a departure in finished work."
+      blocking_flag_correct: false
+      blocking_after_debate: false
+      grade_after_debate: "Medium"
+      recommended_fix: "Add to Constraints: 'This work goes before deliverables 3 (pinned default plugin and browser install), 10 (remove unused code) and 11 (one copy loop) of issue 1766 and never runs alongside them, because they share files (source lines 198-202).'"
+  # Source: reviewer-2-card F2, merged per Change 3
+  - id: "F2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml"
+    severity: "MAJOR"
+    blocking: true
+    claim: "Blocking (Decision): linked-hook acceptance tests never exercise a failed backup of a live link, so acceptance can pass code that overwrites or changes permissions on the target after its backup fails."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 94, line_end: 96}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 62, line_end: 63}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md", line_start: 158, line_end: 170}
+    disposition:
+      status: "downgraded"
+      reason: "One defect with reviewer-1-card F4; counted once. The blocking flag was withdrawn by the card's own advocate in Round 1: following the plan's text gives safe code and no named check changes. The card's test is the agreed fix, made exact in Round 2 (see reviewer-1-card F4)."
+      blocking_flag_correct: false
+      blocking_after_debate: false
+      grade_after_debate: "Medium"
+      merged_with: "reviewer-1-card F4"
+  # Source: reviewer-2-card F3, merged per Change 4
+  - id: "F3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1766/.dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml"
+    severity: "MAJOR"
+    blocking: false
+    claim: "Medium: the inferred coverage table omits source clauses covering accepted limits, architecture, existing backup messages, completed-backup permissions, ordinary-hook behavior, manual-command restrictions and scope exclusions."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 8, line_end: 8}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 26, line_end: 27}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 35, line_end: 39}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 96, line_end: 96}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 175, line_end: 175}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md", line_start: 208, line_end: 212}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/artifacts/reflect-1/artifacts/inferred-requirements.md", line_start: 1, line_end: 68}
+    disposition:
+      status: "kept"
+      reason: "Most of the finding is about the review's own coverage table (artifacts/inferred-requirements.md), which is not part of the plan; the card itself says the absence 'is not itself evidence of missing implementation work'. That part is a Note. One clause in it is a real gap of the plan, graded Medium by both advocates: source line 175 says superclaude install, update and doctor are never run by hand on this machine; plan line 22 copies the first sentence of that source line and drops the second, and plan line 21 bans update and doctor --fix only against the real home. No task runs either command (the by-hand check at plan line 170 calls Python functions), so following the plan does nothing outside the source's limits (INV-012)."
+      blocking_flag_correct: true
+      grade_after_debate: "Note"
+      plan_point_grade: "Medium"
+      recommended_fix: "Add at the end of plan line 22: 'superclaude install, update and doctor are never run by hand on this machine.'"
+probe_followups:
+  # Source: invariant-probe.md INV-001, merged per Change 5
+  - id: "INV-001"
+    severity: "MEDIUM"
+    grade: "Medium"
+    summary: "shutil is one module object, so a wrapper for copy2 set through one module also catches the hook-script copy loop, which runs before the settings step (install_hooks.py:200, then :223). In the hook-step case of test_failed_backup_copy_leaves_no_partial_backup (plan line 52) a wrapper that raises on every call fails every script, so the result is False whatever the settings step does; a build that reports the settings step as successful after a failed backup would pass."
+    recommended_fix: "At plan lines 51 and 52 say that the wrapper acts only when the source argument of the copy is the settings file and passes every other call to the real function."
+  # Source: invariant-probe.md INV-009, merged per Change 5
+  - id: "INV-009"
+    severity: "LOW"
+    grade: "Medium"
+    summary: "Plan line 41 says the fixture replaces three source locators; it replaces four (tests/cli/test_install_hooks.py:123-138: _get_hooks_source, _get_hooks_scripts_source, _get_legacy_scripts_source, _get_hooks_source_root). With the fourth left out the hook step would read the real package's seed file and copy it into the temporary home, against 'no test reads or writes outside tmp_path' (plan line 66)."
+    recommended_fix: "At plan line 41 say four source locators and name them."
+  # Source: invariant-probe.md INV-013, merged per Change 5
+  - id: "INV-013"
+    severity: "LOW"
+    grade: "Note"
+    summary: "Source line 174 says every run, not only every test, sets the other path overrides; the by-hand run at plan line 170 sets HOME and explicit paths only. No effect on the three functions it calls."
+    recommended_fix: "Optional: at plan line 170 add CLAUDE_CONFIG_DIR pointing under $T."

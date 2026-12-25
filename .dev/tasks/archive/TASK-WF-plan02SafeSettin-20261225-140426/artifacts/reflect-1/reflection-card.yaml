@@ -1,0 +1,44 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-plan02SafeSettin-20261225-140426/TASK-WF-plan02SafeSettin-20261225-140426.md
+verdict: PASS-with-notes
+self_reported_confidence: 0.80
+coverage:
+  parsed_requirements: 0        # ID_REGEX (R-, REQ-, SPEC-, T-) finds no id in source.md; the C-0435 style ids do not match it
+  coverage_pct: null
+  inferred_requirements: 66     # INF-001..066, each cut verbatim from one source.md line (artifacts/inferred-requirements.md)
+  inferred_mapped: 55           # containment rule, 0.6 of the quote's content words inside one task
+  coverage_pct_union: 0.8333
+  S_dev_density: 0.1667
+  coverage_degraded: parsed-sparse   # 66 inferred rows against 0 parsed: Tier 1 may not stop (Step 1B.2b)
+  unmapped_requirements_union: [INF-003, INF-019, INF-020, INF-059, INF-060, INF-061, INF-062, INF-063, INF-064, INF-065, INF-066]
+  unmapped_reading:             # the orchestrator's reading of the 11 unmapped rows; the matcher itself stays string arithmetic
+    - "INF-003 (source.md:37, the retention script's own numbering loop) scores 0.53 against Task 1; Task 3 (tasklist line 96) states the loop."
+    - "INF-019 (source.md:75, the release note and its chmod command) scores 0.55; Task 8 states it (tasklist line 200)."
+    - "INF-020 (source.md:77, catch OSError and ValueError) scores 0.40; Task 5 states it (tasklist lines 136-137)."
+    - "INF-059, INF-060, INF-061, INF-063, INF-064, INF-065 (source.md:175-181) are stated in the plan's Constraints section (tasklist lines 19, 22, 29, 30), which is not a task item."
+    - "INF-062 (source.md:178, rerun the earlier deliverables' safety tests) is in Constraints (tasklist line 27) and in Task 4's second acceptance command (tasklist line 129)."
+    - "INF-066 (source.md:185, check issues 1773 and 1775 first) is in Constraints (tasklist line 24) with the shared-lines table of the grounding note."
+findings:
+  - id: F1
+    severity: medium
+    claim: "The source's cleanup rule (a taken backup name, also a dangling link, is reported and nothing is deleted) covers all three settings writers. Task 3 says only that the file this call created is deleted when the copy raises; it does not say what the retention script does when the name is held by a dangling link, and the test for a taken name in Task 1 runs only the hook step and the defaults step. A retention loop that tests the name with a link-following check and then deletes on any error could remove the link with no failing test."
+    citation: "source.md:41, 161; tasklist:53, 96, 101"
+  - id: F2
+    severity: note
+    claim: "After Task 6 a saved copy of a linked hook script can appear in the hooks folder. The clean-up commands of docs/getting-started/upgrading.md:476-479 do not list that folder, and Task 7 does not add it. The source's file list asks only for line 69."
+    citation: "source.md:91, 118; tasklist:181-182; docs/getting-started/upgrading.md:476-479"
+  - id: F3
+    severity: note
+    claim: "test_new_settings_file_is_private fails on today's code only when the run's umask lets others read (022); under umask 077 it passes today. Task 1 does not say the test sets the umask, so its failing-first evidence depends on the machine."
+    citation: "source.md:163; tasklist:55, 67"
+risks:
+  - "Task 4 makes every new file written through _atomic_write_json private, also the marketplace file of _write_catalog (install_user_setup.py:388); the plan states it. Read: the file is read by the same user."
+  - "Task 6 puts the saved path into the copied list entry; install_hooks prints each entry as it is (install_hooks.py:207-210), so no line outside :281-297 has to change."
+  - "backup_if_differs (install_keep.py:42-52) copies through the link and names the copy next to the link, so the saved copy lands in the hooks folder, not next to the user's own file."
+  - "_backup_target tests the name with exists(), which is false for a dangling link; the exclusive create then fails and the name is reported, as the source expects (the grounding note records the experiment)."
+  - "The by-hand check runs three installer functions with HOME set to a throwaway folder; install_hooks.py and install_user_setup.py read no CLAUDE_CONFIG_DIR for their own paths (grep: only install_user_setup.py:513-514, which removes it from a child's environment)."
+recommendations:
+  - "Say in Task 3 that the retention script reports a taken name, also one held by a dangling link, and deletes nothing; add the retention script to test_occupied_backup_name_is_reported or say why it is left out."
+  - "Set umask 022 inside test_new_settings_file_is_private so it fails first on every machine."
