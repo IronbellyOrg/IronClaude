@@ -1,0 +1,42 @@
+diff --git a/tests/cli/test_coordinator_standing_branch.py b/tests/cli/test_coordinator_standing_branch.py
+index 55b60313d..becdd53a6 100644
+--- a/tests/cli/test_coordinator_standing_branch.py
++++ b/tests/cli/test_coordinator_standing_branch.py
+@@ -333,6 +333,15 @@ def setup(repos, tmp_path, monkeypatch):
+         )
+         assert answer["reason"] in branch.REASONS
+         assert answer["engine_root"] == str(engine_root.resolve())
++        if answer["updated"]:
++            # every updated case: the head commit is the target commit, so no merge commit was made
++            target_commit = git(repos.clone, "rev-parse", "origin/master")
++            assert (
++                git(repos.clone, "rev-parse", "HEAD") == answer["to"] == target_commit
++            )
++            assert (
++                git(repos.clone, "rev-parse", "--abbrev-ref", "HEAD") == "Coordinator"
++            )
+         return answer
+ 
+     def lock_files() -> list[Path]:
+@@ -512,7 +521,7 @@ def test_update_checks_the_branch_again_once_the_locks_are_held(
+     repos, setup, monkeypatch
+ ):
+     repos.advance({"c.txt": "new\n"})
+-    before = git(repos.clone, "rev-parse", "HEAD")
++    before = snapshot(repos.clone)
+     real = branch.locked
+ 
+     @contextlib.contextmanager
+@@ -529,7 +538,11 @@ def test_update_checks_the_branch_again_once_the_locks_are_held(
+         "wrong-branch",
+     )
+     assert answer["branch"] == "other"
+-    assert git(repos.clone, "rev-parse", "other") == before
++    # head commit and file bytes unchanged; the checkout is on the branch the wrapper switched to
++    after = snapshot(repos.clone)
++    assert (after[0], after[1], after[2]) == (before[0], "other", before[2])
++    assert git(repos.clone, "rev-parse", "other") == before[0]
++    assert git(repos.clone, "rev-parse", "Coordinator") == before[0]
+     assert not [args for args in setup.calls if args[0] == "merge"]
+ 
+ 

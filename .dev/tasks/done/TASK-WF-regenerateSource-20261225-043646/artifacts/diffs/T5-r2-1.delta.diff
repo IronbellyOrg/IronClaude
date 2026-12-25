@@ -1,0 +1,12 @@
+diff --git a/tests/cli/test_coordinator_standing_branch.py b/tests/cli/test_coordinator_standing_branch.py
+index 4296462e0..737ac2d24 100644
+--- a/tests/cli/test_coordinator_standing_branch.py
++++ b/tests/cli/test_coordinator_standing_branch.py
+@@ -734,6 +734,7 @@ def test_branch_update_needs_a_target_and_an_existing_engine_root(
+     repos, setup, tmp_path
+ ):
+     base = ["branch-update", "--worktree-path", str(repos.clone)]
++    base += ["--state-home", str(setup.state_home), "--ledger", str(setup.ledger)]
+     no_target = run_command(*base, "--engine-root", str(setup.engine_root))
+     assert no_target.exit_code == 2 and "--target" in no_target.output
+     no_root = run_command(*base, "--target", "master")

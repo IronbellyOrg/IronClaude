@@ -1,0 +1,1 @@
+Q2b dependents not in the diff: none. Both files are new (src/superclaude/cli/coord_standing/branch.py and its test file); Grep for `coord_standing.branch`, `branch_state` and `from . import branch` over src/ and tests/ finds only the new test file.

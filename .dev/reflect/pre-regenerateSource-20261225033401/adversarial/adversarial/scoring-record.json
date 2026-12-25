@@ -1,0 +1,772 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "The criterion that all explicit source requirements are covered is met in Variant 1",
+     "evidence": "The findings block cites REQ-1368001 (F1) and REQ-1368003 (F2, F8), and 'Partial delivery is stated plainly (plan line 21)' covers the two workspace criteria.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "The criterion that edge cases and failure scenarios are addressed is met in Variant 1",
+     "evidence": "F4: 'The command's own time limit can kill a merge half way'; F8: 'A file deleted locally but not staged can silently come back'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "The criterion that dependencies and prerequisites are included is met in Variant 1",
+     "evidence": "F1 names the scheduled job as a dependency: 'The last recorded cron line (2026-12-23) runs the Coordinator checkout's own superclaude with --root /home/coder/workspaces/IronClaude'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "The criterion that success or completion criteria are defined is not met in Variant 1",
+     "evidence": "No evidence found: searched Findings F1 to F13 and 'Checked and found sound'; the card says what is wrong but not what a corrected plan must show for each finding to close.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "The criterion that what is out of scope is stated is met in Variant 1",
+     "evidence": "'Not checked: nothing was run, the live crontab was not read, and codegraph was not used.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "The criterion that freedom from factual errors is not met in Variant 1",
+     "evidence": "F4 says the previous commit is not reported 'against source line 75', but source line 75 is about new code that stops superclaude from starting; its own advocate corrected this in Round 2.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The criterion that the technical approaches are feasible is met in Variant 1",
+     "evidence": "'Both lock calls match the real signatures. A lock held by a test in the same process will conflict as the tests expect.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "The criterion that terminology is consistent and accurate is met in Variant 1",
+     "evidence": "Terms are defined once and reused: 'The git index is git's record of tracked files', 'The run ledger is the file listing active coordination runs'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "The criterion that there are no internal contradictions is met in Variant 1",
+     "evidence": "The verdict FAIL agrees with five findings marked Blocking, and each blocking flag in the findings block matches the prose grade of F1 to F13.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "The criterion that claims are supported by evidence is met in Variant 1",
+     "evidence": "Every finding cites plan lines, for example F2: 'Plan line 62' and 'Plan line 96', and F1 cites 'src/superclaude/cli/engine/worker.py:556-562'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "The criterion that the section ordering is logical is met in Variant 1",
+     "evidence": "Order: verdict, blocking findings F1 to F5, medium F6 to F12, note F13, then 'Checked and found sound', then the findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "The criterion that the hierarchy depth is consistent is met in Variant 1",
+     "evidence": "Three second-level sections ('Findings', 'Checked and found sound', 'Findings block') with bullets only below them.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "The criterion that sections are clearly separated by concern is met in Variant 1",
+     "evidence": "Defects are under 'Findings' and confirmed-sound items under 'Checked and found sound'; neither list mixes the two.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "The criterion that navigation aids are present is met in Variant 1",
+     "evidence": "Finding ids F1 to F13 and cross-references such as 'This confirms the first-pass card's T1-F1'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The criterion that the conventions of a review card are followed is met in Variant 1",
+     "evidence": "Verdict line, confidence line, graded findings, a findings-v2 block with one line per finding and a model self-report line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "The criterion that the language is unambiguous is met in Variant 1",
+     "evidence": "F2: 'Consequence: every update raises before git runs.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "The criterion that statements are concrete is met in Variant 1",
+     "evidence": "F1: 'The plan locks the Coordinator checkout's path instead (plan line 96).'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "The criterion that each section has a clear purpose is met in Variant 1",
+     "evidence": "Each finding opens with a one-sentence statement, for example 'F3 ... The start check can test the wrong copy of superclaude.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "The criterion that domain terms are defined on first use is met in Variant 1",
+     "evidence": "'The \"engine tick\" is the job cron starts every minute'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "The criterion that decision points are clearly identified is met in Variant 1",
+     "evidence": "'The plan should not be executed as written.' and five findings marked Blocking with their ground.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "The criterion that at least 3 risks with probability and impact are identified is not met in Variant 1",
+     "evidence": "No evidence found: searched F1 to F13; consequences are given but no probability for any risk.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "The criterion that a mitigation is given for each risk is not met in Variant 1",
+     "evidence": "No evidence found: searched F1 to F13; most findings state the defect and consequence and name no correction.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "The criterion that failure modes and recovery are addressed is met in Variant 1",
+     "evidence": "F4: 'the checkout that scheduled jobs run can be left with mixed old and new files and a leftover git lock' and 'The limits text names the leftover lock but not the mixed files'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "The criterion that external dependencies and their failures are considered is met in Variant 1",
+     "evidence": "F12 covers a fetch from the remote that times out; F1 covers the scheduled job that keeps running.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "The criterion that a validation mechanism for risk detection is included is met in Variant 1",
+     "evidence": "F3: 'No test runs the default check against broken code.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "The criterion that boundary conditions for collections are addressed is not met in Variant 1",
+     "evidence": "No evidence found: searched F1 to F13 for an empty, single or maximum case of a collection.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "The criterion that state interactions across component boundaries are handled is met in Variant 1",
+     "evidence": "F1: the update's lock key and the scheduled job's lock key differ, so 'the job keeps starting and running while the merge changes its code'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "The criterion that guard condition gaps are identified is met in Variant 1",
+     "evidence": "F7: 'The branch is not checked again once the locks are held.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "The criterion that count divergence scenarios are covered is met in Variant 1",
+     "evidence": "F2: 'the first argument is -c', a position error against the 'one of six git commands' rule.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "The criterion that interaction effects are considered is met in Variant 1",
+     "evidence": "F9: 'holding the lock across the merge and an unbounded-value start check can make --add calls time out'.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "The criterion that all explicit source requirements are covered is met in Variant 1",
+     "evidence": "F1 refs 'REQ-1368001', F8 refs 'REQ-1368003', and the sound list says 'the two owner questions are left open (plan lines 23-25, 96)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "The criterion that edge cases and failure scenarios are addressed is met in Variant 1",
+     "evidence": "F12: 'A fetch that times out has two different outcomes'; F7: a branch switch during the lock wait.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "The criterion that dependencies and prerequisites are included is met in Variant 1",
+     "evidence": "F9 names the scheduled ledger job and F3 the documented install path '/home/coder/.local/bin/superclaude'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "The criterion that success or completion criteria are defined is not met in Variant 1",
+     "evidence": "No evidence found: searched F1 to F13; F2 says only 'A builder must change the filter in a way the plan does not define'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "The criterion that what is out of scope is stated is met in Variant 1",
+     "evidence": "'T1-F8 (an outer cron lock on the ledger job) rests on a crontab line I could not check.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "The criterion that freedom from factual errors is not met in Variant 1",
+     "evidence": "F5 is headed 'cannot fail as described', which its own advocate withdrew in Round 2 as stronger than an unrun claim supports.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The criterion that the technical approaches are feasible is met in Variant 1",
+     "evidence": "F2: 'Accepting any -c setting would open the closed list' is a workable constraint on the repair.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "The criterion that terminology is consistent and accurate is met in Variant 1",
+     "evidence": "'fast-forward (moving the branch forward without a merge commit)' is defined in F8 and used with that meaning.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "The criterion that there are no internal contradictions is met in Variant 1",
+     "evidence": "The findings block has blocking true for F1 to F5 and false for F6 to F13, the same split as the headings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "The criterion that claims are supported by evidence is met in Variant 1",
+     "evidence": "F9 cites 'src/superclaude/cli/sweep/ledger.py:697' and 'lines 802-813'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "The criterion that the section ordering is logical is met in Variant 1",
+     "evidence": "The blocking findings come before the medium ones and the machine block comes last.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "The criterion that the hierarchy depth is consistent is met in Variant 1",
+     "evidence": "No heading below level two and no orphaned subsection.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "The criterion that sections are clearly separated by concern is met in Variant 1",
+     "evidence": "'On the rest of the first-pass card' is kept apart from the findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "The criterion that navigation aids are present is met in Variant 1",
+     "evidence": "'INF-026 has the timeout exception in F4' links the sound list to a finding.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The criterion that the conventions of a review card are followed is met in Variant 1",
+     "evidence": "'verdict: FAIL', 'confidence: 0.9' and 'reviewer_model_self_report' frame the card.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "The criterion that the language is unambiguous is met in Variant 1",
+     "evidence": "Uncertainty is labelled, not vague: 'I reasoned it from git's behaviour and did not run it.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "The criterion that statements are concrete is met in Variant 1",
+     "evidence": "F10: 'It searches only src/superclaude/ (plan line 128).'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "The criterion that each section has a clear purpose is met in Variant 1",
+     "evidence": "The opening paragraph states the verdict reason in three clauses.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "The criterion that domain terms are defined on first use is met in Variant 1",
+     "evidence": "'The git index is git's record of tracked files.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "The criterion that decision points are clearly identified is met in Variant 1",
+     "evidence": "F1 to F5 each carry '(Safety)' or '(Decision)' as the decision ground.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "The criterion that at least 3 risks with probability and impact are identified is not met in Variant 1",
+     "evidence": "No evidence found: searched Findings and the opening paragraph for a likelihood statement.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "The criterion that a mitigation is given for each risk is not met in Variant 1",
+     "evidence": "No evidence found: F4, F7, F8 and F12 give no mitigation.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "The criterion that failure modes and recovery are addressed is met in Variant 1",
+     "evidence": "F9: 'can make --add calls time out and fail to record a run'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "The criterion that external dependencies and their failures are considered is met in Variant 1",
+     "evidence": "F3: the documented call line uses a copy of superclaude outside the checkout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "The criterion that a validation mechanism for risk detection is included is met in Variant 1",
+     "evidence": "F5: the byte comparison 'would pass with the protective options removed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "The criterion that boundary conditions for collections are addressed is not met in Variant 1",
+     "evidence": "No evidence found: F5 says the word count 'proves only that the word appears' but names no single-element case.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "The criterion that state interactions across component boundaries are handled is met in Variant 1",
+     "evidence": "F9: the ledger lock held by the update against the '--add' path of another process.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "The criterion that guard condition gaps are identified is met in Variant 1",
+     "evidence": "F2: the filter raises when the first argument 'is not one of six git commands'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "The criterion that count divergence scenarios are covered is met in Variant 1",
+     "evidence": "F12: one event, 'two different outcomes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "The criterion that interaction effects are considered is met in Variant 1",
+     "evidence": "F7: the lock wait of 'up to 10 seconds' combined with a branch switch.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 5,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 25,
+   "denominator": 30,
+   "qual_score": 0.8333333333333334,
+   "quant_score": 0.865,
+   "variant_score": 0.8491666666666666,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "The criterion that all explicit source requirements are covered is met in Variant 2",
+     "evidence": "'Coverage reviewed: all 3 formal requirement rows and all 34 supplied inferred rows, plus the six tasks' acceptance lists.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "The criterion that edge cases and failure scenarios are addressed is met in Variant 2",
+     "evidence": "F4: fixtures 'do not require a tracked file with unchanged contents but changed file metadata'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "The criterion that dependencies and prerequisites are included is met in Variant 2",
+     "evidence": "'The plan names the separate workspace-script dependency and does not claim that workspace automation is complete.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "The criterion that success or completion criteria are defined is not met in Variant 2",
+     "evidence": "No evidence found: searched F1 to F6; only F1 says what a corrected plan must show ('must describe one compatible argument layout').",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "The criterion that what is out of scope is stated is met in Variant 2",
+     "evidence": "'Completed-implementation adherence is not scored: this is a pre-execution review'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "The criterion that freedom from factual errors is not met in Variant 2",
+     "evidence": "F5 says the planned search misses 'hooks', but package hooks sit under src/superclaude/hooks, which the search covers; its own advocate conceded this in Round 2.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The criterion that the technical approaches are feasible is met in Variant 2",
+     "evidence": "F1: 'The fixed options, command validation and recording test must describe one compatible argument layout.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "The criterion that terminology is consistent and accurate is met in Variant 2",
+     "evidence": "'Drift' is used for all six rows of the deviation table and in the adherence summary with one meaning.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "The criterion that there are no internal contradictions is not met in Variant 2",
+     "evidence": "The deviation table calls F4 and F5 'Blocking (Decision)' and gives the same rows Severity MEDIUM.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "The criterion that claims are supported by evidence is met in Variant 2",
+     "evidence": "Every finding ends with 'Evidence:' and absolute paths with line numbers, for example plan ':62', ':96', ':100', ':111'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "The criterion that the section ordering is logical is met in Variant 2",
+     "evidence": "Order: verdict, findings, sound list, deviation table, adherence summary, notes, findings block.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "The criterion that the hierarchy depth is consistent is met in Variant 2",
+     "evidence": "Six second-level sections and no deeper heading.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "The criterion that sections are clearly separated by concern is met in Variant 2",
+     "evidence": "'Findings', 'Checked and found sound', 'Deviations', 'Adherence summary' and 'Notes' each hold one kind of content.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "The criterion that navigation aids are present is met in Variant 2",
+     "evidence": "The deviation table lists F1 to F6 with location and evidence columns.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The criterion that the conventions of a review card are followed is met in Variant 2",
+     "evidence": "Verdict line, confidence line, graded findings, a findings-v2 block with one line per finding and a model self-report line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "The criterion that the language is unambiguous is met in Variant 2",
+     "evidence": "F1: 'Following both instructions prevents a successful update'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "The criterion that statements are concrete is met in Variant 2",
+     "evidence": "F1: 'that argument is -c, which is forbidden'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "The criterion that each section has a clear purpose is met in Variant 2",
+     "evidence": "Each finding opens with a bold one-sentence statement, for example 'the Git command gate rejects the planned update call'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "The criterion that domain terms are defined on first use is not met in Variant 2",
+     "evidence": "No evidence found: searched F1 to F6 and the sound list; 'index', 'gate' and 'Drift' are used without a definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "The criterion that decision points are clearly identified is met in Variant 2",
+     "evidence": "'verdict: FAIL' with five findings marked 'Blocking (Decision)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "The criterion that at least 3 risks with probability and impact are identified is not met in Variant 2",
+     "evidence": "No evidence found: searched F1 to F6; no probability is given for any risk.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "The criterion that a mitigation is given for each risk is not met in Variant 2",
+     "evidence": "No evidence found: searched F2, F3, F4 and F6; they state the defect and name no correction.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "The criterion that failure modes and recovery are addressed is not met in Variant 2",
+     "evidence": "No evidence found: searched F1 to F6 and Notes; no interrupted update, timeout or recovery is discussed.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "The criterion that external dependencies and their failures are considered is met in Variant 2",
+     "evidence": "F2: 'the relevant engine job remains free to run during the update'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "The criterion that a validation mechanism for risk detection is included is met in Variant 2",
+     "evidence": "F3: 'The injected failing check and patched-default test prove exit handling, but not that the default checks the updated code.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "The criterion that boundary conditions for collections are addressed is met in Variant 2",
+     "evidence": "F4: 'Removing those assertions from all but one test still satisfies the named check', the single-element case of the set of state tests.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "The criterion that state interactions across component boundaries are handled is met in Variant 2",
+     "evidence": "F2: 'The plan names the lock after the checkout being updated. The real engine names its lock after the folder it scans.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "The criterion that guard condition gaps are identified is met in Variant 2",
+     "evidence": "F1: the gate 'accepts exactly six command names' and the update call puts another argument first.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "The criterion that count divergence scenarios are covered is met in Variant 2",
+     "evidence": "F1: 'accepts exactly six command names'; F4: 'one occurrence'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "The criterion that interaction effects are considered is met in Variant 2",
+     "evidence": "F1: 'Following both instructions prevents a successful update and makes the successful-update acceptance cases fail.'",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "The criterion that all explicit source requirements are covered is met in Variant 2",
+     "evidence": "'The two workspace-wide criteria remain explicitly partial, as the replacement specification permits.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "The criterion that edge cases and failure scenarios are addressed is met in Variant 2",
+     "evidence": "F5: 'A caller added in the repository's scripts or workflow configuration would leave this acceptance check green'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "The criterion that dependencies and prerequisites are included is met in Variant 2",
+     "evidence": "F2 names the scheduled engine job whose lock the update must share.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "The criterion that success or completion criteria are defined is not met in Variant 2",
+     "evidence": "No evidence found: F2, F3, F4 and F6 state no closing condition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "The criterion that what is out of scope is stated is met in Variant 2",
+     "evidence": "'No commands or tests were run, no files were changed, and no real Coordinator checkout or external repository was opened.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "The criterion that freedom from factual errors is not met in Variant 2",
+     "evidence": "'The ledger-lock limitation is disclosed' is called sound, while the scheduled job that runs Coordinator code is the --add form, which holds the lock for its whole read and write (src/superclaude/cli/sweep/ledger.py:697-719).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The criterion that the technical approaches are feasible is met in Variant 2",
+     "evidence": "F5: the exclusion 'needs to distinguish its definition and intended command entry point from an unintended automatic caller'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "The criterion that terminology is consistent and accurate is met in Variant 2",
+     "evidence": "'the gate' is used the same way in F1 and in the sound list.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "The criterion that there are no internal contradictions is not met in Variant 2",
+     "evidence": "F4 is headed 'Blocking (Decision)' in the findings and 'MEDIUM' in the Severity column of the table.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "The criterion that claims are supported by evidence is met in Variant 2",
+     "evidence": "F2 cites 'src/superclaude/cli/engine/worker.py:556-562' and says 'I confirmed the lock mechanism in source'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "The criterion that the section ordering is logical is met in Variant 2",
+     "evidence": "The findings come before the table that classifies them.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "The criterion that the hierarchy depth is consistent is met in Variant 2",
+     "evidence": "Every table and list sits directly under a second-level heading.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "The criterion that sections are clearly separated by concern is met in Variant 2",
+     "evidence": "Limits of the review are kept in 'Notes', apart from the findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "The criterion that navigation aids are present is met in Variant 2",
+     "evidence": "Sound-list items point back to findings: 'successful execution still depends on resolving F1'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The criterion that the conventions of a review card are followed is met in Variant 2",
+     "evidence": "'verdict: FAIL', 'confidence: 0.94' and 'reviewer_model_self_report' frame the card.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "The criterion that the language is unambiguous is met in Variant 2",
+     "evidence": "F4: 'No Git experiment was run; the false-pass problem in the word-count check follows directly from its definition.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "The criterion that statements are concrete is met in Variant 2",
+     "evidence": "F5: 'The test searches only the package source directory and excludes the updater's own directory.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "The criterion that each section has a clear purpose is met in Variant 2",
+     "evidence": "Each sound-list item opens with a bold claim.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "The criterion that domain terms are defined on first use is not met in Variant 2",
+     "evidence": "No evidence found: 'index-preservation' and 'metadata-refresh challenge' in F4 are not explained.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "The criterion that decision points are clearly identified is met in Variant 2",
+     "evidence": "F1 names what must change: 'must describe one compatible argument layout'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "The criterion that at least 3 risks with probability and impact are identified is not met in Variant 2",
+     "evidence": "No evidence found: the deviation table has a Severity column but no likelihood.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "The criterion that a mitigation is given for each risk is not met in Variant 2",
+     "evidence": "No evidence found: only F1 and F5 point to a correction.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "The criterion that failure modes and recovery are addressed is not met in Variant 2",
+     "evidence": "No evidence found: its own advocate conceded in Round 2 that it 'missed the interruption case'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "The criterion that external dependencies and their failures are considered is met in Variant 2",
+     "evidence": "F3: 'a separate, unchanged installation imports successfully'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "The criterion that a validation mechanism for risk detection is included is met in Variant 2",
+     "evidence": "F2: 'The planned tests take the same checkout-derived lock as the updater, so they pass'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "The criterion that boundary conditions for collections are addressed is met in Variant 2",
+     "evidence": "F4: 'Counting one occurrence of index anywhere in the test file cannot establish that every state test contains' the assertion.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "The criterion that state interactions across component boundaries are handled is met in Variant 2",
+     "evidence": "F3: the interpreter that runs the updater against the code of the supplied checkout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "The criterion that guard condition gaps are identified is met in Variant 2",
+     "evidence": "F5: the exclusion of the updater's own directory has no guard against an automatic caller inside it.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "The criterion that count divergence scenarios are covered is met in Variant 2",
+     "evidence": "F4: 'every state test' against 'a number above 0'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "The criterion that interaction effects are considered is met in Variant 2",
+     "evidence": "F6: the unchanged old sentence 'contradicts its new update section'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 3,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 2,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 23,
+   "denominator": 30,
+   "qual_score": 0.7666666666666667,
+   "quant_score": 0.9545454545454546,
+   "variant_score": 0.8606060606060606,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-1-original"
+}

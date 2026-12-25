@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-regenerateSource-20261225-043030
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 3, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 043042d49904aabad52665d5537f297444a2d67eaa5717b61661ac788be274b0
+status: success
+slug: TASK-WF-regenerateSource-20261225-043646
+plan_path: ./TASK-WF-regenerateSource-20261225-043646.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+reflect_status: "partial (scoped re-review 4 of 4: PASS, changed lines + prior blockers)"
+reflect_report_path: .dev/reflect/pre-regenerateSource-20261225043646-r4/REPORT.md
+handoff_mode: none
+handoff_status: not-requested
+unresolved:
+  - "Medium findings left as follow-up candidates, not repaired (rule: one Medium pass only): FR-2, FR-3, FR-4 of .dev/reflect/pre-regenerateSource-20261225043030-final/REPORT.md; R4-1, R4-2 of .dev/reflect/pre-regenerateSource-20261225043646-r4/REPORT.md; R3-1 to R3-4 of .dev/reflect/pre-regenerateSource-20261225042104-r3/REPORT.md (graded Medium in its text, MINOR in its findings block)."
+  - "The Medium pass read its six ids (F7 to F12) from .dev/reflect/pre-regenerateSource-20261225033401/adversarial/merged-reflection-card.md, because that review's REPORT.md has no findings block; medium-ids counted the same six again as unreadable."
+  - "Two owner questions are open (what 'follow master' means; whether an update may change code that scheduled jobs run). The plan builds nothing that depends on them: no default target, no merge commit, nothing switched on."
+  - "The local-deletion check (any tracked file deleted and not staged stops the update) is broader than the coordinator's 'skip only when the update touches the file'; chosen by the worker because git 2.47.3 writes such a file back without refusing (observed on a temporary repository). To be confirmed with the plan approval."
