@@ -1,0 +1,35 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261224-063734
++slug: TASK-WF-issueSummary-20261224-064144
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-24"
+@@ -77,7 +77,7 @@
+ - Without `--live`, no route is ever `answer`, for marker and dispatch rows alike.
+ - A dispatch row whose stored `dispatch` is empty is accepted when the proof holds, and a row with a stored id but no proof gives `not_dispatch`.
+ - The category, quality, reserved-action, pick and confidence checks give the same tokens as before for a proven row; `test_the_checks_run_in_the_documented_order` includes `person_typed` and `no_terminal`, and a released worker never gets the route `answer`.
+-- `tests/asks/test_decision_decide_docs.py` pins the new token count and passes; the other `route` tests and `tests/asks/test_decision_shadow.py` pass with the proof stubbed where they call the command.
++- `tests/asks/test_decision_decide_docs.py` pins the new token count and passes; in `tests/asks/test_decision_decide_route.py` the seventeen-token list (lines 98-117), the marker case (lines 128-130) and the live marker escalation (lines 335-339) change with the rule (B2); the other `route` tests and `tests/asks/test_decision_shadow.py` pass with the proof stubbed where they call the command, in the commands file also lines 462-489 and 527-544 (B3).
+ - The seven saved requests under `.dev/decide/20261223T0621*` of the Coordinator checkout are rerun with this code, `route <ask id> --run-dir <folder> --dry-run`, with the seven output lines saved in ./artifacts/t3-rerun.log. Each question whose session holds a dispatch preamble of a Dispatch in the current Run gives a reason later than `not_dispatch`, a released or retired worker included. Run `20261223T062122Z-q-e7cdb9` is expected to give `not_dispatch`: its terminal was re-tasked by a typed message and holds no assignment, so nothing ties it to a worker; the pull request then says `Refs`, not `Fixes`, unless the coordinator says the criterion is met. The rerun needs a session bound to the coordinator's Run; a session that may not read Orca asks the coordinator to run it.
+ - Start state: coordinator session in the Coordinator checkout, Run bound to its terminal; id: Run id from `orca orchestration run-current` (`src/superclaude/cli/sweep/probes.py:609`); expected: a proven worker row passes `not_dispatch`; evidence: ./artifacts/t3-rerun.log
+ - Start state: session with no Run bound, for example an owner's plain session; id: none found; expected: `not_dispatch`; evidence: the no-Run case of `tests/asks/test_decision_decide_commands.py`
+@@ -94,11 +94,11 @@
+ 
+ Acceptance criteria:
+ - Tests in `tests/asks/test_decision_decide_reply.py` show the typed line is one line, starts with `[coordinator] `, names the question's code, says it is Decide's recommendation and not an owner decision, holds none of the removed characters for a rationale that holds them all, and is not a person's reply to `_is_human_reply`, plain or pasted.
+-- Tests in `tests/asks/test_decision_decide_commands.py` cover each refusal of `type-answer`, that a second call types nothing, that the send is one argument list, a successful read-back (plain and pasted) that `sent` then lists, `not_read_back`, and both or neither of the two `delivered` flags.
+-- The send is visible to the call-site inventory: its runner name is added to `RUNNERS` in `tests/engine/callsites.py`, to `CALLS` and `SEND_SITES` in `tests/engine/test_callsite_inventory.py`, and `ASK_TYPE` to `ASK_POLICIES` in `tests/engine/test_callsite_static.py`; the tests under `tests/engine/` pass.
++- Tests in `tests/asks/test_decision_decide_commands.py` cover each refusal of `type-answer`, that a second call types nothing, that the send is one argument list, a successful read-back (plain and pasted) that `sent` then lists, `not_read_back`, and both or neither of the two `delivered` flags. Tests of that file that pin old behaviour change: the nine-subcommand list (lines 140-157), the "Send it or relay the question" text on marker rows (lines 710-734) and the `reply-text --kind decide` tests (lines 462-489 and 527-544), which need the proof stubbed (B3).
++- The send is visible to the call-site inventory: its runner name is added to `RUNNERS` in `tests/engine/callsites.py`, to `CALLS` and `SEND_SITES` in `tests/engine/test_callsite_inventory.py`, `ASK_TYPE` to `POLICIES` there (B4), and `ASK_TYPE` to `ASK_POLICIES` in `tests/engine/test_callsite_static.py`; the tests under `tests/engine/` pass. The screen read is a second Orca call with its own `CALLS` row there, and the terminal handle pattern of `ASK_TYPE` is strict, so it does not match the paid harness's read (`tests/paid/harness.py:521`) (F1).
+ - A dispatch row's `delivered --message-id` behaves as before.
+ - The `type-answer` screen cases use real captures (idle, typed text, grey suggestion, busy, permission prompt); only the idle one types. A session that may not read Orca asks the coordinator for the captures (A1).
+-- Real captures of a bare shell, one of them with `❯` as its prompt mark, refuse `not_idle` (P2).
++- Real captures of a bare shell, one of them with `❯` as its prompt mark and one from a pane right after Claude exits, with any leftover input box above the shell prompt (F2), refuse `not_idle` (P2).
+ - Start state: coordinator session, a routed `type` answer for a worker whose terminal is idle; id: Run id from `orca orchestration run-current` (`src/superclaude/cli/sweep/probes.py:609`), terminal handle from the worker list; expected: the line is typed once and `delivered --read-back` records only after it is in the transcript; evidence: the type-answer and read-back cases of `tests/asks/test_decision_decide_commands.py`
+ 
+ ## Phase 3: Written rules

@@ -28,6 +28,10 @@ ASKS_MAY_IMPORT = {
     # asks/module.py, inside ``process`` (issue 1399): the engine module finds the coordinator Run with the
     # watcher's lookup; imported there because ``coord_watch.target`` imports ``asks.relay``
     "superclaude.cli.coord_watch.target",
+    # asks/decide_worker.py (issue 1685): the worker list and tab records that prove who asked
+    "superclaude.cli.coord_standing.evidence",
+    "superclaude.cli.coord_standing.owned",
+    "superclaude.cli.coord_standing.store",
     "superclaude.cli.engine.allowlist",  # asks/module.py policies (Task 15)
     "superclaude.cli.engine.clock",
     "superclaude.cli.engine.contract",  # asks/module.py (Task 10)

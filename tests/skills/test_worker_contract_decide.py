@@ -6,6 +6,7 @@ the paragraph; removing any one fails the check. The two S14 sentences stay as t
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -31,14 +32,25 @@ ORDER_SENTENCE = "No order changes WC-3 and WC-13"
 
 # name -> the words of the paragraph that carry one rule
 PINNED = {
-    "draft-only phase": (
-        "Until the owner's own chat words allow live answering, every result is a draft"
+    # issue 1685: live answering is on, with one screen-question exception for a proven worker
+    "live answering is on": "Live answering is on (issue 1685; owner, chat, 2026-12-24:",
+    "route runs live": "so `route` runs with `--live`",
+    "S14 rule stands": (
+        "the S14 rule above stands, with its one exception for a proven worker's screen question"
     ),
-    "S14 rule unchanged": "the S14 rule above is unchanged",
     "trial exception next to the rule": (
-        "the S14 rule above is unchanged. One exception, while the side-by-side trial is on "
+        "screen question. One exception, while the side-by-side trial is on "
         "(`superclaude asks decide shadow-status` prints `on`; issue 917)"
     ),
+    "probe before typing": (
+        "the coordinator first probes the terminal and goes on only when it positively shows "
+        "an idle, empty prompt"
+    ),
+    "a refusal types nothing": (
+        "When the probe or `type-answer` refuses, nothing is typed and the question goes to "
+        "the person."
+    ),
+    "never typed again": "and nothing is typed again",
     "held back, then shown": (
         "tells the person that a Decide draft exists and is held back, and shows the draft "
         "itself right after the person's answer"
@@ -48,15 +60,13 @@ PINNED = {
     ),
     "records through route": "through `superclaude asks decide route`",
     "three kinds and the live condition": (
-        "a Decide recommendation (only after those words are recorded and only when "
-        "`route --live` printed `answer`)"
+        "a Decide recommendation (only when `route --live` printed `answer`)"
     ),
     "cited fact label": 'a cited fact labelled "Not an owner decision"',
     "owner words with channel and date": (
         "the owner's recorded words quoted with channel and date"
     ),
-    "fact or owner needs no live words": "(a fact or owner reply needs no live words)",
-    "only a Decide answer waits": "only after those words are recorded",
+    "fact or owner needs no route": "(a fact or owner reply needs no `route` result)",
     "Decide label and report duty": (
         "A Decide answer is labelled as Decide's, shown to the person in the next report "
         "so it can be overruled"
@@ -67,7 +77,7 @@ PINNED = {
     ),
     "stays with the person": (
         "A Ruling, a grant row, a plan approval, a permission prompt, a merge, push or "
-        "other outward action, and every screen question stay with the person"
+        "other outward action, and every other screen question stay with the person"
     ),
     "worker evidence check": (
         "The receiving worker validates that cited evidence exists and says what is claimed"
@@ -141,3 +151,55 @@ def test_the_two_s14_sentences_still_occur_exactly_as_before():
 def test_the_paragraph_never_says_a_decide_answer_settles_a_screen_question():
     body = paragraph(contract())
     assert "settles" not in body.replace("not a settlement", "")
+
+
+def test_a_decide_reply_is_never_copied_into_a_terminal():
+    """The copy steps do not check whether the person typed there (issue 1685, final review)."""
+    text = contract()
+    block = text[text.index("**Answers and acks.**") : text.index("The typed copy is")]
+    lines = block.splitlines()
+    bullet = (
+        "- A reply that carries a Decide answer, sent with `orca orchestration reply`, "
+        "is never copied into a terminal either"
+    )
+    line = next(ln for ln in lines if ln.startswith(bullet))
+    assert "A1b and A3 type nothing for it" in line
+    assert "while A2 and A4 still run" in line
+    assert "This does not limit `superclaude asks decide type-answer`" in line
+    for step in ("A1b", "A3"):
+        row = next(ln for ln in lines if ln.startswith(f"- {step},"))
+        assert f"a Decide answer: {step} types nothing for it." in row
+    # the Ruling sentence beside it is unchanged
+    ruling = (
+        "- A reply that carries a relayed Ruling is never copied into a terminal: A1b"
+    )
+    assert any(ln.startswith(ruling) for ln in lines)
+
+
+# A text the contract quotes for the coordinator to type, and the first line of its two typed blocks.
+QUOTED_TYPED = re.compile(r'(?:L2|Interrupt with|Typed:) "([^"]+)"')
+TYPED_BLOCKS = ("The typed copy is one line:", "The nudge, typed with")
+
+
+def untagged_typed_texts(text: str) -> list[str]:
+    """Typed texts that would be read as the person's words (issue 1685)."""
+    quoted = QUOTED_TYPED.findall(text)
+    assert len(quoted) == 4, quoted
+    blocks = [
+        text[text.index(lead) :].split("```text\n", 1)[1].splitlines()[0]
+        for lead in TYPED_BLOCKS
+    ]
+    return [t for t in (*quoted, *blocks) if not t.startswith("[coordinator")]
+
+
+def test_every_typed_text_of_the_contract_starts_as_the_coordinators():
+    assert untagged_typed_texts(contract()) == []
+
+
+@pytest.mark.parametrize("index", range(4))
+def test_a_quoted_typed_text_without_the_prefix_is_seen(index):
+    text = contract()
+    match = list(QUOTED_TYPED.finditer(text))[index]
+    bare = match[1].removeprefix("[coordinator] ")
+    broken = text[: match.start(1)] + bare + text[match.end(1) :]
+    assert untagged_typed_texts(broken) == [bare]

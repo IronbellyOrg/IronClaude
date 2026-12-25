@@ -470,3 +470,15 @@ def test_finalize_refuses_a_symlinked_models_log_and_writes_nothing(tmp_path):
     assert out.exit_code == 2 and "refusing to write through a symlink" in out.output
     assert not (run / "result.json").exists()
     assert target.read_text(encoding="utf-8") == "untouched"
+
+
+@pytest.mark.parametrize("count", [150, 151])
+def test_finalize_cli_cuts_a_long_rationale_and_marks_the_cut(tmp_path, count):
+    out_dir = tmp_path / "run"
+    words = [f"w{i}" for i in range(count)]
+    reply = json.dumps({"decisions": [row(rationale=" ".join(words))]})
+    out = finalize(tmp_path, make_request(out_dir), reply)
+    assert out.exit_code == 0, out.output
+    (decision,) = json.loads((out_dir / "result.json").read_text())["decisions"]
+    want = words if count == 150 else [*words[:149], "[cut]"]
+    assert decision["rationale"] == " ".join(want)

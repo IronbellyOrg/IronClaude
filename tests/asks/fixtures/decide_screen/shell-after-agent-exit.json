@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "result": {
+    "terminal": {
+      "tail": [
+        "s/worktrees/IronClaude/wonsol-default)",
+        "45 more sessions in other worktrees of this repo: type * to list them",
+        "875 agent sessions hidden: type + to list them",
+        "Sessions from other repos and folders: ccsession --list",
+        "Session name (Enter = auto-named, Ctrl+C = cancel; auto-named after 30s):",
+        "[ccsession] tier1b (Tier 1b: claude-sonnet-5-6, gpt-6.1-sol, muse-wonder-full-1.0): model claude-gw-tier1b[1m], context",
+        "850000, auto-compact window 850000",
+        "[ccsession] Shim already running on 127.0.0.1:4013 (reusing)",
+        "[ccsession] Cached 22 curated gateway models before launch",
+        "[ccsession] Starting new session labeled 'Coordinator-1224-194207-1cef'",
+        "Resume this session with:",
+        "claude --resume 5bd2def8-82d3-4fab-925c-7d626b35c12b",
+        "SessionEnd hook [~/.claude/skills/ccsession-tag/hooks/session-name.sh] failed: Hook cancelled",
+        "Coordinator Coordinator >"
+      ]
+    }
+  }
+}
