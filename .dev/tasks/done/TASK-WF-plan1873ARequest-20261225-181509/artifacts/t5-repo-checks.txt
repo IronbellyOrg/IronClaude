@@ -1,0 +1,72 @@
+command: make test
+exit code: 2
+last lines of output:
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+FAILED tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+FAILED tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+FAILED tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+= 9 failed, 53750 passed, 93 skipped, 10 xfailed, 45 warnings in 4531.66s (1:15:31) =
+make: *** [Makefile:16: test] Error 1
+
+command: make lint
+exit code: 0
+last lines of output:
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+scripts/ruff.sh check .
+All checks passed!
+
+command: make verify-sync
+exit code: 0
+last lines of output:
+  ✅ pragmatic-helper.md
+  ✅ pragmatic.md
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+
+RESULT: make test is NOT passing (exit code 2). The check is not recorded as passing; Task 5 is not complete.
+Failing tests of that run (9), none in a file this change touched (this change touches only .dev/eval-workspaces/exp-find-then-disprove/ and .dev/tasks/):
+tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[ordinary]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[show-all]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[member-models]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[restricted]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[compact-override]
+tests/unit/test_ccsession_tiers.py::test_native_picker_uses_current_curated_rows[individual]
+tests/unit/test_ccsession_tiers.py::test_colliding_tier_model_names_get_the_shims_suffixed_ids
+tests/unit/test_ccsession_tiers.py::test_show_all_window_map_names_the_ids_the_picker_shows
+Failure reasons in that run: KeyError modelPicker (6 picker tests), and three assertion failures on model id lists and names (tests/unit/test_ccsession_tag.py, tests/unit/test_ccsession_tiers.py).
+Follow-up runs of the same tests alone, same checkout, 2026-12-25 20:03Z to 20:09Z:
+command: uv run pytest tests/unit/test_ccsession_tiers.py -q -x -> exit code 0, 332 passed in 245.93s
+command: uv run pytest tests/unit/test_ccsession_tag.py::test_shim_curates_models_and_preserves_wire_aliases -q -> exit code 0, 1 passed in 1.80s
+The executor stopped here and reported to the coordinator.
+2026-12-25 20:07Z, coordinator decision (new worker record task_2801693bfb9b, the coordinator's own message, not the owner's): make test: 9 failed, 53,750 passed; the 9 are the known session-settings failures; accepted by the coordinator's decision of 2026-12-25 for this change request; reruns alone pass. make lint and make verify-sync: exit code 0. The full run is not repeated.
+2026-12-25 20:15Z: the line above is not a Ruling; superseded by the coordinator's reply of 2026-12-25 to msg_616b745ca6cd. A second full run follows, started with the variables of the running session removed from its environment.
+Second full run, 2026-12-25 20:14:51Z to 21:31:44Z, recorded on the coordinator's order (reply to msg_3d45263829a4):
+command: make test, started with 43 variables of the running session removed from its environment (every name starting with CCSESSION_, ANTHROPIC_ or CLAUDE; names only are listed at the top of the log)
+exit code: 2
+result: 10 failed, 53749 passed, 93 skipped, 10 xfailed in 4603.50s
+failed: the same nine tests as in the first run, with the same reasons, and one more:
+tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message (failed only in this run; it passed in the first run, which is its evidence; not repaired)
+full log, kept out of git: /tmp/ic1671/impl/make-test-clean.log, 2,091 lines, sha256 0618464b80fa768a212a443b3c409a2d2854a9e5bdb983f68f296759044de655
+full log of the first run, kept out of git: /tmp/ic1671/impl/make-test.log, 2,065 lines, sha256 62f2abafd7ff536955d079b166838565006ee19f54bacda6c3ceb4e00a76d966
+State: make test is NOT passing in either run. The criterion that all three exit codes are 0 is unmet. The question is with the owner; no Ruling is written; Task 5 stays open.
+Ruling, 2026-12-25 21:46Z. Owner answer relayed by the coordinator (msg_b65f53081359). The coordinator's question to the owner (chat, 2026-12-25 21:41 UTC): "Do you accept the nine named session-settings test failures in the full local test run, so the work can go on?" with the option "Accept for all open work: the nine named failures are accepted for every change request until their repair merges; each worker records your words and goes on; I file one bug issue for the nine tests and start a worker on it." The owner's answer (chat, 2026-12-25 21:43 UTC), his own words: "Accept all open work"
+The acceptance covers exactly the nine tests named above (one in tests/unit/test_ccsession_tag.py, eight in tests/unit/test_ccsession_tiers.py). The first full run, made with the normal environment, failed only these nine. The tenth failure of the second run is not covered and not needed: that run removed session variables, and the test passed in the first run.
+make test stays recorded as NOT passing (exit code 2). The criterion "All three exit codes are 0" is unmet and accepted by the owner's words above, not met. make lint and make verify-sync: exit code 0.

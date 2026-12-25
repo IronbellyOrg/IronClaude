@@ -1,0 +1,403 @@
+start tree: 22d87809c8e31d87e2855a3a5d0fe7eea9aff485
+reviewed tree: 44d2c90b0fd7e67f03f75929debade64c07a0fea
+
+ .../exp-find-then-disprove/ftd/formats.py          | 193 +++++++++++++++++++++
+ .../tests/test_formats_case_list.py                | 154 ++++++++++++++++
+ .../artifacts/t2-green.txt                         |   5 +
+ .../artifacts/t2-red.txt                           |  18 ++
+ 4 files changed, 370 insertions(+)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+new file mode 100644
+index 000000000..8f1f4685a
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+@@ -0,0 +1,193 @@
++"""Reader and writer for the versioned record formats of the experiment (SPEC.md, section 4).
++
++Every record is one JSON object on one line of a JSON Lines file and carries a
++`format` field. Files are opened only by `read_records_raw` and `write_records`;
++every other function takes data and returns data.
++"""
++
++import json
++
++
++class FormatError(ValueError):
++    """A record, or a file of records, breaks its format."""
++
++
++def _fail(where, message):
++    raise FormatError(f"{where}: {message}")
++
++
++# Value checks. Each takes (value, where) and raises FormatError.
++
++
++def _any(value, where):
++    """Presence only: the format fixes no type for this field."""
++
++
++def _bool(value, where):
++    if value is not True and value is not False:
++        _fail(where, "must be true or false")
++
++
++def _int(value, where):
++    if type(value) is not int:  # a true or false is not an integer here
++        _fail(where, "must be an integer")
++
++
++def _text(value, where):
++    if not isinstance(value, str) or not value:
++        _fail(where, "must be a non-empty text")
++
++
++def _one_of(*allowed):
++    def check(value, where):
++        if type(value) is bool or value not in allowed:
++            _fail(where, f"must be one of {list(allowed)}")
++
++    return check
++
++
++class _Obj:
++    """An object: its fields in their fixed order; unknown keys are kept."""
++
++    def __init__(self, fields, optional=(), rule=None):
++        self.fields, self.optional, self.rule = fields, optional, rule
++
++    def __call__(self, value, where):
++        if not isinstance(value, dict):
++            _fail(where, "must be an object")
++        for key, check in self.fields.items():
++            if key in value:
++                check(value[key], f"{where}.{key}")
++            elif key not in self.optional:
++                _fail(where, f"missing field {key}")
++        if self.rule:
++            self.rule(value, where)
++
++    def order(self, value):
++        """Known keys in their fixed order, then unknown keys sorted."""
++        known = {k: _order(c, value[k]) for k, c in self.fields.items() if k in value}
++        return {**known, **{k: value[k] for k in sorted(value) if k not in known}}
++
++
++class _ListOf:
++    def __init__(self, item, non_empty=False):
++        self.item, self.non_empty = item, non_empty
++
++    def __call__(self, value, where):
++        if not isinstance(value, list) or (self.non_empty and not value):
++            _fail(where, "must be a non-empty list" if self.non_empty else "must be a list")
++        for index, entry in enumerate(value):
++            self.item(entry, f"{where}[{index}]")
++
++    def order(self, value):
++        return [_order(self.item, entry) for entry in value]
++
++
++def _order(check, value):
++    return check.order(value) if hasattr(check, "order") else value
++
++
++def _record(fields, **options):
++    return _Obj({"format": _any, **fields}, **options)
++
++
++# Case list: the first record of a file is the header, every later one is a case.
++
++CASE_LIST = "ftd-case-list/1"
++
++
++def _place_rule(place, where):
++    if place["start"] > place["end"]:
++        _fail(where, "start is above end")
++
++
++def _case_rule(case, where):
++    if (case["kind"] == "planted") != ("defect" in case):
++        _fail(where, "a planted case needs defect and a clean case must not have it")
++
++
++_PLACE = _Obj({"file": _any, "start": _int, "end": _int}, rule=_place_rule)
++_DEFECT = _Obj(
++    {
++        "kind": _any,
++        "safety": _bool,  # true for security or data loss
++        "original_lines": _any,
++        "wrong_result": _text,
++        "places": _ListOf(_PLACE, non_empty=True),  # line numbers in the new file
++    }
++)
++_HEADER = _record({"record": _one_of("header"), "seed": _int})
++_CASE = _record(
++    {
++        "id": _any,
++        "kind": _one_of("planted", "clean"),
++        "use": _one_of("scored", "pilot", "spare-pilot"),
++        "package": _any,
++        "task": _any,
++        "start_snapshot": _any,
++        "end_snapshot": _any,
++        "changed_lines": _int,
++        "criteria_removed": _int,
++        "constraints_removed": _int,
++        "task_sha256": _any,
++        "diff_sha256": _any,
++        "ruling": _Obj({"reader": _any, "made_by": _any, "date": _any, "verdict": _any}),
++        "note": _any,
++        "defect": _DEFECT,
++    },
++    optional=("note", "defect"),
++    rule=_case_rule,
++)
++
++# The one table of known format strings, each with the fields of its records.
++FORMATS = {CASE_LIST: _CASE}
++
++
++def _known(format):
++    if format not in FORMATS:
++        raise FormatError(f"unknown format {format!r}")
++
++
++def validate(format, record, index=0):
++    """Check one record (`index` is its place in the file); return it in written key order."""
++    _known(format)
++    schema = _HEADER if format == CASE_LIST and index == 0 else FORMATS[format]
++    if not isinstance(record, dict) or record.get("format") != format:
++        _fail("record", f"format is missing or is not {format!r}")
++    schema(record, "record")
++    return schema.order(record)
++
++
++def read_records_raw(path, format):
++    """Return, per record of the file, the validated record and the exact text of its line."""
++    _known(format)
++    with open(path, encoding="utf-8", newline="") as handle:
++        text = handle.read()
++    # Split at the newline character only, so that a text value holding another
++    # line-breaking character (U+2028 for one) stays inside its record.
++    lines = text.split("\n")
++    if lines[-1] == "":
++        lines.pop()
++    pairs = []
++    for number, line in enumerate(lines, 1):
++        try:
++            record = json.loads(line)
++            validate(format, record, number - 1)
++        except ValueError as error:  # FormatError and a JSON error are both ValueError
++            raise FormatError(f"{path}: line {number}: {error}") from None
++        pairs.append((record, line))
++    return pairs
++
++
++def read_records(path, format):
++    """Return the validated records of the file, without their line text."""
++    return [record for record, _ in read_records_raw(path, format)]
++
++
++def write_records(path, format, records):
++    """Write the validated records; the same records always give the same bytes."""
++    _known(format)
++    ordered = [validate(format, record, index) for index, record in enumerate(records)]
++    lines = [json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in ordered]
++    with open(path, "w", encoding="utf-8", newline="") as handle:
++        handle.write("".join(line + "\n" for line in lines))
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
+new file mode 100644
+index 000000000..173375485
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
+@@ -0,0 +1,154 @@
++"""The versioned record base and the case-list format `ftd-case-list/1`."""
++
++import json
++from pathlib import Path
++
++import pytest
++from ftd import formats
++
++FMT = "ftd-case-list/1"
++HEADER = {"format": FMT, "record": "header", "seed": 7}
++DROP = object()  # marker: delete the key instead of setting it
++
++
++def clean():
++    return {
++        "format": FMT,
++        "id": "c01",
++        "kind": "clean",
++        "use": "scored",
++        "package": "pkg-a",
++        "task": "T2",
++        "start_snapshot": "a" * 40,
++        "end_snapshot": "b" * 40,
++        "changed_lines": 40,
++        "criteria_removed": 0,
++        "constraints_removed": 1,
++        "task_sha256": "c" * 64,
++        "diff_sha256": "d" * 64,
++        "ruling": {"reader": "r1", "made_by": "m1", "date": "2026-12-25", "verdict": "ok"},
++    }
++
++
++def planted():
++    defect = {
++        "kind": "wrong-branch",
++        "safety": False,
++        "original_lines": "total += n",
++        "wrong_result": "Returns the wrong total.",
++        "places": [{"file": "src/a.py", "start": 3, "end": 5}],
++    }
++    return {**clean(), "id": "p01", "kind": "planted", "defect": defect}
++
++
++def edit(record, path, value):
++    """Set, or with DROP delete, the nested key that `path` names."""
++    *parents, last = path
++    holder = record
++    for key in parents:
++        holder = holder[key]
++    if value is DROP:
++        del holder[last]
++    else:
++        holder[last] = value
++    return record
++
++
++def write_by_hand(path, records):
++    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
++    path.write_text(text, encoding="utf-8")
++
++
++def refused_by_writer_and_reader(tmp_path, fmt, records, line):
++    with pytest.raises(formats.FormatError):
++        formats.write_records(tmp_path / "w.jsonl", fmt, records)
++    write_by_hand(tmp_path / "r.jsonl", records)
++    with pytest.raises(formats.FormatError, match=f"line {line}:"):
++        formats.read_records(tmp_path / "r.jsonl", fmt)
++
++
++REFUSED_CASES = {
++    "unknown version string": (clean, ("format",), "ftd-case-list/2"),
++    "no format": (clean, ("format",), DROP),
++    "missing required field": (clean, ("task",), DROP),
++    "missing field that may hold any value": (clean, ("ruling", "date"), DROP),
++    "planted without defect": (planted, ("defect",), DROP),
++    "clean with defect": (clean, ("defect",), planted()["defect"]),
++    "empty places": (planted, ("defect", "places"), []),
++    "empty wrong_result": (planted, ("defect", "wrong_result"), ""),
++    "place start above end": (planted, ("defect", "places", 0, "start"), 9),
++    "safety as a string": (planted, ("defect", "safety"), "false"),
++    "kind outside its values": (clean, ("kind",), "other"),
++    "use outside its values": (clean, ("use",), "training"),
++    "integer field holding true": (clean, ("changed_lines",), True),
++}
++
++
++@pytest.mark.parametrize("name", sorted(REFUSED_CASES))
++def test_bad_case_is_refused_by_writer_and_reader(tmp_path, name):
++    build, path, value = REFUSED_CASES[name]
++    bad = edit(build(), path, value)
++    refused_by_writer_and_reader(tmp_path, FMT, [HEADER, bad], line=2)
++
++
++def test_header_seed_must_be_an_integer(tmp_path):
++    bad = {**HEADER, "seed": True}
++    refused_by_writer_and_reader(tmp_path, FMT, [bad, clean()], line=1)
++
++
++def test_first_record_must_be_the_header(tmp_path):
++    refused_by_writer_and_reader(tmp_path, FMT, [clean(), HEADER], line=1)
++
++
++def test_format_argument_must_be_in_the_table(tmp_path):
++    with pytest.raises(formats.FormatError):
++        formats.write_records(tmp_path / "w.jsonl", "ftd-nothing/1", [])
++    write_by_hand(tmp_path / "r.jsonl", [])
++    with pytest.raises(formats.FormatError):
++        formats.read_records(tmp_path / "r.jsonl", "ftd-nothing/1")
++
++
++def test_write_read_write_is_byte_identical(tmp_path):
++    first, second = tmp_path / "1.jsonl", tmp_path / "2.jsonl"
++    records = [HEADER, clean(), planted()]
++    formats.write_records(first, FMT, records)
++    read_back = formats.read_records(first, FMT)
++    assert read_back == records
++    formats.write_records(second, FMT, read_back)
++    assert first.read_bytes() == second.read_bytes()
++
++
++def test_unknown_fields_are_kept_in_record_and_raw_line(tmp_path):
++    case = planted()
++    case["zz_extra"] = {"b": 1, "a": 2}
++    case["defect"]["zz_inner"] = "kept"
++    source, first, second = (tmp_path / n for n in ("s.jsonl", "1.jsonl", "2.jsonl"))
++    write_by_hand(source, [HEADER, case])
++    raw = formats.read_records_raw(source, FMT)
++    assert [line for _, line in raw] == source.read_text(encoding="utf-8").split("\n")[:2]
++    assert '"zz_extra": {"b": 1, "a": 2}' in raw[1][1]
++    assert formats.read_records(source, FMT) == [record for record, _ in raw]
++    formats.write_records(first, FMT, formats.read_records(source, FMT))
++    after = formats.read_records(first, FMT)
++    assert after[1]["zz_extra"] == {"b": 1, "a": 2}
++    assert after[1]["defect"]["zz_inner"] == "kept"
++    formats.write_records(second, FMT, after)
++    assert first.read_bytes() == second.read_bytes()
++    # known keys keep their fixed order; unknown keys follow, sorted
++    assert list(after[1])[-2:] == ["defect", "zz_extra"]
++    assert list(after[1]["defect"])[-2:] == ["places", "zz_inner"]
++
++
++def test_text_holding_a_line_separator_character_stays_in_its_record(tmp_path):
++    note = "first part\u2028second part"
++    path = tmp_path / "s.jsonl"
++    write_by_hand(path, [HEADER, {**clean(), "note": note}, planted()])
++    assert "\u2028" in path.read_text(encoding="utf-8")  # raw, not escaped
++    records = formats.read_records(path, FMT)
++    assert len(records) == 3
++    assert records[1]["note"] == note
++
++
++def test_files_are_opened_only_by_the_raw_reader_and_the_writer():
++    source = Path(formats.__file__).read_text(encoding="utf-8")
++    assert source.count("open(") == 2
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t2-green.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t2-green.txt
+new file mode 100644
+index 000000000..821228986
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t2-green.txt
+@@ -0,0 +1,5 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 0
++last lines of output:
++.......................                                                  [100%]
++23 passed in 0.06s
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t2-red.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t2-red.txt
+new file mode 100644
+index 000000000..49bed63a6
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t2-red.txt
+@@ -0,0 +1,18 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 2
++last lines of output:
++==================================== ERRORS ====================================
++_ ERROR collecting .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py _
++ImportError while importing test module '/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py'.
++Hint: make sure your test modules/packages have valid Python names.
++Traceback:
++/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
++    return _bootstrap._gcd_import(name[level:], package, level)
++           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py:7: in <module>
++    from ftd import formats
++E   ImportError: cannot import name 'formats' from 'ftd' (/home/coder/workspaces/worktrees/IronClaude/issue-1671/.dev/eval-workspaces/exp-find-then-disprove/ftd/__init__.py)
++=========================== short test summary info ============================
++ERROR .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_case_list.py
++!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
++1 error in 0.13s

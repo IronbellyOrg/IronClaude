@@ -1,0 +1,451 @@
+start tree: 627f10720dce3c922ada1025270b260264529bf7
+reviewed tree: 86248ccac06b190c839eafc8f7a117e6d0f65515
+
+ .../exp-find-then-disprove/ftd/formats.py          | 153 ++++++++++++++-
+ .../tests/test_formats_rows.py                     | 207 +++++++++++++++++++++
+ .../artifacts/t3-green.txt                         |   6 +
+ .../artifacts/t3-red.txt                           |  18 ++
+ 4 files changed, 377 insertions(+), 7 deletions(-)
+
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+index 8f1f4685a..9966b5ead 100644
+--- a/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
++++ b/.dev/eval-workspaces/exp-find-then-disprove/ftd/formats.py
+@@ -38,19 +38,52 @@ def _text(value, where):
+         _fail(where, "must be a non-empty text")
+ 
+ 
++def _number(value, where):
++    if type(value) not in (int, float):
++        _fail(where, "must be a number")
++
++
++def _null(value, where):
++    if value is not None:
++        _fail(where, "must be null")
++
++
++def _nullable(check):
++    def nullable(value, where):
++        if value is not None:
++            check(value, where)
++
++    return nullable
++
++
+ def _one_of(*allowed):
+     def check(value, where):
+-        if type(value) is bool or value not in allowed:
++        # the type must match too: a true or a 1.0 is not the listed integer 1
++        if not any(type(value) is type(a) and value == a for a in allowed):
+             _fail(where, f"must be one of {list(allowed)}")
+ 
+     return check
+ 
+ 
++def _line(value, where):
++    """One line number, a first-to-last pair of them, or null: no usable place was given."""
++    if value is None:
++        return
++    numbers = value if isinstance(value, list) else [value]
++    if len(numbers) != 2 and numbers is value:
++        _fail(where, "a list of line numbers must hold two")
++    for number in numbers:
++        _int(number, where)
++    if numbers[0] > numbers[-1]:
++        _fail(where, "the first line is above the last")
++
++
+ class _Obj:
+     """An object: its fields in their fixed order; unknown keys are kept."""
+ 
+-    def __init__(self, fields, optional=(), rule=None):
++    def __init__(self, fields, optional=(), rule=None, forbidden=(), exact=False):
+         self.fields, self.optional, self.rule = fields, optional, rule
++        self.forbidden, self.exact = forbidden, exact
+ 
+     def __call__(self, value, where):
+         if not isinstance(value, dict):
+@@ -60,6 +93,9 @@ class _Obj:
+                 check(value[key], f"{where}.{key}")
+             elif key not in self.optional:
+                 _fail(where, f"missing field {key}")
++        for key in value:
++            if key in self.forbidden or (self.exact and key not in self.fields):
++                _fail(where, f"field {key} is not allowed here")
+         if self.rule:
+             self.rule(value, where)
+ 
+@@ -139,8 +175,109 @@ _CASE = _record(
+     rule=_case_rule,
+ )
+ 
+-# The one table of known format strings, each with the fields of its records.
+-FORMATS = {CASE_LIST: _CASE}
++# Finding, long form, and the short form kept in a repeat row. In both, `file` and
++# `line` are null when the reply gave no usable place; a line number is never guessed.
++
++_PLACE_OF_FINDING = {"file": _nullable(_text), "line": _line}
++_DISPROVE = _nullable(_one_of("kept", "disproved", "unproven"))  # null: no disprove result
++_ANSWERS = _Obj(dict.fromkeys(("amiss", "false", "harm", "constraint"), _bool), exact=True)
++_FINDING = _record(
++    {
++        "id": _any,
++        "scope": _any,
++        **_PLACE_OF_FINDING,
++        "anchor": _any,
++        "answers": _ANSWERS,
++        "covers": _any,
++        "fix": _any,
++        "text": _any,
++        # Only the two-step review has the next three: checked when present.
++        "safety_tag": _bool,
++        "signals": _ListOf(_one_of("tag", "wordlist", "scan")),
++        "disprove_outcome": _DISPROVE,
++    },
++    optional=("covers", "safety_tag", "signals", "disprove_outcome"),
++)
++_SHORT_FINDING = _Obj(
++    {
++        "id": _any,
++        "claim_sha256": _any,
++        **_PLACE_OF_FINDING,
++        "grade": _one_of("blocking", "minor", "note"),
++        "protected": _bool,
++        "find_tag": _bool,
++        "cites_added_line": _bool,
++        "outcome": _DISPROVE,
++    },
++    forbidden=("text",),
++)
++
++# Repeat row: one review of one case by one arm, with its calls and short findings.
++
++
++def _attempt(value, where):
++    _int(value, where)
++    if value < 1:
++        _fail(where, "must be 1 or more")
++
++
++def _row_rule(row, where):
++    status, valid = row["status"], row["status"]["state"] == "valid"
++    for key in () if valid else ("reason", "class"):
++        if key not in status:
++            _fail(f"{where}.status", f"missing field {key}")
++    if (row["arm"] == "B") != ("b_today" in row):
++        _fail(where, "an arm B row needs b_today and an arm A row must not have it")
++    # A failed repeat stores null in its results, never a made-up value.
++    (_OUTCOME if valid else _null)(row["outcome"], f"{where}.outcome")
++    for holder in (row, row.get("b_today", {})):
++        for key in ("blocked", "place_match") if holder else ():
++            (_bool if valid else _null)(holder[key], f"{where}.{key}")
++
++
++_ARM, _REPEAT = _one_of("A", "B"), _one_of(1, 2, 3)
++_OUTCOME = _one_of("blocks", "does not block", "cannot-verify")  # as in SPEC.md FR-11
++_STATUS_FIELDS = {"state": _one_of("valid", "failed"), "reason": _any, "class": _one_of("outside", "own")}
++_CALL = _Obj(
++    {
++        "step": _one_of("review", "find", "disprove"),
++        "ask": _one_of(1, 2),
++        "attempt": _attempt,
++        "timed_out": _bool,
++        "requested_model": _text,
++        "served_model": _nullable(_text),  # null: no value was found; says nothing about proof
++        # null means unknown and is never written as 0
++        "tokens": _Obj(dict.fromkeys(("input", "cache_read", "cache_write", "output"), _nullable(_int))),
++        "seconds": _nullable(_number),
++        # A null reply_id never counts as a repeated identifier.
++        "reply_id": _nullable(_text),
++    }
++)
++_ROW = _record(
++    {
++        "study": _any,
++        "root_hash": _any,
++        "scored": _bool,
++        "case": _any,
++        "arm": _ARM,
++        "repeat": _REPEAT,
++        "status": _Obj(_STATUS_FIELDS, optional=("reason", "class")),
++        "outcome": _any,  # checked by _row_rule, like the next two and b_today's values
++        "blocked": _any,
++        "place_match": _any,
++        "started": _any,
++        "calls": _ListOf(_CALL),  # empty when no call could be started
++        "invalid_attempt_tokens": _nullable(_int),  # null: unknown
++        "findings": _ListOf(_SHORT_FINDING),
++        "b_today": _Obj({"blocked": _any, "place_match": _any}),
++    },
++    optional=("b_today",),
++    rule=_row_rule,
++)
++
++# The one table of known format strings, each with the fields of its records
++# (the case-list header's fields are held apart, in _HEADER).
++FORMATS = {CASE_LIST: _CASE, "ftd-finding/1": _FINDING, "ftd-repeat-row/1": _ROW}
+ 
+ 
+ def _known(format):
+@@ -188,6 +325,8 @@ def write_records(path, format, records):
+     """Write the validated records; the same records always give the same bytes."""
+     _known(format)
+     ordered = [validate(format, record, index) for index, record in enumerate(records)]
+-    lines = [json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in ordered]
+-    with open(path, "w", encoding="utf-8", newline="") as handle:
+-        handle.write("".join(line + "\n" for line in lines))
++    dump = {"ensure_ascii": False, "allow_nan": False, "separators": (",", ":")}
++    # Encoded before the file is opened: a value that cannot be written must not empty it.
++    data = "".join(json.dumps(r, **dump) + "\n" for r in ordered).encode("utf-8")
++    with open(path, "wb") as handle:
++        handle.write(data)
+diff --git a/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+new file mode 100644
+index 000000000..a68489632
+--- /dev/null
++++ b/.dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py
+@@ -0,0 +1,207 @@
++"""The finding format `ftd-finding/1` and the repeat-row format `ftd-repeat-row/1`."""
++
++import pytest
++from ftd import formats
++from test_formats_case_list import DROP, edit, refused_by_writer_and_reader
++
++FINDING, ROW = "ftd-finding/1", "ftd-repeat-row/1"
++CALL, SHORT = ("calls", 0), ("findings", 0)
++FLAGS = (("blocked",), ("place_match",), ("b_today", "blocked"), ("b_today", "place_match"))
++
++
++def finding():
++    return {
++        "format": FINDING,
++        "id": "F1",
++        "scope": "T1.AC2",
++        "file": "src/a.py",
++        "line": 12,
++        "anchor": "total += n",
++        "answers": {"amiss": True, "false": False, "harm": False, "constraint": False},
++        "fix": "Add n once.",
++        "text": "The total is doubled.",
++        "safety_tag": False,
++        "signals": ["tag", "scan"],
++        "disprove_outcome": "kept",
++    }
++
++
++def call():
++    return {
++        "step": "review",
++        "ask": 1,
++        "attempt": 1,
++        "timed_out": False,
++        "requested_model": "model-x",
++        "served_model": "model-x",
++        "tokens": {"input": 10, "cache_read": 0, "cache_write": None, "output": 5},
++        "seconds": 1.5,
++        "reply_id": "reply-1",
++    }
++
++
++def short():
++    return {
++        "id": "F1",
++        "claim_sha256": "e" * 64,
++        "file": "src/a.py",
++        "line": [3, 5],
++        "grade": "blocking",
++        "protected": False,
++        "find_tag": True,
++        "cites_added_line": True,
++        "outcome": "kept",
++    }
++
++
++def row(arm="B", valid=True):
++    flag = True if valid else None
++    failed = {"state": "failed", "reason": "timeout", "class": "outside"}
++    record = {
++        "format": ROW,
++        "study": "s1",
++        "root_hash": "f" * 64,
++        "scored": True,
++        "case": "c01",
++        "arm": arm,
++        "repeat": 1,
++        "status": {"state": "valid"} if valid else failed,
++        "outcome": "blocks" if valid else None,
++        "blocked": flag,
++        "place_match": flag,
++        "started": "2026-12-25T10:00:00Z",
++        "calls": [call(), {**call(), "ask": 2}],
++        "invalid_attempt_tokens": None,
++        "findings": [short()],
++    }
++    if arm == "B":
++        record["b_today"] = {"blocked": flag, "place_match": flag}
++    return record
++
++
++def failed_row():
++    return row(valid=False)
++
++
++def arm_a_row():
++    return row(arm="A")
++
++
++def row_without_reply_ids():
++    record = row()
++    for entry in record["calls"]:
++        entry["reply_id"] = None
++    return record
++
++
++# name: (builder, path of the one value to change or None, new value)
++ACCEPTED = {
++    "finding as built": (finding, None, None),
++    "finding: line null": (finding, ("line",), None),
++    "finding: line as a pair": (finding, ("line",), [3, 5]),
++    "finding: file null": (finding, ("file",), None),
++    "finding: protected, no disprove outcome": (finding, ("disprove_outcome",), None),
++    "finding: without the two-step fields": (finding, ("safety_tag",), DROP),
++    "row as built, arm B": (row, None, None),
++    "row as built, arm A": (arm_a_row, None, None),
++    "failed row with nulls": (failed_row, None, None),
++    "row: outcome does not block": (row, ("outcome",), "does not block"),
++    "row: no call could be started": (row, ("calls",), []),
++    "row: two calls without a reply id": (row_without_reply_ids, None, None),
++    "row: known count of invalid attempt tokens": (row, ("invalid_attempt_tokens",), 30),
++    "call: null token counter": (row, (*CALL, "tokens", "input"), None),
++    "call: served_model null": (row, (*CALL, "served_model"), None),
++    "call: seconds null": (row, (*CALL, "seconds"), None),
++    "call: unknown key is kept": (row, (*CALL, "zz_extra"), "kept"),
++    "short finding: file null": (row, (*SHORT, "file"), None),
++    "short finding: outcome null": (row, (*SHORT, "outcome"), None),
++}
++
++REFUSED = {
++    "finding: unknown version string": (finding, ("format",), "ftd-finding/2"),
++    "finding: three answers": (finding, ("answers", "harm"), DROP),
++    "finding: unknown answer key": (finding, ("answers", "other"), True),
++    "finding: line pair with first above second": (finding, ("line",), [5, 3]),
++    "finding: line as a string": (finding, ("line",), "12"),
++    "finding: no line key": (finding, ("line",), DROP),
++    "finding: empty file text": (finding, ("file",), ""),
++    "finding: signals outside its values": (finding, ("signals",), ["guess"]),
++    "finding: disprove_outcome outside its values": (finding, ("disprove_outcome",), "maybe"),
++    "call: timed_out as a string": (row, (*CALL, "timed_out"), "false"),
++    "call: empty served_model": (row, (*CALL, "served_model"), ""),
++    "call: empty reply_id": (row, (*CALL, "reply_id"), ""),
++    "call: empty requested_model": (row, (*CALL, "requested_model"), ""),
++    "call: null requested_model": (row, (*CALL, "requested_model"), None),
++    "call: no token counter key": (row, (*CALL, "tokens", "output"), DROP),
++    "call: step outside its values": (row, (*CALL, "step"), "judge"),
++    "call: ask outside its values": (row, (*CALL, "ask"), 3),
++    "call: true in ask": (row, (*CALL, "ask"), True),
++    "call: decimal in ask": (row, (*CALL, "ask"), 1.0),
++    "call: attempt below 1": (row, (*CALL, "attempt"), 0),
++    "row: unknown version string": (row, ("format",), "ftd-repeat-row/2"),
++    "row: arm A with b_today": (arm_a_row, ("b_today",), {"blocked": True, "place_match": True}),
++    "row: arm B without b_today": (row, ("b_today",), DROP),
++    "row: b_today with a missing value": (row, ("b_today", "blocked"), DROP),
++    "row: failed status without class": (failed_row, ("status", "class"), DROP),
++    "row: failed with the outcome blocks": (failed_row, ("outcome",), "blocks"),
++    "row: valid with a null outcome": (row, ("outcome",), None),
++    "row: outcome with hyphens": (row, ("outcome",), "does-not-block"),
++    "row: arm outside its values": (row, ("arm",), "C"),
++    "row: repeat outside its values": (row, ("repeat",), 4),
++    "row: true in repeat": (row, ("repeat",), True),
++    "row: state outside its values": (row, ("status", "state"), "done"),
++    "row: class outside its values": (failed_row, ("status", "class"), "other"),
++    "row: invalid_attempt_tokens as a string": (row, ("invalid_attempt_tokens",), "30"),
++    "short finding: carries text": (row, (*SHORT, "text"), "The total is doubled."),
++    "short finding: line as a string": (row, (*SHORT, "line"), "3"),
++    "short finding: empty file text": (row, (*SHORT, "file"), ""),
++    "short finding: protected as a string": (row, (*SHORT, "protected"), "true"),
++    "short finding: grade outside its values": (row, (*SHORT, "grade"), "major"),
++    "short finding: outcome outside its values": (row, (*SHORT, "outcome"), "maybe"),
++}
++for key in ("step", "ask", "attempt", "timed_out", "requested_model", "served_model", "seconds", "reply_id"):
++    REFUSED[f"call: no {key} key"] = (row, (*CALL, key), DROP)
++for path in FLAGS:  # a failed repeat stores null, a valid one a real true or false
++    REFUSED[f"failed row: true in {'.'.join(path)}"] = (failed_row, path, True)
++    REFUSED[f"failed row: false in {'.'.join(path)}"] = (failed_row, path, False)
++    REFUSED[f"valid row: null in {'.'.join(path)}"] = (row, path, None)
++
++
++def build(table, name):
++    builder, path, value = table[name]
++    record = builder()
++    return (FINDING if builder is finding else ROW), (edit(record, path, value) if path else record)
++
++
++@pytest.mark.parametrize("name", sorted(ACCEPTED))
++def test_record_is_accepted_and_reads_back_unchanged(tmp_path, name):
++    fmt, record = build(ACCEPTED, name)
++    first, second = tmp_path / "1.jsonl", tmp_path / "2.jsonl"
++    formats.write_records(first, fmt, [record])
++    read_back = formats.read_records(first, fmt)
++    assert read_back == [record]  # a null stays null and is never read as 0
++    formats.write_records(second, fmt, read_back)
++    assert first.read_bytes() == second.read_bytes()
++
++
++@pytest.mark.parametrize("name", sorted(REFUSED))
++def test_record_is_refused_by_writer_and_reader(tmp_path, name):
++    fmt, record = build(REFUSED, name)
++    refused_by_writer_and_reader(tmp_path, fmt, [record], line=1)
++
++
++def test_unknown_key_inside_a_call_is_written_after_the_known_keys(tmp_path):
++    record = edit(row(), (*CALL, "zz_extra"), "kept")
++    formats.write_records(tmp_path / "1.jsonl", ROW, [record])
++    after = formats.read_records(tmp_path / "1.jsonl", ROW)[0]
++    assert list(after["calls"][0])[-2:] == ["reply_id", "zz_extra"]
++
++
++@pytest.mark.parametrize("value", ["\ud800", float("nan")], ids=["half character", "not a number"])
++def test_a_refused_write_leaves_the_existing_file_unchanged(tmp_path, value):
++    path = tmp_path / "1.jsonl"
++    formats.write_records(path, FINDING, [finding()])
++    before = path.read_bytes()
++    with pytest.raises(ValueError):
++        formats.write_records(path, FINDING, [{**finding(), "id": value}])
++    assert path.read_bytes() == before
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-green.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-green.txt
+new file mode 100644
+index 000000000..03ec745f6
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-green.txt
+@@ -0,0 +1,6 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 0
++last lines of output:
++........................................................................ [ 68%]
++.................................                                        [100%]
++105 passed in 0.26s
+diff --git a/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-red.txt b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-red.txt
+new file mode 100644
+index 000000000..768a99905
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-plan1873ARequest-20261225-181509/artifacts/t3-red.txt
+@@ -0,0 +1,18 @@
++command: uv run pytest .dev/eval-workspaces/exp-find-then-disprove/ -q
++exit code: 1
++last lines of output:
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[row: valid with a null outcome]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: carries text]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: empty file text]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: grade outside its values]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: line as a string]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: outcome outside its values]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[short finding: protected as a string]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in b_today.blocked]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in b_today.place_match]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in blocked]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_record_is_refused_by_writer_and_reader[valid row: null in place_match]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_unknown_key_inside_a_call_is_written_after_the_known_keys
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_a_refused_write_leaves_the_existing_file_unchanged[half character]
++FAILED .dev/eval-workspaces/exp-find-then-disprove/tests/test_formats_rows.py::test_a_refused_write_leaves_the_existing_file_unchanged[not a number]
++82 failed, 23 passed in 0.81s
